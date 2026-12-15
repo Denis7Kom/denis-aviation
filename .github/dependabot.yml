@@ -1,0 +1,24 @@
+# Weekly dependency updates. Security fixes also arrive as soon as an advisory
+# is published, once Dependabot security updates are on in the repository settings.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directories:
+      - /
+      - /functions
+      - /tests/firestore-security
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    groups:
+      actions:
+        patterns: ['*']
