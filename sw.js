@@ -1,6 +1,6 @@
 // Increase the cache version when changing the pre-cached app shell.
 const CACHE_PREFIX = 'denis-aviation-';
-const CACHE_NAME = `${CACHE_PREFIX}release-3.10.4`;
+const CACHE_NAME = `${CACHE_PREFIX}release-3.10.4-resources-1`;
 const SHELL = [
   './',
   './index.html',
@@ -8,6 +8,7 @@ const SHELL = [
   './favicon.svg',
   './style.css?v=cmel-links-96',
   './site-guide.css?v=20',
+  './aviation-resources.css?v=1',
   './site-guide.js?v=1',
   './photo-slideshow.js?v=2',
   './assets/developer-portfolio-preview-v2.webp',
