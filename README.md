@@ -5,6 +5,18 @@ a recorded flight log, a local flight-control demo and a flight-request page.
 
 [Open the website](https://denis7kom.github.io/denis-aviation/)
 
+<img src="assets/hero-night.webp" width="900" alt="Night hero of the denis-aviation website">
+
+**Highlights**
+
+- **Aircraft renderer.** Six procedural aircraft drawn with WebGL, with a depth-buffered 2D canvas fallback when WebGL is off ([`aircraft-renderer.js`](aircraft-renderer.js)).
+- **Flight requests.** Firebase Authentication and Cloud Firestore. Access rules are tested in the Firestore emulator and in CI ([`firestore.rules`](firestore.rules), [verification](#verification)).
+- **Notifications.** A Cloudflare Worker sends new requests to Telegram ([`telegram-notifier`](telegram-notifier/README.md)).
+- **Security review.** Findings, fixes and remaining deployment checks are written down ([`docs/security-review.md`](docs/security-review.md)).
+- **Offline-ready.** Web app manifest and service worker ([`sw.js`](sw.js)).
+
+Solo project by Denis Komarov: IFATC specialist (Tower and Ground) and VATSIM pilot.
+
 ## Development
 
 Requires Node.js 22 or later. Python 3 is used only for the local static server.
