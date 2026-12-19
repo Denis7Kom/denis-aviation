@@ -26,3 +26,21 @@ Evaluate existing Firebase/auth infrastructure before selecting backend. GitHub 
 
 ## Acceptance criteria
 Offline/stale/live states correct; no duplicate flights on reconnect; no double-booked seats under concurrent requests; unsupported classes hidden; booking closes on departure; cancellations not counted as flown; admin and passenger data isolated; no payment; existing functionality unaffected. All implementation details remain proposals pending owner approval.
+
+## Confirmed scope additions (2026-12-19)
+These features are approved for inclusion in the future specification, not for immediate production implementation.
+
+### Cabin experience
+- Aircraft- and configuration-specific seat attributes: window, aisle, middle, extra legroom, cabin/class, wing position and emergency exit rows. Display filters, legends and seat details before booking.
+- Visual cabin zones, wings and exit markers; optional virtual cabin previews using original or licensed assets. Do not imply real-world seat or safety guarantees. Support accessible keyboard navigation and mobile layouts.
+
+### Passenger loyalty and progression
+- Award virtual flight hours only for completed eligible booked flights, based on verified flight duration; prevent duplicate credits and reverse invalidated credits. Passenger levels depend on cumulative hours spent aboard, not ticket price or booking count. Level names, thresholds and rewards remain configurable and pending owner approval.
+- Add loyalty dashboard, progress to next level, virtual miles/achievements and flight history. Rewards remain virtual, non-monetary and free of payment requirements.
+- Add interactive visited-airport map based on completed flights, with airport codes, visit counts and route history; exclude cancelled flights. Define whether origin and destination both count (proposed: both, distinguish departures and arrivals).
+
+### Flight notifications
+- Opt-in subscriptions to upcoming flights, booking opening and departure reminders. Evaluate email and PWA web push; allow channel selection, unsubscribe and notification preferences. Prevent duplicate notifications and protect contact data. Upcoming flights require an admin schedule or reliable advance flight data; do not promise advance notice from live VATSIM data alone.
+
+### Additional acceptance criteria
+Seat attributes match selected cabin configuration; filters never permit reserved seats; wing/exit markers render correctly; completed flight credits are idempotent; level progression is based on verified hours; visited-airport map excludes cancelled flights; notifications respect consent and unsubscribe. No production changes until explicitly requested.
