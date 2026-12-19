@@ -171,3 +171,53 @@ stateDiagram-v2
 ```
 
 Provider acceptance is a transport result; user-device display requires separate evidence. Exact retry and retention parameters are undecided.
+
+## AS-IS: request submission
+
+```mermaid
+sequenceDiagram
+    actor U as Requester
+    participant UI as Request UI
+    participant A as Firebase Auth
+    participant D as Firestore
+    U->>UI: Sign in
+    UI->>A: Google authentication
+    A-->>UI: Authenticated session
+    U->>UI: Submit validated request
+    UI->>D: Direct creation when enabled
+    D-->>UI: Authorized result or error
+```
+
+This represents the direct client path in repository code; the optional trusted Functions path is separate and its active configuration is unverified. See [ICD](ICD.md) and [data model](DATA_MODEL.md).
+
+## TO-BE: logical domain class diagram
+
+```mermaid
+classDiagram
+    class Flight
+    class CabinConfiguration
+    class Booking
+    class Account
+    class LoyaltyLedger
+    Flight --> CabinConfiguration : uses
+    Booking --> Flight : references
+    Booking --> Account : belongs to
+    LoyaltyLedger --> Account : credits
+    LoyaltyLedger --> Flight : derives evidence from
+```
+
+The names describe conceptual domain responsibilities, not JavaScript class names or a committed schema. Storage implementation and detailed contracts are pending.
+
+## TO-BE: booking activity
+
+```mermaid
+flowchart TD
+    C["Choose configured class and seat"] --> D["Enter minimum details"]
+    D --> R["Review zero-total fare"]
+    R --> S{"Trusted reservation succeeds?"}
+    S -->|Yes| T["Save and reveal ticket"]
+    S -->|Conflict or failure| E["Explain and preserve selections"]
+    E --> C
+```
+
+This activity represents the user journey across the detailed booking states. Confirmation and ticket issuance depend on successful reservation. See [DPD](DPD.md) and TCS-BOOK-02–06.

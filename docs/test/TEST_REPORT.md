@@ -29,6 +29,8 @@ Local independent preview tools were installed outside the project; no project d
 | Local fragment navigation targets                         | 12/12 present                                                              |
 | Axe scan of WCAG 2 A/AA, 2.1 A/AA and 2.2 AA tagged rules | 12/12 zero reported violations                                             |
 | Screenshot review                                         | Desktop/mobile previews captured; representative screens visually reviewed |
-| Mermaid diagrams                                          | 13/13 parsed and rendered using Mermaid 13.0.0                             |
+| Mermaid diagrams                                          | 16/16 parsed and rendered using Mermaid 13.0.0                             |
 
 See [mockup previews](../mockups/README.md). These scans cover static English concepts only; they do not prove accessibility conformance, translated UI behavior, authenticated workflows, real device support, or any production integration. Manual assistive-technology and WCAG checks remain future acceptance work under A11Y-01–10.
+
+The completeness review corrected the illustrative fleet labels to match the actual renderer catalog; all twelve static viewport combinations and updated desktop/mobile previews were rechecked. Three additional diagrams were parsed and rendered. The earlier complete documentation head ae7a61c passed all four GitHub Actions workflows; the final review head is verified separately in PR #65.

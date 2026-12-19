@@ -57,3 +57,9 @@ The baseline package covers the current system, agreed future scope, architectur
 Visual assets: [mockup sources and captured desktop/mobile previews](mockups/README.md). All mockups are illustrative and do not replace the site.
 
 - [Project governance and delivery process](PROJECT_GOVERNANCE.md)
+
+## Completeness review
+
+- [Comparison and final verification](FINAL_VERIFICATION.md)
+- [Fleet catalog](FLEET.md) and [design patterns](DESIGN_PATTERNS.md)
+- [Changelog](../CHANGELOG.md) and [Claude instructions](../CLAUDE.md)

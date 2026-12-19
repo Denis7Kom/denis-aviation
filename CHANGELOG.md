@@ -1,0 +1,15 @@
+# Changelog
+
+Published versions and release history are maintained in [GitHub Releases](https://github.com/Denis7Kom/denis-aviation/releases). This file records the documentation baseline and subsequent notable changes without reconstructing unverified historical releases.
+
+## Unreleased — documentation baseline
+
+- English engineering documentation for the existing application and approved future scope.
+- Architecture and accessibility specifications, static visual concepts, acceptance scenarios and traceability.
+- Repository governance, shared agent instructions, issue/PR templates, support and review guidance.
+
+This is documentation only; the future passenger features are not implemented and no new application version is asserted.
+
+## 3.11.1 — 2026-12-15
+
+The published [v3.11.1 release](https://github.com/Denis7Kom/denis-aviation/releases/tag/v3.11.1) identifies the addition of CodeQL, dependency review, Dependabot and security policy in [PR #57](https://github.com/Denis7Kom/denis-aviation/pull/57). See the [release comparison](https://github.com/Denis7Kom/denis-aviation/compare/v3.11.0...v3.11.1) for the recorded changes.

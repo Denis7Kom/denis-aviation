@@ -58,3 +58,10 @@ This document specifies tests; it is not a test execution report. All future sce
 | TCS-SEC-02 | Inspect repository artifacts, logs and sanitized test reports.                                                               | No secrets, contact information, notification tokens or real request content committed or exposed.               | DA-NFR-004                                  |
 
 DA-FR-119 remains unresolved; define tests only when its optional scope is approved. Service quotas, browser support matrix, privacy retention and numerical performance targets require decisions before they can be measured.
+
+## Governance acceptance
+
+- TCS-GOV-01 (DA-NFR-009): before approving an integration, record current official provider terms, quotas, field availability, asset license and applicable constraints; reject unsupported assumptions.
+- TCS-GOV-02 (DA-NFR-010): verify each PR references an issue, requirement and applicable cases, records exact revision, actual results and limitations, and awaits owner approval.
+
+These are review gates, not production runtime tests.
