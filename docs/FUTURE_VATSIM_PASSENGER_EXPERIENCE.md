@@ -69,3 +69,6 @@ Supersedes earlier conflicting UI proposals. ATC is a small inline strip within 
 
 ## Passenger notification refinement
 Owner approved gate-change notifications for booked passengers, including departure and arrival gate changes. Proposed additional event matrix: upcoming flight and booking opening for subscribers; booking confirmation, schedule change, departure reminder, flight start, arrival and cancellation for relevant passengers; credited hours and tier upgrades for the individual passenger. Provide opt-in category/channel preferences (email and push), deduplicate events, and suppress routine ATC frequency, telemetry and phase-change noise. Additional event matrix remains a proposal. Documentation only.
+
+## Gate visibility correction (owner approved)
+Supersedes conflicting phase visibility rules: retain departure gate throughout pushback. From departure taxi onward (taxi-out, takeoff, climbing, cruising, descending), show planned arrival gate if known, explicitly labelled planned; otherwise hide. Existing landing, taxi-in, parked arrival and offline rules remain unchanged. Documentation only.
