@@ -72,3 +72,6 @@ Owner approved gate-change notifications for booked passengers, including depart
 
 ## Gate visibility correction (owner approved)
 Supersedes conflicting phase visibility rules: retain departure gate throughout pushback. From departure taxi onward (taxi-out, takeoff, climbing, cruising, descending), show planned arrival gate if known, explicitly labelled planned; otherwise hide. Existing landing, taxi-in, parked arrival and offline rules remain unchanged. Documentation only.
+
+## Latest gate visibility refinement (supersedes all previous phase rules)
+Show Departure Gate through pushback. Hide gate information during taxi-out and takeoff. Starting at climbing, show Planned Arrival Gate if known and retain it throughout cruise, descent, approach, landing and taxi-in until replaced by actual Arrival Gate. Actual Arrival Gate can be determined automatically from parked aircraft position or explicitly confirmed by administrator. Distinguish manual planned assignment from manual actual confirmation; do not treat a future assignment as actual occupancy. Hide unknown values and live display offline; preserve history and manual override precedence. Documentation only.
