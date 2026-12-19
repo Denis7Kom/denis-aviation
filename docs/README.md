@@ -55,3 +55,5 @@ These files retain their original scope, language and historical context. Where 
 The baseline package covers the current system, agreed future scope, architecture, accessibility, visual concepts, governance, testing and operations. Review with the owner before merging. Implementation-dependent details in the decision register (backend, sources, cabin maps, exact cutoff, privacy and numerical targets) are deliberately unresolved until evidence and owner decisions exist. Do not treat them as omitted or approved values.
 
 Visual assets: [mockup sources and captured desktop/mobile previews](mockups/README.md). All mockups are illustrative and do not replace the site.
+
+- [Project governance and delivery process](PROJECT_GOVERNANCE.md)
