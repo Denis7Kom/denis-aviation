@@ -42,7 +42,7 @@ for (const entry of context.window.DK_GALLERY) {
   }
 }
 
-const scripts = [...html.matchAll(/<script\b([^>]*)><\/script>/g)].map((match) => match[1]);
+const scripts = [...html.matchAll(/<script\b([^>]*)><\/script(?:\s+[^>]*)?\s*>/gi)].map((match) => match[1]);
 assert.equal(scripts.length, 7, 'Review changes to startup scripts');
 for (const [index, file] of [
   'site-guide.js',
