@@ -44,3 +44,16 @@ These features are approved for inclusion in the future specification, not for i
 
 ### Additional acceptance criteria
 Seat attributes match selected cabin configuration; filters never permit reserved seats; wing/exit markers render correctly; completed flight credits are idempotent; level progression is based on verified hours; visited-airport map excludes cancelled flights; notifications respect consent and unsubscribe. No production changes until explicitly requested.
+
+## Owner-approved refinements (2026-12-19; supersede earlier conflicting proposals)
+Documentation only; no production implementation authorized.
+
+### Cabin and fares
+- Include Economy, Comfort, Business and First where supported by the selected aircraft configuration. Seat position and comfort are independent attributes. Standard and aisle seats use base fare; window seats carry a small premium, exit-row seats a higher premium, and Extra Legroom is the most expensive seat category within each class. Hide unavailable categories. Proposed configurable multipliers (not owner-approved): 1.00, 1.05, 1.10, 1.20 respectively; proposed maximum applicable premium rather than stacking, pending approval. All fares remain fictional and fully discounted to zero.
+- Highlight seats in exit rows, not emergency exits as a standalone legend category. Draw wings without text labels. Draw lavatories at configuration-specific locations and label WC. Standard and Extra Legroom must be distinct; show window and aisle attributes. Preserve aircraft-specific virtual cabin previews.
+- RU/EN/IT labels: Стандартное место / Standard Seat / Posto standard; Место у окна / Window Seat / Posto finestrino; Место у прохода / Aisle Seat / Posto corridoio; Место у аварийного выхода / Exit Row Seat / Posto in fila di emergenza; Место с повышенным комфортом (увеличенное пространство для ног) / Extra Legroom / Posto con maggiore spazio per le gambe; WC.
+
+### Approved loyalty thresholds
+Use lower-inclusive, upper-exclusive cumulative verified completed flight hours: Explorer [0,1), Bronze [1,4), Silver [4,10), Gold [10,20), Platinum [20,40), Diamond [40,80), Elite [80,infinity). Calculate using unrounded duration. Show tier immediately below profile nickname, including passenger statistics and leaderboard.
+- Public Top Passengers: top three by cumulative verified completed flight duration, descending; display nickname, tier and hours only, never contact details. Proposed deterministic tie-breaker pending approval. Respect public-profile privacy preferences.
+- Personal statistics: nickname, tier, completed flights, hours, distance, visited airports, countries, longest flight, progress to next tier. World map should use airport pins for airports visited together with Denis on completed booked flights, not all airports Denis has visited. Stylized world map acceptable; no route lines required. Preserve existing notification requirements.
