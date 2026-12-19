@@ -91,3 +91,83 @@ stateDiagram-v2
 ```
 
 This simplified state model is proposed. Exact phases, permitted transitions and evidence thresholds require design approval. Offline display is not a terminal flight state. See RAD and TCS-LIVE-02 for phase-specific gate and weather behavior.
+
+## TO-BE: actors and use cases
+
+```mermaid
+flowchart TD
+    V["Visitor"] --> P["Browse pages and live flight"]
+    U["Authenticated passenger"] --> B["Book / cancel / view ticket"]
+    U --> L["View journeys and preferences"]
+    A["Authorized administrator"] --> M["Manage flight, gates and manifest"]
+```
+
+Existing requests remain available as a separate domain. Authorization is enforced by trusted services and data rules.
+
+## TO-BE: gate change and notification
+
+```mermaid
+sequenceDiagram
+    actor A as Administrator
+    participant S as Trusted service
+    participant D as Domain data
+    participant N as Notification dispatcher
+    A->>S: Change planned or actual gate
+    S->>D: Validate, persist and audit
+    D-->>S: Committed change
+    S->>N: Eligible gate-change event
+    N->>D: Check recipient and consent
+    alt Authorized opted-in passenger
+        N-->>D: Record delivery outcome
+    else Not eligible
+        N-->>D: Record suppression as appropriate
+    end
+```
+
+Channel-specific delivery and retry behavior remain design decisions. Provider acceptance does not prove display to the intended user.
+
+## TO-BE: loyalty credit
+
+```mermaid
+flowchart TD
+    F["Flight completion evidence"] --> E{"Eligible completed booking?"}
+    E -->|No| N["No credit"]
+    E -->|Yes| L["Idempotent ledger entry"]
+    L --> P["Private statistics and tier"]
+    L --> C{"Public consent?"}
+    C -->|Yes| R["Minimal leaderboard projection"]
+    C -->|No| H["Exclude from public view"]
+```
+
+An invalidated credit has an auditable reversal; public consent and ranking policy remain pending.
+
+## AS-IS: release boundaries
+
+```mermaid
+flowchart TD
+    G["Source repository"] --> CI["Pull request checks"]
+    CI --> M["Approved main revision"]
+    M --> P["Static Pages assets"]
+    M --> W["Cloudflare web asset packaging"]
+    M -.-> F["Separately managed Firebase"]
+    M -.-> N["Separately managed notifier"]
+```
+
+The diagram represents independent deployment boundaries, not evidence that the services have been deployed. See [pipeline](PIPELINE.md) and [release guide](RELEASE.md).
+
+## TO-BE: notification state
+
+```mermaid
+stateDiagram-v2
+    [*] --> Eligible
+    Eligible --> Suppressed: Consent absent
+    Eligible --> Queued: Consent and recipient valid
+    Queued --> Attempted
+    Attempted --> Accepted: Provider accepts
+    Attempted --> Retry: Transient failure
+    Attempted --> Failed: Terminal failure
+    Retry --> Queued: Policy permits retry
+    Retry --> Suppressed: Consent withdrawn
+```
+
+Provider acceptance is a transport result; user-device display requires separate evidence. Exact retry and retention parameters are undecided.

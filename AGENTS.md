@@ -10,7 +10,7 @@
 
 ## Sources of truth
 
-Read README, CONTRIBUTING, RAD, SDD, DPD, backlog and relevant TCS before changes. Until the engineering baseline is approved, existing code and owner-approved refinements in docs/FUTURE_VATSIM_PASSENGER_EXPERIENCE.md are evidence, not permission to implement. Resolve conflicts with the owner.
+Read README, CONTRIBUTING, RAD, SDD, DPD, roadmap and relevant TCS before changes. Read ACCESSIBILITY.md and the accessibility specification for UI changes; check CODEOWNERS and follow owner review. Until the engineering baseline is approved, existing code and owner-approved refinements in docs/FUTURE_VATSIM_PASSENGER_EXPERIENCE.md are evidence, not permission to implement. Resolve conflicts with the owner.
 
 ## Stack and constraints
 

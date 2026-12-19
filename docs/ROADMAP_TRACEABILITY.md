@@ -2,7 +2,7 @@
 
 Reference: DA-ROADMAP · Version: 0.1.0 · Status: Draft
 
-This is a planning document, not a claim that work has been implemented or tested. [RAD](RAD.md) distinguishes existing, partial and future requirements; [test strategy](TEST_STRATEGY.md) gives proposed scenarios. The work packages below are candidates for future GitHub issues. Create issues only after comparing their scope with the current repository and existing issues; do not create an issue for a feature already delivered.
+This is a planning document, not a claim that work has been implemented or tested. [RAD](RAD.md) distinguishes existing, partial and future requirements; [test strategy](TEST_STRATEGY.md) gives proposed scenarios. The work packages below are linked to open implementation issues where approved scope exists. Compare scope with existing work before opening any additional issue; do not create an issue for a feature already delivered.
 
 ## Dependencies and proposed work packages
 
@@ -51,3 +51,5 @@ The ordering indicates dependencies, not a release date or approval to implement
 ## Open defects and issue hygiene
 
 #47–51 concern existing browser push diagnosis and reliability. Telegram is reported broken; its root cause is not established. Telegram-specific diagnosis is tracked in #66; reuse shared diagnostic findings from #47. Do not mark an issue complete solely because related code exists. Link evidence and executed test results to each implementation PR. Optional capabilities stay proposals until the owner approves their scope.
+
+Accessibility requirements DA-A11Y-01–10 and cases A11Y-01–10 extend DA-NFR-001, 002 and 007; see [accessibility specification](ACCESSIBILITY_SPEC.md). Apply the relevant cases to #67 and each subsequent UI issue.

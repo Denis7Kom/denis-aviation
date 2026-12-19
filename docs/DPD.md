@@ -84,3 +84,5 @@ Reuse or adapt Denis Aviation colors and typography; final tokens and measuremen
 ## Static visual concept
 
 See [passenger experience mockup](mockups/passenger-experience.html) for a responsive, nonfunctional illustration using the existing site colors. All values and cabin excerpts are fictional examples. The mockup is not a production route or approved cabin map.
+
+For the class, details, conflict, confirmed ticket, live variants, admin and preference screens, see [workflow states](mockups/workflow-states.html). The [design system](DESIGN_SYSTEM.md) defines observed tokens and proposed component states; [accessibility specification](ACCESSIBILITY_SPEC.md) defines acceptance criteria.

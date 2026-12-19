@@ -1,6 +1,6 @@
 # Denis Aviation engineering documentation
 
-Status: working draft · Baseline: repository version 3.11.1 at `60456ea5`
+Status: complete engineering review draft · Baseline: repository version 3.11.1 at `60456ea5`
 
 Start with [engineering baseline](ENGINEERING_BASELINE.md). Existing functionality is reconstructed from repository evidence; a code reference does not prove a feature is deployed or operational. The planned passenger system is future scope; its design does not authorize implementation.
 
@@ -19,7 +19,7 @@ Start with [engineering baseline](ENGINEERING_BASELINE.md). Existing functionali
 | [Future passenger experience](FUTURE_VATSIM_PASSENGER_EXPERIENCE.md) | Chronological owner refinements; latest explicit refinements supersede earlier conflicting proposals |
 | [Repository workflow](../AGENTS.md)                                  | Issue, branch, PR, verification and security rules                                                   |
 
-The documentation remains a working draft. The static visual concept is available for review; detailed screen states, approved cabin layouts and browser validation remain open. Test cases describe expected behavior and are not test results. Confirm open choices and reconcile existing historical documents before adopting this baseline. Existing Telegram delivery is reported broken; see [issue #66](https://github.com/Denis7Kom/denis-aviation/issues/66), with shared push diagnostics in #47–51.
+The documentation is prepared for owner review. The static visual concept is available for review; detailed screen states, approved cabin layouts and browser validation remain open. Test cases describe expected behavior and are not test results. Confirm open choices before implementing dependent features. Existing technical references retain their historical context. Existing Telegram delivery is reported broken; see [issue #66](https://github.com/Denis7Kom/denis-aviation/issues/66), with shared push diagnostics in #47–51.
 
 ## Additional design references
 
@@ -39,3 +39,19 @@ The documentation remains a working draft. The static visual concept is availabl
 - [Prior security review](security-review.md)
 
 These files retain their original scope, language and historical context. Where they conflict with the consolidated future requirements, use RAD and the latest explicit owner refinements; verify active deployment separately.
+
+## Governance, design and verification
+
+- [Accessibility policy](../ACCESSIBILITY.md) and [accessibility specification](ACCESSIBILITY_SPEC.md)
+- [Design system](DESIGN_SYSTEM.md) and [workflow state mockup](mockups/workflow-states.html)
+- [CI pipeline](PIPELINE.md) and [release guide](RELEASE.md)
+- [Test plan](test/TP.md), [test report](test/TEST_REPORT.md) and [test incident and summary templates](test/TEST_RECORD_TEMPLATES.md)
+- [Code ownership](../.github/CODEOWNERS), [support](../SUPPORT.md) and [code of conduct](../CODE_OF_CONDUCT.md)
+
+- [Multipage structure mockup](mockups/site-structure.html)
+
+## Review and completion gate
+
+The baseline package covers the current system, agreed future scope, architecture, accessibility, visual concepts, governance, testing and operations. Review with the owner before merging. Implementation-dependent details in the decision register (backend, sources, cabin maps, exact cutoff, privacy and numerical targets) are deliberately unresolved until evidence and owner decisions exist. Do not treat them as omitted or approved values.
+
+Visual assets: [mockup sources and captured desktop/mobile previews](mockups/README.md). All mockups are illustrative and do not replace the site.

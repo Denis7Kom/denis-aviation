@@ -11,7 +11,7 @@ a recorded flight log, a local flight-control demo and a flight-request page.
 
 - **Aircraft renderer.** Six procedural aircraft drawn with WebGL, with a depth-buffered 2D canvas fallback when WebGL is off ([`aircraft-renderer.js`](aircraft-renderer.js)).
 - **Flight requests.** Firebase Authentication and Cloud Firestore. Access rules are tested in the Firestore emulator and in CI ([`firestore.rules`](firestore.rules), [verification](#verification)).
-- **Notifications.** A Cloudflare Worker sends new requests to Telegram ([`telegram-notifier`](telegram-notifier/README.md)).
+- **Notifications.** A Cloudflare Worker implements new-request Telegram alerts; live delivery is reported broken (issue #66) ([`telegram-notifier`](telegram-notifier/README.md)).
 - **Security review.** Findings, fixes and remaining deployment checks are written down ([`docs/security-review.md`](docs/security-review.md)).
 - **Offline-ready.** Web app manifest and service worker ([`sw.js`](sw.js)).
 
@@ -27,7 +27,7 @@ npm run build
 npm run dev
 ```
 
-Open `http://localhost:8000`. GitHub Pages serves the committed static files; the
+Open `http://localhost:4173`. GitHub Pages serves the committed static files; the
 published website does not need Node.js at runtime. The request page loads the Firebase
 JavaScript SDK and uses Firebase Authentication and Cloud Firestore; it requires a network
 connection and the corresponding Firebase configuration. The site also uses hosted fonts.
@@ -41,7 +41,7 @@ connection and the corresponding Firebase configuration. The site also uses host
 | `npm run format`               | Format the configured source, tests and documentation |
 | `npm run check`                | Check the bundle, formatting and regression tests     |
 | `npm run test:firestore-rules` | Test Firestore rules against a local emulator         |
-| `npm run dev`                  | Serve the repository on port 8000                     |
+| `npm run dev`                  | Serve the repository on port 4173                     |
 
 Run `npm run build` after editing `src/` and commit both the source and generated bundle.
 Do not edit `app.js` directly. The separate `requests.js` file is served directly; it is
@@ -49,7 +49,7 @@ not generated from `src/`.
 
 ## Versioning
 
-The current stable release starts at `3.5.0`. On a successful main-branch CI run,
+Automatic stable versioning began at `3.5.0`; the documentation baseline is `3.11.1`. On a successful main-branch CI run,
 version automation classifies commits since the previous automatic release. A
 `feat:` commit increases MINOR, `fix:` and other user-facing changes increase PATCH,
 and `type!:` or a `BREAKING CHANGE:` footer increases MAJOR. The highest change
@@ -81,7 +81,7 @@ firestore.rules         Version-controlled Firestore rules; deploy separately in
 telegram-notifier/      Separate scheduled Cloudflare Worker and D1 state
 aircraft-renderer.js    WebGL, depth-buffer fallback and cached wireframe renderer
 app.js                  Generated browser bundle
-index.html              Published markup and bilingual page content
+index.html              Published markup and RU/EN/IT page content
 style.css               Published styles and responsive layouts
 assets/                 Photographs and documents
 ```
@@ -92,6 +92,10 @@ describes access rules, the browser alert and its limitations in Russian. The se
 [Telegram Worker guide](telegram-notifier/README.md) covers configuration and troubleshooting.
 [QA_CHECKLIST.md](QA_CHECKLIST.md) covers manual checks, and the
 [security review](docs/security-review.md) records the remaining deployment checks.
+
+## Engineering documentation
+
+See the [documentation index](docs/README.md), [contribution workflow](CONTRIBUTING.md), [accessibility target](ACCESSIBILITY.md), and [support guidance](SUPPORT.md). Planned features are specification only.
 
 ## Verification
 
