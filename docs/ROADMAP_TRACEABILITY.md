@@ -6,38 +6,38 @@ This is a planning document, not a claim that work has been implemented or teste
 
 ## Dependencies and proposed work packages
 
-| Order | Work package | Requirements | Dependencies and exit criteria |
-| --- | --- | --- | --- |
-| 0 | Existing notification diagnosis | DA-FR-NOT-001, 014 | Existing push issues #47–51; Telegram diagnosis is tracked separately in #66. Reproduce with authorized test data, determine active configuration and failure point. Do not claim a fix from a mock test. |
-| 1 | Multipage migration and regression (#67) | DA-FR-100; DA-NFR-001, 002, 007 | Inventory routes, legacy anchors, shared templates and existing functionality. Phase-zero scenarios TCS-REG-01 through 04 must pass before passenger system implementation. |
-| 2 | External feed research and read-only live panel | DA-FR-101, 102, 104, 106 | Verify CID, sources, fields, terms, quotas and offline/stale behavior. Record alternatives if data is unavailable. |
-| 3 | Flight identity, lifecycle and gates | DA-FR-103, 105, 118 | Define session identity, completion evidence, manual planned versus actual gate, provenance, override and audit. Handle reconnect and diversion. |
-| 4 | Configurable fleet and cabin maps | DA-FR-107, 108 | Approve aircraft variants, supported classes, seat layouts and accessible interactions. |
-| 5 | Atomic booking and ticket | DA-FR-109 through 112 | Choose trusted backend and cutoff; approve pricing policy and privacy handling. Verify concurrency and access control before release. |
-| 6 | Account, completed journeys and loyalty | DA-FR-113, 114, 116 | Require reliable completion evidence; define ledger, reversal, visited-airport counting, retention and deletion. |
-| 7 | Public leaderboard | DA-FR-115 | Consent behavior, profile visibility, deterministic tie-breaking and aggregate exposure require decisions. |
-| 8 | Passenger notification preferences | DA-FR-117 | Gate-change events, user consent, unsubscribe, delivery limits and idempotency. Evaluate channels and cost before selection. |
-| 9 | Optional features | DA-FR-119 | Email/PDF ticket, additional events and licensed photos are unresolved proposals, not committed scope. |
+| Order | Work package                                          | Requirements                    | Dependencies and exit criteria                                                                                                                                                                            |
+| ----- | ----------------------------------------------------- | ------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0     | Existing notification diagnosis                       | DA-FR-NOT-001, 014              | Existing push issues #47–51; Telegram diagnosis is tracked separately in #66. Reproduce with authorized test data, determine active configuration and failure point. Do not claim a fix from a mock test. |
+| 1     | Multipage migration and regression (#67)              | DA-FR-100; DA-NFR-001, 002, 007 | Inventory routes, legacy anchors, shared templates and existing functionality. Phase-zero scenarios TCS-REG-01 through 04 must pass before passenger system implementation.                               |
+| 2     | External feed research and read-only live panel (#70) | DA-FR-101, 102, 104, 106        | Verify CID, sources, fields, terms, quotas and offline/stale behavior. Record alternatives if data is unavailable.                                                                                        |
+| 3     | Flight identity, lifecycle and gates (#72)            | DA-FR-103, 105, 118             | Define session identity, completion evidence, manual planned versus actual gate, provenance, override and audit. Handle reconnect and diversion.                                                          |
+| 4     | Configurable fleet and cabin maps (#68)               | DA-FR-107, 108                  | Approve aircraft variants, supported classes, seat layouts and accessible interactions.                                                                                                                   |
+| 5     | Atomic booking and ticket (#74)                       | DA-FR-109 through 112           | Choose trusted backend and cutoff; approve pricing policy and privacy handling. Verify concurrency and access control before release.                                                                     |
+| 6     | Account, completed journeys and loyalty (#71)         | DA-FR-113, 114, 116             | Require reliable completion evidence; define ledger, reversal, visited-airport counting, retention and deletion.                                                                                          |
+| 7     | Public leaderboard (#73)                              | DA-FR-115                       | Consent behavior, profile visibility, deterministic tie-breaking and aggregate exposure require decisions.                                                                                                |
+| 8     | Passenger notification preferences (#69)              | DA-FR-117                       | Gate-change events, user consent, unsubscribe, delivery limits and idempotency. Evaluate channels and cost before selection.                                                                              |
+| 9     | Optional features                                     | DA-FR-119                       | Email/PDF ticket, additional events and licensed photos are unresolved proposals, not committed scope.                                                                                                    |
 
 The ordering indicates dependencies, not a release date or approval to implement. Implement individual work packages through separate issues, branches and pull requests in accordance with [AGENTS.md](../AGENTS.md). Database and cloud deployments need their own approved migration and rollback plans.
 
 ## Traceability matrix
 
-| Requirement group | Design reference | Acceptance scenarios |
-| --- | --- | --- |
-| DA-FR-001–007 | [Engineering baseline](ENGINEERING_BASELINE.md), AS-IS [SDD](SDD.md) | TCS-REG-02 |
-| DA-FR-008–013, 015–016 | Engineering baseline, AS-IS SDD | TCS-REG-03 |
-| DA-FR-014, DA-FR-NOT-001 | Engineering baseline; existing issues #47–51 | TCS-NOT-02, 03 |
-| DA-FR-017 | AS-IS SDD | TCS-REG-04 |
-| DA-FR-100 | [DPD](DPD.md), TO-BE SDD | TCS-REG-01–04 |
-| DA-FR-101–103 | TO-BE SDD, DPD | TCS-LIVE-01, 02 |
-| DA-FR-104–106 | DPD, owner refinements | TCS-LIVE-03, TCS-GATE-01, 02, TCS-WX-01 |
-| DA-FR-107–112 | DPD, TO-BE SDD | TCS-BOOK-01–06 |
-| DA-FR-113–116 | DPD, TO-BE SDD | TCS-LOYAL-01–03 |
-| DA-FR-117 | DPD, TO-BE SDD | TCS-NOT-01 |
-| DA-FR-118 | DPD, TO-BE SDD | TCS-GATE-02, TCS-SEC-01 |
-| DA-FR-119 | Owner refinements | Pending scope decision |
-| DA-NFR-001–010 | RAD and SDD | Cross-cutting scenarios in test strategy; numeric targets and API terms remain open |
+| Requirement group        | Design reference                                                     | Acceptance scenarios                                                                |
+| ------------------------ | -------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| DA-FR-001–007            | [Engineering baseline](ENGINEERING_BASELINE.md), AS-IS [SDD](SDD.md) | TCS-REG-02                                                                          |
+| DA-FR-008–013, 015–016   | Engineering baseline, AS-IS SDD                                      | TCS-REG-03                                                                          |
+| DA-FR-014, DA-FR-NOT-001 | Engineering baseline; existing issues #47–51                         | TCS-NOT-02, 03                                                                      |
+| DA-FR-017                | AS-IS SDD                                                            | TCS-REG-04                                                                          |
+| DA-FR-100                | [DPD](DPD.md), TO-BE SDD                                             | TCS-REG-01–04                                                                       |
+| DA-FR-101–103            | TO-BE SDD, DPD                                                       | TCS-LIVE-01, 02                                                                     |
+| DA-FR-104–106            | DPD, owner refinements                                               | TCS-LIVE-03, TCS-GATE-01, 02, TCS-WX-01                                             |
+| DA-FR-107–112            | DPD, TO-BE SDD                                                       | TCS-BOOK-01–06                                                                      |
+| DA-FR-113–116            | DPD, TO-BE SDD                                                       | TCS-LOYAL-01–03                                                                     |
+| DA-FR-117                | DPD, TO-BE SDD                                                       | TCS-NOT-01                                                                          |
+| DA-FR-118                | DPD, TO-BE SDD                                                       | TCS-GATE-02, TCS-SEC-01                                                             |
+| DA-FR-119                | Owner refinements                                                    | Pending scope decision                                                              |
+| DA-NFR-001–010           | RAD and SDD                                                          | Cross-cutting scenarios in test strategy; numeric targets and API terms remain open |
 
 ## Decisions before implementation
 

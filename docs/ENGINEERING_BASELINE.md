@@ -1,13 +1,13 @@
 # Engineering documentation baseline
 
-| Field | Value |
-| --- | --- |
-| Reference | DA-DOC-001 |
-| Version | 0.1.0 |
-| Date | 2026-12-19 |
-| Baseline | 3.11.1 / 60456ea5f19f7fdb75931126a8ac0a7620911266 |
-| Status | Draft |
-| Owner | Denis7Kom |
+| Field     | Value                                             |
+| --------- | ------------------------------------------------- |
+| Reference | DA-DOC-001                                        |
+| Version   | 0.1.0                                             |
+| Date      | 2026-12-19                                        |
+| Baseline  | 3.11.1 / 60456ea5f19f7fdb75931126a8ac0a7620911266 |
+| Status    | Draft                                             |
+| Owner     | Denis7Kom                                         |
 
 ## Evidence and status
 
@@ -15,18 +15,18 @@ AS-IS describes repository evidence; TO-BE describes approved future scope. Impl
 
 ## Inventory
 
-| Subsystem | Evidence | Operational verification |
-| --- | --- | --- |
-| Portfolio and static statistics | index.html | Not verified in this audit |
-| Fleet and procedural aircraft | src/data/aircraft.js, src/aircraft/geometry.js, aircraft-renderer.js | Historical checks only |
-| Airport network, replay, flight challenge, ATC demo | src/main.js, src/data/ | Historical checks only |
-| Gallery and resources | gallery-data.js, index.html, aviation-resources.css | Not verified |
-| Requests, account, chat, administration | requests.html, requests.js, firestore.rules | Mock/emulator coverage exists |
-| Optional server request service | functions/index.mjs, functions/domain.mjs | Deployment unverified |
-| Browser push | sw.js, telegram-notifier/browser-push.js | Known reliability work #47–51 |
-| Telegram | telegram-notifier/worker.js | Owner reports not operational |
-| PWA | manifest.webmanifest, sw.js, pwa.js | Not verified |
-| Build, CI and release | package.json, scripts/, .github/workflows/ | Not executed in this audit |
+| Subsystem                                           | Evidence                                                             | Operational verification      |
+| --------------------------------------------------- | -------------------------------------------------------------------- | ----------------------------- |
+| Portfolio and static statistics                     | index.html                                                           | Not verified in this audit    |
+| Fleet and procedural aircraft                       | src/data/aircraft.js, src/aircraft/geometry.js, aircraft-renderer.js | Historical checks only        |
+| Airport network, replay, flight challenge, ATC demo | src/main.js, src/data/                                               | Historical checks only        |
+| Gallery and resources                               | gallery-data.js, index.html, aviation-resources.css                  | Not verified                  |
+| Requests, account, chat, administration             | requests.html, requests.js, firestore.rules                          | Mock/emulator coverage exists |
+| Optional server request service                     | functions/index.mjs, functions/domain.mjs                            | Deployment unverified         |
+| Browser push                                        | sw.js, telegram-notifier/browser-push.js                             | Known reliability work #47–51 |
+| Telegram                                            | telegram-notifier/worker.js                                          | Owner reports not operational |
+| PWA                                                 | manifest.webmanifest, sw.js, pwa.js                                  | Not verified                  |
+| Build, CI and release                               | package.json, scripts/, .github/workflows/                           | Not executed in this audit    |
 
 ## Known documentation discrepancies
 
@@ -34,7 +34,7 @@ README describes bilingual content and port 8000; current HTML supports RU/EN/IT
 
 ## Telegram defect
 
-DA-FR-NOT-001: restore administrator Telegram notifications for new requests. Historical scheduled invocation on 2026-10-29 reported Missing Worker configuration. Current root cause is unknown. Check active bindings privately, preserve D1 state, verify authorized test delivery and retry behaviour without personal data. See telegram-notifier/README.md. Related issue #47; avoid duplicating browser-push issues #48–51.
+DA-FR-NOT-001: restore administrator Telegram notifications for new requests. Historical scheduled invocation on 2026-10-29 reported Missing Worker configuration. Current root cause is unknown. Check active bindings privately, preserve D1 state, verify authorized test delivery and retry behaviour without personal data. See telegram-notifier/README.md. Telegram issue #66; reuse shared diagnostic findings from #47 and avoid duplicating browser-push issues #48–51.
 
 ## Planned documentation
 

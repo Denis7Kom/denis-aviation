@@ -5,13 +5,13 @@ Baseline: 3.11.1 / 60456ea5. This document describes a review procedure; it is n
 
 ## Components and ownership
 
-| Component | Purpose | Deployment boundary |
-| --- | --- | --- |
-| GitHub Pages | Serves static application and PWA assets | A Pages release does not automatically deploy Firestore rules, Firebase Functions or Cloudflare Worker. |
-| Firebase Authentication and Firestore | Existing request identity, data and client access rules | Active project, rules version and settings must be verified separately. Privileged service IAM is a distinct security boundary. |
-| Optional Firebase Functions | Trusted request and notification operations available in repository | Active deployment and billing status are unknown; follow the existing deployment guide only after authorization. |
-| Cloudflare Worker and D1 | Scheduled Telegram alert and browser-push processing in repository | Identify the active Worker, environment, schedule and database binding before troubleshooting. Preserve existing database and cursor. |
-| Telegram and browser push provider | External notification delivery | Provider response is not proof of device display. Telegram is reported broken; see #66. Push is tracked in #47–51. |
+| Component                             | Purpose                                                             | Deployment boundary                                                                                                                   |
+| ------------------------------------- | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| GitHub Pages                          | Serves static application and PWA assets                            | A Pages release does not automatically deploy Firestore rules, Firebase Functions or Cloudflare Worker.                               |
+| Firebase Authentication and Firestore | Existing request identity, data and client access rules             | Active project, rules version and settings must be verified separately. Privileged service IAM is a distinct security boundary.       |
+| Optional Firebase Functions           | Trusted request and notification operations available in repository | Active deployment and billing status are unknown; follow the existing deployment guide only after authorization.                      |
+| Cloudflare Worker and D1              | Scheduled Telegram alert and browser-push processing in repository  | Identify the active Worker, environment, schedule and database binding before troubleshooting. Preserve existing database and cursor. |
+| Telegram and browser push provider    | External notification delivery                                      | Provider response is not proof of device display. Telegram is reported broken; see #66. Push is tracked in #47–51.                    |
 
 ## Development and verification
 

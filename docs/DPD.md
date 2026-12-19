@@ -6,16 +6,16 @@ Design scope describes the planned experience. It does not assert that these scr
 
 ## Navigation and page responsibilities
 
-| Area | Purpose | Principal content |
-| --- | --- | --- |
-| Home | Compact overview | Existing identity and statistics, live summary and shortcuts |
-| Flights | Live and scheduled journeys | Live status, flight details, booking, flight history |
-| Fleet | Explore aircraft | Existing models and configuration-specific cabins |
-| Destinations | Explore network | Hubs, destinations and airport map |
-| SkyClub | Passenger progression | Tiers, own statistics and consent-aware top three |
-| About, Resources, Contact | Existing informational content | Biography, aviation resources and contact |
-| Account | Private passenger space | Profile, bookings, tickets, journeys and notification preferences |
-| Admin | Restricted operations | Manifests, flight controls and gate management |
+| Area                      | Purpose                        | Principal content                                                 |
+| ------------------------- | ------------------------------ | ----------------------------------------------------------------- |
+| Home                      | Compact overview               | Existing identity and statistics, live summary and shortcuts      |
+| Flights                   | Live and scheduled journeys    | Live status, flight details, booking, flight history              |
+| Fleet                     | Explore aircraft               | Existing models and configuration-specific cabins                 |
+| Destinations              | Explore network                | Hubs, destinations and airport map                                |
+| SkyClub                   | Passenger progression          | Tiers, own statistics and consent-aware top three                 |
+| About, Resources, Contact | Existing informational content | Biography, aviation resources and contact                         |
+| Account                   | Private passenger space        | Profile, bookings, tickets, journeys and notification preferences |
+| Admin                     | Restricted operations          | Manifests, flight controls and gate management                    |
 
 Group navigation under Home, Flights, Explore, SkyClub, About and account menu. Use physical page directories on GitHub Pages with shared design and a responsive menu. Preserve access to existing request features and existing links; define route mapping before implementation. Admin access is enforced by trusted authorization.
 
@@ -60,14 +60,14 @@ Draw inspiration from TaxiLux motion and adapt to this site's design. Apply pane
 
 ### Account and loyalty
 
-| Component | Display and constraints |
-| --- | --- |
-| Profile | Nickname with current tier immediately below; personal information visible only to authorized account |
-| Journeys | Booked, completed and cancelled states, plus ticket access |
-| Statistics | Completed flights, verified hours, distance, visited airports, countries, longest flight and tier progress |
-| Airport map | Pins for eligible airports visited together on completed booked flights; route lines not required |
-| Notifications | Category/channel choices and unsubscribe controls |
-| Public top passengers | Up to three consenting profiles, nickname, tier and verified hours only |
+| Component             | Display and constraints                                                                                    |
+| --------------------- | ---------------------------------------------------------------------------------------------------------- |
+| Profile               | Nickname with current tier immediately below; personal information visible only to authorized account      |
+| Journeys              | Booked, completed and cancelled states, plus ticket access                                                 |
+| Statistics            | Completed flights, verified hours, distance, visited airports, countries, longest flight and tier progress |
+| Airport map           | Pins for eligible airports visited together on completed booked flights; route lines not required          |
+| Notifications         | Category/channel choices and unsubscribe controls                                                          |
+| Public top passengers | Up to three consenting profiles, nickname, tier and verified hours only                                    |
 
 Eligibility, airport counting, public consent behavior and tie-breakers require final decisions. Tiers and boundaries are specified in RAD. Avoid presenting unverified estimates as verified loyalty credit.
 
@@ -80,3 +80,7 @@ Support RU/EN/IT, keyboard operation, small screens and reduced motion. Provide 
 ## Visual and content constraints
 
 Reuse or adapt Denis Aviation colors and typography; final tokens and measurements require design review. Use original or appropriately licensed aircraft imagery; do not infer registration from aircraft type. Use natural aviation terms and a concise site footer simulation disclaimer; standalone tickets need a discreet notice that they are not valid for real travel. Do not imply airline or VATSIM endorsement.
+
+## Static visual concept
+
+See [passenger experience mockup](mockups/passenger-experience.html) for a responsive, nonfunctional illustration using the existing site colors. All values and cabin excerpts are fictional examples. The mockup is not a production route or approved cabin map.
