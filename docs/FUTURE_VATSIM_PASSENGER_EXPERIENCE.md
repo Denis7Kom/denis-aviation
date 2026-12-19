@@ -1,0 +1,28 @@
+# Future feature: VATSIM Live & Virtual Passenger Experience
+
+Status: proposal only; not approved for implementation. No production code changes.
+
+## Live integration
+Use the owner's VATSIM CID to identify pilot sessions. Investigate official VATSIM public data feed and permitted statistics endpoints for cumulative pilot hours, current connection and flight plan. Verify API fields, terms, rate limits and authentication before implementation. Keep last known statistics and timestamp offline; distinguish stale data and outages from offline. Display a green online indicator, with reduced-motion support. Place live flight panel after existing flight statistics. Show callsign, aircraft type, origin/destination, route, position, altitude, speed, heading, connection time and available telemetry. Derive estimated duration, ETA, progress and phases only when sufficient data exists; label estimates. Registration and aircraft photos require a verified registration and a separately licensed image source; no assumed registration or scraping.
+
+## Flight lifecycle
+Proposed states: offline, online, boarding/departing, taxiing, climbing, cruising, descending, arriving, completed, cancelled. VATSIM may not provide these phases directly; investigate inference and admin overrides. Open booking only during approved pre-departure phases, close before takeoff. Reconnection must not duplicate flights. Do not equate disconnect with successful arrival.
+
+## Virtual passenger booking
+Place booking below live status. Select Economy, Business or First when available, then seat from aircraft-specific configurable cabin maps (B737, A320, A330, A350, B777, B787; distinguish variants and airline configurations). Collect minimum necessary account/contact information. Show fictional fare struck through, 100% discount labelled 'Compliments of Denis', total EUR 0. No payment processing or real travel entitlement. Generate unique virtual booking reference and ticket; store in account, optionally email/PDF. Clearly mark simulation-only. Account history shows booked, completed and cancelled flights separately; count flown miles/hours only for completed flights.
+
+## Administration
+Show passenger manifest, occupied/available seats, class load factors, booking timestamps, booking owners, cancellations and manual opening/closing controls. Restrict personal information to authorized administrators and respective passengers.
+
+## Architecture and security
+Evaluate existing Firebase/auth infrastructure before selecting backend. GitHub Pages is static; trusted backend must enforce booking eligibility and atomic unique flight+seat reservation, idempotency, access control, input validation, rate limiting, server timestamps, and audit logs. Never expose privileged API credentials. Define retention/deletion policy, privacy notice and email consent where applicable. Use cached VATSIM data and server-side validation; no real payment details. Preserve RU/EN/IT and responsive PWA accessibility. Do not imply airline or VATSIM endorsement.
+
+## Suggested delivery phases
+1. Verify official data availability, terms and CID; implement read-only live panel and stats.
+2. Define stable flight lifecycle and aircraft cabin configurations.
+3. Implement authenticated free booking with concurrency tests and virtual ticket.
+4. Add account history, admin manifest and optional email delivery.
+5. Optional loyalty, notifications, maps, licensed photos and wallet passes.
+
+## Acceptance criteria
+Offline/stale/live states correct; no duplicate flights on reconnect; no double-booked seats under concurrent requests; unsupported classes hidden; booking closes on departure; cancellations not counted as flown; admin and passenger data isolated; no payment; existing functionality unaffected. All implementation details remain proposals pending owner approval.
