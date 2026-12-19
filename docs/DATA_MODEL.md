@@ -1,0 +1,60 @@
+# Data model and ownership
+
+Reference: DA-DATA · Version: 0.1.0 · Status: Draft  
+AS-IS baseline: 3.11.1 / 60456ea5. TO-BE is a conceptual proposal, not a deployed schema.
+
+## Existing request data
+
+The following summarizes repository rules, not a live database inspection. The deployed rules and active `secureApi` setting have not been verified. See [firestore.rules](../firestore.rules) and [request service](../functions/index.mjs) for authoritative implementation details.
+
+| Record | Purpose and observed controls |
+| --- | --- |
+| `flightRequests/{id}` | Request owner, verified owner email, type, network, date/time/timezone, callsign, route, optional contact and notes, status and server creation time. Direct creation is conditional on `secureApi`, authentication, validation and linked daily quota. |
+| `flightRequests/{id}/messages/{messageId}` | Participant message with author UID/role, bounded body and server time. Direct creation is conditional on `secureApi`; client message updates and deletes are denied. |
+| `requestQuotas/{uid}` | Daily creation counter linked atomically to the corresponding request; client deletion denied. |
+| `requestService/config` | Readable configuration record; client listing and writing denied. The deployed setting is unknown. |
+| `requestPushDevices`, `requestPushDeliveries`, `requestMessageQuotas` | Rules deny client reads and writes; trusted server access follows its own credentials and permissions. |
+
+Request reads are limited by the rules to the owner or the configured administrator. An owner can cancel eligible requests; the administrator can change allowed statuses and maintain an administrator comment. Rules are one boundary, not a statement about privileged server credentials: server IAM access bypasses Firestore rules. Existing D1 cursor/lease state supports notification processing; preserve it during diagnosis.
+
+## Proposed passenger domain
+
+Names below are conceptual. Storage technology, identifiers, indexing, retention and concrete schema are undecided. Existing requests and future passenger bookings are separate domains.
+
+| Entity | Core fields or relationships | Ownership and lifecycle |
+| --- | --- | --- |
+| Account | User ID, nickname, locale, privacy preferences | Owner edits permitted fields; public visibility requires a defined consent policy. |
+| Flight | Stable internal flight ID, external session references, aircraft configuration, route, phase, actual/planned times and completion evidence | Trusted service and authorized administrator manage transitions. Reconnection must not create another flight. |
+| Gate observation | Flight ID, airport, departure/arrival, stand identifier, planned/actual, source, timestamp, confidence or confirmation | Manual override precedence and reset are auditable; a planned stand is not an actual arrival. |
+| Cabin configuration | Aircraft type/variant, version, supported classes, seats, attributes, wings and WC locations | Versioned approved configuration; bookings retain the applicable configuration version. |
+| Booking | Flight ID, passenger account, seat, lifecycle state, reference, creation and cancellation times | Passenger sees own booking; authorized administrator sees manifest; eligibility enforced by trusted service. |
+| Seat reservation | Flight ID and seat identity, reservation state and booking reference | A single trusted atomic operation prevents two active reservations for the same flight and seat. Exact locking mechanism is a backend decision. |
+| Ticket | Booking reference and display snapshot | Generated only after successful reservation; access follows booking ownership. No real travel entitlement. |
+| Loyalty ledger entry | Passenger, flight, verified eligible duration, credit or reversal, event identity and evidence reference | Trusted writes only; one effective credit per eligible passenger/flight; reversal is auditable. |
+| Notification preference | Account, event category, channel, consent and change time | Owner controls preferences and unsubscribe; contact information is private. |
+| Notification delivery | Event identity, authorized recipient, channel, status, attempt metadata | Trusted service deduplicates events; provider acceptance is distinct from device display. |
+| Audit record | Actor, action, object, timestamp and minimal before/after details | Restricted access; retention and deletion policy require approval. Avoid secrets and unnecessary personal data. |
+
+## Invariants
+
+1. A seat cannot have more than one active booking on the same flight. Booking, eligibility checks and seat allocation must be protected by the same trusted atomic boundary, as appropriate to the selected backend.
+2. Flight, price, seat availability, identity and loyalty totals submitted by a client are never authoritative.
+3. Retries with the same operation identity must not create duplicate bookings or duplicate effective credits.
+4. Unknown, estimated, planned and confirmed observations remain distinguishable; timestamps and source travel with displayed external data.
+5. Completion and loyalty credit require evidence or authorized review. Disconnect alone is insufficient; an invalidated credit has an auditable reversal.
+6. Profile visibility and private manifests are separate. A public leaderboard may expose only the approved minimal fields for consenting profiles; define consent withdrawal behavior before implementation.
+7. Retention, deletion, backup, access requests and restoration must be specified before collecting new passenger data. No production migration is authorized by this document.
+
+## Relationships
+
+```mermaid
+erDiagram
+    ACCOUNT ||--o{ BOOKING : owns
+    FLIGHT ||--o{ BOOKING : has
+    CABIN_CONFIGURATION ||--o{ FLIGHT : configures
+    FLIGHT ||--o{ GATE_OBSERVATION : records
+    ACCOUNT ||--o{ LOYALTY_ENTRY : receives
+    FLIGHT ||--o{ LOYALTY_ENTRY : supports
+```
+
+This diagram represents logical relationships only; it does not prescribe tables, Firestore paths or cascade deletion behavior. See [acceptance scenarios](TEST_STRATEGY.md) and [roadmap](ROADMAP_TRACEABILITY.md).
