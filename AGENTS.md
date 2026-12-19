@@ -28,4 +28,4 @@ Never commit credentials or personal request data. Use dedicated authorized test
 
 Include scope, requirement IDs, evidence, tests, limitations and rollback considerations. Use Closes #N only for completed scope and Refs #N for partial work.
 
-Claude uses the same instructions through CLAUDE.md. Do not apply commands or stack assumptions from TaxiLux or Fanta_D to this project.
+Do not apply commands or stack assumptions from TaxiLux or Fanta_D to this project.

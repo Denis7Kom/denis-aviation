@@ -35,4 +35,4 @@ Risk ratings and priority are not assigned without agreed likelihood/impact crit
 - Test authorization, race conditions, idempotency, privacy choices and failure recovery with isolated identities. Track evidence in [test strategy](TEST_STRATEGY.md).
 - Verify external data licenses and current provider terms. Do not equate transport/provider acceptance with successful end-user delivery.
 
-See [data model](DATA_MODEL.md), [interface control document](ICD.md) and [operations guide](ODD.md). Production changes and deployments require separate authorization.
+See [data model](DATA_MODEL.md), [interface control document](ICD.md) and [release and operations guide](RELEASE.md). Production changes and deployments require separate authorization.

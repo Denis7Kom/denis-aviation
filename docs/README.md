@@ -12,7 +12,7 @@ Start with [engineering baseline](ENGINEERING_BASELINE.md). Existing functionali
 | [Product design](DPD.md)                                             | Page responsibilities and conceptual screen layouts                                                  |
 | [Data model](DATA_MODEL.md)                                          | Existing request records and proposed passenger entities                                             |
 | [Interface control](ICD.md)                                          | Existing boundaries and proposed integration contracts                                               |
-| [Operations and deployment](ODD.md)                                  | Verification, release, incidents and rollback                                                        |
+| [Object design (ODD)](ODD.md)                                        | Domain objects, contracts, patterns and invariants                                                   |
 | [Security, privacy and risks](SECURITY_PRIVACY_RISKS.md)             | Trust boundaries, controls and open risks                                                            |
 | [Roadmap and traceability](ROADMAP_TRACEABILITY.md)                  | Proposed work packages, dependencies and requirement mappings                                        |
 | [Test strategy](TEST_STRATEGY.md)                                    | Proposed acceptance, security and regression cases                                                   |
@@ -62,4 +62,4 @@ Visual assets: [mockup sources and captured desktop/mobile previews](mockups/REA
 
 - [Comparison and final verification](FINAL_VERIFICATION.md)
 - [Fleet catalog](FLEET.md) and [design patterns](DESIGN_PATTERNS.md)
-- [Changelog](../CHANGELOG.md) and [Claude instructions](../CLAUDE.md)
+- [Changelog](../CHANGELOG.md)

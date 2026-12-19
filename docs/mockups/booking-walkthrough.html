@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow" />
+    <title>Denis Aviation — booking walkthrough</title>
+    <style>
+      :root{color-scheme:dark;--bg:#060a11;--panel:#101924;--line:#34465e;--text:#f2f6ff;--muted:#a9bad0;--blue:#85c3ff;--lime:#c8fa97;--amber:#ffcf88}
+      *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 system-ui,sans-serif}
+      header,main,footer{max-width:1120px;width:calc(100% - 32px);margin:auto}header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;padding:22px 0;border-bottom:1px solid var(--line);gap:12px}
+      a{color:var(--blue)}a:focus-visible{outline:3px solid var(--lime);outline-offset:3px}.skip{position:absolute;top:-150px;background:var(--panel);padding:12px;z-index:5}.skip:focus{top:8px}nav{display:flex;gap:16px;flex-wrap:wrap}nav a{text-decoration:none}.brand{font-weight:800;letter-spacing:1px}.brand span,.eyebrow{color:var(--blue)}h1{font-size:clamp(28px,5vw,47px);line-height:1.15;margin:12px 0}h2{font-size:clamp(23px,3vw,30px);margin:0 0 16px}h3{margin:0 0 8px}p{margin:0 0 12px}.muted{color:var(--muted)}.eyebrow{font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase}.panel{padding:22px;background:var(--panel);border:1px solid var(--line);border-radius:16px;min-width:0}section{margin:35px 0 50px;scroll-margin-top:12px}
+      .route{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:16px 0}.route strong{font:800 clamp(24px,5vw,42px)/1 monospace}.route small{display:block;color:var(--muted);margin-top:5px}.line{flex:1;border-top:1px dashed var(--blue);text-align:center;color:var(--blue)}.stepbar{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;list-style:none;padding:0;margin:20px 0}.stepbar li{border-top:3px solid var(--line);padding-top:8px;font-size:13px}.stepbar .current{border-color:var(--lime);color:var(--lime);font-weight:700}
+      .grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px}.classes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.class-card{border:1px solid var(--line);border-radius:10px;padding:14px}.active{border:2px solid var(--lime)}.chip{display:inline-block;padding:4px 8px;border:1px solid var(--line);border-radius:6px;color:var(--muted);font-size:13px}.tag{color:var(--lime);font-size:13px;font-weight:bold}.price{font-size:27px;font-weight:800}.cta{display:block;text-align:center;padding:11px 16px;background:var(--lime);border-radius:8px;color:#0b2110;font-weight:800;text-decoration:none;margin-top:12px}.secondary{display:block;text-align:center;padding:10px;border:1px solid var(--line);border-radius:8px;margin-top:10px}.field{padding:12px;border:1px solid var(--line);border-radius:8px;margin:5px 0 14px;overflow-wrap:anywhere}.fieldlabel{font-weight:bold;font-size:13px}.summary{margin:0}.summary div{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding:10px 0}.summary dt{color:var(--muted)}.summary dd{margin:0;text-align:right;font-weight:650}.total{color:var(--lime);font-size:23px}.warning{border:1px solid var(--amber);padding:12px;border-radius:10px;color:var(--amber);margin:14px 0}.ticket{border:1px dashed var(--blue);border-radius:14px;padding:20px}.stamp{color:var(--lime);font-weight:800;border:1px solid var(--lime);padding:5px 12px;display:inline-block;transform:rotate(-4deg);margin:8px 0}.stub{margin-top:18px;border-top:1px dashed var(--line);padding-top:12px}.cabin{max-width:318px;margin:auto;border:1px solid var(--line);border-radius:55px 55px 15px 15px;padding:18px 12px;position:relative;isolation:isolate}.cabin:before,.cabin:after{content:"";position:absolute;background:#34465e;width:15px;height:60px;top:45%;z-index:-1}.cabin:before{left:-10px;transform:skewY(30deg)}.cabin:after{right:-10px;transform:skewY(-30deg)}.row{display:grid;grid-template-columns:18px repeat(3,minmax(0,1fr)) 10px repeat(3,minmax(0,1fr));gap:4px;text-align:center;margin:5px 0;font:12px/1.5 monospace;align-items:center}.seat{border:1px solid #536a84;padding:6px 0;border-radius:5px;background:#1a293c}.seat.pick{background:var(--lime);color:#152410;font-weight:bold}.seat.full{background:#242d38;color:#b8c2cf}.seat.extra{border:2px solid var(--blue)}.seat.exit{border:1px dashed var(--amber)}.legend{display:flex;flex-wrap:wrap;gap:6px;margin-top:16px}.wc{text-align:center;color:var(--muted)}footer{border-top:1px solid var(--line);padding:24px 0;color:var(--muted);font-size:13px}
+      @media(max-width:720px){.grid{grid-template-columns:1fr}.panel{padding:16px}.stepbar li{font-size:12px}.classes{gap:8px}.class-card{padding:11px}}
+    </style>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header>
+      <div class="brand">DENIS <span>AVIATION</span></div>
+      <nav aria-label="Mockup navigation">
+        <a href="#cabin">Cabin</a><a href="#seat">Seat</a><a href="#details">Details</a
+        ><a href="#review">Review</a><a href="#ticket">Ticket</a>
+      </nav>
+    </header>
+    <main id="main">
+      <p class="muted" style="margin-top:18px">
+        Static design walkthrough · fictional route, cabin, seat and pricing · no real booking.
+      </p>
+      <h1>Board your next flight.</h1>
+      <div class="panel">
+        <div class="eyebrow">Example flight TEST01 · Booking open</div>
+        <div class="route">
+          <div><strong>UUDD</strong><small>Domodedovo</small></div>
+          <div class="line" aria-hidden="true">✈</div>
+          <div><strong>KEWR</strong><small>Newark</small></div>
+        </div>
+        <p class="muted">Synthetic configuration C1 · example departure gate D1</p>
+      </div>
+      <section id="cabin">
+        <h2>Choose your cabin</h2>
+        <ol class="stepbar" aria-label="Booking steps">
+          <li class="current">1 Cabin</li>
+          <li>2 Seat</li>
+          <li>3 Details</li>
+          <li>4 Review</li>
+        </ol>
+        <div class="grid">
+          <div class="panel">
+            <div class="classes">
+              <article class="class-card active">
+                <span class="tag">Selected</span>
+                <h3>Economy</h3>
+                <p class="muted">Standard comfort</p>
+                <p><s>€120</s> · €0</p>
+              </article>
+              <article class="class-card">
+                <h3>Comfort</h3>
+                <p class="muted">More space</p>
+                <p><s>€180</s> · €0</p>
+              </article>
+              <article class="class-card">
+                <h3>Business</h3>
+                <p class="muted">Premium cabin</p>
+                <p><s>€320</s> · €0</p>
+              </article>
+              <article class="class-card">
+                <h3>First</h3>
+                <p class="muted">Private suite concept</p>
+                <p><s>€480</s> · €0</p>
+              </article>
+            </div>
+            <p class="muted" style="margin-top:14px">
+              Illustrative classes only; actual options depend on approved aircraft configuration.
+            </p>
+            <a class="cta" href="#seat">Continue to seating</a>
+          </div>
+          <aside class="panel">
+            <h3>Compliments of Denis</h3>
+            <p class="muted">Fictional fare</p>
+            <p class="price">€0.00</p>
+            <p>100% discount. No payment details required.</p>
+          </aside>
+        </div>
+      </section>
+      <section id="seat">
+        <h2>Select a seat</h2>
+        <ol class="stepbar" aria-label="Booking steps">
+          <li>1 Cabin</li>
+          <li class="current">2 Seat</li>
+          <li>3 Details</li>
+          <li>4 Review</li>
+        </ol>
+        <div class="grid">
+          <div class="panel">
+            <p class="eyebrow">Economy · Example cabin excerpt</p>
+            <div class="cabin" aria-label="Synthetic seat layout">
+              <p class="wc">WC</p>
+              <div class="row">
+                <span></span><span>A</span><span>B</span><span>C</span><span></span><span>D</span
+                ><span>E</span><span>F</span>
+              </div>
+              <div class="row">
+                <span>21</span><span class="seat">A</span
+                ><span class="seat full" aria-label="21B occupied">×</span
+                ><span class="seat">C</span><span></span><span class="seat">D</span
+                ><span class="seat">E</span><span class="seat">F</span>
+              </div>
+              <div class="row">
+                <span>22</span><span class="seat pick" aria-label="22A selected">A</span
+                ><span class="seat">B</span
+                ><span class="seat full" aria-label="22C occupied">×</span><span></span
+                ><span class="seat">D</span><span class="seat">E</span><span class="seat">F</span>
+              </div>
+              <div class="row">
+                <span>23</span><span class="seat extra">A</span><span class="seat extra">B</span
+                ><span class="seat extra">C</span><span></span><span class="seat extra">D</span
+                ><span class="seat extra">E</span><span class="seat extra">F</span>
+              </div>
+              <div class="row">
+                <span>24</span><span class="seat exit">A</span><span class="seat exit">B</span
+                ><span class="seat exit">C</span><span></span><span class="seat exit">D</span
+                ><span class="seat exit">E</span><span class="seat exit">F</span>
+              </div>
+              <p class="wc">WC</p>
+            </div>
+            <div class="legend">
+              <span class="chip">Standard</span><span class="chip">Window · A/F</span
+              ><span class="chip">Aisle · C/D</span><span class="chip">Extra legroom · 23</span
+              ><span class="chip">Exit row · 24</span><span class="chip">Occupied · ×</span>
+            </div>
+            <p class="muted" style="margin-top:12px">
+              Selected: 22A, window seat. Occupied: 21B and 22C. Wings drawn beside the cabin.
+            </p>
+          </div>
+          <aside class="panel">
+            <h3>Seat 22A</h3>
+            <dl class="summary">
+              <div>
+                <dt>Cabin</dt>
+                <dd>Economy</dd>
+              </div>
+              <div>
+                <dt>Position</dt>
+                <dd>Window</dd>
+              </div>
+              <div>
+                <dt>Fictional fare</dt>
+                <dd><s>€126.00</s></dd>
+              </div>
+              <div>
+                <dt>Discount</dt>
+                <dd>−€126.00</dd>
+              </div>
+              <div>
+                <dt>Total</dt>
+                <dd class="total">€0.00</dd>
+              </div>
+            </dl>
+            <a class="cta" href="#details">Continue</a>
+            <p class="warning">
+              Alternate state: seat no longer available. Return to selection; do not confirm a
+              ticket.
+            </p>
+          </aside>
+        </div>
+      </section>
+      <section id="details">
+        <h2>Passenger details</h2>
+        <ol class="stepbar" aria-label="Booking steps">
+          <li>1 Cabin</li>
+          <li>2 Seat</li>
+          <li class="current">3 Details</li>
+          <li>4 Review</li>
+        </ol>
+        <div class="grid">
+          <div class="panel">
+            <div class="fieldlabel">Account nickname</div>
+            <div class="field">ExamplePilot</div>
+            <div class="fieldlabel">Account status</div>
+            <div class="field">Signed in · example identity</div>
+            <p class="muted">
+              Minimum necessary details only; required contact fields remain subject to owner
+              approval and privacy design.
+            </p>
+            <a class="cta" href="#review">Review booking</a
+            ><a class="secondary" href="#seat">Back to seats</a>
+          </div>
+          <aside class="panel">
+            <h3>Journey</h3>
+            <dl class="summary">
+              <div>
+                <dt>Flight</dt>
+                <dd>TEST01</dd>
+              </div>
+              <div>
+                <dt>Route</dt>
+                <dd>UUDD → KEWR</dd>
+              </div>
+              <div>
+                <dt>Seat</dt>
+                <dd>22A</dd>
+              </div>
+              <div>
+                <dt>Total</dt>
+                <dd class="total">€0.00</dd>
+              </div>
+            </dl>
+          </aside>
+        </div>
+      </section>
+      <section id="review">
+        <h2>Review and confirm</h2>
+        <ol class="stepbar" aria-label="Booking steps">
+          <li>1 Cabin</li>
+          <li>2 Seat</li>
+          <li>3 Details</li>
+          <li class="current">4 Review</li>
+        </ol>
+        <div class="grid">
+          <div class="panel">
+            <h3>TEST01 · Economy</h3>
+            <dl class="summary">
+              <div>
+                <dt>Passenger</dt>
+                <dd>ExamplePilot</dd>
+              </div>
+              <div>
+                <dt>Seat</dt>
+                <dd>22A · Window</dd>
+              </div>
+              <div>
+                <dt>Fare</dt>
+                <dd><s>€126.00</s></dd>
+              </div>
+              <div>
+                <dt>Compliments of Denis</dt>
+                <dd>−€126.00</dd>
+              </div>
+              <div>
+                <dt>Total</dt>
+                <dd class="total">€0.00</dd>
+              </div>
+            </dl>
+            <a class="cta" href="#ticket">View confirmed mockup state</a
+            ><a class="secondary" href="#details">Edit details</a>
+          </div>
+          <aside class="panel">
+            <h3>Confirmation pending</h3>
+            <p>Wait for the trusted reservation result before showing the ticket.</p>
+            <p class="warning">
+              Connection interrupted. Retry the same booking operation; do not create a new
+              reservation.
+            </p>
+          </aside>
+        </div>
+      </section>
+      <section id="ticket">
+        <h2>Your boarding pass</h2>
+        <div class="grid">
+          <article class="panel ticket">
+            <p class="eyebrow">Denis Aviation · Boarding pass</p>
+            <span class="stamp">CONFIRMED</span>
+            <div class="route">
+              <div><strong>UUDD</strong><small>Domodedovo</small></div>
+              <div class="line" aria-hidden="true">✈</div>
+              <div><strong>KEWR</strong><small>Newark</small></div>
+            </div>
+            <dl class="summary">
+              <div>
+                <dt>Passenger</dt>
+                <dd>ExamplePilot</dd>
+              </div>
+              <div>
+                <dt>Flight</dt>
+                <dd>TEST01</dd>
+              </div>
+              <div>
+                <dt>Class / seat</dt>
+                <dd>Economy / 22A</dd>
+              </div>
+              <div>
+                <dt>Departure gate</dt>
+                <dd>D1 · Example</dd>
+              </div>
+            </dl>
+            <div class="stub">
+              <p class="eyebrow">Booking reference</p>
+              <h3>DEMO-22A</h3>
+              <p class="muted">Not valid for real travel.</p>
+            </div>
+          </article>
+          <aside class="panel">
+            <h3>Booking saved</h3>
+            <p>
+              Ticket appears in Account. Gate updates follow the latest authorized flight
+              information.
+            </p>
+            <p class="muted">
+              The final stamp and ticket reveal are animation concepts only; reduced-motion mode
+              presents the same confirmation directly.
+            </p>
+            <a class="secondary" href="#cabin">Return to walkthrough start</a>
+          </aside>
+        </div>
+      </section>
+    </main>
+    <footer>
+      Denis Aviation · Flight simulation experience · This is a static documentation prototype.
+    </footer>
+  </body>
+</html>

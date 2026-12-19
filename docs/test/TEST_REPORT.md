@@ -34,3 +34,11 @@ Local independent preview tools were installed outside the project; no project d
 See [mockup previews](../mockups/README.md). These scans cover static English concepts only; they do not prove accessibility conformance, translated UI behavior, authenticated workflows, real device support, or any production integration. Manual assistive-technology and WCAG checks remain future acceptance work under A11Y-01–10.
 
 The completeness review corrected the illustrative fleet labels to match the actual renderer catalog; all twelve static viewport combinations and updated desktop/mobile previews were rechecked. Three additional diagrams were parsed and rendered. The earlier complete documentation head ae7a61c passed all four GitHub Actions workflows; the final review head is verified separately in PR #65.
+
+## Formal content revision (2026-12-20)
+
+The four static concepts were checked at 320, 390, 768 and 1440 CSS px: 16/16 page loads without page errors or document overflow; local fragment targets present; zero axe violations reported by the selected WCAG rules. The booking walkthrough now includes class, seat, details, review, pending/conflict and ticket screens. Desktop and mobile captures are attached to the RAD.
+
+Mermaid parse and rendering result: 37/37 diagrams across the documentation.
+
+This evidence is limited to documentation artifacts. The detailed test frames in the TCS remain unexecuted against future functionality; CI evidence for the new commit must be recorded separately.

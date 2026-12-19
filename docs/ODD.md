@@ -1,49 +1,83 @@
-# Operations and deployment guide
+# Object Design Document (ODD)
 
-Reference: DA-ODD · Version: 0.1.0 · Status: Draft  
-Baseline: 3.11.1 / 60456ea5. This document describes a review procedure; it is not evidence that any deployment, restoration or device test was performed.
+Reference: DA-ODD · Version: 0.2.0 · Date: 2026-12-20 · Status: Draft  
+Baseline: 3.11.1 / 60456ea5. The previous operations content is consolidated in [RELEASE](RELEASE.md). This document specifies object design, not operational deployment.
 
-## Components and ownership
+## 1. Purpose and references
 
-| Component                             | Purpose                                                             | Deployment boundary                                                                                                                   |
-| ------------------------------------- | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| GitHub Pages                          | Serves static application and PWA assets                            | A Pages release does not automatically deploy Firestore rules, Firebase Functions or Cloudflare Worker.                               |
-| Firebase Authentication and Firestore | Existing request identity, data and client access rules             | Active project, rules version and settings must be verified separately. Privileged service IAM is a distinct security boundary.       |
-| Optional Firebase Functions           | Trusted request and notification operations available in repository | Active deployment and billing status are unknown; follow the existing deployment guide only after authorization.                      |
-| Cloudflare Worker and D1              | Scheduled Telegram alert and browser-push processing in repository  | Identify the active Worker, environment, schedule and database binding before troubleshooting. Preserve existing database and cursor. |
-| Telegram and browser push provider    | External notification delivery                                      | Provider response is not proof of device display. Telegram is reported broken; see #66. Push is tracked in #47–51.                    |
+Refine the boundary/control/entity objects in [RAD](RAD.md) into candidate responsibilities, interfaces and design invariants. [SDD](SDD.md) describes subsystem design; [ICD](ICD.md) defines interface semantics and [DATA_MODEL](DATA_MODEL.md) describes relationships. Names are conceptual, not approved implementation paths.
 
-## Development and verification
+## 2. Existing object and module design
 
-1. Start an issue-specific branch from current `main`, record its base commit and agreed scope, and follow [AGENTS.md](../AGENTS.md).
-2. Check the repository's Node requirement and locked dependencies; run `npm ci` and `npm run check`. Record actual output, not an assumed pass. Run `npm run test:firestore-rules` for rule changes, plus relevant component and acceptance scenarios.
-3. For browser tests, record browser/version, device, viewport, language, account type, network and service-worker state. Use authorized test identities and sanitized data.
-4. Review the diff, dependency/license changes, documentation and known limitations. Open a PR referencing the issue and include rollback considerations. Owner approval is required for merge and for production changes.
+| Source module                      | Observed responsibility                      | Preservation obligation                                                     |
+| ---------------------------------- | -------------------------------------------- | --------------------------------------------------------------------------- |
+| src/main.js                        | Existing application interactions and state  | Split only behind tested behavior and stable references                     |
+| src/data/aircraft.js               | Aircraft definitions                         | Preserve indices and distinguish actual variants from future cabin families |
+| src/aircraft/geometry.js           | Geometry construction                        | Preserve geometry invariants; no DOM/timer dependency                       |
+| aircraft-renderer.js               | Rendering                                    | Preserve supported controls, fallback and visual behavior                   |
+| requests.js                        | Current request UI, authentication, and chat | Keep private request domain independent of passenger booking                |
+| functions/domain.mjs and index.mjs | Optional trusted request behavior            | Verify active mode; do not silently change existing contract                |
+| telegram-notifier/worker.js        | Scheduled notification delivery              | Preserve processing state; diagnose separately                              |
 
-## Release preparation
+## 3. Proposed control contracts
 
-- Identify each changed deployment target and its current version. Document independent rollout order, required configuration, compatibility and responsible operator.
-- Verify authentication, security rules, data access, migration and backward compatibility in an isolated environment before production. Do not copy production personal data into test fixtures.
-- Capture the previous deployable version and a tested rollback plan for each changed component. A code revert alone does not necessarily restore database state, cached clients or external configuration.
-- Assess quotas and billing before using an external service or enabling paid options. Do not change billing without owner approval.
-- Decide who can authorize release and cloud changes. This draft and its PR do not grant deployment permission.
+| Conceptual operation     | Inputs                                                             | Preconditions                                      | Postcondition / failure                                                     |
+| ------------------------ | ------------------------------------------------------------------ | -------------------------------------------------- | --------------------------------------------------------------------------- |
+| Normalize observation    | Permitted provider response, source and observation time           | Known source contract                              | Typed availability/freshness; missing data never synthesized                |
+| Reconcile flight         | Existing identity and observations                                 | Approved identity matching policy                  | Stable flight reference or review state; no completion solely on disconnect |
+| Project flight display   | Flight state, gate and METAR                                       | Known current phase or uncertain state             | RAD phase visibility and provenance rules                                   |
+| Resolve stand            | Airport, parked evidence, manual override                          | Approved geometry or authorized input              | Planned/actual distinction; ambiguity not actual                            |
+| List cabin options       | Versioned approved configuration                                   | Known flight/configuration                         | Available classes and seats; missing configuration blocks booking           |
+| Quote fictional fare     | Class, seat attributes, approved price policy                      | Configured seat                                    | Fully discounted price, total zero                                          |
+| Reserve seat             | Authorized principal, flight, seat, operation key, allowed details | Current server eligibility, approved configuration | Atomic unique reservation and reference or no mutation on rejection         |
+| Retrieve booking result  | Principal and operation identity                                   | Same authorized owner                              | Existing result or explicit unknown/pending                                 |
+| Project ticket           | Authorized booking reference                                       | Confirmed reservation                              | Minimal own ticket; no real travel entitlement                              |
+| Credit completed journey | Booking and verified completion duration                           | Eligible verified flight                           | Unique credit or no-op; precise duration                                    |
+| Reverse credit           | Authorized invalidation evidence                                   | Existing credit                                    | Auditable reversal                                                          |
+| Update preference        | Account, category, channel, consent                                | Authorized owner                                   | Persisted consent; future dispatch respects unsubscribe                     |
+| Dispatch event           | Committed event, eligible recipient, preference                    | Approved channel                                   | Deduplicated delivery status or suppressed/retry state                      |
+| Apply admin command      | Authorized actor, flight, command, reason                          | Permission and validated domain input              | Committed change and audit, or denial without mutation                      |
 
-## Verification after an authorized release
+### 3.1 Reservation object collaboration
 
-Check direct page links and project-relative paths; login, request ownership and admin access; service-worker scope/update and offline behavior; relevant localized and mobile views. For cloud changes, confirm the intended deployed version and test only the authorized integration path. Record environment, time, expected and actual result, sanitized evidence and limitations. A passing build is not an end-to-end notification test.
+```mermaid
+classDiagram
+ class BookingBoundary
+ class ReservationControl
+ class EligibilityPolicy
+ class FarePolicy
+ class ReservationRepository
+ BookingBoundary --> ReservationControl
+ ReservationControl --> EligibilityPolicy
+ ReservationControl --> FarePolicy
+ ReservationControl --> ReservationRepository
+```
 
-For delivery tests, distinguish provider acceptance, client receipt and visible notification. For Telegram use a private authorized test chat and test request, and do not expose credentials, chat ID or request content. Browser/device restrictions can prevent delivery even if the server accepts the send.
+Atomicity belongs to the repository/service transaction, not the boundary. The control checks the authoritative state, calculates fare and requests persistence; the UI presents the resulting outcome.
 
-## Incident response
+### 3.2 Design patterns and rationale
 
-1. Record the observed symptom, approximate time, affected environment and user impact without secrets or personal content.
-2. Identify the active release and the failing boundary before changing configuration. Compare safe status codes and sanitized logs; distinguish actual errors from hypotheses.
-3. Preserve D1 state and existing data. Do not reset cursors, redeploy, change secrets or alter rules merely to test a theory.
-4. If mitigation requires a production or cloud change, prepare the exact action and rollback and obtain owner approval. Do not change billing.
-5. Verify the outcome with a controlled test; document unresolved cases and link the relevant issue.
+**Adapter** isolates external observation format and errors from lifecycle logic. Each provider adapter supplies normalized timestamped data; a synthetic adapter supports deterministic tests. The consumer must not assume a field is always present. Tests: TCS-LIVE-01/03, TCS-WX-01.
 
-Historical Telegram error `Missing Worker configuration` was observed on 2026-10-29 and is not proof of the current cause. The notifier's [troubleshooting guide](../telegram-notifier/README.md) lists possible binding and authentication failures. Follow #66 for Telegram; reuse shared investigation from #47.
+**State machine** makes flight and booking transitions explicit, including uncertainty and rejected transitions. Separate connectivity from flight outcome; a lost connection is not a transition to Completed. Tests: TCS-LIVE-02, TCS-BOOK-02/03.
 
-## Rollback and recovery
+**Repository / ledger** isolates trusted persistence and makes repeated operations safe. Use an atomic uniqueness mechanism suitable for the approved store, and credit/reverse via auditable entries rather than trusting client totals. Tests: TCS-BOOK-03 and TCS-LOYAL-01.
 
-Static assets, database rules, functions, Worker code, configuration, cached service workers and persistent data may need separate rollback steps. Before a release, document the exact previous versions, compatibility of old code with new data, backup/restoration method, expected user impact and verification steps. Do not promise that restoring an older application will undo an external notification or safely reverse a schema migration. Backup frequency, retention, recovery objectives and restore tests remain owner decisions.
+See [design patterns](DESIGN_PATTERNS.md) for alternative applicability. These choices do not authorize a new dependency.
+
+## 4. Invariant and error model
+
+| Invariant                                          | Observable failure handling                                 |
+| -------------------------------------------------- | ----------------------------------------------------------- |
+| One active reservation per flight/seat             | Seat conflict returns recoverable selection state           |
+| Same operation cannot create multiple reservations | Recover existing outcome after ambiguous response           |
+| Confirmed ticket requires commit                   | Pending/error UI has no confirmed ticket                    |
+| Credit requires verified completion                | Hold uncertain result, no aggregate increase                |
+| Planned assignment is not actual stand             | Label planned until verified or explicitly confirmed actual |
+| Authorization is independent of route visibility   | Deny private action without mutation                        |
+| Source absence is not a fabricated value           | Hide unknown or show explicit unavailable status            |
+| Public consent controls ranking                    | Only minimal permitted projection                           |
+
+## 5. Design constraints and traceability
+
+Unit-level partitions in [TCS](TEST_STRATEGY.md) correspond to the operations above; concrete signatures and test files are decided per approved issue. Do not equate conceptual objects with current code. Provider, data schema, cutoff, retention, cabin geometry and fare remain in the [decision register](DECISION_REGISTER.md).

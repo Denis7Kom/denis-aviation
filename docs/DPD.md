@@ -21,7 +21,7 @@ Group navigation under Home, Flights, Explore, SkyClub, About and account menu. 
 
 ## Conceptual screen mockups
 
-These are low-fidelity content mockups, not final visual assets or proof of implementation. Responsive layouts and visual hierarchy require browser review.
+The flowcharts describe content hierarchy. Original rendered HTML mockups and desktop/mobile captures are linked in the [RAD UI model](RAD.md#45-user-interface-model-and-navigation) and [visual index](mockups/README.md). These are review concepts, not final assets or implementation evidence.
 
 ### Flights: active flight
 

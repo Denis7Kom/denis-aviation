@@ -22,7 +22,7 @@ Do not enter unnecessary personal information in free-text fields. If submission
 
 Use the authorized account and the existing request administration view to review requests, change allowed statuses, add comments and communicate with the requester. Do not use an ordinary account to test administrator functions with real data. Handle request content and contact details privately.
 
-Telegram alerts are currently reported broken. Follow [operations guide](ODD.md) and issue #66 for diagnosis, and #47–51 for browser-push reliability. A successful response from a provider is not by itself proof of a displayed browser notification. Confirm any test with dedicated authorized accounts and test requests.
+Telegram alerts are currently reported broken. Follow [release and operations guide](RELEASE.md) and issue #66 for diagnosis, and #47–51 for browser-push reliability. A successful response from a provider is not by itself proof of a displayed browser notification. Confirm any test with dedicated authorized accounts and test requests.
 
 ## Planned passenger workflow
 
@@ -30,4 +30,4 @@ After a separately approved implementation, passengers are expected to browse cu
 
 ## Support and maintenance
 
-For defects, record reproduction steps, expected and actual behavior, environment and sanitized evidence. Search existing GitHub issues before opening a new one. Use the [repository workflow](../AGENTS.md). Operators follow [ODD](ODD.md), not instructions copied from old deployment screenshots. For data access or deletion requests, refer to the owner; the final retention and deletion policy remains unresolved.
+For defects, record reproduction steps, expected and actual behavior, environment and sanitized evidence. Search existing GitHub issues before opening a new one. Use the [repository workflow](../AGENTS.md). Operators follow [release and operations guide](RELEASE.md), not instructions copied from old deployment screenshots. For data access or deletion requests, refer to the owner; the final retention and deletion policy remains unresolved.

@@ -1,8 +1,98 @@
-# Requirements Analysis Document
+# Requirements Analysis Document (RAD)
 
-Reference: DA-RAD · Version: 0.1.0 · Date: 2026-12-19 · Status: Draft · Owner: Denis7Kom
+| Field     | Value                     |
+| --------- | ------------------------- |
+| Reference | DA-RAD                    |
+| Version   | 0.2.0                     |
+| Date      | 2026-12-20                |
+| Owner     | Denis7Kom                 |
+| Baseline  | 3.11.1 / 60456ea5         |
+| Status    | Draft; specification only |
 
-Baseline: 3.11.1 (60456ea5). Target: planned upgrade. Revision 0.1.0 establishes the initial review draft.
+## Revision history
+
+| Revision | Date       | Change                                                                           |
+| -------- | ---------- | -------------------------------------------------------------------------------- |
+| 0.1.0    | 2026-12-19 | Existing feature inventory and future scope                                      |
+| 0.2.0    | 2026-12-20 | System models, detailed use cases, requirements priorities and visual references |
+
+## 1. Introduction
+
+### 1.1 Objective and boundaries
+
+This document specifies the existing Denis Aviation personal portfolio and simulator request service (AS-IS) and the incremental flight/passenger upgrade (TO-BE). It defines externally observable behavior rather than committing to a backend implementation. The system includes public site pages, authenticated request and passenger account surfaces, administration and trusted data processing. External identity, telemetry, weather, hosting and notification services are outside the system boundary. Real flights, payment, airline affiliation and operational aviation guidance are excluded.
+
+### 1.2 Goals and success criteria
+
+Preserve the current product; introduce navigable pages, reliable live information and a free passenger journey; enforce ownership and atomic reservations; award loyalty only for verified flights; provide a usable experience in three languages. Acceptance is measured through the named test cases, not a screenshot or code existence. See [SOW](SOW.md) and [traceability](ROADMAP_TRACEABILITY.md).
+
+### 1.3 Actors
+
+| Actor                 | Goal / access boundary                                                       |
+| --------------------- | ---------------------------------------------------------------------------- |
+| Visitor               | View public aviation content, live flight and permitted public ranking       |
+| Requester             | Authenticate, submit and manage own requests, exchange private messages      |
+| Passenger             | Reserve eligible seat, read own tickets/history and notification preferences |
+| Administrator         | Manage requests and authorized flight/booking data; review completion        |
+| Identity provider     | Supply verified identity according to configured integration                 |
+| Flight/weather source | Supply observations, not booking authority                                   |
+| Notification provider | Deliver approved events to allowed destinations                              |
+
+### 1.4 References and reading guide
+
+[Engineering baseline](ENGINEERING_BASELINE.md) records source evidence; [owner refinements](FUTURE_VATSIM_PASSENGER_EXPERIENCE.md) resolve conflicting earlier proposals; [SDD](SDD.md) explains design; [test case specification](TEST_STRATEGY.md) defines verification. Subsequent sections model current and proposed systems, requirements, scenarios, object and dynamic behavior, interfaces and glossary.
+
+## 2. Current system
+
+The current entry is a single main portfolio page plus a request page, supported by generated JavaScript, separate rendering code and Firebase. The following activity diagram describes currently implemented behavior, not a verified production run.
+
+**DA-AD-01 — existing request activity**
+
+```mermaid
+flowchart TD
+  A["Visitor"] --> B["Public portfolio"]
+  B --> C["Request page"]
+  C --> D{"Signed in?"}
+  D -->|No| E["Google authentication"]
+  E --> F["Enter request"]
+  D -->|Yes| F
+  F --> G{"Validation and authorization"}
+  G -->|Rejected| F
+  G -->|Accepted| H["Request stored"]
+  H --> I["Admin review"]
+  I --> J["Status or reply"]
+  J --> K["Own request and chat"]
+  K --> L{"Cancel eligible?"}
+  L -->|Yes| M["Cancellation"]
+  L -->|No| N["View current state"]
+```
+
+Current limitations: page structure concentrates unrelated tools; Telegram delivery is reported broken; background push has open defects. Repository evidence does not establish active cloud deployments. Current request domain is not passenger booking.
+
+## 3. Proposed system
+
+**DA-AD-02 — passenger activity**
+
+```mermaid
+flowchart TD
+ A["Browse flight"] --> B{"Booking eligible?"}
+ B -->|No| C["Read-only flight"]
+ B -->|Yes| D["Sign in and choose cabin"]
+ D --> E["Select seat and details"]
+ E --> F["Review zero-total fare"]
+ F --> G{"Trusted reservation"}
+ G -->|Seat unavailable| E
+ G -->|Uncertain result| H["Retry same operation"]
+ H --> G
+ G -->|Confirmed| I["Ticket and account"]
+ I --> J{"Verified completion?"}
+ J -->|Yes| K["History and loyalty"]
+ J -->|No| L["Pending or cancelled journey"]
+```
+
+### 3.1 Functional requirements
+
+Priorities and relative difficulty (Medium/High) are proposed planning classifications, not estimates or additional authorization. Existing identifiers remain stable.
 
 ## Status convention
 
@@ -10,61 +100,53 @@ I = implemented in repository, P = partially implemented, F = planned, U = propo
 
 ## Existing functional requirements
 
-| ID            | Requirement                                                     | Status | Evidence                                                             |
-| ------------- | --------------------------------------------------------------- | ------ | -------------------------------------------------------------------- |
-| DA-FR-001     | Display portfolio, pilot statistics and hubs                    | I      | index.html                                                           |
-| DA-FR-002     | Explore six aircraft with solid/wire rendering and articulation | I      | src/data/aircraft.js, aircraft-renderer.js, src/aircraft/geometry.js |
-| DA-FR-003     | Filter airport network and visualize locations                  | I      | src/main.js                                                          |
-| DA-FR-004     | Replay recorded/sample flight routes                            | I      | src/main.js, src/data/sample-flights.js                              |
-| DA-FR-005     | Operate local flight challenge, radar and controls              | I      | src/main.js                                                          |
-| DA-FR-006     | Display ATC information and callsign tools                      | I      | index.html, src/main.js                                              |
-| DA-FR-007     | Browse gallery and aviation resources                           | I      | gallery-data.js, index.html                                          |
-| DA-FR-008     | Authenticate request users through Google                       | I      | requests.js                                                          |
-| DA-FR-009     | Submit flight/ATC requests with validated fields                | I      | requests.js, firestore.rules                                         |
-| DA-FR-010     | Read own requests and cancel eligible requests                  | I      | firestore.rules                                                      |
-| DA-FR-011     | Administer request statuses, search and pagination              | I      | requests.js, firestore.rules                                         |
-| DA-FR-012     | Exchange participant messages with bounded history              | I      | requests.js, firestore.rules                                         |
-| DA-FR-013     | Display request and message alerts                              | I      | requests.js                                                          |
-| DA-FR-014     | Deliver background browser notifications                        | P      | sw.js, telegram-notifier/browser-push.js; issues #47–51              |
-| DA-FR-NOT-001 | Deliver generic new-request Telegram alerts to administrator    | P      | telegram-notifier/worker.js; owner reports failure                   |
-| DA-FR-015     | Provide optional trusted request and message creation service   | I      | functions/index.mjs; activation unverified                           |
-| DA-FR-016     | Persist selected UI language and optional request draft         | I      | requests.js, src/main.js                                             |
-| DA-FR-017     | Support installation and cached static shell                    | I      | manifest.webmanifest, sw.js                                          |
+| ID            | Requirement                                                     | Status | Evidence                                                             | Priority | Difficulty |
+| ------------- | --------------------------------------------------------------- | ------ | -------------------------------------------------------------------- | -------- | ---------- |
+| DA-FR-001     | Display portfolio, pilot statistics and hubs                    | I      | index.html                                                           | Must     | Medium     |
+| DA-FR-002     | Explore six aircraft with solid/wire rendering and articulation | I      | src/data/aircraft.js, aircraft-renderer.js, src/aircraft/geometry.js | Must     | High       |
+| DA-FR-003     | Filter airport network and visualize locations                  | I      | src/main.js                                                          | Must     | Medium     |
+| DA-FR-004     | Replay recorded/sample flight routes                            | I      | src/main.js, src/data/sample-flights.js                              | Must     | Medium     |
+| DA-FR-005     | Operate local flight challenge, radar and controls              | I      | src/main.js                                                          | Must     | High       |
+| DA-FR-006     | Display ATC information and callsign tools                      | I      | index.html, src/main.js                                              | Must     | Medium     |
+| DA-FR-007     | Browse gallery and aviation resources                           | I      | gallery-data.js, index.html                                          | Must     | Medium     |
+| DA-FR-008     | Authenticate request users through Google                       | I      | requests.js                                                          | Must     | Medium     |
+| DA-FR-009     | Submit flight/ATC requests with validated fields                | I      | requests.js, firestore.rules                                         | Must     | High       |
+| DA-FR-010     | Read own requests and cancel eligible requests                  | I      | firestore.rules                                                      | Must     | Medium     |
+| DA-FR-011     | Administer request statuses, search and pagination              | I      | requests.js, firestore.rules                                         | Must     | High       |
+| DA-FR-012     | Exchange participant messages with bounded history              | I      | requests.js, firestore.rules                                         | Must     | High       |
+| DA-FR-013     | Display request and message alerts                              | I      | requests.js                                                          | Must     | Medium     |
+| DA-FR-014     | Deliver background browser notifications                        | P      | sw.js, telegram-notifier/browser-push.js; issues #47–51              | Must     | High       |
+| DA-FR-NOT-001 | Deliver generic new-request Telegram alerts to administrator    | P      | telegram-notifier/worker.js; owner reports failure                   | Must     | High       |
+| DA-FR-015     | Provide optional trusted request and message creation service   | I      | functions/index.mjs; activation unverified                           | Must     | High       |
+| DA-FR-016     | Persist selected UI language and optional request draft         | I      | requests.js, src/main.js                                             | Must     | Medium     |
+| DA-FR-017     | Support installation and cached static shell                    | I      | manifest.webmanifest, sw.js                                          | Must     | Medium     |
 
 ## Future functional requirements
 
-| ID        | Requirement                                                                                                                             | Status |
-| --------- | --------------------------------------------------------------------------------------------------------------------------------------- | ------ |
-| DA-FR-100 | Hybrid multipage site with shared navigation, Home, Flights, Fleet, Destinations, SkyClub, About, Resources, Contact, Account and Admin | F      |
-| DA-FR-101 | Identify owner by VATSIM CID; display live/offline/stale and cumulative pilot hours                                                     | F      |
-| DA-FR-102 | Show callsign, route, aircraft, available telemetry and labelled estimates                                                              | F      |
-| DA-FR-103 | Track flight lifecycle, reconnect without duplication, distinguish completion from disconnect                                           | F      |
-| DA-FR-104 | Compact COM1/COM2 strip with known frequency and optional controller identity                                                           | F      |
-| DA-FR-105 | Detect or manually assign gates; preserve provenance and actual/planned distinction                                                     | F      |
-| DA-FR-106 | Display phase-dependent airport METAR condition, temperature and precipitation                                                          | F      |
-| DA-FR-107 | Provide aircraft-specific cabin configurations and available Economy, Comfort, Business, First classes                                  | F      |
-| DA-FR-108 | Show window, aisle, standard, exit-row and extra-legroom attributes; wings without labels and labelled WC                               | F      |
-| DA-FR-109 | Open booking before departure, close before takeoff; atomically reserve unique seat                                                     | F      |
-| DA-FR-110 | Show fictional fare, window premium, higher exit-row premium, highest extra-legroom premium, full discount and zero total               | F      |
-| DA-FR-111 | Collect minimum passenger details, generate booking reference and ticket, save to account                                               | F      |
-| DA-FR-112 | Provide TaxiLux-inspired animated class/seat/details/confirmation flow                                                                  | F      |
-| DA-FR-113 | Show passenger nickname, tier, completed journeys and personal statistics                                                               | F      |
-| DA-FR-114 | Credit verified completed flight hours once; calculate SkyClub tier                                                                     | F      |
-| DA-FR-115 | Show top three passengers by verified hours, nickname and tier                                                                          | F      |
-| DA-FR-116 | Map airports visited together on completed booked flights                                                                               | F      |
-| DA-FR-117 | Opt-in upcoming flight notifications and booked-passenger gate changes                                                                  | F      |
-| DA-FR-118 | Administer manifests, bookings, occupancy, gate overrides and booking controls                                                          | F      |
-| DA-FR-119 | Optional email/PDF ticket delivery, additional notification events, licensed aircraft photos                                            | U      |
+| ID        | Requirement                                                                                                                             | Status | Priority | Difficulty |
+| --------- | --------------------------------------------------------------------------------------------------------------------------------------- | ------ | -------- | ---------- |
+| DA-FR-100 | Hybrid multipage site with shared navigation, Home, Flights, Fleet, Destinations, SkyClub, About, Resources, Contact, Account and Admin | F      | Must     | High       |
+| DA-FR-101 | Identify owner by VATSIM CID; display live/offline/stale and cumulative pilot hours                                                     | F      | Must     | High       |
+| DA-FR-102 | Show callsign, route, aircraft, available telemetry and labelled estimates                                                              | F      | Should   | Medium     |
+| DA-FR-103 | Track flight lifecycle, reconnect without duplication, distinguish completion from disconnect                                           | F      | Must     | High       |
+| DA-FR-104 | Compact COM1/COM2 strip with known frequency and optional controller identity                                                           | F      | Should   | High       |
+| DA-FR-105 | Detect or manually assign gates; preserve provenance and actual/planned distinction                                                     | F      | Must     | High       |
+| DA-FR-106 | Display phase-dependent airport METAR condition, temperature and precipitation                                                          | F      | Should   | High       |
+| DA-FR-107 | Provide aircraft-specific cabin configurations and available Economy, Comfort, Business, First classes                                  | F      | Must     | High       |
+| DA-FR-108 | Show window, aisle, standard, exit-row and extra-legroom attributes; wings without labels and labelled WC                               | F      | Must     | Medium     |
+| DA-FR-109 | Open booking before departure, close before takeoff; atomically reserve unique seat                                                     | F      | Must     | High       |
+| DA-FR-110 | Show fictional fare, window premium, higher exit-row premium, highest extra-legroom premium, full discount and zero total               | F      | Must     | Medium     |
+| DA-FR-111 | Collect minimum passenger details, generate booking reference and ticket, save to account                                               | F      | Must     | High       |
+| DA-FR-112 | Provide TaxiLux-inspired animated class/seat/details/confirmation flow                                                                  | F      | Should   | High       |
+| DA-FR-113 | Show passenger nickname, tier, completed journeys and personal statistics                                                               | F      | Should   | Medium     |
+| DA-FR-114 | Credit verified completed flight hours once; calculate SkyClub tier                                                                     | F      | Should   | High       |
+| DA-FR-115 | Show top three passengers by verified hours, nickname and tier                                                                          | F      | Should   | Medium     |
+| DA-FR-116 | Map airports visited together on completed booked flights                                                                               | F      | Should   | Medium     |
+| DA-FR-117 | Opt-in upcoming flight notifications and booked-passenger gate changes                                                                  | F      | Should   | High       |
+| DA-FR-118 | Administer manifests, bookings, occupancy, gate overrides and booking controls                                                          | F      | Must     | High       |
+| DA-FR-119 | Optional email/PDF ticket delivery, additional notification events, licensed aircraft photos                                            | U      | Optional | Medium     |
 
-## Phase rules
-
-Departure gate: boarding through pushback. No gate during taxi-out/takeoff. Planned arrival gate from climb through taxi-in until actual arrival gate is reliably determined or explicitly confirmed. Unknown values hidden; offline live gate hidden. Departure METAR through takeoff; no weather during climb/cruise; arrival METAR from descent through parked arrival. Radio is compact, never infer speech from coverage.
-
-## Loyalty
-
-Explorer [0,1), Bronze [1,4), Silver [4,10), Gold [10,20), Platinum [20,40), Diamond [40,80), Elite [80,infinity) hours. Use unrounded verified duration. No credit for cancelled flights. Tier appears below nickname.
-
-## Nonfunctional requirements
+### 3.2 Nonfunctional requirements
 
 | ID         | Requirement                                                                             |
 | ---------- | --------------------------------------------------------------------------------------- |
@@ -79,6 +161,589 @@ Explorer [0,1), Bronze [1,4), Silver [4,10), Gold [10,20), Platinum [20,40), Dia
 | DA-NFR-009 | Verify API terms, asset licensing and service quotas before adoption                    |
 | DA-NFR-010 | Require traceable tests and owner-approved PRs                                          |
 
-## Open decisions
+| Quality category  | Measurable acceptance / unresolved threshold                                                                                                  |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Usability         | A11Y-01–10, all required tasks operable by keyboard, mobile and RU/EN/IT; approved browser matrix pending                                     |
+| Reliability       | One active seat reservation per flight/seat; duplicate operations and completion credits do not multiply effects; stale source state explicit |
+| Performance       | Lazy-load maps and rendering; measure representative page and device baseline before approving numerical targets                              |
+| Supportability    | Reproducible locked build, per-issue PR, stable identifiers and documented rollback                                                           |
+| Implementation    | Project-base relative paths, static Pages and trusted authorization; no unapproved dependency or cloud cost                                   |
+| Packaging         | Manifest, service worker, update and offline shell regression; no unauthorized private cache                                                  |
+| Legal and privacy | No payment, concise simulation disclaimer, licensing and retention approval before data/provider adoption                                     |
+
+### 3.3 Phase visibility and loyalty business rules
+
+| Phase                                  | Live gate                                                                                          | Airport weather | Booking                               |
+| -------------------------------------- | -------------------------------------------------------------------------------------------------- | --------------- | ------------------------------------- |
+| Offline                                | Hidden                                                                                             | Hidden          | Not assumed eligible                  |
+| Boarding / departing                   | Known departure gate                                                                               | Departure METAR | Only when trusted eligibility permits |
+| Pushback                               | Known departure gate                                                                               | Departure METAR | Exact cutoff pending                  |
+| Taxi-out / takeoff                     | Hidden                                                                                             | Departure METAR | Closed before takeoff                 |
+| Climb / cruise                         | Known planned arrival                                                                              | Hidden          | Closed                                |
+| Descent / approach / landing / taxi-in | Known planned arrival until actual confirmed                                                       | Arrival METAR   | Closed                                |
+| Parked arrival                         | Actual only if supported or explicitly confirmed; otherwise known planned remains labelled planned | Arrival METAR   | Closed                                |
+
+Unknown gates and radios are hidden, never invented. Radio displays independently available COM1/COM2 and optional controller identity, not speech. Weather shows observation time, temperature, condition and precipitation; stale/unavailable status is explicit.
+
+| Verified hours (lower inclusive) | SkyClub tier |
+| -------------------------------- | ------------ |
+| 0–<1                             | Explorer     |
+| 1–<4                             | Bronze       |
+| 4–<10                            | Silver       |
+| 10–<20                           | Gold         |
+| 20–<40                           | Platinum     |
+| 40–<80                           | Diamond      |
+| 80+                              | Elite        |
+
+Use unrounded verified duration; exclude cancelled flights and reverse invalidated credits. Tier appears below nickname.
+
+## 4. System models
+
+### 4.1 Scenarios
+
+Stories below are fictional test narratives; they do not contain real flight or passenger records.
+
+| Scenario                               | Participants / initial situation                                   | Normal outcome                                                         | Exception                                                                       |
+| -------------------------------------- | ------------------------------------------------------------------ | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| DA-SC-01 Explore aviation              | Visitor opens a legacy portfolio link on mobile                    | Relevant page opens; fleet, statistics and resources remain available  | Unsupported renderer provides usable fallback                                   |
+| DA-SC-02 Request and reply             | Authenticated requester submits a valid ATC request                | Administrator reviews; requester reads reply and eligible cancellation | Invalid form or unauthorized identity rejected                                  |
+| DA-SC-03 Follow a flight               | Visitor watches an example flight from boarding to arrival         | Gate, radio and weather follow phase and data availability             | Feed stale or unavailable is not displayed as offline                           |
+| DA-SC-04 Reserve a seat                | Passenger chooses available class and window seat                  | Confirmed ticket with zero total saved in account                      | Seat taken by another passenger; selection recovered                            |
+| DA-SC-05 Review a completed journey    | Passenger has a confirmed booking and reliable completion evidence | Journey, verified hours and airport history updated once               | Disconnect without evidence leaves completion unresolved                        |
+| DA-SC-06 Change a gate                 | Admin assigns planned arrival stand during flight                  | Label remains planned; opted-in booked passenger receives change event | Unauthorized edit rejected; duplicate event suppressed                          |
+| DA-SC-07 Manage public profile         | Passenger with verified hours changes privacy preference           | Ranking exposes only permitted nickname, tier and hours                | No consent means no public exposure under proposed policy                       |
+| DA-SC-08 Recover notification delivery | Admin creates approved isolated test request                       | Telegram alert delivered or exact blocker documented                   | Missing configuration, provider error or device limitations recorded separately |
+
+### 4.2 Use-case model
+
+The six groups below are use-case relationship diagrams, using Mermaid flowcharts as a repository-renderable representation of actors and system boundaries (not strict UML notation).
+
+**DA-UCD-01 — public site**
+
+```mermaid
+flowchart TD
+  V["Visitor"]
+  subgraph SYS["Denis Aviation"]
+    U1(["UC-01 Explore"])
+    U2(["UC-02 Follow flight"])
+    U3(["UC-10 Ranking"])
+  end
+  V --- U1
+  V --- U2
+  V --- U3
+```
+
+**DA-UCD-02 — request service**
+
+```mermaid
+flowchart TD
+  R["Requester"]
+  A["Administrator"]
+  subgraph SYS["Denis Aviation"]
+    U4(["UC-03 Manage request"])
+    U5(["UC-04 Handle requests"])
+  end
+  R --- U4
+  R --- U5
+  A --- U5
+```
+
+**DA-UCD-03 — passenger booking**
+
+```mermaid
+flowchart TD
+  P["Passenger"]
+  I["Identity provider"]
+  subgraph SYS["Denis Aviation"]
+    U6(["UC-05 Choose cabin"])
+    U7(["UC-06 Reserve seat"])
+    U8(["UC-07 Read ticket"])
+  end
+  P --- U6
+  P --- U7
+  P --- U8
+  I --- U7
+```
+
+**DA-UCD-04 — passenger account**
+
+```mermaid
+flowchart TD
+  P["Passenger"]
+  V["Visitor"]
+  subgraph SYS["Denis Aviation"]
+    U9(["UC-08 Journey history"])
+    U10(["UC-09 Loyalty credit"])
+    U11(["UC-10 Ranking"])
+  end
+  P --- U9
+  P --- U10
+  P --- U11
+  V --- U11
+```
+
+**DA-UCD-05 — flight administration**
+
+```mermaid
+flowchart TD
+  A["Administrator"]
+  S["Flight source"]
+  subgraph SYS["Denis Aviation"]
+    U12(["UC-11 Resolve flight"])
+    U13(["UC-12 Manage gates"])
+    U14(["UC-13 Manifest"])
+  end
+  A --- U12
+  A --- U13
+  A --- U14
+  S --- U12
+```
+
+**DA-UCD-06 — notifications**
+
+```mermaid
+flowchart TD
+  P["Passenger"]
+  A["Administrator"]
+  N["Delivery provider"]
+  subgraph SYS["Denis Aviation"]
+    U15(["UC-14 Preferences"])
+    U16(["UC-15 Dispatch"])
+    U17(["UC-16 Repair delivery"])
+  end
+  P --- U15
+  A --- U16
+  A --- U17
+  N --- U16
+  N --- U17
+```
+
+#### DA-UC-01 — Explore public pages
+
+| Field                   | Specification                                                                                                    |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Actor                   | Visitor                                                                                                          |
+| Preconditions           | Public site available                                                                                            |
+| Trigger / main flow     | Open direct/legacy link; navigate page; change locale; open fleet, destinations, replay, challenge or resources. |
+| Success postcondition   | Content accessible; selected locale preserved.                                                                   |
+| Alternative / exception | Render unavailable: fallback; offline: cached public shell or explicit offline state.                            |
+| Requirements (DA-FR)    | 001–007, 016, 017, 100                                                                                           |
+| Test families (TCS)     | REG-01, REG-02, REG-04                                                                                           |
+| UI reference            | MU-01                                                                                                            |
+
+#### DA-UC-02 — Follow a live flight
+
+| Field                   | Specification                                                                                                                  |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| Actor                   | Visitor                                                                                                                        |
+| Preconditions           | Flight source configured or status unavailable                                                                                 |
+| Trigger / main flow     | Open Flights; read connection, timestamp, callsign, route, telemetry; observe phase-specific weather, gates and compact radio. |
+| Success postcondition   | Available observations displayed with provenance; no inference presented as fact.                                              |
+| Alternative / exception | Offline/stale/unavailable differ; incomplete radio or gates hidden; diversion changes relevant airport.                        |
+| Requirements (DA-FR)    | 101–106                                                                                                                        |
+| Test families (TCS)     | LIVE-01–03, GATE-01, WX-01                                                                                                     |
+| UI reference            | MU-02                                                                                                                          |
+
+#### DA-UC-03 — Submit and manage request
+
+| Field                   | Specification                                                                           |
+| ----------------------- | --------------------------------------------------------------------------------------- |
+| Actor                   | Requester                                                                               |
+| Preconditions           | Authenticated identity                                                                  |
+| Trigger / main flow     | Complete request fields; submit; open own list; view status; cancel only when eligible. |
+| Success postcondition   | One accepted request with owner; eligible cancellation recorded.                        |
+| Alternative / exception | Invalid input or quota rejected; unauthorized access denied.                            |
+| Requirements (DA-FR)    | 008–010, 015, 016                                                                       |
+| Test families (TCS)     | REG-03                                                                                  |
+| UI reference            | Existing requests.html                                                                  |
+
+#### DA-UC-04 — Exchange replies and administer requests
+
+| Field                   | Specification                                                                                                         |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Actor                   | Requester; Administrator                                                                                              |
+| Preconditions           | Existing request; authorized participant                                                                              |
+| Trigger / main flow     | Open request; list messages; send reply; administrator searches and updates allowed status; requester receives alert. |
+| Success postcondition   | Participant history and status update as allowed.                                                                     |
+| Alternative / exception | Invalid status or unauthorized read/write rejected; notification failure does not invalidate stored message.          |
+| Requirements (DA-FR)    | 011–015, NOT-001                                                                                                      |
+| Test families (TCS)     | REG-03, NOT-02, NOT-03                                                                                                |
+| UI reference            | Existing requests.html                                                                                                |
+
+#### DA-UC-05 — Select cabin and seat
+
+| Field                   | Specification                                                                                                          |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Actor                   | Passenger                                                                                                              |
+| Preconditions           | Flight eligible and configuration available                                                                            |
+| Trigger / main flow     | Choose configured class; browse map and seat legend; select available seat; review seat attributes and fictional fare. |
+| Success postcondition   | Selection maintained for details/review; no reservation yet.                                                           |
+| Alternative / exception | Unavailable class hidden; occupied seat disabled; configuration absent blocks selection.                               |
+| Requirements (DA-FR)    | 107, 108, 110, 112                                                                                                     |
+| Test families (TCS)     | BOOK-01, BOOK-04, BOOK-06                                                                                              |
+| UI reference            | MU-03, MU-04                                                                                                           |
+
+#### DA-UC-06 — Reserve seat
+
+| Field                   | Specification                                                                                                                   |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| Actor                   | Passenger                                                                                                                       |
+| Preconditions           | Authenticated; valid seat selection and current eligibility                                                                     |
+| Trigger / main flow     | Enter minimum details; review full discount; submit operation; trusted service checks eligibility and reserves seat atomically. |
+| Success postcondition   | Unique booking reference and confirmed reservation; total zero.                                                                 |
+| Alternative / exception | Seat conflict: return to seat choice; closed booking: no write; timeout: retry same operation.                                  |
+| Requirements (DA-FR)    | 109–112                                                                                                                         |
+| Test families (TCS)     | BOOK-02–06                                                                                                                      |
+| UI reference            | MU-04, MU-05                                                                                                                    |
+
+#### DA-UC-07 — Read ticket
+
+| Field                   | Specification                                                                                                      |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Actor                   | Passenger                                                                                                          |
+| Preconditions           | Confirmed own booking                                                                                              |
+| Trigger / main flow     | Open account or confirmation; retrieve reference, route, seat and latest gate information; read simulation notice. |
+| Success postcondition   | Ticket visible to owner; no payment or travel entitlement.                                                         |
+| Alternative / exception | Pending confirmation: no ticket animation; unauthorized access denied.                                             |
+| Requirements (DA-FR)    | 111, 112                                                                                                           |
+| Test families (TCS)     | BOOK-05, SEC-01                                                                                                    |
+| UI reference            | MU-05, MU-06                                                                                                       |
+
+#### DA-UC-08 — Read personal journey history
+
+| Field                   | Specification                                                                  |
+| ----------------------- | ------------------------------------------------------------------------------ |
+| Actor                   | Passenger                                                                      |
+| Preconditions           | Authenticated account                                                          |
+| Trigger / main flow     | Open history; distinguish booked/completed/cancelled; open map and statistics. |
+| Success postcondition   | Only own eligible completed journeys feed map and aggregate.                   |
+| Alternative / exception | No eligible journeys: empty state; cancellation never credited.                |
+| Requirements (DA-FR)    | 113, 116                                                                       |
+| Test families (TCS)     | LOYAL-01, LOYAL-03                                                             |
+| UI reference            | MU-06                                                                          |
+
+#### DA-UC-09 — Credit loyalty
+
+| Field                   | Specification                                                                                                             |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Actor                   | Trusted lifecycle; Passenger                                                                                              |
+| Preconditions           | Confirmed booking and verified completion evidence                                                                        |
+| Trigger / main flow     | Resolve duration; verify eligibility; apply unique ledger operation; compute unrounded tier; publish personal projection. |
+| Success postcondition   | One credit per eligible journey; nickname with tier.                                                                      |
+| Alternative / exception | Duplicate event no extra credit; invalidation reverses credit; uncertain completion held for review.                      |
+| Requirements (DA-FR)    | 113, 114                                                                                                                  |
+| Test families (TCS)     | LOYAL-01, LOYAL-02                                                                                                        |
+| UI reference            | MU-06                                                                                                                     |
+
+#### DA-UC-10 — View permitted ranking
+
+| Field                   | Specification                                                                                   |
+| ----------------------- | ----------------------------------------------------------------------------------------------- |
+| Actor                   | Visitor; Passenger                                                                              |
+| Preconditions           | Consent policy and tie rule approved                                                            |
+| Trigger / main flow     | Read top three eligible public profiles; passenger changes visibility; refresh projection.      |
+| Success postcondition   | Only permitted nickname, tier and verified hours in descending order.                           |
+| Alternative / exception | Non-consenting excluded under proposed policy; tie resolved per approved rule; no contact data. |
+| Requirements (DA-FR)    | 115                                                                                             |
+| Test families (TCS)     | LOYAL-03                                                                                        |
+| UI reference            | MU-07                                                                                           |
+
+#### DA-UC-11 — Resolve flight identity and completion
+
+| Field                   | Specification                                                                                                             |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Actor                   | Administrator; Flight source                                                                                              |
+| Preconditions           | Configured observation adapter                                                                                            |
+| Trigger / main flow     | Match CID; associate observations to stable identity; handle reconnect, diversion and phase; review uncertain completion. |
+| Success postcondition   | One flight identity and defensible outcome.                                                                               |
+| Alternative / exception | Disconnect does not complete; stale source does not establish booking eligibility.                                        |
+| Requirements (DA-FR)    | 101–103, 118                                                                                                              |
+| Test families (TCS)     | LIVE-01, LIVE-02, SEC-01                                                                                                  |
+| UI reference            | MU-02, MU-08                                                                                                              |
+
+#### DA-UC-12 — Manage flight gates
+
+| Field                   | Specification                                                                                                                   |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| Actor                   | Administrator                                                                                                                   |
+| Preconditions           | Authorized active flight                                                                                                        |
+| Trigger / main flow     | Select departure or arrival field; assign planned or confirm actual; validate source; record change; optionally reset override. |
+| Success postcondition   | Correct labelled projection and audit; eligible event dispatched.                                                               |
+| Alternative / exception | Unknown hidden; planned not actual; reset restores automatic evaluation; invalid/unprivileged update rejected.                  |
+| Requirements (DA-FR)    | 105, 117, 118                                                                                                                   |
+| Test families (TCS)     | GATE-01, GATE-02, NOT-01, SEC-01                                                                                                |
+| UI reference            | MU-08                                                                                                                           |
+
+#### DA-UC-13 — Manage manifest and controls
+
+| Field                   | Specification                                                                                       |
+| ----------------------- | --------------------------------------------------------------------------------------------------- |
+| Actor                   | Administrator                                                                                       |
+| Preconditions           | Authorized flight with approved booking policy                                                      |
+| Trigger / main flow     | Open manifest; inspect occupancy by class; change authorized booking control; review cancellations. |
+| Success postcondition   | Only authorized private view; server enforces eligibility and audit.                                |
+| Alternative / exception | Unauthorized action denied; cannot bypass cutoff or seat uniqueness.                                |
+| Requirements (DA-FR)    | 109, 118                                                                                            |
+| Test families (TCS)     | BOOK-02, BOOK-03, SEC-01                                                                            |
+| UI reference            | MU-08                                                                                               |
+
+#### DA-UC-14 — Manage subscriptions
+
+| Field                   | Specification                                                                      |
+| ----------------------- | ---------------------------------------------------------------------------------- |
+| Actor                   | Passenger                                                                          |
+| Preconditions           | Authenticated account; allowed channel                                             |
+| Trigger / main flow     | Choose permitted categories/channels; grant consent; save; later unsubscribe.      |
+| Success postcondition   | Preference persists and governs future delivery.                                   |
+| Alternative / exception | Permission denied or channel unsupported has clear state; no unsolicited delivery. |
+| Requirements (DA-FR)    | 117                                                                                |
+| Test families (TCS)     | NOT-01, NOT-03                                                                     |
+| UI reference            | MU-09                                                                              |
+
+#### DA-UC-15 — Deliver gate-change event
+
+| Field                   | Specification                                                                              |
+| ----------------------- | ------------------------------------------------------------------------------------------ |
+| Actor                   | Trusted dispatcher; delivery provider                                                      |
+| Preconditions           | Authorized gate change and eligible booked recipients                                      |
+| Trigger / main flow     | Resolve preferences; deduplicate event; send minimal notification; record result.          |
+| Success postcondition   | Allowed recipient notified at most once per logical event subject to provider limitations. |
+| Alternative / exception | Transient error retried under approved policy; opt-out suppresses; no sensitive logs.      |
+| Requirements (DA-FR)    | 117                                                                                        |
+| Test families (TCS)     | NOT-01, SEC-02                                                                             |
+| UI reference            | MU-09                                                                                      |
+
+#### DA-UC-16 — Diagnose existing notification service
+
+| Field                   | Specification                                                                                                |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Actor                   | Administrator; delivery provider                                                                             |
+| Preconditions           | Authorized test configuration and fixture                                                                    |
+| Trigger / main flow     | Create test request; inspect sanitized delivery stages; confirm actual Telegram/browser delivery separately. |
+| Success postcondition   | Delivery proven or exact blocker recorded; no production PII.                                                |
+| Alternative / exception | Missing config or provider/device failure leaves issue open; no assumption of success from invocation alone. |
+| Requirements (DA-FR)    | 014, NOT-001                                                                                                 |
+| Test families (TCS)     | NOT-02, NOT-03                                                                                               |
+| UI reference            | Existing request service                                                                                     |
+
+### 4.3 Object model
+
+Boundary objects mediate user/provider interaction; control objects orchestrate decisions; entity objects represent durable domain identity. Proposed object names are conceptual, not approved code identifiers.
+
+| Type     | Object                                | Responsibilities / attributes                                                |
+| -------- | ------------------------------------- | ---------------------------------------------------------------------------- |
+| Boundary | Public page / Live panel              | Route, locale, observation timestamp, phase, labels                          |
+| Boundary | Request form/chat                     | Input, validation feedback, status, message history                          |
+| Boundary | Cabin selector / booking review       | Configuration, class, seat, fare preview, operation status                   |
+| Boundary | Account / ticket                      | Own booking reference, history, tier, preferences                            |
+| Boundary | Admin console                         | Manifest, gate input, control state and audit view                           |
+| Control  | Request service                       | Authorization, validation, quota, status, messages (existing responsibility) |
+| Control  | Observation adapter / lifecycle       | Source parsing, freshness, stable flight identity, completion                |
+| Control  | Reservation / fare                    | Eligibility, unique seat, trusted fare, idempotency                          |
+| Control  | Loyalty / dispatch                    | Verified credits, reversal, consent, delivery deduplication                  |
+| Entity   | Account / Request / Message           | Owner identity and existing private records                                  |
+| Entity   | Flight / Gate observation             | Stable ID, phase, source, plan and actual                                    |
+| Entity   | Cabin configuration / Seat            | Version, cabin, seat code, independent attributes                            |
+| Entity   | Booking / Ticket                      | Owner, flight, seat, reference, status                                       |
+| Entity   | Loyalty entry / Preference / Delivery | Verified duration, reversal, category, event, result                         |
+
+**DA-CD-01 — conceptual domain class relationships**
+
+```mermaid
+classDiagram
+ class Flight
+ class CabinConfiguration
+ class Seat
+ class Booking
+ class Account
+ class GateObservation
+ class LoyaltyEntry
+ class Ticket
+ CabinConfiguration "1" --> "1..*" Seat
+ Flight "*" --> "1" CabinConfiguration
+ Flight "1" --> "*" Booking
+ Flight "1" --> "*" GateObservation
+ Account "1" --> "*" Booking
+ Booking "*" --> "1" Seat
+ Booking "1" --> "0..1" Ticket
+ Booking "1" --> "*" LoyaltyEntry
+```
+
+See [data model](DATA_MODEL.md) for existing records and more proposed entities. Requests remain distinct from bookings.
+
+### 4.4 Dynamic model
+
+**DA-STM-01 — proposed lifecycle** (observation availability is orthogonal; a disconnect can occur in any phase and does not complete a flight).
+
+```mermaid
+stateDiagram-v2
+ [*] --> Observed
+ Observed --> Boarding
+ Boarding --> Pushback
+ Pushback --> TaxiOut
+ TaxiOut --> Takeoff
+ Takeoff --> Climb
+ Climb --> Cruise
+ Cruise --> Descent
+ Descent --> Approach
+ Approach --> Landing
+ Landing --> TaxiIn
+ TaxiIn --> Arrived
+ Arrived --> Completed: Verified evidence
+ Observed --> Review: Uncertain identity
+ Cruise --> Review: Disconnect
+ Review --> Observed: Reconcile identity
+ Review --> Completed: Verified evidence
+ Review --> Cancelled: Authorized outcome
+ Completed --> [*]
+ Cancelled --> [*]
+```
+
+Observed steps may be skipped by telemetry; reconciliation rules and exact transition guards await design approval. The review examples are not exhaustive.
+
+**DA-STM-02 — booking**
+
+```mermaid
+stateDiagram-v2
+ [*] --> Selecting
+ Selecting --> Reviewing
+ Reviewing --> Submitting
+ Submitting --> Confirmed: Atomic success
+ Submitting --> Selecting: Seat conflict
+ Submitting --> Uncertain: Response lost
+ Uncertain --> Submitting: Same operation
+ Submitting --> Closed: Ineligible
+ Confirmed --> Completed: Verified flight
+ Confirmed --> Cancelled: Approved policy
+ Completed --> [*]
+ Cancelled --> [*]
+ Closed --> [*]
+```
+
+**DA-SQD-01 — reserve seat (UC-06)**
+
+```mermaid
+sequenceDiagram
+ actor P as Passenger
+ participant UI as Booking UI
+ participant S as Trusted service
+ participant D as Persistent store
+ P->>UI: Confirm details
+ UI->>S: Submit operation
+ S->>D: Atomic eligibility and seat check
+ alt Seat free and eligible
+ D-->>S: Committed booking
+ S-->>UI: Confirmed reference
+ UI-->>P: Display ticket
+ else Conflict or closed
+ D-->>S: Rejected
+ S-->>UI: Recoverable error
+ UI-->>P: Return to selection or closed
+ end
+```
+
+**DA-SQD-02 — verified completion (UC-09)**
+
+```mermaid
+sequenceDiagram
+ participant F as Flight lifecycle
+ participant L as Loyalty service
+ participant D as Ledger store
+ participant R as Read projection
+ F->>L: Verified completion
+ L->>D: Unique eligible credit
+ alt First valid credit
+ D-->>L: Committed
+ L->>R: Recompute totals and tier
+ else Duplicate or invalid
+ D-->>L: No additional credit
+ end
+```
+
+**DA-SQD-03 — gate change (UC-12/15)**
+
+```mermaid
+sequenceDiagram
+ actor A as Admin
+ participant G as Gate service
+ participant D as Store
+ participant N as Dispatcher
+ A->>G: Assign planned or confirm actual
+ G->>D: Validate, persist and audit
+ D-->>G: Change committed
+ G->>N: Eligible gate-change event
+ N->>D: Preferences and deduplication
+ N-->>A: Delivery status recorded
+```
+
+### 4.5 User interface model and navigation
+
+```mermaid
+flowchart TD
+ H["Home"] --> F["Flights"]
+ H --> E["Explore"]
+ H --> S["SkyClub"]
+ H --> A["Account"]
+ F --> B["Cabin and booking"]
+ B --> T["Confirmation and ticket"]
+ E --> FL["Fleet"]
+ E --> DE["Destinations"]
+ E --> R["Resources"]
+ A --> J["Journeys and tickets"]
+ A --> N["Preferences"]
+ A --> AD["Authorized admin"]
+ H --> C["About and contact"]
+ C --> Q["Existing request service"]
+```
+
+The navigation structure is a proposal; the exact aliases and redirects require phase-zero implementation. Authentication gates private routes; it is not an authorization substitute.
+
+| Mockup ID | Screen / use case                                    | Visual source                                                                                            |
+| --------- | ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| DA-MU-01  | Multipage shell / UC-01                              | [Desktop](mockups/previews/site-structure-1440.png), [mobile](mockups/previews/site-structure-390.png)   |
+| DA-MU-02  | Live flight and phase variants / UC-02, 11           | [Live](mockups/passenger-experience.html#flights), [state sheet](mockups/workflow-states.html)           |
+| DA-MU-03  | Class/seat selection / UC-05                         | [Cabin concept](mockups/passenger-experience.html#booking)                                               |
+| DA-MU-04  | Booking steps and recoverable seat error / UC-05, 06 | [Booking walkthrough](mockups/booking-walkthrough.html)                                                  |
+| DA-MU-05  | Review / confirmed ticket / UC-06, 07                | [Booking walkthrough](mockups/booking-walkthrough.html), [workflow states](mockups/workflow-states.html) |
+| DA-MU-06  | Account, history and loyalty / UC-07–09              | [Passenger account](mockups/passenger-experience.html#account)                                           |
+| DA-MU-07  | Ranking / UC-10                                      | [SkyClub concept](mockups/passenger-experience.html#account)                                             |
+| DA-MU-08  | Admin gate and manifest / UC-11–13                   | [Workflow states](mockups/workflow-states.html)                                                          |
+| DA-MU-09  | Preferences / UC-14, 15                              | [Workflow states](mockups/workflow-states.html)                                                          |
+
+**DA-MU-01 — desktop structure**
+
+![Multipage shell preview](mockups/previews/site-structure-1440.png)
+
+**DA-MU-02/03/06/07 — flight, cabin, account and public ranking**
+
+![Passenger and live flight concept](mockups/previews/passenger-experience-1440.png)
+
+**DA-MU-04/05 — booking walkthrough**
+
+![Booking step walkthrough](mockups/previews/booking-walkthrough-1440.png)
+
+[Mobile version](mockups/previews/booking-walkthrough-390.png).
+
+**DA-MU-08/09 — administrative and exception states**
+
+![Workflow state concept](mockups/previews/workflow-states-1440.png)
+
+All figures are original static design concepts using fictional data; they are not deployed screens or an approved aircraft configuration. See [visual index](mockups/README.md), [design system](DESIGN_SYSTEM.md) and [accessibility](ACCESSIBILITY_SPEC.md) for the responsive review and nonvisual requirements.
+
+## 5. Open decisions
 
 CID, API availability, actual radio source, stand dataset, cabin layouts, fare multipliers, exact booking cutoff, notification channels, public leaderboard consent and tie-breaker, airport counting semantics, retention policy and backend selection. Do not invent values. Source: FUTURE_VATSIM_PASSENGER_EXPERIENCE.md; latest owner refinements supersede earlier conflicting proposals.
+
+## 6. Glossary
+
+| Term                | Meaning                                                                           |
+| ------------------- | --------------------------------------------------------------------------------- |
+| CID                 | VATSIM member identifier                                                          |
+| METAR               | Observed airport weather report, not necessarily simulator weather                |
+| COM                 | Pilot radio; known tuned frequency does not establish speech                      |
+| Gate / stand        | Parking location; planned assignment and actual occupancy are distinct            |
+| PWA                 | Installable web experience with manifest and service worker                       |
+| Idempotency         | Repeat of same logical action has no extra effect                                 |
+| Verified completion | Trusted or authorized evidence sufficient for flight credit; exact policy pending |
+| Cabin configuration | Versioned layout and attributes for a specific aircraft variant/configuration     |
+| AS-IS / TO-BE       | Existing implementation evidence / proposed target behavior                       |
