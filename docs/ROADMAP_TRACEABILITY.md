@@ -8,7 +8,7 @@ This is a planning document, not a claim that work has been implemented or teste
 
 | Order | Work package | Requirements | Dependencies and exit criteria |
 | --- | --- | --- | --- |
-| 0 | Existing notification diagnosis | DA-FR-NOT-001, 014 | Existing push issues #47–51; independently establish whether Telegram diagnosis is already covered. Reproduce with authorized test data, determine active configuration and failure point. Do not claim a fix from a mock test. |
+| 0 | Existing notification diagnosis | DA-FR-NOT-001, 014 | Existing push issues #47–51; Telegram diagnosis is tracked separately in #66. Reproduce with authorized test data, determine active configuration and failure point. Do not claim a fix from a mock test. |
 | 1 | Multipage migration and regression | DA-FR-100; DA-NFR-001, 002, 007 | Inventory routes, legacy anchors, shared templates and existing functionality. Phase-zero scenarios TCS-REG-01 through 04 must pass before passenger system implementation. |
 | 2 | External feed research and read-only live panel | DA-FR-101, 102, 104, 106 | Verify CID, sources, fields, terms, quotas and offline/stale behavior. Record alternatives if data is unavailable. |
 | 3 | Flight identity, lifecycle and gates | DA-FR-103, 105, 118 | Define session identity, completion evidence, manual planned versus actual gate, provenance, override and audit. Handle reconnect and diversion. |
@@ -50,4 +50,4 @@ The ordering indicates dependencies, not a release date or approval to implement
 
 ## Open defects and issue hygiene
 
-#47–51 concern existing browser push diagnosis and reliability. Telegram is reported broken; its root cause is not established. Investigate overlap with #47 before opening a separate Telegram issue. Do not mark an issue complete solely because related code exists. Link evidence and executed test results to each implementation PR. Optional capabilities stay proposals until the owner approves their scope.
+#47–51 concern existing browser push diagnosis and reliability. Telegram is reported broken; its root cause is not established. Telegram-specific diagnosis is tracked in #66; reuse shared diagnostic findings from #47. Do not mark an issue complete solely because related code exists. Link evidence and executed test results to each implementation PR. Optional capabilities stay proposals until the owner approves their scope.
