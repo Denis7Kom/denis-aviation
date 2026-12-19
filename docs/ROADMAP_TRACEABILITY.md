@@ -9,7 +9,7 @@ This is a planning document, not a claim that work has been implemented or teste
 | Order | Work package | Requirements | Dependencies and exit criteria |
 | --- | --- | --- | --- |
 | 0 | Existing notification diagnosis | DA-FR-NOT-001, 014 | Existing push issues #47–51; Telegram diagnosis is tracked separately in #66. Reproduce with authorized test data, determine active configuration and failure point. Do not claim a fix from a mock test. |
-| 1 | Multipage migration and regression | DA-FR-100; DA-NFR-001, 002, 007 | Inventory routes, legacy anchors, shared templates and existing functionality. Phase-zero scenarios TCS-REG-01 through 04 must pass before passenger system implementation. |
+| 1 | Multipage migration and regression (#67) | DA-FR-100; DA-NFR-001, 002, 007 | Inventory routes, legacy anchors, shared templates and existing functionality. Phase-zero scenarios TCS-REG-01 through 04 must pass before passenger system implementation. |
 | 2 | External feed research and read-only live panel | DA-FR-101, 102, 104, 106 | Verify CID, sources, fields, terms, quotas and offline/stale behavior. Record alternatives if data is unavailable. |
 | 3 | Flight identity, lifecycle and gates | DA-FR-103, 105, 118 | Define session identity, completion evidence, manual planned versus actual gate, provenance, override and audit. Handle reconnect and diversion. |
 | 4 | Configurable fleet and cabin maps | DA-FR-107, 108 | Approve aircraft variants, supported classes, seat layouts and accessible interactions. |
