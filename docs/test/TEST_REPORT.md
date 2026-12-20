@@ -97,3 +97,9 @@ The eight [approved layouts](../CABIN_LAYOUTS_DESIGN.md) passed TCS-BOOK-01 and 
 - TCS-GATE-02 (DA-FR-105, DA-FR-118): the new `tests/flight-admin.cjs` exercises the actual gate-form submission handler with an in-memory Firestore adapter. Before the fix, the regression assertion failed because both completion updates omitted `blockOnAt`. After the fix, the handler uses the existing stationary telemetry timestamp for both current and history records and preserves the gate assignment and audit write.
 - Stale or missing telemetry, a missing history record and a submission without an actual gate are covered. Invalid completion evidence does not commit writes in the adapter. The test does not claim that a real Firestore transaction or live simulator session was executed.
 - Local `npm ci` (using a writable temporary cache) and `npm run check` passed. No Firestore rules, cloud configuration, reservation workflow or SkyClub policy were changed. Deployed manual arrival and the Firestore emulator remain separate acceptance checks.
+
+## Issue #84 — passenger data removal consistency
+
+- TCS-BOOK-03 and DA-NFR-005: the isolated removal fixture verifies exclusive removal ownership, safe recovery after an interrupted request, conditional atomic writes, and retention of anonymized occupied-seat records. It uses synthetic records and does not access a deployed database.
+- `npm ci` and `npm run check` passed locally. The pinned Firestore v1.19.8 emulator passed `npm run test:firestore-rules`, including the existing real REST reservation, retry, private ticket and data removal test. The emulator uses the demo project, not the production database.
+- The service keeps the existing removal and retention policy; no change to Firestore rules, IAM, booking UI, cloud configuration or deployment. Production acceptance of the updated service remains unverified.
