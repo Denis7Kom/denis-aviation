@@ -1,6 +1,7 @@
 name: Release smoke test
 on:
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read

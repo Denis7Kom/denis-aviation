@@ -62,10 +62,13 @@ commits do not create a release. Unrecognized commit subjects default to PATCH.
 Versions follow SemVer 2.0.0, including multi-digit components, prerelease identifiers
 and build metadata. Automatic releases advance stable versions only. The workflow
 updates the package files, all site labels, the PWA cache and the reviewed HTML
-fixture together, verifies them, and explicitly requests a GitHub Pages build.
-Existing tags are not modified. Rerunning the same successful CI run does not bump
-the version twice. If a push races a newer commit, its version push fails without
-rewriting history; the newer successful CI run handles the outstanding changes.
+fixture together, opens a release pull request, and requests protected auto-merge
+after dispatching the release checks. Required review, deployment and branch rules
+remain in force. After merge, the workflow requests a GitHub Pages build, verifies
+the Cloudflare deployment, and publishes the tag and release. Existing tags are not
+modified. Rerunning the same successful CI run does not bump the version twice.
+If a push races a newer commit, the stale run is skipped and the newer successful
+CI run handles the outstanding changes.
 
 ## Structure
 
