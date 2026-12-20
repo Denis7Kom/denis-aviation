@@ -2,6 +2,10 @@
 
 Published versions and release history are maintained in [GitHub Releases](https://github.com/Denis7Kom/denis-aviation/releases). This file records the documentation baseline and subsequent notable changes without reconstructing unverified historical releases.
 
+## Unreleased — flight lifecycle and gates
+
+- Add an owner-paired MSFS 2020 collector, protected lifecycle and gate records, and labelled fallback phase estimates on the live panel.
+
 ## Unreleased — live flight
 
 - Add a localized VATSIM live panel with status and telemetry, verified audio frequencies, phase-dependent METAR, and a dated total from the owner’s VATSIM pilot history.

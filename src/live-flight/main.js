@@ -1,6 +1,14 @@
 import { OWNER_CID, LIVE_MAX_AGE, POLL_INTERVAL, observeNetwork, weatherContext } from './state.js';
 import { WEATHER_INTERVAL, fetchNetwork, fetchRadio, fetchMetar } from './sources.js';
 import { decodeMetar } from './weather.js';
+import {
+  PHASES,
+  estimateDeparturePhase,
+  visibleGate,
+  stationaryArrival,
+  TELEMETRY_MAX_AGE,
+} from '../flight-lifecycle/phase.js';
+import { readPublicFlight, readPublicGates } from '../flight-lifecycle/store.js';
 import pilotHours from './pilot-hours.json';
 
 const root = document.querySelector('#live-flight');
@@ -9,9 +17,28 @@ const timeNode = root.querySelector('[data-flight-time]');
 const details = root.querySelector('[data-flight-details]');
 const radioNode = root.querySelector('[data-flight-radio]');
 const hoursNode = root.querySelector('[data-pilot-hours]');
+const phaseNode = root.querySelector('[data-flight-phase]');
+const gateNode = root.querySelector('[data-flight-gate]');
 const weatherNode = root.querySelector('[data-flight-weather]');
 const copy = {
   ru: {
+    stages: [
+      'Неизвестно',
+      'У гейта',
+      'Буксировка',
+      'Руление на вылет',
+      'Взлёт',
+      'Набор высоты',
+      'Крейсерский полёт',
+      'Снижение',
+      'Заход',
+      'Посадка',
+      'Руление после посадки',
+      'На стоянке',
+    ],
+    estimate: 'Оценка',
+    phase: 'Этап полёта',
+    gate: ['Гейт вылета', 'Ожидаемый гейт прилёта', 'Гейт прилёта'],
     live: 'В сети',
     offline: 'Вне сети',
     stale: 'Данные устарели',
@@ -50,6 +77,23 @@ const copy = {
     ],
   },
   en: {
+    stages: [
+      'Unknown',
+      'At gate',
+      'Pushback',
+      'Taxi-out',
+      'Takeoff',
+      'Climb',
+      'Cruise',
+      'Descent',
+      'Approach',
+      'Landing',
+      'Taxi-in',
+      'Parked',
+    ],
+    estimate: 'Estimate',
+    phase: 'Flight phase',
+    gate: ['Departure gate', 'Planned arrival gate', 'Arrival gate'],
     live: 'Online',
     offline: 'Offline',
     stale: 'Stale data',
@@ -88,6 +132,23 @@ const copy = {
     ],
   },
   it: {
+    stages: [
+      'Sconosciuta',
+      'Al gate',
+      'Pushback',
+      'Rullaggio in partenza',
+      'Decollo',
+      'Salita',
+      'Crociera',
+      'Discesa',
+      'Avvicinamento',
+      'Atterraggio',
+      'Rullaggio in arrivo',
+      'Parcheggiato',
+    ],
+    estimate: 'Stima',
+    phase: 'Fase di volo',
+    gate: ['Gate di partenza', 'Gate di arrivo previsto', 'Gate di arrivo'],
     live: 'Online',
     offline: 'Offline',
     stale: 'Dati obsoleti',
@@ -149,6 +210,11 @@ let lastObservationTime = null;
 let timer = 0;
 let active = null;
 let failures = 0;
+let stationary = null;
+let estimated = null;
+let flight = null;
+let gates = null;
+let expirePhase = 0;
 
 function timestamp(time, locale) {
   return (
@@ -222,6 +288,38 @@ function render() {
     }
   }
 
+  const phaseKnown =
+    observation.status === 'live' &&
+    flight &&
+    flight.callsign === observation.data.callsign &&
+    flight.logon === observation.data.logon &&
+    flight.status !== 'uncertain' &&
+    flight.status !== 'closed' &&
+    flight.phase !== 'unknown' &&
+    (Date.now() - flight.telemetryTime <= TELEMETRY_MAX_AGE ||
+      stationaryArrival(flight, observation));
+  const display = phaseKnown ? { phase: flight.phase, estimated: false } : estimated;
+  const phaseIndex = PHASES.indexOf(display?.phase);
+  phaseNode.hidden = observation.status !== 'live' || phaseIndex < 1;
+  if (!phaseNode.hidden) {
+    phaseNode.textContent =
+      display.phase === 'pushback'
+        ? labels.stages[phaseIndex]
+        : labels.phase +
+          ' · ' +
+          labels.stages[phaseIndex] +
+          (display.estimated ? ' · ' + labels.estimate : '');
+  }
+  const visible = phaseKnown ? visibleGate(flight, gates, observation, Date.now()) : null;
+  gateNode.hidden = !visible;
+  if (visible) {
+    gateNode.textContent =
+      labels.gate[['departure', 'planned', 'actual'].indexOf(visible.kind)] +
+      ' · ' +
+      visible.airport +
+      ' / ' +
+      visible.gate;
+  }
   radioNode.hidden = observation.status !== 'live' || !frequencies.length;
   if (!radioNode.hidden) {
     const list = frequencies.map((value) => (value / 1e6).toFixed(3)).join(' / ');
@@ -302,11 +400,37 @@ async function update() {
         : next;
     const previousAirport = context?.airport;
     context = weatherContext(observation, previous, context);
+    const fallback = estimateDeparturePhase(observation, stationary, now, previous);
+    stationary = fallback.stationary;
+    estimated = fallback.display;
+    flight = null;
+    gates = null;
+    clearTimeout(expirePhase);
     previous = observation.status === 'live' ? observation : null;
     frequencies = [];
     if (!context || context.airport !== previousAirport) weather = null;
     render();
     if (observation.status !== 'live') return;
+    const phaseUpdate = readPublicFlight(signal)
+      .then(async (value) => {
+        if (
+          signal.aborted ||
+          !value ||
+          value.callsign !== observation.data.callsign ||
+          value.logon !== observation.data.logon
+        )
+          return;
+        flight = value;
+        render();
+        const remaining = TELEMETRY_MAX_AGE - (Date.now() - value.telemetryTime);
+        if (remaining > 0) expirePhase = setTimeout(render, remaining + 1);
+        const activeGates = await readPublicGates(value.id, signal);
+        if (!signal.aborted) {
+          gates = activeGates;
+          render();
+        }
+      })
+      .catch(() => {});
     const radio = fetchRadio(observation.data, signal)
       .then((values) => {
         if (!signal.aborted) {
@@ -328,7 +452,7 @@ async function update() {
           render();
         }
       });
-    await Promise.all([radio, metar]);
+    await Promise.all([radio, metar, phaseUpdate]);
   } finally {
     clearTimeout(deadline);
     active = null;
@@ -349,6 +473,8 @@ document.addEventListener('visibilitychange', () => {
     if (observation.status === 'live' && Date.now() - observation.time > LIVE_MAX_AGE) {
       observation = { status: 'stale', time: observation.time };
       context = null;
+      stationary = null;
+      estimated = null;
       render();
     }
     schedule(0);

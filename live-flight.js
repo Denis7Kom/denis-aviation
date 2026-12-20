@@ -927,6 +927,120 @@
     return { status: "current", time, temperature, condition, precipitation: precipitationKind };
   }
 
+  // src/flight-lifecycle/phase.js
+  var PHASES = [
+    "unknown",
+    "gate",
+    "pushback",
+    "taxiOut",
+    "takeoff",
+    "climb",
+    "cruise",
+    "descent",
+    "approach",
+    "landing",
+    "taxiIn",
+    "parked"
+  ];
+  var DEPARTURE_PHASES = ["gate", "pushback"];
+  var ARRIVAL_PHASES = ["climb", "cruise", "descent", "approach", "landing", "taxiIn", "parked"];
+  var DISPLAY_PUSHBACK_AFTER = 30 * 6e4;
+  var TELEMETRY_MAX_AGE = 2e4;
+  function airportDistance(code, position) {
+    return distanceTo(code, {
+      latitude: position.latitude,
+      longitude: position.longitude
+    });
+  }
+  function networkIdentity(data) {
+    return data?.callsign && data.logon && data.departure && data.arrival && data.departure !== data.arrival && data.aircraft ? JSON.stringify([data.callsign, data.logon, data.departure, data.arrival]) : "";
+  }
+  function estimateDeparturePhase(observation2, stationary2, now, prior) {
+    const data = observation2.data;
+    const key = networkIdentity(data);
+    const recentObservation = observation2.status === "live" && recent(observation2.time, now);
+    if (!recentObservation || !key || data.speed === null || data.speed > 2 || data.altitude === null || airportDistance(data.departure, data) > 4) {
+      const before = prior?.data;
+      const elapsed = observation2.time - (prior?.time ?? NaN);
+      if (recentObservation && key && prior?.status === "live" && networkIdentity(before) === key && elapsed > 0 && elapsed <= LIVE_MAX_AGE && data.speed >= 100 && before.speed >= 100 && data.altitude !== null && before.altitude !== null) {
+        const rate = (data.altitude - before.altitude) * 6e4 / elapsed;
+        const phase = rate >= 400 ? "climb" : rate <= -400 ? "descent" : data.altitude >= 1e4 && Math.abs(rate) <= 150 ? "cruise" : null;
+        if (phase) return { stationary: null, display: { phase, estimated: true } };
+      }
+      return { stationary: null, display: null };
+    }
+    const continuous = stationary2?.key === key && observation2.time >= stationary2.last && observation2.time - stationary2.last <= LIVE_MAX_AGE && Math.abs(data.altitude - stationary2.altitude) <= 150 && airportDistanceBetween(data, stationary2) <= 0.02;
+    const next = continuous ? { ...stationary2, last: observation2.time } : {
+      key,
+      since: observation2.time,
+      last: observation2.time,
+      altitude: data.altitude,
+      latitude: data.latitude,
+      longitude: data.longitude
+    };
+    return {
+      stationary: next,
+      display: {
+        phase: next.last - next.since >= DISPLAY_PUSHBACK_AFTER ? "pushback" : "gate",
+        estimated: true
+      }
+    };
+  }
+  function airportDistanceBetween(a, b) {
+    if (a.latitude === null || a.longitude === null) return Infinity;
+    const radians2 = Math.PI / 180;
+    const lat = (b.latitude - a.latitude) * radians2 / 2;
+    const lon = (b.longitude - a.longitude) * radians2 / 2;
+    const s = Math.sin(lat) ** 2 + Math.cos(a.latitude * radians2) * Math.cos(b.latitude * radians2) * Math.sin(lon) ** 2;
+    return 3440.065 * 2 * Math.asin(Math.sqrt(Math.min(1, s)));
+  }
+  function stationaryArrival(flight2, observation2) {
+    return flight2.status === "completed" && flight2.phase === "parked" && observation2.data.arrival === flight2.arrival && observation2.data.speed !== null && observation2.data.speed <= 2 && airportDistance(flight2.arrival, observation2.data) <= 4;
+  }
+  function visibleGate(flight2, gates2, observation2, now) {
+    if (!flight2 || observation2.status !== "live" || flight2.callsign !== observation2.data.callsign || flight2.logon !== observation2.data.logon || flight2.status === "uncertain" || flight2.status === "closed" || !recent(flight2.telemetryTime, now, TELEMETRY_MAX_AGE) && !stationaryArrival(flight2, observation2))
+      return null;
+    const departure = gates2?.departureAirport === flight2.departure && gates2.departureGate || flight2.autoDepartureGate;
+    if (DEPARTURE_PHASES.includes(flight2.phase) && departure)
+      return { kind: "departure", airport: flight2.departure, gate: departure };
+    if (!ARRIVAL_PHASES.includes(flight2.phase)) return null;
+    const arrival = gates2?.arrivalAirport === flight2.arrival ? gates2 : {};
+    const actual = arrival.actualArrivalGate || flight2.autoArrivalGate;
+    if (flight2.phase === "parked" && actual)
+      return { kind: "actual", airport: flight2.arrival, gate: actual };
+    return arrival.plannedArrivalGate ? { kind: "planned", airport: flight2.arrival, gate: arrival.plannedArrivalGate } : null;
+  }
+
+  // src/flight-lifecycle/store.js
+  var FIRESTORE_PROJECT = "denis-komarov---aviation";
+  var database = "projects/" + FIRESTORE_PROJECT + "/databases/(default)";
+  var documents = "https://firestore.googleapis.com/v1/" + database + "/documents";
+  function decode(fields) {
+    return Object.fromEntries(
+      Object.entries(fields ?? {}).map(([key, value]) => {
+        if (Object.hasOwn(value, "integerValue")) return [key, Number(value.integerValue)];
+        return [key, value.stringValue ?? value.booleanValue ?? value.timestampValue ?? null];
+      })
+    );
+  }
+  async function document2(path, { token, signal } = {}) {
+    const headers = token ? { Authorization: "Bearer " + token } : {};
+    const response2 = await fetch(documents + "/" + path, { signal, headers, cache: "no-store" });
+    if (response2.status === 404) return null;
+    if (!response2.ok) throw new Error("Firestore HTTP " + response2.status);
+    const body = await response2.json();
+    return { data: decode(body.fields), updateTime: body.updateTime };
+  }
+  async function readPublicFlight(signal) {
+    const current = await document2("liveFlight/current", { signal });
+    return current?.data ?? null;
+  }
+  async function readPublicGates(id, signal) {
+    if (typeof id !== "string" || !/^[a-f0-9-]{36}$/.test(id)) return null;
+    const gates2 = await document2("liveFlightGates/" + id, { signal });
+    return gates2?.data ?? null;
+  }
+
   // src/live-flight/pilot-hours.json
   var pilot_hours_default = {
     pilotMinutes: 26678,
@@ -941,9 +1055,28 @@
   var details = root.querySelector("[data-flight-details]");
   var radioNode = root.querySelector("[data-flight-radio]");
   var hoursNode = root.querySelector("[data-pilot-hours]");
+  var phaseNode = root.querySelector("[data-flight-phase]");
+  var gateNode = root.querySelector("[data-flight-gate]");
   var weatherNode = root.querySelector("[data-flight-weather]");
   var copy = {
     ru: {
+      stages: [
+        "Неизвестно",
+        "У гейта",
+        "Буксировка",
+        "Руление на вылет",
+        "Взлёт",
+        "Набор высоты",
+        "Крейсерский полёт",
+        "Снижение",
+        "Заход",
+        "Посадка",
+        "Руление после посадки",
+        "На стоянке"
+      ],
+      estimate: "Оценка",
+      phase: "Этап полёта",
+      gate: ["Гейт вылета", "Ожидаемый гейт прилёта", "Гейт прилёта"],
       live: "В сети",
       offline: "Вне сети",
       stale: "Данные устарели",
@@ -982,6 +1115,23 @@
       ]
     },
     en: {
+      stages: [
+        "Unknown",
+        "At gate",
+        "Pushback",
+        "Taxi-out",
+        "Takeoff",
+        "Climb",
+        "Cruise",
+        "Descent",
+        "Approach",
+        "Landing",
+        "Taxi-in",
+        "Parked"
+      ],
+      estimate: "Estimate",
+      phase: "Flight phase",
+      gate: ["Departure gate", "Planned arrival gate", "Arrival gate"],
       live: "Online",
       offline: "Offline",
       stale: "Stale data",
@@ -1020,6 +1170,23 @@
       ]
     },
     it: {
+      stages: [
+        "Sconosciuta",
+        "Al gate",
+        "Pushback",
+        "Rullaggio in partenza",
+        "Decollo",
+        "Salita",
+        "Crociera",
+        "Discesa",
+        "Avvicinamento",
+        "Atterraggio",
+        "Rullaggio in arrivo",
+        "Parcheggiato"
+      ],
+      estimate: "Stima",
+      phase: "Fase di volo",
+      gate: ["Gate di partenza", "Gate di arrivo previsto", "Gate di arrivo"],
       live: "Online",
       offline: "Offline",
       stale: "Dati obsoleti",
@@ -1080,6 +1247,11 @@
   var timer = 0;
   var active = null;
   var failures = 0;
+  var stationary = null;
+  var estimated = null;
+  var flight = null;
+  var gates = null;
+  var expirePhase = 0;
   function timestamp(time, locale) {
     return new Intl.DateTimeFormat(locale, {
       dateStyle: "medium",
@@ -1131,6 +1303,18 @@
         row.querySelector("dt").textContent = labels[field];
         row.querySelector("dd").textContent = value;
       }
+    }
+    const phaseKnown = observation.status === "live" && flight && flight.callsign === observation.data.callsign && flight.logon === observation.data.logon && flight.status !== "uncertain" && flight.status !== "closed" && flight.phase !== "unknown" && (Date.now() - flight.telemetryTime <= TELEMETRY_MAX_AGE || stationaryArrival(flight, observation));
+    const display = phaseKnown ? { phase: flight.phase, estimated: false } : estimated;
+    const phaseIndex = PHASES.indexOf(display?.phase);
+    phaseNode.hidden = observation.status !== "live" || phaseIndex < 1;
+    if (!phaseNode.hidden) {
+      phaseNode.textContent = display.phase === "pushback" ? labels.stages[phaseIndex] : labels.phase + " · " + labels.stages[phaseIndex] + (display.estimated ? " · " + labels.estimate : "");
+    }
+    const visible = phaseKnown ? visibleGate(flight, gates, observation, Date.now()) : null;
+    gateNode.hidden = !visible;
+    if (visible) {
+      gateNode.textContent = labels.gate[["departure", "planned", "actual"].indexOf(visible.kind)] + " · " + visible.airport + " / " + visible.gate;
     }
     radioNode.hidden = observation.status !== "live" || !frequencies.length;
     if (!radioNode.hidden) {
@@ -1201,11 +1385,31 @@
       observation = next.status === "unavailable" && lastObservationTime !== null ? { status: "stale", time: lastObservationTime } : next;
       const previousAirport = context?.airport;
       context = weatherContext(observation, previous, context);
+      const fallback = estimateDeparturePhase(observation, stationary, now, previous);
+      stationary = fallback.stationary;
+      estimated = fallback.display;
+      flight = null;
+      gates = null;
+      clearTimeout(expirePhase);
       previous = observation.status === "live" ? observation : null;
       frequencies = [];
       if (!context || context.airport !== previousAirport) weather = null;
       render();
       if (observation.status !== "live") return;
+      const phaseUpdate = readPublicFlight(signal).then(async (value) => {
+        if (signal.aborted || !value || value.callsign !== observation.data.callsign || value.logon !== observation.data.logon)
+          return;
+        flight = value;
+        render();
+        const remaining = TELEMETRY_MAX_AGE - (Date.now() - value.telemetryTime);
+        if (remaining > 0) expirePhase = setTimeout(render, remaining + 1);
+        const activeGates = await readPublicGates(value.id, signal);
+        if (!signal.aborted) {
+          gates = activeGates;
+          render();
+        }
+      }).catch(() => {
+      });
       const radio = fetchRadio(observation.data, signal).then((values) => {
         if (!signal.aborted) {
           frequencies = values;
@@ -1224,7 +1428,7 @@
           render();
         }
       });
-      await Promise.all([radio, metar]);
+      await Promise.all([radio, metar, phaseUpdate]);
     } finally {
       clearTimeout(deadline);
       active = null;
@@ -1242,6 +1446,8 @@
       if (observation.status === "live" && Date.now() - observation.time > LIVE_MAX_AGE) {
         observation = { status: "stale", time: observation.time };
         context = null;
+        stationary = null;
+        estimated = null;
         render();
       }
       schedule(0);

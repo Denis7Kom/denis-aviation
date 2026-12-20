@@ -82,7 +82,7 @@ export function observeNetwork(feed, cid, now) {
   };
 }
 
-function distanceTo(airport, data) {
+export function distanceTo(airport, data) {
   const coordinates = airportCoordinates.get(airport);
   if (!coordinates || data.latitude === null || data.longitude === null) return Infinity;
   const [latitude, longitude] = coordinates;

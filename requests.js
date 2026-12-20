@@ -2019,7 +2019,19 @@ async function start() {
         notice('Не удалось выйти. Попробуй ещё раз.', 'Could not sign out. Please try again.');
       }
     });
+    const flightAdminShell = $('#flight-admin');
+    let flightAdmin;
+    let flightAdminLoad;
     authSdk.onAuthStateChanged(auth, (u) => {
+      if (flightAdminShell?.tagName === 'SECTION') {
+        flightAdmin?.(u);
+        if (isAdmin(u) && !flightAdminLoad) {
+          flightAdminLoad = import('./flight-admin.js?v=72').then(({ createFlightAdmin }) => {
+            flightAdmin = createFlightAdmin(flightAdminShell, db, fs, isAdmin);
+            flightAdmin(auth.currentUser);
+          }).catch(() => { flightAdminLoad = null; });
+        }
+      }
       closeChatSubscriptions();
       clearMessageWatchers();
       chatStates.clear();
