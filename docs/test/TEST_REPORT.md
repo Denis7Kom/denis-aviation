@@ -83,4 +83,5 @@ The eight [approved layouts](../CABIN_LAYOUTS_DESIGN.md) passed TCS-BOOK-01 and 
 - `npm ci` and `npm run check` passed on the local branch. The new booking fixture covers a two-account same-seat race, account uniqueness, ticket owner isolation, an idempotent retry after taxi-out, and a server-calculated fare with full discount.
 - The booking UI and API route have been built. The public configuration leaves the API URL unset until an authorized service deployment and live acceptance. The production Firestore rules have not been changed.
 - The Firestore security fixture now checks that guest, passenger and owner browser identities are denied direct booking record access. The full rules suite still needs the Linux CI job.
-- Local browser acceptance of the booking flow, a live service transaction, data removal, and the final provider configuration are pending. The issue remains open.
+- Local Edge acceptance covered class, seat, passenger details, review and ticket, occupied seats, RU/EN/IT, 320 CSS px and owner data removal with a fixture API. An adapter fixture covered the removal marker, ticket/contact deletion and retained anonymous seat locks.
+- A production-compatible Firestore service transaction and final provider configuration remain pending. The issue remains open.

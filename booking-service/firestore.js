@@ -128,5 +128,28 @@ export function firestore({ project, token, endpoint = 'https://firestore.google
       );
       if (writes.length) await request(':commit', { writes });
     },
+    async removePassenger(uid) {
+      const owner = 'reservationUsers/' + uid;
+      // The marker is read by each confirmation transaction, including retries.
+      await request('/' + owner, { fields: fields({ removing: true }) }, 'PATCH');
+      for (const collection of ['tickets', 'operations', 'flights']) {
+        for (let batch = 0; batch < 20; batch++) {
+          const result = await request('/' + owner + '/' + collection + '?pageSize=100');
+          const documents = result?.documents ?? [];
+          if (!documents.length) break;
+          const writes = documents.map((document) => ({ delete: document.name }));
+          if (collection === 'tickets') {
+            writes.push(
+              ...documents.map((document) => ({
+                delete: name + '/reservationContacts/' + document.name.split('/').at(-1),
+              })),
+            );
+          }
+          await request(':commit', { writes });
+          if (batch === 19) throw new FirestoreError(503, 'REMOVAL_PENDING');
+        }
+      }
+      await request(':commit', { writes: [{ delete: name + '/' + owner }] });
+    },
   };
 }

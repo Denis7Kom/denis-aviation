@@ -204,6 +204,8 @@
   // src/booking/main.js
   var labels = {
     ru: {
+      removed: "Данные бронирований удалены.",
+      removing: "Данные аккаунта удаляются. Повторите запрос удаления.",
       economy: "Эконом",
       comfort: "Комфорт",
       business: "Бизнес",
@@ -244,6 +246,8 @@
       uncertain: "Ответ не получен. Нажмите повторно, чтобы проверить ту же бронь."
     },
     en: {
+      removed: "Reservation data deleted.",
+      removing: "Account data removal is in progress. Retry the removal request.",
       economy: "Economy",
       comfort: "Comfort",
       business: "Business",
@@ -284,6 +288,8 @@
       uncertain: "No response received. Try again to check the same reservation."
     },
     it: {
+      removed: "Dati delle prenotazioni eliminati.",
+      removing: "Eliminazione dei dati in corso. Ripeti la richiesta di eliminazione.",
       economy: "Economy",
       comfort: "Comfort",
       business: "Business",
@@ -329,6 +335,7 @@
   var login = root.querySelector("[data-booking-login]");
   var form = root.querySelector("[data-booking-form]");
   var lookup = root.querySelector("[data-ticket-lookup]");
+  var removal = root.querySelector("[data-booking-removal]");
   var ticketNode = root.querySelector("[data-booking-ticket]");
   var review = root.querySelector("[data-booking-review]");
   var next = root.querySelector("[data-booking-next]");
@@ -460,6 +467,8 @@
     login.hidden = !endpoint || Boolean(account);
     login.disabled = busy;
     lookup.hidden = !account;
+    removal.hidden = !account;
+    removal.querySelector("button").disabled = busy;
     lookup.querySelector("button").disabled = busy;
     next.disabled = busy;
     back.hidden = step === 0;
@@ -677,6 +686,31 @@
       option.textContent = copy()[option.value] ?? copy().choose;
     if (step === 1) drawSeatChoices();
     render();
+  });
+  removal.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (busy || !account || !removal.reportValidity()) return;
+    const id = generation;
+    busy = true;
+    render();
+    try {
+      await api("/data-removal", { confirm: true });
+      if (id !== generation) return;
+      itinerary = null;
+      ticket = null;
+      pending = null;
+      form.reset();
+      lookup.reset();
+      removal.reset();
+      statusText("removed");
+    } catch (error) {
+      if (id === generation) statusText(displayMessage(error));
+    } finally {
+      if (id === generation) {
+        busy = false;
+        render();
+      }
+    }
   });
   async function start() {
     render();

@@ -13,7 +13,7 @@ Firestore's free quota allows the existing database to be used without enabling 
 
 ## Privacy and deletion
 
-The confirmation stores a private ticket containing the passenger display name and an optional email in a separate contact record. The contact record expires after 30 days. An authenticated owner data-removal request must remove the user's private tickets, operation records and account flight locks and then update seat locks according to the final account-deletion procedure. This procedure needs a tested implementation before production collection. No real payment is accepted.
+The confirmation stores a private ticket containing the passenger display name and an optional email in a separate contact record. The contact record expires after 30 days. The authenticated POST /data-removal endpoint requires explicit confirmation and removes the owner's tickets, contact records, operation records and account flight locks in bounded batches. An account marker blocks confirmations during removal. Retry an interrupted deletion until it completes. Seat locks contain only seat IDs and remain occupied through the flight. The booking page provides an explicit checkbox and removal button. Local adapter and browser fixtures cover the procedure. Verify it against an isolated Firestore service before production collection.
 
 ## Rollback
 

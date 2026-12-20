@@ -2,6 +2,8 @@ import { resolveCabinLayout } from '../data/cabin-layouts.js';
 
 const labels = {
   ru: {
+    removed: 'Данные бронирований удалены.',
+    removing: 'Данные аккаунта удаляются. Повторите запрос удаления.',
     economy: 'Эконом',
     comfort: 'Комфорт',
     business: 'Бизнес',
@@ -42,6 +44,8 @@ const labels = {
     uncertain: 'Ответ не получен. Нажмите повторно, чтобы проверить ту же бронь.',
   },
   en: {
+    removed: 'Reservation data deleted.',
+    removing: 'Account data removal is in progress. Retry the removal request.',
     economy: 'Economy',
     comfort: 'Comfort',
     business: 'Business',
@@ -82,6 +86,8 @@ const labels = {
     uncertain: 'No response received. Try again to check the same reservation.',
   },
   it: {
+    removed: 'Dati delle prenotazioni eliminati.',
+    removing: 'Eliminazione dei dati in corso. Ripeti la richiesta di eliminazione.',
     economy: 'Economy',
     comfort: 'Comfort',
     business: 'Business',
@@ -129,6 +135,7 @@ const status = root.querySelector('[data-booking-status]');
 const login = root.querySelector('[data-booking-login]');
 const form = root.querySelector('[data-booking-form]');
 const lookup = root.querySelector('[data-ticket-lookup]');
+const removal = root.querySelector('[data-booking-removal]');
 const ticketNode = root.querySelector('[data-booking-ticket]');
 const review = root.querySelector('[data-booking-review]');
 const next = root.querySelector('[data-booking-next]');
@@ -270,6 +277,8 @@ function render() {
   login.hidden = !endpoint || Boolean(account);
   login.disabled = busy;
   lookup.hidden = !account;
+  removal.hidden = !account;
+  removal.querySelector('button').disabled = busy;
   lookup.querySelector('button').disabled = busy;
   next.disabled = busy;
   back.hidden = step === 0;
@@ -506,6 +515,32 @@ document.addEventListener('aviation:language', () => {
     option.textContent = copy()[option.value] ?? copy().choose;
   if (step === 1) drawSeatChoices();
   render();
+});
+
+removal.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  if (busy || !account || !removal.reportValidity()) return;
+  const id = generation;
+  busy = true;
+  render();
+  try {
+    await api('/data-removal', { confirm: true });
+    if (id !== generation) return;
+    itinerary = null;
+    ticket = null;
+    pending = null;
+    form.reset();
+    lookup.reset();
+    removal.reset();
+    statusText('removed');
+  } catch (error) {
+    if (id === generation) statusText(displayMessage(error));
+  } finally {
+    if (id === generation) {
+      busy = false;
+      render();
+    }
+  }
 });
 
 async function start() {

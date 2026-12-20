@@ -130,7 +130,8 @@ async function reserve(store, uid, input, now) {
   const accountLock = userPath + '/flights/' + input.flight;
 
   return store.transaction(async (tx) => {
-    const [operation, flight] = await tx.get(operationPath, currentPath);
+    const [operation, flight, removal] = await tx.get(operationPath, currentPath, userPath);
+    if (removal?.removing) throw new BookingError('removing');
     if (operation) {
       if (operation.hash !== hash) throw new BookingError('operation');
       const [ticket] = await tx.get(userPath + '/tickets/' + operation.reference);
@@ -224,7 +225,8 @@ export function bookingApi({
 
       const ticket = /^\/tickets\/([a-f0-9-]{36})$/.exec(pathname);
       const submission =
-        request.method === 'POST' && ['/quote', '/reservations'].includes(pathname);
+        request.method === 'POST' &&
+        ['/quote', '/reservations', '/data-removal'].includes(pathname);
       if (!submission && !(request.method === 'GET' && ticket))
         return response({ error: 'notFound' }, 404);
       const token = request.headers
@@ -233,7 +235,15 @@ export function bookingApi({
       const uid = token ? await authenticate(token, env) : null;
       if (!uid || !/^[A-Za-z0-9_-]{1,128}$/.test(uid)) throw new BookingError('auth', 401);
       const store = await connect(env);
+      if (pathname === '/data-removal') {
+        const input = await body(request);
+        if (input.confirm !== true) throw new BookingError('invalid', 400);
+        await store.removePassenger(uid);
+        return response({ removed: true });
+      }
       if (ticket) {
+        const removal = await store.get('reservationUsers/' + uid);
+        if (removal?.removing) throw new BookingError('notFound', 404);
         const ownerTicket = await store.get('reservationUsers/' + uid + '/tickets/' + ticket[1]);
         if (!ownerTicket) throw new BookingError('notFound', 404);
         return response(ownerTicket);
