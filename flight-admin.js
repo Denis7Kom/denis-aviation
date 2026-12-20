@@ -113,7 +113,12 @@ export function createFlightAdmin(shell, db, firestore, isAdmin) {
             Date.now() - active.telemetryTime > 20_000
           )
             throw new Error('Stationary evidence expired');
-          const final = { phase: 'parked', status: 'completed', updatedAt: serverTimestamp() };
+          const final = {
+            phase: 'parked',
+            status: 'completed',
+            blockOnAt: active.telemetryTime,
+            updatedAt: serverTimestamp(),
+          };
           transaction.update(current, final);
           transaction.update(history, final);
         }
