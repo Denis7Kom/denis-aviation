@@ -23,6 +23,7 @@ import {
 } from 'firebase/firestore';
 
 import { assertLifecyclePolicies } from './lifecycle-rules.mjs';
+import { assertBookingTransactions } from './booking-transactions.mjs';
 
 const projectId = 'demo-denis-aviation-rules';
 // Expected permission denials are checked explicitly and need not flood the test output.
@@ -98,6 +99,8 @@ async function create(ref, data) {
 }
 
 try {
+  await assertBookingTransactions(environment, projectId, emulator);
+  await environment.clearFirestore();
   await assertLifecyclePolicies(admin, alice, guest);
   await environment.clearFirestore();
   await environment.withSecurityRulesDisabled(async (context) => {
