@@ -2,6 +2,10 @@
 
 Published versions and release history are maintained in [GitHub Releases](https://github.com/Denis7Kom/denis-aviation/releases). This file records the documentation baseline and subsequent notable changes without reconstructing unverified historical releases.
 
+## Unreleased — live flight
+
+- Add a localized VATSIM live panel with status and telemetry, verified audio frequencies, phase-dependent METAR, and a dated total from the owner’s VATSIM pilot history.
+
 ## Unreleased — multipage navigation
 
 - Separate the public portfolio into directory pages with shared RU/EN/IT navigation, page metadata and links from the former Home fragments.

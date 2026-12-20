@@ -8,7 +8,11 @@ const checking = process.argv.includes('--check');
 const { version } = JSON.parse(await readFile('package.json', 'utf8'));
 await buildPages({ version, check: checking });
 const result = await build({
-  entryPoints: { app: 'src/main.js', 'console-page': 'src/pages/console.js' },
+  entryPoints: {
+    app: 'src/main.js',
+    'console-page': 'src/pages/console.js',
+    'live-flight': 'src/live-flight/main.js',
+  },
   outdir: '.',
   bundle: true,
   format: 'iife',
