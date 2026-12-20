@@ -84,4 +84,4 @@ The eight [approved layouts](../CABIN_LAYOUTS_DESIGN.md) passed TCS-BOOK-01 and 
 - The booking UI and API route have been built. The public configuration leaves the API URL unset until an authorized service deployment and live acceptance. The production Firestore rules have not been changed.
 - The Firestore security fixture now checks that guest, passenger and owner browser identities are denied direct booking record access. The full rules suite still needs the Linux CI job.
 - Local Edge acceptance covered class, seat, passenger details, review and ticket, occupied seats, RU/EN/IT, 320 CSS px and owner data removal with a fixture API. An adapter fixture covered the removal marker, ticket/contact deletion and retained anonymous seat locks.
-- A production-compatible Firestore service transaction and final provider configuration remain pending. The issue remains open.
+- The Linux Firestore emulator CI job passed real REST transactions for competing bookings, idempotent retry, private ticket access and passenger data removal on cac0052. Final provider configuration and a live flight remain deployment acceptance work.
