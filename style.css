@@ -5852,3 +5852,184 @@ html:not(.navigation-ready) #menu {
 .live-flight-weather [data-weather-estimate] {
   color: #b1c2d6;
 }
+
+.live-flight-cabin > :not([hidden]) {
+  margin: 16px 0 0;
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+.live-flight-cabin summary {
+  min-height: 44px;
+  padding: 10px 0;
+  cursor: pointer;
+  font-weight: 700;
+}
+.live-flight-cabin [data-cabin-content] > p {
+  margin: 8px 0 12px;
+  color: #b1c2d6;
+}
+.cabin-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin: 0 0 16px;
+  padding: 0;
+  list-style: none;
+}
+.cabin-legend li::before {
+  content: '';
+  display: inline-block;
+  inline-size: 0.75em;
+  block-size: 0.75em;
+  margin-inline-end: 0.5em;
+  border-radius: 2px;
+  background: var(--cabin-color);
+}
+.live-flight-cabin [data-cabin-class='first'] {
+  --cabin-color: #e9c88c;
+}
+.live-flight-cabin [data-cabin-class='business'] {
+  --cabin-color: #c9b9fb;
+}
+.live-flight-cabin [data-cabin-class='comfort'] {
+  --cabin-color: #a4e4d8;
+}
+.live-flight-cabin [data-cabin-class='economy'] {
+  --cabin-color: #b6d2fb;
+}
+.cabin-controls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 12px;
+}
+.cabin-controls label {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+}
+.cabin-controls select {
+  min-width: 0;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px 10px;
+  border: 1px solid #8da1bb;
+  border-radius: 4px;
+  background: #101e2e;
+  color: #f3f6fb;
+  font: inherit;
+}
+.cabin-seat-detail {
+  overflow-wrap: anywhere;
+}
+.cabin-viewport {
+  overflow: auto;
+  max-height: 36rem;
+  border: 1px solid #7289a4;
+  border-radius: 8px;
+  background: #09131f;
+}
+.cabin-diagram {
+  display: grid;
+  justify-content: center;
+  width: max-content;
+  min-width: 100%;
+  padding: 16px 3rem;
+}
+.cabin-fuselage {
+  padding: 18px 12px;
+  border: 2px solid #8da1bb;
+  border-radius: 84px / 30px;
+  background: #17283b;
+}
+.cabin-class-heading {
+  margin: 8px 0;
+  border-block-end: 1px solid currentColor;
+  padding: 3px 4px;
+  color: var(--cabin-color);
+  font-size: 0.9rem;
+  font-weight: 700;
+  letter-spacing: normal;
+}
+.cabin-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--cabin-columns);
+  gap: 14px;
+}
+.cabin-wing::before,
+.cabin-wing::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -12px;
+  width: max(var(--wing-top), var(--wing-bottom));
+  height: 100%;
+  transform: translateX(-100%);
+  clip-path: polygon(
+    100% 0,
+    calc(100% - var(--wing-top)) 0,
+    calc(100% - var(--wing-bottom)) 100%,
+    100% 100%
+  );
+  background: #718ba7;
+  pointer-events: none;
+}
+.cabin-wing::after {
+  left: auto;
+  right: -12px;
+  transform: translateX(100%) scaleX(-1);
+}
+.cabin-seat-group {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-width: 0;
+  gap: 3px;
+  padding-block: 2px;
+}
+.cabin-seat {
+  min-width: 2.15rem;
+  min-height: 2rem;
+  padding: 0 2px;
+  border: 1px solid var(--cabin-color);
+  border-radius: 4px 4px 7px 7px;
+  background: var(--cabin-color);
+  color: #0c1523;
+  font:
+    700 0.73rem/1 system-ui,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.cabin-seat[aria-pressed='true'] {
+  outline: 2px solid #fff;
+  outline-offset: -3px;
+  background: #1b3550;
+  color: #fff;
+}
+.live-flight-cabin :is(summary, select, .cabin-viewport, .cabin-seat):focus-visible {
+  outline: 2px dashed #fff;
+  outline-offset: 2px;
+  z-index: 1;
+}
+.cabin-wc {
+  display: flex;
+  justify-content: space-between;
+  margin-block: 6px;
+}
+.cabin-wc span {
+  padding: 3px 8px;
+  border: 1px solid #8da1bb;
+  border-radius: 4px;
+  background: #21384f;
+  color: #f3f6fb;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.cabin-exit {
+  margin: 6px 0 2px;
+  border-inline: 3px solid #f8cb84;
+  color: #f8cb84;
+  text-align: center;
+  font-size: 0.75rem;
+}

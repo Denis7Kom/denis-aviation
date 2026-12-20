@@ -1048,6 +1048,430 @@
     observedAt: "2026-12-20T06:36:29.507Z"
   };
 
+  // src/data/cabin-layouts.js
+  var layouts = [
+    {
+      family: "B737",
+      codes: "B731 B732 B733 B734 B735 B736 B737 B738 B739 B37M B38M B39M B3XM",
+      classes: [
+        ["business", 3, "AB/EF"],
+        ["comfort", 6, "ABC/DEF"],
+        ["economy", 25, "ABC/DEF"]
+      ],
+      wings: [9, 16],
+      exits: [11],
+      wc: [
+        [1, "left"],
+        [26, "both"]
+      ]
+    },
+    {
+      family: "B777-200",
+      codes: "B772 B77L",
+      classes: [
+        ["business", 7, "A/DG/K"],
+        ["comfort", 11, "AC/DEFG/HK"],
+        ["economy", 34, "ABC/DEFG/HJK"]
+      ],
+      wings: [12, 24],
+      exits: [8, 24],
+      wc: [
+        [1, "left"],
+        [24, "both"],
+        [35, "both"]
+      ]
+    },
+    {
+      family: "B777-300",
+      codes: "B773 B77W",
+      classes: [
+        ["first", 2, "A/DG/K"],
+        ["business", 10, "A/DG/K"],
+        ["comfort", 14, "AC/DEFG/HK"],
+        ["economy", 43, "ABC/DEFG/HJK"]
+      ],
+      wings: [15, 29],
+      exits: [11, 29],
+      wc: [
+        [1, "left"],
+        [29, "both"],
+        [44, "both"]
+      ]
+    },
+    {
+      family: "B787",
+      codes: "B788 B789 B78X",
+      classes: [
+        ["business", 7, "A/DG/K"],
+        ["comfort", 11, "AC/DFG/HK"],
+        ["economy", 35, "ABC/DFG/HJK"]
+      ],
+      wings: [13, 25],
+      exits: [8, 25],
+      wc: [
+        [1, "left"],
+        [25, "both"],
+        [36, "both"]
+      ]
+    },
+    {
+      family: "A320",
+      codes: "A318 A319 A320 A19N A20N",
+      classes: [
+        ["business", 3, "AB/EF"],
+        ["comfort", 6, "ABC/DEF"],
+        ["economy", 23, "ABC/DEF"]
+      ],
+      wings: [8, 15],
+      exits: [10],
+      wc: [
+        [1, "left"],
+        [24, "both"]
+      ]
+    },
+    {
+      family: "A321",
+      codes: "A321 A21N",
+      classes: [
+        ["business", 4, "AB/EF"],
+        ["comfort", 8, "ABC/DEF"],
+        ["economy", 33, "ABC/DEF"]
+      ],
+      wings: [11, 22],
+      exits: [12, 21],
+      wc: [
+        [1, "left"],
+        [34, "both"]
+      ]
+    },
+    {
+      family: "A330",
+      codes: "A332 A333 A338 A339",
+      classes: [
+        ["business", 7, "A/DG/K"],
+        ["comfort", 11, "AC/DEFG/HK"],
+        ["economy", 36, "AC/DEFG/HK"]
+      ],
+      wings: [13, 25],
+      exits: [8, 25],
+      wc: [
+        [1, "left"],
+        [25, "both"],
+        [37, "both"]
+      ]
+    },
+    {
+      family: "A350",
+      codes: "A359 A35K",
+      classes: [
+        ["first", 2, "A/DG/K"],
+        ["business", 10, "A/DG/K"],
+        ["comfort", 14, "AC/DEFG/HK"],
+        ["economy", 44, "ABC/DFG/HJK"]
+      ],
+      wings: [15, 30],
+      exits: [11, 30],
+      wc: [
+        [1, "left"],
+        [30, "both"],
+        [45, "both"]
+      ]
+    }
+  ];
+  function expandLayout({ family, classes, wings, exits, wc }) {
+    let number = 0;
+    const [wingStart, wingEnd] = wings;
+    const sections = classes.map(([cabin, last, pattern]) => {
+      const groups = pattern.split("/");
+      const rows = [];
+      while (number < last) {
+        number++;
+        const exit = exits.includes(number);
+        const blocks = groups.map(
+          (group, block) => Array.from(group, (letter, column) => {
+            const lastBlock = block === groups.length - 1;
+            const lastColumn = column === group.length - 1;
+            const window = block === 0 && column === 0 || lastBlock && lastColumn;
+            const aisle = block > 0 && column === 0 || !lastBlock && lastColumn;
+            const attributes = [];
+            if (window) attributes.push("window");
+            if (aisle) attributes.push("aisle");
+            if (!window && !aisle) attributes.push("standard");
+            if (exit) attributes.push("exit");
+            if (exit || cabin === "comfort") attributes.push("extraLegroom");
+            return { id: number + letter, cabin, attributes };
+          })
+        );
+        rows.push({ number, exit, wing: number >= wingStart && number <= wingEnd, blocks });
+      }
+      return { cabin, rows };
+    });
+    return { family, version: 1, sections, wings, wc, lastRow: number };
+  }
+  var cabinByCode = new Map(
+    layouts.flatMap((source) => {
+      const layout = expandLayout(source);
+      return source.codes.split(" ").map((code) => [code, layout]);
+    })
+  );
+  function resolveCabinLayout(reportedAircraft) {
+    if (typeof reportedAircraft !== "string") return null;
+    return cabinByCode.get(reportedAircraft.trim().toUpperCase()) ?? null;
+  }
+
+  // src/live-flight/cabin-map.js
+  var copy = {
+    ru: {
+      title: "Схема салона",
+      example: "Условная схема для симулятора. Места показаны для ознакомления.",
+      unavailable: "Для указанного типа самолёта схемы салона нет.",
+      class: "Класс салона",
+      all: "Все классы",
+      seat: "Место",
+      choose: "Выберите место для просмотра",
+      exitLabel: "Выход",
+      economy: "Эконом",
+      comfort: "Комфорт",
+      business: "Бизнес",
+      first: "Первый",
+      standard: "Стандартное место",
+      window: "У окна",
+      aisle: "У прохода",
+      exit: "Ряд у выхода",
+      extraLegroom: "Больше места для ног"
+    },
+    en: {
+      title: "Cabin map",
+      example: "Sample cabin for the simulator. Seat details are for reference.",
+      unavailable: "A cabin map is unavailable for the reported aircraft type.",
+      class: "Cabin class",
+      all: "All classes",
+      seat: "Seat",
+      choose: "Choose a seat to view details",
+      exitLabel: "Exit",
+      economy: "Economy",
+      comfort: "Comfort",
+      business: "Business",
+      first: "First",
+      standard: "Standard seat",
+      window: "Window",
+      aisle: "Aisle",
+      exit: "Exit row",
+      extraLegroom: "Extra legroom"
+    },
+    it: {
+      title: "Mappa della cabina",
+      example: "Cabina indicativa per il simulatore. I dettagli dei posti sono a scopo informativo.",
+      unavailable: "La mappa della cabina non è disponibile per il tipo di aeromobile indicato.",
+      class: "Classe di cabina",
+      all: "Tutte le classi",
+      seat: "Posto",
+      choose: "Scegli un posto per vedere i dettagli",
+      exitLabel: "Uscita",
+      economy: "Economy",
+      comfort: "Comfort",
+      business: "Business",
+      first: "Prima",
+      standard: "Posto standard",
+      window: "Finestrino",
+      aisle: "Corridoio",
+      exit: "Fila di uscita",
+      extraLegroom: "Più spazio per le gambe"
+    }
+  };
+  function element(tag, text2 = "", className = "") {
+    const node = document.createElement(tag);
+    node.className = className;
+    node.textContent = text2;
+    return node;
+  }
+  function describedSeat(seat, labels) {
+    return [
+      labels.seat + " " + seat.id,
+      labels[seat.cabin],
+      ...seat.attributes.map((id) => labels[id])
+    ].join(" · ");
+  }
+  function createCabinPreview(root2) {
+    const disclosure = root2.querySelector("details");
+    const summary = disclosure.querySelector("summary");
+    const unavailable = root2.querySelector("[data-cabin-unavailable]");
+    const content = root2.querySelector("[data-cabin-content]");
+    let layout = null;
+    let labels = copy.ru;
+    let drawnLayout = null;
+    let drawnLabels = null;
+    let cabinClass = "";
+    let selected = "";
+    function draw() {
+      if (!disclosure.open || !layout || drawnLayout === layout && drawnLabels === labels) return;
+      drawnLayout = layout;
+      drawnLabels = labels;
+      const legend = element("ul", "", "cabin-legend");
+      const classSelect = element("select");
+      classSelect.append(new Option(labels.all, ""));
+      for (const { cabin } of layout.sections) {
+        const item = element("li", labels[cabin]);
+        item.dataset.cabinClass = cabin;
+        legend.append(item);
+        classSelect.append(new Option(labels[cabin], cabin));
+      }
+      classSelect.value = cabinClass;
+      const seatSelect = element("select");
+      const seatDetails = element("p", "", "cabin-seat-detail");
+      seatDetails.setAttribute("role", "status");
+      const controls = element("div", "", "cabin-controls");
+      const classLabel = element("label", labels.class);
+      const seatLabel = element("label", labels.seat);
+      classLabel.append(classSelect);
+      seatLabel.append(seatSelect);
+      controls.append(classLabel, seatLabel);
+      const viewport = element("div", "", "cabin-viewport");
+      viewport.setAttribute("role", "region");
+      viewport.setAttribute("aria-label", labels.title);
+      viewport.tabIndex = 0;
+      const diagram = element("div", "", "cabin-diagram");
+      const map = element("div", "", "cabin-fuselage");
+      const economy = layout.sections.at(-1).rows[0].blocks;
+      map.style.setProperty("--cabin-columns", economy.map((block) => block.length + "fr").join(" "));
+      diagram.append(map);
+      viewport.append(diagram);
+      content.replaceChildren(element("p", labels.example), legend, controls, seatDetails, viewport);
+      let buttons = [];
+      function showSeat(id) {
+        const prior = buttons.find((button) => button.getAttribute("aria-pressed") === "true");
+        prior?.setAttribute("aria-pressed", "false");
+        const current = buttons.find((button) => button.value === id);
+        selected = current?.value ?? "";
+        seatSelect.value = selected;
+        seatDetails.textContent = current?.getAttribute("aria-label") ?? labels.choose;
+        if (current) current.setAttribute("aria-pressed", "true");
+      }
+      function startAt(button) {
+        const previous2 = map.querySelector('button[tabindex="0"]');
+        if (previous2) previous2.tabIndex = -1;
+        if (button) button.tabIndex = 0;
+      }
+      function drawRows() {
+        const fragment = document.createDocumentFragment();
+        buttons = [];
+        seatSelect.replaceChildren(new Option(labels.choose, ""));
+        const wc = new Map(layout.wc);
+        function addWc(row) {
+          const placement = wc.get(row);
+          if (!placement) return;
+          const fixture = element("div", "", "cabin-wc");
+          fixture.append(element("span", "WC"));
+          if (placement === "both") fixture.append(element("span", "WC"));
+          fragment.append(fixture);
+        }
+        for (const section of layout.sections) {
+          if (cabinClass && section.cabin !== cabinClass) continue;
+          const heading = element("h3", labels[section.cabin], "cabin-class-heading");
+          heading.dataset.cabinClass = section.cabin;
+          fragment.append(heading);
+          for (const row of section.rows) {
+            addWc(row.number);
+            if (row.exit) fragment.append(element("div", labels.exitLabel, "cabin-exit"));
+            const line = element("div", "", "cabin-row");
+            line.dataset.cabinClass = section.cabin;
+            line.dataset.row = row.number;
+            if (row.wing) {
+              const [start, end] = layout.wings;
+              const depth = (row.number - start) / (end - start);
+              const extension = (part) => 0.4 + 2.3 * (part < 0.7 ? part / 0.7 : (1 - part) / 0.3);
+              const nextDepth = Math.min(1, depth + 1 / (end - start));
+              line.style.setProperty("--wing-top", extension(depth) + "rem");
+              line.style.setProperty("--wing-bottom", extension(nextDepth) + "rem");
+              line.classList.add("cabin-wing");
+            }
+            for (const block of row.blocks) {
+              const group = element("div", "", "cabin-seat-group");
+              for (const seat of block) {
+                const button = element("button", seat.id, "cabin-seat");
+                button.type = "button";
+                button.value = seat.id;
+                button.tabIndex = -1;
+                const description = describedSeat(seat, labels);
+                button.setAttribute("aria-label", description);
+                button.setAttribute("aria-pressed", "false");
+                buttons.push(button);
+                group.append(button);
+                seatSelect.append(new Option(description, seat.id));
+              }
+              line.append(group);
+            }
+            fragment.append(line);
+          }
+        }
+        if (!cabinClass || cabinClass === layout.sections.at(-1).cabin) addWc(layout.lastRow + 1);
+        map.replaceChildren(fragment);
+        showSeat(selected);
+        startAt(buttons.find((button) => button.value === selected) ?? buttons[0]);
+      }
+      classSelect.addEventListener("change", () => {
+        cabinClass = classSelect.value;
+        drawRows();
+      });
+      seatSelect.addEventListener("change", () => {
+        showSeat(seatSelect.value);
+        startAt(buttons.find((button) => button.value === selected) ?? buttons[0]);
+      });
+      map.addEventListener("click", (event) => {
+        const button = event.target.closest(".cabin-seat");
+        if (button) {
+          startAt(button);
+          showSeat(button.value);
+        }
+      });
+      map.addEventListener("keydown", (event) => {
+        const button = event.target.closest(".cabin-seat");
+        if (!button || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+        const index = buttons.indexOf(button);
+        let next;
+        if (event.key === "ArrowLeft") next = buttons[index - 1];
+        if (event.key === "ArrowRight") next = buttons[index + 1];
+        if (event.key === "Home") next = buttons[0];
+        if (event.key === "End") next = buttons.at(-1);
+        if (event.key === "ArrowUp" || event.key === "ArrowDown") {
+          const row = Number(button.closest("[data-row]").dataset.row);
+          const adjacent = map.querySelector(
+            '[data-row="' + (row + (event.key === "ArrowUp" ? -1 : 1)) + '"]'
+          );
+          const center = button.offsetLeft + button.offsetWidth / 2;
+          next = Array.from(adjacent?.querySelectorAll("button") ?? []).reduce((best, candidate) => {
+            const distance = (seat) => Math.abs(seat.offsetLeft + seat.offsetWidth / 2 - center);
+            return !best || distance(candidate) < distance(best) ? candidate : best;
+          }, null);
+        }
+        if (!next) return;
+        event.preventDefault();
+        startAt(next);
+        next.focus();
+      });
+      drawRows();
+    }
+    disclosure.addEventListener("toggle", draw);
+    return (observation2, locale) => {
+      const next = observation2.status === "live" ? resolveCabinLayout(observation2.data.aircraft) : null;
+      labels = copy[locale];
+      if (layout !== next) {
+        if (content.contains(document.activeElement)) summary.focus();
+        layout = next;
+        cabinClass = "";
+        selected = "";
+        drawnLayout = null;
+        content.replaceChildren();
+        disclosure.open = false;
+      }
+      disclosure.hidden = !layout;
+      unavailable.hidden = observation2.status !== "live" || Boolean(layout);
+      if (!unavailable.hidden) unavailable.textContent = labels.unavailable;
+      summary.textContent = labels.title;
+      draw();
+    };
+  }
+
   // src/live-flight/main.js
   var root = document.querySelector("#live-flight");
   var statusNode = root.querySelector("[data-flight-status]");
@@ -1058,7 +1482,8 @@
   var phaseNode = root.querySelector("[data-flight-phase]");
   var gateNode = root.querySelector("[data-flight-gate]");
   var weatherNode = root.querySelector("[data-flight-weather]");
-  var copy = {
+  var renderCabin = createCabinPreview(root.querySelector("[data-flight-cabin]"));
+  var copy2 = {
     ru: {
       stages: [
         "Неизвестно",
@@ -1260,8 +1685,8 @@
     }).format(time) + " UTC";
   }
   function render() {
-    const locale = Object.hasOwn(copy, document.documentElement.lang) ? document.documentElement.lang : "ru";
-    const labels = copy[locale];
+    const locale = Object.hasOwn(copy2, document.documentElement.lang) ? document.documentElement.lang : "ru";
+    const labels = copy2[locale];
     const format = new Intl.NumberFormat(locale);
     const duration = (minutes) => format.format(Math.floor(minutes / 60)) + " " + labels.hour + " " + format.format(minutes % 60) + " " + labels.minute;
     const sampleTime = Date.parse(pilot_hours_default.observedAt);
@@ -1304,6 +1729,7 @@
         row.querySelector("dd").textContent = value;
       }
     }
+    renderCabin(observation, locale);
     const phaseKnown = observation.status === "live" && flight && flight.callsign === observation.data.callsign && flight.logon === observation.data.logon && flight.status !== "uncertain" && flight.status !== "closed" && flight.phase !== "unknown" && (Date.now() - flight.telemetryTime <= TELEMETRY_MAX_AGE || stationaryArrival(flight, observation));
     const display = phaseKnown ? { phase: flight.phase, estimated: false } : estimated;
     const phaseIndex = PHASES.indexOf(display?.phase);

@@ -2,6 +2,10 @@
 
 Published versions and release history are maintained in [GitHub Releases](https://github.com/Denis7Kom/denis-aviation/releases). This file records the documentation baseline and subsequent notable changes without reconstructing unverified historical releases.
 
+## Unreleased — cabin maps
+
+- Preview eight localized, versioned cabin layouts based on the aircraft type reported by VATSIM. Inspect seat classes and attributes using the map or the seat list.
+
 ## Unreleased — flight lifecycle and gates
 
 - Add an owner-paired MSFS 2020 collector, protected lifecycle and gate records, and labelled fallback phase estimates on the live panel.
