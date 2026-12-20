@@ -77,7 +77,7 @@ export async function buildPages({ version, check = false }) {
       .trim()
       .replace(
         'style.css?v=cmel-links-96',
-        page === 'home' ? 'style.css?v=cabin-68' : 'style.css?v=live-70',
+        page === 'home' || page === 'booking' ? 'style.css?v=booking-74' : 'style.css?v=live-70',
       );
     if (page !== 'resources')
       pageHead = pageHead.replace(/<link[^>]*aviation-resources\.css[^>]*>/, '');

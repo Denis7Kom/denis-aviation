@@ -1,0 +1,83 @@
+const tokenUrl = 'https://oauth2.googleapis.com/token';
+const keyCache = new WeakMap();
+
+function base64url(bytes) {
+  return btoa(String.fromCharCode(...bytes))
+    .replaceAll('+', '-')
+    .replaceAll('/', '_')
+    .replace(/=+$/, '');
+}
+
+export async function lookupUid(token, env) {
+  if (!token || !env.FIREBASE_WEB_API_KEY) return null;
+  const response = await fetch(
+    'https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=' +
+      encodeURIComponent(env.FIREBASE_WEB_API_KEY),
+    {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ idToken: token }),
+      signal: AbortSignal.timeout(5000),
+    },
+  );
+  if (response.status === 400 || response.status === 401) return null;
+  if (!response.ok) throw new Error('Identity service unavailable');
+  const { users } = await response.json();
+  if (users?.length !== 1 || users[0].disabled) return null;
+  const uid = users[0].localId;
+  return typeof uid === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(uid) ? uid : null;
+}
+
+let cachedToken = null;
+export async function googleAccessToken(env) {
+  const now = Math.floor(Date.now() / 1000);
+  if (cachedToken?.email === env.BOOKING_SERVICE_EMAIL && cachedToken.expiry > now + 60)
+    return cachedToken.value;
+  const encode = (data) => base64url(new TextEncoder().encode(JSON.stringify(data)));
+  const claims = {
+    iss: env.BOOKING_SERVICE_EMAIL,
+    scope: 'https://www.googleapis.com/auth/datastore',
+    aud: tokenUrl,
+    iat: now,
+    exp: now + 3600,
+  };
+  let key = keyCache.get(env);
+  if (!key) {
+    const pem = env.BOOKING_SERVICE_PRIVATE_KEY.replace(/-----[^-]+-----|\s+/g, '');
+    key = await crypto.subtle.importKey(
+      'pkcs8',
+      Uint8Array.from(atob(pem), (letter) => letter.charCodeAt(0)),
+      {
+        name: 'RSASSA-PKCS1-v1_5',
+        hash: 'SHA-256',
+      },
+      false,
+      ['sign'],
+    );
+    keyCache.set(env, key);
+  }
+  const unsigned = encode({ alg: 'RS256', typ: 'JWT' }) + '.' + encode(claims);
+  const bytes = await crypto.subtle.sign(
+    'RSASSA-PKCS1-v1_5',
+    key,
+    new TextEncoder().encode(unsigned),
+  );
+  const result = await fetch(tokenUrl, {
+    method: 'POST',
+    body: new URLSearchParams({
+      grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer',
+      assertion: unsigned + '.' + base64url(new Uint8Array(bytes)),
+    }),
+    signal: AbortSignal.timeout(6000),
+  });
+  if (!result.ok) throw new Error('Service authentication unavailable');
+  const data = await result.json();
+  if (typeof data.access_token !== 'string' || !Number.isFinite(data.expires_in))
+    throw new Error('Invalid service token');
+  cachedToken = {
+    email: env.BOOKING_SERVICE_EMAIL,
+    expiry: now + data.expires_in,
+    value: data.access_token,
+  };
+  return cachedToken.value;
+}

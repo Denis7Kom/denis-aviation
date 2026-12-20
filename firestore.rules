@@ -159,6 +159,10 @@ service cloud.firestore {
               getAfter(gatePath(after.id)).data.updatedAt == request.time))));
     }
     match /flightCollector/access { allow get: if admin(); allow list, write: if false; }
+    // Booking collections are private to the reservation service's IAM identity.
+    match /reservationUsers/{document=**} { allow read, write: if false; }
+    match /reservationFlights/{document=**} { allow read, write: if false; }
+    match /reservationContacts/{document=**} { allow read, write: if false; }
     match /liveFlight/current {
       allow get: if true;
       allow list, delete: if false;

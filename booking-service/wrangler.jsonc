@@ -1,0 +1,11 @@
+{
+  "name": "denis-aviation-booking",
+  "main": "worker.js",
+  "compatibility_date": "2026-11-19",
+  "workers_dev": true,
+  "vars": {
+    "FIREBASE_PROJECT": "denis-komarov---aviation",
+    "BOOKING_ORIGINS": "https://denis7kom.github.io",
+  },
+  "triggers": { "crons": ["23 3 * * *"] },
+}

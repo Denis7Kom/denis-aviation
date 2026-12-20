@@ -1,0 +1,20 @@
+# Reservation service deployment
+
+The booking implementation for Issue #74 uses a Cloudflare Worker and the existing Firebase Auth and Firestore project. The static site reads `booking-config.json`. Its `apiBase` is null until a tested Worker is configured. Do not place service account credentials in source control.
+
+## Configuration
+
+1. Configure a dedicated Google service account scoped to the project's Firestore document access and put its email and private key in Cloudflare Worker secrets `BOOKING_SERVICE_EMAIL` and `BOOKING_SERVICE_PRIVATE_KEY`. Set `FIREBASE_WEB_API_KEY` as a Worker secret. Keep `FIREBASE_PROJECT` and the exact `BOOKING_ORIGINS` in the Worker configuration.
+2. Apply reviewed `firestore.rules` and indexes through the normal approved deployment workflow. The new reservation collections deny all Firebase client reads and writes. The Worker service identity uses Firestore IAM.
+3. Deploy the Worker from `booking-service/` after separate owner authorization and verify that the Worker responds to `/availability` for an eligible test flight. Configure the public HTTPS Worker URL in `booking-config.json` in a dedicated release PR. Confirm the full browser flow with test identities and a real eligible flight before enabling public use.
+4. Verify same-seat and same-account conflicts, an ambiguous network retry, taxi-out cutoff, direct ticket access by another identity, and optional email cleanup. The daily cleanup job removes expired contact records in batches. Monitor it for a backlog.
+
+Firestore's free quota allows the existing database to be used without enabling billing. Scheduled cleanup uses ordinary reads and deletes, not billed Firestore TTL. [Firestore pricing](https://firebase.google.com/docs/firestore/pricing), [Firestore REST authentication](https://firebase.google.com/docs/firestore/use-rest-api).
+
+## Privacy and deletion
+
+The confirmation stores a private ticket containing the passenger display name and an optional email in a separate contact record. The contact record expires after 30 days. An authenticated owner data-removal request must remove the user's private tickets, operation records and account flight locks and then update seat locks according to the final account-deletion procedure. This procedure needs a tested implementation before production collection. No real payment is accepted.
+
+## Rollback
+
+Return `booking-config.json` to a null API base in a new PR to disable new reservations. Keep existing private tickets accessible through a tested owner retrieval path during recovery. Do not drop the reservation collections while references exist.

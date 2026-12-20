@@ -6,6 +6,7 @@ import {
   estimateDeparturePhase,
   visibleGate,
   stationaryArrival,
+  phasePermitsBooking,
   TELEMETRY_MAX_AGE,
 } from '../flight-lifecycle/phase.js';
 import { readPublicFlight, readPublicGates } from '../flight-lifecycle/store.js';
@@ -21,6 +22,7 @@ const hoursNode = root.querySelector('[data-pilot-hours]');
 const phaseNode = root.querySelector('[data-flight-phase]');
 const gateNode = root.querySelector('[data-flight-gate]');
 const weatherNode = root.querySelector('[data-flight-weather]');
+const reserveLink = root.querySelector('[data-live-reserve]');
 const renderCabin = createCabinPreview(root.querySelector('[data-flight-cabin]'));
 const copy = {
   ru: {
@@ -303,6 +305,7 @@ function render() {
     (Date.now() - flight.telemetryTime <= TELEMETRY_MAX_AGE ||
       stationaryArrival(flight, observation));
   const display = phaseKnown ? { phase: flight.phase, estimated: false } : estimated;
+  reserveLink.hidden = !phaseKnown || !phasePermitsBooking(flight, Date.now());
   const phaseIndex = PHASES.indexOf(display?.phase);
   phaseNode.hidden = observation.status !== 'live' || phaseIndex < 1;
   if (!phaseNode.hidden) {

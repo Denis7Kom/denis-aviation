@@ -77,3 +77,10 @@ The eight [approved layouts](../CABIN_LAYOUTS_DESIGN.md) passed TCS-BOOK-01 and 
 - Unit coverage verifies every configured type alias, carrier-independent selection, retention of the reported aircraft type, unsupported type handling, each class capacity, unique seat IDs, attributes, wings and WC rows.
 - Browser fixtures loaded all eight layouts. Tests verified keyboard traversal and seat details, a 320 CSS px touch selection, class filtering, RU/EN/IT labels, the unavailable and offline states, and no document-level horizontal overflow.
 - The service worker precached the updated Home assets. The local browser reloaded the Home shell offline. Native device, screen-reader and live-network flight verification are outside this fixture.
+
+## Issue #74 — reservation development
+
+- `npm ci` and `npm run check` passed on the local branch. The new booking fixture covers a two-account same-seat race, account uniqueness, ticket owner isolation, an idempotent retry after taxi-out, and a server-calculated fare with full discount.
+- The booking UI and API route have been built. The public configuration leaves the API URL unset until an authorized service deployment and live acceptance. The production Firestore rules have not been changed.
+- The Firestore security fixture now checks that guest, passenger and owner browser identities are denied direct booking record access. The full rules suite still needs the Linux CI job.
+- Local browser acceptance of the booking flow, a live service transaction, data removal, and the final provider configuration are pending. The issue remains open.

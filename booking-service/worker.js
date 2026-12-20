@@ -1,0 +1,270 @@
+import { resolveCabinLayout } from '../src/data/cabin-layouts.js';
+import { phasePermitsBooking } from '../src/flight-lifecycle/phase.js';
+import { quoteFare } from './fare.js';
+import { firestore } from './firestore.js';
+import { googleAccessToken, lookupUid } from './google.js';
+
+const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
+const currentPath = 'liveFlight/current';
+const contactDays = 30;
+
+class BookingError extends Error {
+  constructor(code, status = 409) {
+    super(code);
+    this.status = status;
+  }
+}
+
+function currentItinerary(flight, now) {
+  if (!phasePermitsBooking(flight, now) || !uuid.test(flight.id)) throw new BookingError('closed');
+  const layout = resolveCabinLayout(flight.aircraft);
+  if (!layout || !quoteFare(flight.departure, flight.arrival, { cabin: 'economy', attributes: [] }))
+    throw new BookingError('unsupported');
+  return {
+    id: flight.id,
+    callsign: flight.callsign,
+    aircraft: flight.aircraft,
+    departure: flight.departure,
+    arrival: flight.arrival,
+    family: layout.family,
+    version: layout.version,
+  };
+}
+
+function checkLayout(itinerary, bound) {
+  if (
+    bound &&
+    ['family', 'version', 'departure', 'arrival'].some((key) => bound[key] !== itinerary[key])
+  )
+    throw new BookingError('changed');
+}
+
+function selectedSeat(itinerary, input) {
+  if (
+    input.flight !== itinerary.id ||
+    input.family !== itinerary.family ||
+    input.version !== itinerary.version
+  )
+    throw new BookingError('changed');
+  if (input.departure !== itinerary.departure || input.arrival !== itinerary.arrival)
+    throw new BookingError('changed');
+  const layout = resolveCabinLayout(itinerary.aircraft);
+  const section = layout.sections.find(({ cabin }) => cabin === input.cabin);
+  const seat = section?.rows
+    .flatMap(({ blocks }) => blocks.flat())
+    .find(({ id }) => id === input.seat);
+  if (!seat) throw new BookingError('seat', 400);
+  return seat;
+}
+
+function passenger(input) {
+  const part = (text, max) => {
+    if (typeof text !== 'string' || /[\p{Cc}\p{Cf}]/u.test(text) || text.length > max)
+      throw new BookingError('details', 400);
+    return text.trim().normalize('NFC');
+  };
+  const first = part(input.first ?? '', 60);
+  const last = part(input.last ?? '', 60);
+  const nickname = part(input.nickname ?? '', 60);
+  if (nickname ? first || last : !first || !last) throw new BookingError('details', 400);
+  const email = part(input.email ?? '', 254);
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new BookingError('details', 400);
+  return { display: nickname || first + ' ' + last, email };
+}
+
+async function body(request) {
+  if (!request.body || !request.headers.get('content-type')?.startsWith('application/json'))
+    throw new BookingError('invalid', 400);
+  const reader = request.body.getReader();
+  const decoder = new TextDecoder('utf-8', { fatal: true });
+  let size = 0;
+  let input = '';
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > 4096) {
+        await reader.cancel();
+        throw new BookingError('invalid', 413);
+      }
+      input += decoder.decode(value, { stream: true });
+    }
+    const result = JSON.parse(input + decoder.decode());
+    if (!result || typeof result !== 'object' || Array.isArray(result)) throw new Error();
+    return result;
+  } catch (error) {
+    if (error instanceof BookingError) throw error;
+    throw new BookingError('invalid', 400);
+  }
+}
+
+async function fingerprint(input, details) {
+  const normalized = [
+    input.operation,
+    input.flight,
+    input.family,
+    input.version,
+    input.departure,
+    input.arrival,
+    input.cabin,
+    input.seat,
+    details.display,
+    details.email,
+  ];
+  const digest = await crypto.subtle.digest(
+    'SHA-256',
+    new TextEncoder().encode(JSON.stringify(normalized)),
+  );
+  return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
+}
+
+async function reserve(store, uid, input, now) {
+  if (typeof input.operation !== 'string' || !uuid.test(input.operation))
+    throw new BookingError('invalid', 400);
+  const details = passenger(input);
+  const hash = await fingerprint(input, details);
+  const reference = crypto.randomUUID();
+  const userPath = 'reservationUsers/' + uid;
+  const operationPath = userPath + '/operations/' + input.operation;
+  const accountLock = userPath + '/flights/' + input.flight;
+
+  return store.transaction(async (tx) => {
+    const [operation, flight] = await tx.get(operationPath, currentPath);
+    if (operation) {
+      if (operation.hash !== hash) throw new BookingError('operation');
+      const [ticket] = await tx.get(userPath + '/tickets/' + operation.reference);
+      if (!ticket) throw new BookingError('notFound', 404);
+      return { result: ticket, writes: [] };
+    }
+
+    const itinerary = currentItinerary(flight, now());
+    const seat = selectedSeat(itinerary, input);
+    const flightPath = 'reservationFlights/' + itinerary.id;
+    const seatPath = flightPath + '/seats/' + seat.id;
+    const [bound, account, taken] = await tx.get(flightPath, accountLock, seatPath);
+    checkLayout(itinerary, bound);
+    if (account) throw new BookingError('alreadyBooked');
+    if (taken) throw new BookingError('taken');
+    if (!phasePermitsBooking(flight, now())) throw new BookingError('closed');
+
+    const ticket = {
+      reference,
+      ...itinerary,
+      seat: seat.id,
+      cabin: seat.cabin,
+      attributes: seat.attributes,
+      passenger: details.display,
+      ...quoteFare(itinerary.departure, itinerary.arrival, seat),
+      confirmedAt: now(),
+    };
+    const writes = [
+      tx.create(userPath + '/tickets/' + reference, ticket),
+      tx.create(operationPath, { hash, reference }),
+      tx.create(accountLock, { reference }),
+      tx.create(seatPath, { seat: seat.id }),
+    ];
+    if (!bound) writes.push(tx.create(flightPath, itinerary));
+    if (details.email)
+      writes.push(
+        tx.create('reservationContacts/' + reference, {
+          email: details.email,
+          expiresAt: ticket.confirmedAt + contactDays * 86400_000,
+        }),
+      );
+    return { result: ticket, writes };
+  });
+}
+
+async function connectFirestore(env) {
+  if (!/^[a-z][a-z0-9-]{4,29}$/.test(env.FIREBASE_PROJECT ?? ''))
+    throw new Error('Missing booking project');
+  return firestore({ project: env.FIREBASE_PROJECT, token: await googleAccessToken(env) });
+}
+
+export function bookingApi({
+  connect = connectFirestore,
+  authenticate = lookupUid,
+  now = Date.now,
+} = {}) {
+  let availability;
+  return async (request, env) => {
+    const origin = request.headers.get('origin');
+    const allowed = (env.BOOKING_ORIGINS ?? '').split(',').map((item) => item.trim());
+    const headers = {
+      'content-type': 'application/json; charset=utf-8',
+      'cache-control': 'no-store',
+      vary: 'Origin',
+    };
+    const response = (data, status = 200) =>
+      new Response(data === null ? null : JSON.stringify(data), { status, headers });
+    if (origin && !allowed.includes(origin)) return response({ error: 'origin' }, 403);
+    if (origin) headers['access-control-allow-origin'] = origin;
+    if (request.method === 'OPTIONS') {
+      headers['access-control-allow-methods'] = 'GET, POST, OPTIONS';
+      headers['access-control-allow-headers'] = 'Authorization, Content-Type';
+      return response(null, 204);
+    }
+    const { pathname } = new URL(request.url);
+    try {
+      if (request.method === 'GET' && pathname === '/availability') {
+        if (availability && now() - availability.at < 3000) return response(availability.value);
+        const store = await connect(env);
+        const itinerary = currentItinerary(await store.get(currentPath), now());
+        const flightPath = 'reservationFlights/' + itinerary.id;
+        const [bound, taken] = await Promise.all([
+          store.get(flightPath),
+          store.list(flightPath + '/seats', 400),
+        ]);
+        checkLayout(itinerary, bound);
+        const value = { itinerary, taken };
+        availability = { value, at: now() };
+        return response(value);
+      }
+
+      const ticket = /^\/tickets\/([a-f0-9-]{36})$/.exec(pathname);
+      const submission =
+        request.method === 'POST' && ['/quote', '/reservations'].includes(pathname);
+      if (!submission && !(request.method === 'GET' && ticket))
+        return response({ error: 'notFound' }, 404);
+      const token = request.headers
+        .get('authorization')
+        ?.match(/^Bearer ([A-Za-z0-9_.-]{1,4096})$/)?.[1];
+      const uid = token ? await authenticate(token, env) : null;
+      if (!uid || !/^[A-Za-z0-9_-]{1,128}$/.test(uid)) throw new BookingError('auth', 401);
+      const store = await connect(env);
+      if (ticket) {
+        const ownerTicket = await store.get('reservationUsers/' + uid + '/tickets/' + ticket[1]);
+        if (!ownerTicket) throw new BookingError('notFound', 404);
+        return response(ownerTicket);
+      }
+      const input = await body(request);
+      if (pathname === '/quote') {
+        const itinerary = currentItinerary(await store.get(currentPath), now());
+        const seat = selectedSeat(itinerary, input);
+        const flightPath = 'reservationFlights/' + itinerary.id;
+        const [bound, taken] = await Promise.all([
+          store.get(flightPath),
+          store.get(flightPath + '/seats/' + seat.id),
+        ]);
+        checkLayout(itinerary, bound);
+        if (taken) throw new BookingError('taken');
+        return response(quoteFare(itinerary.departure, itinerary.arrival, seat));
+      }
+      const result = await reserve(store, uid, input, now);
+      availability = null;
+      return response(result);
+    } catch (error) {
+      if (error instanceof BookingError) return response({ error: error.message }, error.status);
+      return response({ error: 'unavailable' }, 503);
+    }
+  };
+}
+
+export default {
+  fetch: bookingApi(),
+  async scheduled(_event, env) {
+    const store = await connectFirestore(env);
+    await store.purgeContacts(Date.now());
+  },
+};

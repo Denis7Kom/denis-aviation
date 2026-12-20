@@ -5,3 +5,5 @@ assets/
 index.html
 package-lock.json
 live-flight.js
+booking-page.js
+booking-service/airport-coordinates.json

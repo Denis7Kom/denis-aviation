@@ -102,6 +102,27 @@ try {
   await environment.clearFirestore();
   await environment.withSecurityRulesDisabled(async (context) => {
     const db = context.firestore();
+    await setDoc(doc(db, 'reservationUsers', 'alice', 'tickets', 'sample'), {
+      passenger: 'Private passenger',
+    });
+    await setDoc(doc(db, 'reservationFlights', 'flight-1', 'seats', '11A'), { seat: '11A' });
+    await setDoc(doc(db, 'reservationContacts', 'contact-1'), {
+      email: 'private@example.invalid',
+    });
+  });
+  for (const db of [alice, bob, admin, guest]) {
+    for (const parts of [
+      ['reservationUsers', 'alice', 'tickets', 'sample'],
+      ['reservationFlights', 'flight-1', 'seats', '11A'],
+      ['reservationContacts', 'contact-1'],
+    ]) {
+      await assertFails(getDoc(doc(db, ...parts)));
+      await assertFails(setDoc(doc(db, ...parts), { probe: true }));
+    }
+  }
+  await environment.clearFirestore();
+  await environment.withSecurityRulesDisabled(async (context) => {
+    const db = context.firestore();
     for (const status of ['new', 'review', 'confirmed', 'declined', 'completed', 'cancelled']) {
       await setDoc(path(db, `alice-${status}`), request('alice', status));
     }
