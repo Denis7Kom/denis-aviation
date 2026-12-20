@@ -112,12 +112,22 @@ try {
     await setDoc(doc(db, 'reservationContacts', 'contact-1'), {
       email: 'private@example.invalid',
     });
+    await setDoc(doc(db, 'reservationBookings', 'booking-1'), { uid: 'alice' });
+    await setDoc(doc(db, 'reservationUsers', 'alice', 'journeys', 'flight-1'), {
+      durationMs: 3600000,
+    });
+    await setDoc(doc(db, 'reservationUsers', 'alice', 'ledger', 'flight-1-1'), {
+      action: 'credit',
+    });
   });
   for (const db of [alice, bob, admin, guest]) {
     for (const parts of [
       ['reservationUsers', 'alice', 'tickets', 'sample'],
       ['reservationFlights', 'flight-1', 'seats', '11A'],
       ['reservationContacts', 'contact-1'],
+      ['reservationBookings', 'booking-1'],
+      ['reservationUsers', 'alice', 'journeys', 'flight-1'],
+      ['reservationUsers', 'alice', 'ledger', 'flight-1-1'],
     ]) {
       await assertFails(getDoc(doc(db, ...parts)));
       await assertFails(setDoc(doc(db, ...parts), { probe: true }));

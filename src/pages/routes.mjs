@@ -11,6 +11,17 @@ export const routes = {
     description: 'Reserve a simulator flight seat and view your private ticket.',
     scripts: ['booking-page.js?v=74'],
   },
+  skyclub: {
+    path: 'skyclub/',
+    label: ['SkyClub', 'SkyClub', 'SkyClub'],
+    description: 'SkyClub tiers and verified simulator journey progression.',
+  },
+  account: {
+    path: 'account/',
+    label: ['Аккаунт', 'Account', 'Account'],
+    description: 'Private simulator tickets, completed journeys and SkyClub progress.',
+    scripts: ['earth-data.js?v=67', 'account-page.js?v=71'],
+  },
   flights: {
     path: 'flights/',
     label: ['Полёты', 'Flights', 'Voli'],

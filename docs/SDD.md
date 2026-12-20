@@ -90,6 +90,8 @@ Proposed logical modules: navigation/shell, fleet/cabin, live feed adapter, flig
 
 Trusted backend validates automatic booking eligibility and both unique flight/seat and unique account/flight reservation in one atomic operation. Never trust client fare, flight phase, identity or loyalty totals. External data adapters cache observations and expose source/time/freshness. A stable flight identity survives reconnects. Completion requires reliable evidence or authorized review.
 
+Issue #71 implements the account read model and ledger in the existing booking Worker. The collector persists full block-time evidence with the flight identity. A passenger-authorized reconciliation transaction creates one journey and its first immutable ledger event; subsequent owner reviews append a revision and update only the private journey projection. `GET /account` derives totals from effective credited journeys and has no write side effect. Firestore client policies deny direct private-record access. The static account page renders a private map from the server projection without caching its response in the service worker.
+
 ### 3.2 Deployment strategy and decisions
 
 Retain static Pages. Evaluate existing Firebase and Cloudflare services before selecting the booking backend. Do not assume Functions are active or free. No billing change without owner approval. Separate deployment and rollback plans for static assets, rules, database migrations and workers. Phase 0 must pass regression tests before passenger implementation.

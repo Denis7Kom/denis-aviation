@@ -2,7 +2,8 @@ import { resolveCabinLayout } from '../src/data/cabin-layouts.js';
 import { phasePermitsBooking } from '../src/flight-lifecycle/phase.js';
 import { quoteFare } from './fare.js';
 import { firestore } from './firestore.js';
-import { googleAccessToken, lookupUid } from './google.js';
+import { googleAccessToken, lookupIdentity } from './google.js';
+import { accountData, reconcileAccount, reviewJourney, setNickname } from './account.js';
 
 const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
 const currentPath = 'liveFlight/current';
@@ -164,6 +165,7 @@ async function reserve(store, uid, input, now) {
       tx.create(operationPath, { hash, reference }),
       tx.create(accountLock, { reference }),
       tx.create(seatPath, { seat: seat.id }),
+      tx.create('reservationBookings/' + reference, { uid, flight: itinerary.id }),
     ];
     if (!bound) writes.push(tx.create(flightPath, itinerary));
     if (details.email)
@@ -185,7 +187,7 @@ async function connectFirestore(env) {
 
 export function bookingApi({
   connect = connectFirestore,
-  authenticate = lookupUid,
+  authenticate = lookupIdentity,
   now = Date.now,
 } = {}) {
   let availability;
@@ -226,15 +228,36 @@ export function bookingApi({
       const ticket = /^\/tickets\/([a-f0-9-]{36})$/.exec(pathname);
       const submission =
         request.method === 'POST' &&
-        ['/quote', '/reservations', '/data-removal'].includes(pathname);
-      if (!submission && !(request.method === 'GET' && ticket))
+        [
+          '/quote',
+          '/reservations',
+          '/data-removal',
+          '/account/profile',
+          '/account/reconcile',
+          '/admin/review',
+        ].includes(pathname);
+      if (!submission && !(request.method === 'GET' && (ticket || pathname === '/account')))
         return response({ error: 'notFound' }, 404);
       const token = request.headers
         .get('authorization')
         ?.match(/^Bearer ([A-Za-z0-9_.-]{1,4096})$/)?.[1];
-      const uid = token ? await authenticate(token, env) : null;
+      const authenticated = token ? await authenticate(token, env) : null;
+      const identity = typeof authenticated === 'string' ? { uid: authenticated } : authenticated;
+      const uid = identity?.uid;
       if (!uid || !/^[A-Za-z0-9_-]{1,128}$/.test(uid)) throw new BookingError('auth', 401);
       const store = await connect(env);
+      if (pathname === '/account')
+        return response({ ...(await accountData(store, uid)), owner: identity.owner === true });
+      if (pathname === '/account/reconcile') return response(await reconcileAccount(store, uid));
+      if (pathname === '/account/profile') {
+        const input = await body(request);
+        return response(await setNickname(store, uid, input.nickname));
+      }
+      if (pathname === '/admin/review') {
+        if (identity.owner !== true) throw new BookingError('auth', 403);
+        const input = await body(request);
+        return response(await reviewJourney(store, uid, input, now()));
+      }
       if (pathname === '/data-removal') {
         const input = await body(request);
         if (input.confirm !== true) throw new BookingError('invalid', 400);
@@ -266,6 +289,9 @@ export function bookingApi({
       return response(result);
     } catch (error) {
       if (error instanceof BookingError) return response({ error: error.message }, error.status);
+      if (['invalid', 'details', 'removing'].includes(error.message))
+        return response({ error: error.message }, error.message === 'removing' ? 409 : 400);
+      if (error.message === 'notFound') return response({ error: 'notFound' }, 404);
       return response({ error: 'unavailable' }, 503);
     }
   };

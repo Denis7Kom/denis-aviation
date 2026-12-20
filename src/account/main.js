@@ -1,0 +1,353 @@
+const root = document.querySelector('.passenger-account');
+const status = root.querySelector('[data-account-status]');
+const login = root.querySelector('[data-account-login]');
+const privateArea = root.querySelector('[data-account-private]');
+const profile = root.querySelector('[data-account-profile]');
+const review = root.querySelector('[data-account-review]');
+const reviewTimes = root.querySelector('[data-review-times]');
+let endpoint = '';
+let user = null;
+let generation = 0;
+let lastData = null;
+
+const copy = {
+  ru: {
+    loading: 'Загружаем ваш аккаунт…',
+    auth: 'Войдите через Google, чтобы открыть аккаунт.',
+    unavailable: 'Личный кабинет сейчас недоступен. Попробуйте позже.',
+    empty: 'Пока нет завершённых рейсов.',
+    noTickets: 'Пока нет билетов.',
+    pending: 'Ожидает подтверждения',
+    credited: 'Подтверждён',
+    reversed: 'Начисление отменено',
+    cancelled: 'Отменён',
+    flights: 'Завершённые рейсы',
+    hours: 'Часы полёта',
+    distance: 'Расстояние, км',
+    airports: 'Аэропорты',
+    countries: 'Страны',
+    longest: 'Самый длинный рейс',
+    next: 'До следующего уровня',
+    elite: 'Высший уровень достигнут',
+    saved: 'Изменения сохранены.',
+    invalid: 'Проверьте данные и повторите.',
+    details: 'Проверьте ник или основание проверки.',
+    removing: 'Данные аккаунта удаляются.',
+    notFound: 'Билет не найден.',
+  },
+  en: {
+    loading: 'Loading your account…',
+    auth: 'Sign in with Google to open your account.',
+    unavailable: 'The account is unavailable. Try again later.',
+    empty: 'No completed journeys yet.',
+    noTickets: 'No tickets yet.',
+    pending: 'Awaiting verification',
+    credited: 'Verified',
+    reversed: 'Credit reversed',
+    cancelled: 'Cancelled',
+    flights: 'Completed flights',
+    hours: 'Flight hours',
+    distance: 'Distance, km',
+    airports: 'Airports',
+    countries: 'Countries',
+    longest: 'Longest journey',
+    next: 'Until next tier',
+    elite: 'Highest tier reached',
+    saved: 'Changes saved.',
+    invalid: 'Check the details and try again.',
+    details: 'Check the nickname or review reason.',
+    removing: 'Account data removal is in progress.',
+    notFound: 'Ticket not found.',
+  },
+  it: {
+    loading: 'Caricamento del tuo account…',
+    auth: 'Accedi con Google per aprire il tuo account.',
+    unavailable: 'L’account non è disponibile. Riprova più tardi.',
+    empty: 'Non ci sono ancora viaggi completati.',
+    noTickets: 'Non ci sono ancora biglietti.',
+    pending: 'In attesa di verifica',
+    credited: 'Verificato',
+    reversed: 'Accredito annullato',
+    cancelled: 'Annullato',
+    flights: 'Voli completati',
+    hours: 'Ore di volo',
+    distance: 'Distanza, km',
+    airports: 'Aeroporti',
+    countries: 'Paesi',
+    longest: 'Viaggio più lungo',
+    next: 'Al prossimo livello',
+    elite: 'Livello massimo raggiunto',
+    saved: 'Modifiche salvate.',
+    invalid: 'Controlla i dati e riprova.',
+    details: 'Controlla il soprannome o il motivo.',
+    removing: 'Eliminazione dei dati dell’account in corso.',
+    notFound: 'Biglietto non trovato.',
+  },
+};
+
+const language = () => (copy[document.documentElement.lang] ? document.documentElement.lang : 'ru');
+const t = (key) => copy[language()][key] ?? copy[language()].unavailable;
+const label = (key) => copy[language()][key];
+function setStatus(key) {
+  status.dataset.code = key;
+  status.textContent = key ? t(key) : '';
+}
+const node = (tag, value = '') => {
+  const element = document.createElement(tag);
+  element.textContent = value;
+  return element;
+};
+const hours = (milliseconds) =>
+  new Intl.NumberFormat(language(), { maximumFractionDigits: 1 }).format(milliseconds / 3600_000);
+const date = (milliseconds) =>
+  new Intl.DateTimeFormat(language(), { dateStyle: 'medium', timeStyle: 'short' }).format(
+    milliseconds,
+  );
+
+async function api(path, payload, requester = user) {
+  const response = await fetch(endpoint + path, {
+    method: payload ? 'POST' : 'GET',
+    headers: {
+      authorization: 'Bearer ' + (await requester.getIdToken()),
+      ...(payload ? { 'content-type': 'application/json' } : {}),
+    },
+    body: payload ? JSON.stringify(payload) : undefined,
+    cache: 'no-store',
+    signal: AbortSignal.timeout(20000),
+  });
+  const result = await response.json();
+  if (!response.ok) throw new Error(result.error);
+  return result;
+}
+
+function renderMap(airports) {
+  const holder = root.querySelector('[data-account-map]');
+  const list = root.querySelector('[data-account-airports]');
+  holder.replaceChildren();
+  list.replaceChildren();
+  if (!airports.length) {
+    holder.textContent = t('empty');
+    return;
+  }
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 720 360');
+  svg.setAttribute('role', 'img');
+  svg.setAttribute('aria-label', label('airports'));
+  const project = ([longitude, latitude]) => [
+    ((longitude + 180) * 720) / 360,
+    ((90 - latitude) * 360) / 180,
+  ];
+  for (const polygon of window.DK_LAND ?? [])
+    for (const ring of polygon) {
+      const path = document.createElementNS(ns, 'path');
+      path.setAttribute('class', 'account-land');
+      path.setAttribute(
+        'd',
+        ring
+          .map((point, index) => {
+            const [x, y] = project(point);
+            return `${index ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`;
+          })
+          .join('') + 'Z',
+      );
+      svg.append(path);
+    }
+  for (const airport of airports) {
+    const [x, y] = project([airport.longitude, airport.latitude]);
+    const pin = document.createElementNS(ns, 'circle');
+    pin.setAttribute('cx', x.toFixed(1));
+    pin.setAttribute('cy', y.toFixed(1));
+    pin.setAttribute('r', '3.5');
+    pin.setAttribute('class', 'account-pin');
+    const title = document.createElementNS(ns, 'title');
+    title.textContent = `${airport.code}${airport.country ? ` · ${airport.country}` : ''}`;
+    pin.append(title);
+    svg.append(pin);
+    list.append(node('li', title.textContent));
+  }
+  holder.append(svg);
+}
+
+function render(data) {
+  lastData = data;
+  privateArea.hidden = false;
+  review.hidden = !data.owner;
+  profile.elements.nickname.value = data.nickname;
+  root.querySelector('[data-account-nickname]').textContent = data.nickname || 'SkyClub';
+  root.querySelector('[data-account-tier]').textContent = data.summary.tier;
+  root.querySelector('[data-account-progress]').textContent = data.summary.nextTier
+    ? `${t('next')}: ${hours(Math.max(0, data.summary.nextTierAtMs - data.summary.durationMs))} h · ${data.summary.nextTier}`
+    : t('elite');
+  const statistics = root.querySelector('[data-account-statistics]');
+  statistics.replaceChildren();
+  for (const [title, value] of [
+    [t('flights'), String(data.summary.completedFlights)],
+    [t('hours'), hours(data.summary.durationMs)],
+    [t('distance'), new Intl.NumberFormat(language()).format(data.summary.distanceKm)],
+    [t('airports'), String(data.summary.airports.length)],
+    [t('countries'), String(data.summary.countries)],
+    [t('longest'), hours(data.summary.longestFlightMs) + ' h'],
+  ]) {
+    statistics.append(node('dt', title), node('dd', value));
+  }
+  renderMap(data.summary.airports);
+  const history = root.querySelector('[data-account-journeys]');
+  history.replaceChildren();
+  if (!data.journeys.length) history.append(node('li', t('empty')));
+  for (const journey of data.journeys) {
+    const item = node('li');
+    item.append(node('strong', `${journey.departure} → ${journey.arrival}`));
+    item.append(
+      node(
+        'span',
+        ` · ${date(journey.blockOnAt)} · ${hours(journey.durationMs)} h · ${t(journey.status)}`,
+      ),
+    );
+    history.append(item);
+  }
+  const tickets = root.querySelector('[data-account-tickets]');
+  tickets.replaceChildren();
+  if (!data.tickets.length) tickets.append(node('li', t('noTickets')));
+  for (const ticket of data.tickets) {
+    const journey = data.journeys.find((item) => item.reference === ticket.reference);
+    const item = node('li');
+    item.append(node('strong', `${ticket.departure} → ${ticket.arrival} · ${ticket.seat}`));
+    item.append(
+      node(
+        'span',
+        ` · ${ticket.reference} · ${t(ticket.status === 'cancelled' ? 'cancelled' : (journey?.status ?? 'pending'))}`,
+      ),
+    );
+    tickets.append(item);
+  }
+}
+
+async function refresh() {
+  const id = generation;
+  setStatus('loading');
+  await api('/account/reconcile', {});
+  const data = await api('/account');
+  if (id !== generation) return;
+  render(data);
+  setStatus('');
+}
+
+profile.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  if (!user || !profile.reportValidity()) return;
+  const requester = user;
+  const id = generation;
+  const button = profile.querySelector('button');
+  button.disabled = true;
+  try {
+    await api('/account/profile', { nickname: profile.elements.nickname.value }, requester);
+    if (id !== generation) return;
+    await refresh();
+    setStatus('saved');
+  } catch (error) {
+    if (id === generation) setStatus(error.message);
+  } finally {
+    button.disabled = false;
+  }
+});
+
+review.elements.action.addEventListener('change', () => {
+  reviewTimes.hidden = review.elements.action.value !== 'correct';
+  for (const name of ['blockOffAt', 'blockOnAt'])
+    review.elements[name].required = !reviewTimes.hidden;
+});
+review.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  if (!user || !review.reportValidity()) return;
+  const requester = user;
+  const id = generation;
+  const button = review.querySelector('button');
+  button.disabled = true;
+  const input = {
+    reference: review.elements.reference.value.trim(),
+    action: review.elements.action.value,
+    reason: review.elements.reason.value,
+  };
+  if (input.action === 'correct') {
+    input.blockOffAt = new Date(review.elements.blockOffAt.value).getTime();
+    input.blockOnAt = new Date(review.elements.blockOnAt.value).getTime();
+  }
+  try {
+    await api('/admin/review', input, requester);
+    if (id !== generation) return;
+    await refresh();
+    review.reset();
+    reviewTimes.hidden = true;
+    setStatus('saved');
+  } catch (error) {
+    if (id === generation) setStatus(error.message);
+  } finally {
+    button.disabled = false;
+  }
+});
+
+async function start() {
+  const config = await fetch('../booking-config.json', { cache: 'no-store' }).then((response) =>
+    response.json(),
+  );
+  if (!config.apiBase) throw new Error('unavailable');
+  const url = new URL(config.apiBase);
+  if (url.protocol !== 'https:' || url.username || url.password || url.search || url.hash)
+    throw new Error('unavailable');
+  endpoint = url.href.replace(/\/$/, '');
+  const [app, sdk] = await Promise.all([
+    import('https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js'),
+    import('https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js'),
+  ]);
+  const firebase = app.getApps().length
+    ? app.getApp()
+    : app.initializeApp({
+        apiKey: 'AIzaSyDNhB8EMckVFlh3r2hSJr9KRZv6Pjlv65w',
+        authDomain: 'denis-komarov---aviation.firebaseapp.com',
+        projectId: 'denis-komarov---aviation',
+        appId: '1:700960122590:web:6dd66719232e8aaa35c44f',
+      });
+  const auth = sdk.getAuth(firebase);
+  login.addEventListener('click', () => {
+    const provider = new sdk.GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: 'select_account' });
+    sdk.signInWithPopup(auth, provider).catch(() => {
+      setStatus('auth');
+    });
+  });
+  sdk.onAuthStateChanged(auth, async (current) => {
+    generation++;
+    user = current;
+    lastData = null;
+    privateArea.hidden = true;
+    review.hidden = true;
+    root.querySelector('[data-account-statistics]').replaceChildren();
+    root.querySelector('[data-account-map]').replaceChildren();
+    root.querySelector('[data-account-airports]').replaceChildren();
+    root.querySelector('[data-account-journeys]').replaceChildren();
+    root.querySelector('[data-account-tickets]').replaceChildren();
+    login.hidden = Boolean(current);
+    setStatus(current ? 'loading' : 'auth');
+    if (current) {
+      try {
+        await refresh();
+      } catch (error) {
+        setStatus(error.message);
+      }
+    }
+  });
+}
+
+start().catch(() => {
+  setStatus('unavailable');
+});
+
+new MutationObserver(() => {
+  if (lastData) {
+    const draftNickname = profile.elements.nickname.value;
+    render(lastData);
+    profile.elements.nickname.value = draftNickname;
+  }
+  if (status.dataset.code) setStatus(status.dataset.code);
+}).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });

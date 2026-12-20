@@ -1,6 +1,6 @@
 // Increase the cache version when changing the pre-cached app shell.
 const CACHE_PREFIX = 'denis-aviation-';
-const CACHE_NAME = `${CACHE_PREFIX}release-3.11.1-booking-74`;
+const CACHE_NAME = `${CACHE_PREFIX}release-3.11.1-account-71`;
 const PUBLIC_ROUTES = [
   '',
   'flights/',
@@ -11,6 +11,8 @@ const PUBLIC_ROUTES = [
   'resources/',
   'contact/',
   'booking/',
+  'skyclub/',
+  'account/',
 ];
 const SHELL = [
   ...PUBLIC_ROUTES.map((path) => './' + path + 'index.html'),
@@ -18,6 +20,7 @@ const SHELL = [
   './favicon.svg',
   './style.css?v=live-70',
   './style.css?v=booking-74',
+  './style.css?v=account-71',
   './site-guide.css?v=20',
   './aviation-resources.css?v=2',
   './site-guide.js?v=67',
@@ -33,6 +36,7 @@ const SHELL = [
   './home-sky.js?v=67',
   './live-flight.js?v=74',
   './booking-page.js?v=74',
+  './account-page.js?v=71',
   './console-page.js?v=67',
   './legacy-navigation.js?v=67',
   './earth-data.js?v=67',

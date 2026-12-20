@@ -128,13 +128,21 @@ service cloud.firestore {
         && data.boardingClosed is bool
         && (data.phase in ['gate','pushback','unknown'] || data.boardingClosed)
         && data.telemetryTime is int && data.telemetryTime > 0
+        && data.blockOffAt is int && data.blockOffAt >= 0
+        && (data.blockOffAt == 0 || data.blockOffAt <= data.telemetryTime)
+        && data.blockOnAt is int && data.blockOnAt >= 0
+        && (data.status == 'completed'
+          ? data.blockOnAt == data.telemetryTime
+          : data.blockOnAt == 0)
+        && data.timingReliable is bool
         && data.telemetryTime <= request.time.toMillis() + 5000
         && (data.status in ['uncertain','closed'] || data.telemetryTime >= request.time.toMillis() - 20000)
         && data.updatedAt == request.time;
     }
     function publicFlightKeys() {
       return ['id','callsign','logon','departure','arrival','aircraft','phase','status',
-        'boardingClosed','telemetryTime','updatedAt','autoDepartureGate','autoArrivalGate','arrivalStationary'];
+        'boardingClosed','telemetryTime','updatedAt','autoDepartureGate','autoArrivalGate','arrivalStationary',
+        'blockOffAt','blockOnAt','timingReliable'];
     }
     function validNewFlight(data) {
       return data.status == 'active' && data.phase != 'unknown';
@@ -145,6 +153,9 @@ service cloud.firestore {
         && before.departure == after.departure
         && (!before.boardingClosed || after.boardingClosed)
         && after.telemetryTime >= before.telemetryTime
+        && (!('blockOffAt' in before) || before.blockOffAt == 0 ||
+          after.blockOffAt == before.blockOffAt)
+        && (!('timingReliable' in before) || before.timingReliable || !after.timingReliable)
         && (after.status != 'uncertain' || after.phase == before.phase)
         && !(before.phase in ['landing','taxiIn'] && after.phase in ['gate','pushback','taxiOut','takeoff'])
         && (after.status != 'closed' ||
@@ -162,6 +173,7 @@ service cloud.firestore {
     // Booking collections are private to the reservation service's IAM identity.
     match /reservationUsers/{document=**} { allow read, write: if false; }
     match /reservationFlights/{document=**} { allow read, write: if false; }
+    match /reservationBookings/{document=**} { allow read, write: if false; }
     match /reservationContacts/{document=**} { allow read, write: if false; }
     match /liveFlight/current {
       allow get: if true;

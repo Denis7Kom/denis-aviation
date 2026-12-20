@@ -96,10 +96,13 @@ const assert = require('node:assert/strict');
     make,
   );
   assert.equal(flight.phase, 'pushback');
+  assert.equal(flight.blockOffAt, time);
+  assert.equal(flight.timingReliable, true);
   assert.equal(phasePermitsBooking(flight, time), true);
   time += 6000;
   const stopped = stepFlight(flight, { status: 'offline' }, sensor(time), time, make);
   assert.equal(stopped.status, 'uncertain');
+  assert.equal(stopped.timingReliable, false);
   assert.equal(phasePermitsBooking(stopped, time), false);
   assert.equal(visibleGate(stopped, gates, network(time), time), null);
   time += 6000;
@@ -177,6 +180,8 @@ const assert = require('node:assert/strict');
   assert.equal(flight.arrivalStationary, true);
   assert.equal(update({ ...airport, arrivalStand: 'A10' }), 'parked');
   assert.equal(flight.status, 'completed');
+  assert.equal(flight.blockOnAt, time);
+  assert.equal(flight.timingReliable, false);
   assert.equal(phasePermitsBooking(flight, time), false);
   assert.equal(
     visibleGate(flight, gates, network(time, { logon: flight.logon }), time).gate,

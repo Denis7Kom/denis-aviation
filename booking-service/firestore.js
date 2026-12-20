@@ -67,6 +67,23 @@ export function firestore({ project, token, endpoint = 'https://firestore.google
       if (result?.nextPageToken) throw new FirestoreError(503, 'RESULT_LIMIT');
       return (result?.documents ?? []).map((document) => document.name.split('/').at(-1));
     },
+    async listDocuments(path) {
+      const documents = [];
+      let pageToken = '';
+      do {
+        const query = new URLSearchParams({ pageSize: '100' });
+        if (pageToken) query.set('pageToken', pageToken);
+        const result = await request('/' + path + '?' + query);
+        documents.push(
+          ...(result?.documents ?? []).map((document) => ({
+            id: document.name.split('/').at(-1),
+            ...decode(document.fields),
+          })),
+        );
+        pageToken = result?.nextPageToken ?? '';
+      } while (pageToken);
+      return documents;
+    },
     async transaction(run) {
       for (let attempt = 0; attempt < 3; attempt++) {
         const { transaction } = await request(':beginTransaction', {});
@@ -88,6 +105,12 @@ export function firestore({ project, token, endpoint = 'https://firestore.google
             return {
               update: { name: name + '/' + path, fields: fields(data) },
               currentDocument: { exists: false },
+            };
+          },
+          update(path, data) {
+            return {
+              update: { name: name + '/' + path, fields: fields(data) },
+              currentDocument: { exists: true },
             };
           },
         };
@@ -132,7 +155,14 @@ export function firestore({ project, token, endpoint = 'https://firestore.google
       const owner = 'reservationUsers/' + uid;
       // The marker is read by each confirmation transaction, including retries.
       await request('/' + owner, { fields: fields({ removing: true }) }, 'PATCH');
-      for (const collection of ['tickets', 'operations', 'flights']) {
+      for (const collection of [
+        'tickets',
+        'operations',
+        'flights',
+        'journeys',
+        'ledger',
+        'profile',
+      ]) {
         for (let batch = 0; batch < 20; batch++) {
           const result = await request('/' + owner + '/' + collection + '?pageSize=100');
           const documents = result?.documents ?? [];
@@ -142,6 +172,9 @@ export function firestore({ project, token, endpoint = 'https://firestore.google
             writes.push(
               ...documents.map((document) => ({
                 delete: name + '/reservationContacts/' + document.name.split('/').at(-1),
+              })),
+              ...documents.map((document) => ({
+                delete: name + '/reservationBookings/' + document.name.split('/').at(-1),
               })),
             );
           }

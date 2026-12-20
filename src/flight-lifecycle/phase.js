@@ -175,7 +175,7 @@ export function stepFlight(current, observation, sample, now, allocateId) {
   const matchingPosition = valid && airportDistanceBetween(data, sample) <= 5;
   if (!valid || !matchingPosition) {
     return current?.status === 'active'
-      ? { ...current, status: 'uncertain', arrivalStationary: false }
+      ? { ...current, status: 'uncertain', arrivalStationary: false, timingReliable: false }
       : current;
   }
   const terminal = current?.status === 'completed' || current?.status === 'closed';
@@ -203,7 +203,7 @@ export function stepFlight(current, observation, sample, now, allocateId) {
 
   if (current && !sameConnection && !reconnect && !terminal) {
     return current.status === 'active'
-      ? { ...current, status: 'uncertain', arrivalStationary: false }
+      ? { ...current, status: 'uncertain', arrivalStationary: false, timingReliable: false }
       : current;
   }
 
@@ -211,7 +211,7 @@ export function stepFlight(current, observation, sample, now, allocateId) {
   if (matched && data.departure !== current.departure) {
     return current.status === 'uncertain'
       ? current
-      : { ...current, status: 'uncertain', arrivalStationary: false };
+      : { ...current, status: 'uncertain', arrivalStationary: false, timingReliable: false };
   }
   if (
     matched &&
@@ -223,13 +223,26 @@ export function stepFlight(current, observation, sample, now, allocateId) {
   ) {
     return current.status === 'uncertain'
       ? current
-      : { ...current, status: 'uncertain', arrivalStationary: false };
+      : { ...current, status: 'uncertain', arrivalStationary: false, timingReliable: false };
   }
   const previous = matched ? current.phase : 'unknown';
   const phase = nextPhase(previous, sample, data);
   if (!matched && phase === 'unknown') return current;
   if (turnaround && phase !== 'gate') return current;
   const parked = phase === 'parked';
+  const moving = phase === 'pushback' || phase === 'taxiOut';
+  const blockOffAt = matched
+    ? current.blockOffAt || (moving ? sample.time : 0)
+    : moving
+      ? sample.time
+      : 0;
+  const timingReliable = matched
+    ? Number.isFinite(current.blockOffAt) &&
+      current.timingReliable !== false &&
+      (current.blockOffAt === 0 ||
+        (sample.time >= current.telemetryTime &&
+          sample.time - current.telemetryTime <= LIVE_MAX_AGE))
+    : true;
   const boardingClosed =
     (matched && current.boardingClosed) ||
     (!DEPARTURE_PHASES.includes(phase) && phase !== 'unknown');
@@ -252,6 +265,9 @@ export function stepFlight(current, observation, sample, now, allocateId) {
       sample,
       airportDistance(data.arrival, sample) <= 4,
     ),
+    blockOffAt,
+    blockOnAt: parked ? sample.time : 0,
+    timingReliable,
   };
 }
 

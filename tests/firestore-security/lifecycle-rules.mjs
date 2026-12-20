@@ -31,6 +31,9 @@ export async function assertLifecyclePolicies(admin, alice, guest) {
     autoDepartureGate: '',
     autoArrivalGate: '',
     arrivalStationary: false,
+    blockOffAt: 0,
+    blockOnAt: 0,
+    timingReliable: true,
   };
   function publish(db, change = {}) {
     const data = { ...base, ...change, updatedAt: serverTimestamp() };
@@ -110,7 +113,12 @@ export async function assertLifecyclePolicies(admin, alice, guest) {
   await assertSucceeds(publish(admin));
   const taxiIn = { phase: 'taxiIn', boardingClosed: true, arrivalStationary: true };
   await assertSucceeds(publish(admin, taxiIn));
-  const parked = { ...taxiIn, phase: 'parked', status: 'completed' };
+  const parked = {
+    ...taxiIn,
+    phase: 'parked',
+    status: 'completed',
+    blockOnAt: base.telemetryTime,
+  };
   await assertFails(publish(admin, parked));
   await assertFails(assign(admin, 'admin', { actualArrivalGate: 'B6' }));
   const arrival = writeBatch(admin);
