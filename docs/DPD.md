@@ -54,7 +54,7 @@ flowchart TD
     A --> B --> C --> D --> E
 ```
 
-The current step, progress, back action and accessible errors remain visible. Show only classes in the aircraft configuration. Seat selection presents standard, window, aisle, exit-row and extra-legroom attributes and an available/selected/occupied key. Wings have no text label; lavatories are marked WC. Apply only the highest applicable seat premium, no stacking; distance-based fare and exact numerical factors remain pending. Total is zero; no payment is requested.
+The current step, progress, back action and accessible errors remain visible. Show only classes in the aircraft configuration. Seat selection presents standard, window, aisle, exit-row and extra-legroom attributes and an available/selected/occupied key. Wings have no text label; lavatories are marked WC. Apply only the highest applicable seat premium, no stacking; distance-based fare and numerical factors are approved in RAD. Total is zero; no payment is requested.
 
 Draw inspiration from TaxiLux motion and adapt to this site's design. Apply panel reveals, seat highlights and ticket assembly only when usable and performant. The confirmation animation starts after server success. Respect reduced motion, preserve focus and retain input on recoverable failure.
 

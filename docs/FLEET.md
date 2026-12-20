@@ -50,4 +50,4 @@ For each of the eight configurations, establish seat count, unique row/letter ID
 
 ### Pricing policy
 
-The base fictional fare is distance-based. See [RAD](RAD.md#34-passenger-booking-business-rules) for the approved premium hierarchy, non-stacking rule and pending numerical parameters.
+The base fictional fare is distance-based. See [RAD](RAD.md#34-passenger-booking-business-rules) for the approved premium hierarchy, non-stacking rule and approved numerical parameters.

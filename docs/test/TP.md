@@ -71,4 +71,4 @@ Contributor prepares data and executes automated and scoped manual tests. Review
 
 Constraints prune impossible combinations: no real payment, no valid seat without configured cabin, no credit without eligible verified completion, no privileged mutation without trusted authorization. Exact boundaries dependent on owner decisions are blocked until specified; remaining partitions are testable independently.
 
-Owner refinements: include family mapping, single-account-per-flight races, overlapping seat factors, optional private email and no initial passenger editing/cancellation. The aircraft substitution acceptance case is blocked pending a policy, and exact distance rate and taxi-out boundary need confirmation.
+Owner refinements: include family mapping, single-account-per-flight races, overlapping seat factors, optional private email and no initial passenger editing/cancellation. The aircraft substitution acceptance case is blocked pending a policy, and approved distance rate and taxi-out cutoff must be tested.

@@ -17,4 +17,4 @@ For related acceptance criteria, see [DPD](../DPD.md), [design system](../DESIGN
 
 The [RAD UI model](../RAD.md#45-user-interface-model-and-navigation) assigns DA-MU-01–09 to use cases.
 
-Owner refinements (2026-12-20): example fares, seat counts and aircraft geometry in these static captures are illustrative only. Final eight family layouts, exact numerical fare factors and aircraft substitution remain decisions. No airline-specific branding, manual booking control or passenger self-service amendment/cancellation is in initial scope. See [FLEET](../FLEET.md) and [RAD](../RAD.md).
+Owner refinements (2026-12-20): example fares, seat counts and aircraft geometry in these static captures are illustrative only. Final eight family layouts and aircraft substitution remain decisions; approved numerical fare factors are in RAD. No airline-specific branding, manual booking control or passenger self-service amendment/cancellation is in initial scope. See [FLEET](../FLEET.md) and [RAD](../RAD.md).

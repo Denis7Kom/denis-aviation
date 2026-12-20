@@ -31,7 +31,7 @@ The Fanta_D agent rules apply to its Expo/React Native application, not this web
 
 ## Remaining owner decisions
 
-Provider and backend choices, CID, exact seat layouts, numerical fare/cutoff parameters, aircraft substitution, privacy and numerical targets remain implementation-stage decisions. They do not prevent review of this baseline. Production integrations and full accessibility conformance remain unverified. Telegram and existing push defects are tracked by #66 and #47–51. No production change or merge is authorized by this document.
+Provider and backend choices, CID, exact seat layouts, airport data/rounding validation, deferred aircraft substitution, privacy and numerical targets remain implementation-stage decisions. They do not prevent review of this baseline. Production integrations and full accessibility conformance remain unverified. Telegram and existing push defects are tracked by #66 and #47–51. No production change or merge is authorized by this document.
 
 ## Content-level comparison (revision 0.2.0)
 
@@ -52,4 +52,4 @@ Formal documents are maintained as Markdown with GitHub-renderable diagrams rath
 
 ## Owner refinements (2026-12-20)
 
-See ADR-08, FLEET and the latest owner-refinement section in FUTURE_VATSIM_PASSENGER_EXPERIENCE. Updated RAD, SDD, object/data/interface design, test plan/cases and traceability; added four detailed frames (one blocked by substitution policy). Existing diagrams and mockups remain illustrative. No code change or production test claims. Explicitly pending numerical fare coefficients/rate, exact layouts, precise cutoff transition confirmation and aircraft substitution; no new issue for deferred A380/B747 or passenger amendments.
+See ADR-08, FLEET and the latest owner-refinement section in FUTURE_VATSIM_PASSENGER_EXPERIENCE. Updated RAD, SDD, object/data/interface design, test plan/cases and traceability; added four detailed frames (one blocked by substitution policy). Existing diagrams and mockups remain illustrative. No code change or production test claims. Subsequent owner approval fixed rate/factors and taxi-out cutoff; exact layouts and aircraft substitution remain pending/deferred; no new issue for deferred A380/B747 or passenger amendments.
