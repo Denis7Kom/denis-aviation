@@ -75,7 +75,10 @@ export async function buildPages({ version, check = false }) {
     );
     let pageHead = relativeAttributes(head)
       .trim()
-      .replace('style.css?v=cmel-links-96', 'style.css?v=live-70');
+      .replace(
+        'style.css?v=cmel-links-96',
+        page === 'home' ? 'style.css?v=cabin-68' : 'style.css?v=live-70',
+      );
     if (page !== 'resources')
       pageHead = pageHead.replace(/<link[^>]*aviation-resources\.css[^>]*>/, '');
     if (page !== 'home') {

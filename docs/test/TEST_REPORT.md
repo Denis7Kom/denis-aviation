@@ -69,3 +69,11 @@ Accessibility checks covered navigation landmarks and names, keyboard Escape and
 - TCS-GATE-01 and 02: fixtures exercised departure during pushback, departure gate hidden at taxi-out, planned arrival visibility from climb, diversion, parking evidence and unique versus ambiguous scenery matches. Edge 158 verified the estimated label, trusted gate during pushback, taxi-out suppression, Italian localization, 320 CSS px and a hidden admin section for a guest.
 - Firestore emulator fixtures covered access, atomic current/archive updates, immutable gate audit, denied premature actual assignment and closing an uncertain flight without completion. The broader Windows emulator suite encountered the previously observed `UNKNOWN` result for an existing request-policy fixture. CI uses the Linux emulator job to verify the whole suite.
 - The x64 reader compiled against the installed MSFS 2020 SDK 0.24.5. No running simulator session was available for a real GSX pushback or a live scenery stand match. Production rules were not applied.
+
+## Issue #68 — cabin map acceptance
+
+The eight [approved layouts](../CABIN_LAYOUTS_DESIGN.md) passed TCS-BOOK-01 and DA-TF-BOOK-01-B in the automated unit suite and a local Microsoft Edge fixture mounted at the GitHub Pages project path.
+
+- Unit coverage verifies every configured type alias, carrier-independent selection, retention of the reported aircraft type, unsupported type handling, each class capacity, unique seat IDs, attributes, wings and WC rows.
+- Browser fixtures loaded all eight layouts. Tests verified keyboard traversal and seat details, a 320 CSS px touch selection, class filtering, RU/EN/IT labels, the unavailable and offline states, and no document-level horizontal overflow.
+- The service worker precached the updated Home assets. The local browser reloaded the Home shell offline. Native device, screen-reader and live-network flight verification are outside this fixture.

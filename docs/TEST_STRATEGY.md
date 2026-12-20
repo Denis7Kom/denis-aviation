@@ -433,7 +433,7 @@ Revision 0.2.0. The preceding tables are the family index. The following test fr
 | Preconditions / inputs | Reported types corresponding to all eight FLEET templates; A318/A319/A320; A330-900; B737-800; two different carriers with same B777-300ER; A380, B747, invalid and unknown types                                                                     |
 | Action                 | Resolve a template and load the configured map; inspect actual flight type and UI                                                                                                                                                                     |
 | Oracle                 | Matching family independent of airline; variants share approved template; actual type preserved; no arbitrary fallback; deferred/unknown types cannot be booked; class boundaries and numbered seats, aisles, WC and unlabelled wings; no branded map |
-| Status                 | Not executed; exact mappings/layouts require approval                                                                                                                                                                                                 |
+| Status                 | Passed for version 1 in the unit suite and local browser fixtures. See [test report](test/TEST_REPORT.md).                                                                                                                                            |
 
 ### DA-TF-BOOK-03-C — One passenger, two seats
 

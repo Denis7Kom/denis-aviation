@@ -10,6 +10,7 @@ import {
 } from '../flight-lifecycle/phase.js';
 import { readPublicFlight, readPublicGates } from '../flight-lifecycle/store.js';
 import pilotHours from './pilot-hours.json';
+import { createCabinPreview } from './cabin-map.js';
 
 const root = document.querySelector('#live-flight');
 const statusNode = root.querySelector('[data-flight-status]');
@@ -20,6 +21,7 @@ const hoursNode = root.querySelector('[data-pilot-hours]');
 const phaseNode = root.querySelector('[data-flight-phase]');
 const gateNode = root.querySelector('[data-flight-gate]');
 const weatherNode = root.querySelector('[data-flight-weather]');
+const renderCabin = createCabinPreview(root.querySelector('[data-flight-cabin]'));
 const copy = {
   ru: {
     stages: [
@@ -287,6 +289,8 @@ function render() {
       row.querySelector('dd').textContent = value;
     }
   }
+
+  renderCabin(observation, locale);
 
   const phaseKnown =
     observation.status === 'live' &&
