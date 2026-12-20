@@ -1,0 +1,22 @@
+<button class="guide-launch" id="guide-open" type="button" hidden>
+  <i aria-hidden="true">?</i><span>ПУТЕВОДИТЕЛЬ</span>
+</button>
+<dialog
+  class="site-guide"
+  id="site-guide"
+  aria-labelledby="guide-title"
+  aria-describedby="guide-description"
+>
+  <div class="guide-top">
+    <span data-guide-label>ПУТЕВОДИТЕЛЬ</span><span data-guide-progress></span
+    ><button type="button" data-guide-close aria-label="Закрыть путеводитель">×</button>
+  </div>
+  <h2 id="guide-title" data-guide-title></h2>
+  <p id="guide-description" data-guide-description></p>
+  <a class="guide-visit" data-guide-visit href="#flying">Перейти к разделу</a>
+  <div class="guide-actions">
+    <button type="button" data-guide-previous>Назад</button
+    ><button type="button" data-guide-next>Далее</button
+    ><button type="button" data-guide-skip>Пропустить</button>
+  </div>
+</dialog>

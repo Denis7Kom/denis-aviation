@@ -1,7 +1,7 @@
 const fs = require('fs'),
   vm = require('vm'),
   assert = require('assert'),
-  html = fs.readFileSync(require('path').join(__dirname, '..', 'index.html'), 'utf8');
+  html = fs.readFileSync(require('path').join(__dirname, '..', 'flights/index.html'), 'utf8');
 const { functionSource: fn, declarationRange } = require('./helpers/application.cjs');
 function setup() {
   let nodes = {},
@@ -36,7 +36,7 @@ function setup() {
     },
   };
   vm.createContext(c);
-  vm.runInContext(declarationRange('pitch', 'gallery'), c);
+  vm.runInContext(declarationRange('pitch', 'countryNames'), c);
   for (let n of [
     'radarOrigin',
     'radarTargets',

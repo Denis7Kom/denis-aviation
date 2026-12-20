@@ -1089,3 +1089,32 @@ textarea:focus-visible {
 
 /* Traffic intensity is independent from the request status. */
 .entry .briefing-fields label > select { color: #e2eef8; border-color: #42627b; background-color: #0a1a28; font-weight: 400; }
+
+.request-skip {
+  position: fixed;
+  inset: 12px auto auto 12px;
+  z-index: 20;
+  padding: 12px 16px;
+  background: var(--bg, #05080e);
+  transform: translateY(-200%);
+}
+.request-skip:focus {
+  transform: none;
+}
+.request-site-nav {
+  margin: 0 0 12px;
+}
+.request-site-nav summary {
+  width: fit-content;
+  padding: 8px;
+  cursor: pointer;
+}
+.request-site-nav nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+.request-site-nav a {
+  display: inline-block;
+  padding: 8px;
+}

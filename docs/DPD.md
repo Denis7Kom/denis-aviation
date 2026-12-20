@@ -6,6 +6,8 @@ Design scope describes the planned experience. It does not assert that these scr
 
 ## Navigation and page responsibilities
 
+The [multipage route map](MULTIPAGE_NAVIGATION.md) documents the portfolio and request entry points after the phase-zero split. The table below describes the planned passenger experience.
+
 | Area                      | Purpose                        | Principal content                                                 |
 | ------------------------- | ------------------------------ | ----------------------------------------------------------------- |
 | Home                      | Compact overview               | Existing identity and statistics, live summary and shortcuts      |

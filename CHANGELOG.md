@@ -2,6 +2,11 @@
 
 Published versions and release history are maintained in [GitHub Releases](https://github.com/Denis7Kom/denis-aviation/releases). This file records the documentation baseline and subsequent notable changes without reconstructing unverified historical releases.
 
+## Unreleased — multipage navigation
+
+- Separate the public portfolio into directory pages with shared RU/EN/IT navigation, page metadata and links from the former Home fragments.
+- Keep the existing request service URL and register the service worker across public pages for offline navigation.
+
 ## Unreleased — documentation baseline
 
 - English engineering documentation for the existing application and approved future scope.

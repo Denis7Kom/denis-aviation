@@ -1,0 +1,34 @@
+# Multipage navigation
+
+[Issue #67](https://github.com/Denis7Kom/denis-aviation/issues/67) addresses DA-FR-100 and the navigation parts of DA-NFR-001, DA-NFR-002 and DA-NFR-007. The public pages are static directory indexes on the existing GitHub Pages project. The route table applies beneath the Pages project path and at the root of a static preview.
+
+## Routes and former entry points
+
+| Page         | Public path     | Existing content and links                                                                                                                                              |
+| ------------ | --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Home         | `./`            | Hero, flight experience and site introduction. `#main`, `#experience` and `#site-intro` still resolve on Home.                                                          |
+| Flights      | `flights/`      | Logbook, route replay, flight challenge and simulated radar. `#logbook` and `#atc` move here.                                                                           |
+| Fleet        | `fleet/`        | Interactive hangar. `#flying` moves here.                                                                                                                               |
+| Destinations | `destinations/` | Airport network, map and airport browser. `#airports` moves here.                                                                                                       |
+| Gallery      | `gallery/`      | Gallery folders and lightbox. `#gallery` moves here.                                                                                                                    |
+| About        | `about/`        | Pilot profile, credentials, projects and command console. `#about`, `#projects` and `#gsx-documents` move here.                                                         |
+| Resources    | `resources/`    | Aviation reference links and simulation guidance. `#resources` and the resource category anchors move here.                                                             |
+| Contact      | `contact/`      | Contact links, request entry points and the email fallback form. `#contact` and `#booking` move here.                                                                   |
+| Requests     | `requests.html` | Existing sign-in, request submission, status, chat and owner administration. The `?type=atc`, `?request=…`, `#new-request` and `#list-panel` destinations are retained. |
+
+Home maps old fragments also when opened as `index.html`. The mapped fragment and search parameters travel to the destination with history replacement. Native relative links support direct access, refresh and back/forward. The Flights and Fleet links use stable existing indices in `?route=` and `?aircraft=`, respectively. The About console links to those pages for replay and hangar commands. SkyClub, passenger accounts and passenger administration follow the existing roadmap gates.
+
+## Build and runtime
+
+- Edit the route registry and templates in `src/pages/`. Run `npm run build` and commit the generated public HTML and bundles. `npm run build:check` compares the generated output with the checkout. The release script regenerates every version label, and the Cloudflare packaging check includes every directory page.
+- The public shell shares language, motion preference, keyboard navigation and the site guide. Requests continues to use the same language preference and Firebase Auth session on the same origin. Authentication, Firestore queries and authorization retain the existing request implementation.
+- Home loads its sky animation. Flights, Fleet and Destinations initialize the canvas and controls present on their page. Fleet loads the aircraft renderer, Flights and Destinations load the geographic texture data, and Gallery loads the photo catalog. Photos keep their lazy loading. About loads its own console bundle.
+- Same-origin public navigation can use [cross-document view transitions](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/At-rules/@view-transition) where supported. Links work with static navigation and the motion preference can disable animation.
+
+## PWA, release and rollback
+
+The service worker registers relative to the shared script, so nested entry points keep the project scope and manifest start URL. It caches the public directory pages and the assets needed by their shells. It uses the network first and falls back to the corresponding public page by path. The request HTML and Firebase request data stay on the online path. Changing the cache name triggers installation of a separate public cache. The existing worker continues controlling its clients until they close, then the new worker activates and removes older caches with the project prefix.
+
+For an approved rollback, revert the migration through a reviewed pull request. Coordinate the restored static HTML, scripts and a fresh service-worker cache revision in the same release. Check the restored routes, close the site's remaining tabs to exercise worker activation, and reopen online and offline. Preserve Firebase configuration, private request records and backup branches.
+
+See the [acceptance scenarios](TEST_STRATEGY.md#regression-and-authorization) and the [test report](test/TEST_REPORT.md).

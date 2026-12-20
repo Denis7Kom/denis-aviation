@@ -1,7 +1,7 @@
 {
   "baseline": "4da04ba03ba70897377c9b3502065f1b1c1fa3a6",
   "modules": ["src/aircraft/geometry.js", "src/data/airports.js", "src/data/aircraft.js"],
-  "shell": "f9882f2bc4ea22fa86411c8f2b49303dd76dd4cb85d3981e3648be6769805a2a",
+  "shell": "628b7e8a0498aa3af5c2f9a41456df376cb729d6806a5827079407d94ceaf03c",
   "extracted": [
     "07fee7655fba18c7b1a8ce7a76040f5ede09e960e9fdf10b2453931fe842f710",
     "2f66b0217ee3e29662cc2114778886b7af165c88d9f54b359daf0ece33622563",
@@ -17,9 +17,9 @@
     "dffe668dbbf62514728574c32ebc29506b1d9ce7e3ab5f7092b4d7fae7d6e164",
     "f71f7b3017b260ff2d75bdf797e6aee4787ba8ae2eb317dcd5ce4e9fe05cd801"
   ],
-  "static": { "index.html": "6d69ad63864905be713c1252b307ffdb665fcd0aebaca3e860dfdf014670b0fb" },
+  "static": { "index.html": "b1a8be065335bd49749742c5b7b7197fa4df9c78e44ca92154d138c5264f7d02" },
   "renderer": "9b5054080a9bd04374c321fb9dcf3abd7d0e48489a64dff9c076ab42f87a4245",
-  "stylesheet": "d07565ea98977b8c84d31843b69bf2339edd2a033eb384ec2e2123fecb8031b9",
+  "stylesheet": "ba2c08b2eeb8f11e4480edfb38bc21d2b20593d45ecda4bcc89e23559f552aaa",
   "gallery": "5dfe94faa660912a70a26a1d4f45d43e7b3687f731fffbd75da925bfdfd07e86",
   "reviewedChange": { "date": "2026-11-18", "scope": "Use native date and time picker icons" }
 }

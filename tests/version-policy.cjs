@@ -1,23 +1,28 @@
 const assert = require('node:assert/strict');
-const { mkdtempSync, writeFileSync, rmSync } = require('node:fs');
+const { mkdirSync, mkdtempSync, writeFileSync, rmSync } = require('node:fs');
 const { tmpdir } = require('node:os');
-const { join, resolve } = require('node:path');
+const { dirname, join, resolve } = require('node:path');
 const { spawnSync } = require('node:child_process');
 
 const checker = resolve('scripts/check-version.mjs');
 const cwd = mkdtempSync(join(tmpdir(), 'aviation-version-'));
+let releasePages;
 function check(version, page = version, lockVersion = version) {
   writeFileSync(join(cwd, 'package.json'), JSON.stringify({ version }));
   writeFileSync(
     join(cwd, 'package-lock.json'),
     JSON.stringify({ version: lockVersion, packages: { '': { version: lockVersion } } }),
   );
-  for (const file of ['index.html', 'requests.html'])
+  for (const file of releasePages) {
+    mkdirSync(dirname(join(cwd, file)), { recursive: true });
     writeFileSync(join(cwd, file), `<small class="project-version">ver. ${page}</small>`);
+  }
   return spawnSync(process.execPath, [checker], { cwd, encoding: 'utf8' });
 }
 (async () => {
   try {
+    const { pageFiles, requestPath } = await import('../src/pages/routes.mjs');
+    releasePages = [...pageFiles, requestPath];
     const { nextVersion } = await import('../scripts/semver-engine.mjs');
     for (const version of [
       '1.1.10',

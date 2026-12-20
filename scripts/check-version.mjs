@@ -1,3 +1,4 @@
+import { pageFiles, requestPath } from '../src/pages/routes.mjs';
 import { semverPattern } from './semver-engine.mjs';
 import { readFileSync } from 'node:fs';
 
@@ -10,7 +11,7 @@ const lock = JSON.parse(read('package-lock.json'));
 if (lock.version !== version || lock.packages?.['']?.version !== version) {
   throw new Error('Package versions differ.');
 }
-for (const file of ['index.html', 'requests.html']) {
+for (const file of [...pageFiles, requestPath]) {
   const labels = [...read(file).matchAll(/class="project-version">ver\. ([^<]+)</g)];
   if (labels.length !== 1 || labels[0][1] !== version) {
     throw new Error(`Version label differs in ${file}.`);
