@@ -1,0 +1,165 @@
+<section class="section" id="airports">
+  <div class="wrap">
+    <div class="section-top reveal">
+      <div>
+        <div class="eyebrow">
+          <span class="num">03 /</span
+          ><span data-en="MY WORLD OF FLIGHT" data-it="IL MIO MONDO DI VOLO"
+            >МОЯ ГЕОГРАФИЯ ПОЛЁТОВ</span
+          >
+        </div>
+        <h2>
+          <span data-en="A world away." data-it="Lontano nel mondo.">Где бы ни был.</span
+          ><br /><span class="muted" data-en="Right at home." data-it="Sempre a casa."
+            >Как дома.</span
+          >
+        </h2>
+      </div>
+      <p
+        class="desc"
+        data-en="68 airports: eight main hubs, twelve favourites and 48 frequent destinations. Choose one and watch the globe turn towards it."
+        data-it="68 aeroporti: otto hub principali, dodici preferiti e 48 destinazioni frequenti. Scegline uno e guarda il globo ruotare verso di esso."
+      >
+        68 аэропортов: восемь основных хабов, двенадцать любимых и 48 частых направлений. Выбери
+        любой — глобус развернётся к нему.
+      </p>
+    </div>
+    <figure class="aviation-photo airport-photo">
+      <img src="assets/gallery/moment-23.webp" alt="" loading="lazy" decoding="async" />
+    </figure>
+    <div class="home-grid">
+      <div class="globe-panel reveal">
+        <span class="globe-label">+ DK / FLIGHT NETWORK</span>
+        <div class="globe-legend">
+          <span class="legend-main" data-en="Main hubs" data-it="Hub principali">Основные хабы</span
+          ><span class="legend-favorite" data-en="Favourites" data-it="Preferiti">Любимые</span
+          ><span
+            class="legend-frequent"
+            data-en="Frequent destinations"
+            data-it="Destinazioni frequenti"
+            >Частые направления</span
+          >
+        </div>
+        <canvas id="globe" role="img" aria-label="Globe of 68 airports"></canvas>
+        <p
+          class="globe-note"
+          data-en="Schematic globe. Lines connect airports in my flight network; they are not a flight history."
+          data-it="Globo schematico. Le linee collegano gli aeroporti della mia rete; non rappresentano la cronologia dei voli."
+        >
+          Схематичный глобус. Линии соединяют аэропорты моей географии полётов, а не показывают
+          историю рейсов.
+        </p>
+        <div class="globe-bottom">
+          <span id="coordinates">55.97° N / 37.41° E</span
+          ><span id="network-totals">68 АЭРОПОРТОВ / 23 СТРАНЫ И ТЕРРИТОРИИ</span>
+        </div>
+      </div>
+      <div class="reveal network-column">
+        <div class="airport-detail" id="airport-detail" aria-live="polite">
+          <div>
+            <span id="airport-code">UUEE / SVO</span
+            ><span id="airport-role" data-role="main">ОСНОВНОЙ ХАБ</span>
+          </div>
+          <h3 id="airport-city">Москва</h3>
+          <p id="airport-name">Международный аэропорт Шереметьево</p>
+        </div>
+        <div class="network-browser" id="network-browser" data-role="main">
+          <div
+            class="network-tabs"
+            id="network-tabs"
+            role="tablist"
+            aria-label="Категории аэропортов"
+            data-aria-ru="Категории аэропортов"
+            data-aria-en="Airport categories"
+            data-aria-it="Categorie aeroportuali"
+          >
+            <button
+              id="network-tab-main"
+              role="tab"
+              data-network-role="main"
+              aria-selected="true"
+              aria-controls="network-panel"
+            >
+              <span>Хабы</span><small>8</small>
+            </button>
+            <button
+              id="network-tab-favorite"
+              role="tab"
+              data-network-role="favorite"
+              aria-selected="false"
+              aria-controls="network-panel"
+              tabindex="-1"
+            >
+              <span>Любимые</span><small>12</small>
+            </button>
+            <button
+              id="network-tab-frequent"
+              role="tab"
+              data-network-role="frequent"
+              aria-selected="false"
+              aria-controls="network-panel"
+              tabindex="-1"
+            >
+              <span>Направления</span><small>48</small>
+            </button>
+          </div>
+          <div id="network-panel" role="tabpanel" aria-labelledby="network-results">
+            <div class="network-filters">
+              <label class="network-search"
+                ><span
+                  class="sr-only"
+                  data-en="Search all airports"
+                  data-it="Cerca in tutti gli aeroporti"
+                  >Поиск по всем аэропортам</span
+                ><input
+                  type="search"
+                  id="network-search"
+                  placeholder="Город или код аэропорта"
+                  autocomplete="off"
+                  spellcheck="false" /></label
+              ><label class="network-country"
+                ><span class="sr-only" data-en="Country or territory" data-it="Paese o territorio"
+                  >Страна или территория</span
+                ><select id="network-country">
+                  <option value="">Все страны</option>
+                </select></label
+              >
+            </div>
+            <div class="network-summary" aria-live="polite" aria-atomic="true">
+              <span id="network-results">ПОСТОЯННЫЕ БАЗЫ</span><span id="network-count">3 / 3</span>
+            </div>
+            <div id="network-list" class="network-list"></div>
+            <p class="network-empty" id="network-empty" hidden></p>
+            <div class="network-footer">
+              <button
+                class="button"
+                id="network-more"
+                aria-expanded="false"
+                aria-controls="network-list"
+                hidden
+              >
+                Показать все 27</button
+              ><button id="network-reset" data-en="Reset filters" data-it="Reimposta filtri" hidden>
+                Сбросить фильтры
+              </button>
+            </div>
+          </div>
+        </div>
+        <noscript
+          ><p>
+            SVO · DME · VKO · FCO · NAP · LAX · SFO · ORD · ATL · DCA · EWR · LED · VCE · GOA · MAD
+            · KZN · HNL · SYD · MLA · INN · BCN · CBR · CTA · PMI · GIB · MEX · MIA · CUN · DEN ·
+            IAH · YVR · ANC · HND · HKG · SIN
+          </p></noscript
+        >
+        <p
+          class="footnote"
+          data-en="ICAO — four-letter identifier. IATA — three-letter airport code."
+          data-it="ICAO: identificativo di quattro lettere. IATA: codice aeroportuale di tre lettere."
+        >
+          ICAO — четырёхбуквенный код. IATA — трёхбуквенный код аэропорта.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>

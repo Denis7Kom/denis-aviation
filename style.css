@@ -2244,10 +2244,10 @@ header {
 nav {
   gap: 18px;
 }
-nav a[aria-current='location'] {
+#navigation a[aria-current='page'] {
   color: #d9eeff;
 }
-nav a[aria-current='location']:after {
+#navigation a[aria-current='page']:after {
   transform: scaleX(1);
 }
 .hangar-tools {
@@ -5325,12 +5325,12 @@ nav a:is([href='requests.html#new-request'], [href='#flying']):active::before {
   background: none;
 }
 
-nav a[href='requests.html#new-request'] {
+#request-status-link {
   display: inline-flex;
   align-items: center;
   gap: 6px;
 }
-nav a[href='requests.html#new-request'] > span:first-child {
+#request-status-link > span:first-child {
   line-height: 1;
 }
 nav a[href='#flying'] {
@@ -5390,32 +5390,32 @@ nav a[href='#flying']:is(:hover, :focus-visible, :active)::after {
   }
 }
 
-nav a[href='requests.html#new-request'] {
+#request-status-link {
   --request-border: #8bcaff;
 }
-nav a[href='requests.html#new-request'][data-status='new'] {
+#request-status-link[data-status='new'] {
   --request-border: #a9dcff;
 }
-nav a[href='requests.html#new-request'][data-status='review'] {
+#request-status-link[data-status='review'] {
   --request-border: #ffe39b;
 }
-nav a[href='requests.html#new-request'][data-status='confirmed'] {
+#request-status-link[data-status='confirmed'] {
   --request-border: #a5edc0;
 }
-nav a[href='requests.html#new-request'][data-status='declined'] {
+#request-status-link[data-status='declined'] {
   --request-border: #ffb7b7;
 }
-nav a[href='requests.html#new-request'][data-status='completed'] {
+#request-status-link[data-status='completed'] {
   --request-border: #d6c6ff;
 }
-nav a[href='requests.html#new-request'][data-status='cancelled'] {
+#request-status-link[data-status='cancelled'] {
   --request-border: #c5cbd3;
 }
-nav a[href='requests.html#new-request']::before,
-nav a[href='requests.html#new-request']:is(:hover, :focus-visible, :active)::before {
+#request-status-link::before,
+#request-status-link:is(:hover, :focus-visible, :active)::before {
   border-color: var(--request-border);
 }
-nav a[href='requests.html#new-request']::before {
+#request-status-link::before {
   background-image: linear-gradient(
     110deg,
     transparent 42%,
@@ -5423,7 +5423,7 @@ nav a[href='requests.html#new-request']::before {
     transparent 58%
   );
 }
-nav a[href='requests.html#new-request']::after {
+#request-status-link::after {
   background: repeating-linear-gradient(
     135deg,
     color-mix(in srgb, var(--request-border) 22%, transparent) 0 3px,
@@ -5431,11 +5431,11 @@ nav a[href='requests.html#new-request']::after {
   );
 }
 @media (prefers-reduced-motion: reduce) {
-  nav a[href='requests.html#new-request']::before {
+  #request-status-link::before {
     background-image: none;
   }
 }
-.motion-off nav a[href='requests.html#new-request']::before {
+.motion-off #request-status-link::before {
   background-image: none;
 }
 .request-status-tooltip {
@@ -5607,5 +5607,144 @@ nav a[href='requests.html#new-request']::after {
 @media (max-width: 800px) and (forced-colors: active) {
   .booking-email .booking-control::after {
     display: none;
+  }
+}
+
+/* The header overlays the Home hero. Directory pages keep it in the document flow. */
+body:not([data-page='home']) > header {
+  margin-bottom: 0;
+}
+body:not([data-page='home']) #main {
+  min-height: 65vh;
+}
+body[data-page='resources'] .resources-page {
+  padding-block: clamp(32px, 7vw, 94px);
+}
+.resources-page #resources-title {
+  font-size: clamp(24px, 4vw, 40px);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: normal;
+  color: var(--ink);
+  margin-bottom: 24px;
+}
+.resources-page .aviation-resources .resource-group h3 {
+  font-size: 15px;
+}
+.resources-page .aviation-resources .resource-card {
+  min-height: 40px;
+  padding-inline: 12px;
+}
+#navigation {
+  align-items: center;
+}
+#navigation a,
+.nav-explore summary {
+  min-height: 32px;
+  align-content: center;
+}
+.nav-explore {
+  position: relative;
+}
+.nav-explore summary {
+  cursor: pointer;
+  font-size: 11px;
+  color: #bac9dd;
+  white-space: nowrap;
+}
+.nav-explore > div {
+  display: grid;
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  background: #080f1c;
+  border-radius: 6px;
+}
+.nav-explore:has(a[aria-current='page']) summary {
+  color: #d9eeff;
+}
+#navigation a:focus-visible,
+.nav-explore summary:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 3px;
+}
+#navigation a::after {
+  bottom: 1px;
+}
+html:not(.navigation-ready) #menu {
+  display: none;
+}
+@media (min-width: 951px) {
+  .nav-explore > div {
+    position: absolute;
+    top: 100%;
+    left: 0;
+    min-width: max-content;
+  }
+}
+@media (max-width: 950px) {
+  #navigation.open {
+    inset: 100% 0 auto;
+    max-height: 75vh;
+    overflow-y: auto;
+    align-items: start;
+    gap: 6px 20px;
+  }
+  #navigation a,
+  .nav-explore summary {
+    min-height: 44px;
+  }
+  .nav-explore > div {
+    padding-block: 0;
+  }
+  html:not(.navigation-ready) body > header {
+    position: relative;
+    margin-bottom: 0;
+  }
+  html:not(.navigation-ready) .header-inner {
+    height: auto;
+    min-height: 76px;
+    flex-wrap: wrap;
+  }
+  html:not(.navigation-ready) #navigation {
+    display: flex;
+    order: 3;
+    width: 100%;
+    flex-wrap: wrap;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition {
+    navigation: auto;
+  }
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 160ms;
+  }
+  .motion-off::view-transition-old(root),
+  .motion-off::view-transition-new(root) {
+    animation: none;
+  }
+}
+
+@media (max-width: 360px) {
+  .header-inner {
+    gap: 8px;
+  }
+  .header-inner .brand {
+    flex: 1 1 0;
+    min-width: 0;
+    gap: 6px;
+  }
+  .header-inner .brand img {
+    flex: none;
+  }
+  .header-inner .brand strong {
+    font-size: 9px;
+    letter-spacing: 1px;
+  }
+  .header-inner .controls {
+    flex: none;
+    gap: 5px;
   }
 }

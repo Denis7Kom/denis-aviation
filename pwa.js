@@ -1,8 +1,10 @@
-// A relative URL keeps the worker inside the GitHub Pages project scope.
-if ('serviceWorker' in navigator) {
+(() => {
+  if (!('serviceWorker' in navigator)) return;
+  // Resolve from the script shared by root and nested directory pages.
+  const worker = new URL('./sw.js', document.currentScript.src);
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js').catch((error) => {
+    navigator.serviceWorker.register(worker).catch((error) => {
       console.warn('Offline support could not be started:', error);
     });
   });
-}
+})();

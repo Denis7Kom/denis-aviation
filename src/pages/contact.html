@@ -1,0 +1,293 @@
+<section class="contact" id="contact">
+  <div class="wrap reveal">
+    <div class="request-card" id="booking">
+      <div class="booking-layout">
+        <div class="booking-copy">
+          <div class="eyebrow">
+            <span data-en="FLY TOGETHER / ATC" data-it="VOLO INSIEME / ATC"
+              >СОВМЕСТНЫЙ ПОЛЁТ / ATC</span
+            >
+          </div>
+          <h2 data-en="Let’s plan a flight." data-it="Organizziamo un volo.">
+            Давай запланируем полёт.
+          </h2>
+          <p
+            data-en="Choose a time and send me a request for a shared flight or ATC. I’ll get back to you to arrange the details."
+            data-it="Scegli un orario e inviami una richiesta per un volo insieme o per il controllo ATC. Ti risponderò per concordare i dettagli."
+          >
+            Выбери удобное время и отправь заявку на совместный полёт или диспетчерское
+            сопровождение. Я отвечу, чтобы согласовать детали.
+          </p>
+          <div class="booking-action">
+            <a class="button primary booking-link" href="requests.html#new-request"
+              ><span
+                data-en="SUBMIT A REQUEST / CHECK STATUS"
+                data-it="INVIA UNA RICHIESTA / CONTROLLA LO STATO"
+                >ОСТАВИТЬ ЗАЯВКУ / ПРОВЕРИТЬ СТАТУС</span
+              ><svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path
+                  d="M6 18 18 6M6 6h12v12"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                /></svg
+            ></a>
+          </div>
+          <details class="booking-email">
+            <summary
+              data-en="Send by email instead (no online status)"
+              data-it="Invia invece un’email (senza stato online)"
+            >
+              Отправить по почте (без статуса на сайте)
+            </summary>
+            <form id="flight-request" class="request-form">
+              <label
+                ><span data-en="Request" data-it="Richiesta">Заявка</span
+                ><span class="booking-control"
+                  ><select id="request-type">
+                    <option value="flight" data-en="Fly together" data-it="Volo insieme">
+                      Совместный полёт
+                    </option>
+                    <option value="atc" data-en="ATC service" data-it="Servizio ATC">
+                      Диспетчерское сопровождение
+                    </option>
+                  </select></span
+                ></label
+              ><label
+                ><span data-en="Network" data-it="Rete">Сеть</span
+                ><span class="booking-control"
+                  ><select id="request-network">
+                    <option>Infinite Flight</option>
+                    <option>VATSIM</option>
+                    <option>IVAO</option>
+                    <option data-en="Other" data-it="Altro">Другая</option>
+                  </select></span
+                ></label
+              ><label
+                ><span data-en="Date" data-it="Data">Дата</span
+                ><span class="booking-control"
+                  ><input id="request-date" type="date" required /></span></label
+              ><label
+                ><span data-en="Time" data-it="Ora">Время</span
+                ><span class="booking-control"
+                  ><input id="request-time" type="time" required /></span></label
+              ><label
+                ><span data-en="Time zone" data-it="Fuso orario">Часовой пояс</span
+                ><input id="request-timezone" type="text" maxlength="80" required /></label
+              ><label
+                ><span data-en="Callsign or nickname" data-it="Nominativo o nickname"
+                  >Позывной или никнейм</span
+                ><input
+                  id="request-callsign"
+                  type="text"
+                  maxlength="80"
+                  placeholder="RYR3152"
+                  required /></label
+              ><label class="request-wide"
+                ><span data-en="Route or airport" data-it="Rotta o aeroporto"
+                  >Маршрут или аэропорт</span
+                ><input
+                  id="request-route"
+                  type="text"
+                  maxlength="120"
+                  placeholder="LIRF → EGLL, SVO → NAP, Los Angeles Airport"
+                  required /></label
+              ><label class="request-wide"
+                ><span
+                  data-en="Contact for reply (telegram, vkontakte, instagram, facebook, email - optional)"
+                  data-it="Contatto per la risposta (telegram, vkontakte, instagram, facebook, email - facoltativo)"
+                  >Контакт для ответа (telegram, vkontakte, instagram, facebook, email -
+                  необязательно)</span
+                ><input
+                  id="request-contact"
+                  type="text"
+                  maxlength="120"
+                  placeholder="@username / email" /></label
+              ><label class="request-wide"
+                ><span data-en="Details (optional)" data-it="Dettagli (facoltativi)"
+                  >Детали (необязательно)</span
+                ><textarea
+                  id="request-notes"
+                  rows="4"
+                  maxlength="500"
+                  aria-describedby="email-notes-counter"
+                ></textarea
+                ><small id="email-notes-counter" class="email-character-count"
+                  >0 / 500</small
+                ></label
+              >
+              <div class="request-wide request-submit">
+                <button
+                  class="button primary"
+                  type="submit"
+                  data-en="PREPARE EMAIL"
+                  data-it="PREPARA EMAIL"
+                >
+                  ПОДГОТОВИТЬ ПИСЬМО
+                </button>
+                <p
+                  data-en="Your email app will open with a prepared message. Send it to submit your request; the time is confirmed only after my reply."
+                  data-it="Si aprirà la tua app di posta con un messaggio pronto. Invialo per inoltrare la richiesta; l’orario sarà confermato solo dopo la mia risposta."
+                >
+                  Откроется почтовое приложение с готовым письмом. Отправь его, чтобы оставить
+                  заявку; время будет согласовано после моего ответа.
+                </p>
+              </div>
+            </form>
+          </details>
+        </div>
+        <figure
+          class="aviation-photo booking-photo"
+          data-photo-slideshow="assets/gallery/nov-2026-33.webp assets/gallery/nov-2026-45.webp assets/gallery/nov-2026-47.webp assets/gallery/nov-2026-52.webp assets/gallery/nov-2026-58.webp assets/gallery/nov-2026-64.webp assets/gallery/nov-2026-65.webp assets/gallery/nov-2026-67.webp assets/gallery/nov-2026-69.webp assets/gallery/nov-2026-70.webp assets/gallery/nov-2026-71.webp assets/gallery/nov-2026-76.webp assets/gallery/nov-2026-84.webp assets/gallery/nov-2026-85.webp"
+        >
+          <img src="assets/gallery/nov-2026-38.webp" alt="" loading="lazy" decoding="async" />
+        </figure>
+      </div>
+    </div>
+    <div class="contact-panel">
+      <div class="contact-main">
+        <div class="eyebrow">
+          <i class="dot"></i
+          ><span data-en="ON THE SAME FREQUENCY" data-it="SULLA STESSA FREQUENZA"
+            >НА ОДНОЙ ЧАСТОТЕ</span
+          >
+        </div>
+        <h2>
+          <span data-en="Next departure." data-it="Prossima partenza.">Следующий рейс —</span
+          ><br /><span class="blue" data-en="A new conversation." data-it="Una nuova conversazione."
+            >новый разговор.</span
+          >
+        </h2>
+        <p
+          data-en="Flight simulation, aviation software or an interesting idea. Let’s get in touch."
+          data-it="Simulazione di volo, software aeronautico o un’idea interessante. Mettiamoci in contatto."
+        >
+          Авиасимуляция, авиационное ПО или интересная идея. Давай свяжемся.
+        </p>
+        <a
+          class="button primary contact-telegram"
+          href="https://t.me/dionigi"
+          target="_blank"
+          rel="noopener noreferrer"
+          ><span data-en="MESSAGE ON TELEGRAM" data-it="SCRIVIMI SU TELEGRAM"
+            >НАПИСАТЬ В TELEGRAM</span
+          ><svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path
+              d="M6 18 18 6M6 6h12v12"
+              stroke="currentColor"
+              stroke-width="1.5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            /></svg></a
+        ><a class="contact-email" href="mailto:deniska7best@gmail.com"
+          ><span data-en="Or send me an email" data-it="Oppure inviami un’email"
+            >Или по электронной почте</span
+          ><svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path
+              d="M6 18 18 6M6 6h12v12"
+              stroke="currentColor"
+              stroke-width="1.5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            /></svg
+        ></a>
+      </div>
+      <div class="contact-elsewhere">
+        <h3 data-en="MORE ABOUT ME" data-it="ALTRE INFORMAZIONI">ЕЩЁ ОБО МНЕ</h3>
+        <a
+          class="contact-destination has-preview"
+          href="https://community.infiniteflight.com/u/deniskom/summary"
+          target="_blank"
+          rel="noopener noreferrer"
+          ><span
+            ><small>01 / INFINITE FLIGHT</small
+            ><strong data-en="My aviation blog" data-it="Il mio blog di aviazione"
+              >Мой авиационный блог</strong
+            ></span
+          ><svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path
+              d="M6 18 18 6M6 6h12v12"
+              stroke="currentColor"
+              stroke-width="1.5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            /></svg
+          ><img
+            class="destination-preview"
+            src="assets/infinite-flight-profile-preview.webp"
+            width="1440"
+            height="526"
+            alt=""
+            loading="lazy"
+            decoding="async" /></a
+        ><a
+          class="contact-destination has-preview"
+          href="https://denis7kom.github.io/denis-komarov/"
+          ><span
+            ><small data-en="02 / DENIS KOMAROV" data-it="02 / DENIS KOMAROV"
+              >02 / ДЕНИС КОМАРОВ</small
+            ><strong data-en="Developer portfolio" data-it="Portfolio sviluppatore"
+              >Портфолио разработчика</strong
+            ></span
+          ><svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path
+              d="M6 18 18 6M6 6h12v12"
+              stroke="currentColor"
+              stroke-width="1.5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            /></svg
+          ><img
+            class="destination-preview"
+            src="assets/developer-portfolio-preview-v2.webp"
+            width="1440"
+            height="702"
+            alt=""
+            loading="lazy"
+            decoding="async" /></a
+        ><a
+          class="contact-destination has-preview"
+          href="https://denis7kom.github.io/Denis-Komarov-PH"
+          target="_blank"
+          rel="noopener noreferrer"
+          ><span
+            ><small data-en="03 / AERIAL FILMMAKING" data-it="03 / RIPRESE AEREE"
+              >03 / АЭРОСЪЁМКА</small
+            ><strong data-en="Aerial filmmaker portfolio" data-it="Portfolio di riprese aeree"
+              >Портфолио аэрооператора</strong
+            ></span
+          ><svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path
+              d="M6 18 18 6M6 6h12v12"
+              stroke="currentColor"
+              stroke-width="1.5"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            /></svg
+          ><img
+            class="destination-preview"
+            src="assets/aerial-portfolio-preview-v2.webp"
+            width="1440"
+            height="826"
+            alt=""
+            loading="lazy"
+            decoding="async"
+        /></a>
+      </div>
+    </div>
+    <div class="contact-bottom">
+      <a class="back-top" href="#main"
+        ><span data-en="BACK TO THE TOP" data-it="TORNA ALL’INIZIO">В НАЧАЛО ПОЛЁТА</span
+        ><svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path
+            d="M12 19V5m-6 6 6-6 6 6"
+            stroke="currentColor"
+            stroke-width="1.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          /></svg
+      ></a>
+    </div>
+  </div>
+</section>

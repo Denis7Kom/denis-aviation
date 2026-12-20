@@ -5,67 +5,85 @@ const vm = require('node:vm');
 
 const root = resolve(__dirname, '..');
 const read = (file) => readFileSync(resolve(root, file), 'utf8');
-const html = read('index.html');
-const ids = new Set([...html.matchAll(/\bid="([^"]+)"/g)].map((match) => match[1]));
+const site = 'https://example.test/denis-aviation/';
 const checked = new Set();
 
-function checkResource(url) {
-  if (/^(?:[a-z][a-z\d+.-]*:|\/\/)/i.test(url)) return;
-  const [path, fragment] = url.split('#');
-  if (!path && fragment) {
-    assert(ids.has(fragment), `Missing HTML anchor: ${url}`);
-    return;
-  }
-  const file = decodeURIComponent(path.split('?')[0]);
-  if (!file) return;
+function checkResource(url, base = site) {
+  const targetUrl = new URL(url, base);
+  if (targetUrl.origin !== new URL(site).origin) return;
+  assert(targetUrl.href.startsWith(site), 'URL escapes project base: ' + targetUrl.href);
+  let file = decodeURIComponent(targetUrl.pathname.slice(new URL(site).pathname.length));
+  if (!file || file.endsWith('/')) file += 'index.html';
   const target = resolve(root, file);
-  assert(!relative(root, target).startsWith(`..${sep}`), `Resource outside project: ${url}`);
-  assert(existsSync(target) && statSync(target).isFile(), `Missing local resource: ${url}`);
+  assert(!relative(root, target).startsWith('..' + sep), 'Resource outside project: ' + url);
+  assert(
+    existsSync(target) && statSync(target).isFile(),
+    'Missing local resource: ' + url + ' on ' + base,
+  );
+  if (file.endsWith('.html') && targetUrl.hash) {
+    const fragment = decodeURIComponent(targetUrl.hash.slice(1));
+    const ids = [...read(file).matchAll(/\sid="([^"]+)"/g)].map(([, id]) => id);
+    assert(ids.includes(fragment), 'Missing HTML anchor: ' + targetUrl.href);
+  }
   checked.add(file);
 }
 
-// Published markup uses quoted attributes. Check both links and loaded assets.
-for (const match of html.matchAll(/\b(?:src|href)="([^"]+)"/g)) checkResource(match[1]);
-for (const match of read('style.css').matchAll(/url\(\s*['"]?([^'"\s)]+)['"]?\s*\)/g)) {
-  checkResource(match[1]);
-}
-
-const context = { window: {} };
-vm.runInNewContext(read('gallery-data.js'), context, { timeout: 1000 });
-assert(Array.isArray(context.window.DK_GALLERY), 'Gallery manifest must be an array');
-for (const entry of context.window.DK_GALLERY) {
-  assert.equal(typeof entry.src, 'string');
-  checkResource(entry.src);
-  for (const language of ['ru', 'en']) {
-    assert.equal(typeof entry.alt?.[language], 'string');
-    assert(entry.alt[language].trim(), `Missing ${language} gallery alt text`);
+(async () => {
+  const { pageFiles, requestPath, routes } = await import('../src/pages/routes.mjs');
+  for (const file of [...pageFiles, requestPath]) {
+    const html = read(file);
+    const base = new URL(file, site);
+    for (const [, url] of html.matchAll(/\b(?:src|href)="([^"]+)"/g)) checkResource(url, base);
+    for (const [, sources] of html.matchAll(/\bdata-photo-slideshow="([^"]+)"/g))
+      for (const src of sources.split(/\s+/)) checkResource(src, base);
+    const scripts = [...html.matchAll(/<script\b([^>]*\bsrc="[^"]+"[^>]*)>/g)].map(
+      ([, attrs]) => attrs,
+    );
+    for (const attrs of scripts) {
+      if (attrs.includes('legacy-navigation.js')) continue;
+      assert(/\bdefer\b|type="module"/.test(attrs), file + ': blocking startup script');
+    }
+    const route = Object.values(routes).find(
+      ({ path }) => new URL(path + 'index.html', site).href === base.href,
+    );
+    if (!route) continue;
+    const scriptNames = scripts.map((attrs) => attrs.match(/src="[^"]*?([^/"]+\.(?:js))\?/)[1]);
+    const featureScripts = (route.scripts ?? []).map((script) => script.split('?')[0]);
+    assert.deepEqual(
+      scriptNames,
+      [
+        ...(file === 'index.html' ? ['legacy-navigation.js'] : []),
+        'page-shell.js',
+        'site-guide.js',
+        ...featureScripts,
+        'pwa.js',
+        'request-status.js',
+      ],
+      file + ': startup order',
+    );
+    const ids = [...html.matchAll(/\sid="([^"]+)"/g)].map(([, id]) => id);
+    assert.equal(new Set(ids).size, ids.length, file + ': duplicate IDs');
+    assert.equal((html.match(/<h1\b/g) ?? []).length, 1, file + ': page heading count');
   }
-}
-
-const scripts = [...html.matchAll(/<script\b([^>]*)><\/script>/g)].map((match) => match[1]);
-assert.equal(scripts.length, 7, 'Review changes to startup scripts');
-for (const [index, file] of [
-  'site-guide.js',
-  'photo-slideshow.js',
-  'gallery-data.js',
-  'aircraft-renderer.js',
-  'app.js',
-  'pwa.js',
-  'request-status.js',
-].entries()) {
-  assert(scripts[index].includes(`src="${file}?`), `Unexpected script order: ${file}`);
-  assert(
-    file === 'request-status.js'
-      ? /type="module"/.test(scripts[index])
-      : /\bdefer\b/.test(scripts[index]),
-    `Missing defer: ${file}`,
-  );
-}
-
-for (const file of checked) {
-  const bytes = readFileSync(resolve(root, file));
-  if (file.endsWith('.pdf')) assert.equal(bytes.subarray(0, 5).toString(), '%PDF-');
-  if (file.endsWith('.png')) assert.equal(bytes.subarray(0, 8).toString('hex'), '89504e470d0a1a0a');
-  if (file.endsWith('.jpg')) assert.equal(bytes.subarray(0, 3).toString('hex'), 'ffd8ff');
-}
-console.log(`PASS: ${checked.size} local resources, gallery metadata and startup script order`);
+  for (const [, url] of read('style.css').matchAll(/url\(\s*['"]?([^'"\s)]+)['"]?\s*\)/g)) {
+    checkResource(url);
+  }
+  const context = { window: {} };
+  vm.runInNewContext(read('gallery-data.js'), context, { timeout: 1000 });
+  assert(Array.isArray(context.window.DK_GALLERY), 'Gallery manifest must be an array');
+  for (const entry of context.window.DK_GALLERY) {
+    checkResource(entry.src);
+    for (const language of ['ru', 'en']) assert(entry.alt?.[language]?.trim());
+  }
+  for (const file of checked) {
+    const bytes = readFileSync(resolve(root, file));
+    if (file.endsWith('.pdf')) assert.equal(bytes.subarray(0, 5).toString(), '%PDF-');
+    if (file.endsWith('.png'))
+      assert.equal(bytes.subarray(0, 8).toString('hex'), '89504e470d0a1a0a');
+    if (file.endsWith('.jpg')) assert.equal(bytes.subarray(0, 3).toString('hex'), 'ffd8ff');
+  }
+  console.log('PASS: ' + checked.size + ' local resources and page startup scripts');
+})().catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});

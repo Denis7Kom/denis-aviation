@@ -1,10 +1,10 @@
 const assert = require('node:assert/strict'),
   fs = require('node:fs'),
   vm = require('node:vm');
-const s = fs.readFileSync('src/main.js', 'utf8'),
+const s = fs.readFileSync('gallery-page.js', 'utf8'),
   part = s.slice(
     s.indexOf('  function galleryText()'),
-    s.indexOf('  // Stage only visible sections;'),
+    s.indexOf("  document.addEventListener('aviation:language'"),
   );
 const win = {};
 vm.runInNewContext(fs.readFileSync('gallery-data.js', 'utf8'), { window: win });
@@ -30,12 +30,13 @@ const gallery = win.DK_GALLERY,
     },
   }));
 
-const html = fs.readFileSync('index.html', 'utf8');
-const folderPattern = /data-gallery-filter="([^"]+)"[^>]*><img src="([^"]+)"/g;
+const html = fs.readFileSync('gallery/index.html', 'utf8');
+assert.match(html, /<dialog\b[^>]*id="gallery-dialog"/);
+const folderPattern = /data-gallery-filter="([^"]+)"[^>]*>\s*<img\s+src="([^"]+)"/g;
 const covers = [...html.matchAll(folderPattern)];
 assert.equal(covers.length, filters.length);
 for (const [, category, src] of covers) {
-  const item = gallery.find((entry) => entry.src === src);
+  const item = gallery.find((entry) => entry.src === src.replace(/^\.\.\//, ''));
   assert(item, `Cover image is missing from gallery: ${src}`);
   assert(category === 'all' || item.categories.includes(category));
 }
@@ -96,6 +97,7 @@ for (const id of [
 nodes['#gallery-grid'].append = (x) => frames.push(x);
 const context = {
   gallery,
+  root: '../',
   galleryIndex: 0,
   galleryOpener: null,
   galleryVisible: gallery.map((_, i) => i),

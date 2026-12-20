@@ -1,25 +1,41 @@
 // Increase the cache version when changing the pre-cached app shell.
 const CACHE_PREFIX = 'denis-aviation-';
-const CACHE_NAME = `${CACHE_PREFIX}release-3.11.1`;
+const CACHE_NAME = `${CACHE_PREFIX}release-3.11.1-multipage-67`;
+const PUBLIC_ROUTES = [
+  '',
+  'flights/',
+  'fleet/',
+  'destinations/',
+  'gallery/',
+  'about/',
+  'resources/',
+  'contact/',
+];
 const SHELL = [
-  './',
-  './index.html',
+  ...PUBLIC_ROUTES.map((path) => './' + path + 'index.html'),
   './manifest.webmanifest',
   './favicon.svg',
-  './style.css?v=cmel-links-96',
+  './style.css?v=multipage-67',
   './site-guide.css?v=20',
   './aviation-resources.css?v=2',
-  './site-guide.js?v=1',
-  './photo-slideshow.js?v=2',
+  './site-guide.js?v=67',
+  './photo-slideshow.js?v=67',
   './assets/developer-portfolio-preview-v2.webp',
   './assets/infinite-flight-profile-preview.webp',
   './assets/aerial-portfolio-preview-v2.webp',
   './gallery-data.js?v=photos-43',
   './aircraft-renderer.js?v=bank-59',
-  './app.js?v=airport-labels-87',
-  './pwa.js?v=1',
+  './app.js?v=multipage-67',
+  './pwa.js?v=67',
+  './page-shell.js?v=67',
+  './home-sky.js?v=67',
+  './console-page.js?v=67',
+  './legacy-navigation.js?v=67',
+  './earth-data.js?v=67',
+  './gallery-page.js?v=67',
+  './contact-page.js?v=67',
   './request-status.js?v=2',
-  './assets/gallery/delta-flight-02.webp',
+
   './assets/gallery/msfs-2026-126.webp',
   './assets/gallery/delta-flight-02.webp',
   './assets/gallery/msfs-2026-120.webp',
@@ -89,7 +105,8 @@ async function networkFirst(request, cacheKey) {
     }
     return response;
   } catch (_) {
-    return (await caches.match(cacheKey)) || Response.error();
+    const cache = await caches.open(CACHE_NAME);
+    return (await cache.match(cacheKey)) || Response.error();
   }
 }
 
@@ -101,8 +118,10 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin || !url.pathname.startsWith(scopePath)) return;
 
   if (request.mode === 'navigate') {
-    if (url.pathname === scopePath || url.pathname === `${scopePath}index.html`) {
-      event.respondWith(networkFirst(request, './index.html'));
+    const path = url.pathname.slice(scopePath.length);
+    const route = path.endsWith('index.html') ? path.slice(0, -'index.html'.length) : path;
+    if (PUBLIC_ROUTES.includes(route)) {
+      event.respondWith(networkFirst(request, './' + route + 'index.html'));
     }
     return;
   }
@@ -122,8 +141,16 @@ self.addEventListener('push', (event) => {
   if (!['message', 'status', 'request'].includes(data.kind)) return;
   const titles = {
     request: { ru: 'Новая заявка', en: 'New request', it: 'Nuova richiesta' },
-    status: { ru: 'Статус заявки изменён', en: 'Request status changed', it: 'Stato della richiesta aggiornato' },
-    message: { ru: 'Новый ответ по заявке', en: 'New request reply', it: 'Nuova risposta alla richiesta' },
+    status: {
+      ru: 'Статус заявки изменён',
+      en: 'Request status changed',
+      it: 'Stato della richiesta aggiornato',
+    },
+    message: {
+      ru: 'Новый ответ по заявке',
+      en: 'New request reply',
+      it: 'Nuova risposta alla richiesta',
+    },
   };
   const title = 'Denis Aviation · ' + (titles[data.kind][data.language] || titles[data.kind].ru);
   const body =

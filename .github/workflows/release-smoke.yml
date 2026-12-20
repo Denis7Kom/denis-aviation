@@ -40,6 +40,9 @@ jobs:
         run: |
           npm run build
           test -s .wrangler-public/index.html
+          for page in about contact destinations fleet flights gallery resources; do
+            test -s ".wrangler-public/$page/index.html"
+          done
           test -s .wrangler-public/app.js
           test -d .wrangler-public/assets
           test ! -e .wrangler-public/functions

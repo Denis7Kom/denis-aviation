@@ -1,11 +1,11 @@
 /* Compact Aviation Resources inside the contact panel. */
 .contact-panel .contact-main{min-width:0}
 .contact-panel .contact-elsewhere{align-self:start}
-.contact-main .aviation-resources{margin-top:30px;padding-top:22px;border-top:1px solid var(--line);scroll-margin-top:120px;text-align:left;min-width:0}
-.aviation-resources #resources-title{font:10px/1.6 var(--mono);letter-spacing:1.6px;color:var(--blue);margin:0 0 16px}
+.resources-page .aviation-resources{margin-top:30px;padding-top:22px;border-top:1px solid var(--line);scroll-margin-top:120px;text-align:left;min-width:0}
+.resources-page #resources-title{margin:0 0 24px}
 .aviation-resources .resource-groups{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px 12px;align-items:start}
 .aviation-resources .resource-group{min-width:0;scroll-margin-top:120px}
-.aviation-resources .resource-group h4{font-size:11px;line-height:1.4;font-weight:600;color:var(--muted);margin:0 0 6px;overflow-wrap:anywhere}
+.aviation-resources .resource-group h3{font-size:11px;line-height:1.4;font-weight:600;color:var(--muted);margin:0 0 6px;overflow-wrap:anywhere}
 .aviation-resources .resource-grid{display:grid;gap:4px}
 .aviation-resources .resource-card{display:flex;align-items:center;justify-content:space-between;gap:7px;min-width:0;min-height:32px;padding:6px 9px;border:1px solid var(--line);border-radius:4px;background:#73baff08;color:var(--ink);text-decoration:none}
 .aviation-resources .resource-copy{flex:1;min-width:0}
@@ -15,6 +15,5 @@
 .aviation-resources .resource-card:hover{border-color:var(--blue);background:#73baff14}
 .aviation-resources a:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .aviation-resources .resource-note{border-top:1px solid var(--line);padding-top:12px;margin-top:16px}
-.contact .aviation-resources .resource-note p{font-size:10px;line-height:1.6;max-width:none;margin:0 0 6px;color:var(--muted)}
+.aviation-resources .resource-note p{font-size:10px;line-height:1.6;max-width:none;margin:0 0 6px;color:var(--muted)}
 @media(max-width:420px){.aviation-resources .resource-groups{grid-template-columns:1fr}.aviation-resources .resource-card{min-height:40px}}
-@media(min-width:951px) and (max-width:1150px){.header-inner>#navigation{display:none}.header-inner>#navigation.open{display:flex;position:absolute;top:100%;left:0;right:0;width:100%;padding:25px 6%;background:#080f1c;flex-wrap:wrap;gap:25px;justify-content:center;border-bottom:1px solid var(--line)}.header-inner #menu{display:block}.header-inner .controls{margin-left:auto}}

@@ -34,17 +34,17 @@ connection and the corresponding Firebase configuration. The site also uses host
 
 ## Commands
 
-| Command                        | Purpose                                               |
-| ------------------------------ | ----------------------------------------------------- |
-| `npm run build`                | Bundle source modules into the published `app.js`     |
-| `npm run build:check`          | Fail if the committed bundle differs from the source  |
-| `npm run format`               | Format the configured source, tests and documentation |
-| `npm run check`                | Check the bundle, formatting and regression tests     |
-| `npm run test:firestore-rules` | Test Firestore rules against a local emulator         |
-| `npm run dev`                  | Serve the repository on port 4173                     |
+| Command                        | Purpose                                                     |
+| ------------------------------ | ----------------------------------------------------------- |
+| `npm run build`                | Generate browser bundles and public pages                   |
+| `npm run build:check`          | Fail if generated bundles or pages differ from source       |
+| `npm run format`               | Format the configured source, tests and documentation       |
+| `npm run check`                | Check releases, generated files, formatting and regressions |
+| `npm run test:firestore-rules` | Test Firestore rules against a local emulator               |
+| `npm run dev`                  | Serve the repository on port 4173                           |
 
-Run `npm run build` after editing `src/` and commit both the source and generated bundle.
-Do not edit `app.js` directly. The separate `requests.js` file is served directly; it is
+Run `npm run build` after editing `src/` and commit the source with the generated bundles and HTML.
+Edit the templates and JavaScript sources directly. See the [multipage route and cache guide](docs/MULTIPAGE_NAVIGATION.md). The separate `requests.js` file is served directly; it is
 not generated from `src/`.
 
 ## Versioning
@@ -58,7 +58,7 @@ commits do not create a release. Unrecognized commit subjects default to PATCH.
 
 Versions follow SemVer 2.0.0, including multi-digit components, prerelease identifiers
 and build metadata. Automatic releases advance stable versions only. The workflow
-updates the package files, both site labels, the PWA cache and the reviewed HTML
+updates the package files, all site labels, the PWA cache and the reviewed HTML
 fixture together, verifies them, and explicitly requests a GitHub Pages build.
 Existing tags are not modified. Rerunning the same successful CI run does not bump
 the version twice. If a push races a newer commit, its version push fails without
@@ -68,7 +68,8 @@ rewriting history; the newer successful CI run handles the outstanding changes.
 
 ```text
 src/
-  main.js                Page state, UI bindings, animation and flight demo
+  main.js                Fleet, airport network, flight replay and flight demo
+  pages/                 Page templates, route registry and command console
   aircraft/geometry.js   Airframe profiles, meshes and lamp attachment geometry
   data/aircraft.js       Fleet definitions with stable indices
   data/airports.js       Airport data and hub/favourite classification
@@ -80,8 +81,10 @@ requests.css            Flight-request page styles
 firestore.rules         Version-controlled Firestore rules; deploy separately in Firebase
 telegram-notifier/      Separate scheduled Cloudflare Worker and D1 state
 aircraft-renderer.js    WebGL, depth-buffer fallback and cached wireframe renderer
-app.js                  Generated browser bundle
-index.html              Published markup and RU/EN/IT page content
+app.js, console-page.js Generated browser bundles
+index.html              Published Home page
+*/index.html            Published directory pages
+page-shell.js           Shared public navigation, locale and motion behavior
 style.css               Published styles and responsive layouts
 assets/                 Photographs and documents
 ```
@@ -95,7 +98,7 @@ describes access rules, the browser alert and its limitations in Russian. The se
 
 ## Engineering documentation
 
-See the [documentation index](docs/README.md), [contribution workflow](CONTRIBUTING.md), [accessibility target](ACCESSIBILITY.md), and [support guidance](SUPPORT.md). Planned features are specification only.
+See the [documentation index](docs/README.md), [contribution workflow](CONTRIBUTING.md), [accessibility target](ACCESSIBILITY.md), and [support guidance](SUPPORT.md). Passenger features remain in the specification and roadmap.
 
 ## Verification
 

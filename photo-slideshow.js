@@ -2,11 +2,12 @@
   const slideshows = document.querySelectorAll('[data-photo-slideshow]');
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const states = new Map();
+  const canAnimate = () => !reducedMotion.matches && window.DKAviation?.motion !== false;
   const delay = 5500;
 
   function schedule(state) {
     clearTimeout(state.timer);
-    if (state.visible && !state.loading && !document.hidden && !reducedMotion.matches) {
+    if (state.visible && !state.loading && !document.hidden && canAnimate()) {
       state.timer = setTimeout(() => advance(state), delay);
     }
   }
@@ -20,7 +21,7 @@
     next.src = state.sources[nextIndex];
     try {
       await next.decode();
-      if (state.visible && !document.hidden && !reducedMotion.matches) {
+      if (state.visible && !document.hidden && canAnimate()) {
         state.container.append(next);
         await next.animate([{ opacity: 0 }, { opacity: 1 }], {
           duration: 1000,
@@ -70,6 +71,9 @@
     schedule(state);
   }
   document.addEventListener('visibilitychange', () => {
+    for (const state of states.values()) schedule(state);
+  });
+  document.addEventListener('aviation:motion', () => {
     for (const state of states.values()) schedule(state);
   });
   reducedMotion.addEventListener('change', () => {

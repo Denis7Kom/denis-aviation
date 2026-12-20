@@ -29,7 +29,14 @@ const response = (body) => ({
 });
 const cache = {
   async addAll(urls) {
-    for (const url of urls) entries.set(resolve(url), response(`cached ${url}`));
+    assert.equal(new Set(urls.map(resolve)).size, urls.length, 'Duplicate precache entries');
+    for (const url of urls) {
+      assert(existsSync(url.split('?')[0]), 'Missing offline resource ' + url);
+      entries.set(resolve(url), response(`cached ${url}`));
+    }
+  },
+  async match(url) {
+    return entries.get(resolve(url));
   },
   async put(url, value) {
     entries.set(resolve(url), value);
@@ -90,8 +97,8 @@ vm.runInNewContext(readFileSync('sw.js', 'utf8'), {
   await task;
   assert(entries.has(resolve('./index.html')), 'Entry page is cached');
   for (const src of [
-    'style.css?v=cmel-links-96',
-    'app.js?v=airport-labels-87',
+    'style.css?v=multipage-67',
+    'app.js?v=multipage-67',
     'assets/gallery/delta-flight-02.webp',
   ]) {
     assert(entries.has(resolve(src)), `Missing offline resource ${src}`);
@@ -132,7 +139,7 @@ vm.runInNewContext(readFileSync('sw.js', 'utf8'), {
       await handle({
         method: 'GET',
         mode: 'cors',
-        url: resolve('./app.js?v=airport-labels-87'),
+        url: resolve('./app.js?v=multipage-67'),
         destination: 'script',
       })
     ).ok,
@@ -144,6 +151,18 @@ vm.runInNewContext(readFileSync('sw.js', 'utf8'), {
     await handle({ ...navigation, url: resolve('./assets/Denis-Komarov-Flight-Experience.pdf') }),
     undefined,
   );
+  const { pageFiles } = await import('../src/pages/routes.mjs');
+  for (const file of pageFiles) {
+    const dir = file.slice(0, -'index.html'.length);
+    const cached = await handle({ ...navigation, url: resolve('./' + file + '?offline=1') });
+    assert(cached.ok, file);
+    assert.equal((await handle({ ...navigation, url: resolve('./' + dir) })).body, cached.body);
+  }
+  assert.equal(
+    await handle({ ...navigation, url: resolve('./requests.html?request=private') }),
+    undefined,
+  );
+  assert.equal(await handle({ ...navigation, url: resolve('./unknown/') }), undefined);
   handlers.push({
     data: {
       json: () => ({

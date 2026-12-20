@@ -63,3 +63,5 @@ Visual assets: [mockup sources and captured desktop/mobile previews](mockups/REA
 - [Comparison and final verification](FINAL_VERIFICATION.md)
 - [Fleet catalog](FLEET.md) and [design patterns](DESIGN_PATTERNS.md)
 - [Changelog](../CHANGELOG.md)
+
+The [multipage navigation guide](MULTIPAGE_NAVIGATION.md) records the Issue #67 route map, build and rollback.
