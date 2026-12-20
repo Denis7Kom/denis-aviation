@@ -1,35 +1,113 @@
 const assert = require('node:assert/strict');
+
 (async () => {
   const { firestore } = await import('../booking-service/firestore.js');
-  const original = global.fetch;
-  const calls = [];
-  let ticketReads = 0;
-  global.fetch = async (url, options) => {
-    calls.push({ url, ...options, parsed: options.body ? JSON.parse(options.body) : null });
-    if (url.includes('/tickets?') && ticketReads++ === 0)
-      return Response.json({
-        documents: [
-          {
-            name: 'projects/demo/databases/(default)/documents/reservationUsers/alice/tickets/ref',
-          },
-        ],
+  const originalFetch = global.fetch;
+  const originalNow = Date.now;
+  const root = 'projects/demo/databases/(default)/documents';
+  const owner = `${root}/reservationUsers/alice`;
+  const ticket = `${owner}/tickets/ref`;
+  const contact = `${root}/reservationContacts/ref`;
+  const booking = `${root}/reservationBookings/ref`;
+  const operation = `${owner}/operations/op`;
+  const seat = `${root}/reservationFlights/flight/seats/1A`;
+  let now = 1_000_000;
+  Date.now = () => now;
+  const store = firestore({ project: 'demo', token: 'test' });
+
+  function fixture({ failAt = 0, conflictAt = 0 } = {}) {
+    const rows = new Map(
+      [ticket, contact, booking, operation, seat].map((path) => [
+        path,
+        { name: path, fields: {}, updateTime: 'initial' },
+      ]),
+    );
+    const commits = [];
+    let version = 0;
+    const error = (code, status) => Response.json({ error: { status: code } }, { status });
+    global.fetch = async (url, options) => {
+      const path = new URL(url).pathname.replace('/v1/', '');
+      if (options.method === 'GET') {
+        if (new URL(url).searchParams.has('pageSize')) {
+          return Response.json({
+            documents: [...rows.values()].filter((row) => {
+              const prefix = `${path}/`;
+              return row.name.startsWith(prefix) && !row.name.slice(prefix.length).includes('/');
+            }),
+          });
+        }
+        return rows.has(path) ? Response.json(rows.get(path)) : error('NOT_FOUND', 404);
+      }
+      assert.equal(path, `${root}:commit`);
+      const { writes } = JSON.parse(options.body);
+      commits.push(writes);
+      if (commits.length === failAt) return error('UNAVAILABLE', 503);
+      if (commits.length === conflictAt) return error('FAILED_PRECONDITION', 400);
+      // A conditional commit changes no documents if any precondition fails.
+      for (const write of writes) {
+        const name = write.update?.name ?? write.delete;
+        const row = rows.get(name);
+        const check = write.currentDocument;
+        if (
+          check &&
+          ('exists' in check ? check.exists !== Boolean(row) : check.updateTime !== row?.updateTime)
+        )
+          return error('FAILED_PRECONDITION', 400);
+      }
+      const writeResults = writes.map((write) => {
+        if (write.delete) {
+          rows.delete(write.delete);
+          return {};
+        }
+        const name = write.update.name;
+        const updateTime = `2026-01-01T00:00:${String(++version).padStart(2, '0')}Z`;
+        rows.set(name, {
+          name,
+          fields: { ...rows.get(name)?.fields, ...write.update.fields },
+          updateTime,
+        });
+        return { updateTime };
       });
-    return Response.json({});
-  };
+      return Response.json({ writeResults });
+    };
+    return { rows, commits };
+  }
+  function assertRemoved({ rows, commits }) {
+    for (const path of [owner, ticket, contact, booking, operation]) assert(!rows.has(path));
+    assert(rows.has(seat), 'anonymous occupied-seat record must remain');
+    assert(commits.every((writes) => writes[0].currentDocument));
+    assert.equal(commits.at(-1)[0].delete, owner);
+  }
+
   try {
-    await firestore({ project: 'demo', token: 'test' }).removePassenger('alice');
-    assert.equal(calls[0].method, 'PATCH');
-    assert.equal(calls[0].parsed.fields.removing.booleanValue, true);
-    const deleted = calls.flatMap((call) => call.parsed?.writes ?? []).map((write) => write.delete);
-    assert(deleted.some((path) => path.endsWith('/tickets/ref')));
-    assert(deleted.some((path) => path.endsWith('/reservationContacts/ref')));
-    assert(deleted.at(-1).endsWith('/reservationUsers/alice'));
-    assert(!deleted.some((path) => path.includes('/seats/')));
+    const normal = fixture();
+    await store.removePassenger('alice');
+    assert.equal(normal.commits[0][0].update.fields.removing.booleanValue, true);
+    assertRemoved(normal);
+
+    const interrupted = fixture({ failAt: 3 });
+    await assert.rejects(() => store.removePassenger('alice'), { code: 'UNAVAILABLE' });
+    assert(interrupted.rows.get(owner).fields.removing.booleanValue);
+    assert(interrupted.rows.has(operation));
+    const count = interrupted.commits.length;
+    await assert.rejects(() => store.removePassenger('alice'), { message: 'removing' });
+    assert.equal(interrupted.commits.length, count, 'active removal cannot be replaced');
+    now = Number(interrupted.rows.get(owner).fields.removalLeaseUntil.integerValue) + 1;
+    await store.removePassenger('alice');
+    assertRemoved(interrupted);
+
+    const conflict = fixture({ conflictAt: 2 });
+    await assert.rejects(() => store.removePassenger('alice'), { message: 'removing' });
+    assert(conflict.rows.has(ticket));
+    assert(conflict.rows.get(owner).fields.removing.booleanValue);
+    assert.equal(conflict.commits.length, 2, 'a rejected conditional commit stops removal');
+
     console.log(
-      'PASS: passenger removal marks account, deletes tickets and contacts, retains anonymous seat locks',
+      'PASS: passenger removal ownership, atomic preconditions, retry and seat retention',
     );
   } finally {
-    global.fetch = original;
+    global.fetch = originalFetch;
+    Date.now = originalNow;
   }
 })().catch((error) => {
   console.error(error);
