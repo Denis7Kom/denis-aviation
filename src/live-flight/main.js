@@ -303,10 +303,12 @@ function render() {
   phaseNode.hidden = observation.status !== 'live' || phaseIndex < 1;
   if (!phaseNode.hidden) {
     phaseNode.textContent =
-      labels.phase +
-      ' · ' +
-      labels.stages[phaseIndex] +
-      (display.estimated ? ' · ' + labels.estimate : '');
+      display.phase === 'pushback'
+        ? labels.stages[phaseIndex]
+        : labels.phase +
+          ' · ' +
+          labels.stages[phaseIndex] +
+          (display.estimated ? ' · ' + labels.estimate : '');
   }
   const visible = phaseKnown ? visibleGate(flight, gates, observation, Date.now()) : null;
   gateNode.hidden = !visible;
