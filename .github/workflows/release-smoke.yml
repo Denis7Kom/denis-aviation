@@ -10,7 +10,7 @@ jobs:
   release-smoke:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Extract release command
         run: |
           ruby -ryaml -e '
@@ -30,7 +30,7 @@ jobs:
           FAKE_CONCLUSION=success bash -eo pipefail "$RUNNER_TEMP/release-step.sh"
           if FAKE_CONCLUSION=failure bash -eo pipefail "$RUNNER_TEMP/release-step.sh"; then exit 1; fi
           if FAKE_CONCLUSION=pending bash -eo pipefail "$RUNNER_TEMP/release-step.sh"; then exit 1; fi
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
