@@ -17,8 +17,37 @@ Source: [src/data/aircraft.js](../src/data/aircraft.js) at baseline 3.11.1 / 604
 
 Existing indices are persistent flight-log references: append new renderer models instead of reordering them. Preserve the existing geometry and renderer invariants in [architecture](architecture.md).
 
-## Future cabin configuration
+## Future cabin configuration — accepted scope (2026-12-20)
 
-The owner-approved specification lists aircraft families for future booking. That scope is not identical to the existing renderer inventory: A320 and B787 are proposed future cabin families, not current renderer entries. Separate type/variant, configuration version and supported classes. Approval of a family does not establish a real airline layout, seat count or exact premium.
+Booking templates are independent of the existing 3D renderer catalog and its persistent indices. A family template means an original top-view fuselage and one standardized fictional seating plan, not an airline-specific replica. Preserve the actual reported aircraft variant in flight records, while selecting the matching shared template automatically. Do not expose implementation grouping in passenger-facing labels. A318/A319/A320 share the A320 template; a B737-800 uses the B737 template; an A330-900 uses A330.
 
-For each future configuration document: aircraft identity and provenance; approved layout/version; cabin classes; unique seat IDs; row/position and comfort attributes; exit rows; WC and wing visual placement; accessible alternative list; validation and licensing; fixture/case references. Only approved available seats may be booked. See [RAD](RAD.md), DA-FR-107–110, [data model](DATA_MODEL.md), and TCS-BOOK-01–04. Exact configuration remains an implementation-stage decision in #68.
+| Cabin template | Aircraft variants / families to map (verified aliases at implementation) | Release scope                            |
+| -------------- | ------------------------------------------------------------------------ | ---------------------------------------- |
+| B737           | Boeing 737 passenger variants, including 737-700/800                     | Initial                                  |
+| B777-200       | Boeing 777-200 passenger variants, including 200ER/LR                    | Initial                                  |
+| B777-300       | Boeing 777-300 passenger variants, including 300ER                       | Initial                                  |
+| B787           | Boeing 787 passenger family                                              | Initial                                  |
+| A320           | Airbus A318, A319, A320, including applicable variants                   | Initial                                  |
+| A321           | Airbus A321 family                                                       | Initial                                  |
+| A330           | Airbus A330 family, including A330-900                                   | Initial                                  |
+| A350           | Airbus A350 family                                                       | Initial                                  |
+| A380           | Airbus A380                                                              | Deferred; no initial reservation support |
+| B747           | Boeing 747 passenger family                                              | Deferred; no initial reservation support |
+
+The mapping is a domain specification, not a validated list of available VATSIM feed codes. Verify provider fields and normalize recognized type codes centrally. Unsupported, ambiguous or non-passenger aircraft have no assumed cabin template. Never substitute an arbitrary layout.
+
+### Cabin plan and assets
+
+One configuration per template at launch, independent of airline; new revisions are versioned, not retroactive. Use real published airline layouts as factual references if permitted, then draw original or appropriately licensed visual assets without carrier branding. Removing logos does not grant permission to copy a third-party diagram. Validate source rights, row/seat numbering and the layout before activation; do not claim that the standardized plan represents any specific airline's aircraft.
+
+| Required                                                                                                                    | Deferred                                       |
+| --------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
+| Top-view original fuselage, numbered seats, cabin-class boundaries, aisles, WC labels, unlabelled wings                     | Galleys, bars, lounges and other special zones |
+| Economy, Comfort, Business, First if supported by that template; distinguish with color and accessible text                 | Carrier-specific seating configurations        |
+| Seat position/comfort attributes, meaningful legend, accessible alternative labels/list, available/occupied/selected states | A380 and B747 cabin templates                  |
+
+For each of the eight configurations, establish seat count, unique row/letter IDs, supported classes, row placement, seat attributes, WC and wing positioning, reference provenance and validation fixtures. Exact layouts (including cabin distribution and capacity) still require approval; no numbers are fabricated. See [RAD](RAD.md), DA-FR-107–110, [test specification](TEST_STRATEGY.md), and #68.
+
+### Pricing policy
+
+The base fictional fare is distance-based. See [RAD](RAD.md#34-passenger-booking-business-rules) for the approved premium hierarchy, non-stacking rule and pending numerical parameters.

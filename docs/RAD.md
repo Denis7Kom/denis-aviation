@@ -123,28 +123,28 @@ I = implemented in repository, P = partially implemented, F = planned, U = propo
 
 ## Future functional requirements
 
-| ID        | Requirement                                                                                                                             | Status | Priority | Difficulty |
-| --------- | --------------------------------------------------------------------------------------------------------------------------------------- | ------ | -------- | ---------- |
-| DA-FR-100 | Hybrid multipage site with shared navigation, Home, Flights, Fleet, Destinations, SkyClub, About, Resources, Contact, Account and Admin | F      | Must     | High       |
-| DA-FR-101 | Identify owner by VATSIM CID; display live/offline/stale and cumulative pilot hours                                                     | F      | Must     | High       |
-| DA-FR-102 | Show callsign, route, aircraft, available telemetry and labelled estimates                                                              | F      | Should   | Medium     |
-| DA-FR-103 | Track flight lifecycle, reconnect without duplication, distinguish completion from disconnect                                           | F      | Must     | High       |
-| DA-FR-104 | Compact COM1/COM2 strip with known frequency and optional controller identity                                                           | F      | Should   | High       |
-| DA-FR-105 | Detect or manually assign gates; preserve provenance and actual/planned distinction                                                     | F      | Must     | High       |
-| DA-FR-106 | Display phase-dependent airport METAR condition, temperature and precipitation                                                          | F      | Should   | High       |
-| DA-FR-107 | Provide aircraft-specific cabin configurations and available Economy, Comfort, Business, First classes                                  | F      | Must     | High       |
-| DA-FR-108 | Show window, aisle, standard, exit-row and extra-legroom attributes; wings without labels and labelled WC                               | F      | Must     | Medium     |
-| DA-FR-109 | Open booking before departure, close before takeoff; atomically reserve unique seat                                                     | F      | Must     | High       |
-| DA-FR-110 | Show fictional fare, window premium, higher exit-row premium, highest extra-legroom premium, full discount and zero total               | F      | Must     | Medium     |
-| DA-FR-111 | Collect minimum passenger details, generate booking reference and ticket, save to account                                               | F      | Must     | High       |
-| DA-FR-112 | Provide TaxiLux-inspired animated class/seat/details/confirmation flow                                                                  | F      | Should   | High       |
-| DA-FR-113 | Show passenger nickname, tier, completed journeys and personal statistics                                                               | F      | Should   | Medium     |
-| DA-FR-114 | Credit verified completed flight hours once; calculate SkyClub tier                                                                     | F      | Should   | High       |
-| DA-FR-115 | Show top three passengers by verified hours, nickname and tier                                                                          | F      | Should   | Medium     |
-| DA-FR-116 | Map airports visited together on completed booked flights                                                                               | F      | Should   | Medium     |
-| DA-FR-117 | Opt-in upcoming flight notifications and booked-passenger gate changes                                                                  | F      | Should   | High       |
-| DA-FR-118 | Administer manifests, bookings, occupancy, gate overrides and booking controls                                                          | F      | Must     | High       |
-| DA-FR-119 | Optional email/PDF ticket delivery, additional notification events, licensed aircraft photos                                            | U      | Optional | Medium     |
+| ID        | Requirement                                                                                                                                                      | Status | Priority | Difficulty |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------ | -------- | ---------- |
+| DA-FR-100 | Hybrid multipage site with shared navigation, Home, Flights, Fleet, Destinations, SkyClub, About, Resources, Contact, Account and Admin                          | F      | Must     | High       |
+| DA-FR-101 | Identify owner by VATSIM CID; display live/offline/stale and cumulative pilot hours                                                                              | F      | Must     | High       |
+| DA-FR-102 | Show callsign, route, aircraft, available telemetry and labelled estimates                                                                                       | F      | Should   | Medium     |
+| DA-FR-103 | Track flight lifecycle, reconnect without duplication, distinguish completion from disconnect                                                                    | F      | Must     | High       |
+| DA-FR-104 | Compact COM1/COM2 strip with known frequency and optional controller identity                                                                                    | F      | Should   | High       |
+| DA-FR-105 | Detect or manually assign gates; preserve provenance and actual/planned distinction                                                                              | F      | Must     | High       |
+| DA-FR-106 | Display phase-dependent airport METAR condition, temperature and precipitation                                                                                   | F      | Should   | High       |
+| DA-FR-107 | Automatically select one of eight standardized cabin family templates by reported aircraft type; show supported Economy, Comfort, Business, First classes        | F      | Must     | High       |
+| DA-FR-108 | Show numbered seats, cabin boundaries, aisle, window/aisle/standard/exit-row/extra-legroom attributes, unlabelled wings and labelled WC                          | F      | Must     | Medium     |
+| DA-FR-109 | Permit eligible booking through pushback, close automatically before takeoff; atomically reserve a unique flight/seat and at most one booking per account/flight | F      | Must     | High       |
+| DA-FR-110 | Calculate distance-based fictional fare, highest applicable seat premium only, full discount and zero total                                                      | F      | Must     | Medium     |
+| DA-FR-111 | Require full name or nickname, class and seat; email optional; generate and save private ticket/reference                                                        | F      | Must     | High       |
+| DA-FR-112 | Provide TaxiLux-inspired animated class/seat/details/confirmation flow                                                                                           | F      | Should   | High       |
+| DA-FR-113 | Show passenger nickname, tier, completed journeys and personal statistics                                                                                        | F      | Should   | Medium     |
+| DA-FR-114 | Credit verified completed flight hours once; calculate SkyClub tier                                                                                              | F      | Should   | High       |
+| DA-FR-115 | Show top three passengers by verified hours, nickname and tier                                                                                                   | F      | Should   | Medium     |
+| DA-FR-116 | Map airports visited together on completed booked flights                                                                                                        | F      | Should   | Medium     |
+| DA-FR-117 | Opt-in upcoming flight notifications and booked-passenger gate changes                                                                                           | F      | Should   | High       |
+| DA-FR-118 | Administer manifests, bookings, occupancy and gate overrides; no manual booking open/close control                                                               | F      | Must     | High       |
+| DA-FR-119 | Optional email/PDF ticket delivery, additional notification events, licensed aircraft photos                                                                     | U      | Optional | Medium     |
 
 ### 3.2 Nonfunctional requirements
 
@@ -161,27 +161,27 @@ I = implemented in repository, P = partially implemented, F = planned, U = propo
 | DA-NFR-009 | Verify API terms, asset licensing and service quotas before adoption                    |
 | DA-NFR-010 | Require traceable tests and owner-approved PRs                                          |
 
-| Quality category  | Measurable acceptance / unresolved threshold                                                                                                  |
-| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
-| Usability         | A11Y-01–10, all required tasks operable by keyboard, mobile and RU/EN/IT; approved browser matrix pending                                     |
-| Reliability       | One active seat reservation per flight/seat; duplicate operations and completion credits do not multiply effects; stale source state explicit |
-| Performance       | Lazy-load maps and rendering; measure representative page and device baseline before approving numerical targets                              |
-| Supportability    | Reproducible locked build, per-issue PR, stable identifiers and documented rollback                                                           |
-| Implementation    | Project-base relative paths, static Pages and trusted authorization; no unapproved dependency or cloud cost                                   |
-| Packaging         | Manifest, service worker, update and offline shell regression; no unauthorized private cache                                                  |
-| Legal and privacy | No payment, concise simulation disclaimer, licensing and retention approval before data/provider adoption                                     |
+| Quality category  | Measurable acceptance / unresolved threshold                                                                                                                         |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Usability         | A11Y-01–10, all required tasks operable by keyboard, mobile and RU/EN/IT; approved browser matrix pending                                                            |
+| Reliability       | One active seat reservation per flight/seat and per account/flight; duplicate operations and completion credits do not multiply effects; stale source state explicit |
+| Performance       | Lazy-load maps and rendering; measure representative page and device baseline before approving numerical targets                                                     |
+| Supportability    | Reproducible locked build, per-issue PR, stable identifiers and documented rollback                                                                                  |
+| Implementation    | Project-base relative paths, static Pages and trusted authorization; no unapproved dependency or cloud cost                                                          |
+| Packaging         | Manifest, service worker, update and offline shell regression; no unauthorized private cache                                                                         |
+| Legal and privacy | No payment, concise simulation disclaimer, licensing and retention approval before data/provider adoption                                                            |
 
 ### 3.3 Phase visibility and loyalty business rules
 
-| Phase                                  | Live gate                                                                                          | Airport weather | Booking                               |
-| -------------------------------------- | -------------------------------------------------------------------------------------------------- | --------------- | ------------------------------------- |
-| Offline                                | Hidden                                                                                             | Hidden          | Not assumed eligible                  |
-| Boarding / departing                   | Known departure gate                                                                               | Departure METAR | Only when trusted eligibility permits |
-| Pushback                               | Known departure gate                                                                               | Departure METAR | Exact cutoff pending                  |
-| Taxi-out / takeoff                     | Hidden                                                                                             | Departure METAR | Closed before takeoff                 |
-| Climb / cruise                         | Known planned arrival                                                                              | Hidden          | Closed                                |
-| Descent / approach / landing / taxi-in | Known planned arrival until actual confirmed                                                       | Arrival METAR   | Closed                                |
-| Parked arrival                         | Actual only if supported or explicitly confirmed; otherwise known planned remains labelled planned | Arrival METAR   | Closed                                |
+| Phase                                  | Live gate                                                                                          | Airport weather | Booking                                                                              |
+| -------------------------------------- | -------------------------------------------------------------------------------------------------- | --------------- | ------------------------------------------------------------------------------------ |
+| Offline                                | Hidden                                                                                             | Hidden          | Not assumed eligible                                                                 |
+| Boarding / departing                   | Known departure gate                                                                               | Departure METAR | Only when trusted eligibility permits                                                |
+| Pushback                               | Known departure gate                                                                               | Departure METAR | Eligible through pushback; no manual early closure                                   |
+| Taxi-out / takeoff                     | Hidden                                                                                             | Departure METAR | Automatic close at transition to taxi-out (proposed boundary); never open at takeoff |
+| Climb / cruise                         | Known planned arrival                                                                              | Hidden          | Closed                                                                               |
+| Descent / approach / landing / taxi-in | Known planned arrival until actual confirmed                                                       | Arrival METAR   | Closed                                                                               |
+| Parked arrival                         | Actual only if supported or explicitly confirmed; otherwise known planned remains labelled planned | Arrival METAR   | Closed                                                                               |
 
 Unknown gates and radios are hidden, never invented. Radio displays independently available COM1/COM2 and optional controller identity, not speech. Weather shows observation time, temperature, condition and precipitation; stale/unavailable status is explicit.
 
@@ -196,6 +196,28 @@ Unknown gates and radios are hidden, never invented. Radio displays independentl
 | 80+                              | Elite        |
 
 Use unrounded verified duration; exclude cancelled flights and reverse invalidated credits. Tier appears below nickname.
+
+### 3.4 Passenger booking business rules
+
+Owner refinements of 2026-12-20 supersede conflicting earlier proposals. The eight shared cabin templates and deferred types are listed in [FLEET](FLEET.md). Map the reported aircraft type automatically to its family; do not assume a carrier-specific configuration or alter the displayed actual type. Distinguish classes using color and text; show only supported classes. Number seats and show aisles, class boundaries, WC and unlabeled wings. Galleys and lounges are deferred. Exact seat geometry and capacity remain pending.
+
+| Pricing component          | Decision                                                                            |
+| -------------------------- | ----------------------------------------------------------------------------------- |
+| Base fare                  | Depends on route distance; exact method/rate pending                                |
+| Class factor               | Economy, Comfort, Business, First; numeric factors pending                          |
+| Standard and aisle         | Base seat factor (1.00)                                                             |
+| Window                     | Small premium; exact factor pending (earlier proposal 1.05)                         |
+| Exit row                   | Higher premium; exact factor pending (earlier proposal 1.10)                        |
+| Extra legroom              | Highest premium; exact factor pending (earlier proposal 1.20)                       |
+| Multiple seat attributes   | Apply only the highest applicable factor; no addition or multiplication of premiums |
+| Additional premiums        | None at launch                                                                      |
+| Discount and payable total | 100%, Compliments of Denis; EUR 0; no payment fields                                |
+
+The earlier class factor proposal (1.00 / 1.50 / 3.00 / 6.00) and distance rate example are not approved values. A candidate formula is distance-based base fare × class factor × highest seat factor; finalize exact numbers and distance method before implementation.
+
+Booking remains eligible through pushback when other trusted conditions are met; no manual booking open/close override. Automatic closure at start of taxi-out is the proposed interpretation of the end-of-pushback boundary; never allow booking at or after takeoff. Enforce one active reservation per account/flight as well as seat exclusivity. Private ticket viewing is in initial scope; passenger-initiated changes of seat/class and cancellation are deferred. Aircraft change after reservations is unresolved: no approved cancellation, expiration or reassignment. Preserve the immutable booking snapshot; block new conflicting reservations until the configuration is resolved.
+
+Passenger details: first and last name **or** nickname, optional email (account-derived where available, private), mandatory class and seat. Do not request real payment details, passport, birth date or postal address.
 
 ## 4. System models
 
@@ -385,16 +407,16 @@ flowchart TD
 
 #### DA-UC-06 — Reserve seat
 
-| Field                   | Specification                                                                                                                   |
-| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| Actor                   | Passenger                                                                                                                       |
-| Preconditions           | Authenticated; valid seat selection and current eligibility                                                                     |
-| Trigger / main flow     | Enter minimum details; review full discount; submit operation; trusted service checks eligibility and reserves seat atomically. |
-| Success postcondition   | Unique booking reference and confirmed reservation; total zero.                                                                 |
-| Alternative / exception | Seat conflict: return to seat choice; closed booking: no write; timeout: retry same operation.                                  |
-| Requirements (DA-FR)    | 109–112                                                                                                                         |
-| Test families (TCS)     | BOOK-02–06                                                                                                                      |
-| UI reference            | MU-04, MU-05                                                                                                                    |
+| Field                   | Specification                                                                                                                    |
+| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| Actor                   | Passenger                                                                                                                        |
+| Preconditions           | Authenticated; valid seat selection and current eligibility                                                                      |
+| Trigger / main flow     | Enter minimum details; review full discount; submit operation; trusted service checks eligibility and reserves seat atomically.  |
+| Success postcondition   | Unique booking reference and confirmed reservation; total zero; one active reservation per account/flight.                       |
+| Alternative / exception | Seat conflict: return to seat choice; second booking by same account or closed booking: no write; timeout: retry same operation. |
+| Requirements (DA-FR)    | 109–112                                                                                                                          |
+| Test families (TCS)     | BOOK-02–06                                                                                                                       |
+| UI reference            | MU-04, MU-05                                                                                                                     |
 
 #### DA-UC-07 — Read ticket
 
@@ -476,16 +498,16 @@ flowchart TD
 
 #### DA-UC-13 — Manage manifest and controls
 
-| Field                   | Specification                                                                                       |
-| ----------------------- | --------------------------------------------------------------------------------------------------- |
-| Actor                   | Administrator                                                                                       |
-| Preconditions           | Authorized flight with approved booking policy                                                      |
-| Trigger / main flow     | Open manifest; inspect occupancy by class; change authorized booking control; review cancellations. |
-| Success postcondition   | Only authorized private view; server enforces eligibility and audit.                                |
-| Alternative / exception | Unauthorized action denied; cannot bypass cutoff or seat uniqueness.                                |
-| Requirements (DA-FR)    | 109, 118                                                                                            |
-| Test families (TCS)     | BOOK-02, BOOK-03, SEC-01                                                                            |
-| UI reference            | MU-08                                                                                               |
+| Field                   | Specification                                                                                                               |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Actor                   | Administrator                                                                                                               |
+| Preconditions           | Authorized flight with approved booking policy                                                                              |
+| Trigger / main flow     | Open manifest; inspect occupancy by class and review existing booking outcomes. Automatic booking eligibility is read-only. |
+| Success postcondition   | Only authorized private view; server enforces automatic eligibility and audit.                                              |
+| Alternative / exception | Unauthorized action denied; no manual open/close or bypass of cutoff/uniqueness.                                            |
+| Requirements (DA-FR)    | 109, 118                                                                                                                    |
+| Test families (TCS)     | BOOK-02, BOOK-03, SEC-01                                                                                                    |
+| UI reference            | MU-08                                                                                                                       |
 
 #### DA-UC-14 — Manage subscriptions
 
@@ -614,7 +636,7 @@ stateDiagram-v2
  Uncertain --> Submitting: Same operation
  Submitting --> Closed: Ineligible
  Confirmed --> Completed: Verified flight
- Confirmed --> Cancelled: Approved policy
+ Confirmed --> Cancelled: Future policy only
  Completed --> [*]
  Cancelled --> [*]
  Closed --> [*]
@@ -732,7 +754,7 @@ All figures are original static design concepts using fictional data; they are n
 
 ## 5. Open decisions
 
-CID, API availability, actual radio source, stand dataset, cabin layouts, fare multipliers, exact booking cutoff, notification channels, public leaderboard consent and tie-breaker, airport counting semantics, retention policy and backend selection. Do not invent values. Source: FUTURE_VATSIM_PASSENGER_EXPERIENCE.md; latest owner refinements supersede earlier conflicting proposals.
+CID, API availability, actual radio source, stand dataset, exact cabin layouts and numerical fare parameters, precise automatic taxi-out boundary confirmation, aircraft substitution policy, notification channels, public leaderboard consent and tie-breaker, airport counting semantics, retention policy and backend selection. Do not invent values. Source: FUTURE_VATSIM_PASSENGER_EXPERIENCE.md; latest owner refinements supersede earlier conflicting proposals.
 
 ## 6. Glossary
 

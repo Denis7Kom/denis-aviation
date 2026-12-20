@@ -31,7 +31,7 @@ The Fanta_D agent rules apply to its Expo/React Native application, not this web
 
 ## Remaining owner decisions
 
-Provider and backend choices, CID, exact cabin configuration and fare/cutoff, privacy and numerical targets remain implementation-stage decisions. They do not prevent review of this baseline. Production integrations and full accessibility conformance remain unverified. Telegram and existing push defects are tracked by #66 and #47–51. No production change or merge is authorized by this document.
+Provider and backend choices, CID, exact seat layouts, numerical fare/cutoff parameters, aircraft substitution, privacy and numerical targets remain implementation-stage decisions. They do not prevent review of this baseline. Production integrations and full accessibility conformance remain unverified. Telegram and existing push defects are tracked by #66 and #47–51. No production change or merge is authorized by this document.
 
 ## Content-level comparison (revision 0.2.0)
 
@@ -49,3 +49,7 @@ The actual Fanta_D Word originals were inspected, not just the repository file l
 | TCS individual test frames with prerequisites, actions, specific inputs and expected oracle       | TCS detailed sheets, execution evidence separately       |
 
 Formal documents are maintained as Markdown with GitHub-renderable diagrams rather than replicating the source Word formatting. Case frames are designed for Aviation's own domains; their count is based on coverage, not Fanta_D team size. An unnecessary CLAUDE.md pointer has been removed; AGENTS.md is the single source. The review does not certify unresolved provider data, approved aircraft layouts or deployed functionality.
+
+## Owner refinements (2026-12-20)
+
+See ADR-08, FLEET and the latest owner-refinement section in FUTURE_VATSIM_PASSENGER_EXPERIENCE. Updated RAD, SDD, object/data/interface design, test plan/cases and traceability; added four detailed frames (one blocked by substitution policy). Existing diagrams and mockups remain illustrative. No code change or production test claims. Explicitly pending numerical fare coefficients/rate, exact layouts, precise cutoff transition confirmation and aircraft substitution; no new issue for deferred A380/B747 or passenger amendments.

@@ -88,7 +88,7 @@ Physical directory index.html pages with shared build-time shell, page-specific 
 
 Proposed logical modules: navigation/shell, fleet/cabin, live feed adapter, flight lifecycle, weather adapter, gate resolver, booking service, ticket renderer, loyalty ledger, passenger read model, notification dispatcher, admin console. Names are conceptual until detailed design approval.
 
-Trusted backend validates booking eligibility and unique flight/seat reservation in one atomic operation. Never trust client fare, flight phase, identity or loyalty totals. External data adapters cache observations and expose source/time/freshness. A stable flight identity survives reconnects. Completion requires reliable evidence or authorized review.
+Trusted backend validates automatic booking eligibility and both unique flight/seat and unique account/flight reservation in one atomic operation. Never trust client fare, flight phase, identity or loyalty totals. External data adapters cache observations and expose source/time/freshness. A stable flight identity survives reconnects. Completion requires reliable evidence or authorized review.
 
 ### 3.2 Deployment strategy and decisions
 
@@ -100,38 +100,38 @@ External API fields and licenses unverified; gate and radio data may be absent; 
 
 ### 3.4 Subsystem responsibilities and separation
 
-| Logical component         | Responsibility                                                  | Boundary or dependency                                                |
-| ------------------------- | --------------------------------------------------------------- | --------------------------------------------------------------------- |
-| Shared page shell         | Nav, footer, locale, accessibility and session presentation     | Static client; no privileged data or authorization decisions          |
-| Existing aviation modules | Portfolio, renderer, airport network, flight demos and gallery  | Preserve reference data, renderer contracts and existing interactions |
-| Existing request domain   | Request submission, status, chat and admin handling             | Firebase rules and optional trusted service; separate from bookings   |
-| External adapters         | Normalize source, observed time, freshness and available values | VATSIM, METAR, radio and stand data source decisions                  |
-| Flight lifecycle          | Stable identity, phase progression and completion evidence      | Trusted service; uncertain observations retained for review           |
-| Cabin configurations      | Versioned class and seat definitions                            | Approved aircraft configuration and meaningful labels                 |
-| Booking domain            | Eligibility, reservation, reference, ticket and cancellation    | Single trusted atomic operation where required; backend undecided     |
-| Loyalty domain            | Verified credit, reversal and read projections                  | Completion evidence; public consent policy                            |
-| Notification domain       | Event eligibility, preferences, delivery and retry              | Existing request notifications distinct from new passenger events     |
-| Administration            | Authorized controls and minimal audit                           | Trusted service and rules; no reliance on hidden navigation           |
+| Logical component         | Responsibility                                                                                                  | Boundary or dependency                                                |
+| ------------------------- | --------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- |
+| Shared page shell         | Nav, footer, locale, accessibility and session presentation                                                     | Static client; no privileged data or authorization decisions          |
+| Existing aviation modules | Portfolio, renderer, airport network, flight demos and gallery                                                  | Preserve reference data, renderer contracts and existing interactions |
+| Existing request domain   | Request submission, status, chat and admin handling                                                             | Firebase rules and optional trusted service; separate from bookings   |
+| External adapters         | Normalize source, observed time, freshness and available values                                                 | VATSIM, METAR, radio and stand data source decisions                  |
+| Flight lifecycle          | Stable identity, phase progression and completion evidence                                                      | Trusted service; uncertain observations retained for review           |
+| Cabin configurations      | Versioned family template, class and seat definitions                                                           | Approved aircraft configuration and meaningful labels                 |
+| Booking domain            | Automatic eligibility, reservation, reference and private ticket (passenger self-service cancellation deferred) | Single trusted atomic operation where required; backend undecided     |
+| Loyalty domain            | Verified credit, reversal and read projections                                                                  | Completion evidence; public consent policy                            |
+| Notification domain       | Event eligibility, preferences, delivery and retry                                                              | Existing request notifications distinct from new passenger events     |
+| Administration            | Authorized controls and minimal audit                                                                           | Trusted service and rules; no reliance on hidden navigation           |
 
 ### 3.5 Subsystem interface and ownership contracts
 
 Logical contracts below are proposed; see [ICD](ICD.md) for accepted data semantics. No endpoint path, cloud binding or schema is implied.
 
-| Subsystem                 | Inputs                                                      | Outputs                                   | Invariants / failure owner                                         |
-| ------------------------- | ----------------------------------------------------------- | ----------------------------------------- | ------------------------------------------------------------------ |
-| Shared shell              | Route, locale, session projection                           | Page, navigation, localized UI            | Public fallback; no privileged data in static assets               |
-| Legacy aviation           | Reference aircraft, airports, flight fixtures               | 3D, tools, gallery and resources          | Preserve stable indices and renderer contracts                     |
-| Request domain            | Auth identity, validated request/message                    | Request document/status, alerts           | Existing rules and quota; no passenger side effects                |
-| Observation adapters      | Permitted source responses                                  | Timestamped typed observations            | Missing/stale distinguishable; no fabricated data                  |
-| Lifecycle                 | Pilot identity, observations, review input                  | Stable flight, phase, completion decision | Reconnect does not duplicate; disconnect not completion            |
-| Gate/weather projection   | Flight phase, stand/METAR observations, override            | Display values and freshness              | Phase table in RAD; planned/actual distinct                        |
-| Cabin catalog             | Approved configuration and version                          | Class/seat definitions and attributes     | Immutable version for stored booking; hide absent class            |
-| Reservation service       | Auth identity, flight, seat, operation key, minimum details | Confirmed reference or structured error   | Atomic eligibility and uniqueness; trusted fare; no real charge    |
-| Ticket/account read model | Own bookings, permitted projections                         | Ticket, history, private totals           | Authorize every read; no private service-worker cache assumed      |
-| Loyalty                   | Verified outcome, eligible booking, duration                | Credit/reversal and total                 | Idempotent credit; unrounded tier                                  |
-| Public ranking            | Approved consent and verified totals                        | At most three minimal entries             | No contact or internal records                                     |
-| Admin controls            | Authorized identity, command, reason                        | Mutation result and audit                 | Manual plan distinct from actual, backend access enforced          |
-| Notification dispatcher   | Committed domain event, preferences                         | Delivery result and retry/suppression     | Deduplication, minimal payload, separate existing request delivery |
+| Subsystem                 | Inputs                                                      | Outputs                                   | Invariants / failure owner                                                                                                            |
+| ------------------------- | ----------------------------------------------------------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Shared shell              | Route, locale, session projection                           | Page, navigation, localized UI            | Public fallback; no privileged data in static assets                                                                                  |
+| Legacy aviation           | Reference aircraft, airports, flight fixtures               | 3D, tools, gallery and resources          | Preserve stable indices and renderer contracts                                                                                        |
+| Request domain            | Auth identity, validated request/message                    | Request document/status, alerts           | Existing rules and quota; no passenger side effects                                                                                   |
+| Observation adapters      | Permitted source responses                                  | Timestamped typed observations            | Missing/stale distinguishable; no fabricated data                                                                                     |
+| Lifecycle                 | Pilot identity, observations, review input                  | Stable flight, phase, completion decision | Reconnect does not duplicate; disconnect not completion                                                                               |
+| Gate/weather projection   | Flight phase, stand/METAR observations, override            | Display values and freshness              | Phase table in RAD; planned/actual distinct                                                                                           |
+| Cabin catalog             | Approved configuration and version                          | Class/seat definitions and attributes     | Select family from normalized reported type; immutable version for stored booking; hide absent class; unsupported type blocks booking |
+| Reservation service       | Auth identity, flight, seat, operation key, minimum details | Confirmed reference or structured error   | Atomic eligibility and both uniqueness constraints; trusted distance-based fare and maximum seat premium; no real charge              |
+| Ticket/account read model | Own bookings, permitted projections                         | Ticket, history, private totals           | Authorize every read; no private service-worker cache assumed                                                                         |
+| Loyalty                   | Verified outcome, eligible booking, duration                | Credit/reversal and total                 | Idempotent credit; unrounded tier                                                                                                     |
+| Public ranking            | Approved consent and verified totals                        | At most three minimal entries             | No contact or internal records                                                                                                        |
+| Admin controls            | Authorized identity, command, reason                        | Mutation result and audit                 | Manual plan distinct from actual, backend access enforced                                                                             |
+| Notification dispatcher   | Committed domain event, preferences                         | Delivery result and retry/suppression     | Deduplication, minimal payload, separate existing request delivery                                                                    |
 
 **DA-SD-02 — subsystem decomposition**
 
@@ -245,28 +245,28 @@ Names and types in this table describe observed semantics, not an exhaustive fie
 
 Types are technology-neutral; IDs are opaque, time is an agreed UTC timestamp, duration uses precise units before display rounding. Mandatory fields below are design candidates; concrete schema and retention require approval.
 
-| Entity              | Attribute                                        | Logical type / constraint                                       |
-| ------------------- | ------------------------------------------------ | --------------------------------------------------------------- |
-| Account             | accountId, nickname, locale                      | ID, display text, RU/EN/IT enum                                 |
-| Account             | publicVisibility, notification preferences       | Consent state, managed private values                           |
-| Flight              | flightId, pilotIdentity, source session evidence | Stable ID, source identity, reference(s)                        |
-| Flight              | phase, origin, destination, observedAt           | Enum, ICAO text, timestamp                                      |
-| Flight              | outcome, verifiedDuration, evidence reference    | Enum, duration nullable until verified, reference               |
-| Observation         | source, observedAt, receivedAt, quality          | Source label, timestamps, freshness enum                        |
-| Gate observation    | flightId, airport, direction, stand              | Foreign ID, ICAO, departure/arrival enum, text                  |
-| Gate observation    | plan/actual, source, override, observedAt        | Enum, provenance, override state, timestamp                     |
-| Cabin configuration | configId, version, aircraft variant              | ID/version pair; approved immutable booking reference           |
-| Seat                | config version, seatCode, cabin                  | Composite identifier, text, class enum                          |
-| Seat                | position, exitRow, extraLegroom                  | Position enum, independent booleans                             |
-| Booking             | bookingId, flightId, accountId, config/seat      | ID and foreign references; active seat uniqueness               |
-| Booking             | reference, operation key, status, createdAt      | Unique reference; scoped idempotency key; enum; server time     |
-| Booking             | quoted fare, discount, total                     | Approved fictional currency/minor units; total always zero      |
-| Ticket              | bookingId, presentation snapshot                 | Reference and minimal ticket display; access owner/admin policy |
-| Loyalty entry       | accountId, flightId, bookingId, duration         | References and precise duration; unique eligible credit         |
-| Loyalty entry       | entry type, reversal reference, evidence         | Credit/reversal enum, optional original ID, evidence reference  |
-| Preference          | accountId, event category, channel, consent      | Composite key, enums and consent timestamp                      |
-| Delivery            | eventId, recipient scope, channel, state         | Logical deduplication identity and delivery status              |
-| Audit record        | actor, action, scope, timestamp, outcome         | Restricted provenance; no unnecessary personal payload          |
+| Entity              | Attribute                                        | Logical type / constraint                                                   |
+| ------------------- | ------------------------------------------------ | --------------------------------------------------------------------------- |
+| Account             | accountId, nickname, locale                      | ID, display text, RU/EN/IT enum                                             |
+| Account             | publicVisibility, notification preferences       | Consent state, managed private values                                       |
+| Flight              | flightId, pilotIdentity, source session evidence | Stable ID, source identity, reference(s)                                    |
+| Flight              | phase, origin, destination, observedAt           | Enum, ICAO text, timestamp                                                  |
+| Flight              | outcome, verifiedDuration, evidence reference    | Enum, duration nullable until verified, reference                           |
+| Observation         | source, observedAt, receivedAt, quality          | Source label, timestamps, freshness enum                                    |
+| Gate observation    | flightId, airport, direction, stand              | Foreign ID, ICAO, departure/arrival enum, text                              |
+| Gate observation    | plan/actual, source, override, observedAt        | Enum, provenance, override state, timestamp                                 |
+| Cabin configuration | configId, version, family template               | ID/version pair and approved family; immutable booking reference            |
+| Seat                | config version, seatCode, cabin                  | Composite identifier, text, class enum                                      |
+| Seat                | position, exitRow, extraLegroom                  | Position enum, independent booleans                                         |
+| Booking             | bookingId, flightId, accountId, config/seat      | ID and foreign references; active flight/seat and account/flight uniqueness |
+| Booking             | reference, operation key, status, createdAt      | Unique reference; scoped idempotency key; enum; server time                 |
+| Booking             | quoted fare, discount, total                     | Approved fictional currency/minor units; total always zero                  |
+| Ticket              | bookingId, presentation snapshot                 | Reference and minimal ticket display; access owner/admin policy             |
+| Loyalty entry       | accountId, flightId, bookingId, duration         | References and precise duration; unique eligible credit                     |
+| Loyalty entry       | entry type, reversal reference, evidence         | Credit/reversal enum, optional original ID, evidence reference              |
+| Preference          | accountId, event category, channel, consent      | Composite key, enums and consent timestamp                                  |
+| Delivery            | eventId, recipient scope, channel, state         | Logical deduplication identity and delivery status                          |
+| Audit record        | actor, action, scope, timestamp, outcome         | Restricted provenance; no unnecessary personal payload                      |
 
 ### 4.3 Data relationships and integrity
 
@@ -284,11 +284,19 @@ erDiagram
  PREFERENCE ||--o{ DELIVERY : governs
 ```
 
-A booking transaction must enforce flight/seat uniqueness and eligibility in the same trusted operation; historical cancelled records are not active reservations. Store and reuse the operation identity after ambiguous response. Loyalty entries must support audit and reversal, never mutate an aggregate as the sole source of truth. Public ranking is a limited projection, not direct access to private account data.
+A booking transaction must enforce both flight/seat and account/flight uniqueness and automatic eligibility in the same trusted operation; historical cancelled records are not active reservations. Store and reuse the operation identity after ambiguous response. Loyalty entries must support audit and reversal, never mutate an aggregate as the sole source of truth. Public ranking is a limited projection, not direct access to private account data.
 
 ### 4.4 Persistence, recovery and retention decisions
 
 Approve provider, indexes, migration compatibility, backup/restore test, retention/deletion policy and audit access before implementation. Define least-privilege read projections and document which data may be cached; avoid private PWA content by default. Quantitative recovery targets, capacity and delivery SLA are not yet established. Historical evidence and mockup examples are not production fixtures.
+
+### 4.5 Booking refinements (2026-12-20)
+
+Resolve the externally reported aircraft type through a centralized alias-to-family mapping; eight initial templates in FLEET, independent of airline and existing renderer indices. A layout version binds a flight and its confirmed reservation to the correct numbered seats. Keep the actual aircraft type separately. Unsupported or ambiguous type is not silently mapped.
+
+Calculate eligibility in trusted logic (boarding/departure through pushback when other conditions are met, no manual early closure; proposed precise close at taxi-out). Enforce one active seat per account per flight in addition to seat uniqueness. A retry of the same operation returns the original result, whereas a second distinct booking for the same flight/account is rejected. No passenger self-service seat/class change or cancellation in the first release.
+
+Use a trusted distance-based base fare and applicable class factor; select the maximum seat factor for independent seat attributes. Exact rate, distance source and class/seat values remain pending. A booking stores a private passenger display identity (full name or nickname), optional email, class, seat and immutable ticket snapshot. No aircraft substitution algorithm is approved. Proposed safe handling pending owner decision: preserve confirmed records and suspend affected new reservations if the changed configuration cannot be reconciled.
 
 ## 5. Glossary
 

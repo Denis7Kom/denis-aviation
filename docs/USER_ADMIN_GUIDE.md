@@ -26,7 +26,7 @@ Telegram alerts are currently reported broken. Follow [release and operations gu
 
 ## Planned passenger workflow
 
-After a separately approved implementation, passengers are expected to browse current or scheduled flights, select available cabin and seat, review a fictional fare with full discount, obtain a ticket, and view their own journeys and loyalty data. Administrators will manage flight availability, manifests and gate assignments. Future workflows are described in [product design](DPD.md); no passenger service or real payment is implied.
+After a separately approved implementation, passengers are expected to browse current or scheduled flights, select available class and seat from the automatic family configuration, review a fictional fare with full discount, obtain a ticket, and view their own journeys and loyalty data. Booking eligibility will be automatic through pushback subject to eligibility; no manual early closure. Only one seat per account per flight. Passenger identity is full name or nickname, with optional private email; confirmed ticket viewing is supported, self-service amendments/cancellation deferred. Administrators will view manifests and manage gate assignments. Future workflows are described in [product design](DPD.md); no passenger service or real payment is implied.
 
 ## Support and maintenance
 

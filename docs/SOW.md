@@ -43,18 +43,18 @@ Denis Aviation is a personal aviation portfolio and flight-simulation companion.
 
 No delivery date or budget has been approved. The following gates express dependency, not calendar commitments. Dates and effort estimates are assigned after scope and provider decisions.
 
-| Work package | Deliverable / issue                  | Entry dependency                      | Exit evidence                                                                 |
-| ------------ | ------------------------------------ | ------------------------------------- | ----------------------------------------------------------------------------- |
-| WP-00        | Formal documentation, PR #65         | Source baseline and owner refinements | Owner reviews complete RAD/SDD/SOW, diagrams, mockups and test specifications |
-| WP-01        | Multipage foundation #67             | WP-00 accepted                        | Legacy/direct navigation, shared session and regression tests pass            |
-| WP-02        | Live data #70                        | WP-01; API evidence                   | CID, freshness, missing data and phase tests                                  |
-| WP-03        | Flight lifecycle and gates #72       | WP-02                                 | Stable identity, gate precedence and reviewed completion                      |
-| WP-04        | Cabin configurations #68             | WP-01; approved layouts               | Configured class and seat maps verified                                       |
-| WP-05        | Booking and ticket #74               | WP-03, WP-04; trusted backend         | Atomic uniqueness, zero fare, access and retry tests                          |
-| WP-06        | Personal history and loyalty #71     | WP-05; completion evidence            | Idempotent verified credit and private history                                |
-| WP-07        | Ranking #73                          | WP-06; consent and tie policy         | Privacy-safe top three                                                        |
-| WP-08        | Passenger notifications #69          | WP-03, WP-05; channel decision        | Gate-change delivery and opt-out verification                                 |
-| WP-M         | Existing delivery repair #66, #47–51 | Authorized isolated configuration     | Actual channel tests or documented blockers                                   |
+| Work package | Deliverable / issue                  | Entry dependency                                         | Exit evidence                                                                                      |
+| ------------ | ------------------------------------ | -------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| WP-00        | Formal documentation, PR #65         | Source baseline and owner refinements                    | Owner reviews complete RAD/SDD/SOW, diagrams, mockups and test specifications                      |
+| WP-01        | Multipage foundation #67             | WP-00 accepted                                           | Legacy/direct navigation, shared session and regression tests pass                                 |
+| WP-02        | Live data #70                        | WP-01; API evidence                                      | CID, freshness, missing data and phase tests                                                       |
+| WP-03        | Flight lifecycle and gates #72       | WP-02                                                    | Stable identity, gate precedence and reviewed completion                                           |
+| WP-04        | Cabin configurations #68             | WP-01; eight family templates; approved numbered layouts | Configured class and seat maps verified                                                            |
+| WP-05        | Booking and ticket #74               | WP-03, WP-04; trusted backend                            | Atomic seat and account/flight uniqueness, pushback eligibility, zero fare, access and retry tests |
+| WP-06        | Personal history and loyalty #71     | WP-05; completion evidence                               | Idempotent verified credit and private history                                                     |
+| WP-07        | Ranking #73                          | WP-06; consent and tie policy                            | Privacy-safe top three                                                                             |
+| WP-08        | Passenger notifications #69          | WP-03, WP-05; channel decision                           | Gate-change delivery and opt-out verification                                                      |
+| WP-M         | Existing delivery repair #66, #47–51 | Authorized isolated configuration                        | Actual channel tests or documented blockers                                                        |
 
 ## 5. Deliverables
 

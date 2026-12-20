@@ -59,14 +59,16 @@ Contributor prepares data and executes automated and scoped manual tests. Review
 
 ## 6. Category partition design
 
-| Domain       | Input categories                         | Representative partitions / boundaries                                                      | Case family        |
-| ------------ | ---------------------------------------- | ------------------------------------------------------------------------------------------- | ------------------ |
-| Observation  | Identity, freshness, field presence      | Matched/unmatched CID; current/stale/unavailable; present/missing                           | LIVE-01–03         |
-| Flight       | Phase, identity, outcome                 | Boarding/pushback/taxi/takeoff/climb/cruise/descent/arrival; reconnect; verified/unverified | LIVE-02, GATE, WX  |
-| Seat         | Config, class, attributes, occupancy     | Supported/unsupported; standard/window/aisle/exit/extra; free/reserved; concurrent          | BOOK-01–04         |
-| Booking      | Eligibility, principal, operation result | Before/open/closed; owner/other/admin; success/conflict/timeout/retry                       | BOOK-02–06, SEC-01 |
-| Loyalty      | Outcome, cumulative time, uniqueness     | Cancelled/verified/reversed; exact tier threshold and just below; duplicate                 | LOYAL-01–03        |
-| Notification | Event, consent, channel, result          | Gate change/non-event; opted-in/out; duplicate; success/provider failure                    | NOT-01–03          |
-| UI / PWA     | Route, locale, motion, connection        | Direct/legacy; RU/EN/IT; full/reduced; offline/online; narrow/wide                          | REG, A11Y          |
+| Domain       | Input categories                         | Representative partitions / boundaries                                                                                | Case family        |
+| ------------ | ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------- | ------------------ |
+| Observation  | Identity, freshness, field presence      | Matched/unmatched CID; current/stale/unavailable; present/missing                                                     | LIVE-01–03         |
+| Flight       | Phase, identity, outcome                 | Boarding/pushback/taxi/takeoff/climb/cruise/descent/arrival; reconnect; verified/unverified                           | LIVE-02, GATE, WX  |
+| Seat         | Config, class, attributes, occupancy     | Eight approved families/unsupported; standard/window/aisle/exit/extra; combined attributes; free/reserved; concurrent | BOOK-01–04         |
+| Booking      | Eligibility, principal, operation result | Before/open/pushback/auto-closed; owner/other/admin; same account different seats; success/conflict/timeout/retry     | BOOK-02–06, SEC-01 |
+| Loyalty      | Outcome, cumulative time, uniqueness     | Cancelled/verified/reversed; exact tier threshold and just below; duplicate                                           | LOYAL-01–03        |
+| Notification | Event, consent, channel, result          | Gate change/non-event; opted-in/out; duplicate; success/provider failure                                              | NOT-01–03          |
+| UI / PWA     | Route, locale, motion, connection        | Direct/legacy; RU/EN/IT; full/reduced; offline/online; narrow/wide                                                    | REG, A11Y          |
 
 Constraints prune impossible combinations: no real payment, no valid seat without configured cabin, no credit without eligible verified completion, no privileged mutation without trusted authorization. Exact boundaries dependent on owner decisions are blocked until specified; remaining partitions are testable independently.
+
+Owner refinements: include family mapping, single-account-per-flight races, overlapping seat factors, optional private email and no initial passenger editing/cancellation. The aircraft substitution acceptance case is blocked pending a policy, and exact distance rate and taxi-out boundary need confirmation.
