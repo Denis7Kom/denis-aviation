@@ -6033,3 +6033,77 @@ html:not(.navigation-ready) #menu {
   text-align: center;
   font-size: 0.75rem;
 }
+
+#sim-reservations :is(form, .booking-ticket) {
+  max-width: 46rem;
+  margin-block: 20px;
+}
+#sim-reservations label {
+  display: grid;
+  gap: 5px;
+  max-width: 30rem;
+  margin-block: 12px;
+}
+#sim-reservations :is(input, select) {
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px;
+  border: 1px solid #8da1bb;
+  border-radius: 4px;
+  background: #101e2e;
+  color: #f3f6fb;
+  font: inherit;
+}
+.booking-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 26px;
+  padding-inline-start: 22px;
+}
+.booking-steps [aria-current='step'] {
+  text-decoration: underline;
+  font-weight: 700;
+}
+#sim-reservations dl div {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  padding-block: 7px;
+  border-bottom: 1px solid #526982;
+}
+#sim-reservations dd {
+  min-width: 0;
+  margin-inline-start: 0;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.booking-ticket {
+  padding: 20px;
+  border: 1px dashed #bbf98c;
+  border-radius: 8px;
+}
+#sim-reservations button:disabled {
+  cursor: default;
+}
+#sim-reservations .cabin-seat:disabled {
+  background: #203047;
+  color: #c2ccd9;
+  text-decoration: line-through;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .booking-ticket:not([hidden]),
+  [data-booking-step]:not([hidden]) {
+    animation: booking-panel-in 200ms ease-out;
+  }
+}
+@keyframes booking-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

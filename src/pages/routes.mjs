@@ -3,7 +3,13 @@ export const routes = {
     path: './',
     label: ['Главная', 'Home', 'Home'],
     description: 'Denis Komarov’s virtual aviation portfolio and flight experience.',
-    scripts: ['photo-slideshow.js?v=67', 'home-sky.js?v=67', 'live-flight.js?v=68'],
+    scripts: ['photo-slideshow.js?v=67', 'home-sky.js?v=67', 'live-flight.js?v=74'],
+  },
+  booking: {
+    path: 'booking/',
+    label: ['Бронирование', 'Booking', 'Prenotazione'],
+    description: 'Reserve a simulator flight seat and view your private ticket.',
+    scripts: ['booking-page.js?v=74'],
   },
   flights: {
     path: 'flights/',

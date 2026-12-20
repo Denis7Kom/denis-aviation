@@ -77,3 +77,11 @@ The eight [approved layouts](../CABIN_LAYOUTS_DESIGN.md) passed TCS-BOOK-01 and 
 - Unit coverage verifies every configured type alias, carrier-independent selection, retention of the reported aircraft type, unsupported type handling, each class capacity, unique seat IDs, attributes, wings and WC rows.
 - Browser fixtures loaded all eight layouts. Tests verified keyboard traversal and seat details, a 320 CSS px touch selection, class filtering, RU/EN/IT labels, the unavailable and offline states, and no document-level horizontal overflow.
 - The service worker precached the updated Home assets. The local browser reloaded the Home shell offline. Native device, screen-reader and live-network flight verification are outside this fixture.
+
+## Issue #74 — reservation development
+
+- `npm ci` and `npm run check` passed on the local branch. The new booking fixture covers a two-account same-seat race, account uniqueness, ticket owner isolation, an idempotent retry after taxi-out, and a server-calculated fare with full discount.
+- The booking UI and API route have been built. The public configuration leaves the API URL unset until an authorized service deployment and live acceptance. The production Firestore rules have not been changed.
+- The Firestore security fixture now checks that guest, passenger and owner browser identities are denied direct booking record access. The full rules suite still needs the Linux CI job.
+- Local Edge acceptance covered class, seat, passenger details, review and ticket, occupied seats, RU/EN/IT, 320 CSS px and owner data removal with a fixture API. An adapter fixture covered the removal marker, ticket/contact deletion and retained anonymous seat locks.
+- The Linux Firestore emulator CI job passed real REST transactions for competing bookings, idempotent retry, private ticket access and passenger data removal on cac0052. Final provider configuration and a live flight remain deployment acceptance work.

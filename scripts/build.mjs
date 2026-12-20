@@ -12,6 +12,7 @@ const result = await build({
     app: 'src/main.js',
     'console-page': 'src/pages/console.js',
     'live-flight': 'src/live-flight/main.js',
+    'booking-page': 'src/booking/main.js',
   },
   outdir: '.',
   bundle: true,
@@ -45,6 +46,7 @@ if (!checking && process.env.WORKERS_CI === '1') {
       /\.(?:html|css|js|svg|webmanifest)$/.test(file) ||
       file === 'assets' ||
       file === 'docs' ||
+      file === 'booking-config.json' ||
       pageDirectories.has(file)
     ) {
       await cp(file, `${directory}/${file}`, { recursive: true });

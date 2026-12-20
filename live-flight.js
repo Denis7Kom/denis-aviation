@@ -994,6 +994,9 @@
     const s = Math.sin(lat) ** 2 + Math.cos(a.latitude * radians2) * Math.cos(b.latitude * radians2) * Math.sin(lon) ** 2;
     return 3440.065 * 2 * Math.asin(Math.sqrt(Math.min(1, s)));
   }
+  function phasePermitsBooking(flight2, now) {
+    return flight2?.status === "active" && !flight2.boardingClosed && recent(flight2.telemetryTime, now, TELEMETRY_MAX_AGE) && DEPARTURE_PHASES.includes(flight2.phase);
+  }
   function stationaryArrival(flight2, observation2) {
     return flight2.status === "completed" && flight2.phase === "parked" && observation2.data.arrival === flight2.arrival && observation2.data.speed !== null && observation2.data.speed <= 2 && airportDistance(flight2.arrival, observation2.data) <= 4;
   }
@@ -1482,6 +1485,7 @@
   var phaseNode = root.querySelector("[data-flight-phase]");
   var gateNode = root.querySelector("[data-flight-gate]");
   var weatherNode = root.querySelector("[data-flight-weather]");
+  var reserveLink = root.querySelector("[data-live-reserve]");
   var renderCabin = createCabinPreview(root.querySelector("[data-flight-cabin]"));
   var copy2 = {
     ru: {
@@ -1732,6 +1736,7 @@
     renderCabin(observation, locale);
     const phaseKnown = observation.status === "live" && flight && flight.callsign === observation.data.callsign && flight.logon === observation.data.logon && flight.status !== "uncertain" && flight.status !== "closed" && flight.phase !== "unknown" && (Date.now() - flight.telemetryTime <= TELEMETRY_MAX_AGE || stationaryArrival(flight, observation));
     const display = phaseKnown ? { phase: flight.phase, estimated: false } : estimated;
+    reserveLink.hidden = !phaseKnown || !phasePermitsBooking(flight, Date.now());
     const phaseIndex = PHASES.indexOf(display?.phase);
     phaseNode.hidden = observation.status !== "live" || phaseIndex < 1;
     if (!phaseNode.hidden) {

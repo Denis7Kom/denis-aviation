@@ -2,6 +2,10 @@
 
 Published versions and release history are maintained in [GitHub Releases](https://github.com/Denis7Kom/denis-aviation/releases). This file records the documentation baseline and subsequent notable changes without reconstructing unverified historical releases.
 
+## Unreleased — reservation service
+
+- Add a private simulator ticket flow, atomic seat reservation service, server fare calculation and deployment controls.
+
 ## Unreleased — cabin maps
 
 - Preview eight localized, versioned cabin layouts based on the aircraft type reported by VATSIM. Inspect seat classes and attributes using the map or the seat list.

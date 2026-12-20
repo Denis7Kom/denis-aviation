@@ -1,0 +1,155 @@
+export class FirestoreError extends Error {
+  constructor(status, code) {
+    super(code);
+    this.status = status;
+    this.code = code;
+  }
+}
+
+function value(item) {
+  if (typeof item === 'number') return { integerValue: String(item) };
+  if (typeof item === 'boolean') return { booleanValue: item };
+  if (typeof item === 'string') return { stringValue: item };
+  if (Array.isArray(item)) return { arrayValue: { values: item.map(value) } };
+  return { mapValue: { fields: fields(item) } };
+}
+
+function fields(data) {
+  return Object.fromEntries(Object.entries(data).map(([key, item]) => [key, value(item)]));
+}
+
+function unpack(item) {
+  if ('integerValue' in item) return Number(item.integerValue);
+  if ('arrayValue' in item) return (item.arrayValue.values ?? []).map(unpack);
+  if ('mapValue' in item) return decode(item.mapValue.fields);
+  return item.stringValue ?? item.booleanValue ?? item.timestampValue ?? null;
+}
+
+function decode(data) {
+  return Object.fromEntries(Object.entries(data ?? {}).map(([key, item]) => [key, unpack(item)]));
+}
+
+export function firestore({ project, token, endpoint = 'https://firestore.googleapis.com' }) {
+  const name = 'projects/' + project + '/databases/(default)/documents';
+  const base = endpoint + '/v1/' + name;
+  async function request(path, body, method = body === undefined ? 'GET' : 'POST') {
+    const response = await fetch(base + path, {
+      method,
+      headers: { authorization: 'Bearer ' + token, 'content-type': 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify(body),
+      signal: AbortSignal.timeout(6000),
+    });
+    if (method === 'GET' && response.status === 404) return null;
+    if (!response.ok) {
+      const problem = await response.json().catch(() => null);
+      throw new FirestoreError(response.status, problem?.error?.status ?? 'UNAVAILABLE');
+    }
+    if (path === ':batchGet' || path === ':runQuery') {
+      const body = await response.text();
+      return body.trim().startsWith('[')
+        ? JSON.parse(body)
+        : body
+            .trim()
+            .split('\n')
+            .filter(Boolean)
+            .map((line) => JSON.parse(line));
+    }
+    return response.json();
+  }
+
+  return {
+    async get(path) {
+      const result = await request('/' + path);
+      return result ? decode(result.fields) : null;
+    },
+    async list(path, limit) {
+      const result = await request('/' + path + '?pageSize=' + limit);
+      if (result?.nextPageToken) throw new FirestoreError(503, 'RESULT_LIMIT');
+      return (result?.documents ?? []).map((document) => document.name.split('/').at(-1));
+    },
+    async transaction(run) {
+      for (let attempt = 0; attempt < 3; attempt++) {
+        const { transaction } = await request(':beginTransaction', {});
+        const tx = {
+          async get(...paths) {
+            const result = await request(':batchGet', {
+              documents: paths.map((path) => name + '/' + path),
+              transaction,
+            });
+            const rows = new Map(
+              result.map(({ found, missing }) => [
+                found?.name ?? missing,
+                found ? decode(found.fields) : null,
+              ]),
+            );
+            return paths.map((path) => rows.get(name + '/' + path) ?? null);
+          },
+          create(path, data) {
+            return {
+              update: { name: name + '/' + path, fields: fields(data) },
+              currentDocument: { exists: false },
+            };
+          },
+        };
+        try {
+          const { result, writes } = await run(tx);
+          if (writes.length) await request(':commit', { transaction, writes });
+          else await request(':rollback', { transaction });
+          return result;
+        } catch (error) {
+          await request(':rollback', { transaction }).catch(() => {});
+          if (
+            !['ABORTED', 'ALREADY_EXISTS', 'FAILED_PRECONDITION'].includes(error.code) ||
+            attempt === 2
+          )
+            throw error;
+          await new Promise((resolve) => setTimeout(resolve, (attempt + 1) * 40));
+        }
+      }
+    },
+    async purgeContacts(now) {
+      const rows = await request(':runQuery', {
+        structuredQuery: {
+          from: [{ collectionId: 'reservationContacts' }],
+          where: {
+            fieldFilter: {
+              field: { fieldPath: 'expiresAt' },
+              op: 'LESS_THAN_OR_EQUAL',
+              value: value(now),
+            },
+          },
+          limit: 100,
+        },
+      });
+      const writes = rows.flatMap(({ document }) =>
+        document
+          ? [{ delete: document.name, currentDocument: { updateTime: document.updateTime } }]
+          : [],
+      );
+      if (writes.length) await request(':commit', { writes });
+    },
+    async removePassenger(uid) {
+      const owner = 'reservationUsers/' + uid;
+      // The marker is read by each confirmation transaction, including retries.
+      await request('/' + owner, { fields: fields({ removing: true }) }, 'PATCH');
+      for (const collection of ['tickets', 'operations', 'flights']) {
+        for (let batch = 0; batch < 20; batch++) {
+          const result = await request('/' + owner + '/' + collection + '?pageSize=100');
+          const documents = result?.documents ?? [];
+          if (!documents.length) break;
+          const writes = documents.map((document) => ({ delete: document.name }));
+          if (collection === 'tickets') {
+            writes.push(
+              ...documents.map((document) => ({
+                delete: name + '/reservationContacts/' + document.name.split('/').at(-1),
+              })),
+            );
+          }
+          await request(':commit', { writes });
+          if (batch === 19) throw new FirestoreError(503, 'REMOVAL_PENDING');
+        }
+      }
+      await request(':commit', { writes: [{ delete: name + '/' + owner }] });
+    },
+  };
+}

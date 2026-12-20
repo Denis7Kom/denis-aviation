@@ -23,6 +23,7 @@ import {
 } from 'firebase/firestore';
 
 import { assertLifecyclePolicies } from './lifecycle-rules.mjs';
+import { assertBookingTransactions } from './booking-transactions.mjs';
 
 const projectId = 'demo-denis-aviation-rules';
 // Expected permission denials are checked explicitly and need not flood the test output.
@@ -98,7 +99,30 @@ async function create(ref, data) {
 }
 
 try {
+  await assertBookingTransactions(environment, projectId, emulator);
+  await environment.clearFirestore();
   await assertLifecyclePolicies(admin, alice, guest);
+  await environment.clearFirestore();
+  await environment.withSecurityRulesDisabled(async (context) => {
+    const db = context.firestore();
+    await setDoc(doc(db, 'reservationUsers', 'alice', 'tickets', 'sample'), {
+      passenger: 'Private passenger',
+    });
+    await setDoc(doc(db, 'reservationFlights', 'flight-1', 'seats', '11A'), { seat: '11A' });
+    await setDoc(doc(db, 'reservationContacts', 'contact-1'), {
+      email: 'private@example.invalid',
+    });
+  });
+  for (const db of [alice, bob, admin, guest]) {
+    for (const parts of [
+      ['reservationUsers', 'alice', 'tickets', 'sample'],
+      ['reservationFlights', 'flight-1', 'seats', '11A'],
+      ['reservationContacts', 'contact-1'],
+    ]) {
+      await assertFails(getDoc(doc(db, ...parts)));
+      await assertFails(setDoc(doc(db, ...parts), { probe: true }));
+    }
+  }
   await environment.clearFirestore();
   await environment.withSecurityRulesDisabled(async (context) => {
     const db = context.firestore();
