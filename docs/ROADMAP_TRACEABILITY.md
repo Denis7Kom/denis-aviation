@@ -1,0 +1,68 @@
+# Roadmap and requirement traceability
+
+Reference: DA-ROADMAP · Version: 0.1.0 · Status: Draft
+
+This is a planning document, not a claim that work has been implemented or tested. [RAD](RAD.md) distinguishes existing, partial and future requirements; [test strategy](TEST_STRATEGY.md) gives proposed scenarios. The work packages below are linked to open implementation issues where approved scope exists. Compare scope with existing work before opening any additional issue; do not create an issue for a feature already delivered.
+
+## Dependencies and proposed work packages
+
+| Order | Work package                                          | Requirements                    | Dependencies and exit criteria                                                                                                                                                                                                                       |
+| ----- | ----------------------------------------------------- | ------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0     | Existing notification diagnosis                       | DA-FR-NOT-001, 014              | Existing push issues #47–51; Telegram diagnosis is tracked separately in #66. Reproduce with authorized test data, determine active configuration and failure point. Do not claim a fix from a mock test.                                            |
+| 1     | Multipage migration and regression (#67)              | DA-FR-100; DA-NFR-001, 002, 007 | Inventory routes, legacy anchors, shared templates and existing functionality. Phase-zero scenarios TCS-REG-01 through 04 must pass before passenger system implementation.                                                                          |
+| 2     | External feed research and read-only live panel (#70) | DA-FR-101, 102, 104, 106        | Verify CID, sources, fields, terms, quotas and offline/stale behavior. Record alternatives if data is unavailable.                                                                                                                                   |
+| 3     | Flight identity, lifecycle and gates (#72)            | DA-FR-103, 105, 118             | Define session identity, completion evidence, manual planned versus actual gate, provenance, override and audit. Handle reconnect and diversion.                                                                                                     |
+| 4     | Configurable fleet and cabin maps (#68)               | DA-FR-107, 108                  | Implement eight approved family templates, automatic type mapping, and validate exact seat layouts/accessibility; A380/B747 deferred.                                                                                                                |
+| 5     | Atomic booking and ticket (#74)                       | DA-FR-109 through 112           | Choose trusted backend, implement approved taxi-out cutoff and EUR 0.07/km × approved factors; defer substitution policy; one active seat/account/flight, optional email, ticket viewing only. Verify concurrency and access control before release. |
+| 6     | Account, completed journeys and loyalty (#71)         | DA-FR-113, 114, 116             | Require reliable completion evidence; define ledger, reversal, visited-airport counting, retention and deletion.                                                                                                                                     |
+| 7     | Public leaderboard (#73)                              | DA-FR-115                       | Consent behavior, profile visibility, deterministic tie-breaking and aggregate exposure require decisions.                                                                                                                                           |
+| 8     | Passenger notification preferences (#69)              | DA-FR-117                       | Gate-change events, user consent, unsubscribe, delivery limits and idempotency. Evaluate channels and cost before selection.                                                                                                                         |
+| 9     | Optional features                                     | DA-FR-119                       | Email/PDF ticket, additional events and licensed photos are unresolved proposals, not committed scope.                                                                                                                                               |
+
+The ordering indicates dependencies, not a release date or approval to implement. Implement individual work packages through separate issues, branches and pull requests in accordance with [AGENTS.md](../AGENTS.md). Database and cloud deployments need their own approved migration and rollback plans.
+
+## Traceability matrix
+
+| Requirement group        | Design reference                                                     | Acceptance scenarios                                                                |
+| ------------------------ | -------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| DA-FR-001–007            | [Engineering baseline](ENGINEERING_BASELINE.md), AS-IS [SDD](SDD.md) | TCS-REG-02                                                                          |
+| DA-FR-008–013, 015–016   | Engineering baseline, AS-IS SDD                                      | TCS-REG-03                                                                          |
+| DA-FR-014, DA-FR-NOT-001 | Engineering baseline; existing issues #47–51                         | TCS-NOT-02, 03                                                                      |
+| DA-FR-017                | AS-IS SDD                                                            | TCS-REG-04                                                                          |
+| DA-FR-100                | [DPD](DPD.md), TO-BE SDD                                             | TCS-REG-01–04                                                                       |
+| DA-FR-101–103            | TO-BE SDD, DPD                                                       | TCS-LIVE-01, 02                                                                     |
+| DA-FR-104–106            | DPD, owner refinements                                               | TCS-LIVE-03, TCS-GATE-01, 02, TCS-WX-01                                             |
+| DA-FR-107–112            | DPD, TO-BE SDD                                                       | TCS-BOOK-01–06                                                                      |
+| DA-FR-113–116            | DPD, TO-BE SDD                                                       | TCS-LOYAL-01–03                                                                     |
+| DA-FR-117                | DPD, TO-BE SDD                                                       | TCS-NOT-01                                                                          |
+| DA-FR-118                | DPD, TO-BE SDD                                                       | TCS-GATE-02, TCS-SEC-01                                                             |
+| DA-FR-119                | Owner refinements                                                    | Pending scope decision                                                              |
+| DA-NFR-001–010           | RAD and SDD                                                          | Cross-cutting scenarios in test strategy; numeric targets and API terms remain open |
+
+## Decisions before implementation
+
+1. Confirm VATSIM CID and verify source fields, terms, refresh limits and potential costs.
+2. Select backend and test environment; decide lifecycle identity, completion evidence, recovery and audit retention.
+3. Approve exact family layouts, airport coordinate data and rounding; defer aircraft substitution. Auto-close at taxi-out and numerical fare factors approved. Highest seat factor and one booking/account/flight accepted; self-service amendments/cancellation deferred.
+4. Define public profile consent, leaderboard tie-breaking, airport counting, data retention and deletion.
+5. Define supported browser/device matrix, performance targets, delivery channels and notification consent details.
+6. Verify real airport stand data licensing and coverage; design fallback for unavailable or conflicting data.
+
+## Open defects and issue hygiene
+
+#47–51 concern existing browser push diagnosis and reliability. Telegram is reported broken; its root cause is not established. Telegram-specific diagnosis is tracked in #66; reuse shared diagnostic findings from #47. Do not mark an issue complete solely because related code exists. Link evidence and executed test results to each implementation PR. Optional capabilities stay proposals until the owner approves their scope.
+
+Accessibility requirements DA-A11Y-01–10 and cases A11Y-01–10 extend DA-NFR-001, 002 and 007; see [accessibility specification](ACCESSIBILITY_SPEC.md). Apply the relevant cases to #67 and each subsequent UI issue.
+
+### Governance and cross-cutting coverage
+
+- DA-NFR-001: TCS-BOOK-01, 06; A11Y-01–10.
+- DA-NFR-002: TCS-BOOK-06 and A11Y-09; verify lazy-loading behavior during #67 using representative page performance evidence.
+- DA-NFR-003: TCS-BOOK-02, 04; TCS-REG-03; TCS-SEC-01.
+- DA-NFR-004: TCS-BOOK-05; TCS-LOYAL-03; TCS-NOT-01; TCS-SEC-01, 02.
+- DA-NFR-005: TCS-BOOK-03; TCS-LOYAL-01; TCS-NOT-01.
+- DA-NFR-006: TCS-LIVE-01; TCS-WX-01.
+- DA-NFR-007: TCS-REG-01, 04.
+- DA-NFR-008: TCS-BOOK-04, 05.
+- DA-NFR-009: TCS-GOV-01.
+- DA-NFR-010: TCS-GOV-02.

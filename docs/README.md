@@ -1,0 +1,65 @@
+# Denis Aviation engineering documentation
+
+Status: complete engineering review draft · Baseline: repository version 3.11.1 at `60456ea5`
+
+Start with [engineering baseline](ENGINEERING_BASELINE.md). Existing functionality is reconstructed from repository evidence; a code reference does not prove a feature is deployed or operational. The planned passenger system is future scope; its design does not authorize implementation.
+
+| Document                                                             | Purpose                                                                                              |
+| -------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| [Statement of work](SOW.md)                                          | Scope, phases, exclusions and deliverables                                                           |
+| [Requirements analysis](RAD.md)                                      | Existing and future functional and nonfunctional requirements                                        |
+| [System design](SDD.md)                                              | Current and proposed architecture                                                                    |
+| [Product design](DPD.md)                                             | Page responsibilities and conceptual screen layouts                                                  |
+| [Data model](DATA_MODEL.md)                                          | Existing request records and proposed passenger entities                                             |
+| [Interface control](ICD.md)                                          | Existing boundaries and proposed integration contracts                                               |
+| [Object design (ODD)](ODD.md)                                        | Domain objects, contracts, patterns and invariants                                                   |
+| [Security, privacy and risks](SECURITY_PRIVACY_RISKS.md)             | Trust boundaries, controls and open risks                                                            |
+| [Roadmap and traceability](ROADMAP_TRACEABILITY.md)                  | Proposed work packages, dependencies and requirement mappings                                        |
+| [Test strategy](TEST_STRATEGY.md)                                    | Proposed acceptance, security and regression cases                                                   |
+| [Future passenger experience](FUTURE_VATSIM_PASSENGER_EXPERIENCE.md) | Chronological owner refinements; latest explicit refinements supersede earlier conflicting proposals |
+| [Repository workflow](../AGENTS.md)                                  | Issue, branch, PR, verification and security rules                                                   |
+
+The documentation is prepared for owner review. The static visual concept is available for review; detailed screen states, approved cabin layouts and browser validation remain open. Test cases describe expected behavior and are not test results. Confirm open choices before implementing dependent features. Existing technical references retain their historical context. Existing Telegram delivery is reported broken; see [issue #66](https://github.com/Denis7Kom/denis-aviation/issues/66), with shared push diagnostics in #47–51.
+
+## Additional design references
+
+- [Architecture diagrams](ARCHITECTURE_DIAGRAMS.md)
+- [User and administrator guide](USER_ADMIN_GUIDE.md)
+- [Decision register](DECISION_REGISTER.md)
+
+- [Passenger visual concept](mockups/passenger-experience.html)
+
+## Existing technical references
+
+- [Aircraft rendering architecture](architecture.md)
+- [Request and notification documentation](requests-and-notifications.md)
+- [Request service deployment](request-service-deployment.md)
+- [Browser push configuration](browser-push-spark.md)
+- [Prior future request design](future-flight-requests.md)
+- [Prior security review](security-review.md)
+
+These files retain their original scope, language and historical context. Where they conflict with the consolidated future requirements, use RAD and the latest explicit owner refinements; verify active deployment separately.
+
+## Governance, design and verification
+
+- [Accessibility policy](../ACCESSIBILITY.md) and [accessibility specification](ACCESSIBILITY_SPEC.md)
+- [Design system](DESIGN_SYSTEM.md) and [workflow state mockup](mockups/workflow-states.html)
+- [CI pipeline](PIPELINE.md) and [release guide](RELEASE.md)
+- [Test plan](test/TP.md), [test report](test/TEST_REPORT.md) and [test incident and summary templates](test/TEST_RECORD_TEMPLATES.md)
+- [Code ownership](../.github/CODEOWNERS), [support](../SUPPORT.md) and [code of conduct](../CODE_OF_CONDUCT.md)
+
+- [Multipage structure mockup](mockups/site-structure.html)
+
+## Review and completion gate
+
+The baseline package covers the current system, agreed future scope, architecture, accessibility, visual concepts, governance, testing and operations. Review with the owner before merging. Implementation-dependent details in the decision register (backend, sources, cabin maps, exact cutoff, privacy and numerical targets) are deliberately unresolved until evidence and owner decisions exist. Do not treat them as omitted or approved values.
+
+Visual assets: [mockup sources and captured desktop/mobile previews](mockups/README.md). All mockups are illustrative and do not replace the site.
+
+- [Project governance and delivery process](PROJECT_GOVERNANCE.md)
+
+## Completeness review
+
+- [Comparison and final verification](FINAL_VERIFICATION.md)
+- [Fleet catalog](FLEET.md) and [design patterns](DESIGN_PATTERNS.md)
+- [Changelog](../CHANGELOG.md)

@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex,nofollow" />
+    <title>Denis Aviation — booking and administrator concepts</title>
+    <style>
+      :root{color-scheme:dark;--bg:#05080e;--panel:#0b111c;--ink:#eef4ff;--muted:#9bacc4;--blue:#73baff;--lime:#c2ff8a;--line:#45566c;--warn:#ffd38b;--red:#ffb4b4}
+      *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 Arial,sans-serif}
+      header,main,footer{width:min(1120px,calc(100% - 32px));margin:auto}header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;padding:24px 0;border-bottom:1px solid var(--line)}nav{display:flex;flex-wrap:wrap;gap:14px}a{color:var(--blue)}a:focus-visible,input:focus-visible{outline:2px solid var(--lime);outline-offset:3px}.brand{font-weight:bold;letter-spacing:1px}.brand span,.label{color:var(--blue)}.label{font:12px/1.5 monospace;letter-spacing:1.2px;text-transform:uppercase}.muted{color:var(--muted)}h1,h2,h3,p{margin:0 0 12px}h1{font-size:clamp(28px,5vw,46px);line-height:1.2}h2{font-size:26px}h3{font-size:19px}section{margin:36px 0 50px;scroll-margin-top:16px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px;min-width:0}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.class-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}.class-card{border:1px solid var(--line);border-radius:12px;padding:16px;min-width:0}.class-card strong{display:block;font-size:17px}.selected{border:2px solid var(--lime)}.badge{display:inline-block;border:1px solid currentColor;border-radius:20px;padding:3px 9px;color:var(--lime);font-size:12px}.steps{display:flex;flex-wrap:wrap;gap:8px;list-style:none;padding:0;margin:0 0 20px}.steps li{border:1px solid var(--line);border-radius:8px;padding:8px 12px;color:var(--muted)}.steps .current{border-color:var(--blue);color:var(--ink)}.field{display:block;margin:10px 0 16px}.field span{display:block;margin-bottom:4px}input{width:100%;min-height:44px;background:#111b2b;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:10px;font:inherit}.action{display:inline-block;background:var(--lime);color:#18240e;padding:10px 16px;border-radius:8px;font-weight:bold}.error{border-left:4px solid var(--red);padding:12px;background:#2c1820;color:var(--red);margin:12px 0}.warning{border-left:4px solid var(--warn);padding:12px;background:#252017;color:var(--warn)}.ticket{padding:18px;border:1px dashed var(--blue);border-radius:12px}.ticket-route{font:clamp(22px,5vw,36px)/1.2 monospace;overflow-wrap:anywhere}.total{display:flex;justify-content:space-between;gap:8px;font-size:24px;font-weight:bold}.list{padding:0;list-style:none}.list li{display:flex;justify-content:space-between;gap:8px;border-bottom:1px solid var(--line);padding:10px 0}.stand{font:24px monospace;color:var(--blue)}.table{width:100%;border-collapse:collapse;table-layout:fixed}.table th,.table td{padding:10px;text-align:left;border-bottom:1px solid var(--line);overflow-wrap:anywhere}.table th{color:var(--muted)}.notice{font-size:13px;color:var(--muted);margin:20px 0}footer{border-top:1px solid var(--line);padding:20px 0;color:var(--muted)}.skip{position:absolute;left:8px;top:-100px;background:var(--panel);padding:12px;z-index:2}.skip:focus{top:8px}
+      @media(max-width:720px){.grid,.class-grid{grid-template-columns:1fr}.panel{padding:16px}.table th,.table td{padding:7px}.steps li{padding:6px 8px}}
+    </style>
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header>
+      <div class="brand">DENIS <span>AVIATION</span></div>
+      <nav aria-label="Concept screens">
+        <a href="#class">Class</a><a href="#details">Details</a><a href="#ticket">Ticket</a
+        ><a href="#states">Live states</a><a href="#admin">Admin</a
+        ><a href="#preferences">Preferences</a>
+      </nav>
+    </header>
+    <main id="main">
+      <p class="notice">
+        Documentation mockup · fictional fixtures · no real booking, account or administration.
+        Controls are shown as examples; no information is transmitted.
+      </p>
+      <h1>Passenger experience</h1>
+      <section id="class">
+        <p class="label">Booking · class selection</p>
+        <h2>Choose a cabin</h2>
+        <ol class="steps">
+          <li class="current">1. Class</li>
+          <li>2. Seat</li>
+          <li>3. Details</li>
+          <li>4. Review</li>
+        </ol>
+        <div class="class-grid">
+          <article class="class-card selected">
+            <span class="badge">Selected</span><strong>Economy</strong>
+            <p class="muted">Standard cabin</p>
+            <p><s>€120</s> · €0 total</p>
+          </article>
+          <article class="class-card">
+            <strong>Comfort</strong>
+            <p class="muted">Additional space where available</p>
+            <p><s>€160</s> · €0 total</p>
+          </article>
+          <article class="class-card">
+            <strong>Business</strong>
+            <p class="muted">Premium cabin</p>
+            <p><s>€260</s> · €0 total</p>
+          </article>
+        </div>
+        <p class="notice">
+          Example class values only. First is hidden in this illustrative configuration. Actual
+          cabin support and fares are undecided.
+          <a href="passenger-experience.html#booking">Seat selection concept</a>.
+        </p>
+      </section>
+      <section id="details">
+        <p class="label">Booking · details and review</p>
+        <h2>Review your journey</h2>
+        <ol class="steps">
+          <li>1. Class ✓</li>
+          <li>2. Seat ✓</li>
+          <li class="current">3. Details</li>
+          <li>4. Review</li>
+        </ol>
+        <div class="grid">
+          <article class="panel">
+            <h3>Passenger details</h3>
+            <label class="field"
+              ><span>Nickname</span><input readonly value="Example passenger"
+            /></label>
+            <p class="muted">Signed-in account; minimum necessary details only.</p>
+            <div class="error">
+              <strong>Example conflict:</strong> Seat 22A became unavailable. Choose another
+              available seat; your passenger details are retained.
+            </div>
+            <span class="action">Return to seat selection</span>
+          </article>
+          <article class="panel">
+            <h3>Journey summary</h3>
+            <ul class="list">
+              <li><span>Route</span><strong>UUDD → KEWR</strong></li>
+              <li><span>Class / Seat</span><strong>Economy · 22A</strong></li>
+              <li><span>Fictional fare</span><s>€120</s></li>
+              <li><span>Compliments of Denis</span><strong>−100%</strong></li>
+            </ul>
+            <div class="total"><span>Total</span><span>€0</span></div>
+            <p class="muted">Confirmation follows successful server reservation.</p>
+          </article>
+        </div>
+      </section>
+      <section id="ticket">
+        <p class="label">Booking · confirmed</p>
+        <h2>E-ticket example</h2>
+        <div class="grid">
+          <article class="panel">
+            <div class="ticket">
+              <span class="badge">Confirmed example</span>
+              <p class="label">Reference DEMO-0001</p>
+              <p class="ticket-route">UUDD → KEWR</p>
+              <ul class="list">
+                <li>Passenger <strong>Example passenger</strong></li>
+                <li>Cabin / seat <strong>Economy · 22A</strong></li>
+                <li>Departure gate <strong>Example 42</strong></li>
+                <li>Fare <strong>€0</strong></li>
+              </ul>
+              <small>Not valid for real-world travel.</small>
+            </div>
+          </article>
+          <article class="panel">
+            <h3>Saved to account</h3>
+            <p class="muted">
+              Your confirmed ticket and journey history are accessible from your account. The same
+              confirmation is available as text when reduced motion is enabled.
+            </p>
+          </article>
+        </div>
+      </section>
+      <section id="states">
+        <p class="label">Live flight states</p>
+        <h2>Availability and uncertainty</h2>
+        <div class="grid">
+          <article class="panel">
+            <h3>Live · Climbing</h3>
+            <p class="stand">Planned arrival gate: Example 12</p>
+            <p class="muted">Weather hidden until descent. Actual stand not confirmed.</p>
+            <p class="warning">Booking closed before takeoff.</p>
+          </article>
+          <article class="panel">
+            <h3>Stale flight observation</h3>
+            <p class="warning">
+              Last observation is out of date. Current position and status cannot be confirmed.
+            </p>
+            <p class="muted">No new bookings while eligibility cannot be verified.</p>
+          </article>
+          <article class="panel">
+            <h3>Offline</h3>
+            <p>No live session available.</p>
+            <p class="muted">
+              No live gate or weather displayed. Last known statistics may remain with a timestamp.
+            </p>
+          </article>
+          <article class="panel">
+            <h3>Arrival · Parked</h3>
+            <p class="stand">Actual arrival gate: Example 12</p>
+            <p>Arrival weather: 6 °C · Rain</p>
+            <p class="muted">
+              Confirmed example stand; completed journey still requires eligible evidence.
+            </p>
+          </article>
+        </div>
+      </section>
+      <section id="admin">
+        <p class="label">Restricted admin concept</p>
+        <h2>Flight operations</h2>
+        <div class="grid">
+          <article class="panel">
+            <h3>Manifest summary</h3>
+            <p class="muted">Fictional test data only.</p>
+            <table class="table">
+              <caption>
+                Example booked seats
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col">Seat</th>
+                  <th scope="col">Cabin</th>
+                  <th scope="col">Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>22A</td>
+                  <td>Economy</td>
+                  <td>Booked</td>
+                </tr>
+                <tr>
+                  <td>24C</td>
+                  <td>Economy</td>
+                  <td>Cancelled</td>
+                </tr>
+              </tbody>
+            </table>
+            <p class="notice">
+              Authorized manifest only. Public view does not expose passenger contact data.
+            </p>
+          </article>
+          <article class="panel">
+            <h3>Gate assignment</h3>
+            <p class="muted">Arrival · KEWR</p>
+            <label class="field"
+              ><span>Planned arrival gate</span><input readonly value="Example 12"
+            /></label>
+            <p>Source: administrator assignment</p>
+            <p>Actual arrival gate: not confirmed</p>
+            <span class="action">Save planned assignment</span>
+            <p class="notice">
+              Actual confirmation and reset to automatic are separate controls in the intended
+              design. Changes are audited.
+            </p>
+          </article>
+        </div>
+      </section>
+      <section id="preferences">
+        <p class="label">Account · notifications</p>
+        <h2>Choose your updates</h2>
+        <div class="grid">
+          <article class="panel">
+            <h3>Preferences example</h3>
+            <ul class="list">
+              <li><span>Upcoming flights</span><strong>Off</strong></li>
+              <li><span>Booked flight gate changes</span><strong>On</strong></li>
+              <li><span>Browser notifications</span><strong>Permission needed</strong></li>
+            </ul>
+            <p class="muted">
+              Preferences and channels depend on explicit consent and approved design.
+            </p>
+          </article>
+          <article class="panel">
+            <h3>No completed journeys</h3>
+            <p>Explorer · 0 verified flight hours</p>
+            <p class="muted">
+              Completed, eligible booked flights appear in your journey history and visited airport
+              map when verified.
+            </p>
+          </article>
+        </div>
+      </section>
+    </main>
+    <footer>Independent flight simulation project. Not a real travel service.</footer>
+  </body>
+</html>

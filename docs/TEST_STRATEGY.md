@@ -1,0 +1,469 @@
+# Test Case Specification (TCS) and acceptance scenarios
+
+Reference: DA-TCS · Version: 0.2.0 · Status: Draft · Baseline: 3.11.1 / 60456ea5
+
+This document specifies tests; it is not a test execution report. All future scenarios are **not executed**. Existing implementation claims in [RAD](RAD.md) are based on code inspection, not proof of deployed behavior. Source and precedence for future requirements: [owner refinements](FUTURE_VATSIM_PASSENGER_EXPERIENCE.md). Record environment, commit, configuration, date, operator, result and sanitized evidence for every run. Do not record credentials, tokens or real passenger data.
+
+## Test levels and release gates
+
+- Static checks: install locked dependencies with `npm ci`, then `npm run check`. Record Node version and command output. These do not prove cloud delivery.
+- Domain/integration: test lifecycle, booking transactions and loyalty ledger against isolated data. Run `npm run test:firestore-rules` when rules are changed; exercise unauthorized reads and writes.
+- Browser: test keyboard, screen reader, mobile and desktop, RU/EN/IT, reduced motion and PWA behavior in supported browser versions. Specify actual devices and browser versions in the result.
+- Controlled end-to-end: only with authorized test accounts, a dedicated test flight, sanitized logs and test environment. Record any untested production integration as such.
+- Phase-zero gate: direct page links and legacy anchors, shared sign-in, existing requests/chat/admin, fleet/3D, map and offline shell pass before passenger development.
+- Release gate: relevant functional, security and regression cases pass; unresolved blockers, external API limits, rollback and cloud deployment status are documented and approved.
+
+## Phase and data display
+
+| ID          | Setup and action                                                                                                                            | Expected result                                                                                                                                                                                                                 | Requirements               |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- |
+| TCS-LIVE-01 | Supply live, offline, stale, unavailable and incomplete feed fixtures for the owner's CID.                                                  | Correct distinct state; missing fields hidden; timestamps and estimates labelled; no invented data.                                                                                                                             | DA-FR-101, 102; DA-NFR-006 |
+| TCS-LIVE-02 | Reconnect a session, then simulate a disconnect without arrival evidence.                                                                   | No duplicate flight or automatic completed status; authorized review can resolve uncertainty.                                                                                                                                   | DA-FR-103                  |
+| TCS-LIVE-03 | Test available COM1 and COM2 separately, unmatched frequency, stale feed and absent fields.                                                 | Known frequency and optional controller identity only; no inferred speech; unknown values hidden.                                                                                                                               | DA-FR-104                  |
+| TCS-GATE-01 | Step through boarding, pushback, taxi-out, takeoff, climb, cruise, descent, approach, landing and taxi-in with known planned arrival stand. | Departure gate through pushback; no gate during taxi-out/takeoff; labelled planned arrival gate from climb through taxi-in until actual arrival gate is reliably established or confirmed.                                      | DA-FR-105                  |
+| TCS-GATE-02 | Vary unknown planned stand, parked position, manual planned assignment, manual actual confirmation, override reset and offline state.       | Unknown gate and offline live gate hidden; planned is never presented as actual; actual is shown only when supported; override provenance and history preserved.                                                                | DA-FR-105, 118             |
+| TCS-WX-01   | Exercise phases and diversion using current, stale and unavailable METAR observations.                                                      | Departure weather through takeoff; none on climb/cruise; arrival weather from descent through parked arrival. Use current airport ICAO, observation time and explicit stale/unavailable status; do not imply simulator weather. | DA-FR-106; DA-NFR-006      |
+
+## Booking and passenger experience
+
+| ID          | Setup and action                                                                                                            | Expected result                                                                                                                                                                                                                 | Requirements               |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- |
+| TCS-BOOK-01 | Map reported aircraft types to each supported family and select cabin; traverse by keyboard and touch.                      | Only configured classes/seats offered; seat attributes, wing and WC are consistent with that configuration; disabled and selected states are accessible.                                                                        | DA-FR-107, 108; DA-NFR-001 |
+| TCS-BOOK-02 | Try booking during boarding/pushback, at taxi-out boundary, takeoff, cancelled and uncertain flight; attempt manual toggle. | Trusted service permits only eligible states; a stale client cannot bypass the server. Pushback eligible, no manual toggle; automatic closure at start of taxi-out.                                                             | DA-FR-109; DA-NFR-003      |
+| TCS-BOOK-03 | Two accounts reserve same seat concurrently; same account reserves different seats; retry after timeout.                    | At most one successful active reservation; retried submission is idempotent and does not create another booking or charge.                                                                                                      | DA-FR-109; DA-NFR-005      |
+| TCS-BOOK-04 | Select standard, aisle, window, exit-row and extra-legroom seats; review fare and submit manipulated client values.         | Correct approved pricing policy applied by trusted service; fictional amount fully discounted to zero. Distance-based fare, max applicable premium only; approved distance/rate/class/seat values in RAD; no payment collected. | DA-FR-110; DA-NFR-003, 008 |
+| TCS-BOOK-05 | Complete booking and repeat after an error; access ticket as owner and a different user.                                    | Confirmation animation follows successful reservation; retry preserves selections; unique reference and ticket saved to owner; other user cannot read it. Ticket carries discreet simulation notice.                            | DA-FR-111, 112; DA-NFR-004 |
+| TCS-BOOK-06 | Run booking flow with reduced motion, narrow viewport, keyboard and all three locales.                                      | All steps remain understandable and operable without motion; errors and focus are clear; translations preserve meaning.                                                                                                         | DA-FR-112; DA-NFR-001, 002 |
+
+## Loyalty, privacy and notifications
+
+| ID           | Setup and action                                                                                                                                                   | Expected result                                                                                                                                                                                                    | Requirements               |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------- |
+| TCS-LOYAL-01 | Credit completed eligible flight twice, cancel another, then invalidate a credited flight.                                                                         | One ledger credit per eligible passenger/flight; cancellation has no credit; invalidation produces auditable reversal.                                                                                             | DA-FR-114; DA-NFR-005      |
+| TCS-LOYAL-02 | Calculate tiers immediately below and exactly at 1, 4, 10, 20, 40 and 80 verified hours.                                                                           | Lower bound inclusive and upper bound exclusive; calculations use unrounded duration; display does not change calculation.                                                                                         | DA-FR-113, 114             |
+| TCS-LOYAL-03 | Compare public leaderboard and personal map for consenting and non-consenting passengers, booked completed and cancelled journeys.                                 | Public top three shows only allowed nickname, tier and hours; map includes eligible shared completed journeys only. Tie-breaking and airport-count details remain open.                                            | DA-FR-115, 116; DA-NFR-004 |
+| TCS-NOT-01   | Change departure and arrival gates for a booked passenger with notifications enabled, disabled and unsubscribed; replay same event.                                | Only authorized opted-in recipients receive a deduplicated event; preferences are respected. Actual delivery requires separate device/channel verification.                                                        | DA-FR-117; DA-NFR-004, 005 |
+| TCS-NOT-02   | In isolated environment, follow a new request through existing Telegram notifier with authorized test data, including missing configuration and transient failure. | Confirm actual delivery or identify and record the precise failure; no sensitive data in logs; retry/deduplication behavior documented. Owner reports failure; cause and deployed configuration remain unverified. | DA-FR-NOT-001              |
+| TCS-NOT-03   | Exercise browser push with permission granted/denied, open and closed tab, account switch and supported devices.                                                   | No cross-account delivery; report delivery by device and browser state, preserving known platform limitations. Reference existing issues #47–51.                                                                   | DA-FR-014                  |
+
+## Regression and authorization
+
+| ID         | Setup and action                                                                                                         | Expected result                                                                                                  | Requirements                                |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
+| TCS-REG-01 | Navigate direct project-base URLs, refresh, back/forward and old anchor links across pages.                              | Routes and legacy links resolve on GitHub Pages; shared navigation, locale and authentication persist.           | DA-FR-100; DA-NFR-007                       |
+| TCS-REG-02 | Exercise existing portfolio, fleet renderer, airport network, flight tools, gallery and resources on mobile and desktop. | Existing behaviors remain available; record actual browser and rendering limitations.                            | DA-FR-001 through 007                       |
+| TCS-REG-03 | Using separate test identities, submit, view, cancel and administer requests and exchange messages.                      | Existing validation, ownership, permissions and messages work; unauthorized access is rejected by backend rules. | DA-FR-008 through 013, 015, 016; DA-NFR-003 |
+| TCS-REG-04 | Install app; update service worker, reload and repeat offline, then reconnect.                                           | Correct app scope, cache upgrade and recovery; no stale account data exposed. Report unsupported environments.   | DA-FR-017; DA-NFR-007                       |
+| TCS-SEC-01 | Non-admin attempts manifest read and gate change directly; user requests another user's profile or ticket.               | Backend denies access regardless of hidden UI; denied actions do not mutate data.                                | DA-FR-118; DA-NFR-003, 004                  |
+| TCS-SEC-02 | Inspect repository artifacts, logs and sanitized test reports.                                                           | No secrets, contact information, notification tokens or real request content committed or exposed.               | DA-NFR-004                                  |
+
+DA-FR-119 remains unresolved; define tests only when its optional scope is approved. Service quotas, browser support matrix, privacy retention and numerical performance targets require decisions before they can be measured.
+
+## Governance acceptance
+
+- TCS-GOV-01 (DA-NFR-009): before approving an integration, record current official provider terms, quotas, field availability, asset license and applicable constraints; reject unsupported assumptions.
+- TCS-GOV-02 (DA-NFR-010): verify each PR references an issue, requirement and applicable cases, records exact revision, actual results and limitations, and awaits owner approval.
+
+These are review gates, not production runtime tests.
+
+## Detailed test case sheets
+
+Revision 0.2.0. The preceding tables are the family index. The following test frames refine it into reproducible inputs, event flows and oracles, following category partition. All fixtures are fictional; all cases are **not executed against the target implementation**. Each frame is independently reset unless stated otherwise. The result field belongs in the execution report. Numeric source freshness, booking cutoff and pricing values must be taken from approved configuration; tests affected by unresolved decisions remain blocked.
+
+### DA-TF-LIVE-01-A — Matched pilot, current observation
+
+| Field                        | Specification                                                                 |
+| ---------------------------- | ----------------------------------------------------------------------------- |
+| Test case family / frame     | TCS-LIVE-01 / DA-TF-LIVE-01-A                                                 |
+| Level / environment          | System / synthetic                                                            |
+| Preconditions / input values | Fixture CID=PILOT_TEST, current timestamp, callsign TEST01, source available. |
+| Action / event flow          | Load Flights; inspect status and recorded observation time.                   |
+| Expected result (oracle)     | Online and known values shown; source time visible.                           |
+| Execution status             | Not executed; record actual result separately                                 |
+
+### DA-TF-LIVE-01-B — Offline vs stale vs unavailable
+
+| Field                        | Specification                                                                        |
+| ---------------------------- | ------------------------------------------------------------------------------------ |
+| Test case family / frame     | TCS-LIVE-01 / DA-TF-LIVE-01-B                                                        |
+| Level / environment          | Unit/system                                                                          |
+| Preconditions / input values | Use successful feed without owner; stale matched fixture; failed feed.               |
+| Action / event flow          | Load each fixture independently; inspect status and previous data.                   |
+| Expected result (oracle)     | Three distinct states; no stale sample labeled fresh or failed feed labeled offline. |
+| Execution status             | Not executed; record actual result separately                                        |
+
+### DA-TF-LIVE-02-A — Reconnect and uncertainty
+
+| Field                        | Specification                                                               |
+| ---------------------------- | --------------------------------------------------------------------------- |
+| Test case family / frame     | TCS-LIVE-02 / DA-TF-LIVE-02-A                                               |
+| Level / environment          | Integration                                                                 |
+| Preconditions / input values | Flight F1, two matching sessions, ambiguous disconnect.                     |
+| Action / event flow          | Reconcile reconnect; disconnect without arrival; inspect flight and credit. |
+| Expected result (oracle)     | One identity; unresolved completion; no loyalty credit.                     |
+| Execution status             | Not executed; record actual result separately                               |
+
+### DA-TF-LIVE-03-A — Radio presence
+
+| Field                        | Specification                                                                                     |
+| ---------------------------- | ------------------------------------------------------------------------------------------------- |
+| Test case family / frame     | TCS-LIVE-03 / DA-TF-LIVE-03-A                                                                     |
+| Level / environment          | Unit/browser                                                                                      |
+| Preconditions / input values | COM1 known, COM2 absent; then COM2 known with unmatched controller; then both missing.            |
+| Action / event flow          | Render each; inspect radio strip and labels.                                                      |
+| Expected result (oracle)     | Known independent frequency only, optional verified controller; no speech assertion; hide absent. |
+| Execution status             | Not executed; record actual result separately                                                     |
+
+### DA-TF-GATE-01-A — Departure and airborne phases
+
+| Field                        | Specification                                                                                            |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------- |
+| Test case family / frame     | TCS-GATE-01 / DA-TF-GATE-01-A                                                                            |
+| Level / environment          | Unit/browser                                                                                             |
+| Preconditions / input values | Departure D1, planned A1; phase list defined by RAD.                                                     |
+| Action / event flow          | Advance through each phase in order and capture displayed gate.                                          |
+| Expected result (oracle)     | D1 through pushback, hidden taxi-out/takeoff, planned A1 climb through taxi-in; actual only on evidence. |
+| Execution status             | Not executed; record actual result separately                                                            |
+
+### DA-TF-GATE-02-A — Plan vs actual and override
+
+| Field                        | Specification                                                                           |
+| ---------------------------- | --------------------------------------------------------------------------------------- |
+| Test case family / frame     | TCS-GATE-02 / DA-TF-GATE-02-A                                                           |
+| Level / environment          | Integration                                                                             |
+| Preconditions / input values | Plan A1; automatic candidate A2; manual plan A3; later actual A4.                       |
+| Action / event flow          | Assign manual plan; process candidate; confirm actual; reset override; inspect history. |
+| Expected result (oracle)     | Manual precedence, provenance retained; planned never mislabeled actual.                |
+| Execution status             | Not executed; record actual result separately                                           |
+
+### DA-TF-GATE-02-B — Missing and offline
+
+| Field                        | Specification                                            |
+| ---------------------------- | -------------------------------------------------------- |
+| Test case family / frame     | TCS-GATE-02 / DA-TF-GATE-02-B                            |
+| Level / environment          | Unit                                                     |
+| Preconditions / input values | No supported gate; then known stand with offline status. |
+| Action / event flow          | Render both; inspect historical record separately.       |
+| Expected result (oracle)     | Unknown and offline live gate absent; history retained.  |
+| Execution status             | Not executed; record actual result separately            |
+
+### DA-TF-WX-01-A — Phase and diversion
+
+| Field                        | Specification                                                                                            |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------- |
+| Test case family / frame     | TCS-WX-01 / DA-TF-WX-01-A                                                                                |
+| Level / environment          | Unit/browser                                                                                             |
+| Preconditions / input values | Two fictional METAR observations; diversion to third ICAO; stale and absent variants.                    |
+| Action / event flow          | Advance phase; divert; replace fixture with stale and unavailable.                                       |
+| Expected result (oracle)     | Departure through takeoff; none climb/cruise; arrival from descent; current ICAO and observation status. |
+| Execution status             | Not executed; record actual result separately                                                            |
+
+### DA-TF-BOOK-01-A — Supported classes and layout
+
+| Field                        | Specification                                                                                                          |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Test case family / frame     | TCS-BOOK-01 / DA-TF-BOOK-01-A                                                                                          |
+| Level / environment          | Browser                                                                                                                |
+| Preconditions / input values | Synthetic config C1 with Economy/Comfort only; row 10 has window/aisle, exit and extra-legroom flags, WC.              |
+| Action / event flow          | Open class choices, use keyboard and inspect map; switch to unsupported class.                                         |
+| Expected result (oracle)     | Only configured classes; distinct labels and attributes; wings unlabelled, WC labelled; inaccessible seat not offered. |
+| Execution status             | Not executed; record actual result separately                                                                          |
+
+### DA-TF-BOOK-02-A — Eligibility boundary
+
+| Field                        | Specification                                                                                                         |
+| ---------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Test case family / frame     | TCS-BOOK-02 / DA-TF-BOOK-02-A                                                                                         |
+| Level / environment          | Integration                                                                                                           |
+| Preconditions / input values | Eligible flight at boarding, pushback, start of taxi-out, takeoff and cancelled/unknown state.                        |
+| Action / event flow          | Submit independently in each phase/outcome; attempt manual open/close control.                                        |
+| Expected result (oracle)     | Eligible through pushback, auto-close at start of taxi-out; no manual override. Denied/uncertain cases have no write. |
+| Execution status             | Not executed; record actual result separately                                                                         |
+
+### DA-TF-BOOK-03-A — Concurrent seat
+
+| Field                        | Specification                                                                        |
+| ---------------------------- | ------------------------------------------------------------------------------------ |
+| Test case family / frame     | TCS-BOOK-03 / DA-TF-BOOK-03-A                                                        |
+| Level / environment          | Integration                                                                          |
+| Preconditions / input values | F1/C1/10A free; two distinct authorized test users with independent operation IDs.   |
+| Action / event flow          | Submit two reservations concurrently; reload persisted state.                        |
+| Expected result (oracle)     | Exactly one confirmed active reservation; other receives conflict; no second ticket. |
+| Execution status             | Not executed; record actual result separately                                        |
+
+### DA-TF-BOOK-03-B — Ambiguous response
+
+| Field                        | Specification                                              |
+| ---------------------------- | ---------------------------------------------------------- |
+| Test case family / frame     | TCS-BOOK-03 / DA-TF-BOOK-03-B                              |
+| Level / environment          | Integration                                                |
+| Preconditions / input values | Valid operation K1; response lost after successful commit. |
+| Action / event flow          | Retry same operation K1, then read own bookings.           |
+| Expected result (oracle)     | Same confirmed reference, one reservation and zero total.  |
+| Execution status             | Not executed; record actual result separately              |
+
+### DA-TF-BOOK-04-A — Fare partitions
+
+| Field                        | Specification                                                                                                                                     |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Test case family / frame     | TCS-BOOK-04 / DA-TF-BOOK-04-A                                                                                                                     |
+| Level / environment          | Unit/integration                                                                                                                                  |
+| Preconditions / input values | Two distances and each supported class; Standard, aisle, window, exit, extra-legroom and window + extra-legroom; approved numerical policy (RAD). |
+| Action / event flow          | Request quote for each distance/class/seat, submit and compare trusted values and discount.                                                       |
+| Expected result (oracle)     | Great-circle distance × EUR 0.07/km × approved class × max seat factor; 1,000 km Business window+extra = EUR 252 before discount, EUR 0 payable.  |
+| Execution status             | Not executed; record actual result separately                                                                                                     |
+
+### DA-TF-BOOK-04-B — Untrusted fare input
+
+| Field                        | Specification                                                                            |
+| ---------------------------- | ---------------------------------------------------------------------------------------- |
+| Test case family / frame     | TCS-BOOK-04 / DA-TF-BOOK-04-B                                                            |
+| Level / environment          | Integration                                                                              |
+| Preconditions / input values | Valid fixture with client-provided inconsistent fare.                                    |
+| Action / event flow          | Submit through authorized test interface; inspect persisted total.                       |
+| Expected result (oracle)     | Server applies approved fare, rejects or ignores inconsistent values; no payment fields. |
+| Execution status             | Not executed; record actual result separately                                            |
+
+### DA-TF-BOOK-05-A — Successful ticket
+
+| Field                        | Specification                                                                   |
+| ---------------------------- | ------------------------------------------------------------------------------- |
+| Test case family / frame     | TCS-BOOK-05 / DA-TF-BOOK-05-A                                                   |
+| Level / environment          | System                                                                          |
+| Preconditions / input values | Valid eligible seat, account A.                                                 |
+| Action / event flow          | Review details; submit; observe pending then confirmation; reload account.      |
+| Expected result (oracle)     | Ticket only after commit, reference and details persist; notice and zero total. |
+| Execution status             | Not executed; record actual result separately                                   |
+
+### DA-TF-BOOK-05-B — Conflict recovery
+
+| Field                        | Specification                                                                  |
+| ---------------------------- | ------------------------------------------------------------------------------ |
+| Test case family / frame     | TCS-BOOK-05 / DA-TF-BOOK-05-B                                                  |
+| Level / environment          | System                                                                         |
+| Preconditions / input values | Seat becomes occupied after selection.                                         |
+| Action / event flow          | Submit and return to seat choice; choose another seat; confirm.                |
+| Expected result (oracle)     | Clear recoverable error; details preserved where appropriate; no false ticket. |
+| Execution status             | Not executed; record actual result separately                                  |
+
+### DA-TF-BOOK-06-A — Reduced motion / locales
+
+| Field                        | Specification                                                                                     |
+| ---------------------------- | ------------------------------------------------------------------------------------------------- |
+| Test case family / frame     | TCS-BOOK-06 / DA-TF-BOOK-06-A                                                                     |
+| Level / environment          | Browser/manual                                                                                    |
+| Preconditions / input values | RU, EN, IT; reduced-motion setting; 320 and representative desktop widths.                        |
+| Action / event flow          | Complete every booking step via keyboard and mobile; inspect focus and errors.                    |
+| Expected result (oracle)     | Equivalent flow without effects, readable labels, no layout overflow or inaccessible interaction. |
+| Execution status             | Not executed; record actual result separately                                                     |
+
+### DA-TF-LOYAL-01-A — Credit and reversal
+
+| Field                        | Specification                                                    |
+| ---------------------------- | ---------------------------------------------------------------- |
+| Test case family / frame     | TCS-LOYAL-01 / DA-TF-LOYAL-01-A                                  |
+| Level / environment          | Integration                                                      |
+| Preconditions / input values | Verified 2-hour F1 booked by account A; cancelled F2; repeat F1. |
+| Action / event flow          | Credit F1 twice, attempt F2, invalidate F1.                      |
+| Expected result (oracle)     | 2 hours once; F2 zero; reversal restores prior total and audit.  |
+| Execution status             | Not executed; record actual result separately                    |
+
+### DA-TF-LOYAL-02-A — Tier boundaries
+
+| Field                        | Specification                                                            |
+| ---------------------------- | ------------------------------------------------------------------------ |
+| Test case family / frame     | TCS-LOYAL-02 / DA-TF-LOYAL-02-A                                          |
+| Level / environment          | Unit                                                                     |
+| Preconditions / input values | Precise duration immediately below and exactly at 1,4,10,20,40,80 hours. |
+| Action / event flow          | Calculate tier for each value without rounding first.                    |
+| Expected result (oracle)     | Below threshold previous tier; at threshold next tier per RAD.           |
+| Execution status             | Not executed; record actual result separately                            |
+
+### DA-TF-LOYAL-03-A — Personal map and public ranking
+
+| Field                        | Specification                                                                            |
+| ---------------------------- | ---------------------------------------------------------------------------------------- |
+| Test case family / frame     | TCS-LOYAL-03 / DA-TF-LOYAL-03-A                                                          |
+| Level / environment          | Integration; tie/count policy pending                                                    |
+| Preconditions / input values | Four test accounts; consent true/false; booked completed and cancelled journeys.         |
+| Action / event flow          | Read own map and public ranking; change consent; reload.                                 |
+| Expected result (oracle)     | Eligible shared completed journeys only; maximum three allowed entries; no contact data. |
+| Execution status             | Not executed; record actual result separately                                            |
+
+### DA-TF-NOT-01-A — Gate event and preference
+
+| Field                        | Specification                                                                           |
+| ---------------------------- | --------------------------------------------------------------------------------------- |
+| Test case family / frame     | TCS-NOT-01 / DA-TF-NOT-01-A                                                             |
+| Level / environment          | Integration                                                                             |
+| Preconditions / input values | Three booked test recipients: opted-in, disabled, unsubscribed; same event ID replayed. |
+| Action / event flow          | Commit gate change; dispatch twice; inspect eligible delivery records.                  |
+| Expected result (oracle)     | Only permitted recipient targeted; one logical event; minimal content.                  |
+| Execution status             | Not executed; record actual result separately                                           |
+
+### DA-TF-NOT-02-A — Telegram delivery
+
+| Field                        | Specification                                                                                         |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------- |
+| Test case family / frame     | TCS-NOT-02 / DA-TF-NOT-02-A                                                                           |
+| Level / environment          | Controlled integration; existing defect                                                               |
+| Preconditions / input values | Authorized test request, isolated notifier configuration and test recipient.                          |
+| Action / event flow          | Trigger approved normal processing; observe delivery receipt; record timestamp and sanitized outcome. |
+| Expected result (oracle)     | Actual generic alert received, or exact blocker recorded and case not passed.                         |
+| Execution status             | Not executed; record actual result separately                                                         |
+
+### DA-TF-NOT-02-B — Provider/configuration fault
+
+| Field                        | Specification                                                                                       |
+| ---------------------------- | --------------------------------------------------------------------------------------------------- |
+| Test case family / frame     | TCS-NOT-02 / DA-TF-NOT-02-B                                                                         |
+| Level / environment          | Isolated integration                                                                                |
+| Preconditions / input values | Dedicated test configuration with missing required setting or simulated transient provider failure. |
+| Action / event flow          | Run normal test processing; restore fixture; inspect outcome and retry.                             |
+| Expected result (oracle)     | Failure explicit; no secret/PII output; no corrupted processing state or duplicate logical alert.   |
+| Execution status             | Not executed; record actual result separately                                                       |
+
+### DA-TF-NOT-03-A — Browser device states
+
+| Field                        | Specification                                                                        |
+| ---------------------------- | ------------------------------------------------------------------------------------ |
+| Test case family / frame     | TCS-NOT-03 / DA-TF-NOT-03-A                                                          |
+| Level / environment          | Controlled browser                                                                   |
+| Preconditions / input values | Authorized device, granted/denied permission, open/closed tab and account switch.    |
+| Action / event flow          | Trigger test alert under each state; observe actual receipt and account association. |
+| Expected result (oracle)     | No cross-account alert; denied state clear; results by device/browser recorded.      |
+| Execution status             | Not executed; record actual result separately                                        |
+
+### DA-TF-REG-01-A — Direct and legacy navigation
+
+| Field                        | Specification                                                                                |
+| ---------------------------- | -------------------------------------------------------------------------------------------- |
+| Test case family / frame     | TCS-REG-01 / DA-TF-REG-01-A                                                                  |
+| Level / environment          | Browser                                                                                      |
+| Preconditions / input values | Approved project-base deployment fixture, existing anchor links, authenticated test session. |
+| Action / event flow          | Open direct paths, refresh, go back/forward, navigate legacy links and switch locale.        |
+| Expected result (oracle)     | Correct destination and shared session/locale; no broken asset path.                         |
+| Execution status             | Not executed; record actual result separately                                                |
+
+### DA-TF-REG-02-A — Portfolio feature regression
+
+| Field                        | Specification                                                                                      |
+| ---------------------------- | -------------------------------------------------------------------------------------------------- |
+| Test case family / frame     | TCS-REG-02 / DA-TF-REG-02-A                                                                        |
+| Level / environment          | Browser                                                                                            |
+| Preconditions / input values | Baseline app, desktop/mobile; reference fleet, airports and flight fixtures.                       |
+| Action / event flow          | Open stats, fleet, renderer controls, destinations, replay, challenge, ATC, gallery and resources. |
+| Expected result (oracle)     | Existing interactions retained; rendering fallback and any divergence recorded.                    |
+| Execution status             | Not executed; record actual result separately                                                      |
+
+### DA-TF-REG-03-A — Request lifecycle
+
+| Field                        | Specification                                                                                                    |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Test case family / frame     | TCS-REG-03 / DA-TF-REG-03-A                                                                                      |
+| Level / environment          | Isolated integration/browser                                                                                     |
+| Preconditions / input values | Authorized requester A, requester B and admin test identities.                                                   |
+| Action / event flow          | A signs in, submits, reads, chats; admin replies/updates; A cancels eligible request; B attempts unrelated read. |
+| Expected result (oracle)     | Valid requests and messages persist; only allowed status updates; B denied.                                      |
+| Execution status             | Not executed; record actual result separately                                                                    |
+
+### DA-TF-REG-04-A — PWA update/offline
+
+| Field                        | Specification                                                                            |
+| ---------------------------- | ---------------------------------------------------------------------------------------- |
+| Test case family / frame     | TCS-REG-04 / DA-TF-REG-04-A                                                              |
+| Level / environment          | Browser/device                                                                           |
+| Preconditions / input values | Supported test browser, static release A and B; private account previously opened.       |
+| Action / event flow          | Install; update; reload offline; reconnect and refresh.                                  |
+| Expected result (oracle)     | Correct project scope and public cache upgrade; no private data exposed; recovery works. |
+| Execution status             | Not executed; record actual result separately                                            |
+
+### DA-TF-SEC-01-A — Authorization partitions
+
+| Field                        | Specification                                                                             |
+| ---------------------------- | ----------------------------------------------------------------------------------------- |
+| Test case family / frame     | TCS-SEC-01 / DA-TF-SEC-01-A                                                               |
+| Level / environment          | Isolated integration                                                                      |
+| Preconditions / input values | Anonymous, passenger A, passenger B, authorized admin; isolated test records.             |
+| Action / event flow          | Exercise normal test interface for respective/foreign data and privileged admin commands. |
+| Expected result (oracle)     | Only assigned scope permitted; denied requests do not mutate state.                       |
+| Execution status             | Not executed; record actual result separately                                             |
+
+### DA-TF-SEC-02-A — Sanitized artifacts
+
+| Field                        | Specification                                                               |
+| ---------------------------- | --------------------------------------------------------------------------- |
+| Test case family / frame     | TCS-SEC-02 / DA-TF-SEC-02-A                                                 |
+| Level / environment          | Review                                                                      |
+| Preconditions / input values | PR artifacts, build output and logs generated from synthetic test fixtures. |
+| Action / event flow          | Review for credentials, private request content and subscription tokens.    |
+| Expected result (oracle)     | No such data committed or exposed; any discovery blocks release.            |
+| Execution status             | Not executed; record actual result separately                               |
+
+### DA-TF-GOV-01-A — Integration evidence
+
+| Field                        | Specification                                                                           |
+| ---------------------------- | --------------------------------------------------------------------------------------- |
+| Test case family / frame     | TCS-GOV-01 / DA-TF-GOV-01-A                                                             |
+| Level / environment          | Review                                                                                  |
+| Preconditions / input values | Proposed provider or asset; dated official documentation and licensing records.         |
+| Action / event flow          | Review availability, fields, quota, cost and permitted use.                             |
+| Expected result (oracle)     | Approval only with documented evidence; unresolved provider assumption remains blocked. |
+| Execution status             | Not executed; record actual result separately                                           |
+
+### DA-TF-GOV-02-A — PR traceability
+
+| Field                        | Specification                                                                    |
+| ---------------------------- | -------------------------------------------------------------------------------- |
+| Test case family / frame     | TCS-GOV-02 / DA-TF-GOV-02-A                                                      |
+| Level / environment          | Review                                                                           |
+| Preconditions / input values | Proposed implementation PR with issue, requirements, tests and revision.         |
+| Action / event flow          | Examine branch/base, results, limitations, rollback and review status.           |
+| Expected result (oracle)     | One requirement increment; no unauthorized merge; actual test evidence recorded. |
+| Execution status             | Not executed; record actual result separately                                    |
+
+## Owner-refined test frames (2026-12-20)
+
+### DA-TF-BOOK-01-B — Family and unsupported type mapping
+
+| Field                  | Specification                                                                                                                                                                                                                                         |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Family / frame         | TCS-BOOK-01 / DA-TF-BOOK-01-B                                                                                                                                                                                                                         |
+| Level                  | Unit/browser                                                                                                                                                                                                                                          |
+| Preconditions / inputs | Reported types corresponding to all eight FLEET templates; A318/A319/A320; A330-900; B737-800; two different carriers with same B777-300ER; A380, B747, invalid and unknown types                                                                     |
+| Action                 | Resolve a template and load the configured map; inspect actual flight type and UI                                                                                                                                                                     |
+| Oracle                 | Matching family independent of airline; variants share approved template; actual type preserved; no arbitrary fallback; deferred/unknown types cannot be booked; class boundaries and numbered seats, aisles, WC and unlabelled wings; no branded map |
+| Status                 | Not executed; exact mappings/layouts require approval                                                                                                                                                                                                 |
+
+### DA-TF-BOOK-03-C — One passenger, two seats
+
+| Field                  | Specification                                                                                                                     |
+| ---------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| Family / frame         | TCS-BOOK-03 / DA-TF-BOOK-03-C                                                                                                     |
+| Level                  | Integration                                                                                                                       |
+| Preconditions / inputs | Eligible F1, account A, two free seats, distinct operation identities                                                             |
+| Action                 | Submit requests for different seats concurrently under A; retry winning operation; try another flight                             |
+| Oracle                 | At most one active booking on F1 for A; retry returns same reference; eligible booking on another flight possible; no real charge |
+| Status                 | Not executed                                                                                                                      |
+
+### DA-TF-BOOK-05-C — Minimal details and read-only confirmed ticket
+
+| Field                  | Specification                                                                                                                                                                         |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Family / frame         | TCS-BOOK-05 / DA-TF-BOOK-05-C                                                                                                                                                         |
+| Level                  | Integration/browser                                                                                                                                                                   |
+| Preconditions / inputs | Separate valid test bookings with full name or nickname only; optional email omitted or supplied; missing identity/class/seat                                                         |
+| Action                 | Submit fixtures and read own ticket; inspect public view; attempt passenger seat/class modification or cancellation                                                                   |
+| Oracle                 | Name OR nickname sufficient; email optional/private; class and seat required; ticket view works; no self-service changes/cancellation; no exposure of email or excess private details |
+| Status                 | Not executed                                                                                                                                                                          |
+
+### DA-TF-BOOK-05-D — Aircraft substitution (policy blocked)
+
+| Field                  | Specification                                                                                                                                                                                                        |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Family / frame         | TCS-BOOK-05 / DA-TF-BOOK-05-D                                                                                                                                                                                        |
+| Level                  | Integration                                                                                                                                                                                                          |
+| Preconditions / inputs | Flight F1 has confirmed bookings for configuration C1; reported type changes to another family C2                                                                                                                    |
+| Action                 | Observe the transition and existing ticket snapshots; attempt new reservation with mismatched version                                                                                                                |
+| Oracle                 | Policy-specific final outcome is pending; never silently overwrite existing reservations or infer seat compatibility. Proposed safety hold to be approved; no automatic expiration/cancellation/reassignment assumed |
+| Status                 | Blocked by owner decision; not executed                                                                                                                                                                              |
