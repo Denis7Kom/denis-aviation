@@ -153,8 +153,42 @@ export function firestore({ project, token, endpoint = 'https://firestore.google
     },
     async removePassenger(uid) {
       const owner = 'reservationUsers/' + uid;
-      // The marker is read by each confirmation transaction, including retries.
-      await request('/' + owner, { fields: fields({ removing: true }) }, 'PATCH');
+      const marker = name + '/' + owner;
+      const leaseDuration = 60_000;
+      const previous = await request('/' + owner);
+      if (previous && !previous.updateTime) throw new FirestoreError(503, 'UNAVAILABLE');
+      const existing = decode(previous?.fields);
+      if (existing.removing && existing.removalLeaseUntil > Date.now()) throw new Error('removing');
+
+      // The marker blocks reservations throughout removal, even when a lease expires.
+      // Each destructive commit must also advance the same marker version atomically.
+      let precondition = previous ? { updateTime: previous.updateTime } : { exists: false };
+      async function commitRemoval(writes = [], finish = false) {
+        const guard = finish
+          ? { delete: marker, currentDocument: precondition }
+          : {
+              update: {
+                name: marker,
+                fields: fields({ removing: true, removalLeaseUntil: Date.now() + leaseDuration }),
+              },
+              updateMask: { fieldPaths: ['removing', 'removalLeaseUntil'] },
+              currentDocument: precondition,
+            };
+        let result;
+        try {
+          result = await request(':commit', { writes: [guard, ...writes] });
+        } catch (error) {
+          if (['ABORTED', 'ALREADY_EXISTS', 'FAILED_PRECONDITION'].includes(error.code))
+            throw new Error('removing');
+          throw error;
+        }
+        if (!finish) {
+          const updateTime = result?.writeResults?.[0]?.updateTime;
+          if (!updateTime) throw new FirestoreError(503, 'UNAVAILABLE');
+          precondition = { updateTime };
+        }
+      }
+      await commitRemoval();
       for (const collection of [
         'tickets',
         'operations',
@@ -178,11 +212,11 @@ export function firestore({ project, token, endpoint = 'https://firestore.google
               })),
             );
           }
-          await request(':commit', { writes });
+          await commitRemoval(writes);
           if (batch === 19) throw new FirestoreError(503, 'REMOVAL_PENDING');
         }
       }
-      await request(':commit', { writes: [{ delete: name + '/' + owner }] });
+      await commitRemoval([], true);
     },
   };
 }
