@@ -9,6 +9,8 @@ a recorded flight log, a local flight-control demo and a flight-request page.
 
 **Highlights**
 
+- **Live flight.** Home shows the current VATSIM connection, available radio and airport weather, and a dated VATSIM pilot-session total. [Data sources and refresh](docs/LIVE_FLIGHT_SOURCE_REVIEW.md).
+
 - **Aircraft renderer.** Six procedural aircraft drawn with WebGL, with a depth-buffered 2D canvas fallback when WebGL is off ([`aircraft-renderer.js`](aircraft-renderer.js)).
 - **Flight requests.** Firebase Authentication and Cloud Firestore. Access rules are tested in the Firestore emulator and in CI ([`firestore.rules`](firestore.rules), [verification](#verification)).
 - **Notifications.** A Cloudflare Worker implements new-request Telegram alerts; live delivery is reported broken (issue #66) ([`telegram-notifier`](telegram-notifier/README.md)).

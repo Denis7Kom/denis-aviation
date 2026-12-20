@@ -4,3 +4,4 @@ node_modules/
 assets/
 index.html
 package-lock.json
+live-flight.js

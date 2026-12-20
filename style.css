@@ -5748,3 +5748,107 @@ html:not(.navigation-ready) #menu {
     gap: 5px;
   }
 }
+
+.live-flight {
+  padding: clamp(28px, 5vw, 72px) 0;
+  border-bottom: 1px solid var(--line);
+}
+.live-flight-card {
+  padding: clamp(18px, 4vw, 42px);
+  border: 1px solid var(--line);
+  background: linear-gradient(120deg, #102035, #0b1420 72%);
+}
+.live-flight-header {
+  position: static;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 0;
+  border: 0;
+  background: none;
+  backdrop-filter: none;
+}
+.live-flight-header h2 {
+  margin: 8px 0 0;
+  font-size: clamp(1.45rem, 3.2vw, 2.45rem);
+}
+.live-flight-state {
+  display: grid;
+  gap: 8px;
+  color: #b1c2d6;
+}
+[data-flight-status] {
+  align-self: start;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+}
+[data-flight-status]::before {
+  content: '';
+  border-radius: 50%;
+  width: 9px;
+  height: 9px;
+  background: currentColor;
+}
+[data-flight-status][data-state='live'] {
+  color: #bbf98c;
+}
+[data-flight-status][data-state='stale'] {
+  color: #ffd483;
+}
+.live-flight-details {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+  gap: 18px 24px;
+  margin: 22px 0 0;
+  padding: 18px 0 0;
+  border-top: 1px solid var(--line);
+}
+.live-flight-details[hidden],
+.live-flight-details [hidden] {
+  display: none;
+}
+.live-flight-details [data-telemetry='route'] {
+  grid-column: 1 / -1;
+}
+.live-flight-details dt,
+.live-flight-card time {
+  color: #b1c2d6;
+  font-size: 0.85rem;
+}
+.live-flight-details dd {
+  overflow-wrap: anywhere;
+  margin: 4px 0 0;
+  font-variant-numeric: tabular-nums;
+}
+.live-flight-radio,
+.live-flight-weather {
+  padding: 14px 0 0;
+  margin: 16px 0 0;
+  border-top: 1px solid var(--line);
+}
+.live-flight-weather h3 {
+  font: inherit;
+  font-weight: 700;
+}
+.live-flight-weather p {
+  margin: 6px 0;
+}
+
+.live-flight-hours {
+  margin-top: 20px;
+  color: #b1c2d6;
+}
+.live-flight-hours p {
+  margin: 0 0 5px;
+}
+.live-flight-hours strong {
+  color: var(--ink);
+  margin-inline-start: 5px;
+}
+.live-flight-weather [data-weather-estimate] {
+  color: #b1c2d6;
+}

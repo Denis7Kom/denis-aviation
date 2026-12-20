@@ -1,6 +1,6 @@
 // Increase the cache version when changing the pre-cached app shell.
 const CACHE_PREFIX = 'denis-aviation-';
-const CACHE_NAME = `${CACHE_PREFIX}release-3.11.1-multipage-67`;
+const CACHE_NAME = `${CACHE_PREFIX}release-3.11.1-live-70`;
 const PUBLIC_ROUTES = [
   '',
   'flights/',
@@ -15,7 +15,7 @@ const SHELL = [
   ...PUBLIC_ROUTES.map((path) => './' + path + 'index.html'),
   './manifest.webmanifest',
   './favicon.svg',
-  './style.css?v=multipage-67',
+  './style.css?v=live-70',
   './site-guide.css?v=20',
   './aviation-resources.css?v=2',
   './site-guide.js?v=67',
@@ -29,6 +29,7 @@ const SHELL = [
   './pwa.js?v=67',
   './page-shell.js?v=67',
   './home-sky.js?v=67',
+  './live-flight.js?v=70',
   './console-page.js?v=67',
   './legacy-navigation.js?v=67',
   './earth-data.js?v=67',

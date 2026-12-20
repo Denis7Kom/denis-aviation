@@ -3,7 +3,7 @@ export const routes = {
     path: './',
     label: ['Главная', 'Home', 'Home'],
     description: 'Denis Komarov’s virtual aviation portfolio and flight experience.',
-    scripts: ['photo-slideshow.js?v=67', 'home-sky.js?v=67'],
+    scripts: ['photo-slideshow.js?v=67', 'home-sky.js?v=67', 'live-flight.js?v=70'],
   },
   flights: {
     path: 'flights/',
