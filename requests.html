@@ -581,6 +581,101 @@
             </section>
           </div>
         </section>
+        <section
+          id="flight-admin"
+          class="card form-card"
+          aria-labelledby="flight-admin-title"
+          hidden
+        >
+          <h2
+            id="flight-admin-title"
+            data-ru="Полёт и гейты"
+            data-en="Flight and gates"
+            data-it="Volo e gate"
+          >
+            Полёт и гейты
+          </h2>
+          <p id="flight-admin-target"></p>
+          <form id="flight-collector-form" class="request-form">
+            <label>
+              <span
+                data-ru="Код локального коннектора"
+                data-en="Local collector pairing code"
+                data-it="Codice del connettore locale"
+                >Код локального коннектора</span
+              >
+              <input
+                id="flight-pair-code"
+                type="text"
+                required
+                pattern="[0-9a-fA-F]{16}"
+                maxlength="16"
+                spellcheck="false"
+                autocomplete="off"
+              />
+            </label>
+            <button
+              type="submit"
+              data-ru="Подключить коннектор"
+              data-en="Pair collector"
+              data-it="Associa connettore"
+            >
+              Подключить коннектор
+            </button>
+          </form>
+          <form id="flight-gate-form" class="request-form" hidden>
+            <label>
+              <span data-ru="Гейт вылета" data-en="Departure gate" data-it="Gate di partenza"
+                >Гейт вылета</span
+              >
+              <input id="flight-departure-gate" maxlength="16" autocomplete="off" />
+            </label>
+            <label>
+              <span
+                data-ru="Плановый гейт прилёта"
+                data-en="Planned arrival gate"
+                data-it="Gate di arrivo previsto"
+                >Плановый гейт прилёта</span
+              >
+              <input id="flight-planned-gate" maxlength="16" autocomplete="off" />
+            </label>
+            <label>
+              <span
+                data-ru="Фактический гейт на стоянке"
+                data-en="Actual gate when parked"
+                data-it="Gate effettivo a parcheggio"
+                >Фактический гейт на стоянке</span
+              >
+              <input id="flight-actual-gate" maxlength="16" autocomplete="off" />
+            </label>
+            <p
+              data-ru="Пустое поле снимает ручное назначение."
+              data-en="Leave a field empty to clear its manual assignment."
+              data-it="Lascia il campo vuoto per rimuovere l’assegnazione manuale."
+            >
+              Пустое поле снимает ручное назначение.
+            </p>
+            <button
+              type="submit"
+              data-ru="Сохранить гейты"
+              data-en="Save gates"
+              data-it="Salva gate"
+            >
+              Сохранить гейты
+            </button>
+          </form>
+          <button
+            type="button"
+            id="flight-end-uncertain"
+            data-ru="Закрыть без подтверждения прилёта"
+            data-en="Close without confirming arrival"
+            data-it="Chiudi senza confermare l’arrivo"
+            hidden
+          >
+            Закрыть без подтверждения прилёта
+          </button>
+          <p id="flight-admin-status" role="status"></p>
+        </section>
       </main>
       <footer class="wrap page-footer">
         <span>DENIS KOMAROV / VIRTUAL AVIATION</span
@@ -595,6 +690,6 @@
       </footer>
     </div>
     <script defer src="pwa.js?v=67"></script>
-    <script type="module" src="requests.js?v=browser-push-36"></script>
+    <script type="module" src="requests.js?v=lifecycle-72"></script>
   </body>
 </html>

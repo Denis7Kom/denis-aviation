@@ -100,5 +100,163 @@ service cloud.firestore {
         allow update, delete: if false;
       }
     }
+// The local owner collector writes the record and its public projection atomically.
+    function currentFlightPath() {
+      return /databases/$(database)/documents/liveFlight/current;
+    }
+    function flightHistoryPath(id) {
+      return /databases/$(database)/documents/flightHistory/$(id);
+    }
+    function flightId(id) {
+      return id is string && id.matches('^[a-f0-9-]{36}$');
+    }
+    function airportCode(code) { return code is string && code.matches('^[A-Z]{4}$'); }
+    function terminalFlight(data) { return data.status in ['completed', 'closed']; }
+    function flightShape(data) {
+      return flightId(data.id)
+        && data.callsign is string && data.callsign.matches('^[A-Z0-9]{2,12}$')
+        && data.logon is int && data.logon > 0
+        && airportCode(data.departure) && airportCode(data.arrival) && data.departure != data.arrival
+        && data.aircraft is string && data.aircraft.matches('^[A-Z0-9]{2,8}$')
+        && data.phase in ['unknown','gate','pushback','taxiOut','takeoff','climb','cruise',
+          'descent','approach','landing','taxiIn','parked']
+        && data.status in ['active','uncertain','completed','closed']
+        && (data.status == 'completed' ? data.phase == 'parked' : data.phase != 'parked')
+        && gateLabel(data.autoDepartureGate) && gateLabel(data.autoArrivalGate)
+        && (data.phase == 'parked' || data.autoArrivalGate == '')
+        && data.arrivalStationary is bool && (!data.arrivalStationary || data.phase in ['taxiIn','parked'])
+        && data.boardingClosed is bool
+        && (data.phase in ['gate','pushback','unknown'] || data.boardingClosed)
+        && data.telemetryTime is int && data.telemetryTime > 0
+        && data.telemetryTime <= request.time.toMillis() + 5000
+        && (data.status in ['uncertain','closed'] || data.telemetryTime >= request.time.toMillis() - 20000)
+        && data.updatedAt == request.time;
+    }
+    function publicFlightKeys() {
+      return ['id','callsign','logon','departure','arrival','aircraft','phase','status',
+        'boardingClosed','telemetryTime','updatedAt','autoDepartureGate','autoArrivalGate','arrivalStationary'];
+    }
+    function validNewFlight(data) {
+      return data.status == 'active' && data.phase != 'unknown';
+    }
+    function validFlightUpdate(before, after) {
+      return !terminalFlight(before)
+        && before.id == after.id && before.callsign == after.callsign
+        && before.departure == after.departure
+        && (!before.boardingClosed || after.boardingClosed)
+        && after.telemetryTime >= before.telemetryTime
+        && (after.status != 'uncertain' || after.phase == before.phase)
+        && !(before.phase in ['landing','taxiIn'] && after.phase in ['gate','pushback','taxiOut','takeoff'])
+        && (after.status != 'closed' ||
+          (before.status == 'uncertain' && after.phase == before.phase && after.boardingClosed
+            && getAfter(/databases/$(database)/documents/flightHistory/$(before.id)/review/closed).data.updatedAt == request.time))
+        && (after.status != 'completed' ||
+          (before.status == 'active' && before.phase == 'taxiIn' &&
+           before.arrival == after.arrival &&
+           ((after.autoArrivalGate != '' && after.arrivalStationary && after.telemetryTime > before.telemetryTime)
+            || (before.arrivalStationary && after.arrivalStationary &&
+              getAfter(gatePath(after.id)).data.actualArrivalGate != '' &&
+              getAfter(gatePath(after.id)).data.updatedAt == request.time))));
+    }
+    match /flightCollector/access { allow get: if admin(); allow list, write: if false; }
+    match /liveFlight/current {
+      allow get: if true;
+      allow list, delete: if false;
+      allow create, update: if admin()
+        && request.resource.data.keys().hasOnly(publicFlightKeys())
+        && flightShape(request.resource.data)
+        && getAfter(flightHistoryPath(request.resource.data.id)).data.updatedAt == request.time
+        && getAfter(flightHistoryPath(request.resource.data.id)).data.diff(request.resource.data)
+          .affectedKeys().hasOnly(['collector'])
+        && (
+          (!exists(currentFlightPath()) && validNewFlight(request.resource.data))
+          || (resource.data.id == request.resource.data.id &&
+            validFlightUpdate(resource.data, request.resource.data))
+          || (resource.data.id != request.resource.data.id && terminalFlight(resource.data)
+            && (request.resource.data.logon > resource.data.logon ||
+              (resource.data.status == 'completed' && request.resource.data.logon == resource.data.logon
+                && request.resource.data.callsign == resource.data.callsign
+                && request.resource.data.departure == resource.data.arrival
+                && request.resource.data.phase == 'gate'))
+            && validNewFlight(request.resource.data))
+        );
+    }
+    match /flightHistory/{id} {
+      allow read: if admin();
+      allow delete: if false;
+      allow create, update: if admin()
+        && request.resource.data.id == id
+        && request.resource.data.keys().hasOnly(publicFlightKeys().concat(['collector']))
+        && flightShape(request.resource.data) && flightId(request.resource.data.collector)
+        && getAfter(currentFlightPath()).data.id == id
+        && getAfter(currentFlightPath()).data.updatedAt == request.time
+        && request.resource.data.diff(getAfter(currentFlightPath()).data)
+          .affectedKeys().hasOnly(['collector'])
+        && (
+          (!exists(flightHistoryPath(id)) && validNewFlight(request.resource.data))
+          || (exists(flightHistoryPath(id)) && validFlightUpdate(resource.data, request.resource.data))
+        );
+    }
+
+    match /flightHistory/{id}/review/closed {
+      allow read: if admin();
+      allow create: if admin()
+        && request.resource.data.keys().hasOnly(['actor','updatedAt'])
+        && request.resource.data.actor == request.auth.uid
+        && request.resource.data.updatedAt == request.time
+        && getAfter(flightHistoryPath(id)).data.status == 'closed'
+        && getAfter(flightHistoryPath(id)).data.updatedAt == request.time;
+      allow update, delete: if false;
+    }
+
+    function gatePath(id) { return /databases/$(database)/documents/liveFlightGates/$(id); }
+    function gateAuditPath(id, event) {
+      return /databases/$(database)/documents/liveFlightGates/$(id)/audit/$(event);
+    }
+    function gateLabel(value) {
+      return value is string && value.matches('^[A-Z0-9 -]{0,16}$');
+    }
+    function gateShape(data, flight) {
+      return data.keys().hasOnly(['departureAirport','arrivalAirport','departureGate',
+        'plannedArrivalGate','actualArrivalGate','revision','event','updatedAt'])
+        && data.departureAirport == flight.departure && data.arrivalAirport == flight.arrival
+        && gateLabel(data.departureGate) && gateLabel(data.plannedArrivalGate)
+        && gateLabel(data.actualArrivalGate)
+        && data.revision is int && data.revision > 0 && flightId(data.event)
+        && data.updatedAt == request.time;
+    }
+    function gateAuditMatches(id, data) {
+      let audit = getAfter(gateAuditPath(id, data.event)).data;
+      return audit.actor == request.auth.uid && audit.previous ==
+        (exists(gatePath(id)) ? get(gatePath(id)).data : null)
+        && audit.next == data && audit.updatedAt == request.time;
+    }
+    match /liveFlightGates/{id} {
+      allow get: if admin() || get(currentFlightPath()).data.id == id;
+      allow list, delete: if false;
+      allow create, update: if admin() && get(currentFlightPath()).data.id == id
+        && gateShape(request.resource.data, get(currentFlightPath()).data)
+        && request.resource.data.revision == (exists(gatePath(id)) ? resource.data.revision + 1 : 1)
+        && (
+          request.resource.data.actualArrivalGate ==
+            (exists(gatePath(id)) ? resource.data.actualArrivalGate : '')
+          || getAfter(currentFlightPath()).data.phase == 'parked'
+          || request.resource.data.actualArrivalGate == ''
+        )
+        && gateAuditMatches(id, request.resource.data);
+      match /audit/{event} {
+        allow read: if admin();
+        allow create: if admin() && flightId(event)
+          && request.resource.data.keys().hasOnly(['actor','previous','next','updatedAt'])
+          && request.resource.data.actor == request.auth.uid
+          && request.resource.data.updatedAt == request.time
+          && request.resource.data.previous == (exists(gatePath(id)) ? get(gatePath(id)).data : null)
+          && request.resource.data.next == getAfter(gatePath(id)).data
+          && request.resource.data.next.event == event
+          && request.resource.data.next.updatedAt == request.time;
+        allow update, delete: if false;
+      }
+    }
+
   }
 }

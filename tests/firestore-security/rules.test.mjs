@@ -22,6 +22,8 @@ import {
   writeBatch,
 } from 'firebase/firestore';
 
+import { assertLifecyclePolicies } from './lifecycle-rules.mjs';
+
 const projectId = 'demo-denis-aviation-rules';
 // Expected permission denials are checked explicitly and need not flood the test output.
 setLogLevel('silent');
@@ -96,6 +98,7 @@ async function create(ref, data) {
 }
 
 try {
+  await assertLifecyclePolicies(admin, alice, guest);
   await environment.clearFirestore();
   await environment.withSecurityRulesDisabled(async (context) => {
     const db = context.firestore();
