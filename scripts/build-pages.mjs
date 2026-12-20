@@ -46,6 +46,7 @@ export async function buildPages({ version, check = false }) {
     return `<nav id="navigation" aria-label="Навигация" data-aria-ru="Навигация" data-aria-en="Navigation" data-aria-it="Navigazione">
     ${links(['home', 'flights'])}
     <details class="nav-explore"><summary ${local(exploreLabel)}</summary><div>${links(explore)}</div></details>
+    ${links(['skyclub', 'account'])}
     ${links(['about', 'contact'])}
     <a id="request-status-link" href="${root}${requestPath}#new-request" data-status="none" aria-describedby="request-status-tooltip"><span ${local(requestLabel)}</span><span id="request-status-tooltip" class="request-status-tooltip" role="tooltip">Заявок пока нет</span></a>
     </nav>`;
@@ -77,7 +78,11 @@ export async function buildPages({ version, check = false }) {
       .trim()
       .replace(
         'style.css?v=cmel-links-96',
-        page === 'home' || page === 'booking' ? 'style.css?v=booking-74' : 'style.css?v=live-70',
+        page === 'account'
+          ? 'style.css?v=account-71'
+          : page === 'home' || page === 'booking'
+            ? 'style.css?v=booking-74'
+            : 'style.css?v=live-70',
       );
     if (page !== 'resources')
       pageHead = pageHead.replace(/<link[^>]*aviation-resources\.css[^>]*>/, '');

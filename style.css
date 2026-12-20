@@ -6107,3 +6107,90 @@ html:not(.navigation-ready) #menu {
     transform: translateY(0);
   }
 }
+.passenger-account .live-flight-card {
+  display: grid;
+  gap: 1rem;
+}
+
+.passenger-account form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.75rem;
+}
+
+.passenger-account form[hidden],
+.passenger-account [hidden] {
+  display: none !important;
+}
+
+.passenger-account label {
+  display: grid;
+  gap: 0.35rem;
+  min-width: min(100%, 16rem);
+}
+
+.account-statistics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: 0.75rem;
+  margin: 0;
+}
+
+.account-statistics dt,
+.account-statistics dd {
+  margin: 0;
+}
+
+.account-statistics dt {
+  color: #a9bed1;
+  font-size: 0.8rem;
+}
+
+.account-statistics dd {
+  font-size: 1.2rem;
+  font-weight: 700;
+}
+
+.account-map {
+  width: 100%;
+  overflow: hidden;
+  border: 1px solid #37536a;
+  border-radius: 0.75rem;
+  background: #071726;
+}
+
+.account-map svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.account-land {
+  fill: #26465a;
+  stroke: #527185;
+  stroke-width: 0.45;
+}
+
+.account-pin {
+  fill: #f5bb68;
+  stroke: #03111d;
+  stroke-width: 1;
+}
+
+.account-airports,
+.account-journeys {
+  margin: 0;
+  padding-left: 1.4rem;
+}
+
+.account-airports {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 1.5rem;
+}
+
+.account-journeys li {
+  margin-block: 0.35rem;
+  overflow-wrap: anywhere;
+}

@@ -10,6 +10,7 @@ a recorded flight log, a local flight-control demo and a flight-request page.
 **Highlights**
 
 - **Live flight.** Home shows the current VATSIM connection, available radio and airport weather, and a dated VATSIM pilot-session total. [Data sources and refresh](docs/LIVE_FLIGHT_SOURCE_REVIEW.md). The [owner’s collector guide](docs/FLIGHT_COLLECTOR.md) covers simulator phase and gates.
+- **Passenger account.** The account page shows private simulator tickets, completed journeys, SkyClub hours and visited airports. The server credits only verified full-flight time; see [account design and recovery](docs/PASSENGER_ACCOUNT.md).
 
 - **Aircraft renderer.** Six procedural aircraft drawn with WebGL, with a depth-buffered 2D canvas fallback when WebGL is off ([`aircraft-renderer.js`](aircraft-renderer.js)).
 - **Flight requests.** Firebase Authentication and Cloud Firestore. Access rules are tested in the Firestore emulator and in CI ([`firestore.rules`](firestore.rules), [verification](#verification)).

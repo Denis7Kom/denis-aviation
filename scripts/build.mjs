@@ -13,6 +13,7 @@ const result = await build({
     'console-page': 'src/pages/console.js',
     'live-flight': 'src/live-flight/main.js',
     'booking-page': 'src/booking/main.js',
+    'account-page': 'src/account/main.js',
   },
   outdir: '.',
   bundle: true,

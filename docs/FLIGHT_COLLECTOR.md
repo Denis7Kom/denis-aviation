@@ -26,3 +26,5 @@ The status and gate controls depend on the Issue #72 Firestore rules. Apply thos
 ## Verification
 
 Run `npm run check` and `npm run test:firestore-rules`. Compile the local reader with `tools/flight-collector/build.ps1`. Record a controlled MSFS 2020 + GSX ground sequence consisting of parked, active pushback and first forward taxi movement. Confirm actual gate behavior against the loaded scenery, including an ambiguous stand and a parked arrival. Verify that closing the collector makes the trusted state ineligible after its freshness window.
+
+For SkyClub credit, the collector now records the first observed pushback or movement from the departure stand as `blockOffAt` and the verified parked arrival as `blockOnAt`. A missed or incompatible observation sets `timingReliable` to false for that flight. Old records without these fields cannot earn automatic credit. Check a full uninterrupted flight and a deliberately interrupted one before claiming live timing acceptance.

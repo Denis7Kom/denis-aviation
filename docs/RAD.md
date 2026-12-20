@@ -197,6 +197,8 @@ Unknown gates and radios are hidden, never invented. Radio displays independentl
 
 Use unrounded verified duration; exclude cancelled flights and reverse invalidated credits. Tier appears below nickname.
 
+For Issue #71, verified duration is full block time: from the first observed pushback or movement from the departure stand through taxi-out, airborne flight and taxi-in, ending at verified parked arrival. A booking made during pushback remains eligible for the full duration. If the start, arrival or continuity evidence is missing, automatic credit waits for owner review. An owner correction records its reason and a new ledger revision. The private visited-airport map uses distinct departure and actual arrival airports from credited booked journeys; the same airport counts once. Country counts use the pinned OurAirports country snapshot where available.
+
 ### 3.4 Passenger booking business rules
 
 Owner refinements of 2026-12-20 supersede conflicting earlier proposals. The eight shared cabin templates and deferred types are listed in [FLEET](FLEET.md). Map the reported aircraft type automatically to its family; do not assume a carrier-specific configuration or alter the displayed actual type. Distinguish classes using color and text; show only supported classes. Number seats and show aisles, class boundaries, WC and unlabeled wings. Galleys and lounges are deferred. Exact seat geometry and capacity remain pending.

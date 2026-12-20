@@ -2,6 +2,11 @@
 
 Published versions and release history are maintained in [GitHub Releases](https://github.com/Denis7Kom/denis-aviation/releases). This file records the documentation baseline and subsequent notable changes without reconstructing unverified historical releases.
 
+## Unreleased — passenger account and SkyClub
+
+- Add a private passenger account with tickets, completed journeys, verified full-flight hours, tier progress and visited-airport map.
+- Record one credit per eligible booked flight, with owner-reviewed corrections and immutable reversal events. Hold incomplete timing evidence for review.
+
 ## Unreleased — reservation service
 
 - Add a private simulator ticket flow, atomic seat reservation service, server fare calculation and deployment controls.

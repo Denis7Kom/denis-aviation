@@ -71,7 +71,7 @@ Draw inspiration from TaxiLux motion and adapt to this site's design. Apply pane
 | Notifications         | Category/channel choices and unsubscribe controls                                                          |
 | Public top passengers | Up to three consenting profiles, nickname, tier and verified hours only                                    |
 
-Eligibility, airport counting, public consent behavior and tie-breakers require final decisions. Tiers and boundaries are specified in RAD. Avoid presenting unverified estimates as verified loyalty credit.
+Private eligibility and airport counting for Issue #71 follow the verified full-flight and distinct-airport rules in RAD. Public consent behavior and leaderboard tie-breakers belong to Issue #73. Avoid presenting unverified estimates as verified loyalty credit.
 
 ## Interaction states
 

@@ -2,6 +2,8 @@
 
 The booking implementation for Issue #74 uses a Cloudflare Worker and the existing Firebase Auth and Firestore project. The static site reads `booking-config.json`. Its `apiBase` is null until a tested Worker is configured. Do not place service account credentials in source control.
 
+The Worker and reviewed Firestore rules were deployed after owner authorization. An unauthenticated production `/availability` request returned `409 closed`, confirming service access to the current flight record while no eligible flight was present. The public `apiBase` remains unset pending a real eligible-flight browser acceptance. Issue #71 extends this Worker and rules on a separate branch; that revision requires its own deployment after review.
+
 ## Configuration
 
 1. Configure a dedicated Google service account scoped to the project's Firestore document access and put its email and private key in Cloudflare Worker secrets `BOOKING_SERVICE_EMAIL` and `BOOKING_SERVICE_PRIVATE_KEY`. Set `FIREBASE_WEB_API_KEY` as a Worker secret. Keep `FIREBASE_PROJECT` and the exact `BOOKING_ORIGINS` in the Worker configuration.

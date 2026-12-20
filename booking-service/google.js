@@ -8,7 +8,7 @@ function base64url(bytes) {
     .replace(/=+$/, '');
 }
 
-export async function lookupUid(token, env) {
+export async function lookupIdentity(token, env) {
   if (!token || !env.FIREBASE_WEB_API_KEY) return null;
   const response = await fetch(
     'https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=' +
@@ -24,8 +24,28 @@ export async function lookupUid(token, env) {
   if (!response.ok) throw new Error('Identity service unavailable');
   const { users } = await response.json();
   if (users?.length !== 1 || users[0].disabled) return null;
-  const uid = users[0].localId;
-  return typeof uid === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(uid) ? uid : null;
+  const user = users[0];
+  const uid = user.localId;
+  let claims = null;
+  try {
+    claims = JSON.parse(atob(token.split('.')[1].replaceAll('-', '+').replaceAll('_', '/')));
+  } catch {
+    // The verified account may still be used for passenger operations.
+  }
+  return typeof uid === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(uid)
+    ? {
+        uid,
+        owner:
+          user.email === 'deniska7best@gmail.com' &&
+          user.emailVerified === true &&
+          claims?.sub === uid &&
+          claims?.firebase?.sign_in_provider === 'google.com',
+      }
+    : null;
+}
+
+export async function lookupUid(token, env) {
+  return (await lookupIdentity(token, env))?.uid ?? null;
 }
 
 let cachedToken = null;

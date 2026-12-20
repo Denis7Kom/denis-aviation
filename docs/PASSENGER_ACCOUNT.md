@@ -1,0 +1,29 @@
+# Passenger account and SkyClub — Issue #71
+
+The account page uses Firebase Google sign-in and the existing private booking Worker. The static site stores no private account response in the service worker cache. The API authenticates every request with a Firebase ID token; Firestore rules deny browser clients direct access to reservation records.
+
+## Credit and review
+
+The collector records the first observed pushback or movement from the departure stand as `blockOffAt`, then the verified parked arrival as `blockOnAt`. The difference includes pushback, taxi-out, airborne time and taxi-in. A discontinuity, uncertain flight, missing start, missing parked arrival or incompatible flight identity prevents automatic credit. Previous flight records are not backfilled. A booking confirmed during pushback remains eligible for the full recorded block time.
+
+The account page calls `POST /account/reconcile` on open. For a completed booked flight with reliable evidence, it atomically creates one journey and one ledger credit. Repeating reconciliation does not create another credit. `GET /account` reads only the authenticated passenger's tickets and journeys and does not mutate them. Pending tickets remain visible without verified hours. Tier selection uses unrounded milliseconds at 0, 1, 4, 10, 20, 40 and 80 hours. Reversed journeys do not contribute to any statistic or map pin.
+
+The owner may reverse an invalid credit or correct the block times using the review form on the account page. The Worker verifies the owner email, verified email state and Google sign-in provider through the accepted Firebase token. Every review writes a new ledger revision with a required reason. Previous ledger entries remain available for audit until the passenger deletes the account data. A correction requires a completed flight record and a time interval within its observed session. The account page never trusts a client-submitted aggregate.
+
+The private map uses distinct departure and **actual** arrival airport codes from credited booked journeys. It uses the existing Natural Earth land geometry and pinned OurAirports coordinates. The country map was generated from the [OurAirports airports CSV](https://davidmegginson.github.io/ourairports-data/airports.csv) downloaded on 2026-12-20, SHA-256 `07d1a9e45e4fc9c27e86aff807b5f24df23024286cd45e77d991995e2d46f45f`. It maps 9,706 of the 10,350 ICAO coordinates in the fare snapshot. An airport without a country code remains a visible pin but is excluded from the country count. Distance uses the actual arrival coordinates where available; an unknown destination contributes no estimated distance.
+
+## Endpoints and privacy
+
+| Endpoint                  | Access                           | Result                                                                                                                         |
+| ------------------------- | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| `GET /account`            | Authenticated passenger          | Own profile, tickets, journeys and derived statistics                                                                          |
+| `POST /account/reconcile` | Authenticated passenger          | Idempotently credit own verified completed booked journeys                                                                     |
+| `POST /account/profile`   | Authenticated passenger          | Save a 1–60-character nickname                                                                                                 |
+| `POST /admin/review`      | Verified Google sign-in by owner | Reverse or correct one reference with an audit reason                                                                          |
+| `POST /data-removal`      | Authenticated passenger          | Delete tickets, contacts, reference indexes, profile, journeys, ledger and account locks; anonymous occupied seat locks remain |
+
+The nickname is private until a separate consent and public ranking policy is implemented in Issue #73. The service logs no passenger names, emails or review reasons. Optional reservation email still expires after 30 days. The account page shows only the current authenticated UID's data and clears it on account change. No real payment or travel entitlement exists.
+
+## Verification and release
+
+Run `npm ci`, `npm run check` and `npm run test:firestore-rules` in an environment with Bash and the pinned Firestore emulator JAR. The domain fixture covers tier boundaries, one credit, two-account isolation, reversal, correction and uncertain timing. The Firestore integration fixture covers the same credit transaction, repeat request and deletion. Browser acceptance must cover RU/EN/IT, keyboard navigation, 320 CSS px, account switch and offline shell with no private data. A real complete MSFS 2020/GSX flight and a dedicated passenger test account are still required before claiming live end-to-end verification or enabling the booking API on the public site.

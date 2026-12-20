@@ -1,0 +1,192 @@
+import { accountSummary, eligibleFlight } from './loyalty.js';
+import { quoteFare } from './fare.js';
+
+const referencePattern = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
+
+function journeyPath(uid, flight) {
+  return `reservationUsers/${uid}/journeys/${flight}`;
+}
+
+function ledgerPath(uid, flight, revision) {
+  return `reservationUsers/${uid}/ledger/${flight}-${revision}`;
+}
+
+function completed(ticket, flight, start, end, revision, source) {
+  return {
+    reference: ticket.reference,
+    flight: ticket.id,
+    departure: ticket.departure,
+    arrival: flight.arrival,
+    aircraft: ticket.aircraft,
+    callsign: ticket.callsign,
+    seat: ticket.seat,
+    blockOffAt: start,
+    blockOnAt: end,
+    durationMs: end - start,
+    distanceKm:
+      quoteFare(ticket.departure, flight.arrival, { cabin: 'economy', attributes: [] })
+        ?.distanceKm ?? 0,
+    status: 'credited',
+    revision,
+    source,
+  };
+}
+
+export async function reconcileTicket(store, uid, reference) {
+  const ticketPath = `reservationUsers/${uid}/tickets/${reference}`;
+  const ticket = await store.get(ticketPath);
+  if (!ticket || ticket.status === 'cancelled') return false;
+  const flightPath = `flightHistory/${ticket.id}`;
+  const flight = await store.get(flightPath);
+  if (!eligibleFlight(ticket, flight)) return false;
+  const path = journeyPath(uid, ticket.id);
+  return store.transaction(async (tx) => {
+    const [existing, currentTicket, currentFlight, owner] = await tx.get(
+      path,
+      ticketPath,
+      flightPath,
+      `reservationUsers/${uid}`,
+    );
+    if (existing || owner?.removing || !eligibleFlight(currentTicket, currentFlight))
+      return { result: false, writes: [] };
+    const journey = completed(
+      currentTicket,
+      currentFlight,
+      currentFlight.blockOffAt,
+      currentFlight.blockOnAt,
+      1,
+      'collector',
+    );
+    return {
+      result: true,
+      writes: [
+        tx.create(path, journey),
+        tx.create(ledgerPath(uid, ticket.id, 1), {
+          action: 'credit',
+          actor: 'collector',
+          reference,
+          flight: ticket.id,
+          durationMs: journey.durationMs,
+          recordedAt: Date.now(),
+        }),
+      ],
+    };
+  });
+}
+
+export async function accountData(store, uid) {
+  const root = `reservationUsers/${uid}`;
+  if ((await store.get(root))?.removing) throw new Error('removing');
+  const tickets = await store.listDocuments(root + '/tickets');
+  const journeys = await store.listDocuments(root + '/journeys');
+  const profile = await store.get(root + '/profile/current');
+  return {
+    nickname: profile?.nickname ?? '',
+    tickets: tickets.sort((a, b) => b.confirmedAt - a.confirmedAt),
+    journeys: journeys.sort((a, b) => b.blockOnAt - a.blockOnAt),
+    summary: accountSummary(journeys),
+  };
+}
+
+export async function reconcileAccount(store, uid) {
+  const root = `reservationUsers/${uid}`;
+  if ((await store.get(root))?.removing) throw new Error('removing');
+  const tickets = await store.listDocuments(root + '/tickets');
+  const journeys = await store.listDocuments(root + '/journeys');
+  const recorded = new Set(journeys.map((item) => item.flight));
+  let credits = 0;
+  for (const ticket of tickets)
+    if (!recorded.has(ticket.id) && (await reconcileTicket(store, uid, ticket.reference)))
+      credits++;
+  return { credits };
+}
+
+export async function setNickname(store, uid, nickname) {
+  if (
+    typeof nickname !== 'string' ||
+    !nickname.trim() ||
+    nickname.length > 60 ||
+    /[\p{Cc}\p{Cf}]/u.test(nickname)
+  )
+    throw new Error('details');
+  const normalized = nickname.trim().normalize('NFC');
+  const root = `reservationUsers/${uid}`;
+  return store.transaction(async (tx) => {
+    const [owner, profile] = await tx.get(root, root + '/profile/current');
+    if (owner?.removing) throw new Error('removing');
+    return {
+      result: { nickname: normalized },
+      writes: [
+        profile
+          ? tx.update(root + '/profile/current', { nickname: normalized })
+          : tx.create(root + '/profile/current', { nickname: normalized }),
+      ],
+    };
+  });
+}
+
+export async function reviewJourney(store, actor, input, now) {
+  if (!referencePattern.test(input.reference ?? '')) throw new Error('invalid');
+  if (!['reverse', 'correct'].includes(input.action)) throw new Error('invalid');
+  if (
+    typeof input.reason !== 'string' ||
+    input.reason.trim().length < 10 ||
+    input.reason.length > 500 ||
+    /[\p{Cc}\p{Cf}]/u.test(input.reason)
+  )
+    throw new Error('details');
+  const index = await store.get('reservationBookings/' + input.reference);
+  if (!index?.uid || !referencePattern.test(index.flight ?? '')) throw new Error('notFound');
+  const uid = index.uid;
+  const ticketPath = `reservationUsers/${uid}/tickets/${input.reference}`;
+  const flightPath = `flightHistory/${index.flight}`;
+  const path = journeyPath(uid, index.flight);
+  return store.transaction(async (tx) => {
+    const [mapping, ticket, flight, prior, owner] = await tx.get(
+      'reservationBookings/' + input.reference,
+      ticketPath,
+      flightPath,
+      path,
+      `reservationUsers/${uid}`,
+    );
+    if (!mapping || mapping.uid !== uid || !ticket || ticket.id !== index.flight || owner?.removing)
+      throw new Error('notFound');
+    if (input.action === 'correct' && ticket.status === 'cancelled') throw new Error('invalid');
+    if (input.action === 'reverse' && prior?.status !== 'credited') throw new Error('invalid');
+    if (input.action === 'correct' && (flight?.status !== 'completed' || flight.phase !== 'parked'))
+      throw new Error('invalid');
+    const start = input.blockOffAt;
+    const end = input.blockOnAt;
+    if (
+      input.action === 'correct' &&
+      (!Number.isSafeInteger(start) ||
+        !Number.isSafeInteger(end) ||
+        start < flight.logon ||
+        end <= start ||
+        end > flight.telemetryTime)
+    )
+      throw new Error('invalid');
+    const revision = (prior?.revision ?? 0) + 1;
+    const next =
+      input.action === 'correct'
+        ? completed(ticket, flight, start, end, revision, 'owner-review')
+        : { ...prior, status: 'reversed', revision };
+    const event = {
+      action: input.action,
+      actor,
+      reference: input.reference,
+      flight: index.flight,
+      reason: input.reason.trim().normalize('NFC'),
+      previousDurationMs: prior?.status === 'credited' ? prior.durationMs : 0,
+      durationMs: next.status === 'credited' ? next.durationMs : 0,
+      recordedAt: now,
+    };
+    return {
+      result: next,
+      writes: [
+        prior ? tx.update(path, next) : tx.create(path, next),
+        tx.create(ledgerPath(uid, index.flight, revision), event),
+      ],
+    };
+  });
+}

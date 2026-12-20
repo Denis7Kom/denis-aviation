@@ -1,0 +1,108 @@
+<section class="live-flight passenger-account">
+  <div class="wrap">
+    <article class="live-flight-card">
+      <p class="eyebrow">DENIS AVIATION / ACCOUNT</p>
+      <h2 data-en="My journeys" data-it="I miei viaggi">Мои рейсы</h2>
+      <p
+        data-en="Tickets and SkyClub progress are visible only to you. Sign in with the account used to book."
+        data-it="I biglietti e i progressi SkyClub sono visibili solo a te. Accedi con l'account usato per prenotare."
+      >
+        Билеты и прогресс SkyClub видны только вам. Войдите в аккаунт, с которого бронировали.
+      </p>
+      <p data-account-status role="status"></p>
+      <button
+        class="button primary"
+        type="button"
+        data-account-login
+        hidden
+        data-en="Sign in with Google"
+        data-it="Accedi con Google"
+      >
+        Войти через Google
+      </button>
+      <div data-account-private hidden>
+        <form data-account-profile>
+          <label
+            ><span data-en="SkyClub nickname" data-it="Soprannome SkyClub">Ник SkyClub</span
+            ><input name="nickname" autocomplete="nickname" required maxlength="60"
+          /></label>
+          <button type="submit" class="button" data-en="Save nickname" data-it="Salva soprannome">
+            Сохранить ник
+          </button>
+        </form>
+        <h3 data-account-nickname></h3>
+        <p data-account-tier></p>
+        <p data-account-progress></p>
+        <dl class="account-statistics" data-account-statistics></dl>
+        <h3 data-en="Airports visited together" data-it="Aeroporti visitati insieme">
+          Аэропорты, посещённые вместе
+        </h3>
+        <p
+          data-en="Only completed booked journeys appear here."
+          data-it="Qui compaiono solo i viaggi prenotati e completati."
+        >
+          Здесь показаны только завершённые забронированные рейсы.
+        </p>
+        <div data-account-map class="account-map"></div>
+        <ul data-account-airports class="account-airports"></ul>
+        <h3 data-en="Journey history" data-it="Cronologia dei viaggi">История рейсов</h3>
+        <ul data-account-journeys class="account-journeys"></ul>
+        <h3 data-en="My tickets" data-it="I miei biglietti">Мои билеты</h3>
+        <ul data-account-tickets class="account-journeys"></ul>
+        <form data-account-review hidden>
+          <h3
+            data-en="Owner journey review"
+            data-it="Verifica del viaggio da parte del proprietario"
+          >
+            Проверка рейса владельцем
+          </h3>
+          <label
+            ><span data-en="Ticket reference" data-it="Riferimento del biglietto">Номер билета</span
+            ><input name="reference" required maxlength="36"
+          /></label>
+          <label
+            ><span data-en="Action" data-it="Azione">Действие</span
+            ><select name="action">
+              <option value="reverse" data-en="Reverse credit" data-it="Annulla accredito">
+                Отменить начисление
+              </option>
+              <option
+                value="correct"
+                data-en="Correct flight time"
+                data-it="Correggi il tempo di volo"
+              >
+                Исправить время рейса
+              </option>
+            </select></label
+          >
+          <label
+            ><span data-en="Evidence and reason" data-it="Prova e motivo">Основание и причина</span
+            ><textarea name="reason" required minlength="10" maxlength="500"></textarea>
+          </label>
+          <div data-review-times hidden>
+            <label
+              ><span data-en="Block off (local time)" data-it="Inizio movimento (ora locale)"
+                >Начало движения (местное время)</span
+              ><input name="blockOffAt" type="datetime-local"
+            /></label>
+            <label
+              ><span
+                data-en="Parked arrival (local time)"
+                data-it="Arrivo al parcheggio (ora locale)"
+                >Прибытие на стоянку (местное время)</span
+              ><input name="blockOnAt" type="datetime-local"
+            /></label>
+          </div>
+          <button
+            type="submit"
+            class="button"
+            data-en="Record review"
+            data-it="Registra la verifica"
+          >
+            Сохранить проверку
+          </button>
+        </form>
+      </div>
+    </article>
+  </div>
+</section>
