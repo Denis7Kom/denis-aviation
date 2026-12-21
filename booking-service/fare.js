@@ -27,6 +27,12 @@ export function supportsRoute(departure, arrival) {
   return routeDistance(departure, arrival) !== null;
 }
 
+// Rounded great-circle distance in km, or null for an unsupported route.
+export function routeKm(departure, arrival) {
+  const distance = routeDistance(departure, arrival);
+  return distance === null ? null : Math.round(distance);
+}
+
 // Fare in cents: (km x EUR 0.07 + filed minutes x EUR 0.50) x class x highest seat factor,
 // rounded once. Returns null without a supported route or a valid filed duration.
 export function quoteFare(departure, arrival, seat, minutes) {
