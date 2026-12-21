@@ -1,0 +1,71 @@
+name: Bug report
+description: Report a reproducible defect or accessibility barrier
+title: '[Bug] '
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Do not publish security vulnerabilities, credentials, private messages or personal data. Report vulnerabilities privately (see SECURITY.md).
+  - type: textarea
+    id: observed
+    attributes:
+      label: Observed behavior
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Reproduction steps and environment
+      description: Page or endpoint, steps, browser and version, device, language (RU/EN/IT), signed in or not.
+    validations:
+      required: true
+  - type: dropdown
+    id: priority
+    attributes:
+      label: Priority
+      options: [P0 blocks use or loses data, P1 important, P2 normal, P3 minor]
+    validations:
+      required: true
+  - type: dropdown
+    id: components
+    attributes:
+      label: Affected components
+      multiple: true
+      options:
+        - Home and live flight
+        - Booking and tickets
+        - Account and SkyClub
+        - Requests and notifications
+        - Flights and logbook
+        - Fleet and aircraft renderer
+        - Destinations and gallery
+        - Booking service (Worker)
+        - Telegram notifier
+        - Firebase (rules, functions)
+        - Build, CI or release
+        - Documentation
+    validations:
+      required: true
+  - type: textarea
+    id: requirements
+    attributes:
+      label: Requirement and test references
+      description: For example DA-FR-121 or TCS-BOOK-07, if known.
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Impact and sanitized evidence
+      description: Screenshots or logs with secrets, tokens and personal data removed.
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria and verification
+    validations:
+      required: true

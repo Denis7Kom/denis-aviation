@@ -1,0 +1,42 @@
+name: Technical debt
+description: Record maintainability, dependency or structure problems that should be paid down
+title: '[Debt] '
+labels: [enhancement]
+body:
+  - type: textarea
+    id: debt
+    attributes:
+      label: Problem
+      description: What is hard to change, fragile or outdated, with file or module names.
+    validations:
+      required: true
+  - type: textarea
+    id: risk
+    attributes:
+      label: Risk of leaving it
+    validations:
+      required: true
+  - type: dropdown
+    id: priority
+    attributes:
+      label: Priority
+      options: [P1 important, P2 normal, P3 minor]
+    validations:
+      required: true
+  - type: input
+    id: components
+    attributes:
+      label: Affected components
+    validations:
+      required: true
+  - type: textarea
+    id: approach
+    attributes:
+      label: Proposed approach
+      description: Keep behavior unchanged; say how it will be proven (tests, contract hashes).
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria and verification
+    validations:
+      required: true

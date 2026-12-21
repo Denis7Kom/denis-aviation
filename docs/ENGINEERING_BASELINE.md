@@ -13,6 +13,8 @@
 
 AS-IS describes repository evidence; TO-BE describes approved future scope. Implementation and verification are independent. Use Implemented, Partially Implemented, Planned, Proposed or Deprecated for implementation and Verified, Partially Verified or Not Verified for verification. A source inspection is not an end-to-end test.
 
+Process and governance: [Scrum-inspired process](SCRUM.md), [working agreement](TEAM_CONTRACT.md), [project governance](PROJECT_GOVERNANCE.md) and [review records](meetings/README.md). Runtime: Node.js 24 is pinned in `.nvmrc` and used by CI (decision recorded in #97); `functions/` stays on Node 22.
+
 ## Inventory
 
 | Subsystem                                           | Evidence                                                             | Operational verification      |

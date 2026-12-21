@@ -63,5 +63,7 @@ Visual assets: [mockup sources and captured desktop/mobile previews](mockups/REA
 - [Comparison and final verification](FINAL_VERIFICATION.md)
 - [Fleet catalog](FLEET.md) and [design patterns](DESIGN_PATTERNS.md)
 - [Changelog](../CHANGELOG.md)
+- [Scrum-inspired process](SCRUM.md), [working agreement](TEAM_CONTRACT.md) and [meeting and review records](meetings/README.md)
+- Directory guides: [.github](../.github/README.md), [src](../src/README.md), [tests](../tests/README.md), [scripts](../scripts/README.md), [booking-service](../booking-service/README.md), [functions](../functions/README.md), [telegram-notifier](../telegram-notifier/README.md), [assets](../assets/README.md), [test documents](test/README.md)
 
 The [multipage navigation guide](MULTIPAGE_NAVIGATION.md) records the Issue #67 route map, build and rollback.

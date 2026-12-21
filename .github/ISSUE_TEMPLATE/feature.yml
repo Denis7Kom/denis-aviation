@@ -1,0 +1,70 @@
+name: Feature
+description: Define a new or unfinished functional or nonfunctional requirement
+title: '[Feature] '
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Documentation comes first: scenario, then use case, then test case, then code. Reference the relevant IDs.
+  - type: textarea
+    id: need
+    attributes:
+      label: User need
+      description: Who needs this and why. Prefer one concrete scenario with names and values.
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope and requirements
+      description: What is included and what is explicitly not.
+    validations:
+      required: true
+  - type: dropdown
+    id: priority
+    attributes:
+      label: Priority
+      options: [P0 blocks use or loses data, P1 important, P2 normal, P3 minor]
+    validations:
+      required: true
+  - type: dropdown
+    id: components
+    attributes:
+      label: Affected components
+      multiple: true
+      options:
+        - Home and live flight
+        - Booking and tickets
+        - Account and SkyClub
+        - Requests and notifications
+        - Flights and logbook
+        - Fleet and aircraft renderer
+        - Destinations and gallery
+        - Booking service (Worker)
+        - Telegram notifier
+        - Firebase (rules, functions)
+        - Build, CI or release
+        - Documentation
+    validations:
+      required: true
+  - type: textarea
+    id: requirements
+    attributes:
+      label: Requirement and test references
+      description: DA-SC, DA-UC, DA-FR, TCS identifiers that apply or must be added.
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+    validations:
+      required: true
+  - type: textarea
+    id: dependencies
+    attributes:
+      label: Dependencies and open decisions
+  - type: textarea
+    id: verification
+    attributes:
+      label: Verification and release
+      description: Checks to run, deployment steps and rollback.

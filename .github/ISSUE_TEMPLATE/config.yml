@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security vulnerability (private)
+    url: https://github.com/Denis7Kom/denis-aviation/security/advisories/new
+    about: Never describe a vulnerability in a public issue. Use GitHub private vulnerability reporting. See SECURITY.md.
+  - name: Support and usage questions
+    url: https://github.com/Denis7Kom/denis-aviation/blob/main/SUPPORT.md
+    about: How to get help with the site, requests and tickets.
