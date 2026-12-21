@@ -1,6 +1,7 @@
 import { resolveCabinLayout } from '../src/data/cabin-layouts.js';
 import { phasePermitsBooking } from '../src/flight-lifecycle/phase.js';
-import { quoteFare } from './fare.js';
+import { quoteFare, supportsRoute } from './fare.js';
+import { vatsimPlan } from './vatsim.js';
 import { firestore } from './firestore.js';
 import { googleAccessToken, lookupIdentity } from './google.js';
 import { accountData, reconcileAccount, reviewJourney, setNickname } from './account.js';
@@ -19,7 +20,7 @@ class BookingError extends Error {
 function currentItinerary(flight, now) {
   if (!phasePermitsBooking(flight, now) || !uuid.test(flight.id)) throw new BookingError('closed');
   const layout = resolveCabinLayout(flight.aircraft);
-  if (!layout || !quoteFare(flight.departure, flight.arrival, { cabin: 'economy', attributes: [] }))
+  if (!layout || !supportsRoute(flight.departure, flight.arrival))
     throw new BookingError('unsupported');
   return {
     id: flight.id,
@@ -120,7 +121,7 @@ async function fingerprint(input, details) {
   return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
-async function reserve(store, uid, input, now) {
+async function reserve(store, uid, input, now, filedMinutes) {
   if (typeof input.operation !== 'string' || !uuid.test(input.operation))
     throw new BookingError('invalid', 400);
   const details = passenger(input);
@@ -142,6 +143,7 @@ async function reserve(store, uid, input, now) {
 
     const itinerary = currentItinerary(flight, now());
     const seat = selectedSeat(itinerary, input);
+    const minutes = await filedMinutes(itinerary);
     const flightPath = 'reservationFlights/' + itinerary.id;
     const seatPath = flightPath + '/seats/' + seat.id;
     const [bound, account, taken] = await tx.get(flightPath, accountLock, seatPath);
@@ -157,7 +159,7 @@ async function reserve(store, uid, input, now) {
       cabin: seat.cabin,
       attributes: seat.attributes,
       passenger: details.display,
-      ...quoteFare(itinerary.departure, itinerary.arrival, seat),
+      ...quoteFare(itinerary.departure, itinerary.arrival, seat, minutes),
       confirmedAt: now(),
     };
     const writes = [
@@ -189,8 +191,15 @@ export function bookingApi({
   connect = connectFirestore,
   authenticate = lookupIdentity,
   now = Date.now,
+  plan = vatsimPlan(),
 } = {}) {
   let availability;
+  // Registration is closed unless the trusted service reads a valid filed plan.
+  const filedMinutes = async (itinerary) => {
+    const minutes = await plan(itinerary, now());
+    if (!Number.isInteger(minutes)) throw new BookingError('noPlan');
+    return minutes;
+  };
   return async (request, env) => {
     const origin = request.headers.get('origin');
     const allowed = (env.BOOKING_ORIGINS ?? '').split(',').map((item) => item.trim());
@@ -214,6 +223,7 @@ export function bookingApi({
         if (availability && now() - availability.at < 3000) return response(availability.value);
         const store = await connect(env);
         const itinerary = currentItinerary(await store.get(currentPath), now());
+        await filedMinutes(itinerary);
         const flightPath = 'reservationFlights/' + itinerary.id;
         const [bound, taken] = await Promise.all([
           store.get(flightPath),
@@ -275,6 +285,7 @@ export function bookingApi({
       if (pathname === '/quote') {
         const itinerary = currentItinerary(await store.get(currentPath), now());
         const seat = selectedSeat(itinerary, input);
+        const minutes = await filedMinutes(itinerary);
         const flightPath = 'reservationFlights/' + itinerary.id;
         const [bound, taken] = await Promise.all([
           store.get(flightPath),
@@ -282,9 +293,9 @@ export function bookingApi({
         ]);
         checkLayout(itinerary, bound);
         if (taken) throw new BookingError('taken');
-        return response(quoteFare(itinerary.departure, itinerary.arrival, seat));
+        return response(quoteFare(itinerary.departure, itinerary.arrival, seat, minutes));
       }
-      const result = await reserve(store, uid, input, now);
+      const result = await reserve(store, uid, input, now, filedMinutes);
       availability = null;
       return response(result);
     } catch (error) {

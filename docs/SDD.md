@@ -3,7 +3,7 @@
 | Field     | Value                                               |
 | --------- | --------------------------------------------------- |
 | Reference | DA-SDD                                              |
-| Version   | 0.2.0                                               |
+| Version   | 0.2.1                                               |
 | Date      | 2026-12-20                                          |
 | Owner     | Denis7Kom                                           |
 | Baseline  | 3.11.1 / 60456ea5                                   |
@@ -14,6 +14,7 @@
 | Revision | Date       | Change                                                                                   |
 | -------- | ---------- | ---------------------------------------------------------------------------------------- |
 | 0.1.0    | 2026-12-19 | Initial architecture baseline and target                                                 |
+| 0.2.1    | 2026-12-21 | Booking service reads the filed plan from the VATSIM feed; fare includes duration (#89)  |
 | 0.2.0    | 2026-12-20 | Design goals, trade-offs, subsystem interfaces, deployment and persistence specification |
 
 ## 1. Introduction
@@ -298,7 +299,7 @@ Resolve the externally reported aircraft type through a centralized alias-to-fam
 
 Calculate eligibility in trusted logic (boarding/departure through pushback when other conditions are met, no manual early closure; automatic close at start of taxi-out). Enforce one active seat per account per flight in addition to seat uniqueness. A retry of the same operation returns the original result, whereas a second distinct booking for the same flight/account is rejected. No passenger self-service seat/class change or cancellation in the first release.
 
-Use a trusted distance-based base fare and applicable class factor; select the maximum seat factor for independent seat attributes. Use the approved great-circle distance × EUR 0.07/km × class × maximum seat factor (RAD). Verify airport coordinates and rounding. A booking stores a private passenger display identity (full name or nickname), optional email, class, seat and immutable ticket snapshot. No aircraft substitution algorithm is approved. Proposed safe handling pending owner decision: preserve confirmed records and suspend affected new reservations if the changed configuration cannot be reconciled.
+Use a trusted distance-based base fare and applicable class factor; select the maximum seat factor for independent seat attributes. Use the approved fare (great-circle distance × EUR 0.07/km + filed minutes × EUR 0.50) × class × maximum seat factor, rounded once to cents (RAD, #89). The booking service reads the filed duration of the owner's current flight from the public VATSIM data feed (`booking-service/vatsim.js`, cached for 15 seconds), requires callsign, departure and arrival to match the current flight and accepts 1 to 1,440 minutes; otherwise it answers `noPlan` and sells nothing (ADR-14). Verify airport coordinates. A booking stores a private passenger display identity (full name or nickname), optional email, class, seat and immutable ticket snapshot. No aircraft substitution algorithm is approved. Proposed safe handling pending owner decision: preserve confirmed records and suspend affected new reservations if the changed configuration cannot be reconciled.
 
 ## 5. Glossary
 
