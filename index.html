@@ -45,7 +45,7 @@
 /><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin /><link
   href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap"
   rel="stylesheet"
-/><link rel="stylesheet" href="./style.css?v=booking-162" /><link
+/><link rel="stylesheet" href="./style.css?v=booking-165" /><link
   rel="stylesheet"
   href="./site-guide.css?v=20"
 /><script id="legacy-links" type="application/json">{"sim-reservations":"booking/","overview":"account/","requests":"account/","tickets":"account/","profile":"account/","notifications":"account/","simulation":"flights/","atc":"flights/","pilot-challenge":"flights/","game-status":"flights/","game-hint":"flights/","game-targets":"flights/","game-heading":"flights/","game-altitude":"flights/","game-speed":"flights/","game-hold-label":"flights/","game-hold":"flights/","game-time":"flights/","game-score":"flights/","game-best":"flights/","flight-penalty":"flights/","game-start":"flights/","game-pause":"flights/","flight-safety":"flights/","safety-indicator":"flights/","flight-safety-title":"flights/","flight-safety-detail":"flights/","horizon":"flights/","radar":"flights/","hud-bank":"flights/","bank-output":"flights/","hud-pitch":"flights/","pitch-output":"flights/","hud-speed":"flights/","speed-output":"flights/","hud-level":"flights/","hud-reset":"flights/","pilot-keyboard-help":"flights/","radar-summary":"flights/","radar-target":"flights/","radar-target-data":"flights/","radar-own":"flights/","hud-alt":"flights/","hud-heading":"flights/","hud-vs":"flights/","radio-guides":"flights/","fly-with-deniskom":"flights/","copy-atc-callsign":"flights/","atc-copy-status":"flights/","tab-0":"flights/","tab-1":"flights/","tab-2":"flights/","procedure-panel":"flights/","logbook":"flights/","logbook-title":"flights/","route-state":"flights/","route-globe":"flights/","route-from":"flights/","route-to":"flights/","route-name":"flights/","route-meta":"flights/","route-timing":"flights/","route-duration":"flights/","route-percent":"flights/","route-scrub":"flights/","route-play":"flights/","route-reset":"flights/","route-hangar":"flights/","example-fleet":"flights/","example-routes":"flights/","flying":"flights/","model-index":"flights/","aircraft":"flights/","model-description":"flights/","rotation":"flights/","model-zoom":"flights/","gear-toggle":"flights/","flaps-choices":"flights/","speedbrake-choices":"flights/","lights-toggle":"flights/","airframe-signature":"flights/","fleet-log-title":"flights/","fleet-log-description":"flights/","fleet-log-flights":"flights/","airports":"flights/","globe":"flights/","coordinates":"flights/","network-totals":"flights/","airport-detail":"flights/","airport-code":"flights/","airport-role":"flights/","airport-city":"flights/","airport-name":"flights/","network-browser":"flights/","network-tabs":"flights/","network-tab-main":"flights/","network-tab-favorite":"flights/","network-tab-frequent":"flights/","network-panel":"flights/","network-search":"flights/","network-country":"flights/","network-results":"flights/","network-count":"flights/","network-list":"flights/","network-empty":"flights/","network-more":"flights/","network-reset":"flights/","gallery":"flights/","gallery-folders":"flights/","gallery-collection":"flights/","gallery-back":"flights/","gallery-grid":"flights/","gallery-dialog":"flights/","gallery-prev":"flights/","gallery-counter":"flights/","gallery-next":"flights/","gallery-close":"flights/","gallery-image":"flights/","gallery-title":"flights/","gallery-caption":"flights/","about":"about/","gsx-documents":"about/","projects":"about/","console-output":"about/","console-form":"about/","console-input":"about/","console-hint":"about/","console-status":"about/","resources":"about/","resources-title":"about/","resource-sim":"about/","resource-heading-sim":"about/","resource-net":"about/","resource-heading-net":"about/","resource-nav":"about/","resource-heading-nav":"about/","resource-reg":"about/","resource-heading-reg":"about/","resource-ref":"about/","resource-heading-ref":"about/","contact":"about/","booking":"about/","flight-request":"about/","request-type":"about/","request-network":"about/","request-date":"about/","request-time":"about/","request-timezone":"about/","request-callsign":"about/","request-route":"about/","request-contact":"about/","request-notes":"about/","email-notes-counter":"about/","privacy":"about/"}</script><script src="./legacy-navigation.js?v=67"></script></head>
@@ -427,98 +427,118 @@
     <div class="wrap"><section data-top-passengers class="booking-ticket" aria-live="polite" hidden></section></div>
   </section>
 </div>
-<section class="live-flight" id="mini-radar" aria-labelledby="mini-radar-title">
-  <div class="wrap mini-radar">
-    <svg
-      class="mini-radar-scope"
-      viewBox="0 0 120 120"
-      role="img"
-      aria-labelledby="mini-radar-title"
-    >
-      <circle cx="60" cy="60" r="56" />
-      <circle cx="60" cy="60" r="37" />
-      <circle cx="60" cy="60" r="18" />
-      <path d="M60 4v112M4 60h112" />
-      <path class="mini-radar-sweep" d="M60 60L60 4A56 56 0 0 1 99.6 20.4Z" />
-      <circle class="mini-radar-blip" cx="84" cy="38" r="2.4" />
-      <circle class="mini-radar-blip" cx="36" cy="78" r="2.4" />
-      <circle class="mini-radar-blip" cx="70" cy="88" r="2.4" />
-    </svg>
-    <div>
-      <div class="eyebrow" data-en="GAME" data-it="GIOCO">ИГРА</div>
-      <h2
-        id="mini-radar-title"
-        data-en="Take the controller's seat"
-        data-it="Siediti al posto del controllore"
-      >
-        Сядь за радар
-      </h2>
-      <p
-        data-en="Follow simulated traffic and fly the ATC commands. No sign-in needed."
-        data-it="Segui il traffico simulato ed esegui i comandi ATC. Nessun accesso richiesto."
-      >
-        Следи за условным трафиком и выполняй команды диспетчера. Вход не нужен.
-      </p>
-      <a class="button" href="flights/#simulation" data-en="Play" data-it="Gioca">Играть</a>
-    </div>
-  </div>
-</section>
-<section class="site-intro" id="site-intro" aria-labelledby="site-intro-title">
+<section class="home-explore" id="site-intro" aria-labelledby="site-intro-title">
   <div class="wrap">
-    <div class="eyebrow">
-      <span data-en="START HERE / VIRTUAL AVIATION" data-it="INIZIA DA QUI / AVIAZIONE VIRTUALE"
-        >НАЧНИ ЗДЕСЬ / ВИРТУАЛЬНАЯ АВИАЦИЯ</span
-      >
-    </div>
-    <h2
-      id="site-intro-title"
-      data-en="A passion for aviation, ready to explore."
-      data-it="Una passione per l’aviazione da esplorare."
-    >
-      Моя любовь к авиации — в деталях.
+    <h2 class="sr-only" id="site-intro-title" data-en="Explore the site" data-it="Esplora il sito">
+      Разделы сайта
     </h2>
-    <p
-      data-en="This is my virtual aviation portfolio: explore aircraft and flights, try a flying challenge, or arrange to fly together."
-      data-it="Questo è il mio portfolio di aviazione virtuale: esplora aerei e voli, prova una sfida di pilotaggio o organizza un volo insieme."
-    >
-      Это мой сайт о виртуальной авиации: изучай самолёты и рейсы, попробуй себя в тренировочном
-      полёте или предложи полетать вместе.
-    </p>
-    <figure
-      class="aviation-photo intro-flight-photo"
-      data-photo-slideshow="./assets/gallery/nov-2026-15.webp ./assets/gallery/msfs-2026-120.webp ./assets/gallery/msfs-2026-117.webp"
-    >
-      <img src="./assets/gallery/msfs-2026-126.webp" alt="" loading="lazy" decoding="async" />
-    </figure>
-    <div class="intro-links">
-      <a href="./flights/#flying"
-        ><b data-en="Explore the hangar" data-it="Esplora l’hangar">Изучить ангар</b
-        ><span
-          data-en="Rotate aircraft and try their controls"
-          data-it="Ruota gli aerei e prova i comandi"
-          >Вращай модели и пробуй их управление</span
-        ></a
-      ><a href="./flights/#logbook"
-        ><b data-en="Replay a flight" data-it="Rivedi un volo">Посмотреть рейсы</b
-        ><span
-          data-en="Discover the logbook and routes"
-          data-it="Scopri il diario di volo e le rotte"
-          >Открой журнал и воспроизведи маршрут</span
-        ></a
-      ><a href="./flights/#atc"
-        ><b data-en="Take the challenge" data-it="Prova la sfida">Попробовать полёт</b
-        ><span
-          data-en="Fly and follow simulated radar traffic"
-          data-it="Vola e segui il traffico simulato sul radar"
-          >Управляй самолётом и следи за радаром</span
-        ></a
-      ><a href="./about/#booking"
-        ><b data-en="Fly together" data-it="Voliamo insieme">Полетать вместе</b
-        ><span data-en="Send a flight or ATC request" data-it="Invia una richiesta di volo o ATC"
-          >Отправь заявку на полёт или ATC</span
-        ></a
-      >
+    <div class="explore-grid">
+      <article class="explore-tile explore-log">
+        <p class="eyebrow" data-en="LATEST FLIGHTS" data-it="ULTIMI VOLI">ПОСЛЕДНИЕ ПОЛЁТЫ</p>
+        <h3 data-en="Log" data-it="Registro">Журнал</h3>
+        <ul class="explore-list"><li><b>RJFF → BIKF</b><span>B777-300ER · <span data-en="12 h 15 m" data-it="12 h 15 min">12 ч 15 м</span></span></li><li><b>KATL → PHNL</b><span>A330-900 · <span data-en="10 h 19 m" data-it="10 h 19 min">10 ч 19 м</span></span></li><li><b>VHHH → ZSPD</b><span>Boeing 777 · <span data-en="2 h 33 m" data-it="2 h 33 min">2 ч 33 м</span></span></li></ul>
+        <a class="explore-more" href="./flights/#logbook" data-en="Whole log →" data-it="Tutto il registro →"
+          >Весь журнал →</a
+        >
+      </article>
+      <article class="explore-tile explore-fleet">
+        <p class="eyebrow" data-en="HANGAR" data-it="HANGAR">АНГАР</p>
+        <h3 data-en="6 aircraft in the hangar" data-it="6 aerei nell’hangar">6 самолётов в ангаре</h3><ul class="explore-chips"><li>B77W</li><li>A339</li><li>A333</li><li>A35K</li><li>B737</li><li>A321</li></ul>
+        <a class="explore-more" href="./flights/#flying" data-en="To the hangar →" data-it="All’hangar →"
+          >В ангар →</a
+        >
+      </article>
+      <article class="explore-tile explore-map">
+        <p class="eyebrow" data-en="DESTINATIONS" data-it="DESTINAZIONI">ГЕОГРАФИЯ</p>
+        <h3 data-en="Where I have been" data-it="Dove sono stato">Где я уже был</h3>
+        <svg class="explore-mini-map" viewBox="0 20 360 120" role="img" aria-label="68 airports"><path d="M0 80h360M180 20v120" /><circle cx="217.4" cy="34.0" r="1.6" /><circle cx="217.9" cy="34.6" r="1.6" /><circle cx="217.3" cy="34.4" r="1.6" /><circle cx="192.2" cy="48.2" r="1.6" /><circle cx="194.3" cy="49.1" r="1.6" /><circle cx="61.6" cy="56.1" r="1.6" /><circle cx="57.6" cy="52.4" r="1.6" /><circle cx="92.1" cy="48.0" r="1.6" /><circle cx="95.6" cy="56.4" r="1.6" /><circle cx="103.0" cy="51.1" r="1.6" /><circle cx="105.8" cy="49.3" r="1.6" /><circle cx="210.3" cy="30.2" r="1.6" /><circle cx="192.4" cy="44.5" r="1.6" /><circle cx="188.8" cy="45.6" r="1.6" /><circle cx="176.4" cy="49.5" r="1.6" /><circle cx="229.3" cy="34.4" r="1.6" /><circle cx="22.1" cy="68.7" r="1.6" /><circle cx="331.2" cy="123.9" r="1.6" /><circle cx="194.5" cy="54.1" r="1.6" /><circle cx="191.3" cy="42.7" r="1.6" /><circle cx="182.1" cy="48.7" r="1.6" /><circle cx="329.2" cy="125.3" r="1.6" /><circle cx="195.1" cy="52.5" r="1.6" /><circle cx="182.7" cy="50.4" r="1.6" /><circle cx="174.7" cy="53.8" r="1.6" /><circle cx="80.9" cy="70.6" r="1.6" /><circle cx="99.7" cy="64.2" r="1.6" /><circle cx="93.1" cy="69.0" r="1.6" /><circle cx="75.3" cy="50.1" r="1.6" /><circle cx="84.7" cy="60.0" r="1.6" /><circle cx="56.8" cy="40.8" r="1.6" /><circle cx="30.0" cy="28.8" r="1.6" /><circle cx="319.8" cy="54.5" r="1.6" /><circle cx="293.9" cy="67.7" r="1.6" /><circle cx="284.0" cy="88.6" r="1.6" /><circle cx="106.2" cy="49.4" r="1.6" /><circle cx="136.7" cy="112.8" r="1.6" /><circle cx="320.4" cy="54.2" r="1.6" /><circle cx="192.6" cy="48.2" r="1.6" /><circle cx="187.2" cy="46.3" r="1.6" /><circle cx="185.2" cy="46.6" r="1.6" /><circle cx="170.9" cy="51.2" r="1.6" /><circle cx="179.5" cy="50.5" r="1.6" /><circle cx="174.1" cy="52.6" r="1.6" /><circle cx="203.9" cy="52.1" r="1.6" /><circle cx="163.7" cy="61.5" r="1.6" /><circle cx="109.2" cy="123.4" r="1.6" /><circle cx="121.5" cy="124.8" r="1.6" /><circle cx="115.8" cy="121.3" r="1.6" /><circle cx="116.8" cy="107.8" r="1.6" /><circle cx="111.8" cy="106.5" r="1.6" /><circle cx="133.5" cy="113.4" r="1.6" /><circle cx="141.7" cy="102.9" r="1.6" /><circle cx="145.1" cy="98.1" r="1.6" /><circle cx="110.3" cy="71.6" r="1.6" /><circle cx="64.8" cy="53.9" r="1.6" /><circle cx="57.7" cy="42.6" r="1.6" /><circle cx="104.3" cy="44.7" r="1.6" /><circle cx="109.0" cy="47.6" r="1.6" /><circle cx="173.7" cy="36.6" r="1.6" /><circle cx="177.7" cy="36.6" r="1.6" /><circle cx="175.6" cy="34.1" r="1.6" /><circle cx="177.2" cy="36.7" r="1.6" /><circle cx="178.3" cy="37.5" r="1.6" /><circle cx="179.5" cy="38.5" r="1.6" /><circle cx="179.8" cy="38.9" r="1.6" /><circle cx="180.2" cy="38.1" r="1.6" /><circle cx="180.1" cy="38.5" r="1.6" /></svg>
+        <a class="explore-more" href="./flights/#airports" data-en="Open the map →" data-it="Apri la mappa →"
+          >Открыть карту →</a
+        >
+      </article>
+      <article class="explore-tile explore-game" id="mini-radar" aria-labelledby="mini-radar-title">
+        <p class="eyebrow" data-en="GAME" data-it="GIOCO">ИГРА</p>
+        <h3
+          id="mini-radar-title"
+          data-en="Separate the aircraft on the radar"
+          data-it="Separa gli aerei sul radar"
+        >
+          Разведи самолёты на радаре
+        </h3>
+        <p
+          data-en="Give your aircraft commands and keep a safe distance. No sign-in needed."
+          data-it="Dai comandi al tuo aereo e mantieni la distanza di sicurezza. Nessun accesso richiesto."
+        >
+          Веди свой борт по командам и держи безопасную дистанцию. Вход не нужен.
+        </p>
+        <a
+          class="button primary game-play"
+          href="flights/#simulation"
+          data-en="Play"
+          data-it="Gioca"
+          >Играть</a
+        >
+        <svg
+          class="mini-radar-scope"
+          viewBox="0 0 120 120"
+          role="img"
+          aria-labelledby="mini-radar-title"
+        >
+          <circle cx="60" cy="60" r="56" />
+          <circle cx="60" cy="60" r="37" />
+          <circle cx="60" cy="60" r="18" />
+          <path d="M60 4v112M4 60h112" />
+          <path class="mini-radar-sweep" d="M60 60L60 4A56 56 0 0 1 99.6 20.4Z" />
+          <circle class="mini-radar-blip" cx="84" cy="38" r="2.4" />
+          <circle class="mini-radar-blip" cx="36" cy="78" r="2.4" />
+          <circle class="mini-radar-blip" cx="70" cy="88" r="2.4" />
+        </svg>
+      </article>
     </div>
+    <div class="explore-gallery">
+      <div class="explore-head">
+        <h2 data-en="Gallery" data-it="Galleria">Галерея</h2>
+        <a href="./flights/#gallery" data-en="All photos →" data-it="Tutte le foto →">Все фото →</a>
+      </div>
+      <ul class="explore-photos"><li><img src="./assets/gallery/moment-01.webp" alt="" loading="lazy" decoding="async" /></li><li><img src="./assets/gallery/moment-02.webp" alt="" loading="lazy" decoding="async" /></li><li><img src="./assets/gallery/moment-03.webp" alt="" loading="lazy" decoding="async" /></li><li><img src="./assets/gallery/moment-04.webp" alt="" loading="lazy" decoding="async" /></li><li><img src="./assets/gallery/moment-05.webp" alt="" loading="lazy" decoding="async" /></li><li><img src="./assets/gallery/moment-06.webp" alt="" loading="lazy" decoding="async" /></li></ul>
+    </div>
+    <article class="explore-tile explore-together">
+      <p class="eyebrow" data-en="FLY TOGETHER" data-it="VOLIAMO INSIEME">ЛЕТАТЬ ВМЕСТЕ</p>
+      <h3 data-en="A joint flight or ATC" data-it="Un volo insieme o ATC">
+        Совместный полёт или диспетчер
+      </h3>
+      <p
+        data-en="Suggest a route, time and role: second pilot on the network or ATC. The answer arrives in «Кабинет»."
+        data-it="Proponi rotta, orario e ruolo: secondo pilota in rete o ATC. La risposta arriva nell’area personale."
+      >
+        Предложи маршрут, время и роль: второй пилот в сети или ATC. Ответ приходит в Кабинет.
+      </p>
+      <a
+        class="button primary"
+        href="./requests.html#new-request"
+        data-en="Send a request"
+        data-it="Invia una richiesta"
+        >Подать заявку</a
+      >
+    </article>
+    <article class="explore-pilot">
+      <span class="pilot-monogram" aria-hidden="true">DK</span>
+      <div>
+        <h3 data-en="Denis Komarov, virtual pilot" data-it="Denis Komarov, pilota virtuale">
+          Денис Комаров, виртуальный пилот
+        </h3>
+        <p
+          data-en="Real procedures in virtual skies: MSFS, Infinite Flight and VATSIM."
+          data-it="Procedure reali in cieli virtuali: MSFS, Infinite Flight e VATSIM."
+        >
+          Реальные процедуры в виртуальном небе: MSFS, Infinite Flight и VATSIM.
+        </p>
+      </div>
+      <div class="pilot-links">
+        <a class="button" href="./about/#about" data-en="About the pilot" data-it="Chi sono">О пилоте</a>
+        <a class="button" href="./about/#contact" data-en="Contacts" data-it="Contatti">Контакты</a>
+      </div>
+    </article>
   </div>
 </section></main>
 <footer>

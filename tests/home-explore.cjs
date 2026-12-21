@@ -1,0 +1,52 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+
+// DA-FR-140 / TCS-HOME-01 (mockup H, #165): after the top three the home page shows the log,
+// hangar, destinations and game tiles, six gallery photos, the joint flight block and the pilot card.
+const home = fs.readFileSync('index.html', 'utf8');
+const main = home.slice(home.indexOf('<main'));
+const at = (needle) => main.indexOf(needle);
+const order = [
+  'id="top-passengers"',
+  'class="explore-tile explore-log"',
+  'class="explore-tile explore-fleet"',
+  'class="explore-tile explore-map"',
+  'id="mini-radar"',
+  'class="explore-photos"',
+  'class="explore-tile explore-together"',
+  'class="explore-pilot"',
+];
+order.forEach((needle, i) => {
+  assert.ok(at(needle) > 0, `home has ${needle}`);
+  if (i) assert.ok(at(needle) > at(order[i - 1]), `${needle} after ${order[i - 1]}`);
+});
+const log = main.match(/<ul class="explore-list">([\s\S]*?)<\/ul>/)[1];
+assert.equal(log.match(/<li>/g).length, 3, 'three latest flights');
+assert.ok(log.includes('RJFF → BIKF'), 'latest flight from the log');
+assert.equal(
+  main.match(/<ul class="explore-chips">([\s\S]*?)<\/ul>/)[1].match(/<li>/g).length,
+  6,
+  'six aircraft in the hangar tile',
+);
+assert.ok(main.match(/class="explore-mini-map"[\s\S]*?<\/svg>/)[0].includes('<circle'));
+const photos = main.match(/<ul class="explore-photos">([\s\S]*?)<\/ul>/)[1];
+assert.equal(photos.match(/<img /g).length, 6, 'six gallery photos');
+for (const src of photos.matchAll(/src="([^"]+)"/g)) assert.ok(fs.existsSync(src[1]), src[1]);
+const links = [...main.matchAll(/href="([^"]*)"/g)].map(
+  ([, href]) => new URL(href, 'https://example.test/'),
+);
+for (const [path, hash] of [
+  ['/flights/', '#logbook'],
+  ['/flights/', '#flying'],
+  ['/flights/', '#airports'],
+  ['/flights/', '#simulation'],
+  ['/flights/', '#gallery'],
+  ['/requests.html', '#new-request'],
+  ['/about/', '#about'],
+  ['/about/', '#contact'],
+])
+  assert.ok(
+    links.some((url) => url.pathname === path && url.hash === hash),
+    `home links to ${path}${hash}`,
+  );
+console.log('PASS: home page tiles, gallery strip, joint flight and pilot card as in mockup H');

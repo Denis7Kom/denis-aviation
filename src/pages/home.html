@@ -229,97 +229,117 @@
     <div class="wrap"><!--top-passengers--></div>
   </section>
 </div>
-<section class="live-flight" id="mini-radar" aria-labelledby="mini-radar-title">
-  <div class="wrap mini-radar">
-    <svg
-      class="mini-radar-scope"
-      viewBox="0 0 120 120"
-      role="img"
-      aria-labelledby="mini-radar-title"
-    >
-      <circle cx="60" cy="60" r="56" />
-      <circle cx="60" cy="60" r="37" />
-      <circle cx="60" cy="60" r="18" />
-      <path d="M60 4v112M4 60h112" />
-      <path class="mini-radar-sweep" d="M60 60L60 4A56 56 0 0 1 99.6 20.4Z" />
-      <circle class="mini-radar-blip" cx="84" cy="38" r="2.4" />
-      <circle class="mini-radar-blip" cx="36" cy="78" r="2.4" />
-      <circle class="mini-radar-blip" cx="70" cy="88" r="2.4" />
-    </svg>
-    <div>
-      <div class="eyebrow" data-en="GAME" data-it="GIOCO">ИГРА</div>
-      <h2
-        id="mini-radar-title"
-        data-en="Take the controller's seat"
-        data-it="Siediti al posto del controllore"
-      >
-        Сядь за радар
-      </h2>
-      <p
-        data-en="Follow simulated traffic and fly the ATC commands. No sign-in needed."
-        data-it="Segui il traffico simulato ed esegui i comandi ATC. Nessun accesso richiesto."
-      >
-        Следи за условным трафиком и выполняй команды диспетчера. Вход не нужен.
-      </p>
-      <a class="button" href="flights/#simulation" data-en="Play" data-it="Gioca">Играть</a>
-    </div>
-  </div>
-</section>
-<section class="site-intro" id="site-intro" aria-labelledby="site-intro-title">
+<section class="home-explore" id="site-intro" aria-labelledby="site-intro-title">
   <div class="wrap">
-    <div class="eyebrow">
-      <span data-en="START HERE / VIRTUAL AVIATION" data-it="INIZIA DA QUI / AVIAZIONE VIRTUALE"
-        >НАЧНИ ЗДЕСЬ / ВИРТУАЛЬНАЯ АВИАЦИЯ</span
-      >
-    </div>
-    <h2
-      id="site-intro-title"
-      data-en="A passion for aviation, ready to explore."
-      data-it="Una passione per l’aviazione da esplorare."
-    >
-      Моя любовь к авиации — в деталях.
+    <h2 class="sr-only" id="site-intro-title" data-en="Explore the site" data-it="Esplora il sito">
+      Разделы сайта
     </h2>
-    <p
-      data-en="This is my virtual aviation portfolio: explore aircraft and flights, try a flying challenge, or arrange to fly together."
-      data-it="Questo è il mio portfolio di aviazione virtuale: esplora aerei e voli, prova una sfida di pilotaggio o organizza un volo insieme."
-    >
-      Это мой сайт о виртуальной авиации: изучай самолёты и рейсы, попробуй себя в тренировочном
-      полёте или предложи полетать вместе.
-    </p>
-    <figure
-      class="aviation-photo intro-flight-photo"
-      data-photo-slideshow="assets/gallery/nov-2026-15.webp assets/gallery/msfs-2026-120.webp assets/gallery/msfs-2026-117.webp"
-    >
-      <img src="assets/gallery/msfs-2026-126.webp" alt="" loading="lazy" decoding="async" />
-    </figure>
-    <div class="intro-links">
-      <a href="#flying"
-        ><b data-en="Explore the hangar" data-it="Esplora l’hangar">Изучить ангар</b
-        ><span
-          data-en="Rotate aircraft and try their controls"
-          data-it="Ruota gli aerei e prova i comandi"
-          >Вращай модели и пробуй их управление</span
-        ></a
-      ><a href="#logbook"
-        ><b data-en="Replay a flight" data-it="Rivedi un volo">Посмотреть рейсы</b
-        ><span
-          data-en="Discover the logbook and routes"
-          data-it="Scopri il diario di volo e le rotte"
-          >Открой журнал и воспроизведи маршрут</span
-        ></a
-      ><a href="#atc"
-        ><b data-en="Take the challenge" data-it="Prova la sfida">Попробовать полёт</b
-        ><span
-          data-en="Fly and follow simulated radar traffic"
-          data-it="Vola e segui il traffico simulato sul radar"
-          >Управляй самолётом и следи за радаром</span
-        ></a
-      ><a href="#booking"
-        ><b data-en="Fly together" data-it="Voliamo insieme">Полетать вместе</b
-        ><span data-en="Send a flight or ATC request" data-it="Invia una richiesta di volo o ATC"
-          >Отправь заявку на полёт или ATC</span
-        ></a
-      >
+    <div class="explore-grid">
+      <article class="explore-tile explore-log">
+        <p class="eyebrow" data-en="LATEST FLIGHTS" data-it="ULTIMI VOLI">ПОСЛЕДНИЕ ПОЛЁТЫ</p>
+        <h3 data-en="Log" data-it="Registro">Журнал</h3>
+        <!--home-log-->
+        <a class="explore-more" href="#logbook" data-en="Whole log →" data-it="Tutto il registro →"
+          >Весь журнал →</a
+        >
+      </article>
+      <article class="explore-tile explore-fleet">
+        <p class="eyebrow" data-en="HANGAR" data-it="HANGAR">АНГАР</p>
+        <!--home-fleet-->
+        <a class="explore-more" href="#flying" data-en="To the hangar →" data-it="All’hangar →"
+          >В ангар →</a
+        >
+      </article>
+      <article class="explore-tile explore-map">
+        <p class="eyebrow" data-en="DESTINATIONS" data-it="DESTINAZIONI">ГЕОГРАФИЯ</p>
+        <h3 data-en="Where I have been" data-it="Dove sono stato">Где я уже был</h3>
+        <!--home-map-->
+        <a class="explore-more" href="#airports" data-en="Open the map →" data-it="Apri la mappa →"
+          >Открыть карту →</a
+        >
+      </article>
+      <article class="explore-tile explore-game" id="mini-radar" aria-labelledby="mini-radar-title">
+        <p class="eyebrow" data-en="GAME" data-it="GIOCO">ИГРА</p>
+        <h3
+          id="mini-radar-title"
+          data-en="Separate the aircraft on the radar"
+          data-it="Separa gli aerei sul radar"
+        >
+          Разведи самолёты на радаре
+        </h3>
+        <p
+          data-en="Give your aircraft commands and keep a safe distance. No sign-in needed."
+          data-it="Dai comandi al tuo aereo e mantieni la distanza di sicurezza. Nessun accesso richiesto."
+        >
+          Веди свой борт по командам и держи безопасную дистанцию. Вход не нужен.
+        </p>
+        <a
+          class="button primary game-play"
+          href="flights/#simulation"
+          data-en="Play"
+          data-it="Gioca"
+          >Играть</a
+        >
+        <svg
+          class="mini-radar-scope"
+          viewBox="0 0 120 120"
+          role="img"
+          aria-labelledby="mini-radar-title"
+        >
+          <circle cx="60" cy="60" r="56" />
+          <circle cx="60" cy="60" r="37" />
+          <circle cx="60" cy="60" r="18" />
+          <path d="M60 4v112M4 60h112" />
+          <path class="mini-radar-sweep" d="M60 60L60 4A56 56 0 0 1 99.6 20.4Z" />
+          <circle class="mini-radar-blip" cx="84" cy="38" r="2.4" />
+          <circle class="mini-radar-blip" cx="36" cy="78" r="2.4" />
+          <circle class="mini-radar-blip" cx="70" cy="88" r="2.4" />
+        </svg>
+      </article>
     </div>
+    <div class="explore-gallery">
+      <div class="explore-head">
+        <h2 data-en="Gallery" data-it="Galleria">Галерея</h2>
+        <a href="#gallery" data-en="All photos →" data-it="Tutte le foto →">Все фото →</a>
+      </div>
+      <!--home-gallery-->
+    </div>
+    <article class="explore-tile explore-together">
+      <p class="eyebrow" data-en="FLY TOGETHER" data-it="VOLIAMO INSIEME">ЛЕТАТЬ ВМЕСТЕ</p>
+      <h3 data-en="A joint flight or ATC" data-it="Un volo insieme o ATC">
+        Совместный полёт или диспетчер
+      </h3>
+      <p
+        data-en="Suggest a route, time and role: second pilot on the network or ATC. The answer arrives in «Кабинет»."
+        data-it="Proponi rotta, orario e ruolo: secondo pilota in rete o ATC. La risposta arriva nell’area personale."
+      >
+        Предложи маршрут, время и роль: второй пилот в сети или ATC. Ответ приходит в Кабинет.
+      </p>
+      <a
+        class="button primary"
+        href="requests.html#new-request"
+        data-en="Send a request"
+        data-it="Invia una richiesta"
+        >Подать заявку</a
+      >
+    </article>
+    <article class="explore-pilot">
+      <span class="pilot-monogram" aria-hidden="true">DK</span>
+      <div>
+        <h3 data-en="Denis Komarov, virtual pilot" data-it="Denis Komarov, pilota virtuale">
+          Денис Комаров, виртуальный пилот
+        </h3>
+        <p
+          data-en="Real procedures in virtual skies: MSFS, Infinite Flight and VATSIM."
+          data-it="Procedure reali in cieli virtuali: MSFS, Infinite Flight e VATSIM."
+        >
+          Реальные процедуры в виртуальном небе: MSFS, Infinite Flight и VATSIM.
+        </p>
+      </div>
+      <div class="pilot-links">
+        <a class="button" href="#about" data-en="About the pilot" data-it="Chi sono">О пилоте</a>
+        <a class="button" href="#contact" data-en="Contacts" data-it="Contatti">Контакты</a>
+      </div>
+    </article>
   </div>
 </section>
