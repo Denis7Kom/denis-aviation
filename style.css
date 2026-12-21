@@ -7532,3 +7532,198 @@ body .guide-launch > :not(i) {
 .cabinet-signout {
   border-radius: 12px;
 }
+
+/* «Полёты»: readable switches with room between them, one card radius (#200). */
+.hangar-grid {
+  border-radius: 16px 16px 0 0;
+}
+.fleet-log {
+  border-radius: 16px;
+}
+.airframe-signature {
+  border-radius: 0 0 16px 16px;
+  font: 13px/1.6 var(--sans);
+}
+.fleet-log {
+  border-top: 1px solid var(--line);
+}
+.fleet-log h3 {
+  font-size: 22px;
+}
+.fleet-log p {
+  font-size: 14px;
+}
+.fleet-flight {
+  border-radius: 12px;
+  font-size: 13px;
+}
+.fleet-select {
+  gap: 8px;
+}
+.fleet-btn {
+  border-radius: 12px;
+}
+.fleet-btn > span,
+.fleet-btn small {
+  font-size: 11px;
+}
+.mode-group,
+.hangar-tools .mode-group {
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.surface-choices {
+  gap: 8px;
+}
+.hangar-top .mode-group button,
+.hangar-tools .mode-group button,
+.hangar-tools .surface-choices button,
+.hangar-tools .aircraft-actions .button {
+  min-height: 44px;
+  padding: 10px 16px;
+  border: 1px solid #2c4468;
+  border-radius: 12px;
+  background: transparent;
+  color: #dbe8f8;
+  font: 600 13px/1.2 var(--sans);
+  letter-spacing: 0;
+}
+.hangar-tools .surface-choices button {
+  min-width: 48px;
+  padding: 10px 12px;
+}
+.hangar-top .mode-group button:hover,
+.hangar-tools .mode-group button:hover,
+.hangar-tools .surface-choices button:hover,
+.hangar-tools .aircraft-actions .button:hover {
+  border-color: #8cc4ff;
+}
+.hangar-top .mode-group button[aria-pressed='true'],
+.hangar-tools .mode-group button[aria-pressed='true'],
+.hangar-tools .surface-choices button[aria-pressed='true'],
+.hangar-tools .aircraft-actions .button[aria-pressed='true'] {
+  border-color: #8cc4ff;
+  background: #8cc4ff24;
+  color: #fff;
+}
+.aircraft-actions output,
+.hangar-tools .aircraft-actions .button output {
+  font: 500 13px/1.2 var(--sans);
+}
+.hangar-tools {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(220px, 320px);
+  gap: 24px;
+  padding: 24px;
+}
+.hangar-tools .aircraft-actions {
+  grid-column: 1 / -1;
+  align-items: flex-end;
+  gap: 20px;
+}
+.aircraft-actions .surface-control {
+  flex: 0 1 auto;
+  gap: 10px;
+}
+.hangar-tools label,
+.hangar-tools > label,
+.rotate-control,
+.surface-label {
+  font: 13px/1.4 var(--sans);
+  letter-spacing: 0;
+}
+.hangar-tools > label input {
+  flex: 1;
+  min-width: 0;
+}
+.atc-invitation .procedure-tabs {
+  gap: 10px;
+  padding: 16px 22px 0;
+  border-bottom: 0;
+}
+.atc-invitation .procedure-tabs button {
+  min-height: 48px;
+  padding: 12px 10px;
+  border: 1px solid #2c4468;
+  border-radius: 12px;
+  color: #dbe8f8;
+  font: 600 14px/1.3 var(--sans);
+  letter-spacing: 0;
+}
+.atc-invitation .procedure-tabs button[aria-selected='true'] {
+  border-color: #8cc4ff;
+  background: #8cc4ff24;
+  color: #fff;
+}
+.atc-invitation {
+  border-radius: 16px;
+}
+@media (max-width: 650px) {
+  .hangar-tools {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+    padding: 18px 16px;
+  }
+  .hangar-tools .aircraft-actions {
+    display: grid;
+    gap: 16px 10px;
+  }
+  .atc-invitation .procedure-tabs {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 16px 16px 0;
+  }
+  .hangar-tools .surface-choices {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(48px, 1fr));
+  }
+}
+.network-tabs {
+  gap: 10px;
+  padding: 16px 20px;
+}
+.network-tabs button,
+.network-tabs button:last-child {
+  min-height: 48px;
+  padding: 10px 8px;
+  border: 1px solid #2c4468;
+  border-radius: 12px;
+  color: #dbe8f8;
+  font: 600 13px/1.3 var(--sans);
+}
+.network-tabs button[aria-selected='true'] {
+  border-color: #8cc4ff;
+  background: #8cc4ff24;
+  color: #fff;
+}
+.network-list {
+  gap: 8px;
+}
+.network-list .airport-btn {
+  border: 1px solid #1c3150;
+  border-radius: 12px;
+}
+.network-list .airport-btn[aria-pressed='true'] {
+  border-color: #8cc4ff;
+}
+.log-flight .route-select {
+  min-height: 40px;
+  font: 600 13px/1.2 var(--sans);
+  letter-spacing: 0;
+}
+.console-shortcuts button {
+  min-height: 44px;
+  padding: 10px 16px;
+  border-radius: 12px;
+}
+@media (max-width: 650px) {
+  .network-tabs {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    padding: 14px 12px;
+  }
+  .network-tabs button,
+  .network-tabs button:last-child {
+    padding: 10px 4px;
+    font-size: 12px;
+  }
+}

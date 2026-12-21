@@ -743,9 +743,9 @@ removal.addEventListener('submit', async (event) => {
 
 async function start() {
   render();
-  const config = await fetch('../booking-config.json', { cache: 'no-store' }).then((response) =>
-    response.json(),
-  );
+  // The block is on the home page and on tickets/, so the address starts from the site root (#200).
+  const address = new URL(document.body.dataset.siteRoot + 'booking-config.json', location.href);
+  const config = await fetch(address, { cache: 'no-store' }).then((response) => response.json());
   if (!config.apiBase) throw new Error();
   const url = new URL(config.apiBase);
   if (url.protocol !== 'https:' || url.username || url.password || url.search || url.hash)
