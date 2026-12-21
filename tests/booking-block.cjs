@@ -26,4 +26,19 @@ assert.match(home, /data-live-reserve[\s\S]{0,200}/);
 assert.match(home, /href="#booking-block"\s+data-live-reserve/);
 assert.equal(count(pages.booking, 'id="live-flight"'), 0);
 
+// The same bundle runs on both pages: its configuration must resolve to the site root (#200).
+const bundle = readFileSync('booking-page.js', 'utf8');
+assert.doesNotMatch(bundle, /["'`]\.\.\/booking-config\.json/);
+for (const [path, html] of [
+  ['', pages.home],
+  ['tickets/', pages.booking],
+]) {
+  const siteRoot = html.match(/data-site-root="([^"]+)"/)[1];
+  assert.equal(
+    new URL(siteRoot + 'booking-config.json', 'https://example.test/denis-aviation/' + path)
+      .pathname,
+    '/denis-aviation/booking-config.json',
+  );
+}
+
 console.log('PASS: booking block on the home page matches the booking page');
