@@ -45,7 +45,7 @@
 /><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin /><link
   href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap"
   rel="stylesheet"
-/><link rel="stylesheet" href="./style.css?v=booking-183" /><link
+/><link rel="stylesheet" href="./style.css?v=booking-186" /><link
   rel="stylesheet"
   href="./site-guide.css?v=20"
 /><script id="legacy-links" type="application/json">{"sim-reservations":"tickets/","club":"account/","overview":"account/","requests":"account/","tickets":"account/","profile":"account/","notifications":"account/","admin-overview":"admin/","admin-requests":"admin/","admin-flight-data":"admin/","admin-manifest":"admin/","admin-club":"admin/","simulation":"flights/","atc":"flights/","flight-safety":"flights/","safety-indicator":"flights/","flight-safety-title":"flights/","flight-safety-detail":"flights/","horizon":"flights/","radar":"flights/","hud-bank":"flights/","bank-output":"flights/","hud-pitch":"flights/","pitch-output":"flights/","hud-speed":"flights/","speed-output":"flights/","hud-level":"flights/","hud-reset":"flights/","radar-summary":"flights/","radar-target":"flights/","radar-target-data":"flights/","radar-own":"flights/","hud-alt":"flights/","hud-heading":"flights/","hud-vs":"flights/","game-card-title":"flights/","pilot-challenge":"flights/","game-status":"flights/","game-hint":"flights/","game-targets":"flights/","game-heading":"flights/","game-altitude":"flights/","game-speed":"flights/","game-hold-label":"flights/","game-hold":"flights/","game-time":"flights/","game-score":"flights/","flight-penalty":"flights/","game-start":"flights/","game-pause":"flights/","game-record-title":"flights/","game-best":"flights/","game-keys-title":"flights/","pilot-keyboard-help":"flights/","radio-guides":"flights/","fly-with-deniskom":"flights/","copy-atc-callsign":"flights/","atc-copy-status":"flights/","tab-0":"flights/","tab-1":"flights/","tab-2":"flights/","procedure-panel":"flights/","logbook":"flights/","logbook-title":"flights/","route-state":"flights/","route-globe":"flights/","route-from":"flights/","route-to":"flights/","route-name":"flights/","route-meta":"flights/","route-timing":"flights/","route-duration":"flights/","route-percent":"flights/","route-scrub":"flights/","route-play":"flights/","route-reset":"flights/","route-hangar":"flights/","example-fleet":"flights/","example-routes":"flights/","flying":"flights/","model-index":"flights/","aircraft":"flights/","model-description":"flights/","rotation":"flights/","model-zoom":"flights/","gear-toggle":"flights/","flaps-choices":"flights/","speedbrake-choices":"flights/","lights-toggle":"flights/","airframe-signature":"flights/","fleet-log-title":"flights/","fleet-log-description":"flights/","fleet-log-flights":"flights/","airports":"flights/","globe":"flights/","coordinates":"flights/","network-totals":"flights/","airport-detail":"flights/","airport-code":"flights/","airport-role":"flights/","airport-city":"flights/","airport-name":"flights/","network-browser":"flights/","network-tabs":"flights/","network-tab-main":"flights/","network-tab-favorite":"flights/","network-tab-frequent":"flights/","network-panel":"flights/","network-search":"flights/","network-country":"flights/","network-results":"flights/","network-count":"flights/","network-list":"flights/","network-empty":"flights/","network-more":"flights/","network-reset":"flights/","gallery":"flights/","gallery-folders":"flights/","gallery-collection":"flights/","gallery-back":"flights/","gallery-grid":"flights/","gallery-dialog":"flights/","gallery-prev":"flights/","gallery-counter":"flights/","gallery-next":"flights/","gallery-close":"flights/","gallery-image":"flights/","gallery-title":"flights/","gallery-caption":"flights/","about":"about/","gsx-documents":"about/","projects":"about/","console-output":"about/","console-form":"about/","console-input":"about/","console-hint":"about/","console-status":"about/","resources":"about/","resources-title":"about/","resource-sim":"about/","resource-heading-sim":"about/","resource-net":"about/","resource-heading-net":"about/","resource-nav":"about/","resource-heading-nav":"about/","resource-reg":"about/","resource-heading-reg":"about/","resource-ref":"about/","resource-heading-ref":"about/","contact":"about/","booking":"about/","flight-request":"about/","request-type":"about/","request-network":"about/","request-date":"about/","request-time":"about/","request-timezone":"about/","request-callsign":"about/","request-route":"about/","request-contact":"about/","request-notes":"about/","email-notes-counter":"about/","privacy":"about/"}</script><script src="./legacy-navigation.js?v=67"></script></head>
@@ -160,36 +160,53 @@
 </section>
 <section class="live-flight" id="live-flight" aria-labelledby="live-flight-title">
   <div class="wrap">
-    <article class="live-flight-card">
-      <header class="live-flight-header">
-        <div>
-          <div class="eyebrow">VATSIM</div>
-          <h2
-            id="live-flight-title"
-            class="sr-only"
-            data-en="Live flight"
-            data-it="Volo in diretta"
-          >
-            Полёт в реальном времени
+    <article class="flight-card" data-flight-card data-state="unavailable">
+      <header class="flight-top">
+        <div class="flight-id">
+          <h2 id="live-flight-title" data-en="Flight right now" data-it="Volo in corso">
+            Рейс прямо сейчас
           </h2>
+          <p class="flight-callsign" data-flight-callsign hidden></p>
         </div>
-        <div class="live-flight-state">
+        <div class="flight-state">
           <span data-flight-status data-state="unavailable" role="status">Данные недоступны</span>
           <time data-flight-time hidden></time>
         </div>
       </header>
-      <p class="live-flight-callsign" data-flight-callsign hidden></p>
+      <div class="flight-idle" data-flight-idle>
+        <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
+          <path
+            fill="currentColor"
+            d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"
+            transform="rotate(90 12 12)"
+          />
+        </svg>
+        <p data-flight-idle-text></p>
+        <div class="actions">
+          <a
+            class="button primary"
+            href="./requests.html#new-request"
+            data-en="Suggest a joint flight"
+            data-it="Proponi un volo insieme"
+            >Предложить совместный полёт</a
+          >
+          <a class="button" href="./flights/#logbook" data-en="Flight log" data-it="Diario di volo"
+            >Журнал полётов</a
+          >
+        </div>
+      </div>
       <div class="live-route" data-flight-route data-known="false" hidden>
         <div class="live-route-end">
           <small data-route-from-label></small>
           <strong data-route-from></strong>
+          <span class="live-route-city" data-route-from-city hidden></span>
           <small class="live-route-meta" data-route-from-meta hidden></small>
         </div>
         <div class="live-route-track">
           <p class="live-route-phase" data-route-phase hidden></p>
           <div class="live-route-line" aria-hidden="true">
             <span class="live-route-fill"></span>
-            <svg class="live-route-plane" viewBox="0 0 24 24" width="26" height="26">
+            <svg class="live-route-plane" viewBox="0 0 24 24" width="30" height="30">
               <path
                 fill="currentColor"
                 d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"
@@ -202,37 +219,56 @@
         <div class="live-route-end live-route-end-to">
           <small data-route-to-label></small>
           <strong data-route-to></strong>
+          <span class="live-route-city" data-route-to-city hidden></span>
           <small class="live-route-meta" data-route-to-meta hidden></small>
         </div>
       </div>
+      <dl class="flight-tiles" data-flight-tiles hidden>
+        <div data-telemetry="altitude" hidden>
+          <dt></dt>
+          <dd></dd>
+        </div>
+        <div data-telemetry="speed" hidden>
+          <dt></dt>
+          <dd></dd>
+        </div>
+        <div data-telemetry="heading" hidden>
+          <dt></dt>
+          <dd></dd>
+        </div>
+        <div data-telemetry="aircraft" hidden>
+          <dt></dt>
+          <dd></dd>
+        </div>
+      </dl>
       <p class="live-route-manual" data-flight-manual hidden></p>
+      <div class="live-flight-weather" data-flight-weather hidden>
+        <span class="flight-weather-icon" data-weather-icon aria-hidden="true"></span>
+        <div>
+          <h3></h3>
+          <p data-weather-summary></p>
+        </div>
+        <div class="flight-weather-note">
+          <time hidden></time>
+          <small data-weather-estimate></small>
+        </div>
+      </div>
+      <div class="flight-actions">
+        <a
+          class="button primary"
+          href="#booking-block"
+          data-live-reserve
+          hidden
+          data-en="Reserve a seat"
+          data-it="Prenota un posto"
+          >Забронировать место</a
+        >
+        <p class="live-flight-radio" data-flight-gate hidden></p>
+        <p class="live-flight-radio" data-flight-radio hidden></p>
+      </div>
       <details class="live-flight-more" data-flight-more hidden>
-        <summary data-en="Details" data-it="Dettagli">Подробности</summary>
+        <summary data-en="Plan and route" data-it="Piano e rotta">План и маршрут</summary>
         <dl class="live-flight-details" data-flight-details hidden>
-          <div data-telemetry="aircraft" hidden>
-            <dt></dt>
-            <dd></dd>
-          </div>
-          <div data-telemetry="altitude" hidden>
-            <dt></dt>
-            <dd></dd>
-          </div>
-          <div data-telemetry="speed" hidden>
-            <dt></dt>
-            <dd></dd>
-          </div>
-          <div data-telemetry="heading" hidden>
-            <dt></dt>
-            <dd></dd>
-          </div>
-          <div data-telemetry="route" hidden>
-            <dt></dt>
-            <dd></dd>
-          </div>
-          <div data-telemetry="filedDuration" hidden>
-            <dt></dt>
-            <dd></dd>
-          </div>
           <div data-telemetry="plannedDeparture" hidden>
             <dt></dt>
             <dd></dd>
@@ -253,25 +289,16 @@
             <dt></dt>
             <dd></dd>
           </div>
+          <div data-telemetry="filedDuration" hidden>
+            <dt></dt>
+            <dd></dd>
+          </div>
+          <div data-telemetry="route" hidden>
+            <dt></dt>
+            <dd></dd>
+          </div>
         </dl>
       </details>
-      <p class="live-flight-radio" data-flight-gate hidden></p>
-      <a
-        class="button"
-        href="#booking-block"
-        data-live-reserve
-        hidden
-        data-en="Reserve a seat"
-        data-it="Prenota un posto"
-        >Забронировать место</a
-      >
-      <p class="live-flight-radio" data-flight-radio hidden></p>
-      <div class="live-flight-weather" data-flight-weather hidden>
-        <h3></h3>
-        <small data-weather-estimate></small>
-        <p><span data-weather-icon aria-hidden="true"></span> <span data-weather-summary></span></p>
-        <time hidden></time>
-      </div>
       <div class="live-flight-cabin" data-flight-cabin>
         <p data-cabin-unavailable hidden></p>
         <details hidden>
@@ -286,12 +313,15 @@
   <section id="booking-block" class="live-flight booking-prominent">
     <div class="wrap">
       <article class="live-flight-card">
-  <h2 data-en="Flight reservation" data-it="Prenotazione del volo">Бронирование рейса</h2>
+  <h2 data-en="Take a seat on this flight" data-it="Prenota un posto su questo volo">
+    Летите вместе со мной
+  </h2>
   <p
-    data-en="Simulator ticket. No payment is required."
-    data-it="Biglietto per il simulatore. Nessun pagamento richiesto."
+    data-en="Pick a class and a seat, get a boarding pass and collect SkyClub hours. It is a simulator flight, so it is free."
+    data-it="Scegli classe e posto, ricevi la carta d’imbarco e accumula ore SkyClub. È un volo simulato, quindi è gratuito."
   >
-    Билет для симулятора. Оплата не требуется.
+    Выберите класс и место, получите посадочный талон и копите часы SkyClub. Рейс проходит в
+    симуляторе, поэтому билет бесплатный.
   </p>
   <p data-booking-status role="status"></p>
   <button
@@ -313,7 +343,6 @@
     <a href="./about/#privacy">Политикой конфиденциальности и уведомлений</a>, в том числе с
     публичным рейтингом лучших пассажиров и уведомлениями по подключённым каналам.
   </p>
-  
   <form data-booking-form novalidate hidden>
     <ol
       class="booking-steps"
@@ -327,7 +356,7 @@
       <li data-en="Passenger" data-it="Passeggero">Пассажир</li>
       <li data-en="Review" data-it="Riepilogo">Проверка</li>
     </ol>
-    <p data-booking-route></p>
+    <div data-booking-route></div>
     <div data-booking-step="0">
       <label
         ><span data-en="Cabin class" data-it="Classe di cabina">Класс салона</span
@@ -393,6 +422,7 @@
   </form>
   <section data-booking-ticket class="booking-ticket" tabindex="-1" hidden></section>
   <section data-booking-tickets class="booking-ticket" aria-live="polite" hidden></section>
+  
   <form data-ticket-lookup class="booking-lookup" hidden>
     <label
       ><span data-en="Your ticket reference" data-it="Riferimento del tuo biglietto"
@@ -573,7 +603,7 @@
   <div class="wrap" style="text-align:right;color:#91a8be;font-size:10px;padding-bottom:12px">
     <small class="project-version">ver. 4.4.0</small>
   </div>
-</footer><button class="guide-launch" id="guide-open" type="button" hidden>
+</footer><button class="guide-launch" id="guide-open" type="button" title="Путеводитель" hidden>
   <i aria-hidden="true">?</i><span>ПУТЕВОДИТЕЛЬ</span>
 </button>
 <dialog
@@ -595,4 +625,4 @@
     ><button type="button" data-guide-skip>Пропустить</button>
   </div>
 </dialog>
-<script defer src="./page-shell.js?v=67"></script><script defer src="./site-guide.js?v=67"></script><script defer src="./photo-slideshow.js?v=67"></script><script defer src="./home-sky.js?v=67"></script><script defer src="./live-flight.js?v=143"></script><script defer src="./booking-page.js?v=179"></script><script defer src="./pwa.js?v=67"></script><script type="module" src="./request-status.js?v=3"></script></body></html>
+<script defer src="./page-shell.js?v=67"></script><script defer src="./site-guide.js?v=67"></script><script defer src="./photo-slideshow.js?v=67"></script><script defer src="./home-sky.js?v=67"></script><script defer src="./live-flight.js?v=186"></script><script defer src="./booking-page.js?v=186"></script><script defer src="./pwa.js?v=67"></script><script type="module" src="./request-status.js?v=3"></script></body></html>

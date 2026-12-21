@@ -1,10 +1,13 @@
 <article class="live-flight-card">
-  <h2 data-en="Flight reservation" data-it="Prenotazione del volo">Бронирование рейса</h2>
+  <h2 data-en="Take a seat on this flight" data-it="Prenota un posto su questo volo">
+    Летите вместе со мной
+  </h2>
   <p
-    data-en="Simulator ticket. No payment is required."
-    data-it="Biglietto per il simulatore. Nessun pagamento richiesto."
+    data-en="Pick a class and a seat, get a boarding pass and collect SkyClub hours. It is a simulator flight, so it is free."
+    data-it="Scegli classe e posto, ricevi la carta d’imbarco e accumula ore SkyClub. È un volo simulato, quindi è gratuito."
   >
-    Билет для симулятора. Оплата не требуется.
+    Выберите класс и место, получите посадочный талон и копите часы SkyClub. Рейс проходит в
+    симуляторе, поэтому билет бесплатный.
   </p>
   <p data-booking-status role="status"></p>
   <button
@@ -26,7 +29,6 @@
     <a href="{{root}}about/#privacy">Политикой конфиденциальности и уведомлений</a>, в том числе с
     публичным рейтингом лучших пассажиров и уведомлениями по подключённым каналам.
   </p>
-  <!--top-passengers-->
   <form data-booking-form novalidate hidden>
     <ol
       class="booking-steps"
@@ -40,7 +42,7 @@
       <li data-en="Passenger" data-it="Passeggero">Пассажир</li>
       <li data-en="Review" data-it="Riepilogo">Проверка</li>
     </ol>
-    <p data-booking-route></p>
+    <div data-booking-route></div>
     <div data-booking-step="0">
       <label
         ><span data-en="Cabin class" data-it="Classe di cabina">Класс салона</span
@@ -106,6 +108,7 @@
   </form>
   <section data-booking-ticket class="booking-ticket" tabindex="-1" hidden></section>
   <section data-booking-tickets class="booking-ticket" aria-live="polite" hidden></section>
+  <!--top-passengers-->
   <form data-ticket-lookup class="booking-lookup" hidden>
     <label
       ><span data-en="Your ticket reference" data-it="Riferimento del tuo biglietto"

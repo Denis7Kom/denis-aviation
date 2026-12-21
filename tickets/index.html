@@ -43,7 +43,7 @@
 /><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin /><link
   href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap"
   rel="stylesheet"
-/><link rel="stylesheet" href="../style.css?v=booking-183" /><link
+/><link rel="stylesheet" href="../style.css?v=booking-186" /><link
   rel="stylesheet"
   href="../site-guide.css?v=20"
 /></head>
@@ -64,12 +64,15 @@
 <section id="sim-reservations" class="live-flight" data-booking-root>
   <div class="wrap">
     <article class="live-flight-card">
-  <h2 data-en="Flight reservation" data-it="Prenotazione del volo">Бронирование рейса</h2>
+  <h2 data-en="Take a seat on this flight" data-it="Prenota un posto su questo volo">
+    Летите вместе со мной
+  </h2>
   <p
-    data-en="Simulator ticket. No payment is required."
-    data-it="Biglietto per il simulatore. Nessun pagamento richiesto."
+    data-en="Pick a class and a seat, get a boarding pass and collect SkyClub hours. It is a simulator flight, so it is free."
+    data-it="Scegli classe e posto, ricevi la carta d’imbarco e accumula ore SkyClub. È un volo simulato, quindi è gratuito."
   >
-    Билет для симулятора. Оплата не требуется.
+    Выберите класс и место, получите посадочный талон и копите часы SkyClub. Рейс проходит в
+    симуляторе, поэтому билет бесплатный.
   </p>
   <p data-booking-status role="status"></p>
   <button
@@ -91,7 +94,6 @@
     <a href="../about/#privacy">Политикой конфиденциальности и уведомлений</a>, в том числе с
     публичным рейтингом лучших пассажиров и уведомлениями по подключённым каналам.
   </p>
-  <section data-top-passengers class="booking-ticket" aria-live="polite" hidden></section>
   <form data-booking-form novalidate hidden>
     <ol
       class="booking-steps"
@@ -105,7 +107,7 @@
       <li data-en="Passenger" data-it="Passeggero">Пассажир</li>
       <li data-en="Review" data-it="Riepilogo">Проверка</li>
     </ol>
-    <p data-booking-route></p>
+    <div data-booking-route></div>
     <div data-booking-step="0">
       <label
         ><span data-en="Cabin class" data-it="Classe di cabina">Класс салона</span
@@ -171,6 +173,7 @@
   </form>
   <section data-booking-ticket class="booking-ticket" tabindex="-1" hidden></section>
   <section data-booking-tickets class="booking-ticket" aria-live="polite" hidden></section>
+  <section data-top-passengers class="booking-ticket" aria-live="polite" hidden></section>
   <form data-ticket-lookup class="booking-lookup" hidden>
     <label
       ><span data-en="Your ticket reference" data-it="Riferimento del tuo biglietto"
@@ -220,7 +223,7 @@
   <div class="wrap" style="text-align:right;color:#91a8be;font-size:10px;padding-bottom:12px">
     <small class="project-version">ver. 4.4.0</small>
   </div>
-</footer><button class="guide-launch" id="guide-open" type="button" hidden>
+</footer><button class="guide-launch" id="guide-open" type="button" title="Путеводитель" hidden>
   <i aria-hidden="true">?</i><span>ПУТЕВОДИТЕЛЬ</span>
 </button>
 <dialog
@@ -242,4 +245,4 @@
     ><button type="button" data-guide-skip>Пропустить</button>
   </div>
 </dialog>
-<script defer src="../page-shell.js?v=67"></script><script defer src="../site-guide.js?v=67"></script><script defer src="../booking-page.js?v=179"></script><script defer src="../pwa.js?v=67"></script><script type="module" src="../request-status.js?v=3"></script></body></html>
+<script defer src="../page-shell.js?v=67"></script><script defer src="../site-guide.js?v=67"></script><script defer src="../booking-page.js?v=186"></script><script defer src="../pwa.js?v=67"></script><script type="module" src="../request-status.js?v=3"></script></body></html>

@@ -1,4 +1,12 @@
-import { OWNER_CID, LIVE_MAX_AGE, POLL_INTERVAL, observeNetwork, weatherContext } from './state.js';
+import {
+  OWNER_CID,
+  LIVE_MAX_AGE,
+  POLL_INTERVAL,
+  distanceTo,
+  observeNetwork,
+  weatherContext,
+} from './state.js';
+import { airportCity } from './city.js';
 import { WEATHER_INTERVAL, fetchNetwork, fetchRadio, fetchMetar, fetchManual } from './sources.js';
 import { decodeMetar } from './weather.js';
 import {
@@ -11,11 +19,17 @@ import {
 } from '../flight-lifecycle/phase.js';
 import { readPublicFlight, readPublicGates } from '../flight-lifecycle/store.js';
 import pilotHours from './pilot-hours.json';
-import { routeProgress, recordedHours } from './summary.js';
+import { flightProgress, recordedHours } from './summary.js';
 import { createCabinPreview } from './cabin-map.js';
 import { trackPlan, estimatedArrival, actualArrival, delayMinutes } from './eta.js';
 
 const root = document.querySelector('#live-flight');
+const card = root.querySelector('[data-flight-card]');
+const idleNode = root.querySelector('[data-flight-idle]');
+const idleText = root.querySelector('[data-flight-idle-text]');
+const tilesNode = root.querySelector('[data-flight-tiles]');
+const fromCity = root.querySelector('[data-route-from-city]');
+const toCity = root.querySelector('[data-route-to-city]');
 const statusNode = root.querySelector('[data-flight-status]');
 const timeNode = root.querySelector('[data-flight-time]');
 const details = root.querySelector('[data-flight-details]');
@@ -36,6 +50,10 @@ const reserveLink = root.querySelector('[data-live-reserve]');
 const renderCabin = createCabinPreview(root.querySelector('[data-flight-cabin]'));
 const copy = {
   ru: {
+    remaining: 'Осталось',
+    checking: 'Проверяем сеть VATSIM…',
+    idle: 'Денис сейчас на земле. Когда начнётся рейс в сети VATSIM, здесь появятся маршрут, высота, скорость и погода.',
+    interrupted: 'Связь с VATSIM прервалась. Данные вернутся сами, обновлять страницу не нужно.',
     stages: [
       'Неизвестно',
       'У гейта',
@@ -100,6 +118,11 @@ const copy = {
     ],
   },
   en: {
+    remaining: 'Remaining',
+    checking: 'Checking VATSIM…',
+    idle: 'Denis is on the ground. When a flight starts on VATSIM, its route, altitude, speed and weather appear here.',
+    interrupted:
+      'The VATSIM connection was interrupted. Data returns by itself, no need to reload.',
     stages: [
       'Unknown',
       'At gate',
@@ -164,6 +187,11 @@ const copy = {
     ],
   },
   it: {
+    remaining: 'Rimanenti',
+    checking: 'Verifica di VATSIM…',
+    idle: 'Denis è a terra. Quando inizia un volo su VATSIM, qui compaiono rotta, quota, velocità e meteo.',
+    interrupted:
+      'La connessione a VATSIM si è interrotta. I dati tornano da soli, non serve ricaricare.',
     stages: [
       'Sconosciuta',
       'Al gate',
@@ -242,6 +270,7 @@ const conditions = [
 const symbols = ['☀', '⛅', '☁', '≋', '🌧', '❄', '◈', '⚡', '🌧'];
 
 let observation = { status: 'unavailable' };
+let checked = false;
 let previous = null;
 let context = null;
 let frequencies = [];
@@ -309,7 +338,7 @@ function clock(time, locale) {
   );
 }
 
-// Gate and times under each airport, status above the line, speed and altitude below it.
+// City, gate and times under each airport, status above the line, distance left below it.
 function renderRouteMeta(locale, labels, visible, number) {
   if (!fromMeta || !toMeta || !metricsNode) return;
   const live = observation.status === 'live' && !routeNode.hidden;
@@ -335,12 +364,15 @@ function renderRouteMeta(locale, labels, visible, number) {
   toMeta.textContent = lines.to.join('\n');
   fromMeta.hidden = !lines.from.length;
   toMeta.hidden = !lines.to.length;
-  const data = observation.data;
-  const metrics = live
-    ? [number(data.altitude, ' ft'), number(data.speed, ' kt')].filter(Boolean)
-    : [];
-  metricsNode.textContent = metrics.join(' · ');
-  metricsNode.hidden = !metrics.length;
+  const miles = live ? distanceTo(observation.data.arrival, observation.data) : Infinity;
+  metricsNode.hidden = !Number.isFinite(miles);
+  metricsNode.textContent = metricsNode.hidden
+    ? ''
+    : labels.remaining +
+      ' ' +
+      number(Math.round(miles), ' nm') +
+      ' · ' +
+      number(Math.round(miles * 1.852), locale === 'ru' ? ' км' : ' km');
 }
 
 // Hand-entered values never replace telemetry: the expected arrival is shown only
@@ -386,8 +418,8 @@ function render() {
   if (hoursStat && hours !== null) hoursStat.textContent = format.format(hours);
   const number = (value, units) => (value === null ? '' : format.format(value) + units);
   statusNode.dataset.state = observation.status;
-  if (statusNode.textContent !== labels[observation.status])
-    statusNode.textContent = labels[observation.status];
+  const state = checked ? labels[observation.status] : labels.checking;
+  if (statusNode.textContent !== state) statusNode.textContent = state;
   timeNode.hidden = !Number.isFinite(observation.time);
   if (!timeNode.hidden) {
     timeNode.textContent = labels.networkTime + ' · ' + timestamp(observation.time, locale);
@@ -397,12 +429,23 @@ function render() {
   details.hidden = observation.status !== 'live';
   moreNode.hidden = details.hidden;
   routeNode.hidden = details.hidden;
+  tilesNode.hidden = details.hidden;
+  idleNode.hidden = !checked || observation.status === 'live';
+  idleText.textContent = observation.status === 'offline' ? labels.idle : labels.interrupted;
+  card.dataset.state = observation.status;
   callsignNode.hidden = details.hidden || !observation.data.callsign;
   if (!callsignNode.hidden) callsignNode.textContent = observation.data.callsign;
   if (!routeNode.hidden) {
     const { departure, arrival } = observation.data;
     routeNode.querySelector('[data-route-from]').textContent = departure || '—';
     routeNode.querySelector('[data-route-to]').textContent = arrival || '—';
+    for (const [element, code] of [
+      [fromCity, departure],
+      [toCity, arrival],
+    ]) {
+      element.textContent = airportCity(code, locale);
+      element.hidden = !element.textContent;
+    }
     routeNode.querySelector('[data-route-from-label]').textContent = labels.from;
     routeNode.querySelector('[data-route-to-label]').textContent = labels.to;
   }
@@ -418,7 +461,7 @@ function render() {
       ...arrivalFields(data, locale, labels),
     };
     for (const [field, value] of Object.entries(fields)) {
-      const row = details.querySelector('[data-telemetry="' + field + '"]');
+      const row = root.querySelector('[data-telemetry="' + field + '"]');
       row.hidden = !value;
       row.querySelector('dt').textContent = labels[field];
       row.querySelector('dd').textContent = value;
@@ -442,7 +485,14 @@ function render() {
   reserveLink.hidden = !phaseKnown || !phasePermitsBooking(flight, Date.now());
   const phaseIndex = PHASES.indexOf(display?.phase);
   phaseNode.hidden = observation.status !== 'live' || phaseIndex < 1;
-  const progress = observation.status === 'live' ? routeProgress(display?.phase) : null;
+  const progress =
+    observation.status === 'live'
+      ? flightProgress(
+          display?.phase,
+          distanceTo(observation.data.departure, observation.data),
+          distanceTo(observation.data.arrival, observation.data),
+        )
+      : null;
   routeNode.style.setProperty('--route-progress', String(progress ?? 0));
   routeNode.dataset.known = progress === null ? 'false' : 'true';
   if (!phaseNode.hidden) {
@@ -526,6 +576,7 @@ async function update() {
     const now = Date.now();
     const next = observeNetwork(source, OWNER_CID, now);
     if (signal.reason === 'hidden') return;
+    checked = true;
     if (source) failures = next.status === 'unavailable' ? failures + 1 : 0;
     if (Number.isFinite(next.time)) lastObservationTime = next.time;
     observation =

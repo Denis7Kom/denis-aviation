@@ -97,36 +97,53 @@
 </section>
 <section class="live-flight" id="live-flight" aria-labelledby="live-flight-title">
   <div class="wrap">
-    <article class="live-flight-card">
-      <header class="live-flight-header">
-        <div>
-          <div class="eyebrow">VATSIM</div>
-          <h2
-            id="live-flight-title"
-            class="sr-only"
-            data-en="Live flight"
-            data-it="Volo in diretta"
-          >
-            Полёт в реальном времени
+    <article class="flight-card" data-flight-card data-state="unavailable">
+      <header class="flight-top">
+        <div class="flight-id">
+          <h2 id="live-flight-title" data-en="Flight right now" data-it="Volo in corso">
+            Рейс прямо сейчас
           </h2>
+          <p class="flight-callsign" data-flight-callsign hidden></p>
         </div>
-        <div class="live-flight-state">
+        <div class="flight-state">
           <span data-flight-status data-state="unavailable" role="status">Данные недоступны</span>
           <time data-flight-time hidden></time>
         </div>
       </header>
-      <p class="live-flight-callsign" data-flight-callsign hidden></p>
+      <div class="flight-idle" data-flight-idle>
+        <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
+          <path
+            fill="currentColor"
+            d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"
+            transform="rotate(90 12 12)"
+          />
+        </svg>
+        <p data-flight-idle-text></p>
+        <div class="actions">
+          <a
+            class="button primary"
+            href="requests.html#new-request"
+            data-en="Suggest a joint flight"
+            data-it="Proponi un volo insieme"
+            >Предложить совместный полёт</a
+          >
+          <a class="button" href="#logbook" data-en="Flight log" data-it="Diario di volo"
+            >Журнал полётов</a
+          >
+        </div>
+      </div>
       <div class="live-route" data-flight-route data-known="false" hidden>
         <div class="live-route-end">
           <small data-route-from-label></small>
           <strong data-route-from></strong>
+          <span class="live-route-city" data-route-from-city hidden></span>
           <small class="live-route-meta" data-route-from-meta hidden></small>
         </div>
         <div class="live-route-track">
           <p class="live-route-phase" data-route-phase hidden></p>
           <div class="live-route-line" aria-hidden="true">
             <span class="live-route-fill"></span>
-            <svg class="live-route-plane" viewBox="0 0 24 24" width="26" height="26">
+            <svg class="live-route-plane" viewBox="0 0 24 24" width="30" height="30">
               <path
                 fill="currentColor"
                 d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"
@@ -139,37 +156,56 @@
         <div class="live-route-end live-route-end-to">
           <small data-route-to-label></small>
           <strong data-route-to></strong>
+          <span class="live-route-city" data-route-to-city hidden></span>
           <small class="live-route-meta" data-route-to-meta hidden></small>
         </div>
       </div>
+      <dl class="flight-tiles" data-flight-tiles hidden>
+        <div data-telemetry="altitude" hidden>
+          <dt></dt>
+          <dd></dd>
+        </div>
+        <div data-telemetry="speed" hidden>
+          <dt></dt>
+          <dd></dd>
+        </div>
+        <div data-telemetry="heading" hidden>
+          <dt></dt>
+          <dd></dd>
+        </div>
+        <div data-telemetry="aircraft" hidden>
+          <dt></dt>
+          <dd></dd>
+        </div>
+      </dl>
       <p class="live-route-manual" data-flight-manual hidden></p>
+      <div class="live-flight-weather" data-flight-weather hidden>
+        <span class="flight-weather-icon" data-weather-icon aria-hidden="true"></span>
+        <div>
+          <h3></h3>
+          <p data-weather-summary></p>
+        </div>
+        <div class="flight-weather-note">
+          <time hidden></time>
+          <small data-weather-estimate></small>
+        </div>
+      </div>
+      <div class="flight-actions">
+        <a
+          class="button primary"
+          href="#booking-block"
+          data-live-reserve
+          hidden
+          data-en="Reserve a seat"
+          data-it="Prenota un posto"
+          >Забронировать место</a
+        >
+        <p class="live-flight-radio" data-flight-gate hidden></p>
+        <p class="live-flight-radio" data-flight-radio hidden></p>
+      </div>
       <details class="live-flight-more" data-flight-more hidden>
-        <summary data-en="Details" data-it="Dettagli">Подробности</summary>
+        <summary data-en="Plan and route" data-it="Piano e rotta">План и маршрут</summary>
         <dl class="live-flight-details" data-flight-details hidden>
-          <div data-telemetry="aircraft" hidden>
-            <dt></dt>
-            <dd></dd>
-          </div>
-          <div data-telemetry="altitude" hidden>
-            <dt></dt>
-            <dd></dd>
-          </div>
-          <div data-telemetry="speed" hidden>
-            <dt></dt>
-            <dd></dd>
-          </div>
-          <div data-telemetry="heading" hidden>
-            <dt></dt>
-            <dd></dd>
-          </div>
-          <div data-telemetry="route" hidden>
-            <dt></dt>
-            <dd></dd>
-          </div>
-          <div data-telemetry="filedDuration" hidden>
-            <dt></dt>
-            <dd></dd>
-          </div>
           <div data-telemetry="plannedDeparture" hidden>
             <dt></dt>
             <dd></dd>
@@ -190,25 +226,16 @@
             <dt></dt>
             <dd></dd>
           </div>
+          <div data-telemetry="filedDuration" hidden>
+            <dt></dt>
+            <dd></dd>
+          </div>
+          <div data-telemetry="route" hidden>
+            <dt></dt>
+            <dd></dd>
+          </div>
         </dl>
       </details>
-      <p class="live-flight-radio" data-flight-gate hidden></p>
-      <a
-        class="button"
-        href="#booking-block"
-        data-live-reserve
-        hidden
-        data-en="Reserve a seat"
-        data-it="Prenota un posto"
-        >Забронировать место</a
-      >
-      <p class="live-flight-radio" data-flight-radio hidden></p>
-      <div class="live-flight-weather" data-flight-weather hidden>
-        <h3></h3>
-        <small data-weather-estimate></small>
-        <p><span data-weather-icon aria-hidden="true"></span> <span data-weather-summary></span></p>
-        <time hidden></time>
-      </div>
       <div class="live-flight-cabin" data-flight-cabin>
         <p data-cabin-unavailable hidden></p>
         <details hidden>
