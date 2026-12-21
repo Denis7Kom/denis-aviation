@@ -3,9 +3,8 @@ const { readFileSync } = require('node:fs');
 const { DatabaseSync } = require('node:sqlite');
 
 async function main() {
-  const { handleBrowserPush, runBrowserPush } = await import(
-    '../telegram-notifier/browser-push.js'
-  );
+  const { handleBrowserPush, runBrowserPush } =
+    await import('../telegram-notifier/browser-push.js');
   const sqlite = new DatabaseSync(':memory:');
   sqlite.exec(readFileSync('telegram-notifier/browser-push.sql', 'utf8'));
   const started = '2026-11-19T08:00:00.000Z';
