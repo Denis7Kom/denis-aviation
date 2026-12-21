@@ -17,12 +17,12 @@
     "dffe668dbbf62514728574c32ebc29506b1d9ce7e3ab5f7092b4d7fae7d6e164",
     "f71f7b3017b260ff2d75bdf797e6aee4787ba8ae2eb317dcd5ce4e9fe05cd801"
   ],
-  "static": { "index.html": "0ab277dcd41f77deddbe8db884be2deb87d5a46057d56ec6f023c4df3a55b326" },
+  "static": { "index.html": "f2406235e1322c0a881ff7ccc4d13723ea9bc62b26165236c0cb3342d30e3ca2" },
   "renderer": "9b5054080a9bd04374c321fb9dcf3abd7d0e48489a64dff9c076ab42f87a4245",
   "stylesheet": "68cafe3dac57ef3ca0f0becdbe98f162d7113a1baddb3a3931a556dae190554a",
   "gallery": "5dfe94faa660912a70a26a1d4f45d43e7b3687f731fffbd75da925bfdfd07e86",
   "reviewedChange": {
     "date": "2026-12-21",
-    "scope": "Live flight card route summary for Issue 114"
+    "scope": "Booking block on the home page for Issue 118"
   }
 }

@@ -160,7 +160,7 @@ const labels = {
   },
 };
 
-const root = document.querySelector('#sim-reservations');
+const root = document.querySelector('[data-booking-root]');
 const status = root.querySelector('[data-booking-status]');
 const login = root.querySelector('[data-booking-login]');
 const form = root.querySelector('[data-booking-form]');

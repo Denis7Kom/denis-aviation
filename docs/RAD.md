@@ -19,6 +19,7 @@
 | 0.2.4    | 2026-12-21 | Public top passengers: consent, tie rule, DA-SC-07, DA-UC-10, DA-FR-115 (#73)                                          |
 | 0.2.5    | 2026-12-21 | Live flight card shows a route summary; pilot hours move to the experience block: DA-SC-12, DA-UC-20, DA-FR-123 (#114) |
 | 0.2.6    | 2026-12-21 | Cabin plans for the Boeing 747 and Airbus A380: DA-SC-13, DA-UC-21 (#116)                                              |
+| 0.2.7    | 2026-12-21 | Booking block under the live flight on the home page: DA-SC-14, DA-UC-22, DA-FR-124 (#118)                             |
 | 0.2.3    | 2026-12-21 | Recover own confirmed ticket from the booking flow: DA-SC-11, DA-UC-19, DA-FR-122 (#86)                                |
 | 0.2.2    | 2026-12-21 | Fare includes filed duration; booking closed without a valid plan: DA-SC-10, DA-UC-18, DA-FR-121 (#89)                 |
 
@@ -155,6 +156,7 @@ I = implemented in repository, P = partially implemented, F = planned, U = propo
 | DA-FR-121 | Quote and reserve only with a valid filed plan read by the trusted service from VATSIM; otherwise show "No data" and "Registration for this flight is closed" and sell no ticket                                                                                    | F      | Must     | High       |
 | DA-FR-122 | Let a signed-in passenger list and open their own confirmed tickets in the booking flow, also after a reload, without creating a second reservation                                                                                                                 | F      | Should   | Medium     |
 | DA-FR-123 | Present the live flight as a route summary (departure left, arrival right, status between), with callsign and online state first; secondary telemetry in a collapsed detail; show recorded pilot hours as whole hours in the experience block, not in the live card | F      | Should   | Medium     |
+| DA-FR-124 | Show the same reservation block under the live flight on the home page for the current flight; with no valid filed plan or closed registration it shows the closed message instead of a form                                                                        | F      | Should   | Medium     |
 
 ### 3.2 Nonfunctional requirements
 
@@ -253,6 +255,7 @@ Stories below are fictional test narratives; they do not contain real flight or 
 | DA-SC-11 Recover a ticket                  | Anna confirmed seat 11A on TEST72 but lost the confirmation after the connection dropped; she reloads the booking page and signs in again | The page lists her tickets (flight, seat, reference); "Open my ticket" shows the same ticket; no second reservation is made                                                                                                                                   | A second attempt on the same flight offers her existing ticket instead of a new reservation; another account never sees her tickets; no tickets shows an empty message                     |
 | DA-SC-12 Read the live flight              | Visitor Marco opens the home page while UAL100 flies LEMD to KJFK in the climb                                                            | He sees LEMD on the left, KJFK on the right, a progress line with the plane and the phase "Climb" between them, the callsign and a pulsing green "Online"; altitude, speed and heading are in a collapsed detail; the experience block shows 444 flight hours | Offline or stale feed: no route summary, the state is shown; missing airport: that side shows a dash; position and connection time are never shown; reduced motion: the dot does not pulse |
 | DA-SC-13 See the cabin of a large aircraft | Visitor Marco watches a flight whose plan reports the Boeing 747-8 (B748)                                                                 | The cabin plan opens with First, Business, Comfort and Economy, numbered seats, aisles, WC and wings, like the other types                                                                                                                                    | Aircraft types without an approved plan still show "no cabin plan" and cannot be booked; the reported type is shown unchanged                                                              |
+| DA-SC-14 Book from the home page           | Anna watches TEST72 on the home page and sees the booking block right under the live card                                                 | She signs in, picks a class and seat, confirms and gets her ticket without leaving the page                                                                                                                                                                   | No filed plan or registration closed: the block says "Регистрация на рейс закрыта" and offers no form; not signed in: a sign-in button; the booking page keeps working                     |
 
 ### 4.2 Use-case model
 
@@ -630,6 +633,19 @@ flowchart TD
 | Requirements (DA-FR)    | 107, 108                                                                                                                                                      |
 | Test families (TCS)     | BOOK-01                                                                                                                                                       |
 | UI reference            | MU-03                                                                                                                                                         |
+
+#### DA-UC-22 — Reserve a seat from the home page
+
+| Field                   | Specification                                                                                                                                                                                                                  |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Actor                   | Signed-in passenger                                                                                                                                                                                                            |
+| Preconditions           | The home page shows the live flight; the booking service is reachable                                                                                                                                                          |
+| Trigger / main flow     | The visitor scrolls to the block under the live card or follows the "Reserve a seat" link. The block runs the same reservation flow as the booking page (class, seat, passenger, review, confirmation) for the current flight. |
+| Success postcondition   | One ticket exists, shown in the block; identical to a reservation made on the booking page                                                                                                                                     |
+| Alternative / exception | No valid filed plan or registration closed: the closed message and no form. Not signed in: sign-in button. Service unavailable: the existing error message.                                                                    |
+| Requirements (DA-FR)    | 109, 110, 121, 124                                                                                                                                                                                                             |
+| Test families (TCS)     | BOOK-03, BOOK-04, BOOK-09                                                                                                                                                                                                      |
+| UI reference            | MU-03                                                                                                                                                                                                                          |
 
 ### 4.3 Object model
 
