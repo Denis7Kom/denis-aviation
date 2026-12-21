@@ -201,6 +201,19 @@
     return cabinByCode.get(reportedAircraft.trim().toUpperCase()) ?? null;
   }
 
+  // src/booking/recovery.js
+  var reference = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
+  function ownTickets(account2) {
+    if (!Array.isArray(account2?.tickets)) return [];
+    return account2.tickets.filter(
+      (item) => item && typeof item.reference === "string" && reference.test(item.reference) && typeof item.seat === "string" && item.status !== "cancelled"
+    ).sort((a, b) => (Number(b.confirmedAt) || 0) - (Number(a.confirmedAt) || 0));
+  }
+  function ticketForFlight(tickets2, flight) {
+    if (typeof flight !== "string" || !flight) return null;
+    return tickets2.find((item) => item.id === flight) ?? null;
+  }
+
   // src/booking/main.js
   var labels = {
     ru: {
@@ -225,6 +238,11 @@
       seat: "Место",
       taken: "Место уже занято",
       closed: "Сейчас бронирование закрыто.",
+      myTickets: "Мои билеты",
+      noTickets: "У вас пока нет подтверждённых билетов.",
+      ticketsUnavailable: "Билеты временно недоступны. Номер билета можно ввести вручную.",
+      currentTicket: "Открыть билет на этот рейс",
+      openTicket: "Открыть",
       noPlan: "Нет данных о плане полёта. Регистрация на рейс закрыта.",
       changed: "Рейс или схема салона изменились.",
       unsupported: "Для этого рейса бронирование недоступно.",
@@ -268,6 +286,11 @@
       seat: "Seat",
       taken: "Seat already taken",
       closed: "Reservations are currently closed.",
+      myTickets: "My tickets",
+      noTickets: "You have no confirmed tickets yet.",
+      ticketsUnavailable: "Tickets are temporarily unavailable. You can still enter a ticket reference.",
+      currentTicket: "Open the ticket for this flight",
+      openTicket: "Open",
       noPlan: "No flight plan data. Registration for this flight is closed.",
       changed: "The flight or cabin layout has changed.",
       unsupported: "Reservation is unavailable for this flight.",
@@ -311,6 +334,11 @@
       seat: "Posto",
       taken: "Posto già occupato",
       closed: "Le prenotazioni sono attualmente chiuse.",
+      myTickets: "I miei biglietti",
+      noTickets: "Non hai ancora biglietti confermati.",
+      ticketsUnavailable: "Biglietti temporaneamente non disponibili. Puoi comunque inserire il riferimento.",
+      currentTicket: "Apri il biglietto di questo volo",
+      openTicket: "Apri",
       noPlan: "Nessun dato sul piano di volo. La registrazione per questo volo è chiusa.",
       changed: "Il volo o la cabina sono cambiati.",
       unsupported: "La prenotazione non è disponibile per questo volo.",
@@ -340,6 +368,7 @@
   var lookup = root.querySelector("[data-ticket-lookup]");
   var removal = root.querySelector("[data-booking-removal]");
   var ticketNode = root.querySelector("[data-booking-ticket]");
+  var listNode = root.querySelector("[data-booking-tickets]");
   var review = root.querySelector("[data-booking-review]");
   var next = root.querySelector("[data-booking-next]");
   var back = root.querySelector("[data-booking-back]");
@@ -359,6 +388,9 @@
   var pending = null;
   var uncertain = false;
   var ticket = null;
+  var tickets = [];
+  var ticketsState = "idle";
+  var recoverable = false;
   var locale = () => Object.hasOwn(labels, document.documentElement.lang) ? document.documentElement.lang : "ru";
   var copy = () => labels[locale()];
   var layout = () => resolveCabinLayout(itinerary?.aircraft);
@@ -411,6 +443,56 @@
       ...fareRows(ticket)
     ]);
     ticketNode.replaceChildren(node("h3", text.ticket), data);
+  }
+  function renderTickets() {
+    listNode.hidden = !account || ticketsState === "idle";
+    if (listNode.hidden) {
+      listNode.replaceChildren();
+      return;
+    }
+    const text = copy();
+    const parts = [node("h3", text.myTickets)];
+    if (ticketsState === "error") parts.push(node("p", text.ticketsUnavailable));
+    else if (!tickets.length) parts.push(node("p", text.noTickets));
+    const current = recoverable ? ticketForFlight(tickets, itinerary?.id) : null;
+    if (current) {
+      const button = node("button", text.currentTicket, "button primary");
+      button.type = "button";
+      button.dataset.ticketReference = current.reference;
+      parts.push(button);
+    }
+    if (tickets.length) {
+      const rows = node("ul");
+      for (const item of tickets) {
+        const row = node("li");
+        const button = node("button", text.openTicket, "button");
+        button.type = "button";
+        button.dataset.ticketReference = item.reference;
+        row.append(
+          node(
+            "span",
+            routeText(item) + " · " + item.seat + " · " + item.reference.slice(0, 8) + " "
+          ),
+          button
+        );
+        rows.append(row);
+      }
+      parts.push(rows);
+    }
+    listNode.replaceChildren(...parts);
+  }
+  async function loadTickets(id) {
+    try {
+      const data = await api("/account");
+      if (id !== generation) return;
+      tickets = ownTickets(data);
+      ticketsState = "ready";
+    } catch {
+      if (id !== generation) return;
+      tickets = [];
+      ticketsState = "error";
+    }
+    render();
   }
   function drawSeatChoices() {
     const text = copy();
@@ -499,6 +581,7 @@
         ]);
     }
     renderTicket();
+    renderTickets();
   }
   function goTo(index) {
     step = index;
@@ -616,6 +699,7 @@
           ...inputs.identity.value === "name" ? { first: inputs.first.value, last: inputs.last.value } : { nickname: inputs.nickname.value }
         };
         statusText("");
+        recoverable = false;
         goTo(3);
         reviewReady = true;
       } else {
@@ -625,9 +709,11 @@
         form.reset();
         pending = null;
         uncertain = false;
+        recoverable = false;
         statusText("");
         render();
         ticketNode.focus();
+        loadTickets(id);
       }
     } catch (error) {
       if (id !== generation) return;
@@ -637,6 +723,10 @@
       } else {
         uncertain = false;
         statusText(displayMessage(error));
+        if (["alreadyBooked", "operation"].includes(error.message)) {
+          recoverable = true;
+          loadTickets(id);
+        }
         if (["taken", "changed", "closed", "noPlan"].includes(error.message)) {
           pending = null;
           fare = null;
@@ -661,15 +751,15 @@
   lookup.addEventListener("submit", async (event) => {
     event.preventDefault();
     if (busy || !account) return;
-    const reference = lookup.elements.reference.value.trim().toLowerCase();
-    if (!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(reference))
+    const reference2 = lookup.elements.reference.value.trim().toLowerCase();
+    if (!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(reference2))
       return statusText("invalid");
     const id = generation;
     busy = true;
     statusText("pending");
     render();
     try {
-      const receipt = await api("/tickets/" + reference);
+      const receipt = await api("/tickets/" + reference2);
       if (id !== generation) return;
       ticket = receipt;
       statusText("");
@@ -683,6 +773,15 @@
         render();
       }
     }
+  });
+  listNode.addEventListener("click", (event) => {
+    const reference2 = event.target.closest("button")?.dataset.ticketReference;
+    const chosen = tickets.find((item) => item.reference === reference2);
+    if (busy || !chosen) return;
+    ticket = chosen;
+    statusText("");
+    render();
+    ticketNode.focus();
   });
   document.addEventListener("aviation:language", () => {
     for (const option of inputs.cabin.options)
@@ -701,6 +800,9 @@
       if (id !== generation) return;
       itinerary = null;
       ticket = null;
+      tickets = [];
+      ticketsState = "idle";
+      recoverable = false;
       pending = null;
       form.reset();
       lookup.reset();
@@ -750,6 +852,9 @@
       busy = false;
       itinerary = null;
       ticket = null;
+      tickets = [];
+      ticketsState = "idle";
+      recoverable = false;
       pending = null;
       fare = null;
       uncertain = false;
@@ -759,6 +864,7 @@
       statusText(user ? "loading" : "auth");
       render();
       if (!user) return;
+      loadTickets(id);
       try {
         await loadFlight(id);
         if (id === generation) statusText("");
