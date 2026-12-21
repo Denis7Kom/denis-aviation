@@ -130,7 +130,7 @@ const { readFileSync } = require('node:fs');
   assert.equal(cursor.document_name, documentName('a'));
   assert.equal(cursor.lock_until, 0);
   const firstMessage = JSON.parse(
-    calls.find((call) => call.url.includes('api.telegram.org')).options.body,
+    calls.find((call) => new URL(call.url).hostname === 'api.telegram.org').options.body,
   ).text;
   for (const part of [
     'Новая заявка на сайте.',
@@ -160,7 +160,7 @@ const { readFileSync } = require('node:fs');
     ['createdAt', '__name__'],
   );
   const message = JSON.parse(
-    calls.find((call) => call.url.includes('api.telegram.org')).options.body,
+    calls.find((call) => new URL(call.url).hostname === 'api.telegram.org').options.body,
   );
   assert.equal(message.chat_id, '100');
   assert(!message.text.includes('TEST_SECRET_TOKEN'));
