@@ -19,6 +19,8 @@ const assert = require('node:assert/strict');
     ['A321', 'A321 A21N', [16, 24, 150], [11, 22], [12, 21], [1, 34]],
     ['A330', 'A332 A333 A338 A339', [28, 32, 200], [13, 25], [8, 25], [1, 25, 37]],
     ['A350', 'A359 A35K', [8, 32, 32, 270], [15, 30], [11, 30], [1, 30, 45]],
+    ['B747', 'B741 B742 B743 B744 B748 B74S', [8, 48, 80, 320], [20, 34], [12, 34], [1, 34, 53]],
+    ['A380', 'A388', [12, 66, 96, 340], [22, 36], [14, 36], [1, 36, 61]],
   ];
 
   for (const [family, codes, counts, wings, exits, wc] of cases) {
@@ -73,9 +75,7 @@ const assert = require('node:assert/strict');
     assert.equal(nextRow, layout.lastRow + 1);
   }
   for (const code of [
-    'A388',
-    'B744',
-    'B748',
+    'B74F',
     'B77F',
     'A337',
     'B779',
@@ -116,7 +116,7 @@ const assert = require('node:assert/strict');
   const firstRow = resolveCabinLayout('A35K').sections[0].rows[0].blocks[0][0];
   assert.deepEqual(firstRow.attributes, ['window', 'aisle']);
   console.log(
-    'PASS: eight approved cabin plans, type aliases, seat attributes and no fallback for unsupported aircraft',
+    'PASS: ten approved cabin plans, type aliases, seat attributes and no fallback for unsupported aircraft',
   );
 })().catch((error) => {
   console.error(error);

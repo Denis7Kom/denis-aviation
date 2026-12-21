@@ -21,18 +21,18 @@ Existing indices are persistent flight-log references: append new renderer model
 
 Booking templates are independent of the existing 3D renderer catalog and its persistent indices. A family template means an original top-view fuselage and one standardized fictional seating plan, not an airline-specific replica. Preserve the actual reported aircraft variant in flight records, while selecting the matching shared template automatically. Do not expose implementation grouping in passenger-facing labels. A318/A319/A320 share the A320 template; a B737-800 uses the B737 template; an A330-900 uses A330.
 
-| Cabin template | Aircraft variants / families to map (verified aliases at implementation) | Release scope                            |
-| -------------- | ------------------------------------------------------------------------ | ---------------------------------------- |
-| B737           | Boeing 737 passenger variants, including 737-700/800                     | Initial                                  |
-| B777-200       | Boeing 777-200 passenger variants, including 200ER/LR                    | Initial                                  |
-| B777-300       | Boeing 777-300 passenger variants, including 300ER                       | Initial                                  |
-| B787           | Boeing 787 passenger family                                              | Initial                                  |
-| A320           | Airbus A318, A319, A320, including applicable variants                   | Initial                                  |
-| A321           | Airbus A321 family                                                       | Initial                                  |
-| A330           | Airbus A330 family, including A330-900                                   | Initial                                  |
-| A350           | Airbus A350 family                                                       | Initial                                  |
-| A380           | Airbus A380                                                              | Deferred; no initial reservation support |
-| B747           | Boeing 747 passenger family                                              | Deferred; no initial reservation support |
+| Cabin template | Aircraft variants / families to map (verified aliases at implementation) | Release scope |
+| -------------- | ------------------------------------------------------------------------ | ------------- |
+| B737           | Boeing 737 passenger variants, including 737-700/800                     | Initial       |
+| B777-200       | Boeing 777-200 passenger variants, including 200ER/LR                    | Initial       |
+| B777-300       | Boeing 777-300 passenger variants, including 300ER                       | Initial       |
+| B787           | Boeing 787 passenger family                                              | Initial       |
+| A320           | Airbus A318, A319, A320, including applicable variants                   | Initial       |
+| A321           | Airbus A321 family                                                       | Initial       |
+| A330           | Airbus A330 family, including A330-900                                   | Initial       |
+| A350           | Airbus A350 family                                                       | Initial       |
+| A380           | Airbus A380 (A388)                                                       | Added in #116 |
+| B747           | Boeing 747 passenger variants (B741–B744, B748, B74S)                    | Added in #116 |
 
 The [version 1 cabin layouts](CABIN_LAYOUTS_DESIGN.md) record the supported VATSIM designators, class and seat counts, row plans and fixtures. The live preview resolves recognized designators centrally and keeps the original reported type on the flight panel. Unsupported aircraft do not have a default layout.
 
@@ -44,7 +44,7 @@ One configuration per template at launch, independent of airline; new revisions 
 | --------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------- |
 | Top-view original fuselage, numbered seats, cabin-class boundaries, aisles, WC labels, unlabelled wings                     | Galleys, bars, lounges and other special zones |
 | Economy, Comfort, Business, First if supported by that template; distinguish with color and accessible text                 | Carrier-specific seating configurations        |
-| Seat position/comfort attributes, meaningful legend, accessible alternative labels/list, available/occupied/selected states | A380 and B747 cabin templates                  |
+| Seat position/comfort attributes, meaningful legend, accessible alternative labels/list, available/occupied/selected states | —                                              |
 
 The Home live panel offers a class filter, a visual map and a native seat list with localized seat details in RU/EN/IT. The preview is read-only. Availability and booking state belong to #74. See [RAD](RAD.md), DA-FR-107–110, and the [test specification](TEST_STRATEGY.md).
 

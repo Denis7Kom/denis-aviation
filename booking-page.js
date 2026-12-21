@@ -158,6 +158,40 @@
         [30, "both"],
         [45, "both"]
       ]
+    },
+    {
+      family: "B747",
+      codes: "B741 B742 B743 B744 B748 B74S",
+      classes: [
+        ["first", 2, "A/DG/K"],
+        ["business", 10, "AC/DG/HK"],
+        ["comfort", 20, "AC/DEFG/HK"],
+        ["economy", 52, "ABC/DEFG/HJK"]
+      ],
+      wings: [20, 34],
+      exits: [12, 34],
+      wc: [
+        [1, "left"],
+        [34, "both"],
+        [53, "both"]
+      ]
+    },
+    {
+      family: "A380",
+      codes: "A388",
+      classes: [
+        ["first", 3, "A/DG/K"],
+        ["business", 14, "AC/DG/HK"],
+        ["comfort", 26, "AC/DEFG/HK"],
+        ["economy", 60, "ABC/DEFG/HJK"]
+      ],
+      wings: [22, 36],
+      exits: [14, 36],
+      wc: [
+        [1, "left"],
+        [36, "both"],
+        [61, "both"]
+      ]
     }
   ];
   function expandLayout({ family, classes, wings, exits, wc }) {
