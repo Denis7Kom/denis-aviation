@@ -82,12 +82,18 @@ export async function assertBookingTransactions(environment, project, host) {
   assert.equal((await call('/account/reconcile', uid, {})).data.credits, 0);
   assert.equal((await call('/account', uid)).data.summary.completedFlights, 1);
   assert.equal((await call('/account', ['bob', 'alice'][winner])).data.summary.completedFlights, 0);
+  assert.equal((await call('/account/profile', uid, { nickname: 'Aviator' })).status, 200);
+  const ranking = await call('/leaderboard');
+  assert.deepEqual(ranking.data.passengers, [
+    { nickname: 'Aviator', tier: 'Bronze', durationMs: 3600000 },
+  ]);
   assert.equal((await call('/data-removal', uid, { confirm: true })).status, 200);
   assert.equal((await call('/tickets/' + receipt.reference, uid)).status, 404);
   const store = firestore({ project, token: 'owner', endpoint: 'http://' + host });
   assert.equal(await store.get('reservationContacts/' + receipt.reference), null);
   assert.equal(await store.get('reservationBookings/' + receipt.reference), null);
   assert.deepEqual(await store.listDocuments('reservationUsers/' + uid + '/ledger'), []);
+  assert.equal(await store.get('publicPassengers/' + uid), null);
   assert.deepEqual(await store.get('reservationFlights/' + flight.id + '/seats/11A'), {
     seat: '11A',
   });

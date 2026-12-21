@@ -113,6 +113,9 @@ export function firestore({ project, token, endpoint = 'https://firestore.google
               currentDocument: { exists: true },
             };
           },
+          delete(path) {
+            return { delete: name + '/' + path, currentDocument: { exists: true } };
+          },
         };
         try {
           const { result, writes } = await run(tx);
@@ -216,7 +219,8 @@ export function firestore({ project, token, endpoint = 'https://firestore.google
           if (batch === 19) throw new FirestoreError(503, 'REMOVAL_PENDING');
         }
       }
-      await commitRemoval([], true);
+      // The public ranking entry goes with the rest of the passenger's data.
+      await commitRemoval([{ delete: name + '/publicPassengers/' + uid }], true);
     },
   };
 }
