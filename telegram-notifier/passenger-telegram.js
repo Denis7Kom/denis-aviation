@@ -3,6 +3,7 @@
 // The cron run reads the bot's updates, links the chat to the account and later delivers the
 // queued notices. Nothing about a passenger's contact or email is ever sent to Telegram.
 import { accountFor, json, ORIGIN } from './browser-push.js';
+import { gateText } from './gate-notices.js';
 
 const SITE = 'https://denis7kom.github.io/denis-aviation/';
 const CODE_TTL_MS = 15 * 60 * 1000;
@@ -50,6 +51,7 @@ export async function ensureTelegramTables(db) {
 }
 
 export function noticeText(kind, detail = '') {
+  if (kind === 'gate') return `${gateText(detail)}\n${SITE}`;
   if (kind === 'status')
     return `Статус вашей заявки изменён: ${STATUSES[detail] || detail}.\n${SITE}requests.html#list-panel`;
   if (kind === 'message') {
