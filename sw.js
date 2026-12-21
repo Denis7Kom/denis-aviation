@@ -21,9 +21,9 @@ const SHELL = [
   ...PUBLIC_ROUTES.map((path) => './' + path + 'index.html'),
   './manifest.webmanifest',
   './favicon.svg',
-  './style.css?v=live-204',
-  './style.css?v=booking-204',
-  './style.css?v=account-204',
+  './style.css?v=live-206',
+  './style.css?v=booking-206',
+  './style.css?v=account-206',
   './site-guide.css?v=20',
   './aviation-resources.css?v=2',
   './site-guide.js?v=67',
@@ -150,7 +150,8 @@ self.addEventListener('push', (event) => {
     return;
   }
   const data = payload?.data || {};
-  if (!['message', 'status', 'request', 'gate'].includes(data.kind)) return;
+  if (!['message', 'status', 'request', 'gate', 'ticket', 'registration'].includes(data.kind))
+    return;
   const titles = {
     request: { ru: 'Новая заявка', en: 'New request', it: 'Nuova richiesta' },
     status: {
@@ -159,6 +160,12 @@ self.addEventListener('push', (event) => {
       it: 'Stato della richiesta aggiornato',
     },
     gate: { ru: 'Смена гейта', en: 'Gate change', it: 'Cambio di gate' },
+    ticket: { ru: 'Ваш билет', en: 'Your ticket', it: 'Il tuo biglietto' },
+    registration: {
+      ru: 'Регистрация открыта',
+      en: 'Registration is open',
+      it: 'Registrazione aperta',
+    },
     message: {
       ru: 'Новый ответ по заявке',
       en: 'New request reply',
@@ -172,13 +179,30 @@ self.addEventListener('push', (event) => {
     arrival: { ru: 'гейт прилёта', en: 'arrival gate', it: 'gate di arrivo' },
   };
   const word = gate && (gateWord[gate[0]] || gateWord.departure);
-  const body = gate
-    ? `${gate[1] || ''}: ${word[data.language] || word.ru} ${gate[2] || ''}${gate[3] ? ` (${gate[3]})` : ''}`
-    : data.language === 'it'
-      ? 'Apri le richieste per vedere le novità.'
-      : data.language === 'en'
-        ? 'Open requests to see what changed.'
-        : 'Открой заявки, чтобы посмотреть изменения.';
+  let flight = null;
+  if (['ticket', 'registration'].includes(data.kind)) {
+    try {
+      flight = JSON.parse(data.detail);
+    } catch (_) {
+      return;
+    }
+  }
+  const place = { ru: 'место', en: 'seat', it: 'posto' };
+  const about =
+    flight &&
+    `${flight.callsign}: ${flight.departure} → ${flight.arrival}` +
+      (flight.seat ? `, ${place[data.language] || place.ru} ${flight.seat}` : '') +
+      (flight.gate ? `, ${{ ru: 'гейт' }[data.language] || 'gate'} ${flight.gate}` : '');
+  const targets = { gate: './', ticket: './account/#tickets', registration: './tickets/' };
+  const body = about
+    ? about
+    : gate
+      ? `${gate[1] || ''}: ${word[data.language] || word.ru} ${gate[2] || ''}${gate[3] ? ` (${gate[3]})` : ''}`
+      : data.language === 'it'
+        ? 'Apri le richieste per vedere le novità.'
+        : data.language === 'en'
+          ? 'Open requests to see what changed.'
+          : 'Открой заявки, чтобы посмотреть изменения.';
   event.waitUntil(
     self.registration.showNotification(title, {
       body,
@@ -187,8 +211,8 @@ self.addEventListener('push', (event) => {
       // Without it a second reply on the same request replaces the first one silently.
       renotify: true,
       data: {
-        requestId: data.kind === 'gate' ? '' : data.requestId || '',
-        gate: data.kind === 'gate',
+        requestId: targets[data.kind] ? '' : data.requestId || '',
+        target: targets[data.kind] || './requests.html',
       },
     }),
   );
@@ -196,7 +220,7 @@ self.addEventListener('push', (event) => {
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
   const target = new URL(
-    event.notification.data?.gate ? './' : './requests.html',
+    event.notification.data?.target || './requests.html',
     self.registration.scope,
   );
   if (/^[A-Za-z0-9_-]{1,128}$/.test(event.notification.data?.requestId || ''))

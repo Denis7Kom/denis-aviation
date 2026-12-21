@@ -6,9 +6,10 @@ const { DatabaseSync } = require('node:sqlite');
 // current flight, once per channel, with the new and the previous gate; first sight, replay and
 // an unchanged gate send nothing.
 async function main() {
-  const { scanGates, gatesOf, gateText } = await import('../telegram-notifier/gate-notices.js');
+  const { scanGates, gatesOf } = await import('../telegram-notifier/gate-notices.js');
   const { ensureTelegramTables, noticeText } =
     await import('../telegram-notifier/passenger-telegram.js');
+  const { ensureEmailTables } = await import('../telegram-notifier/email.js');
   const { ensureGateTables } = await import('../telegram-notifier/gate-notices.js');
   const sqlite = new DatabaseSync(':memory:');
   sqlite.exec(readFileSync('telegram-notifier/browser-push.sql', 'utf8'));
@@ -29,6 +30,7 @@ async function main() {
     },
   };
   await ensureTelegramTables(db);
+  await ensureEmailTables(db);
   await ensureGateTables(db);
   await ensureGateTables(db);
   const flightId = '11111111-2222-3333-4444-555555555555';
@@ -54,7 +56,6 @@ async function main() {
   });
   const tickets = new Set(['anna/t1', 'ben/t2']); // cancelled passenger has no ticket document
   const fetcher = async (url, options = {}) => {
-    if (url.endsWith('/liveFlight/current')) return Response.json(flight);
     if (url.includes('/liveFlightGates/')) return Response.json(gates);
     if (url.endsWith(':runQuery')) {
       assert.equal(
@@ -87,13 +88,13 @@ async function main() {
     telegram: rows('SELECT uid, kind, detail FROM telegram_delivery ORDER BY id'),
   });
 
-  await scanGates(db, 'token', fetcher);
+  await scanGates(db, 'token', fetcher, flight);
   assert.deepEqual(queued(), { push: [], telegram: [] }, 'first sight only records the gates');
-  await scanGates(db, 'token', fetcher);
+  await scanGates(db, 'token', fetcher, flight);
   assert.deepEqual(queued(), { push: [], telegram: [] }, 'unchanged gate sends nothing');
 
   gates = { fields: { ...gates.fields, departureGate: { stringValue: 'B14' } } };
-  await scanGates(db, 'token', fetcher);
+  await scanGates(db, 'token', fetcher, flight);
   assert.deepEqual(queued(), {
     push: [{ token: 'tok-anna', kind: 'gate', detail: 'departure|IBE6251|B14|B12' }],
     telegram: [
@@ -101,13 +102,16 @@ async function main() {
       { uid: 'ben', kind: 'gate', detail: 'departure|IBE6251|B14|B12' },
     ],
   });
-  await scanGates(db, 'token', fetcher);
+  await scanGates(db, 'token', fetcher, flight);
   assert.equal(queued().telegram.length, 2, 'replay of the same change sends nothing');
-  assert.equal(gateText('departure|IBE6251|B14|B12'), 'Рейс IBE6251: гейт вылета B14 (был B12)');
+  assert.match(
+    noticeText('gate', 'departure|IBE6251|B14|B12'),
+    /^Рейс IBE6251: гейт вылета B14 \(был B12\)\n/,
+  );
   assert.match(noticeText('gate', 'arrival|IBE6251|A4|'), /^Рейс IBE6251: гейт прилёта A4\n/);
 
   gates = { fields: { ...gates.fields, plannedArrivalGate: { stringValue: 'A4' } } };
-  await scanGates(db, 'token', fetcher);
+  await scanGates(db, 'token', fetcher, flight);
   assert.equal(queued().telegram.at(-1).detail, 'arrival|IBE6251|A4|');
   assert.equal(queued().telegram.length, 3 + 1, 'arrival gate is a separate notice');
   // A gate row for another airport is ignored; the collector value is the fallback.
@@ -121,7 +125,7 @@ async function main() {
   // A new flight is a new baseline, not a change.
   flight.fields.id = { stringValue: '99999999-2222-3333-4444-555555555555' };
   const before = queued().telegram.length;
-  await scanGates(db, 'token', fetcher);
+  await scanGates(db, 'token', fetcher, flight);
   assert.equal(queued().telegram.length, before);
   console.log(
     'PASS: gate change reaches confirmed passengers once per channel; baseline and replay send nothing',

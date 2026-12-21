@@ -30,6 +30,156 @@
     mod
   ));
 
+  // src/account/notifier.js
+  var NOTIFIER = "https://denis-aviation.deniska7best.workers.dev";
+  async function notifier(user2, path, data) {
+    const response = await fetch(NOTIFIER + path, {
+      method: "POST",
+      headers: {
+        authorization: "Bearer " + await user2.getIdToken(),
+        "content-type": "application/json"
+      },
+      body: JSON.stringify(data),
+      cache: "no-store",
+      signal: AbortSignal.timeout(15e3)
+    });
+    if (!response.ok) throw new Error("notifier");
+    return response.json();
+  }
+
+  // src/account/channels.js
+  var labels = {
+    ru: {
+      on: "Включено",
+      off: "Выключено",
+      turnOn: "Включить",
+      turnOff: "Выключить",
+      checking: "Проверяем…",
+      blocked: "Уведомления запрещены в настройках браузера. Разрешите их для этого сайта.",
+      unsupported: "Этот браузер не поддерживает push-уведомления.",
+      soon: "Почта подключается, скоро её можно будет включить.",
+      down: "Сервис уведомлений недоступен. Попробуйте позже."
+    },
+    en: {
+      on: "On",
+      off: "Off",
+      turnOn: "Turn on",
+      turnOff: "Turn off",
+      checking: "Checking…",
+      blocked: "Notifications are blocked in the browser settings. Allow them for this site.",
+      unsupported: "This browser does not support push notifications.",
+      soon: "Email is being set up and will be available soon.",
+      down: "The notification service is unavailable. Try again later."
+    },
+    it: {
+      on: "Attivo",
+      off: "Disattivato",
+      turnOn: "Attiva",
+      turnOff: "Disattiva",
+      checking: "Verifica…",
+      blocked: "Le notifiche sono bloccate nelle impostazioni del browser. Consentile per questo sito.",
+      unsupported: "Questo browser non supporta le notifiche push.",
+      soon: "L’email è in preparazione e sarà presto disponibile.",
+      down: "Il servizio di notifica non è disponibile. Riprova più tardi."
+    }
+  };
+  var SDK = "https://www.gstatic.com/firebasejs/12.6.0/firebase-messaging.js";
+  var optInKey = (user2) => "request-push-opt-in:" + user2.uid;
+  function optedIn(user2) {
+    try {
+      return localStorage.getItem(optInKey(user2)) === "1";
+    } catch {
+      return false;
+    }
+  }
+  function remember(user2, on) {
+    try {
+      if (on) localStorage.setItem(optInKey(user2), "1");
+      else localStorage.removeItem(optInKey(user2));
+    } catch {
+    }
+  }
+  async function deviceToken(app) {
+    const response = await fetch(NOTIFIER + "/push/config", { signal: AbortSignal.timeout(8e3) });
+    const { vapidKey } = await response.json();
+    if (!response.ok || !vapidKey) throw new Error("push");
+    const sdk = await import(SDK);
+    const messaging = sdk.getMessaging(app);
+    const worker = new URL(document.body.dataset.siteRoot + "sw.js", location.href);
+    const serviceWorkerRegistration = await navigator.serviceWorker.register(worker);
+    await navigator.serviceWorker.ready;
+    const token = await sdk.getToken(messaging, { vapidKey, serviceWorkerRegistration });
+    if (!token) throw new Error("push");
+    return { token, forget: () => sdk.deleteToken(messaging) };
+  }
+  var pushSupported = () => "Notification" in window && "serviceWorker" in navigator && "PushManager" in window;
+  var push = {
+    async read({ user: user2 }) {
+      if (!pushSupported()) return { problem: "unsupported" };
+      if (Notification.permission === "denied") return { problem: "blocked" };
+      return { on: Notification.permission === "granted" && optedIn(user2) };
+    },
+    async turn({ user: user2, app, language: language2 }, on) {
+      if (on) {
+        const permission = Notification.permission === "default" ? await Notification.requestPermission() : Notification.permission;
+        if (permission === "denied") return { problem: "blocked" };
+        if (permission !== "granted") return { on: false };
+      }
+      const { token, forget } = await deviceToken(app);
+      await notifier(user2, "/push/device", on ? { token, language: language2 } : { token, remove: true });
+      remember(user2, on);
+      if (!on) await forget().catch(() => {
+      });
+      return { on };
+    }
+  };
+  var emailState = ({ available, enabled, email: email2 }) => available || enabled ? { on: enabled, note: email2 } : { problem: "soon" };
+  var email = {
+    read: async ({ user: user2 }) => emailState(await notifier(user2, "/email/channel", { action: "status" })),
+    turn: async ({ user: user2, language: language2 }, on) => emailState(await notifier(user2, "/email/channel", { action: on ? "on" : "off", language: language2 }))
+  };
+  function row(node3, channel, session) {
+    const state = node3.querySelector("[data-channel-state]");
+    const button = node3.querySelector("button");
+    let current = null;
+    let turn = 0;
+    function draw() {
+      const text = labels[session.language()];
+      const { on, note, problem } = current ?? { problem: "checking" };
+      state.textContent = problem ? text[problem] : [on ? text.on : text.off, note].filter(Boolean).join(" · ");
+      button.textContent = on ? text.turnOff : text.turnOn;
+      button.hidden = Boolean(problem);
+    }
+    async function ask(work) {
+      const id = ++turn;
+      button.disabled = true;
+      const result = await work().catch(() => ({ problem: "down" }));
+      if (id !== turn) return;
+      current = result;
+      button.disabled = false;
+      draw();
+    }
+    button.addEventListener("click", () => ask(() => channel.turn(session.context(), !current?.on)));
+    return {
+      draw,
+      refresh() {
+        current = null;
+        draw();
+        return ask(() => channel.read(session.context()));
+      }
+    };
+  }
+  function notificationChannels(root2, session) {
+    const rows = [
+      row(root2.querySelector('[data-channel="push"]'), push, session),
+      row(root2.querySelector('[data-channel="email"]'), email, session)
+    ];
+    return {
+      draw: () => rows.forEach((item) => item.draw()),
+      refresh: () => rows.forEach((item) => item.refresh())
+    };
+  }
+
   // src/flight-lifecycle/gate.js
   function departureGate({ id, departure }, gates, flight) {
     if (gates?.departureAirport === departure && gates.departureGate) return gates.departureGate;
@@ -817,7 +967,7 @@
   }
 
   // src/booking/boarding-pass.js
-  var labels = {
+  var labels2 = {
     ru: {
       title: "ПОСАДОЧНЫЙ ТАЛОН",
       flight: "РЕЙС",
@@ -951,10 +1101,10 @@
   }
   function waves(x, y, width, height) {
     let result = "";
-    for (let row = 0; row < 12; row++) {
+    for (let row2 = 0; row2 < 12; row2++) {
       let path = "";
       for (let step = 0; step <= width; step += 4)
-        path += (step ? "L" : "M") + (x + step) + " " + (y + 4 + row * height / 12 + 3 * Math.sin(step / 8.3 + row * 0.9)).toFixed(1);
+        path += (step ? "L" : "M") + (x + step) + " " + (y + 4 + row2 * height / 12 + 3 * Math.sin(step / 8.3 + row2 * 0.9)).toFixed(1);
       result += `<path d="${path}" fill="none" stroke="#A84A26" stroke-width=".6" stroke-opacity=".24"/>`;
     }
     return result;
@@ -969,8 +1119,8 @@
     return (hours2 ? `${hours2} ${text.hour} ` : "") + `${minutes % 60} ${text.minute}`;
   }
   function passFacts(ticket, language2, { gate = "", arrived = false } = {}) {
-    const text = labels[language2] ?? labels.ru;
-    const locale = labels[language2] ? language2 : "ru";
+    const text = labels2[language2] ?? labels2.ru;
+    const locale = labels2[language2] ? language2 : "ru";
     const money = new Intl.NumberFormat(locale, {
       style: "currency",
       currency: "EUR",
@@ -1222,7 +1372,7 @@ ${table}
   }
 
   // src/booking/ticket-view.js
-  var labels2 = {
+  var labels3 = {
     ru: {
       heading: "Ваш билет",
       distance: "Расстояние",
@@ -1261,7 +1411,7 @@ ${table}
     return element;
   }
   function fareRows(pricing, language2) {
-    const text = labels2[language2];
+    const text = labels3[language2];
     const money = new Intl.NumberFormat(language2, { style: "currency", currency: "EUR" });
     return [
       [text.distance, new Intl.NumberFormat(language2).format(pricing.distanceKm) + " km"],
@@ -1304,15 +1454,15 @@ ${table}
       const state = JSON.stringify([ticket.reference, language2, facts]);
       if (state === drawn) return;
       drawn = state;
-      const text = labels2[language2];
+      const text = labels3[language2];
       const rows = node("dl", "", "ticket-details");
       for (const [label2, value] of [
         ...fareRows(ticket, language2),
         [text.reference, ticket.reference]
       ]) {
-        const row = node("div");
-        row.append(node("dt", label2), node("dd", value));
-        rows.append(row);
+        const row2 = node("div");
+        row2.append(node("dt", label2), node("dd", value));
+        rows.append(row2);
       }
       const button = node("button", text.download, "button ticket-download");
       button.type = "button";
@@ -1352,7 +1502,7 @@ ${table}
   var showTicket = ticketView(ticketNode);
   var opened = "";
   var reviewTimes = root.querySelector("[data-review-times]");
-  var POLICY_VERSION = "1.0";
+  var POLICY_VERSION = "2.0";
   var endpoint = "";
   var user = null;
   var generation = 0;
@@ -1362,8 +1512,8 @@ ${table}
       openTicket: "Открыть билет",
       tgOn: "Подключён",
       tgOff: "Не подключён",
-      tgGet: "Получить ссылку для Telegram",
-      tgUnlink: "Отключить Telegram",
+      tgGet: "Подключить",
+      tgUnlink: "Отключить",
       tgWait: "Нажмите Start в Telegram. Подключение подтверждается в течение 5 минут.",
       tgDown: "Сервис уведомлений недоступен. Попробуйте позже.",
       loading: "Загружаем ваш аккаунт…",
@@ -1393,8 +1543,8 @@ ${table}
       openTicket: "Open ticket",
       tgOn: "Connected",
       tgOff: "Not connected",
-      tgGet: "Get the Telegram link",
-      tgUnlink: "Disconnect Telegram",
+      tgGet: "Connect",
+      tgUnlink: "Disconnect",
       tgWait: "Press Start in Telegram. The connection is confirmed within 5 minutes.",
       tgDown: "The notification service is unavailable. Try again later.",
       loading: "Loading your account…",
@@ -1424,8 +1574,8 @@ ${table}
       openTicket: "Apri il biglietto",
       tgOn: "Collegato",
       tgOff: "Non collegato",
-      tgGet: "Ottieni il link Telegram",
-      tgUnlink: "Scollega Telegram",
+      tgGet: "Collega",
+      tgUnlink: "Scollega",
       tgWait: "Premi Start in Telegram. Il collegamento viene confermato entro 5 minuti.",
       tgDown: "Il servizio di notifica non è disponibile. Riprova più tardi.",
       loading: "Caricamento del tuo account…",
@@ -1606,27 +1756,18 @@ ${table}
     renderTicket();
     ticketNode.focus();
   });
-  var NOTIFIER = "https://denis-aviation.deniska7best.workers.dev";
+  var firebase = null;
+  var channels = notificationChannels(root, {
+    language: () => language(),
+    context: () => ({ user, app: firebase, language: language() })
+  });
   var telegram = root.querySelector("[data-telegram]");
   var telegramState = telegram.querySelector("[data-telegram-state]");
   var telegramConnect = telegram.querySelector("[data-telegram-connect]");
   var telegramOpen = telegram.querySelector("[data-telegram-open]");
   var telegramUnlink = telegram.querySelector("[data-telegram-unlink]");
   var telegramTimer = 0;
-  async function notifier(action) {
-    const response = await fetch(NOTIFIER + "/telegram/link", {
-      method: "POST",
-      headers: {
-        authorization: "Bearer " + await user.getIdToken(),
-        "content-type": "application/json"
-      },
-      body: JSON.stringify({ action }),
-      cache: "no-store",
-      signal: AbortSignal.timeout(15e3)
-    });
-    if (!response.ok) throw new Error("telegram");
-    return response.json();
-  }
+  var telegramLink = (action) => notifier(user, "/telegram/link", { action });
   function telegramView(linked, waiting = false) {
     telegramState.textContent = waiting ? t("tgWait") : linked ? t("tgOn") : t("tgOff");
     telegramConnect.textContent = t("tgGet");
@@ -1638,7 +1779,7 @@ ${table}
   async function telegramRefresh() {
     clearTimeout(telegramTimer);
     try {
-      const { linked } = await notifier("status");
+      const { linked } = await telegramLink("status");
       telegramView(linked, !telegramOpen.hidden && !linked);
       if (!telegramOpen.hidden && !linked) telegramTimer = setTimeout(telegramRefresh, 8e3);
     } catch {
@@ -1648,7 +1789,7 @@ ${table}
   telegramConnect.addEventListener("click", async () => {
     telegramConnect.disabled = true;
     try {
-      const { url } = await notifier("code");
+      const { url } = await telegramLink("code");
       telegramOpen.href = url;
       telegramOpen.hidden = false;
       telegramView(false, true);
@@ -1661,7 +1802,7 @@ ${table}
   });
   telegramUnlink.addEventListener("click", async () => {
     try {
-      await notifier("unlink");
+      await telegramLink("unlink");
       telegramView(false);
     } catch {
       telegramState.textContent = t("tgDown");
@@ -1678,6 +1819,7 @@ ${table}
     if (id !== generation) return;
     render(data);
     telegramRefresh();
+    channels.refresh();
     setStatus("");
   }
   profile.addEventListener("submit", async (event) => {
@@ -1746,7 +1888,7 @@ ${table}
       import("https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js"),
       import("https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js")
     ]);
-    const firebase = app.getApps().length ? app.getApp() : app.initializeApp({
+    firebase = app.getApps().length ? app.getApp() : app.initializeApp({
       apiKey: "AIzaSyDNhB8EMckVFlh3r2hSJr9KRZv6Pjlv65w",
       authDomain: "denis-komarov---aviation.firebaseapp.com",
       projectId: "denis-komarov---aviation",
@@ -1794,6 +1936,7 @@ ${table}
       const draftNickname = profile.elements.nickname.value;
       render(lastData);
       profile.elements.nickname.value = draftNickname;
+      channels.draw();
     }
     if (status.dataset.code) setStatus(status.dataset.code);
   }).observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });

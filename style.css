@@ -6992,6 +6992,78 @@ html:not(.navigation-ready) #menu {
 }
 
 /* Consent note and policy page (#153) */
+.passenger-account form[data-account-profile] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 12px;
+}
+.passenger-account form[data-account-profile] label {
+  display: grid;
+  flex: 1 1 240px;
+  gap: 8px;
+  max-width: 420px;
+}
+.passenger-account form[data-account-profile] input {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 1px solid #2a4568;
+  border-radius: 12px;
+  background: #050b16;
+  color: var(--ink);
+  font: inherit;
+}
+.channels {
+  display: grid;
+  gap: 12px;
+  margin-top: 24px;
+}
+.channels > h3,
+.channels > p,
+.channel > * {
+  margin: 0;
+}
+.channel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 20px;
+  padding: 16px 18px;
+  border-radius: 16px;
+  background: #12243f;
+}
+.channel > h4 {
+  font-size: 17px;
+}
+.channel > p {
+  grid-column: 1;
+  color: #9bacc4;
+  font-size: 14px;
+}
+.channel > [role='status'] {
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.channel > .button {
+  grid-column: 2;
+  grid-row: 1 / span 3;
+}
+.channel > .button.primary ~ .button:not([hidden]) {
+  margin-top: 8px;
+  grid-row: 4;
+}
+@media (max-width: 640px) {
+  .channel {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .channel > .button {
+    grid-column: 1;
+    grid-row: auto;
+    margin-top: 10px;
+  }
+}
 .consent-note {
   margin: 10px 0 0;
   color: #9fb4c7;

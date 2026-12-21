@@ -1,5 +1,8 @@
-import { ensureGateTables, scanGates } from './gate-notices.js';
-import { ensureTelegramTables, queueTelegram } from './passenger-telegram.js';
+import { emailReady, ensureEmailTables } from './email.js';
+import { scanFlight } from './flight-notices.js';
+import { ensureGateTables } from './gate-notices.js';
+import { noticeFor } from './notices.js';
+import { ensureTelegramTables } from './passenger-telegram.js';
 
 const PROJECT = 'denis-komarov---aviation';
 export const BASE = `projects/${PROJECT}/databases/(default)/documents`;
@@ -10,7 +13,7 @@ const WEB_API_KEY = 'AIzaSyDNhB8EMckVFlh3r2hSJr9KRZv6Pjlv65w';
 // costs one more read, and a free Worker may make 50 requests to other services per run.
 const RECENT_SIZE = 8;
 const PAGE_SIZE = 4;
-const SEND_LIMIT = 14;
+const SEND_LIMIT = 10;
 const DAY_SECONDS = 86_400;
 const byName = { field: { fieldPath: '__name__' }, direction: 'ASCENDING' };
 const byTime = { field: { fieldPath: 'createdAt' }, direction: 'ASCENDING' };
@@ -46,7 +49,7 @@ export async function accountFor(request, fetcher) {
   if (!result.ok) return null;
   const account = (await result.json()).users?.[0];
   if (!account?.localId || account.disabled || account.emailVerified !== true) return null;
-  return { uid: account.localId, admin: account.email === ADMIN_EMAIL };
+  return { uid: account.localId, email: account.email, admin: account.email === ADMIN_EMAIL };
 }
 
 export async function handleBrowserPush(request, env, fetcher = fetch) {
@@ -132,6 +135,10 @@ function enqueue(db, requestId, kind, owner, actor) {
     .bind(requestId, kind, owner, actor);
 }
 
+// Push keeps its own rule for the administrator (see enqueue); Telegram and email go to the owner.
+const others = (db, owner, requestId, kind, detail) =>
+  noticeFor(db, owner, requestId, kind, String(detail).slice(0, 500)).slice(1);
+
 async function scanRequest(db, token, doc, startedAt, fetcher, hasClients) {
   const requestId = doc.name.split('/').at(-1);
   const owner = doc.fields?.owner?.stringValue;
@@ -173,22 +180,16 @@ async function scanRequest(db, token, doc, startedAt, fetcher, hasClients) {
     changes.push(enqueue(db, requestId, 'request', owner, ''));
   if (old && old.status !== status) {
     changes.push(enqueue(db, requestId, 'status', owner, ''));
-    changes.push(queueTelegram(db, requestId, 'status', owner, '', status));
+    changes.push(...others(db, owner, requestId, 'status', status));
   }
   for (const message of messages) {
     const author = message.fields?.authorUid?.stringValue;
     if (author) {
       changes.push(enqueue(db, requestId, 'message', owner, author));
-      changes.push(
-        queueTelegram(
-          db,
-          requestId,
-          'message',
-          owner,
-          author,
-          message.fields?.body?.stringValue || '',
-        ),
-      );
+      if (author !== owner)
+        changes.push(
+          ...others(db, owner, requestId, 'message', message.fields?.body?.stringValue || ''),
+        );
     }
     messageTime = message.fields.createdAt.timestampValue;
     messageName = message.name;
@@ -204,6 +205,13 @@ async function scanRequest(db, token, doc, startedAt, fetcher, hasClients) {
       .bind(requestId, status, messageTime, messageName),
   );
   await db.batch(changes);
+}
+
+// The passenger's name is only for the letter: the push service gets the flight and the seat.
+function pushDetail({ kind, detail }) {
+  if (kind !== 'ticket') return detail;
+  const { callsign, departure, arrival, seat } = JSON.parse(detail);
+  return JSON.stringify({ callsign, departure, arrival, seat });
 }
 
 async function sendPending(db, token, fetcher) {
@@ -229,13 +237,13 @@ async function sendPending(db, token, fetcher) {
               kind: item.kind,
               requestId: item.request_id,
               language: item.language,
-              ...(item.detail ? { detail: item.detail } : {}),
+              ...(item.detail ? { detail: pushDetail(item) } : {}),
             },
             // A phone switched off overnight still gets the answer in the morning; an old gate
-            // change is useless.
+            // change or an old registration is useless.
             webpush: {
               headers: {
-                TTL: String(item.kind === 'gate' ? 3600 : DAY_SECONDS),
+                TTL: String(['gate', 'registration'].includes(item.kind) ? 3600 : DAY_SECONDS),
                 Urgency: 'high',
               },
             },
@@ -278,10 +286,11 @@ async function sendPending(db, token, fetcher) {
 
 export async function runBrowserPush(env, authorize, fetcher = fetch) {
   const telegramOn = !!env.TELEGRAM_BOT_TOKEN?.trim();
-  if (!env.FCM_VAPID_PUBLIC_KEY && !telegramOn) return;
+  if (!env.FCM_VAPID_PUBLIC_KEY && !telegramOn && !emailReady(env)) return;
   const db = env.DB;
   await ensureTelegramTables(db);
   await ensureGateTables(db);
+  await ensureEmailTables(db);
   const lock = crypto.randomUUID();
   const now = Date.now();
   const scan = await db
@@ -299,10 +308,12 @@ export async function runBrowserPush(env, authorize, fetcher = fetch) {
     const linked = telegramOn
       ? (await db.prepare('SELECT uid FROM telegram_links').all()).results
       : [];
-    if (!results.length && !linked.length) return;
+    const mailed = (await db.prepare('SELECT uid FROM email_links').all()).results;
+    if (!results.length && !linked.length && !mailed.length) return;
     const subscribers = new Set([
       ...results.map((row) => (row.is_admin ? '' : row.uid)),
       ...linked.map((row) => row.uid),
+      ...mailed.map((row) => row.uid),
     ]);
     const token = await authorize(
       env.GOOGLE_SERVICE_ACCOUNT,
@@ -339,7 +350,7 @@ export async function runBrowserPush(env, authorize, fetcher = fetch) {
     const seen = new Set(recent.map((doc) => doc.name));
     for (const doc of [...recent, ...docs.filter((doc) => !seen.has(doc.name))])
       await scanRequest(db, token, doc, scan.started_at, fetcher, subscribers);
-    await scanGates(db, token, fetcher);
+    await scanFlight(db, token, fetcher);
     const next = docs.length === PAGE_SIZE ? docs.at(-1).name : '';
     await db
       .prepare('UPDATE browser_scan SET after_name = ? WHERE id = 1 AND lock_id = ?')
