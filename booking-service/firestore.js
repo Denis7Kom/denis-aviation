@@ -10,6 +10,7 @@ function value(item) {
   if (typeof item === 'number') return { integerValue: String(item) };
   if (typeof item === 'boolean') return { booleanValue: item };
   if (typeof item === 'string') return { stringValue: item };
+  if (item instanceof Date) return { timestampValue: item.toISOString() };
   if (Array.isArray(item)) return { arrayValue: { values: item.map(value) } };
   return { mapValue: { fields: fields(item) } };
 }

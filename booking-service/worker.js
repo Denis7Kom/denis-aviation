@@ -1,7 +1,8 @@
 import { resolveCabinLayout } from '../src/data/cabin-layouts.js';
 import { phasePermitsBooking } from '../src/flight-lifecycle/phase.js';
 import { quoteFare, supportsRoute } from './fare.js';
-import { vatsimPlan } from './vatsim.js';
+import { trackFlight } from './tracker.js';
+import { readFeed, vatsimPlan } from './vatsim.js';
 import { rankTop } from './ranking.js';
 import { firestore } from './firestore.js';
 import { googleAccessToken, lookupIdentity } from './google.js';
@@ -17,6 +18,8 @@ import {
 const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
 const currentPath = 'liveFlight/current';
 const contactDays = 30;
+// Must match booking-service/wrangler.jsonc; every other schedule follows the flight.
+export const PURGE_CRON = '23 3 * * *';
 
 class BookingError extends Error {
   constructor(code, status = 409) {
@@ -378,8 +381,9 @@ export function bookingApi({
 
 export default {
   fetch: bookingApi(),
-  async scheduled(_event, env) {
+  async scheduled(event, env) {
     const store = await connectFirestore(env);
-    await store.purgeContacts(Date.now());
+    if (event.cron === PURGE_CRON) await store.purgeContacts(Date.now());
+    else await trackFlight({ store, feed: readFeed, now: Date.now() });
   },
 };

@@ -18,7 +18,9 @@ const DEPARTURE_PHASES = ['gate', 'pushback'];
 const ARRIVAL_PHASES = ['climb', 'cruise', 'descent', 'approach', 'landing', 'taxiIn', 'parked'];
 const AIRBORNE_PHASES = ['climb', 'cruise', 'descent', 'approach'];
 export const DISPLAY_PUSHBACK_AFTER = 30 * 60_000;
-export const TELEMETRY_MAX_AGE = 20_000;
+const SENSOR_MAX_AGE = 20_000;
+// A published phase comes every 10 s from the collector or once a minute from the VATSIM feed.
+export const TELEMETRY_MAX_AGE = 150_000;
 
 function airportDistance(code, position) {
   return distanceTo(code, {
@@ -107,7 +109,7 @@ export function estimateDeparturePhase(observation, stationary, now, prior) {
 function sensorUsable(sample, now) {
   return (
     sample &&
-    recent(sample.time, now, TELEMETRY_MAX_AGE) &&
+    recent(sample.time, now, SENSOR_MAX_AGE) &&
     typeof sample.onGround === 'boolean' &&
     typeof sample.pushback === 'boolean' &&
     typeof sample.parkingBrake === 'boolean' &&

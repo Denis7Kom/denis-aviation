@@ -87,8 +87,8 @@ export function observeNetwork(feed, cid, now) {
   };
 }
 
-export function distanceTo(airport, data) {
-  const coordinates = airportCoordinates.get(airport);
+// Great-circle distance in nautical miles from [latitude, longitude] to the aircraft.
+export function milesBetween(coordinates, data) {
   if (!coordinates || data.latitude === null || data.longitude === null) return Infinity;
   const [latitude, longitude] = coordinates;
   const a =
@@ -97,6 +97,10 @@ export function distanceTo(airport, data) {
       Math.cos(data.latitude * radians) *
       Math.sin(((longitude - data.longitude) * radians) / 2) ** 2;
   return 3440.065 * 2 * Math.asin(Math.sqrt(Math.min(1, a)));
+}
+
+export function distanceTo(airport, data) {
+  return milesBetween(airportCoordinates.get(airport), data);
 }
 
 export function weatherContext(observation, previous, context) {

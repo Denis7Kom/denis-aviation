@@ -2,6 +2,8 @@
 
 The owner-only collector uses the installed Microsoft Flight Simulator 2020 SDK. It reads aircraft and parking data through SimConnect. It sends observations through Firebase's existing verified Google owner identity. It makes no simulator control calls.
 
+The collector is optional. Without it the booking service follows the flight from the VATSIM feed (DA-FR-145). The collector adds stands, exact pushback detection and block times to the second.
+
 ## Build and start on Windows
 
 Run these commands from the repository root in PowerShell with Node 24.12 or later (see `.nvmrc`). Set `-Sdk` to the installed MSFS 2020 SDK directory if it differs from the default.

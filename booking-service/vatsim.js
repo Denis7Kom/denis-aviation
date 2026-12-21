@@ -23,13 +23,30 @@ export function filedMinutes(feed, flight, now) {
   return filedDuration;
 }
 
-async function readFeed() {
+// The feed is about 1.5 MB, and a free Worker has 10 ms of processor time per run. Only the
+// feed header and the entries of one pilot are parsed; the rest of the text is skipped.
+export function pilotFeed(text, cid) {
+  const start = text.indexOf('"pilots":[');
+  const end = text.indexOf('"controllers":[', start);
+  const header = /"update_timestamp":"([^"]{1,40})"/.exec(text.slice(0, start));
+  if (start < 0 || end < 0 || !header) throw new Error('VATSIM feed format');
+  const pilots = [];
+  const mark = '{"cid":' + cid + ',';
+  for (let at = text.indexOf(mark, start); at >= 0 && at < end; at = text.indexOf(mark, at + 1)) {
+    const next = text.indexOf('{"cid":', at + 1);
+    const stop = next < 0 || next > end ? text.lastIndexOf(']', end) : text.lastIndexOf(',', next);
+    pilots.push(JSON.parse(text.slice(at, stop)));
+  }
+  return { general: { update_timestamp: header[1] }, pilots };
+}
+
+export async function readFeed() {
   const response = await fetch(FEED, {
     headers: { accept: 'application/json' },
     signal: AbortSignal.timeout(TIMEOUT_MS),
   });
   if (!response.ok) throw new Error('VATSIM HTTP ' + response.status);
-  return response.json();
+  return pilotFeed(await response.text(), OWNER_CID);
 }
 
 // Returns an async reader of the filed duration. The feed is shared and cached

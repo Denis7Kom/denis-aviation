@@ -7,5 +7,5 @@
     "FIREBASE_PROJECT": "denis-komarov---aviation",
     "BOOKING_ORIGINS": "https://denis7kom.github.io",
   },
-  "triggers": { "crons": ["23 3 * * *"] },
+  "triggers": { "crons": ["* * * * *", "23 3 * * *"] },
 }

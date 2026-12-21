@@ -1,4 +1,5 @@
 import airports from './airport-coordinates.json' with { type: 'json' };
+import { NETWORK_OBSERVER } from './tracker.js';
 import countries from './airport-countries.json' with { type: 'json' };
 
 export const tiers = [
@@ -19,7 +20,8 @@ export function eligibleFlight(ticket, flight) {
     flight.status === 'completed' &&
     flight.phase === 'parked' &&
     flight.arrivalStationary === true &&
-    Boolean(flight.autoArrivalGate) &&
+    // The public feed has no stands: standing still at the arrival airport is the evidence.
+    (Boolean(flight.autoArrivalGate) || flight.collector === NETWORK_OBSERVER) &&
     flight.timingReliable === true &&
     Number.isSafeInteger(flight.blockOffAt) &&
     Number.isSafeInteger(flight.blockOnAt) &&
