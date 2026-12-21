@@ -1,4 +1,5 @@
 import { resolveCabinLayout } from '../data/cabin-layouts.js';
+import { ownTickets, ticketForFlight } from './recovery.js';
 
 const labels = {
   ru: {
@@ -23,6 +24,11 @@ const labels = {
     seat: 'Место',
     taken: 'Место уже занято',
     closed: 'Сейчас бронирование закрыто.',
+    myTickets: 'Мои билеты',
+    noTickets: 'У вас пока нет подтверждённых билетов.',
+    ticketsUnavailable: 'Билеты временно недоступны. Номер билета можно ввести вручную.',
+    currentTicket: 'Открыть билет на этот рейс',
+    openTicket: 'Открыть',
     noPlan: 'Нет данных о плане полёта. Регистрация на рейс закрыта.',
     changed: 'Рейс или схема салона изменились.',
     unsupported: 'Для этого рейса бронирование недоступно.',
@@ -66,6 +72,12 @@ const labels = {
     seat: 'Seat',
     taken: 'Seat already taken',
     closed: 'Reservations are currently closed.',
+    myTickets: 'My tickets',
+    noTickets: 'You have no confirmed tickets yet.',
+    ticketsUnavailable:
+      'Tickets are temporarily unavailable. You can still enter a ticket reference.',
+    currentTicket: 'Open the ticket for this flight',
+    openTicket: 'Open',
     noPlan: 'No flight plan data. Registration for this flight is closed.',
     changed: 'The flight or cabin layout has changed.',
     unsupported: 'Reservation is unavailable for this flight.',
@@ -109,6 +121,12 @@ const labels = {
     seat: 'Posto',
     taken: 'Posto già occupato',
     closed: 'Le prenotazioni sono attualmente chiuse.',
+    myTickets: 'I miei biglietti',
+    noTickets: 'Non hai ancora biglietti confermati.',
+    ticketsUnavailable:
+      'Biglietti temporaneamente non disponibili. Puoi comunque inserire il riferimento.',
+    currentTicket: 'Apri il biglietto di questo volo',
+    openTicket: 'Apri',
     noPlan: 'Nessun dato sul piano di volo. La registrazione per questo volo è chiusa.',
     changed: 'Il volo o la cabina sono cambiati.',
     unsupported: 'La prenotazione non è disponibile per questo volo.',
@@ -140,6 +158,7 @@ const form = root.querySelector('[data-booking-form]');
 const lookup = root.querySelector('[data-ticket-lookup]');
 const removal = root.querySelector('[data-booking-removal]');
 const ticketNode = root.querySelector('[data-booking-ticket]');
+const listNode = root.querySelector('[data-booking-tickets]');
 const review = root.querySelector('[data-booking-review]');
 const next = root.querySelector('[data-booking-next]');
 const back = root.querySelector('[data-booking-back]');
@@ -159,6 +178,9 @@ let fare = null;
 let pending = null;
 let uncertain = false;
 let ticket = null;
+let tickets = [];
+let ticketsState = 'idle';
+let recoverable = false;
 
 const locale = () =>
   Object.hasOwn(labels, document.documentElement.lang) ? document.documentElement.lang : 'ru';
@@ -219,6 +241,58 @@ function renderTicket() {
     ...fareRows(ticket),
   ]);
   ticketNode.replaceChildren(node('h3', text.ticket), data);
+}
+
+function renderTickets() {
+  listNode.hidden = !account || ticketsState === 'idle';
+  if (listNode.hidden) {
+    listNode.replaceChildren();
+    return;
+  }
+  const text = copy();
+  const parts = [node('h3', text.myTickets)];
+  if (ticketsState === 'error') parts.push(node('p', text.ticketsUnavailable));
+  else if (!tickets.length) parts.push(node('p', text.noTickets));
+  const current = recoverable ? ticketForFlight(tickets, itinerary?.id) : null;
+  if (current) {
+    const button = node('button', text.currentTicket, 'button primary');
+    button.type = 'button';
+    button.dataset.ticketReference = current.reference;
+    parts.push(button);
+  }
+  if (tickets.length) {
+    const rows = node('ul');
+    for (const item of tickets) {
+      const row = node('li');
+      const button = node('button', text.openTicket, 'button');
+      button.type = 'button';
+      button.dataset.ticketReference = item.reference;
+      row.append(
+        node(
+          'span',
+          routeText(item) + ' · ' + item.seat + ' · ' + item.reference.slice(0, 8) + ' ',
+        ),
+        button,
+      );
+      rows.append(row);
+    }
+    parts.push(rows);
+  }
+  listNode.replaceChildren(...parts);
+}
+
+async function loadTickets(id) {
+  try {
+    const data = await api('/account');
+    if (id !== generation) return;
+    tickets = ownTickets(data);
+    ticketsState = 'ready';
+  } catch {
+    if (id !== generation) return;
+    tickets = [];
+    ticketsState = 'error';
+  }
+  render();
 }
 
 function drawSeatChoices() {
@@ -309,6 +383,7 @@ function render() {
       ]);
   }
   renderTicket();
+  renderTickets();
 }
 
 function goTo(index) {
@@ -443,6 +518,7 @@ form.addEventListener('submit', async (event) => {
           : { nickname: inputs.nickname.value }),
       };
       statusText('');
+      recoverable = false;
       goTo(3);
       reviewReady = true;
     } else {
@@ -452,9 +528,11 @@ form.addEventListener('submit', async (event) => {
       form.reset();
       pending = null;
       uncertain = false;
+      recoverable = false;
       statusText('');
       render();
       ticketNode.focus();
+      loadTickets(id);
     }
   } catch (error) {
     if (id !== generation) return;
@@ -464,6 +542,10 @@ form.addEventListener('submit', async (event) => {
     } else {
       uncertain = false;
       statusText(displayMessage(error));
+      if (['alreadyBooked', 'operation'].includes(error.message)) {
+        recoverable = true;
+        loadTickets(id);
+      }
       if (['taken', 'changed', 'closed', 'noPlan'].includes(error.message)) {
         pending = null;
         fare = null;
@@ -513,6 +595,16 @@ lookup.addEventListener('submit', async (event) => {
   }
 });
 
+listNode.addEventListener('click', (event) => {
+  const reference = event.target.closest('button')?.dataset.ticketReference;
+  const chosen = tickets.find((item) => item.reference === reference);
+  if (busy || !chosen) return;
+  ticket = chosen;
+  statusText('');
+  render();
+  ticketNode.focus();
+});
+
 document.addEventListener('aviation:language', () => {
   for (const option of inputs.cabin.options)
     option.textContent = copy()[option.value] ?? copy().choose;
@@ -531,6 +623,9 @@ removal.addEventListener('submit', async (event) => {
     if (id !== generation) return;
     itinerary = null;
     ticket = null;
+    tickets = [];
+    ticketsState = 'idle';
+    recoverable = false;
     pending = null;
     form.reset();
     lookup.reset();
@@ -586,6 +681,9 @@ async function start() {
     busy = false;
     itinerary = null;
     ticket = null;
+    tickets = [];
+    ticketsState = 'idle';
+    recoverable = false;
     pending = null;
     fare = null;
     uncertain = false;
@@ -595,6 +693,7 @@ async function start() {
     statusText(user ? 'loading' : 'auth');
     render();
     if (!user) return;
+    loadTickets(id);
     try {
       await loadFlight(id);
       if (id === generation) statusText('');

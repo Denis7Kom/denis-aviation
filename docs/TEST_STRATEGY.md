@@ -1,6 +1,6 @@
 # Test Case Specification (TCS) and acceptance scenarios
 
-Reference: DA-TCS · Version: 0.2.4 · Status: Draft · Baseline: 3.11.1 / 60456ea5
+Reference: DA-TCS · Version: 0.2.5 · Status: Draft · Baseline: 3.11.1 / 60456ea5
 
 This document specifies tests; it is not a test execution report. All future scenarios are **not executed**. Existing implementation claims in [RAD](RAD.md) are based on code inspection, not proof of deployed behavior. Source and precedence for future requirements: [owner refinements](FUTURE_VATSIM_PASSENGER_EXPERIENCE.md). Record environment, commit, configuration, date, operator, result and sanitized evidence for every run. Do not record credentials, tokens or real passenger data.
 
@@ -35,6 +35,7 @@ This document specifies tests; it is not a test execution report. All future sce
 | TCS-BOOK-04 | Select standard, aisle, window, exit-row and extra-legroom seats; review fare and submit manipulated client values.                       | Correct approved pricing policy applied by trusted service; fictional amount fully discounted to zero. Distance-based fare, max applicable premium only; approved distance/rate/class/seat values in RAD; no payment collected. | DA-FR-110; DA-NFR-003, 008 |
 | TCS-BOOK-05 | Complete booking and repeat after an error; access ticket as owner and a different user.                                                  | Confirmation animation follows successful reservation; retry preserves selections; unique reference and ticket saved to owner; other user cannot read it. Ticket carries discreet simulation notice.                            | DA-FR-111, 112; DA-NFR-004 |
 | TCS-BOOK-06 | Run booking flow with reduced motion, narrow viewport, keyboard and all three locales.                                                    | All steps remain understandable and operable without motion; errors and focus are clear; translations preserve meaning.                                                                                                         | DA-FR-112; DA-NFR-001, 002 |
+| TCS-BOOK-08 | Recover own tickets after a reload, after a lost confirmation and after a repeated booking attempt; sign in as another account (#86).     | The list shows only the signed-in passenger's tickets; opening one returns the stored ticket; a repeated attempt returns the same reference and creates no second reservation or ticket; another account sees none of them.     | DA-FR-111, 122; DA-NFR-004 |
 | TCS-BOOK-07 | Quote and reserve with a valid filed plan, with a missing, invalid, out-of-range or mismatching plan, and with an unavailable feed (#89). | Valid plan: fare includes the time component, EUR 0 payable. Otherwise "No data" and "Registration for this flight is closed", no quote or reservation; the client cannot supply duration or fare.                              | DA-FR-110, 121; DA-NFR-003 |
 
 ## Loyalty, privacy and notifications
@@ -260,6 +261,17 @@ Revision 0.2.0 (BOOK-04 and BOOK-07 frames revised in 0.2.4, #89). The preceding
 | Action / event flow          | Submit and return to seat choice; choose another seat; confirm.                |
 | Expected result (oracle)     | Clear recoverable error; details preserved where appropriate; no false ticket. |
 | Execution status             | Not executed; record actual result separately                                  |
+
+### DA-TF-BOOK-08-A — Own tickets and recovery
+
+| Field                        | Specification                                                                                                                                                                                                                                                       |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Test case family / frame     | TCS-BOOK-08 / DA-TF-BOOK-08-A                                                                                                                                                                                                                                       |
+| Level / environment          | Unit and integration with synthetic accounts                                                                                                                                                                                                                        |
+| Preconditions / input values | Accounts alice and bob; alice holds two tickets on different flights, bob one; the current flight is alice's second ticket; a list with no tickets; a ticket without a flight id.                                                                                   |
+| Action / event flow          | Build the recovery list from each account's data; pick the ticket of the current flight; repeat alice's reservation with the same operation key and with a new key.                                                                                                 |
+| Expected result (oracle)     | Alice's list holds her two tickets, newest first, and never bob's; the current-flight ticket is alice's second one, or none; the same key returns the existing reference; a new key on the same flight answers `alreadyBooked`; no extra ticket or seat is written. |
+| Execution status             | Not executed; record actual result separately                                                                                                                                                                                                                       |
 
 ### DA-TF-BOOK-07-A — Filed plan partitions
 

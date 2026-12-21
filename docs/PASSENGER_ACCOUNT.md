@@ -24,6 +24,8 @@ The private map uses distinct departure and **actual** arrival airport codes fro
 
 The nickname is private until a separate consent and public ranking policy is implemented in Issue #73. The service logs no passenger names, emails or review reasons. Optional reservation email still expires after 30 days. The account page shows only the current authenticated UID's data and clears it on account change. No real payment or travel entitlement exists.
 
+The booking page reuses `GET /account` to list the passenger's own tickets, so a ticket can be recovered after a lost confirmation or a reload without its reference and without a new reservation (Issue #86, DA-UC-19). The manual reference lookup remains.
+
 ## Verification and release
 
 Run `npm ci`, `npm run check` and `npm run test:firestore-rules` in an environment with Bash and the pinned Firestore emulator JAR. The domain fixture covers tier boundaries, one credit, two-account isolation, reversal, correction and uncertain timing. The Firestore integration fixture covers the same credit transaction, repeat request and deletion. Browser acceptance must cover RU/EN/IT, keyboard navigation, 320 CSS px, account switch and offline shell with no private data. A real complete MSFS 2020/GSX flight and a dedicated passenger test account are still required before claiming live end-to-end verification or enabling the booking API on the public site.
