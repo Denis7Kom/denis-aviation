@@ -68,18 +68,25 @@ jobs:
             head_sha=$(git rev-parse FETCH_HEAD)
             if ! git merge-base --is-ancestor origin/main "$head_sha"; then
               echo "Release branch is behind main; updating it"
-              gh api --method PUT "repos/$GITHUB_REPOSITORY/pulls/$pr_number/update-branch" -f expected_head_sha="$head_sha"
-              for attempt in {1..30}; do
-                new_sha=$(gh pr view "$pr_number" --json headRefOid --jq .headRefOid)
-                [ "$new_sha" != "$head_sha" ] && break
-                sleep 2
-              done
-              if [ "$new_sha" = "$head_sha" ]; then
-                echo '::error::Release branch was not updated'
-                exit 1
+              if gh api --method PUT "repos/$GITHUB_REPOSITORY/pulls/$pr_number/update-branch" -f expected_head_sha="$head_sha"; then
+                for attempt in {1..30}; do
+                  new_sha=$(gh pr view "$pr_number" --json headRefOid --jq .headRefOid)
+                  [ "$new_sha" != "$head_sha" ] && break
+                  sleep 2
+                done
+                if [ "$new_sha" = "$head_sha" ]; then
+                  echo '::error::Release branch was not updated'
+                  exit 1
+                fi
+              else
+                echo "Release branch conflicts with main; closing stale pull request #$pr_number and recreating the release"
+                gh pr close "$pr_number" --delete-branch \
+                  --comment "Closed automatically: this release branch conflicts with main. The release is recreated from the current main."
+                pr_number=''
               fi
             fi
-          else
+          fi
+          if [ -z "$pr_number" ]; then
             if git ls-remote --exit-code --heads origin "$branch" > /dev/null 2>&1; then
               echo "Removing stale release branch $branch that has no open pull request"
               git push origin --delete "$branch"

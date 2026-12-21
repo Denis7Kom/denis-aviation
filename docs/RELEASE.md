@@ -61,14 +61,14 @@ No production release or cloud settings change is authorized by the documentatio
 
 The [automatic version workflow](../.github/workflows/auto-release.yml) can be rerun after a partial release without manual cleanup. The release branch is `chore/auto-release-vX.Y.Z` and the release always goes through a protected pull request.
 
-| Situation on rerun                                      | Behaviour                                                                                          |
-| ------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| Open release pull request exists                        | It is reused; no second branch or pull request is created                                          |
-| Reused pull request is behind `main`                    | Its branch is updated through the GitHub update-branch API; a merge conflict fails the run visibly |
-| Release branch exists but has no open pull request      | The stale branch is deleted, then recreated from `main` with a new pull request                    |
-| Pull request creation fails after the push              | The run looks for an open pull request before failing                                              |
-| Auto-merge is already enabled                           | The step is skipped instead of failing                                                             |
-| Release commit already on `main`, tag or release exists | Existing steps skip the finished parts (tag at the same commit, existing GitHub release)           |
+| Situation on rerun                                      | Behaviour                                                                                                                                                                                                                 |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Open release pull request exists                        | It is reused; no second branch or pull request is created                                                                                                                                                                 |
+| Reused pull request is behind `main`                    | Its branch is updated through the GitHub update-branch API; if the update conflicts with `main`, the stale pull request is closed with a comment and its branch deleted, then the release is recreated from `main` (#121) |
+| Release branch exists but has no open pull request      | The stale branch is deleted, then recreated from `main` with a new pull request                                                                                                                                           |
+| Pull request creation fails after the push              | The run looks for an open pull request before failing                                                                                                                                                                     |
+| Auto-merge is already enabled                           | The step is skipped instead of failing                                                                                                                                                                                    |
+| Release commit already on `main`, tag or release exists | Existing steps skip the finished parts (tag at the same commit, existing GitHub release)                                                                                                                                  |
 
 Known limits: an open release pull request for a different version number than the one computed now is not closed automatically, and a merged release branch is removed only by the repository setting "Automatically delete head branches". The behaviour was exercised against stubbed `gh` and a local git remote (#101); a live run happens on the next real release.
 
