@@ -93,9 +93,15 @@ export async function buildPages({ version, check = false }) {
   fragments.home = homeExplore(fragments.home, gallery);
   // Sections are long pages (#162): a page with `parts` joins their fragments after its own;
   // a part with `redirect` keeps its old address as a small redirect page.
+  const partsOf = (page) => {
+    const { parts = [] } = routes[page];
+    return parts.includes(page) ? parts : [page, ...parts];
+  };
   for (const [page, route] of Object.entries(routes))
     if (route.parts)
-      fragments[page] = [fragments[page], ...route.parts.map((part) => fragments[part])].join('\n');
+      fragments[page] = partsOf(page)
+        .map((part) => fragments[part])
+        .join('\n');
   const isRedirect = (page) => Boolean(routes[page].redirect);
   const anchors = new Map(
     Object.entries(fragments)
@@ -211,12 +217,12 @@ export async function buildPages({ version, check = false }) {
       .replace(
         'style.css?v=cmel-links-96',
         page === 'account'
-          ? 'style.css?v=account-167'
+          ? 'style.css?v=account-169'
           : page === 'home' || page === 'booking'
-            ? 'style.css?v=booking-167'
-            : 'style.css?v=live-167',
+            ? 'style.css?v=booking-169'
+            : 'style.css?v=live-169',
       );
-    const parts = [page, ...(route.parts ?? [])];
+    const parts = partsOf(page);
     if (!parts.includes('resources'))
       pageHead = pageHead.replace(/<link[^>]*aviation-resources\.css[^>]*>/, '');
     if (page !== 'home') {

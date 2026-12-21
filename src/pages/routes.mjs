@@ -12,6 +12,7 @@ export const routes = {
   },
   booking: {
     path: 'booking/',
+    redirect: 'skyclub/#sim-reservations',
     label: ['Бронирование', 'Booking', 'Prenotazione'],
     description: 'Reserve a simulator flight seat and view your private ticket.',
     scripts: ['booking-page.js?v=75'],
@@ -19,7 +20,9 @@ export const routes = {
   skyclub: {
     path: 'skyclub/',
     label: ['SkyClub', 'SkyClub', 'SkyClub'],
-    description: 'SkyClub tiers and verified simulator journey progression.',
+    description: 'Book a seat on the current simulator flight, top passengers and SkyClub tiers.',
+    parts: ['booking', 'skyclub'],
+    scripts: ['booking-page.js?v=75'],
   },
   account: {
     path: 'account/',

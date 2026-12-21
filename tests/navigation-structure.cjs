@@ -7,12 +7,12 @@ const { readFileSync, existsSync } = require('node:fs');
 const pages = [
   'index.html',
   'flights/index.html',
-  'booking/index.html',
   'skyclub/index.html',
   'account/index.html',
   'about/index.html',
 ];
 const redirects = {
+  'booking/index.html': '../skyclub/#sim-reservations',
   'fleet/index.html': '../flights/#flying',
   'destinations/index.html': '../flights/#airports',
   'gallery/index.html': '../flights/#gallery',
@@ -34,6 +34,7 @@ const inOrder = (page, list) => {
   );
 };
 inOrder('flights/index.html', ['simulation', 'logbook', 'flying', 'airports', 'gallery']);
+inOrder('skyclub/index.html', ['sim-reservations', 'club']);
 inOrder('about/index.html', ['about', 'resources', 'contact', 'privacy']);
 inOrder('account/index.html', ['overview', 'requests', 'tickets', 'profile']);
 const navigation = (html) => html.match(/<nav id="navigation"[\s\S]*?<\/nav>/)[0];
