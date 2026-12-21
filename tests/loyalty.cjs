@@ -54,11 +54,13 @@ const assert = require('node:assert/strict');
           get: async (...paths) => paths.map((path) => rows.get(path) ?? null),
           create: (path, data) => ({ action: 'create', path, data }),
           update: (path, data) => ({ action: 'update', path, data }),
+          delete: (path) => ({ action: 'delete', path }),
         };
         const { result, writes } = await run(tx);
         for (const write of writes) {
-          assert.equal(rows.has(write.path), write.action === 'update');
-          rows.set(write.path, write.data);
+          assert.equal(rows.has(write.path), write.action !== 'create');
+          if (write.action === 'delete') rows.delete(write.path);
+          else rows.set(write.path, write.data);
         }
         return result;
       });
@@ -88,6 +90,7 @@ const assert = require('node:assert/strict');
   };
 
   assert.equal((await call('/account/reconcile', 'alice', {})).data.credits, 1);
+  assert(!rows.has('publicPassengers/alice'), 'no nickname, not listed');
   const first = await call('/account', 'alice');
   assert.equal(first.status, 200);
   assert.equal(first.data.summary.durationMs, end - start);
@@ -104,6 +107,14 @@ const assert = require('node:assert/strict');
   assert.equal(first.data.tickets[0].reference, aliceRef);
   assert.equal((await call('/account/profile', 'alice', { nickname: 'Aviator' })).status, 200);
   assert.equal((await call('/account', 'alice')).data.nickname, 'Aviator');
+  assert.deepEqual(
+    { ...rows.get('publicPassengers/alice') },
+    { nickname: 'Aviator', tier: 'Bronze', durationMs: end - start, reachedAt: end },
+    'a nickname and a credited journey list the passenger',
+  );
+  assert.deepEqual((await call('/leaderboard')).data.passengers, [
+    { nickname: 'Aviator', tier: 'Bronze', durationMs: end - start },
+  ]);
   assert.equal((await call('/account/reconcile', 'bob', {})).data.credits, 1);
   assert.equal((await call('/account', 'bob')).data.tickets[0].reference, bobRef);
   assert.equal((await call('/account', 'bob')).data.nickname, '');
@@ -129,6 +140,7 @@ const assert = require('node:assert/strict');
     reason: 'Invalid flight evidence',
   });
   assert.equal(reversed.status, 200);
+  assert(!rows.has('publicPassengers/alice'), 'a reversed journey removes the entry');
   assert.equal((await call('/account', 'alice')).data.summary.durationMs, 0);
   assert.equal((await call('/account', 'alice')).data.summary.airports.length, 0);
   assert.equal((await call('/account', 'bob')).data.summary.durationMs, end - start);
@@ -141,6 +153,7 @@ const assert = require('node:assert/strict');
   });
   assert.equal(corrected.status, 200);
   assert.equal(corrected.data.revision, 3);
+  assert.equal(rows.get('publicPassengers/alice').durationMs, end - start + 30_000);
   assert.equal((await call('/account', 'alice')).data.summary.durationMs, end - start + 30_000);
   assert.equal(
     [...rows.keys()].filter((path) => path.startsWith('reservationUsers/alice/ledger/')).length,

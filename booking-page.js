@@ -243,6 +243,9 @@
       ticketsUnavailable: "Билеты временно недоступны. Номер билета можно ввести вручную.",
       currentTicket: "Открыть билет на этот рейс",
       openTicket: "Открыть",
+      topPassengers: "Топ пассажиров",
+      noTop: "Рейтинг пока пуст.",
+      hoursUnit: "ч",
       noPlan: "Нет данных о плане полёта. Регистрация на рейс закрыта.",
       changed: "Рейс или схема салона изменились.",
       unsupported: "Для этого рейса бронирование недоступно.",
@@ -291,6 +294,9 @@
       ticketsUnavailable: "Tickets are temporarily unavailable. You can still enter a ticket reference.",
       currentTicket: "Open the ticket for this flight",
       openTicket: "Open",
+      topPassengers: "Top passengers",
+      noTop: "The ranking is empty for now.",
+      hoursUnit: "h",
       noPlan: "No flight plan data. Registration for this flight is closed.",
       changed: "The flight or cabin layout has changed.",
       unsupported: "Reservation is unavailable for this flight.",
@@ -339,6 +345,9 @@
       ticketsUnavailable: "Biglietti temporaneamente non disponibili. Puoi comunque inserire il riferimento.",
       currentTicket: "Apri il biglietto di questo volo",
       openTicket: "Apri",
+      topPassengers: "Migliori passeggeri",
+      noTop: "La classifica è ancora vuota.",
+      hoursUnit: "h",
       noPlan: "Nessun dato sul piano di volo. La registrazione per questo volo è chiusa.",
       changed: "Il volo o la cabina sono cambiati.",
       unsupported: "La prenotazione non è disponibile per questo volo.",
@@ -369,6 +378,7 @@
   var removal = root.querySelector("[data-booking-removal]");
   var ticketNode = root.querySelector("[data-booking-ticket]");
   var listNode = root.querySelector("[data-booking-tickets]");
+  var topNode = root.querySelector("[data-top-passengers]");
   var review = root.querySelector("[data-booking-review]");
   var next = root.querySelector("[data-booking-next]");
   var back = root.querySelector("[data-booking-back]");
@@ -389,6 +399,7 @@
   var uncertain = false;
   var ticket = null;
   var tickets = [];
+  var top = null;
   var ticketsState = "idle";
   var recoverable = false;
   var locale = () => Object.hasOwn(labels, document.documentElement.lang) ? document.documentElement.lang : "ru";
@@ -443,6 +454,38 @@
       ...fareRows(ticket)
     ]);
     ticketNode.replaceChildren(node("h3", text.ticket), data);
+  }
+  function renderTop() {
+    topNode.hidden = !top;
+    if (!top) {
+      topNode.replaceChildren();
+      return;
+    }
+    const text = copy();
+    const hours = new Intl.NumberFormat(locale(), { maximumFractionDigits: 1 });
+    const parts = [node("h3", text.topPassengers)];
+    if (!top.length) parts.push(node("p", text.noTop));
+    else {
+      const rows = node("ol");
+      for (const item of top)
+        rows.append(
+          node(
+            "li",
+            item.nickname + " · " + item.tier + " · " + hours.format(item.durationMs / 36e5) + " " + text.hoursUnit
+          )
+        );
+      parts.push(rows);
+    }
+    topNode.replaceChildren(...parts);
+  }
+  async function loadTop() {
+    try {
+      const data = await api("/leaderboard", void 0, null);
+      top = Array.isArray(data?.passengers) ? data.passengers : null;
+    } catch {
+      top = null;
+    }
+    render();
   }
   function renderTickets() {
     listNode.hidden = !account || ticketsState === "idle";
@@ -582,6 +625,7 @@
     }
     renderTicket();
     renderTickets();
+    renderTop();
   }
   function goTo(index) {
     step = index;
@@ -827,6 +871,7 @@
     if (url.protocol !== "https:" || url.username || url.password || url.search || url.hash)
       throw new Error();
     endpoint = url.href.replace(/\/$/, "");
+    loadTop();
     const [app, sdk] = await Promise.all([
       import("https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js"),
       import("https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js")

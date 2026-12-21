@@ -175,6 +175,8 @@ service cloud.firestore {
     match /reservationFlights/{document=**} { allow read, write: if false; }
     match /reservationBookings/{document=**} { allow read, write: if false; }
     match /reservationContacts/{document=**} { allow read, write: if false; }
+    // Public ranking entries are written and read only by the reservation service.
+    match /publicPassengers/{document=**} { allow read, write: if false; }
     match /liveFlight/current {
       allow get: if true;
       allow list, delete: if false;

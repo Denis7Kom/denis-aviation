@@ -113,6 +113,7 @@ try {
       email: 'private@example.invalid',
     });
     await setDoc(doc(db, 'reservationBookings', 'booking-1'), { uid: 'alice' });
+    await setDoc(doc(db, 'publicPassengers', 'alice'), { nickname: 'Aviator' });
     await setDoc(doc(db, 'reservationUsers', 'alice', 'journeys', 'flight-1'), {
       durationMs: 3600000,
     });
@@ -126,6 +127,7 @@ try {
       ['reservationFlights', 'flight-1', 'seats', '11A'],
       ['reservationContacts', 'contact-1'],
       ['reservationBookings', 'booking-1'],
+      ['publicPassengers', 'alice'],
       ['reservationUsers', 'alice', 'journeys', 'flight-1'],
       ['reservationUsers', 'alice', 'ledger', 'flight-1-1'],
     ]) {
