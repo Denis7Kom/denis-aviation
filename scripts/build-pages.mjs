@@ -1,6 +1,9 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
 import { pageFiles, requestPath, routes } from '../src/pages/routes.mjs';
+import { flights } from '../src/data/flights.js';
+import { fleet } from '../src/data/aircraft.js';
+import { airports } from '../src/data/airports.js';
 
 const origin = 'https://denis7kom.github.io/denis-aviation/';
 const read = async (path) => (await readFile(path, 'utf8')).replace(/\r\n/g, '\n');
@@ -21,6 +24,48 @@ const text = {
 };
 const topPassengers =
   '<section data-top-passengers class="booking-ticket" aria-live="polite" hidden></section>';
+// Home page tiles as in mockup H (#165), drawn at build time from the flight log, fleet and airports.
+const hoursMinutes = (duration) => {
+  const [hours, minutes] = duration.split(':').map(Number);
+  return [`${hours} ч ${minutes} м`, `${hours} h ${minutes} m`, `${hours} h ${minutes} min`];
+};
+const plural = (n, [one, few, many]) =>
+  n % 10 === 1 && n % 100 !== 11
+    ? one
+    : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20)
+      ? few
+      : many;
+function homeExplore(fragment, gallery) {
+  const log = `<ul class="explore-list">${flights
+    .slice(0, 3)
+    .map(
+      ({ from, to, aircraft, duration }) =>
+        `<li><b>${from} → ${to}</b><span>${escape(aircraft)} · <span ${local(hoursMinutes(duration))}</span></span></li>`,
+    )
+    .join('')}</ul>`;
+  const n = fleet.length;
+  const fleetTile = `<h3 ${local([
+    `${n} ${plural(n, ['самолёт', 'самолёта', 'самолётов'])} в ангаре`,
+    `${n} aircraft in the hangar`,
+    `${n} aerei nell’hangar`,
+  ])}</h3><ul class="explore-chips">${fleet.map(({ code }) => `<li>${code}</li>`).join('')}</ul>`;
+  const dots = airports
+    .map(
+      ([, , , , , , lat, lon]) =>
+        `<circle cx="${(lon + 180).toFixed(1)}" cy="${(90 - lat).toFixed(1)}" r="1.6" />`,
+    )
+    .join('');
+  const map = `<svg class="explore-mini-map" viewBox="0 20 360 120" role="img" aria-label="${airports.length} airports"><path d="M0 80h360M180 20v120" />${dots}</svg>`;
+  const photos = `<ul class="explore-photos">${gallery
+    .slice(0, 6)
+    .map((src) => `<li><img src="${src}" alt="" loading="lazy" decoding="async" /></li>`)
+    .join('')}</ul>`;
+  return fragment
+    .replace('<!--home-log-->', log)
+    .replace('<!--home-fleet-->', fleetTile)
+    .replace('<!--home-map-->', map)
+    .replace('<!--home-gallery-->', photos);
+}
 const ids = (markup) => [...markup.matchAll(/\sid="([^"]+)"/g)].map(([, id]) => id);
 
 export async function buildPages({ version, check = false }) {
@@ -42,6 +87,10 @@ export async function buildPages({ version, check = false }) {
         .replace('<!--top-passengers-->', page === 'home' ? topPassengers : ''),
     ]),
   );
+  const gallery = [
+    ...(await read('gallery-data.js')).matchAll(/src: '(assets\/gallery\/[^']+\.webp)'/g),
+  ].map(([, src]) => src);
+  fragments.home = homeExplore(fragments.home, gallery);
   // Sections are long pages (#162): a page with `parts` joins their fragments after its own;
   // a part with `redirect` keeps its old address as a small redirect page.
   for (const [page, route] of Object.entries(routes))
@@ -162,10 +211,10 @@ export async function buildPages({ version, check = false }) {
       .replace(
         'style.css?v=cmel-links-96',
         page === 'account'
-          ? 'style.css?v=account-162'
+          ? 'style.css?v=account-165'
           : page === 'home' || page === 'booking'
-            ? 'style.css?v=booking-162'
-            : 'style.css?v=live-162',
+            ? 'style.css?v=booking-165'
+            : 'style.css?v=live-165',
       );
     const parts = [page, ...(route.parts ?? [])];
     if (!parts.includes('resources'))

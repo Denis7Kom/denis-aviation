@@ -3,7 +3,7 @@
 | Field     | Value                     |
 | --------- | ------------------------- |
 | Reference | DA-RAD                    |
-| Version   | 0.2.23                    |
+| Version   | 0.2.24                    |
 | Date      | 2026-12-20                |
 | Owner     | Denis7Kom                 |
 | Baseline  | 3.11.1 / 60456ea5         |
@@ -25,6 +25,7 @@
 | 0.2.10   | 2026-12-21 | Five-section navigation with a personal menu, reordered home page, Simulation, administrator panel: DA-SC-16–20, DA-UC-23–27, DA-FR-127–131 (#128)                                                    |
 | 0.2.11   | 2026-12-21 | Telegram alert shows the request details: DA-SC-21, DA-UC-16 alternative flow, DA-FR-132 (#130)                                                                                                       |
 | 0.2.12   | 2026-12-21 | Navigation as implemented: groups over the existing pages, language and animation in «Кабинет» (#132)                                                                                                 |
+| 0.2.24   | 2026-12-21 | Home page after the top three as in mockup H: section tiles, gallery strip, joint flight, pilot card: DA-SC-27, DA-UC-24 alternative flow, DA-FR-140 (#165)                                           |
 | 0.2.23   | 2026-12-21 | Sections as long pages without the second row of tabs; Game first on Flights: DA-SC-26, DA-UC-32, DA-FR-139 (#162)                                                                                    |
 | 0.2.22   | 2026-12-21 | Cabinet menu shows initials, name, active-request counter and sign-out; guest sign-in link (#158)                                                                                                     |
 | 0.2.21   | 2026-12-21 | Gate-change notices for booked passengers by push and Telegram as implemented (#153)                                                                                                                  |
@@ -188,6 +189,7 @@ I = implemented in repository, P = partially implemented, F = planned, U = propo
 | DA-FR-137 | Passengers with a confirmed ticket on the flight get one push and one Telegram message when its departure or arrival gate changes, showing the new and old gate                                                                                                                                                                                                                                                                                                                                                               | F      | Must     | High       |
 | DA-FR-138 | Notifications are sent only to connected channels of consenting accounts, once per event and channel, with retry without duplicates; the passenger can disable each channel; the policy version is stored with the consent                                                                                                                                                                                                                                                                                                    | F      | Must     | High       |
 | DA-FR-139 | Each section is one long page read by scrolling, with no tabs to switch: Flights holds Game (the former Simulation, first), log with route replay, hangar, destinations and gallery; About the pilot holds the pilot, resources, contacts and the privacy policy; «Кабинет» holds the overview, requests, tickets and profile. Old addresses `fleet/`, `destinations/`, `gallery/`, `resources/`, `contact/`, `privacy/` open the long page at their part; old fragments keep working                                         | F      | Must     | High       |
+| DA-FR-140 | After the top three the home page shows, as in mockup H: tiles for the log (the three latest flights with aircraft and time), the hangar (aircraft count and types), destinations (a small airport map) and the game (radar and «Играть»); a strip of six gallery photos with «Все фото»; a «Совместный полёт или диспетчер» block with «Подать заявку»; a pilot card with links to About the pilot and Contacts. Every tile links to its part of the long page                                                               | F      | Should   | Medium     |
 
 ### 3.2 Nonfunctional requirements
 
@@ -299,6 +301,7 @@ Stories below are fictional test narratives; they do not contain real flight or 
 | DA-SC-24 Learn about a request answer             | Administrator Marco sets Anna's ATC request to «confirmed» and replies «Подтверждаю, 20:30»                                               | Anna gets one browser push and one Telegram message with the new status and the reply text (shortened) and a link to her request                                                                                                                                                               | Channels she did not connect or disabled are skipped; the same change is never sent twice; her own actions never notify her                                                                |
 | DA-SC-25 Learn about a gate change                | Anna holds a confirmed ticket for IBE6251. Marco changes the departure gate from B12 to B14                                               | Anna gets one push and one Telegram message «Рейс IBE6251: гейт вылета B14 (был B12)»; a replay of the same change sends nothing                                                                                                                                                               | Cancelled tickets and passengers with notifications off get nothing; other flights' passengers get nothing; an unchanged gate sends nothing                                                |
 | DA-SC-26 Read a section without switching         | Visitor Marco opens «Полёты», later «О пилоте»; Anna opens «Кабинет»                                                                      | Marco sees no row of tabs under the header; on «Полёты» he plays the radar game first, scrolls on to the log, the hangar, the map and the gallery; on «О пилоте» he scrolls through the pilot, resources, contacts and policy; Anna sees her requests, tickets and profile on one page         | An old link `gallery/` opens «Полёты» at the gallery; `privacy/` opens «О пилоте» at the policy; keyboard and screen reader reach every part through headings; reduced motion is kept      |
+| DA-SC-27 Explore from the home page               | Marco scrolls the home page past the top three                                                                                            | He sees the log tile with RJFF → BIKF B777-300ER 12:15 and two more flights, the hangar tile with six aircraft, a small map of airports and the game tile with a radar; six photos with «Все фото»; «Совместный полёт или диспетчер» with «Подать заявку»; the pilot card                      | Each tile opens Flights at its part; «Подать заявку» opens the request form; reduced motion stops the radar sweep; no script: links still work                                             |
 
 ### 4.2 Use-case model
 
@@ -705,16 +708,16 @@ flowchart TD
 
 #### DA-UC-24 — Read the home page and the live flight
 
-| Field                   | Specification                                                                                                                                            |
-| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Actor                   | Visitor                                                                                                                                                  |
-| Preconditions           | Home page loaded; live feed state known                                                                                                                  |
-| Trigger / main flow     | Read hero, figures, then the live block (airports, gates, times, phase above the line, speed and altitude below, VATSIM times); follow the ticket block. |
-| Success postcondition   | Every value shown matches its source and is labelled when planned, estimated or manual                                                                   |
-| Alternative / exception | Offline or stale feed: no route block; no valid plan: closed message; missing gate: a dash                                                               |
-| Requirements (DA-FR)    | 123, 124, 128 (SC-17)                                                                                                                                    |
-| Test families (TCS)     | LIVE-06, BOOK-10                                                                                                                                         |
-| UI reference            | Home mockup (order approved by the owner)                                                                                                                |
+| Field                   | Specification                                                                                                                                                                                     |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Actor                   | Visitor                                                                                                                                                                                           |
+| Preconditions           | Home page loaded; live feed state known                                                                                                                                                           |
+| Trigger / main flow     | Read hero, figures, then the live block (airports, gates, times, phase above the line, speed and altitude below, VATSIM times); follow the ticket block.                                          |
+| Success postcondition   | Every value shown matches its source and is labelled when planned, estimated or manual                                                                                                            |
+| Alternative / exception | Offline or stale feed: no route block; no valid plan: closed message; missing gate: a dash; after the top three the section tiles, gallery strip, joint flight and pilot card lead to their parts |
+| Requirements (DA-FR)    | 123, 124, 128, 140 (SC-17, SC-27)                                                                                                                                                                 |
+| Test families (TCS)     | LIVE-06, BOOK-10, HOME-01                                                                                                                                                                         |
+| UI reference            | Home mockup (order approved by the owner)                                                                                                                                                         |
 
 #### DA-UC-25 — Play the simulation
 
