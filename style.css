@@ -5838,16 +5838,104 @@ html:not(.navigation-ready) #menu {
   margin: 6px 0;
 }
 
-.live-flight-hours {
-  margin-top: 20px;
+.live-flight-callsign {
+  margin: 20px 0 0;
+  color: #b1c2d6;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 1rem;
+  letter-spacing: 0.12em;
+}
+.live-route {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: clamp(14px, 4vw, 40px);
+  margin: 10px 0 0;
+}
+.live-route[hidden] {
+  display: none;
+}
+.live-route-end {
+  display: grid;
+  gap: 4px;
+}
+.live-route-end-to {
+  text-align: end;
+}
+.live-route-end small {
+  color: #b1c2d6;
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.live-route-end strong {
+  font-size: clamp(2rem, 7vw, 3.6rem);
+  letter-spacing: 0.04em;
+  line-height: 1;
+}
+.live-route-track {
+  display: grid;
+  gap: 10px;
+}
+.live-route-line {
+  position: relative;
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(177, 194, 214, 0.28);
+}
+.live-route-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(var(--route-progress, 0) * 100%);
+  border-radius: 2px;
+  background: linear-gradient(90deg, #4f9dff, #bbf98c);
+}
+.live-route-plane {
+  position: absolute;
+  top: 50%;
+  left: calc(var(--route-progress, 0) * 100%);
+  color: #fff;
+  transform: translate(-50%, -50%);
+}
+.live-route[data-known='false'] .live-route-plane,
+.live-route[data-known='false'] .live-route-fill {
+  display: none;
+}
+.live-route-phase {
+  margin: 0;
+  color: #b1c2d6;
+  font-size: 0.95rem;
+  text-align: center;
+}
+.live-flight-more {
+  margin: 22px 0 0;
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+.live-flight-more[hidden] {
+  display: none;
+}
+.live-flight-more summary {
+  cursor: pointer;
   color: #b1c2d6;
 }
-.live-flight-hours p {
-  margin: 0 0 5px;
+.live-flight-more .live-flight-details {
+  margin-top: 14px;
+  border-top: 0;
+  padding-top: 0;
 }
-.live-flight-hours strong {
-  color: var(--ink);
-  margin-inline-start: 5px;
+@keyframes live-flight-pulse {
+  50% {
+    opacity: 0.25;
+  }
+}
+[data-flight-status][data-state='live']::before {
+  animation: live-flight-pulse 1.6s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-flight-status][data-state='live']::before {
+    animation: none;
+  }
 }
 .live-flight-weather [data-weather-estimate] {
   color: #b1c2d6;

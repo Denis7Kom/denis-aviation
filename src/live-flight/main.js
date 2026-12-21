@@ -11,6 +11,7 @@ import {
 } from '../flight-lifecycle/phase.js';
 import { readPublicFlight, readPublicGates } from '../flight-lifecycle/store.js';
 import pilotHours from './pilot-hours.json';
+import { routeProgress, recordedHours } from './summary.js';
 import { createCabinPreview } from './cabin-map.js';
 import { trackPlan, estimatedArrival, actualArrival, delayMinutes } from './eta.js';
 
@@ -19,8 +20,11 @@ const statusNode = root.querySelector('[data-flight-status]');
 const timeNode = root.querySelector('[data-flight-time]');
 const details = root.querySelector('[data-flight-details]');
 const radioNode = root.querySelector('[data-flight-radio]');
-const hoursNode = root.querySelector('[data-pilot-hours]');
-const phaseNode = root.querySelector('[data-flight-phase]');
+const hoursStat = document.querySelector('[data-vatsim-hours]');
+const phaseNode = root.querySelector('[data-route-phase]');
+const routeNode = root.querySelector('[data-flight-route]');
+const moreNode = root.querySelector('[data-flight-more]');
+const callsignNode = root.querySelector('[data-flight-callsign]');
 const gateNode = root.querySelector('[data-flight-gate]');
 const weatherNode = root.querySelector('[data-flight-weather]');
 const reserveLink = root.querySelector('[data-live-reserve]');
@@ -47,11 +51,11 @@ const copy = {
     live: 'В сети',
     offline: 'Вне сети',
     stale: 'Данные устарели',
+    from: 'Вылет',
+    to: 'Прилёт',
     unavailable: 'Данные недоступны',
-    pilotTime: 'Время в пилотских сессиях VATSIM',
     hour: 'ч',
     minute: 'мин',
-    sample: 'Снимок',
     phaseEstimate: 'Этап полёта оценочный',
     filedDuration: 'Время по плану',
     plannedDeparture: 'Плановое отправление',
@@ -59,15 +63,11 @@ const copy = {
     estimatedArrival: 'Расчётное прибытие (оценка)',
     actualArrival: 'Фактическое прибытие',
     arrivalDelay: 'Задержка относительно плана',
-    callsign: 'Позывной',
     aircraft: 'Самолёт',
-    pair: 'Маршрут полёта',
     route: 'Маршрут по плану',
     altitude: 'Высота',
     speed: 'Путевая скорость',
     heading: 'Курс',
-    coordinates: 'Позиция',
-    logon: 'Подключение',
     radio: 'Радиочастота',
     departure: 'Погода вылета',
     arrival: 'Погода прилёта',
@@ -107,11 +107,11 @@ const copy = {
     live: 'Online',
     offline: 'Offline',
     stale: 'Stale data',
+    from: 'Departure',
+    to: 'Arrival',
     unavailable: 'Data unavailable',
-    pilotTime: 'Time in VATSIM pilot sessions',
     hour: 'h',
     minute: 'min',
-    sample: 'Snapshot',
     phaseEstimate: 'Estimated flight phase',
     filedDuration: 'Filed duration',
     plannedDeparture: 'Planned departure',
@@ -119,15 +119,11 @@ const copy = {
     estimatedArrival: 'Estimated arrival (estimate)',
     actualArrival: 'Actual arrival',
     arrivalDelay: 'Delay against first plan',
-    callsign: 'Callsign',
     aircraft: 'Aircraft',
-    pair: 'Airports',
     route: 'Filed route',
     altitude: 'Altitude',
     speed: 'Ground speed',
     heading: 'Heading',
-    coordinates: 'Position',
-    logon: 'Connected',
     radio: 'Radio frequency',
     departure: 'Departure weather',
     arrival: 'Arrival weather',
@@ -167,11 +163,11 @@ const copy = {
     live: 'Online',
     offline: 'Offline',
     stale: 'Dati obsoleti',
+    from: 'Partenza',
+    to: 'Arrivo',
     unavailable: 'Dati non disponibili',
-    pilotTime: 'Tempo nelle sessioni VATSIM da pilota',
     hour: 'h',
     minute: 'min',
-    sample: 'Rilevazione',
     phaseEstimate: 'Fase di volo stimata',
     filedDuration: 'Durata pianificata',
     plannedDeparture: 'Partenza pianificata',
@@ -179,15 +175,11 @@ const copy = {
     estimatedArrival: 'Arrivo stimato (stima)',
     actualArrival: 'Arrivo effettivo',
     arrivalDelay: 'Ritardo rispetto al primo piano',
-    callsign: 'Nominativo',
     aircraft: 'Aeromobile',
-    pair: 'Aeroporti',
     route: 'Rotta depositata',
     altitude: 'Quota',
     speed: 'Velocità al suolo',
     heading: 'Prua',
-    coordinates: 'Posizione',
-    logon: 'Connesso',
     radio: 'Frequenza radio',
     departure: 'Meteo alla partenza',
     arrival: 'Meteo all’arrivo',
@@ -289,15 +281,8 @@ function render() {
     format.format(minutes % 60) +
     ' ' +
     labels.minute;
-  const sampleTime = Date.parse(pilotHours.observedAt);
-  hoursNode.hidden = !Number.isSafeInteger(pilotHours.pilotMinutes) || !Number.isFinite(sampleTime);
-  if (!hoursNode.hidden) {
-    hoursNode.querySelector('[data-hours-label]').textContent = labels.pilotTime;
-    hoursNode.querySelector('strong').textContent = duration(pilotHours.pilotMinutes);
-    const sample = hoursNode.querySelector('time');
-    sample.textContent = labels.sample + ' · ' + timestamp(sampleTime, locale);
-    sample.dateTime = pilotHours.observedAt;
-  }
+  const hours = recordedHours(pilotHours.pilotMinutes);
+  if (hoursStat && hours !== null) hoursStat.textContent = format.format(hours);
   const number = (value, units) => (value === null ? '' : format.format(value) + units);
   statusNode.dataset.state = observation.status;
   if (statusNode.textContent !== labels[observation.status])
@@ -309,23 +294,24 @@ function render() {
   }
 
   details.hidden = observation.status !== 'live';
+  moreNode.hidden = details.hidden;
+  routeNode.hidden = details.hidden;
+  callsignNode.hidden = details.hidden || !observation.data.callsign;
+  if (!callsignNode.hidden) callsignNode.textContent = observation.data.callsign;
+  if (!routeNode.hidden) {
+    const { departure, arrival } = observation.data;
+    routeNode.querySelector('[data-route-from]').textContent = departure || '—';
+    routeNode.querySelector('[data-route-to]').textContent = arrival || '—';
+    routeNode.querySelector('[data-route-from-label]').textContent = labels.from;
+    routeNode.querySelector('[data-route-to-label]').textContent = labels.to;
+  }
   if (!details.hidden) {
     const data = observation.data;
     const fields = {
-      callsign: data.callsign,
       aircraft: data.aircraft,
-      pair:
-        data.departure && data.arrival
-          ? data.departure + ' → ' + data.arrival
-          : data.departure || data.arrival || '',
       altitude: number(data.altitude, ' ft'),
       speed: number(data.speed, ' kt'),
       heading: number(data.heading, '°'),
-      coordinates:
-        data.latitude === null || data.longitude === null
-          ? ''
-          : data.latitude.toFixed(3) + ' / ' + data.longitude.toFixed(3),
-      logon: data.logon === null ? '' : timestamp(data.logon, locale),
       route: data.route,
       filedDuration: data.filedDuration === null ? '' : duration(data.filedDuration),
       ...arrivalFields(data, locale, labels),
@@ -354,14 +340,12 @@ function render() {
   reserveLink.hidden = !phaseKnown || !phasePermitsBooking(flight, Date.now());
   const phaseIndex = PHASES.indexOf(display?.phase);
   phaseNode.hidden = observation.status !== 'live' || phaseIndex < 1;
+  const progress = observation.status === 'live' ? routeProgress(display?.phase) : null;
+  routeNode.style.setProperty('--route-progress', String(progress ?? 0));
+  routeNode.dataset.known = progress === null ? 'false' : 'true';
   if (!phaseNode.hidden) {
     phaseNode.textContent =
-      display.phase === 'pushback'
-        ? labels.stages[phaseIndex]
-        : labels.phase +
-          ' · ' +
-          labels.stages[phaseIndex] +
-          (display.estimated ? ' · ' + labels.estimate : '');
+      labels.stages[phaseIndex] + (display.estimated ? ' · ' + labels.estimate : '');
   }
   const visible = phaseKnown ? visibleGate(flight, gates, observation, Date.now()) : null;
   gateNode.hidden = !visible;
