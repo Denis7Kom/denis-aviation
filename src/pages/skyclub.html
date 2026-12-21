@@ -1,33 +1,65 @@
-<section class="live-flight" id="club">
+<section class="live-flight skyclub-top" id="club">
   <div class="wrap">
     <article class="live-flight-card account-part">
       <p class="eyebrow">DENIS AVIATION / SKYCLUB</p>
-      <h2 data-en="SkyClub for completed journeys" data-it="SkyClub per i viaggi completati">
-        SkyClub за завершённые рейсы
+      <h2 data-en="Fly more, climb the tiers" data-it="Vola di più, sali di livello">
+        Летайте чаще — поднимайтесь по уровням
       </h2>
       <p
-        data-en="Your verified simulator flight time includes pushback, taxi and flight until parked arrival. One completed booked journey earns one credit. Uncertain flights wait for review."
-        data-it="Il tempo verificato include pushback, rullaggio e volo fino al parcheggio. Ogni viaggio prenotato e completato riceve un solo accredito. I voli incerti attendono una verifica."
+        data-en="SkyClub is the free club of passengers of this simulator airline. Book a seat on a flight, fly it with Denis and the verified flight time is added to your account. Seven tiers open as the hours grow; the best passengers appear in the public top three if they agreed to it."
+        data-it="SkyClub è il club gratuito dei passeggeri di questa compagnia simulata. Prenota un posto, vola con Denis e il tempo verificato viene aggiunto al tuo account. Sette livelli si aprono con le ore; i migliori passeggeri compaiono nella top tre pubblica se hanno acconsentito."
       >
-        Подтверждённое время включает буксировку, руление и полёт до стоянки прибытия. За каждый
-        завершённый забронированный рейс часы начисляются один раз. Неясные рейсы ждут проверки.
+        SkyClub — бесплатный клуб пассажиров этой симуляторной авиакомпании. Забронируйте место на
+        рейс, пролетите его вместе с Денисом, и подтверждённое время полёта попадёт в ваш аккаунт.
+        Семь уровней открываются по мере роста часов, а лучшие пассажиры попадают в общий топ-3,
+        если согласились на это.
       </p>
-      <ul class="explore-chips skyclub-tiers" aria-label="SkyClub tiers">
-        <li>Explorer</li>
-        <li>Bronze</li>
-        <li>Silver</li>
-        <li>Gold</li>
-        <li>Platinum</li>
-        <li>Diamond</li>
-        <li>Elite</li>
-      </ul>
-      <a
-        class="button primary"
-        href="{{root}}account/"
-        data-en="Open my account"
-        data-it="Apri il mio account"
-        >Открыть мой аккаунт</a
+      <ol class="club-podium" aria-label="SkyClub tiers">
+        <li style="--step: 1">
+          <b>Explorer</b
+          ><span data-en="from the first ticket" data-it="dal primo biglietto"
+            >с первого билета</span
+          >
+        </li>
+        <li style="--step: 2">
+          <b>Bronze</b><span data-en="from 1 h" data-it="da 1 h">от 1 ч</span>
+        </li>
+        <li style="--step: 3">
+          <b>Silver</b><span data-en="from 4 h" data-it="da 4 h">от 4 ч</span>
+        </li>
+        <li style="--step: 4">
+          <b>Gold</b><span data-en="from 10 h" data-it="da 10 h">от 10 ч</span>
+        </li>
+        <li style="--step: 5">
+          <b>Platinum</b><span data-en="from 20 h" data-it="da 20 h">от 20 ч</span>
+        </li>
+        <li style="--step: 6">
+          <b>Diamond</b><span data-en="from 40 h" data-it="da 40 h">от 40 ч</span>
+        </li>
+        <li style="--step: 7">
+          <b>Elite</b><span data-en="from 80 h" data-it="da 80 h">от 80 ч</span>
+        </li>
+      </ol>
+      <p
+        class="club-note"
+        data-en="One completed booked journey is counted once; the time includes pushback, taxi and flight until parked arrival. Uncertain flights wait for review."
+        data-it="Ogni viaggio prenotato e completato conta una sola volta; il tempo include pushback, rullaggio e volo fino al parcheggio. I voli incerti attendono una verifica."
       >
+        Каждый завершённый забронированный рейс считается один раз: время включает буксировку,
+        руление и полёт до стоянки прибытия. Неясные рейсы ждут проверки.
+      </p>
+      <div class="account-actions">
+        <a
+          class="button primary"
+          href="{{root}}tickets/"
+          data-en="Book a ticket"
+          data-it="Prenota un biglietto"
+          >Забронировать билет</a
+        >
+        <a class="button" href="#overview" data-en="My progress" data-it="I miei progressi"
+          >Мой прогресс</a
+        >
+      </div>
     </article>
   </div>
 </section>

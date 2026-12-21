@@ -135,8 +135,9 @@ export async function buildPages({ version, check = false }) {
       fleet: 'flights',
       destinations: 'flights',
       gallery: 'flights',
-      booking: 'skyclub',
-      skyclub: 'skyclub',
+      booking: 'tickets',
+      tickets: 'tickets',
+      skyclub: 'cabinet',
       about: 'about',
       resources: 'about',
       privacy: 'about',
@@ -148,8 +149,8 @@ export async function buildPages({ version, check = false }) {
     home: '<path d="M3 11l9-8 9 8M5 10v10h14V10" />',
     flights:
       '<path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z" />',
-    skyclub:
-      '<path d="M12 3l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.8 6.2 20.9l1.1-6.5L2.6 9.8l6.5-.9z" />',
+    tickets:
+      '<path d="M3 8a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4zM14 6v12" />',
     about: '<circle cx="12" cy="8" r="4" /><path d="M4 21c1-4 4-6 8-6s7 2 8 6" />',
     cabinet:
       '<circle cx="12" cy="12" r="9" /><circle cx="12" cy="10" r="3" /><path d="M6.5 18c1.2-2.2 3-3 5.5-3s4.3.8 5.5 3" />',
@@ -170,7 +171,7 @@ export async function buildPages({ version, check = false }) {
     return `<nav id="navigation" aria-label="Навигация" data-aria-ru="Навигация" data-aria-en="Navigation" data-aria-it="Navigazione">
     <a href="${root}"${here === 'home' ? ' aria-current="page"' : ''}>${icon('home')}<span ${local(routes.home.label)}</span></a>
     ${section('flights', text.flights, 'flights')}
-    ${section('skyclub', routes.skyclub.label, 'skyclub')}
+    ${section('tickets', routes.tickets.label, 'tickets')}
     ${section('about', routes.about.label, 'about')}
     ${cabinet}
     </nav>`;
@@ -217,10 +218,10 @@ export async function buildPages({ version, check = false }) {
       .replace(
         'style.css?v=cmel-links-96',
         page === 'account'
-          ? 'style.css?v=account-177'
-          : page === 'home' || page === 'booking'
-            ? 'style.css?v=booking-177'
-            : 'style.css?v=live-177',
+          ? 'style.css?v=account-179'
+          : page === 'home' || page === 'booking' || page === 'tickets'
+            ? 'style.css?v=booking-179'
+            : 'style.css?v=live-179',
       );
     const parts = partsOf(page);
     if (!parts.includes('resources'))

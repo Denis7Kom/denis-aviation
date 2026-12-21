@@ -14,7 +14,7 @@ assert.match(rule('.button.primary'), /background: #8cc4ff/);
 assert.match(rule('.button.danger'), /color: #ff9b92/);
 assert.ok(css.includes('.button:disabled'), 'disabled kind exists');
 
-const booking = fs.readFileSync('skyclub/index.html', 'utf8');
+const booking = fs.readFileSync('tickets/index.html', 'utf8');
 assert.match(
   booking,
   /<form[^>]*data-ticket-lookup[^>]*class="booking-lookup"|class="booking-lookup"[^>]*data-ticket-lookup/,
