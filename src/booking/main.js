@@ -1,8 +1,12 @@
 import { resolveCabinLayout } from '../data/cabin-layouts.js';
+import { airportCity } from '../live-flight/city.js';
 import { ownTickets, ticketForFlight } from './recovery.js';
 
 const labels = {
   ru: {
+    keyFree: 'Свободно',
+    keySelected: 'Выбрано',
+    keyTaken: 'Занято',
     removed: 'Данные бронирований удалены.',
     removing: 'Данные аккаунта удаляются. Повторите запрос удаления.',
     economy: 'Эконом',
@@ -23,7 +27,8 @@ const labels = {
     distance: 'Расстояние',
     seat: 'Место',
     taken: 'Место уже занято',
-    closed: 'Сейчас бронирование закрыто.',
+    closed:
+      'Регистрация закрыта. Она открывается, когда Денис стоит у гейта на вылете, и закрывается с началом движения.',
     myTickets: 'Мои билеты',
     noTickets: 'У вас пока нет подтверждённых билетов.',
     ticketsUnavailable: 'Билеты временно недоступны. Номер билета можно ввести вручную.',
@@ -32,7 +37,7 @@ const labels = {
     topPassengers: 'Топ пассажиров',
     noTop: 'Рейтинг пока пуст.',
     hoursUnit: 'ч',
-    noPlan: 'Нет данных о плане полёта. Регистрация на рейс закрыта.',
+    noPlan: 'Регистрация закрыта: в сети VATSIM нет плана этого рейса.',
     changed: 'Рейс или схема салона изменились.',
     unsupported: 'Для этого рейса бронирование недоступно.',
     unavailable: 'Сервис бронирования недоступен. Попробуйте ещё раз.',
@@ -48,12 +53,15 @@ const labels = {
     ticket: 'Билет подтверждён',
     reference: 'Номер билета',
     passenger: 'Пассажир',
-    route: 'Маршрут',
+    flight: 'Рейс',
     aircraft: 'Самолёт',
     choose: 'Выберите класс или место',
     uncertain: 'Ответ не получен. Нажмите повторно, чтобы проверить ту же бронь.',
   },
   en: {
+    keyFree: 'Free',
+    keySelected: 'Selected',
+    keyTaken: 'Taken',
     removed: 'Reservation data deleted.',
     removing: 'Account data removal is in progress. Retry the removal request.',
     economy: 'Economy',
@@ -74,7 +82,8 @@ const labels = {
     distance: 'Distance',
     seat: 'Seat',
     taken: 'Seat already taken',
-    closed: 'Reservations are currently closed.',
+    closed:
+      'Registration is closed. It opens while Denis is parked at the departure gate and closes when the aircraft starts moving.',
     myTickets: 'My tickets',
     noTickets: 'You have no confirmed tickets yet.',
     ticketsUnavailable:
@@ -84,7 +93,7 @@ const labels = {
     topPassengers: 'Top passengers',
     noTop: 'The ranking is empty for now.',
     hoursUnit: 'h',
-    noPlan: 'No flight plan data. Registration for this flight is closed.',
+    noPlan: 'Registration is closed: VATSIM has no flight plan for this flight.',
     changed: 'The flight or cabin layout has changed.',
     unsupported: 'Reservation is unavailable for this flight.',
     unavailable: 'The reservation service is unavailable. Try again.',
@@ -100,12 +109,15 @@ const labels = {
     ticket: 'Ticket confirmed',
     reference: 'Ticket reference',
     passenger: 'Passenger',
-    route: 'Route',
+    flight: 'Flight',
     aircraft: 'Aircraft',
     choose: 'Choose a class or seat',
     uncertain: 'No response received. Try again to check the same reservation.',
   },
   it: {
+    keyFree: 'Libero',
+    keySelected: 'Selezionato',
+    keyTaken: 'Occupato',
     removed: 'Dati delle prenotazioni eliminati.',
     removing: 'Eliminazione dei dati in corso. Ripeti la richiesta di eliminazione.',
     economy: 'Economy',
@@ -126,7 +138,8 @@ const labels = {
     distance: 'Distanza',
     seat: 'Posto',
     taken: 'Posto già occupato',
-    closed: 'Le prenotazioni sono attualmente chiuse.',
+    closed:
+      'Registrazione chiusa. Si apre quando Denis è fermo al gate di partenza e si chiude quando l’aereo inizia a muoversi.',
     myTickets: 'I miei biglietti',
     noTickets: 'Non hai ancora biglietti confermati.',
     ticketsUnavailable:
@@ -136,7 +149,7 @@ const labels = {
     topPassengers: 'Migliori passeggeri',
     noTop: 'La classifica è ancora vuota.',
     hoursUnit: 'h',
-    noPlan: 'Nessun dato sul piano di volo. La registrazione per questo volo è chiusa.',
+    noPlan: 'Registrazione chiusa: su VATSIM non c’è il piano di questo volo.',
     changed: 'Il volo o la cabina sono cambiati.',
     unsupported: 'La prenotazione non è disponibile per questo volo.',
     unavailable: 'Il servizio di prenotazione non è disponibile. Riprova.',
@@ -153,7 +166,7 @@ const labels = {
     ticket: 'Biglietto confermato',
     reference: 'Riferimento biglietto',
     passenger: 'Passeggero',
-    route: 'Tratta',
+    flight: 'Volo',
     aircraft: 'Aeromobile',
     choose: 'Scegli una classe o un posto',
     uncertain: 'Risposta non ricevuta. Riprova per verificare la stessa prenotazione.',
@@ -224,6 +237,19 @@ function routeText(flight) {
   return flight.callsign + ' · ' + flight.departure + ' → ' + flight.arrival;
 }
 
+function routeStrip(flight) {
+  const strip = node('div', '', 'pass-route');
+  const end = (code) => {
+    const box = node('div');
+    box.append(node('b', code), node('span', airportCity(code, locale())));
+    return box;
+  };
+  const line = node('i');
+  line.setAttribute('aria-hidden', 'true');
+  strip.append(end(flight.departure), line, end(flight.arrival));
+  return strip;
+}
+
 function fareRows(pricing) {
   const text = copy();
   const money = new Intl.NumberFormat(locale(), { style: 'currency', currency: 'EUR' });
@@ -244,14 +270,18 @@ function renderTicket() {
   const text = copy();
   const data = node('dl');
   listRows(data, [
-    [text.reference, ticket.reference],
     [text.passenger, ticket.passenger],
-    [text.route, routeText(ticket)],
+    [text.flight, ticket.callsign],
     [text.aircraft, ticket.aircraft],
-    [text.seat, ticket.seat + ' · ' + text[ticket.cabin]],
     ...fareRows(ticket),
+    [text.reference, ticket.reference],
   ]);
-  ticketNode.replaceChildren(node('h3', text.ticket), data);
+  const main = node('div', '', 'booking-pass-main');
+  main.append(node('h3', text.ticket), routeStrip(ticket), data);
+  const stub = node('div', '', 'booking-pass-stub');
+  stub.append(node('span', text.seat), node('b', ticket.seat), node('span', text[ticket.cabin]));
+  ticketNode.classList.add('booking-pass');
+  ticketNode.replaceChildren(main, stub);
 }
 
 function renderTop() {
@@ -265,20 +295,14 @@ function renderTop() {
   const parts = [node('h3', text.topPassengers)];
   if (!top.length) parts.push(node('p', text.noTop));
   else {
-    const rows = node('ol');
-    for (const item of top)
-      rows.append(
-        node(
-          'li',
-          item.nickname +
-            ' · ' +
-            item.tier +
-            ' · ' +
-            hours.format(item.durationMs / 3600_000) +
-            ' ' +
-            text.hoursUnit,
-        ),
-      );
+    const rows = node('ol', '', 'top-list');
+    for (const item of top) {
+      const row = node('li');
+      const name = node('div');
+      name.append(node('b', item.nickname), node('span', item.tier));
+      row.append(name, node('b', hours.format(item.durationMs / 3600_000) + ' ' + text.hoursUnit));
+      rows.append(row);
+    }
     parts.push(rows);
   }
   topNode.replaceChildren(...parts);
@@ -312,17 +336,14 @@ function renderTickets() {
     parts.push(button);
   }
   if (tickets.length) {
-    const rows = node('ul');
+    const rows = node('ul', '', 'booking-list');
     for (const item of tickets) {
       const row = node('li');
       const button = node('button', text.openTicket, 'button');
       button.type = 'button';
       button.dataset.ticketReference = item.reference;
       row.append(
-        node(
-          'span',
-          routeText(item) + ' · ' + item.seat + ' · ' + item.reference.slice(0, 8) + ' ',
-        ),
+        node('span', routeText(item) + ' · ' + item.seat + ' · ' + item.reference.slice(0, 8)),
         button,
       );
       rows.append(row);
@@ -398,7 +419,17 @@ function drawSeatChoices() {
     inputs.seat.value = current;
   diagram.append(fuselage);
   viewport.append(diagram);
-  map.append(node('p', text.taken + '  —  ×'), viewport);
+  const key = node('ul', '', 'cabin-key');
+  for (const [id, label] of [
+    ['free', text.keyFree],
+    ['selected', text.keySelected],
+    ['taken', text.keyTaken],
+  ]) {
+    const item = node('li', label);
+    item.dataset.key = id;
+    key.append(item);
+  }
+  map.append(key, viewport);
 }
 
 function render() {
@@ -425,7 +456,7 @@ function render() {
   form.querySelector('[data-full-name]').hidden = nickname;
   form.querySelector('[data-nickname]').hidden = !nickname;
   if (visible) {
-    root.querySelector('[data-booking-route]').textContent = routeText(itinerary);
+    root.querySelector('[data-booking-route]').replaceChildren(routeStrip(itinerary));
     if (fare)
       listRows(review, [
         [text.seat, inputs.seat.value + ' · ' + text[inputs.cabin.value]],

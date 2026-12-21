@@ -1,7 +1,8 @@
 const assert = require('node:assert/strict');
 
 (async () => {
-  const { routeProgress, recordedHours } = await import('../src/live-flight/summary.js');
+  const { routeProgress, flightProgress, recordedHours } =
+    await import('../src/live-flight/summary.js');
   const { PHASES } = await import('../src/flight-lifecycle/phase.js');
 
   assert.equal(routeProgress('unknown'), null);
@@ -23,6 +24,26 @@ const assert = require('node:assert/strict');
   assert.equal(recordedHours(null), null);
   assert.equal(recordedHours(-1), null);
   assert.equal(recordedHours(1.5), null);
+
+  // TCS-LIVE-07: the aircraft position decides in the air, the phase on the ground.
+  assert.equal(flightProgress('cruise', 300, 100), 0.75);
+  assert.equal(flightProgress(undefined, 50, 50), 0.5);
+  assert.equal(flightProgress('climb', 0, 400), 0.02);
+  assert.equal(flightProgress('landing', 400, 0), 0.98);
+  assert.equal(flightProgress('gate', 1, 399), 0);
+  assert.equal(flightProgress('parked', 399, 1), 1);
+  assert.equal(flightProgress('cruise', Infinity, 100), routeProgress('cruise'));
+  assert.equal(flightProgress(undefined, Infinity, Infinity), null);
+  const { airportCity } = await import('../src/live-flight/city.js');
+  assert.equal(airportCity('UUDD', 'ru'), 'Москва');
+  assert.equal(airportCity('UUDD', 'en'), 'Moscow');
+  assert.equal(airportCity('ZZZZ', 'ru'), '');
+  const home = require('node:fs').readFileSync('index.html', 'utf8');
+  const tiles = home.slice(home.indexOf('data-flight-tiles'), home.indexOf('data-flight-manual'));
+  assert.equal(tiles.split('data-telemetry=').length - 1, 4);
+  const idle = home.slice(home.indexOf('data-flight-idle'), home.indexOf('data-flight-route'));
+  assert.match(idle, /requests\.html#new-request/);
+  assert.match(idle, /flights\/#logbook/);
 
   console.log('PASS: route progress by phase and whole recorded pilot hours');
 })().catch((error) => {

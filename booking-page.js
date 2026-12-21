@@ -235,6 +235,756 @@
     return cabinByCode.get(reportedAircraft.trim().toUpperCase()) ?? null;
   }
 
+  // src/data/airports.js
+  var airports = [
+    [
+      "UUEE",
+      "SVO",
+      "Москва",
+      "Moscow",
+      "Международный аэропорт Шереметьево",
+      "Sheremetyevo International Airport",
+      55.9736,
+      37.4125,
+      "ru"
+    ],
+    [
+      "UUDD",
+      "DME",
+      "Москва",
+      "Moscow",
+      "Международный аэропорт Домодедово",
+      "Domodedovo International Airport",
+      55.4088,
+      37.9063,
+      "ru"
+    ],
+    [
+      "UUWW",
+      "VKO",
+      "Москва",
+      "Moscow",
+      "Международный аэропорт Внуково",
+      "Vnukovo International Airport",
+      55.5915,
+      37.2615,
+      "ru"
+    ],
+    [
+      "LIRF",
+      "FCO",
+      "Рим",
+      "Rome",
+      "Аэропорт Рим — Фьюмичино имени Леонардо да Винчи",
+      "Rome Fiumicino Leonardo da Vinci Airport",
+      41.8003,
+      12.2389,
+      "it"
+    ],
+    [
+      "LIRN",
+      "NAP",
+      "Неаполь",
+      "Naples",
+      "Международный аэропорт Неаполь — Каподикино",
+      "Naples Capodichino International Airport",
+      40.886,
+      14.2908,
+      "it"
+    ],
+    [
+      "KLAX",
+      "LAX",
+      "Лос-Анджелес",
+      "Los Angeles",
+      "Международный аэропорт Лос-Анджелеса",
+      "Los Angeles International Airport",
+      33.9425,
+      -118.4081,
+      "us"
+    ],
+    [
+      "KSFO",
+      "SFO",
+      "Сан-Франциско",
+      "San Francisco",
+      "Международный аэропорт Сан-Франциско",
+      "San Francisco International Airport",
+      37.6188,
+      -122.3754,
+      "us"
+    ],
+    [
+      "KORD",
+      "ORD",
+      "Чикаго",
+      "Chicago",
+      "Международный аэропорт Чикаго — О’Хара",
+      "Chicago O’Hare International Airport",
+      41.9786,
+      -87.9048,
+      "us"
+    ],
+    [
+      "KATL",
+      "ATL",
+      "Атланта",
+      "Atlanta",
+      "Международный аэропорт Атланты Хартсфилд — Джексон",
+      "Hartsfield–Jackson Atlanta International Airport",
+      33.6367,
+      -84.4281,
+      "us"
+    ],
+    [
+      "KDCA",
+      "DCA",
+      "Вашингтон",
+      "Washington, D.C.",
+      "Национальный аэропорт Вашингтона имени Рональда Рейгана",
+      "Ronald Reagan Washington National Airport",
+      38.8521,
+      -77.0377,
+      "us"
+    ],
+    [
+      "KEWR",
+      "EWR",
+      "Ньюарк",
+      "Newark",
+      "Международный аэропорт Ньюарк — Либерти",
+      "Newark Liberty International Airport",
+      40.6895,
+      -74.1745,
+      "us"
+    ],
+    [
+      "ULLI",
+      "LED",
+      "Санкт-Петербург",
+      "Saint Petersburg",
+      "Международный аэропорт Пулково",
+      "Pulkovo International Airport",
+      59.800301,
+      30.262501,
+      "ru"
+    ],
+    [
+      "LIPZ",
+      "VCE",
+      "Венеция",
+      "Venice",
+      "Аэропорт Венеции имени Марко Поло",
+      "Venice Marco Polo Airport",
+      45.505299,
+      12.3519,
+      "it"
+    ],
+    [
+      "LIMJ",
+      "GOA",
+      "Генуя",
+      "Genoa",
+      "Аэропорт Генуи имени Христофора Колумба",
+      "Genoa Cristoforo Colombo Airport",
+      44.412039,
+      8.840732,
+      "it"
+    ],
+    [
+      "LEMD",
+      "MAD",
+      "Мадрид",
+      "Madrid",
+      "Аэропорт Мадрид — Барахас имени Адольфо Суареса",
+      "Adolfo Suárez Madrid–Barajas Airport",
+      40.493407,
+      -3.572249,
+      "es"
+    ],
+    [
+      "UWKD",
+      "KZN",
+      "Казань",
+      "Kazan",
+      "Международный аэропорт Казани",
+      "Kazan International Airport",
+      55.606201,
+      49.278702,
+      "ru"
+    ],
+    [
+      "PHNL",
+      "HNL",
+      "Гонолулу",
+      "Honolulu",
+      "Международный аэропорт Гонолулу имени Дэниела Иноуэ",
+      "Daniel K. Inouye International Airport",
+      21.318387,
+      -157.92567,
+      "us"
+    ],
+    [
+      "YSSY",
+      "SYD",
+      "Сидней",
+      "Sydney",
+      "Аэропорт Сиднея имени Кингсфорда Смита",
+      "Sydney Kingsford Smith Airport",
+      -33.946098,
+      151.177002,
+      "au"
+    ],
+    [
+      "LMML",
+      "MLA",
+      "Мальта",
+      "Malta",
+      "Международный аэропорт Мальты",
+      "Malta International Airport",
+      35.857542,
+      14.477439,
+      "mt"
+    ],
+    [
+      "LOWI",
+      "INN",
+      "Инсбрук",
+      "Innsbruck",
+      "Аэропорт Инсбрук — Кранебиттен",
+      "Innsbruck Airport",
+      47.260201,
+      11.344,
+      "at"
+    ],
+    [
+      "LEBL",
+      "BCN",
+      "Барселона",
+      "Barcelona",
+      "Аэропорт Барселона — Эль-Прат имени Жозепа Таррадельяса",
+      "Josep Tarradellas Barcelona–El Prat Airport",
+      41.2971,
+      2.07846,
+      "es"
+    ],
+    [
+      "YSCB",
+      "CBR",
+      "Канберра",
+      "Canberra",
+      "Аэропорт Канберры",
+      "Canberra Airport",
+      -35.3069,
+      149.195007,
+      "au"
+    ],
+    [
+      "LICC",
+      "CTA",
+      "Катания",
+      "Catania",
+      "Аэропорт Катания — Фонтанаросса",
+      "Catania Fontanarossa Airport",
+      37.466801,
+      15.0664,
+      "it"
+    ],
+    [
+      "LEPA",
+      "PMI",
+      "Пальма",
+      "Palma",
+      "Аэропорт Пальма-де-Мальорки",
+      "Palma de Mallorca Airport",
+      39.551701,
+      2.73881,
+      "es"
+    ],
+    [
+      "LXGB",
+      "GIB",
+      "Гибралтар",
+      "Gibraltar",
+      "Международный аэропорт Гибралтара",
+      "Gibraltar International Airport",
+      36.151679,
+      -5.34978,
+      "gi"
+    ],
+    [
+      "MMMX",
+      "MEX",
+      "Мехико",
+      "Mexico City",
+      "Международный аэропорт Мехико имени Бенито Хуареса",
+      "Mexico City Benito Juárez International Airport",
+      19.435822,
+      -99.07033,
+      "mx"
+    ],
+    [
+      "KMIA",
+      "MIA",
+      "Майами",
+      "Miami",
+      "Международный аэропорт Майами",
+      "Miami International Airport",
+      25.796011,
+      -80.289751,
+      "us"
+    ],
+    [
+      "MMUN",
+      "CUN",
+      "Канкун",
+      "Cancún",
+      "Международный аэропорт Канкуна",
+      "Cancún International Airport",
+      21.040817,
+      -86.87347,
+      "mx"
+    ],
+    [
+      "KDEN",
+      "DEN",
+      "Денвер",
+      "Denver",
+      "Международный аэропорт Денвера",
+      "Denver International Airport",
+      39.860027,
+      -104.673792,
+      "us"
+    ],
+    [
+      "KIAH",
+      "IAH",
+      "Хьюстон",
+      "Houston",
+      "Межконтинентальный аэропорт Хьюстона имени Джорджа Буша",
+      "George Bush Intercontinental Airport",
+      29.9844,
+      -95.3414,
+      "us"
+    ],
+    [
+      "CYVR",
+      "YVR",
+      "Ванкувер",
+      "Vancouver",
+      "Международный аэропорт Ванкувера",
+      "Vancouver International Airport",
+      49.193901,
+      -123.183998,
+      "ca"
+    ],
+    [
+      "PANC",
+      "ANC",
+      "Анкоридж",
+      "Anchorage",
+      "Международный аэропорт Анкориджа имени Теда Стивенса",
+      "Ted Stevens Anchorage International Airport",
+      61.179004,
+      -149.992561,
+      "us"
+    ],
+    [
+      "RJTT",
+      "HND",
+      "Токио",
+      "Tokyo",
+      "Международный аэропорт Токио — Ханэда",
+      "Tokyo Haneda International Airport",
+      35.549678,
+      139.786958,
+      "jp"
+    ],
+    [
+      "VHHH",
+      "HKG",
+      "Гонконг",
+      "Hong Kong",
+      "Международный аэропорт Гонконга — Чхеклапкок",
+      "Hong Kong International Airport",
+      22.31184,
+      113.914862,
+      "hk"
+    ],
+    [
+      "WSSS",
+      "SIN",
+      "Сингапур",
+      "Singapore",
+      "Аэропорт Сингапур — Чанги",
+      "Singapore Changi Airport",
+      1.35019,
+      103.994003,
+      "sg"
+    ],
+    [
+      "KJFK",
+      "JFK",
+      "Нью-Йорк",
+      "New York",
+      "Международный аэропорт имени Джона Кеннеди",
+      "John F. Kennedy International Airport",
+      40.6398,
+      -73.7789,
+      "us"
+    ],
+    [
+      "SBGL",
+      "GIG",
+      "Рио-де-Жанейро",
+      "Rio de Janeiro",
+      "Международный аэропорт Рио-де-Жанейро — Галеан",
+      "Rio de Janeiro–Galeão International Airport",
+      -22.81,
+      -43.2506,
+      "br"
+    ],
+    [
+      "RJAA",
+      "NRT",
+      "Токио",
+      "Tokyo",
+      "Международный аэропорт Нарита",
+      "Narita International Airport",
+      35.7647,
+      140.3864,
+      "jp"
+    ],
+    [
+      "LIRA",
+      "CIA",
+      "Рим",
+      "Rome",
+      "Аэропорт Рим — Чампино",
+      "Rome Ciampino Airport",
+      41.7994,
+      12.5949,
+      "it"
+    ],
+    [
+      "LFMN",
+      "NCE",
+      "Ницца",
+      "Nice",
+      "Аэропорт Ницца — Лазурный Берег",
+      "Nice Côte d’Azur Airport",
+      43.6584,
+      7.2159,
+      "fr"
+    ],
+    [
+      "LFML",
+      "MRS",
+      "Марсель",
+      "Marseille",
+      "Аэропорт Марсель — Прованс",
+      "Marseille Provence Airport",
+      43.4393,
+      5.2214,
+      "fr"
+    ],
+    [
+      "LPPT",
+      "LIS",
+      "Лиссабон",
+      "Lisbon",
+      "Аэропорт Лиссабона имени Умберту Делгаду",
+      "Humberto Delgado Airport",
+      38.7742,
+      -9.1342,
+      "pt"
+    ],
+    [
+      "LEVC",
+      "VLC",
+      "Валенсия",
+      "Valencia",
+      "Аэропорт Валенсии",
+      "Valencia Airport",
+      39.4893,
+      -0.4816,
+      "es"
+    ],
+    [
+      "LEZL",
+      "SVQ",
+      "Севилья",
+      "Seville",
+      "Аэропорт Севильи",
+      "Seville Airport",
+      37.418,
+      -5.8931,
+      "es"
+    ],
+    [
+      "LGAV",
+      "ATH",
+      "Афины",
+      "Athens",
+      "Международный аэропорт Афин имени Элефтериоса Венизелоса",
+      "Athens International Airport",
+      37.9364,
+      23.9445,
+      "gr"
+    ],
+    [
+      "GCXO",
+      "TFN",
+      "Санта-Крус-де-Тенерифе",
+      "Santa Cruz de Tenerife",
+      "Аэропорт Тенерифе-Северный — Сьюдад-де-ла-Лагуна",
+      "Tenerife North–Ciudad de La Laguna Airport",
+      28.4827,
+      -16.3415,
+      "es"
+    ],
+    [
+      "SCEL",
+      "SCL",
+      "Сантьяго",
+      "Santiago",
+      "Международный аэропорт имени Артуро Мерино Бенитеса",
+      "Arturo Merino Benítez International Airport",
+      -33.393,
+      -70.7858,
+      "cl"
+    ],
+    [
+      "SAEZ",
+      "EZE",
+      "Буэнос-Айрес",
+      "Buenos Aires",
+      "Международный аэропорт Эсейса имени Министро Пистарини",
+      "Ministro Pistarini International Airport",
+      -34.8222,
+      -58.5358,
+      "ar"
+    ],
+    [
+      "SACO",
+      "COR",
+      "Кордова",
+      "Córdoba",
+      "Международный аэропорт имени Амбросио Таравельи",
+      "Ingeniero Aeronáutico Ambrosio L. V. Taravella International Airport",
+      -31.3236,
+      -64.208,
+      "ar"
+    ],
+    [
+      "SLET",
+      "SRZ",
+      "Санта-Крус-де-ла-Сьерра",
+      "Santa Cruz de la Sierra",
+      "Аэропорт Эль-Тромпильо",
+      "El Trompillo Airport",
+      -17.8116,
+      -63.1715,
+      "bo"
+    ],
+    [
+      "SLLP",
+      "LPB",
+      "Эль-Альто",
+      "El Alto",
+      "Международный аэропорт Эль-Альто",
+      "El Alto International Airport",
+      -16.5133,
+      -68.1923,
+      "bo"
+    ],
+    [
+      "SBGR",
+      "GRU",
+      "Сан-Паулу",
+      "São Paulo",
+      "Международный аэропорт Сан-Паулу — Гуарульюс",
+      "São Paulo–Guarulhos International Airport",
+      -23.4356,
+      -46.4731,
+      "br"
+    ],
+    [
+      "SBSV",
+      "SSA",
+      "Салвадор",
+      "Salvador",
+      "Международный аэропорт Салвадора",
+      "Salvador Bahia Airport",
+      -12.9086,
+      -38.3225,
+      "br"
+    ],
+    [
+      "SBRF",
+      "REC",
+      "Ресифи",
+      "Recife",
+      "Международный аэропорт Ресифи — Гуарарапис",
+      "Recife/Guararapes–Gilberto Freyre International Airport",
+      -8.1265,
+      -34.9236,
+      "br"
+    ],
+    [
+      "MDSD",
+      "SDQ",
+      "Санто-Доминго",
+      "Santo Domingo",
+      "Международный аэропорт Лас-Америкас",
+      "Las Américas International Airport",
+      18.4297,
+      -69.6689,
+      "do"
+    ],
+    [
+      "KLAS",
+      "LAS",
+      "Лас-Вегас",
+      "Las Vegas",
+      "Международный аэропорт имени Гарри Рида",
+      "Harry Reid International Airport",
+      36.0801,
+      -115.1522,
+      "us"
+    ],
+    [
+      "KSEA",
+      "SEA",
+      "Сиэтл",
+      "Seattle",
+      "Международный аэропорт Сиэтл — Такома",
+      "Seattle–Tacoma International Airport",
+      47.449,
+      -122.3093,
+      "us"
+    ],
+    [
+      "CYOW",
+      "YOW",
+      "Оттава",
+      "Ottawa",
+      "Международный аэропорт Оттавы имени Макдональда — Картье",
+      "Ottawa Macdonald–Cartier International Airport",
+      45.3225,
+      -75.6692,
+      "ca"
+    ],
+    [
+      "KBOS",
+      "BOS",
+      "Бостон",
+      "Boston",
+      "Международный аэропорт Бостон — Логан",
+      "Boston Logan International Airport",
+      42.3656,
+      -71.0096,
+      "us"
+    ],
+    ["EIDW", "DUB", "Дублин", "Dublin", "Аэропорт Дублина", "Dublin Airport", 53.4213, -6.2701, "ie"],
+    [
+      "EGCC",
+      "MAN",
+      "Манчестер",
+      "Manchester",
+      "Аэропорт Манчестера",
+      "Manchester Airport",
+      53.3537,
+      -2.275,
+      "gb"
+    ],
+    [
+      "EGPF",
+      "GLA",
+      "Глазго",
+      "Glasgow",
+      "Аэропорт Глазго",
+      "Glasgow Airport",
+      55.8719,
+      -4.4331,
+      "gb"
+    ],
+    [
+      "EGGP",
+      "LPL",
+      "Ливерпуль",
+      "Liverpool",
+      "Аэропорт Ливерпуля имени Джона Леннона",
+      "Liverpool John Lennon Airport",
+      53.3336,
+      -2.8497,
+      "gb"
+    ],
+    [
+      "EGBB",
+      "BHX",
+      "Бирмингем",
+      "Birmingham",
+      "Аэропорт Бирмингема",
+      "Birmingham Airport",
+      52.4539,
+      -1.748,
+      "gb"
+    ],
+    [
+      "EGLL",
+      "LHR",
+      "Лондон",
+      "London",
+      "Аэропорт Лондон — Хитроу",
+      "London Heathrow Airport",
+      51.47,
+      -0.4543,
+      "gb"
+    ],
+    [
+      "EGKK",
+      "LGW",
+      "Лондон",
+      "London",
+      "Аэропорт Лондон — Гатвик",
+      "London Gatwick Airport",
+      51.1481,
+      -0.1903,
+      "gb"
+    ],
+    [
+      "EGSS",
+      "STN",
+      "Лондон",
+      "London",
+      "Аэропорт Лондон — Станстед",
+      "London Stansted Airport",
+      51.885,
+      0.235,
+      "gb"
+    ],
+    [
+      "EGLC",
+      "LCY",
+      "Лондон",
+      "London",
+      "Аэропорт Лондон-Сити",
+      "London City Airport",
+      51.5053,
+      0.0553,
+      "gb"
+    ]
+  ];
+
+  // src/live-flight/city.js
+  var cities = new Map(airports.map(([code, , ru, en]) => [code, { ru, en }]));
+  function airportCity(code, locale2) {
+    const city = cities.get(code);
+    if (!city) return "";
+    return locale2 === "ru" ? city.ru : city.en;
+  }
+
   // src/booking/recovery.js
   var reference = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
   function ownTickets(account2) {
@@ -251,6 +1001,9 @@
   // src/booking/main.js
   var labels = {
     ru: {
+      keyFree: "Свободно",
+      keySelected: "Выбрано",
+      keyTaken: "Занято",
       removed: "Данные бронирований удалены.",
       removing: "Данные аккаунта удаляются. Повторите запрос удаления.",
       economy: "Эконом",
@@ -271,7 +1024,7 @@
       distance: "Расстояние",
       seat: "Место",
       taken: "Место уже занято",
-      closed: "Сейчас бронирование закрыто.",
+      closed: "Регистрация закрыта. Она открывается, когда Денис стоит у гейта на вылете, и закрывается с началом движения.",
       myTickets: "Мои билеты",
       noTickets: "У вас пока нет подтверждённых билетов.",
       ticketsUnavailable: "Билеты временно недоступны. Номер билета можно ввести вручную.",
@@ -280,7 +1033,7 @@
       topPassengers: "Топ пассажиров",
       noTop: "Рейтинг пока пуст.",
       hoursUnit: "ч",
-      noPlan: "Нет данных о плане полёта. Регистрация на рейс закрыта.",
+      noPlan: "Регистрация закрыта: в сети VATSIM нет плана этого рейса.",
       changed: "Рейс или схема салона изменились.",
       unsupported: "Для этого рейса бронирование недоступно.",
       unavailable: "Сервис бронирования недоступен. Попробуйте ещё раз.",
@@ -296,12 +1049,15 @@
       ticket: "Билет подтверждён",
       reference: "Номер билета",
       passenger: "Пассажир",
-      route: "Маршрут",
+      flight: "Рейс",
       aircraft: "Самолёт",
       choose: "Выберите класс или место",
       uncertain: "Ответ не получен. Нажмите повторно, чтобы проверить ту же бронь."
     },
     en: {
+      keyFree: "Free",
+      keySelected: "Selected",
+      keyTaken: "Taken",
       removed: "Reservation data deleted.",
       removing: "Account data removal is in progress. Retry the removal request.",
       economy: "Economy",
@@ -322,7 +1078,7 @@
       distance: "Distance",
       seat: "Seat",
       taken: "Seat already taken",
-      closed: "Reservations are currently closed.",
+      closed: "Registration is closed. It opens while Denis is parked at the departure gate and closes when the aircraft starts moving.",
       myTickets: "My tickets",
       noTickets: "You have no confirmed tickets yet.",
       ticketsUnavailable: "Tickets are temporarily unavailable. You can still enter a ticket reference.",
@@ -331,7 +1087,7 @@
       topPassengers: "Top passengers",
       noTop: "The ranking is empty for now.",
       hoursUnit: "h",
-      noPlan: "No flight plan data. Registration for this flight is closed.",
+      noPlan: "Registration is closed: VATSIM has no flight plan for this flight.",
       changed: "The flight or cabin layout has changed.",
       unsupported: "Reservation is unavailable for this flight.",
       unavailable: "The reservation service is unavailable. Try again.",
@@ -347,12 +1103,15 @@
       ticket: "Ticket confirmed",
       reference: "Ticket reference",
       passenger: "Passenger",
-      route: "Route",
+      flight: "Flight",
       aircraft: "Aircraft",
       choose: "Choose a class or seat",
       uncertain: "No response received. Try again to check the same reservation."
     },
     it: {
+      keyFree: "Libero",
+      keySelected: "Selezionato",
+      keyTaken: "Occupato",
       removed: "Dati delle prenotazioni eliminati.",
       removing: "Eliminazione dei dati in corso. Ripeti la richiesta di eliminazione.",
       economy: "Economy",
@@ -373,7 +1132,7 @@
       distance: "Distanza",
       seat: "Posto",
       taken: "Posto già occupato",
-      closed: "Le prenotazioni sono attualmente chiuse.",
+      closed: "Registrazione chiusa. Si apre quando Denis è fermo al gate di partenza e si chiude quando l’aereo inizia a muoversi.",
       myTickets: "I miei biglietti",
       noTickets: "Non hai ancora biglietti confermati.",
       ticketsUnavailable: "Biglietti temporaneamente non disponibili. Puoi comunque inserire il riferimento.",
@@ -382,7 +1141,7 @@
       topPassengers: "Migliori passeggeri",
       noTop: "La classifica è ancora vuota.",
       hoursUnit: "h",
-      noPlan: "Nessun dato sul piano di volo. La registrazione per questo volo è chiusa.",
+      noPlan: "Registrazione chiusa: su VATSIM non c’è il piano di questo volo.",
       changed: "Il volo o la cabina sono cambiati.",
       unsupported: "La prenotazione non è disponibile per questo volo.",
       unavailable: "Il servizio di prenotazione non è disponibile. Riprova.",
@@ -398,7 +1157,7 @@
       ticket: "Biglietto confermato",
       reference: "Riferimento biglietto",
       passenger: "Passeggero",
-      route: "Tratta",
+      flight: "Volo",
       aircraft: "Aeromobile",
       choose: "Scegli una classe o un posto",
       uncertain: "Risposta non ricevuta. Riprova per verificare la stessa prenotazione."
@@ -461,6 +1220,18 @@
   function routeText(flight) {
     return flight.callsign + " · " + flight.departure + " → " + flight.arrival;
   }
+  function routeStrip(flight) {
+    const strip = node("div", "", "pass-route");
+    const end = (code) => {
+      const box = node("div");
+      box.append(node("b", code), node("span", airportCity(code, locale())));
+      return box;
+    };
+    const line = node("i");
+    line.setAttribute("aria-hidden", "true");
+    strip.append(end(flight.departure), line, end(flight.arrival));
+    return strip;
+  }
   function fareRows(pricing) {
     const text = copy();
     const money = new Intl.NumberFormat(locale(), { style: "currency", currency: "EUR" });
@@ -480,14 +1251,18 @@
     const text = copy();
     const data = node("dl");
     listRows(data, [
-      [text.reference, ticket.reference],
       [text.passenger, ticket.passenger],
-      [text.route, routeText(ticket)],
+      [text.flight, ticket.callsign],
       [text.aircraft, ticket.aircraft],
-      [text.seat, ticket.seat + " · " + text[ticket.cabin]],
-      ...fareRows(ticket)
+      ...fareRows(ticket),
+      [text.reference, ticket.reference]
     ]);
-    ticketNode.replaceChildren(node("h3", text.ticket), data);
+    const main = node("div", "", "booking-pass-main");
+    main.append(node("h3", text.ticket), routeStrip(ticket), data);
+    const stub = node("div", "", "booking-pass-stub");
+    stub.append(node("span", text.seat), node("b", ticket.seat), node("span", text[ticket.cabin]));
+    ticketNode.classList.add("booking-pass");
+    ticketNode.replaceChildren(main, stub);
   }
   function renderTop() {
     topNode.hidden = !top;
@@ -500,14 +1275,14 @@
     const parts = [node("h3", text.topPassengers)];
     if (!top.length) parts.push(node("p", text.noTop));
     else {
-      const rows = node("ol");
-      for (const item of top)
-        rows.append(
-          node(
-            "li",
-            item.nickname + " · " + item.tier + " · " + hours.format(item.durationMs / 36e5) + " " + text.hoursUnit
-          )
-        );
+      const rows = node("ol", "", "top-list");
+      for (const item of top) {
+        const row = node("li");
+        const name = node("div");
+        name.append(node("b", item.nickname), node("span", item.tier));
+        row.append(name, node("b", hours.format(item.durationMs / 36e5) + " " + text.hoursUnit));
+        rows.append(row);
+      }
       parts.push(rows);
     }
     topNode.replaceChildren(...parts);
@@ -539,17 +1314,14 @@
       parts.push(button);
     }
     if (tickets.length) {
-      const rows = node("ul");
+      const rows = node("ul", "", "booking-list");
       for (const item of tickets) {
         const row = node("li");
         const button = node("button", text.openTicket, "button");
         button.type = "button";
         button.dataset.ticketReference = item.reference;
         row.append(
-          node(
-            "span",
-            routeText(item) + " · " + item.seat + " · " + item.reference.slice(0, 8) + " "
-          ),
+          node("span", routeText(item) + " · " + item.seat + " · " + item.reference.slice(0, 8)),
           button
         );
         rows.append(row);
@@ -623,7 +1395,17 @@
       inputs.seat.value = current;
     diagram.append(fuselage);
     viewport.append(diagram);
-    map.append(node("p", text.taken + "  —  ×"), viewport);
+    const key = node("ul", "", "cabin-key");
+    for (const [id, label] of [
+      ["free", text.keyFree],
+      ["selected", text.keySelected],
+      ["taken", text.keyTaken]
+    ]) {
+      const item = node("li", label);
+      item.dataset.key = id;
+      key.append(item);
+    }
+    map.append(key, viewport);
   }
   function render() {
     const text = copy();
@@ -649,7 +1431,7 @@
     form.querySelector("[data-full-name]").hidden = nickname;
     form.querySelector("[data-nickname]").hidden = !nickname;
     if (visible) {
-      root.querySelector("[data-booking-route]").textContent = routeText(itinerary);
+      root.querySelector("[data-booking-route]").replaceChildren(routeStrip(itinerary));
       if (fare)
         listRows(review, [
           [text.seat, inputs.seat.value + " · " + text[inputs.cabin.value]],
