@@ -7,12 +7,13 @@ const { readFileSync, existsSync } = require('node:fs');
 const pages = [
   'index.html',
   'flights/index.html',
-  'skyclub/index.html',
+  'tickets/index.html',
   'account/index.html',
   'about/index.html',
 ];
 const redirects = {
-  'booking/index.html': '../skyclub/#sim-reservations',
+  'booking/index.html': '../tickets/#sim-reservations',
+  'skyclub/index.html': '../account/#club',
   'fleet/index.html': '../flights/#flying',
   'destinations/index.html': '../flights/#airports',
   'gallery/index.html': '../flights/#gallery',
@@ -34,7 +35,8 @@ const inOrder = (page, list) => {
   );
 };
 inOrder('flights/index.html', ['simulation', 'logbook', 'flying', 'airports', 'gallery']);
-inOrder('skyclub/index.html', ['sim-reservations', 'club']);
+inOrder('tickets/index.html', ['sim-reservations']);
+inOrder('account/index.html', ['club', 'overview']);
 inOrder('about/index.html', ['about', 'resources', 'contact', 'privacy']);
 inOrder('account/index.html', ['overview', 'requests', 'tickets', 'profile']);
 const navigation = (html) => html.match(/<nav id="navigation"[\s\S]*?<\/nav>/)[0];
@@ -45,7 +47,7 @@ for (const page of pages) {
   const top = nav.match(/<details class="nav-explore/g) || [];
   assert.equal(top.length, 1, `${page}: only the Cabinet is a dropdown`);
   assert.equal((nav.match(/<a href="(\.\/|\.\.\/)"/g) || []).length, 1, `${page}: one home link`);
-  for (const target of ['flights/', 'skyclub/', 'about/'])
+  for (const target of ['flights/', 'tickets/', 'about/'])
     assert.ok(
       nav.includes(`href="${page.includes('/') ? '../' : './'}${target}"`),
       `${page}: link to ${target}`,
@@ -85,4 +87,18 @@ for (const page of pages) {
 assert.ok(existsSync('requests.html'), 'requests.html still exists');
 console.log(
   'PASS: four-link navigation with the Cabinet menu; sections are long pages; old addresses redirect',
+);
+
+// DA-FR-142 / TCS-NAV-03 (#179): «Билеты» in the menu; the club podium is the first block of «Кабинет».
+const account = readFileSync('account/index.html', 'utf8');
+const club = account.slice(account.indexOf('id="club"'), account.indexOf('id="overview"'));
+assert.equal((club.match(/<li style="--step: \d"/g) || []).length, 7, 'seven tiers on the podium');
+for (const tier of ['Explorer', 'Bronze', 'Silver', 'Gold', 'Platinum', 'Diamond', 'Elite'])
+  assert.match(club, new RegExp(`<b>${tier}\\s*</b`), `${tier} on the podium`);
+assert.ok(club.includes('Летайте чаще — поднимайтесь по уровням'), 'club headline');
+assert.ok(readFileSync('index.html', 'utf8').includes('href="account/#club"'), 'home club tile');
+assert.ok(!readFileSync('index.html', 'utf8').includes('href="skyclub/"'), 'no SkyClub menu item');
+assert.ok(
+  readFileSync('about/index.html', 'utf8').includes('id="resources"'),
+  'resources stay in About',
 );

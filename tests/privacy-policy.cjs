@@ -16,7 +16,7 @@ for (const heading of headings)
 const version = /Версия (\d+\.\d+)/.exec(doc)[1];
 assert.ok(page.includes(`Версия ${version}`), 'page shows the policy version');
 for (const [file, href] of [
-  ['skyclub/index.html', '../about/#privacy'],
+  ['tickets/index.html', '../about/#privacy'],
   ['index.html', './about/#privacy'],
   ['account/index.html', '../about/#privacy'],
   ['requests.html', './about/#privacy'],

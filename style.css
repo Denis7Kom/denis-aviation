@@ -7071,3 +7071,62 @@ html:not(.navigation-ready) #menu {
     width: 100%;
   }
 }
+
+/* SkyClub at the top of the cabinet: tiers as a podium (DA-FR-142, #179). */
+.skyclub-top .live-flight-card {
+  border-radius: 20px;
+}
+.club-podium {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+  align-items: end;
+  margin: 32px 0 24px;
+  padding: 0;
+  list-style: none;
+}
+.club-podium li {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: 4px;
+  min-height: calc(64px + var(--step) * 28px);
+  padding: 14px 12px;
+  border: 1px solid #1c3150;
+  border-bottom: 0;
+  border-radius: 12px 12px 0 0;
+  background: linear-gradient(#0f2140, #0a1424);
+}
+.club-podium li:nth-child(n + 4) {
+  border-color: #3a5780;
+}
+.club-podium li:last-child {
+  border-color: #ffb25c;
+  background: linear-gradient(#2a1d0d, #0a1424);
+}
+.club-podium b {
+  font-size: 15px;
+}
+.club-podium span {
+  color: #9bacc4;
+  font-size: 13px;
+}
+.club-note {
+  max-width: 46rem;
+  color: #9bacc4;
+}
+@media (max-width: 760px) {
+  .club-podium {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .club-podium li {
+    min-height: 0;
+    width: calc(52% + var(--step) * 6%);
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid #1c3150;
+    border-radius: 12px;
+  }
+}
