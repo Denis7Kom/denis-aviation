@@ -728,7 +728,7 @@ function syncMessageWatchers(snapshot) {
       () => {
         if (user?.uid !== uid || messageWatchers.get(item.id) !== entry) return;
         notice(
-          'Не удалось подключить уведомления о сообщениях. Обнови страницу.',
+          'Не удалось подключить уведомления о сообщениях. Обновите страницу.',
           'Could not connect message alerts. Refresh the page.',
           'list',
         );
@@ -909,7 +909,7 @@ function createBriefingTemplate(state, updateComposer, input) {
       return [short + ': ' + display];
     });
     if (!lines.length) {
-      feedback.textContent = text('Заполни хотя бы одно поле.', 'Fill in at least one field.');
+      feedback.textContent = text('Заполните хотя бы одно поле.', 'Fill in at least one field.');
       return;
     }
     const body = [state.draft.trim(), lines.join('\n')].filter(Boolean).join('\n\n');
@@ -974,7 +974,7 @@ function attachChat(card, item) {
   const input = document.createElement('textarea');
   input.maxLength = 150;
   input.rows = 2;
-  input.placeholder = text('Напиши короткий ответ…', 'Write a short reply…');
+  input.placeholder = text('Напишите короткий ответ…', 'Write a short reply…');
   input.required = true;
   input.value = state.draft;
   input.disabled = state.sending;
@@ -1201,7 +1201,7 @@ function attachChat(card, item) {
       state.error =
         error?.code === 'functions/resource-exhausted'
           ? text(
-              'Слишком частая отправка. Подожди и попробуй ещё раз.',
+              'Слишком частая отправка. Подожди и попробуйте ещё раз.',
               'Too many messages. Wait and try again.',
             )
           : text(
@@ -1490,7 +1490,7 @@ async function enablePush() {
   } catch (_) {
     if (user?.uid === uid)
       pushProblem = text(
-        'Не удалось включить фоновые уведомления. Проверь разрешение браузера и попробуй снова.',
+        'Не удалось включить фоновые уведомления. Проверьте разрешение браузера и попробуйте снова.',
         'Could not enable background notifications. Check browser permission and try again.',
       );
   } finally {
@@ -1514,7 +1514,7 @@ async function restorePush() {
     await registerPush();
   } catch (_) {
     pushProblem = text(
-      'Фоновая доставка не подключена. Включи уведомления повторно.',
+      'Фоновая доставка не подключена. Включите уведомления повторно.',
       'Background delivery is disconnected. Enable notifications again.',
     );
   }
@@ -1662,7 +1662,7 @@ function subscribe() {
       document.title = text('Заявки на полёт — Denis Aviation', 'Flight requests — Denis Aviation');
       renderAdminAlerts();
       notice(
-        'Не удалось загрузить заявки. Проверь соединение и правила Firestore.',
+        'Не удалось загрузить заявки. Проверьте соединение и правила Firestore.',
         'Could not load requests. Check your connection and Firestore rules.',
         'list',
       );
@@ -1751,7 +1751,7 @@ function renderList(snapshot) {
           select.value = d.status;
           card.dataset.status = Object.hasOwn(statuses, d.status) ? d.status : 'unknown';
           notice(
-            'Не удалось изменить статус. Проверь соединение и правила базы.',
+            'Не удалось изменить статус. Проверьте соединение и правила базы.',
             'Could not change status. Check your connection and database rules.',
             'list',
           );
@@ -1791,7 +1791,7 @@ function renderList(snapshot) {
           notice('Заявка отменена.', 'Request cancelled.', 'list', 'success');
         } catch (_) {
           notice(
-            'Не удалось отменить заявку. Возможно, её статус изменился. Обнови страницу и попробуй снова.',
+            'Не удалось отменить заявку. Возможно, её статус изменился. Обновите страницу и попробуйте снова.',
             'Could not cancel the request. Its status may have changed. Refresh the page and try again.',
             'list',
           );
@@ -1807,12 +1807,12 @@ function renderList(snapshot) {
 function signInError(error) {
   if (['auth/popup-closed-by-user', 'auth/cancelled-popup-request'].includes(error?.code)) {
     notice(
-      'Вход отменён. Данные заявки сохранены в форме — попробуй ещё раз.',
+      'Вход отменён. Данные заявки сохранены в форме — попробуйте ещё раз.',
       'Sign-in was cancelled. Your details are still in the form; please try again.',
     );
   } else {
     notice(
-      'Не удалось войти. Проверь соединение и разреши всплывающие окна, затем попробуй снова.',
+      'Не удалось войти. Проверьте соединение и разрешите всплывающие окна, затем попробуйте снова.',
       'Could not sign in. Check your connection and allow pop-ups, then try again.',
     );
   }
@@ -1825,14 +1825,14 @@ $('#form').addEventListener('submit', async (event) => {
   if (!authReady || phase || !form.reportValidity()) return;
   const data = Object.fromEntries(new FormData(form).entries());
   if (!/^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(data.time || '')) {
-    notice('Выбери часы и минуты.', 'Choose hours and minutes.');
+    notice('Выберите часы и минуты.', 'Choose hours and minutes.');
     return;
   }
   const parsedDate = /^\d{4}-\d{2}-\d{2}$/.test(data.date || '')
     ? parseDate(displayDate(data.date))
     : null;
   if (!parsedDate) {
-    notice('Выбери существующую дату.', 'Choose a valid date.');
+    notice('Выберите существующую дату.', 'Choose a valid date.');
     return;
   }
   data.date = parsedDate;
@@ -1841,7 +1841,7 @@ $('#form').addEventListener('submit', async (event) => {
   // Zulu is the aviation name for UTC, not a separate time offset.
   if (data.timezone === 'Zulu') data.timezone = 'UTC';
   if (!data.timezone || !data.callsign || !data.route) {
-    notice('Заполни обязательные поля.', 'Fill in the required fields.');
+    notice('Заполните обязательные поля.', 'Fill in the required fields.');
     return;
   }
 
@@ -1860,14 +1860,14 @@ $('#form').addEventListener('submit', async (event) => {
     const now = `${values.year}-${values.month}-${values.day} ${values.hour}:${values.minute}`;
     if (`${data.date} ${data.time}` < now) {
       notice(
-        'Выбранное время уже прошло в указанном часовом поясе. Проверь дату и время.',
+        'Выбранное время уже прошло в указанном часовом поясе. Проверьте дату и время.',
         'The selected time has already passed in the specified time zone. Check the date and time.',
       );
       return;
     }
   } catch (_) {
     notice(
-      'Укажи часовой пояс в формате IANA, например Europe/Rome или UTC.',
+      'Укажите часовой пояс в формате IANA, например Europe/Rome или UTC.',
       'Enter an IANA time zone, such as Europe/Rome or UTC.',
     );
     return;
@@ -1914,7 +1914,7 @@ $('#form').addEventListener('submit', async (event) => {
   } catch (error) {
     if (error?.code === 'auth/session-changed') {
       notice(
-        'Аккаунт изменился. Проверь вход и отправь заявку ещё раз.',
+        'Аккаунт изменился. Проверьте вход и отправьте заявку ещё раз.',
         'The account changed. Check your sign-in and send the request again.',
       );
     } else if (error?.code === 'daily-limit') {
@@ -1925,7 +1925,7 @@ $('#form').addEventListener('submit', async (event) => {
     } else if (phase === 'signing-in') signInError(error);
     else
       notice(
-        'Заявка не отправлена. Проверь интернет и попробуй снова.',
+        'Заявка не отправлена. Проверьте интернет и попробуйте снова.',
         'Request was not sent. Check your connection and try again.',
       );
   } finally {
@@ -2017,7 +2017,7 @@ async function start() {
       try {
         await authSdk.signOut(auth);
       } catch (_) {
-        notice('Не удалось выйти. Попробуй ещё раз.', 'Could not sign out. Please try again.');
+        notice('Не удалось выйти. Попробуйте ещё раз.', 'Could not sign out. Please try again.');
       }
     });
     const flightAdminShell = $('#flight-admin');
@@ -2087,7 +2087,7 @@ async function start() {
     serviceFailed = true;
     renderControls();
     notice(
-      'Не удалось загрузить сервис заявок. Проверь подключение к интернету.',
+      'Не удалось загрузить сервис заявок. Проверьте подключение к интернету.',
       'Could not load the request service. Check your internet connection.',
     );
   }

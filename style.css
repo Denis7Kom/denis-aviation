@@ -7504,3 +7504,6 @@ body .guide-launch > :not(i) {
     left: auto;
   }
 }
+.cabinet-signout {
+  border-radius: 12px;
+}

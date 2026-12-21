@@ -85,6 +85,23 @@ for (const page of pages) {
   assert.equal(same, first, `${page}: same navigation on every page`);
 }
 assert.ok(existsSync('requests.html'), 'requests.html still exists');
+{
+  // TCS-REQ-UI-01: the requests page has the header and menu of the site.
+  const requests = readFileSync('requests.html', 'utf8');
+  const home = readFileSync('index.html', 'utf8');
+  const menu = (html) =>
+    [
+      ...html
+        .slice(html.indexOf('<nav id="navigation"'), html.indexOf('</nav>'))
+        .matchAll(/href="([^"]+)"/g),
+    ].map(([, href]) => href);
+  assert.deepEqual(menu(requests), menu(home));
+  assert.equal(requests.split('<header').length - 1, 1);
+  assert.equal(requests.split('<main').length - 1, 1);
+  assert.doesNotMatch(requests, /request-site-nav|<!-- site-/);
+  for (const id of ['motion', 'menu', 'year', 'login', 'send'])
+    assert.match(requests, new RegExp('id="' + id + '"'), id);
+}
 console.log(
   'PASS: four-link navigation with the Cabinet menu; sections are long pages; old addresses redirect',
 );
