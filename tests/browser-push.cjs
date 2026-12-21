@@ -69,6 +69,9 @@ async function main() {
     },
   };
   const messages = [];
+  const archive = [];
+  const scanned = [];
+  const stampOf = ({ fields }) => fields.createdAt.timestampValue;
   const sent = [];
   let failAdmin = false;
   let failStatus = 503;
@@ -80,8 +83,10 @@ async function main() {
       if (failAdmin && body.message.token === device('a'))
         return new Response(null, { status: failStatus });
       sent.push([body.message.data.kind, body.message.token[0]]);
+      assert.deepEqual(body.message.webpush.headers, { TTL: '86400', Urgency: 'high' });
       return Response.json({ name: 'sent' });
     }
+    if (/\/old-\d+:runQuery$/.test(url)) return Response.json([]);
     if (url.endsWith('/test:runQuery')) {
       const cursor = body.structuredQuery.startAt.values[1]?.referenceValue;
       const eligible = cursor
@@ -89,7 +94,18 @@ async function main() {
         : messages;
       return Response.json(eligible.map((document) => ({ document })));
     }
-    return Response.json([{ document: doc }]);
+    const { orderBy, startAt, limit } = body.structuredQuery;
+    if (!archive.length) return Response.json([{ document: doc }]);
+    // Firestore order: the newest first for the recent list, by name for the rotation.
+    const all = [...archive, doc];
+    const list =
+      orderBy[0].field.fieldPath === 'createdAt'
+        ? all.sort((a, b) => (stampOf(a) < stampOf(b) ? 1 : -1))
+        : all
+            .sort((a, b) => (a.name < b.name ? -1 : 1))
+            .filter(({ name }) => !startAt || name > startAt.values[0].referenceValue);
+    scanned.push(list.slice(0, limit).length);
+    return Response.json(list.slice(0, limit).map((document) => ({ document })));
   };
   const run = () => runBrowserPush(env, async () => 'oauth', fetcher);
   await run();
@@ -134,6 +150,33 @@ async function main() {
   failAdmin = false;
   await run();
   assert.deepEqual(sent, []);
+  // Issue 194: with forty older requests, a change in the newest one is sent by the next run,
+  // and a change in the oldest one is still found by the rotation.
+  assert.equal((await call('a', device('z'))).status, 200);
+  for (let index = 0; index < 40; index++)
+    archive.push({
+      name: name.replace(/test$/, 'old-' + String(index).padStart(2, '0')),
+      fields: {
+        owner: { stringValue: 'owner' },
+        status: { stringValue: 'completed' },
+        createdAt: { timestampValue: `2026-10-01T08:${String(index).padStart(2, '0')}:00.000Z` },
+      },
+    });
+  for (let index = 0; index < 11; index++) await run();
+  assert.deepEqual(sent, [], 'old requests without changes notify nobody');
+  doc.fields.status.stringValue = 'new';
+  await run();
+  assert.deepEqual(sent.splice(0).sort(), [
+    ['status', 'b'],
+    ['status', 'z'],
+  ]);
+  archive[0].fields.status.stringValue = 'cancelled';
+  for (let index = 0; index < 11; index++) await run();
+  assert.deepEqual(sent.splice(0).sort(), [
+    ['status', 'b'],
+    ['status', 'z'],
+  ]);
+  assert(scanned.every((count) => count <= 8));
   console.log('PASS: browser push identity, private routing, status, reply, replay protection');
 }
 
