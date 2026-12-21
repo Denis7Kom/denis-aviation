@@ -4,7 +4,7 @@ The owner-only collector uses the installed Microsoft Flight Simulator 2020 SDK.
 
 ## Build and start on Windows
 
-Run these commands from the repository root in PowerShell with Node 22 or later. Set `-Sdk` to the installed MSFS 2020 SDK directory if it differs from the default.
+Run these commands from the repository root in PowerShell with Node 24.12 or later (see `.nvmrc`). Set `-Sdk` to the installed MSFS 2020 SDK directory if it differs from the default.
 
 ```powershell
 $readerPath = & ./tools/flight-collector/build.ps1 -Sdk 'C:\MSFS SDK'

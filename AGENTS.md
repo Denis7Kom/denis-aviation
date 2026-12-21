@@ -14,7 +14,7 @@ Read README, CONTRIBUTING, RAD, SDD, DPD, roadmap and relevant TCS before change
 
 ## Stack and constraints
 
-Check package.json and deployment configuration for actual versions. Consult version-matched official documentation before introducing or changing an API. Node 22+ and esbuild generate app.js from src; never edit the generated bundle directly. Preserve RU/EN/IT, relative GitHub Pages paths, accessibility, reduced motion and PWA behaviour. Do not add dependencies, paid services or external scripts or trackers without approval. Preserve persistent fleet indices and documented geometry invariants; append rather than reorder.
+Check package.json and deployment configuration for actual versions. Consult version-matched official documentation before introducing or changing an API. Node 24+ (see .nvmrc) and esbuild generate app.js from src; never edit the generated bundle directly. Preserve RU/EN/IT, relative GitHub Pages paths, accessibility, reduced motion and PWA behaviour. Do not add dependencies, paid services or external scripts or trackers without approval. Preserve persistent fleet indices and documented geometry invariants; append rather than reorder.
 
 ## Verification
 
