@@ -1,6 +1,6 @@
 # Test Case Specification (TCS) and acceptance scenarios
 
-Reference: DA-TCS · Version: 0.2.12 · Status: Draft · Baseline: 3.11.1 / 60456ea5
+Reference: DA-TCS · Version: 0.2.13 · Status: Draft · Baseline: 3.11.1 / 60456ea5
 
 This document specifies tests; it is not a test execution report. All future scenarios are **not executed**. Existing implementation claims in [RAD](RAD.md) are based on code inspection, not proof of deployed behavior. Source and precedence for future requirements: [owner refinements](FUTURE_VATSIM_PASSENGER_EXPERIENCE.md). Record environment, commit, configuration, date, operator, result and sanitized evidence for every run. Do not record credentials, tokens or real passenger data.
 
@@ -53,6 +53,10 @@ This document specifies tests; it is not a test execution report. All future sce
 | TCS-NOT-01   | Change departure and arrival gates for a booked passenger with notifications enabled, disabled and unsubscribed; replay same event.                                | Only authorized opted-in recipients receive a deduplicated event; preferences are respected. Actual delivery requires separate device/channel verification.                                                                                                                              | DA-FR-117; DA-NFR-004, 005 |
 | TCS-NOT-02   | In isolated environment, follow a new request through existing Telegram notifier with authorized test data, including missing configuration and transient failure. | Confirm actual delivery or identify and record the precise failure; no sensitive data in logs; retry/deduplication behavior documented. Owner reports failure; cause and deployed configuration remain unverified.                                                                       | DA-FR-NOT-001              |
 | TCS-NOT-03   | Exercise browser push with permission granted/denied, open and closed tab, account switch and supported devices.                                                   | No cross-account delivery; report delivery by device and browser state, preserving known platform limitations. Reference existing issues #47–51.                                                                                                                                         | DA-FR-014                  |
+| TCS-NOT-04   | Sign in for the first time; read the sentence under the button; open the policy page; sign in again after the policy version changes.                              | Sentence with link on booking, account and requests; the account stores version and time; a new version asks again; the page shows the same text as `docs/PRIVACY_POLICY.md`.                                                                                                            | DA-FR-133, 134             |
+| TCS-NOT-05   | Request a Telegram link code; use it once; reuse it; use an expired one; disconnect; block the bot.                                                                | One chat linked; reused or expired code rejected; a chat is bound to one account; disconnect removes the link; a blocked bot drops the link.                                                                                                                                             | DA-FR-135                  |
+| TCS-NOT-06   | Change a request status and reply as administrator for owners with push only, Telegram only, both and none; replay the same change.                                | One message per connected channel; none for disabled channels; no duplicate on replay; no contact or email in Telegram; own actions do not notify.                                                                                                                                       | DA-FR-136, 138             |
+| TCS-NOT-07   | Change a departure and an arrival gate for a flight with confirmed, cancelled and other-flight tickets; replay the change.                                         | Only confirmed passengers of that flight are notified once per channel with the new and old gate; replay and unchanged gate send nothing.                                                                                                                                                | DA-FR-137, 138             |
 
 ## Regression and authorization
 
@@ -429,6 +433,50 @@ Revision 0.2.0 (BOOK-04 and BOOK-07 frames revised in 0.2.4, #89). The preceding
 | Action / event flow          | Run the notifier against mocked Firestore and Telegram; read the message text sent for each request.                                                                                 |
 | Expected result (oracle)     | One message per request with type, network, date, time, time zone, callsign, route, requester email and status; optional lines omitted when empty; notes shortened; link at the end. |
 | Execution status             | Automated, passes locally; live delivery confirmed by the owner on 2026-12-21 for the earlier short message                                                                          |
+
+### DA-TF-NOT-04-A — Consent sentence and policy page
+
+| Field                        | Specification                                                                                                                                        |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Test case family / frame     | DA-TF-NOT-04-A (TCS-NOT-04)                                                                                                                          |
+| Level / environment          | Automated page and Worker tests                                                                                                                      |
+| Preconditions / input values | Pages booking, account, requests; policy version 1.0 and a test 1.1.                                                                                 |
+| Action / event flow          | Read the sentence and link; sign in; load the account; raise the version and load again.                                                             |
+| Expected result (oracle)     | Link to `privacy/` on all three pages; consent version and time stored once; version 1.1 marks consent as outdated; policy text equals the document. |
+| Execution status             | Not executed; automated checks added with the code, live delivery recorded separately                                                                |
+
+### DA-TF-NOT-05-A — Telegram link code
+
+| Field                        | Specification                                                                                                                            |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| Test case family / frame     | DA-TF-NOT-05-A (TCS-NOT-05)                                                                                                              |
+| Level / environment          | Automated, fake Telegram updates and in-memory database                                                                                  |
+| Preconditions / input values | Account A and B; code for A; chat 1 and chat 2.                                                                                          |
+| Action / event flow          | Send Start with the code from chat 1; repeat; send from chat 2; wait past expiry; disconnect; send a blocked-bot error.                  |
+| Expected result (oracle)     | Chat 1 linked to A; repeat and chat 2 rejected; expired code rejected; disconnect removes the row; a blocked-bot error removes the link. |
+| Execution status             | Not executed; automated checks added with the code, live delivery recorded separately                                                    |
+
+### DA-TF-NOT-06-A — Request status and reply
+
+| Field                        | Specification                                                                                                                                  |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| Test case family / frame     | DA-TF-NOT-06-A (TCS-NOT-06)                                                                                                                    |
+| Level / environment          | Automated, fake FCM and Telegram                                                                                                               |
+| Preconditions / input values | Request owned by Anna with push and Telegram; Anna2 with none; Anna3 with push only.                                                           |
+| Action / event flow          | Change the status; add an administrator reply; add Anna's own reply; run twice.                                                                |
+| Expected result (oracle)     | One push and one Telegram message for Anna per change; none for Anna2; push only for Anna3; own reply sends nothing; second run sends nothing. |
+| Execution status             | Not executed; automated checks added with the code, live delivery recorded separately                                                          |
+
+### DA-TF-NOT-07-A — Gate change
+
+| Field                        | Specification                                                                                                                                                     |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Test case family / frame     | DA-TF-NOT-07-A (TCS-NOT-07)                                                                                                                                       |
+| Level / environment          | Automated, fake FCM and Telegram                                                                                                                                  |
+| Preconditions / input values | Flight IBE6251 with confirmed, cancelled and unsubscribed tickets, and another flight's ticket.                                                                   |
+| Action / event flow          | Change the departure gate B12 to B14; replay; set the same gate again; change the arrival gate.                                                                   |
+| Expected result (oracle)     | Only confirmed consenting passengers get one message per channel with new and old gate; replay and same gate send nothing; arrival gate sends a separate message. |
+| Execution status             | Not executed; automated checks added with the code, live delivery recorded separately                                                                             |
 
 ### DA-TF-NOT-03-A — Browser device states
 
