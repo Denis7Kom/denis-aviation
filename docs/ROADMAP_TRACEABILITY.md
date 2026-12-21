@@ -44,6 +44,7 @@ The ordering indicates dependencies, not a release date or approval to implement
 | DA-FR-143                                      | RAD DA-SC-30, DA-UC-20, DA-UC-24; live card and reservation in one style (#186)                    | TCS-LIVE-07 (tests/live-flight-summary.cjs)                                         |
 | DA-FR-144                                      | RAD DA-SC-31, DA-UC-32; requests page in the site style (#187)                                     | TCS-REQ-UI-01 (tests/navigation-structure.cjs)                                      |
 | DA-FR-145                                      | RAD DA-SC-32, DA-UC-33; ADR-15; flight followed from the VATSIM feed by the booking service (#188) | TCS-TRACK-01–03 (tests/network-tracker.cjs)                                         |
+| DA-FR-146                                      | RAD DA-SC-33, DA-UC-34; ticket as a boarding pass and a PDF file (#202)                            | TCS-PASS-01, TCS-PASS-02 (tests/boarding-pass.cjs)                                  |
 | DA-FR-128                                      | RAD DA-SC-17, DA-UC-24; home page order and live block (#128)                                      | TCS-LIVE-06, TCS-BOOK-10                                                            |
 | DA-FR-130 (manifest part)                      | RAD DA-SC-20, DA-UC-27; Admin panel part 1 (#139)                                                  | TCS-ADM-02 (tests/admin-manifest.cjs)                                               |
 | DA-FR-130 (layout)                             | RAD DA-UC-27; admin panel as one page of cards, mockup I (#171)                                    | TCS-ADM-02 (tests/admin-layout.cjs)                                                 |
@@ -60,7 +61,7 @@ The ordering indicates dependencies, not a release date or approval to implement
 | DA-FR-113–116                                  | DPD, TO-BE SDD                                                                                     | TCS-LOYAL-01–03                                                                     |
 | DA-FR-117                                      | DPD, TO-BE SDD                                                                                     | TCS-NOT-01                                                                          |
 | DA-FR-118                                      | DPD, TO-BE SDD                                                                                     | TCS-GATE-02, TCS-SEC-01                                                             |
-| DA-FR-119                                      | Owner refinements                                                                                  | PDF through the browser (#198), TCS-BOOK-08; the rest is optional                   |
+| DA-FR-119                                      | Owner refinements                                                                                  | PDF file (#202), TCS-PASS-02; email planned                                         |
 | DA-NFR-001–010                                 | RAD and SDD                                                                                        | Cross-cutting scenarios in test strategy; numeric targets and API terms remain open |
 
 ## Decisions before implementation

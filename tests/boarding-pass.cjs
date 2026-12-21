@@ -1,0 +1,85 @@
+const assert = require('node:assert/strict');
+
+(async () => {
+  const { code128, passFacts, passSvg, pdfWithPicture } =
+    await import('../src/booking/boarding-pass.js');
+  const { departureGate } = await import('../src/flight-lifecycle/gate.js');
+  const ticket = {
+    id: 'c0b12c34-6d78-4123-a4f6-fabc123defab',
+    reference: '2a9f04cd-2222-4222-8222-222222222222',
+    callsign: 'BAW21B',
+    aircraft: 'B77W',
+    departure: 'EGLL',
+    arrival: 'KLAX',
+    seat: '12A',
+    cabin: 'business',
+    passenger: 'Marco Rossi',
+    filedMinutes: 635,
+    totalCents: 0,
+    confirmedAt: Date.parse('2026-12-21T18:05:00Z'),
+  };
+  const values = (svg) => [...svg.matchAll(/<text[^>]*>([^<]*)<\/text>/g)].map(([, text]) => text);
+
+  // TCS-PASS-01: all stored values are on both layouts in every language.
+  for (const [language, cabin, time, stamp] of [
+    ['ru', 'Бизнес', '10 ч 35 мин', 'ПОДТВЕРЖДЁН'],
+    ['en', 'Business', '10 h 35 min', 'CONFIRMED'],
+    ['it', 'Business', '10 h 35 min', 'CONFERMATO'],
+  ])
+    for (const layout of ['wide', 'tall']) {
+      const shown = values(passSvg(passFacts(ticket, language, { gate: 'B42' }), { layout }));
+      for (const value of ['EGLL', 'KLAX', 'Marco Rossi', '12A', 'B42', 'B77W', cabin, time, stamp])
+        assert.ok(shown.includes(value), `${language} ${layout}: ${value}`);
+      assert.ok(shown.some((value) => value.includes('2026')));
+      assert.ok(shown.some((value) => value.endsWith('2A9F04CD')));
+      assert.ok(!shown.some((value) => ['ПРИБЫЛ', 'ARRIVED', 'ARRIVATO'].includes(value)));
+    }
+  assert.ok(values(passSvg(passFacts(ticket, 'ru'))).includes('—'), 'unknown gate is a dash');
+  assert.ok(values(passSvg(passFacts(ticket, 'ru', { arrived: true }))).includes('ПРИБЫЛ'));
+
+  // Long names shrink and then end with an ellipsis; markup stays text.
+  const long = values(passSvg(passFacts({ ...ticket, passenger: 'Ж'.repeat(121) }, 'ru')));
+  const name = long.find((value) => value.startsWith('ЖЖ'));
+  assert.ok(name.endsWith('…') && name.length * 10 * 0.602 <= 204, 'the name stays in its column');
+  const hostile = passSvg(passFacts({ ...ticket, passenger: '"><script>x' }, 'en'));
+  assert.ok(!hostile.includes('<script') && hostile.includes('&quot;&gt;&lt;script&gt;x'));
+
+  // Code 128: every symbol is 11 modules, the stop symbol is 13; the check digit is verified.
+  const { bars, length } = code128('2A9F04CD');
+  assert.equal(length, (1 + 8 + 1) * 11 + 13);
+  assert.deepEqual(
+    bars.slice(0, 3).map(([, width]) => width),
+    [2, 1, 1],
+    'starts with the start symbol of set B',
+  );
+
+  // TCS-PASS-02: one A4 page, and every cross-reference points at its object.
+  const picture = Uint8Array.from([0xff, 0xd8, 0xff, 0xd9]);
+  const blob = pdfWithPicture(picture, 2700, 1044);
+  assert.equal(blob.type, 'application/pdf');
+  const pdf = Buffer.from(await blob.arrayBuffer()).toString('latin1');
+  assert.ok(pdf.startsWith('%PDF-1.4') && pdf.endsWith('%%EOF\n'));
+  assert.match(pdf, /\/MediaBox\[0 0 595\.28 841\.89\]/);
+  const offsets = [...pdf.matchAll(/^(\d{10}) 00000 n /gm)].map(([, offset]) => Number(offset));
+  assert.equal(offsets.length, 5);
+  offsets.forEach((offset, index) =>
+    assert.ok(pdf.slice(offset).startsWith(`${index + 1} 0 obj`), 'object ' + (index + 1)),
+  );
+  assert.ok(pdf.slice(Number(/startxref\n(\d+)/.exec(pdf)[1])).startsWith('xref'));
+
+  // The gate entered by the owner wins; a gate of another flight is never used.
+  const live = { id: ticket.id, autoDepartureGate: 'C10' };
+  assert.equal(
+    departureGate(ticket, { departureAirport: 'EGLL', departureGate: 'B42' }, live),
+    'B42',
+  );
+  assert.equal(
+    departureGate(ticket, { departureAirport: 'UUDD', departureGate: '7' }, live),
+    'C10',
+  );
+  assert.equal(departureGate(ticket, null, { ...live, id: 'other' }), '');
+  console.log('PASS: boarding pass and ticket file.');
+})().catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});

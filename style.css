@@ -6510,71 +6510,46 @@ html:not(.navigation-ready) #menu {
   margin-bottom: 0;
   color: #9bacc4;
 }
-.booking-pass {
-  --pass: #12305c;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(150px, 210px);
-  padding: 0;
-  border-color: #2a5fa8;
-  background: var(--pass);
+.pass-card svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 16px;
 }
-.booking-pass-main {
-  display: grid;
-  gap: 24px;
-  padding: clamp(18px, 2.6vw, 28px);
+.pass-card .pass-tall {
+  display: none;
+  max-width: 420px;
+  margin-inline: auto;
 }
-.booking-pass h3 {
+.ticket-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  justify-content: space-between;
+  gap: 16px 24px;
+  margin-top: 18px;
+}
+.ticket-details {
+  display: flex;
+  flex: 1 1 420px;
+  flex-wrap: wrap;
+  gap: 12px 28px;
   margin: 0;
 }
-.booking-pass-main dl {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(110px, 100%), 1fr));
-  gap: 16px 20px;
-}
-.booking-pass-main dl > :last-child {
-  grid-column: 1 / -1;
-}
-.booking-pass dt,
-.booking-pass .pass-route span {
-  color: #b9cfec;
+.ticket-details dt {
+  color: #9bacc4;
   font-size: 13px;
 }
-.booking-pass-stub {
-  display: grid;
-  align-content: center;
-  gap: 4px;
-  padding: 24px;
-  border-inline-start: 2px dashed #5b8fd6;
-  text-align: center;
+.ticket-details dd {
+  margin: 0;
+  overflow-wrap: anywhere;
 }
-.booking-pass-stub b {
-  font-size: clamp(2.6rem, 6vw, 4rem);
-  line-height: 1;
+.booking-ticket > .ticket-problem {
+  margin: 12px 0 0;
+  color: #ffb4b4;
 }
-.booking-pass-print {
-  justify-self: start;
-}
-@media print {
-  body.printing-ticket *:not(:has(.booking-pass), .booking-pass, .booking-pass *),
-  .booking-pass-print {
-    display: none !important;
-  }
-  body.printing-ticket :has(.booking-pass) {
-    display: block;
-    margin: 0;
-    padding: 0;
-    border: 0;
-  }
-  body.printing-ticket,
-  body.printing-ticket * {
-    background: #fff !important;
-    color: #000 !important;
-  }
-  body.printing-ticket .booking-pass {
-    display: grid;
-    grid-template-columns: 1fr 160px;
-    border: 1px solid #000;
-  }
+.booking-ticket > .ticket-problem:empty {
+  display: none;
 }
 .booking-list {
   display: grid;
@@ -6633,12 +6608,14 @@ html:not(.navigation-ready) #menu {
   font-size: 13px;
 }
 @media (max-width: 640px) {
-  .booking-pass {
-    grid-template-columns: minmax(0, 1fr);
+  .pass-card .pass-wide {
+    display: none;
   }
-  .booking-pass-stub {
-    border-inline-start: 0;
-    border-top: 2px dashed #5b8fd6;
+  .pass-card .pass-tall {
+    display: block;
+  }
+  .ticket-download {
+    width: 100%;
   }
 }
 
@@ -6646,6 +6623,29 @@ html:not(.navigation-ready) #menu {
   .booking-ticket:not([hidden]),
   [data-booking-step]:not([hidden]) {
     animation: booking-panel-in 200ms ease-out;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pass-stamp {
+    animation: pass-stamp 420ms cubic-bezier(0.5, 0, 1, 1) backwards;
+    animation-delay: calc(500ms + var(--order) * 260ms);
+    transform-box: fill-box;
+    transform-origin: center;
+  }
+  .pass-plane {
+    animation: pass-plane 700ms ease-out backwards;
+  }
+}
+@keyframes pass-stamp {
+  from {
+    opacity: 0;
+    transform: scale(1.6);
+  }
+}
+@keyframes pass-plane {
+  from {
+    opacity: 0;
+    transform: translateX(-60px);
   }
 }
 @keyframes booking-panel-in {

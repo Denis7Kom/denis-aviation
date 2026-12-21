@@ -1,3 +1,5 @@
+import { ticketView } from '../booking/ticket-view.js';
+
 const root = document.querySelector('.passenger-account');
 const status = root.querySelector('[data-account-status]');
 const login = root.querySelector('[data-account-login]');
@@ -9,6 +11,9 @@ const showPrivate = (visible) => {
 };
 const profile = root.querySelector('[data-account-profile]');
 const review = root.querySelector('[data-account-review]');
+const ticketNode = root.querySelector('[data-account-ticket]');
+const showTicket = ticketView(ticketNode);
+let opened = '';
 const reviewTimes = root.querySelector('[data-review-times]');
 // DA-FR-133: version of docs/PRIVACY_POLICY.md accepted by signing in.
 const POLICY_VERSION = '1.0';
@@ -19,6 +24,7 @@ let lastData = null;
 
 const copy = {
   ru: {
+    openTicket: 'Открыть билет',
     tgOn: 'Подключён',
     tgOff: 'Не подключён',
     tgGet: 'Получить ссылку для Telegram',
@@ -49,6 +55,7 @@ const copy = {
     notFound: 'Билет не найден.',
   },
   en: {
+    openTicket: 'Open ticket',
     tgOn: 'Connected',
     tgOff: 'Not connected',
     tgGet: 'Get the Telegram link',
@@ -79,6 +86,7 @@ const copy = {
     notFound: 'Ticket not found.',
   },
   it: {
+    openTicket: 'Apri il biglietto',
     tgOn: 'Collegato',
     tgOff: 'Non collegato',
     tgGet: 'Ottieni il link Telegram',
@@ -247,16 +255,36 @@ function render(data) {
   for (const ticket of data.tickets) {
     const journey = data.journeys.find((item) => item.reference === ticket.reference);
     const item = node('li');
-    item.append(node('strong', `${ticket.departure} → ${ticket.arrival} · ${ticket.seat}`));
-    item.append(
+    const line = node('span');
+    line.append(
+      node('strong', `${ticket.departure} → ${ticket.arrival} · ${ticket.seat}`),
       node(
         'span',
-        ` · ${ticket.reference} · ${t(ticket.status === 'cancelled' ? 'cancelled' : (journey?.status ?? 'pending'))}`,
+        ` · ${ticket.reference.slice(0, 8)} · ${t(ticket.status === 'cancelled' ? 'cancelled' : (journey?.status ?? 'pending'))}`,
       ),
     );
+    const open = node('button', t('openTicket'));
+    open.type = 'button';
+    open.className = 'button';
+    open.dataset.ticketReference = ticket.reference;
+    item.append(line, open);
     tickets.append(item);
   }
+  renderTicket();
 }
+
+function renderTicket() {
+  const ticket = lastData?.tickets.find((item) => item.reference === opened);
+  showTicket(ticket ?? null, language(), lastData?.journeys);
+}
+
+root.querySelector('[data-account-tickets]').addEventListener('click', (event) => {
+  const reference = event.target.closest('button')?.dataset.ticketReference;
+  if (!reference) return;
+  opened = reference;
+  renderTicket();
+  ticketNode.focus();
+});
 
 // Telegram channel (DA-FR-135). The notifier Worker lives on its own origin.
 const NOTIFIER = 'https://denis-aviation.deniska7best.workers.dev';
@@ -431,6 +459,8 @@ async function start() {
     root.querySelector('[data-account-airports]').replaceChildren();
     root.querySelector('[data-account-journeys]').replaceChildren();
     root.querySelector('[data-account-tickets]').replaceChildren();
+    opened = '';
+    renderTicket();
     login.hidden = Boolean(current);
     setStatus(current ? 'loading' : 'auth');
     if (current) {

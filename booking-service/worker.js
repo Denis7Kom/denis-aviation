@@ -6,6 +6,7 @@ import { readFeed, vatsimPlan } from './vatsim.js';
 import { rankTop } from './ranking.js';
 import { firestore } from './firestore.js';
 import { googleAccessToken, lookupIdentity } from './google.js';
+import { departureGate } from '../src/flight-lifecycle/gate.js';
 import { flightManual, manifest, passengers, saveFlightManual, setHidden } from './admin.js';
 import {
   accountData,
@@ -157,7 +158,14 @@ async function reserve(store, uid, input, now, filedMinutes) {
     const minutes = await filedMinutes(itinerary);
     const flightPath = 'reservationFlights/' + itinerary.id;
     const seatPath = flightPath + '/seats/' + seat.id;
-    const [bound, account, taken] = await tx.get(flightPath, accountLock, seatPath);
+    const [bound, account, taken, gates] = await tx.get(
+      flightPath,
+      accountLock,
+      seatPath,
+      'liveFlightGates/' + itinerary.id,
+    );
+    // Printed on the ticket; the stand is unknown while nobody entered or observed it.
+    const gate = departureGate(itinerary, gates, flight);
     checkLayout(itinerary, bound);
     if (account) throw new BookingError('alreadyBooked');
     if (taken) throw new BookingError('taken');
@@ -170,6 +178,7 @@ async function reserve(store, uid, input, now, filedMinutes) {
       cabin: seat.cabin,
       attributes: seat.attributes,
       passenger: details.display,
+      ...(gate ? { gate } : {}),
       ...quoteFare(itinerary.departure, itinerary.arrival, seat, minutes),
       confirmedAt: now(),
     };
