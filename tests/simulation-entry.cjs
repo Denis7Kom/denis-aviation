@@ -35,4 +35,7 @@ assert.match(
   /prefers-reduced-motion: reduce\) \{\s*\.mini-radar-sweep \{\s*animation: none/,
 );
 
+// Narrow screens: the Game card comes before the playing field (#173).
+assert.match(style, /\.game-side > \.game-card:first-child \{\s*order: -1;/);
+
 console.log('PASS: Game first on Flights, old addresses, home mini radar and reduced motion');
