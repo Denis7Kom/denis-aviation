@@ -14,14 +14,15 @@ const PUBLIC_ROUTES = [
   'skyclub/',
   'account/',
   'admin/',
+  'privacy/',
 ];
 const SHELL = [
   ...PUBLIC_ROUTES.map((path) => './' + path + 'index.html'),
   './manifest.webmanifest',
   './favicon.svg',
-  './style.css?v=live-149',
-  './style.css?v=booking-149',
-  './style.css?v=account-149',
+  './style.css?v=live-153',
+  './style.css?v=booking-153',
+  './style.css?v=account-153',
   './site-guide.css?v=20',
   './aviation-resources.css?v=2',
   './site-guide.js?v=67',

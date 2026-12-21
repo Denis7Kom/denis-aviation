@@ -33,6 +33,11 @@ export const routes = {
     description: 'Owner-only administrator panel: tickets and manifest of the current flight.',
     scripts: ['admin-page.js?v=3'],
   },
+  privacy: {
+    path: 'privacy/',
+    label: ['Политика', 'Privacy', 'Privacy'],
+    description: 'Privacy and notification policy of the Denis Aviation site.',
+  },
   flights: {
     path: 'flights/',
     label: ['Полёты', 'Flights', 'Voli'],

@@ -6637,3 +6637,34 @@ body:has(.section-tabs) main {
     bottom: calc(84px + env(safe-area-inset-bottom));
   }
 }
+
+/* Consent note and policy page (#153) */
+.consent-note {
+  margin: 10px 0 0;
+  color: #9fb4c7;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.consent-note a,
+.privacy-page a {
+  color: #8ed3f4;
+  text-underline-offset: 3px;
+}
+.privacy-page h3 {
+  margin: 28px 0 8px;
+}
+.privacy-page .policy-table {
+  overflow-x: auto;
+}
+.privacy-page table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.privacy-page th,
+.privacy-page td {
+  padding: 8px 10px;
+  border: 1px solid #294256;
+  text-align: left;
+  vertical-align: top;
+}
