@@ -9,7 +9,7 @@ a recorded flight log, a local flight-control demo and a flight-request page.
 
 **Highlights**
 
-- **Live flight.** Home shows the current VATSIM connection, available radio and airport weather, and a dated VATSIM pilot-session total. [Data sources and refresh](docs/LIVE_FLIGHT_SOURCE_REVIEW.md). The [owner’s collector guide](docs/FLIGHT_COLLECTOR.md) covers simulator phase and gates.
+- **Live flight.** Home shows the current VATSIM flight as a route summary (departure, arrival and phase), available radio and airport weather; the recorded VATSIM pilot hours appear in the experience block. [Data sources and refresh](docs/LIVE_FLIGHT_SOURCE_REVIEW.md). The [owner’s collector guide](docs/FLIGHT_COLLECTOR.md) covers simulator phase and gates.
 - **Passenger account.** The account page shows private simulator tickets, completed journeys, SkyClub hours and visited airports. The server credits only verified full-flight time; see [account design and recovery](docs/PASSENGER_ACCOUNT.md).
 
 - **Aircraft renderer.** Six procedural aircraft drawn with WebGL, with a depth-buffered 2D canvas fallback when WebGL is off ([`aircraft-renderer.js`](aircraft-renderer.js)).
@@ -104,7 +104,7 @@ describes access rules, the browser alert and its limitations in Russian. The se
 
 ## Engineering documentation
 
-See the [documentation index](docs/README.md), [contribution workflow](CONTRIBUTING.md), [accessibility target](ACCESSIBILITY.md), and [support guidance](SUPPORT.md). Passenger features remain in the specification and roadmap.
+See the [documentation index](docs/README.md), [contribution workflow](CONTRIBUTING.md), [working agreement](docs/TEAM_CONTRACT.md), [Scrum-inspired process](docs/SCRUM.md), [accessibility target](ACCESSIBILITY.md), and [support guidance](SUPPORT.md). Passenger features remain in the specification and roadmap.
 
 ## Verification
 

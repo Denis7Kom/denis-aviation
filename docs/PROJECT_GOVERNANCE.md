@@ -1,8 +1,10 @@
 # Project governance and delivery process
 
-Reference: DA-GOV · Version: 0.1.0 · Status: Review draft
+Reference: DA-GOV · Version: 0.1.1 · Status: Review draft
 
 Denis Aviation is a solo owner-led project. The owner (Denis7Kom) approves product scope, technical choices, production changes and merges. No additional team members, sprint commitments or review capacity are assumed. CODEOWNERS records repository ownership. A contributor or assistant may prepare work and evidence but does not independently approve a production merge.
+
+Revision 0.1.1 (#75): adds links to the [Scrum-inspired process](SCRUM.md), the [working agreement](TEAM_CONTRACT.md) and the [issue forms](../.github/ISSUE_TEMPLATE/README.md); the rules below are unchanged.
 
 ## Work item lifecycle
 

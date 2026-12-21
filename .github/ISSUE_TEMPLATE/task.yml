@@ -1,0 +1,41 @@
+name: Task
+description: A small, well-defined piece of work that is not a defect or a new feature
+title: '[Task] '
+body:
+  - type: textarea
+    id: objective
+    attributes:
+      label: Objective
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope and checklist
+      description: Steps to do and what is out of scope.
+    validations:
+      required: true
+  - type: dropdown
+    id: priority
+    attributes:
+      label: Priority
+      options: [P0 blocks use or loses data, P1 important, P2 normal, P3 minor]
+    validations:
+      required: true
+  - type: input
+    id: components
+    attributes:
+      label: Affected components or files
+    validations:
+      required: true
+  - type: input
+    id: requirements
+    attributes:
+      label: Requirement references
+      description: For example DA-FR-124, if applicable.
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria and verification
+    validations:
+      required: true

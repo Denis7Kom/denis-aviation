@@ -1,0 +1,35 @@
+name: Documentation
+description: Add, correct or restructure documentation
+title: '[Docs] '
+labels: [documentation]
+body:
+  - type: input
+    id: documents
+    attributes:
+      label: Documents or directories affected
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What is missing, wrong or unclear
+    validations:
+      required: true
+  - type: textarea
+    id: change
+    attributes:
+      label: Proposed change
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Sources of truth
+      description: Code, issues, pull requests or decisions that the text must agree with.
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: For example links resolve, no conflicting statements, traceability updated.
+    validations:
+      required: true

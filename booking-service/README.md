@@ -1,0 +1,15 @@
+# booking-service
+
+Cloudflare Worker that makes every trusted decision for ticket reservations: availability, fare, seat ownership, ticket recovery, passenger account, loyalty credits and the public top-passengers list. Browsers never write booking data directly. It talks to Firestore through its IAM service identity.
+
+| File                                                 | Responsibility                                                        |
+| ---------------------------------------------------- | --------------------------------------------------------------------- |
+| `worker.js`                                          | HTTP routes, authentication, caching, error mapping                   |
+| `fare.js`                                            | Great-circle distance and the fare formula                            |
+| `vatsim.js`                                          | Reads the owner's filed flight plan from the VATSIM feed (15 s cache) |
+| `account.js`, `loyalty.js`, `ranking.js`             | Passenger account, verified credits and tiers, top three ranking      |
+| `firestore.js`, `google.js`                          | Firestore REST access with transactions; Google token handling        |
+| `airport-coordinates.json`, `airport-countries.json` | Reference data for distance and routes                                |
+| `wrangler.jsonc`                                     | Worker deployment configuration (no secrets)                          |
+
+Docs: [BOOKING_SERVICE](../docs/BOOKING_SERVICE.md), [ICD](../docs/ICD.md), [RAD](../docs/RAD.md). Tests: `tests/booking*.cjs`, `tests/loyalty.cjs`, `tests/ranking.cjs`, `tests/firestore-security/`. Deploying or changing cloud configuration needs the owner's approval; never commit credentials.
