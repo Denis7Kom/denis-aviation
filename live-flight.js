@@ -806,12 +806,14 @@
       }
     };
   }
-  function distanceTo(airport, data) {
-    const coordinates = airportCoordinates.get(airport);
+  function milesBetween(coordinates, data) {
     if (!coordinates || data.latitude === null || data.longitude === null) return Infinity;
     const [latitude, longitude] = coordinates;
     const a = Math.sin((latitude - data.latitude) * radians / 2) ** 2 + Math.cos(latitude * radians) * Math.cos(data.latitude * radians) * Math.sin((longitude - data.longitude) * radians / 2) ** 2;
     return 3440.065 * 2 * Math.asin(Math.sqrt(Math.min(1, a)));
+  }
+  function distanceTo(airport, data) {
+    return milesBetween(airportCoordinates.get(airport), data);
   }
   function weatherContext(observation2, previous2, context2) {
     if (observation2.status !== "live") return null;
@@ -969,7 +971,7 @@
   var DEPARTURE_PHASES = ["gate", "pushback"];
   var ARRIVAL_PHASES = ["climb", "cruise", "descent", "approach", "landing", "taxiIn", "parked"];
   var DISPLAY_PUSHBACK_AFTER = 30 * 6e4;
-  var TELEMETRY_MAX_AGE = 2e4;
+  var TELEMETRY_MAX_AGE = 15e4;
   function airportDistance(code, position) {
     return distanceTo(code, {
       latitude: position.latitude,

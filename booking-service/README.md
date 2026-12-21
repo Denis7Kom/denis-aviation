@@ -7,6 +7,7 @@ Cloudflare Worker that makes every trusted decision for ticket reservations: ava
 | `worker.js`                                          | HTTP routes, authentication, caching, error mapping                   |
 | `fare.js`                                            | Great-circle distance and the fare formula                            |
 | `vatsim.js`                                          | Reads the owner's filed flight plan from the VATSIM feed (15 s cache) |
+| `tracker.js`                                         | Follows the owner's flight from the VATSIM feed once a minute (cron)  |
 | `account.js`, `loyalty.js`, `ranking.js`             | Passenger account, verified credits and tiers, top three ranking      |
 | `firestore.js`, `google.js`                          | Firestore REST access with transactions; Google token handling        |
 | `airport-coordinates.json`, `airport-countries.json` | Reference data for distance and routes                                |

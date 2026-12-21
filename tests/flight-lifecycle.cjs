@@ -49,7 +49,7 @@ const assert = require('node:assert/strict');
   let flight = stepFlight(null, network(now), sensor(now), now, make);
   assert.equal(flight.phase, 'gate');
   assert.equal(phasePermitsBooking(flight, now), true);
-  assert.equal(phasePermitsBooking(flight, now + 30_000), false);
+  assert.equal(phasePermitsBooking(flight, now + 151_000), false);
   const gates = {
     departureAirport: 'UUEE',
     departureGate: 'G15',
