@@ -1053,6 +1053,27 @@
     observedAt: "2026-12-20T06:36:29.507Z"
   };
 
+  // src/live-flight/summary.js
+  var PROGRESS = {
+    gate: 0,
+    pushback: 0.03,
+    taxiOut: 0.06,
+    takeoff: 0.1,
+    climb: 0.2,
+    cruise: 0.5,
+    descent: 0.8,
+    approach: 0.9,
+    landing: 0.95,
+    taxiIn: 0.98,
+    parked: 1
+  };
+  function routeProgress(phase) {
+    return Object.hasOwn(PROGRESS, phase) ? PROGRESS[phase] : null;
+  }
+  function recordedHours(minutes) {
+    return Number.isSafeInteger(minutes) && minutes >= 0 ? Math.floor(minutes / 60) : null;
+  }
+
   // src/data/cabin-layouts.js
   var layouts = [
     {
@@ -1573,8 +1594,11 @@
   var timeNode = root.querySelector("[data-flight-time]");
   var details = root.querySelector("[data-flight-details]");
   var radioNode = root.querySelector("[data-flight-radio]");
-  var hoursNode = root.querySelector("[data-pilot-hours]");
-  var phaseNode = root.querySelector("[data-flight-phase]");
+  var hoursStat = document.querySelector("[data-vatsim-hours]");
+  var phaseNode = root.querySelector("[data-route-phase]");
+  var routeNode = root.querySelector("[data-flight-route]");
+  var moreNode = root.querySelector("[data-flight-more]");
+  var callsignNode = root.querySelector("[data-flight-callsign]");
   var gateNode = root.querySelector("[data-flight-gate]");
   var weatherNode = root.querySelector("[data-flight-weather]");
   var reserveLink = root.querySelector("[data-live-reserve]");
@@ -1601,11 +1625,11 @@
       live: "В сети",
       offline: "Вне сети",
       stale: "Данные устарели",
+      from: "Вылет",
+      to: "Прилёт",
       unavailable: "Данные недоступны",
-      pilotTime: "Время в пилотских сессиях VATSIM",
       hour: "ч",
       minute: "мин",
-      sample: "Снимок",
       phaseEstimate: "Этап полёта оценочный",
       filedDuration: "Время по плану",
       plannedDeparture: "Плановое отправление",
@@ -1613,15 +1637,11 @@
       estimatedArrival: "Расчётное прибытие (оценка)",
       actualArrival: "Фактическое прибытие",
       arrivalDelay: "Задержка относительно плана",
-      callsign: "Позывной",
       aircraft: "Самолёт",
-      pair: "Маршрут полёта",
       route: "Маршрут по плану",
       altitude: "Высота",
       speed: "Путевая скорость",
       heading: "Курс",
-      coordinates: "Позиция",
-      logon: "Подключение",
       radio: "Радиочастота",
       departure: "Погода вылета",
       arrival: "Погода прилёта",
@@ -1661,11 +1681,11 @@
       live: "Online",
       offline: "Offline",
       stale: "Stale data",
+      from: "Departure",
+      to: "Arrival",
       unavailable: "Data unavailable",
-      pilotTime: "Time in VATSIM pilot sessions",
       hour: "h",
       minute: "min",
-      sample: "Snapshot",
       phaseEstimate: "Estimated flight phase",
       filedDuration: "Filed duration",
       plannedDeparture: "Planned departure",
@@ -1673,15 +1693,11 @@
       estimatedArrival: "Estimated arrival (estimate)",
       actualArrival: "Actual arrival",
       arrivalDelay: "Delay against first plan",
-      callsign: "Callsign",
       aircraft: "Aircraft",
-      pair: "Airports",
       route: "Filed route",
       altitude: "Altitude",
       speed: "Ground speed",
       heading: "Heading",
-      coordinates: "Position",
-      logon: "Connected",
       radio: "Radio frequency",
       departure: "Departure weather",
       arrival: "Arrival weather",
@@ -1721,11 +1737,11 @@
       live: "Online",
       offline: "Offline",
       stale: "Dati obsoleti",
+      from: "Partenza",
+      to: "Arrivo",
       unavailable: "Dati non disponibili",
-      pilotTime: "Tempo nelle sessioni VATSIM da pilota",
       hour: "h",
       minute: "min",
-      sample: "Rilevazione",
       phaseEstimate: "Fase di volo stimata",
       filedDuration: "Durata pianificata",
       plannedDeparture: "Partenza pianificata",
@@ -1733,15 +1749,11 @@
       estimatedArrival: "Arrivo stimato (stima)",
       actualArrival: "Arrivo effettivo",
       arrivalDelay: "Ritardo rispetto al primo piano",
-      callsign: "Nominativo",
       aircraft: "Aeromobile",
-      pair: "Aeroporti",
       route: "Rotta depositata",
       altitude: "Quota",
       speed: "Velocità al suolo",
       heading: "Prua",
-      coordinates: "Posizione",
-      logon: "Connesso",
       radio: "Frequenza radio",
       departure: "Meteo alla partenza",
       arrival: "Meteo all’arrivo",
@@ -1818,15 +1830,8 @@
     const labels = copy2[locale];
     const format = new Intl.NumberFormat(locale);
     const duration = (minutes) => format.format(Math.floor(minutes / 60)) + " " + labels.hour + " " + format.format(minutes % 60) + " " + labels.minute;
-    const sampleTime = Date.parse(pilot_hours_default.observedAt);
-    hoursNode.hidden = !Number.isSafeInteger(pilot_hours_default.pilotMinutes) || !Number.isFinite(sampleTime);
-    if (!hoursNode.hidden) {
-      hoursNode.querySelector("[data-hours-label]").textContent = labels.pilotTime;
-      hoursNode.querySelector("strong").textContent = duration(pilot_hours_default.pilotMinutes);
-      const sample = hoursNode.querySelector("time");
-      sample.textContent = labels.sample + " · " + timestamp(sampleTime, locale);
-      sample.dateTime = pilot_hours_default.observedAt;
-    }
+    const hours = recordedHours(pilot_hours_default.pilotMinutes);
+    if (hoursStat && hours !== null) hoursStat.textContent = format.format(hours);
     const number = (value, units) => value === null ? "" : format.format(value) + units;
     statusNode.dataset.state = observation.status;
     if (statusNode.textContent !== labels[observation.status])
@@ -1837,17 +1842,24 @@
       timeNode.dateTime = new Date(observation.time).toISOString();
     }
     details.hidden = observation.status !== "live";
+    moreNode.hidden = details.hidden;
+    routeNode.hidden = details.hidden;
+    callsignNode.hidden = details.hidden || !observation.data.callsign;
+    if (!callsignNode.hidden) callsignNode.textContent = observation.data.callsign;
+    if (!routeNode.hidden) {
+      const { departure, arrival } = observation.data;
+      routeNode.querySelector("[data-route-from]").textContent = departure || "—";
+      routeNode.querySelector("[data-route-to]").textContent = arrival || "—";
+      routeNode.querySelector("[data-route-from-label]").textContent = labels.from;
+      routeNode.querySelector("[data-route-to-label]").textContent = labels.to;
+    }
     if (!details.hidden) {
       const data = observation.data;
       const fields = {
-        callsign: data.callsign,
         aircraft: data.aircraft,
-        pair: data.departure && data.arrival ? data.departure + " → " + data.arrival : data.departure || data.arrival || "",
         altitude: number(data.altitude, " ft"),
         speed: number(data.speed, " kt"),
         heading: number(data.heading, "°"),
-        coordinates: data.latitude === null || data.longitude === null ? "" : data.latitude.toFixed(3) + " / " + data.longitude.toFixed(3),
-        logon: data.logon === null ? "" : timestamp(data.logon, locale),
         route: data.route,
         filedDuration: data.filedDuration === null ? "" : duration(data.filedDuration),
         ...arrivalFields(data, locale, labels)
@@ -1865,8 +1877,11 @@
     reserveLink.hidden = !phaseKnown || !phasePermitsBooking(flight, Date.now());
     const phaseIndex = PHASES.indexOf(display?.phase);
     phaseNode.hidden = observation.status !== "live" || phaseIndex < 1;
+    const progress = observation.status === "live" ? routeProgress(display?.phase) : null;
+    routeNode.style.setProperty("--route-progress", String(progress ?? 0));
+    routeNode.dataset.known = progress === null ? "false" : "true";
     if (!phaseNode.hidden) {
-      phaseNode.textContent = display.phase === "pushback" ? labels.stages[phaseIndex] : labels.phase + " · " + labels.stages[phaseIndex] + (display.estimated ? " · " + labels.estimate : "");
+      phaseNode.textContent = labels.stages[phaseIndex] + (display.estimated ? " · " + labels.estimate : "");
     }
     const visible = phaseKnown ? visibleGate(flight, gates, observation, Date.now()) : null;
     gateNode.hidden = !visible;
