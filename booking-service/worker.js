@@ -5,7 +5,7 @@ import { vatsimPlan } from './vatsim.js';
 import { rankTop } from './ranking.js';
 import { firestore } from './firestore.js';
 import { googleAccessToken, lookupIdentity } from './google.js';
-import { manifest } from './admin.js';
+import { manifest, passengers, setHidden } from './admin.js';
 import { accountData, reconcileAccount, reviewJourney, setNickname } from './account.js';
 
 const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
@@ -241,7 +241,12 @@ export function bookingApi({
       if (request.method === 'GET' && pathname === '/leaderboard') {
         if (board && now() - board.at < 60_000) return response(board.value);
         const store = await connect(env);
-        const value = { passengers: rankTop(await store.listDocuments('publicPassengers')) };
+        const [entries, hidden] = await Promise.all([
+          store.listDocuments('publicPassengers'),
+          store.listDocuments('topHidden'),
+        ]);
+        const hiddenIds = new Set(hidden.map((item) => item.id));
+        const value = { passengers: rankTop(entries.filter((entry) => !hiddenIds.has(entry.id))) };
         board = { value, at: now() };
         return response(value);
       }
@@ -256,12 +261,16 @@ export function bookingApi({
           '/account/profile',
           '/account/reconcile',
           '/admin/review',
+          '/admin/top/hide',
         ].includes(pathname);
       if (
         !submission &&
         !(
           request.method === 'GET' &&
-          (ticket || pathname === '/account' || pathname === '/admin/manifest')
+          (ticket ||
+            pathname === '/account' ||
+            pathname === '/admin/manifest' ||
+            pathname === '/admin/passengers')
         )
       )
         return response({ error: 'notFound' }, 404);
@@ -283,6 +292,17 @@ export function bookingApi({
       if (pathname === '/admin/manifest') {
         if (identity.owner !== true) throw new BookingError('auth', 403);
         return response(await manifest(store, currentPath));
+      }
+      if (pathname === '/admin/passengers') {
+        if (identity.owner !== true) throw new BookingError('auth', 403);
+        return response(await passengers(store));
+      }
+      if (pathname === '/admin/top/hide') {
+        if (identity.owner !== true) throw new BookingError('auth', 403);
+        const result = await setHidden(store, uid, await body(request), now());
+        if (!result) throw new BookingError('invalid', 400);
+        board = null;
+        return response(result);
       }
       if (pathname === '/admin/review') {
         if (identity.owner !== true) throw new BookingError('auth', 403);

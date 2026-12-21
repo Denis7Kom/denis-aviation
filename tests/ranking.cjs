@@ -168,10 +168,10 @@ const assert = require('node:assert/strict');
     assert.deepEqual(Object.keys(item).sort(), ['durationMs', 'nickname', 'tier']);
   clock += 59_000;
   await read();
-  assert.equal(reads, 1, 'cached for 60 seconds');
+  assert.equal(reads, 2, 'cached for 60 seconds (entries and hidden list read once)');
   clock += 2_000;
   await read();
-  assert.equal(reads, 2);
+  assert.equal(reads, 4);
   console.log('PASS: public top passengers, ties, updates, removal and public fields only');
 })().catch((error) => {
   console.error(error);

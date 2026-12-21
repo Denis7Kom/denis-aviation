@@ -128,6 +128,8 @@ try {
       ['reservationContacts', 'contact-1'],
       ['reservationBookings', 'booking-1'],
       ['publicPassengers', 'alice'],
+      ['topHidden', 'alice'],
+      ['adminLog', 'entry-1'],
       ['reservationUsers', 'alice', 'journeys', 'flight-1'],
       ['reservationUsers', 'alice', 'ledger', 'flight-1-1'],
     ]) {

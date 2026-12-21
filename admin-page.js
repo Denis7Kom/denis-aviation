@@ -37,7 +37,12 @@
   var area = root.querySelector("[data-admin-manifest]");
   var flightLine = root.querySelector("[data-admin-flight]");
   var body = root.querySelector("[data-admin-rows]");
+  var club = root.querySelector("[data-admin-club]");
+  var clubRows = root.querySelector("[data-admin-club-rows]");
+  var search = root.querySelector("[data-admin-search]");
   var endpoint = "";
+  var clubUser = null;
+  var clubData = [];
   var generation = 0;
   var copy = {
     ru: {
@@ -46,7 +51,12 @@
       denied: "Доступ закрыт: панель только для владельца.",
       unavailable: "Панель сейчас недоступна. Попробуйте позже.",
       empty: "На текущем рейсе пока нет билетов.",
-      none: "Сейчас нет текущего рейса."
+      none: "Сейчас нет текущего рейса.",
+      hide: "Скрыть",
+      show: "Показать",
+      shown: "В списке",
+      hiddenLabel: "Скрыт",
+      saveFailed: "Не удалось сохранить. Попробуйте ещё раз."
     },
     en: {
       loading: "Loading the manifest…",
@@ -54,7 +64,12 @@
       denied: "Access denied: the panel is for the owner only.",
       unavailable: "The panel is unavailable now. Try again later.",
       empty: "No tickets on the current flight yet.",
-      none: "There is no current flight."
+      none: "There is no current flight.",
+      hide: "Hide",
+      show: "Show",
+      shown: "Listed",
+      hiddenLabel: "Hidden",
+      saveFailed: "Could not save. Try again."
     },
     it: {
       loading: "Caricamento del manifesto…",
@@ -62,7 +77,12 @@
       denied: "Accesso negato: il pannello è solo per il proprietario.",
       unavailable: "Il pannello non è disponibile ora. Riprova più tardi.",
       empty: "Nessun biglietto sul volo corrente.",
-      none: "Non c’è un volo corrente."
+      none: "Non c’è un volo corrente.",
+      hide: "Nascondi",
+      show: "Mostra",
+      shown: "In elenco",
+      hiddenLabel: "Nascosto",
+      saveFailed: "Impossibile salvare. Riprova."
     }
   };
   var language = () => copy[document.documentElement.lang] ? document.documentElement.lang : "ru";
@@ -98,6 +118,69 @@
       body.append(line);
     }
   }
+  var hours = (ms) => new Intl.NumberFormat(language(), { maximumFractionDigits: 1 }).format(ms / 36e5);
+  function renderClub() {
+    const needle = search.value.trim().toLowerCase();
+    clubRows.replaceChildren();
+    let place = 0;
+    for (const item of clubData) {
+      if (!item.hidden) place += 1;
+      if (needle && !item.nickname.toLowerCase().includes(needle)) continue;
+      const line = document.createElement("tr");
+      const action = document.createElement("td");
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "button";
+      button.textContent = copy[language()][item.hidden ? "show" : "hide"];
+      button.addEventListener("click", () => toggle(item, button));
+      action.append(
+        document.createTextNode(copy[language()][item.hidden ? "hiddenLabel" : "shown"] + " "),
+        button
+      );
+      line.append(
+        cell(item.hidden ? "—" : String(place)),
+        cell(item.nickname),
+        cell(item.tier),
+        cell(hours(item.durationMs)),
+        action
+      );
+      clubRows.append(line);
+    }
+  }
+  async function toggle(item, button) {
+    button.disabled = true;
+    try {
+      const response = await fetch(endpoint + "/admin/top/hide", {
+        method: "POST",
+        headers: {
+          authorization: "Bearer " + await clubUser.getIdToken(),
+          "content-type": "application/json"
+        },
+        body: JSON.stringify({ id: item.id, hidden: !item.hidden }),
+        cache: "no-store",
+        signal: AbortSignal.timeout(2e4)
+      });
+      if (!response.ok) throw new Error("save");
+      item.hidden = !item.hidden;
+      setStatus("");
+    } catch {
+      setStatus("saveFailed");
+    }
+    renderClub();
+  }
+  async function loadClub(user, id) {
+    const response = await fetch(endpoint + "/admin/passengers", {
+      headers: { authorization: "Bearer " + await user.getIdToken() },
+      cache: "no-store",
+      signal: AbortSignal.timeout(2e4)
+    });
+    if (id !== generation || !response.ok) return;
+    clubUser = user;
+    clubData = (await response.json()).passengers;
+    club.hidden = false;
+    renderClub();
+  }
+  search.addEventListener("input", renderClub);
   async function load(user, id) {
     const response = await fetch(endpoint + "/admin/manifest", {
       headers: { authorization: "Bearer " + await user.getIdToken() },
@@ -108,6 +191,7 @@
     if (response.status === 403) return setStatus("denied");
     if (!response.ok) throw new Error("unavailable");
     render(await response.json());
+    await loadClub(user, id);
   }
   async function start() {
     const config = await fetch("../booking-config.json", { cache: "no-store" }).then(
@@ -137,6 +221,8 @@
     sdk.onAuthStateChanged(auth, async (user) => {
       const id = ++generation;
       area.hidden = true;
+      club.hidden = true;
+      clubRows.replaceChildren();
       body.replaceChildren();
       login.hidden = Boolean(user);
       setStatus(user ? "loading" : "auth");

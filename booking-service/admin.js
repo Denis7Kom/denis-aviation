@@ -32,3 +32,63 @@ export async function manifest(store, currentPath = 'liveFlight/current') {
     rows,
   };
 }
+
+const hiddenPath = (id) => 'topHidden/' + id;
+const identifier = /^[A-Za-z0-9_-]{1,128}$/;
+
+// Club members with a public entry, in ranking order, with the hidden flag.
+export async function passengers(store) {
+  const [entries, hidden] = await Promise.all([
+    store.listDocuments('publicPassengers'),
+    store.listDocuments('topHidden'),
+  ]);
+  const hiddenIds = new Set(hidden.map((item) => item.id));
+  return {
+    passengers: entries
+      .filter((entry) => typeof entry.nickname === 'string' && entry.nickname)
+      .sort(
+        (a, b) =>
+          b.durationMs - a.durationMs ||
+          (a.reachedAt ?? Infinity) - (b.reachedAt ?? Infinity) ||
+          String(a.id).localeCompare(String(b.id)),
+      )
+      .map((entry) => ({
+        id: entry.id,
+        nickname: entry.nickname,
+        tier: entry.tier,
+        durationMs: entry.durationMs,
+        hidden: hiddenIds.has(entry.id),
+      })),
+  };
+}
+
+// Hide or show one passenger in the public top three. Data is never deleted; every
+// change is logged with the author and the time.
+export async function setHidden(store, owner, input, now) {
+  if (
+    typeof input?.id !== 'string' ||
+    !identifier.test(input.id) ||
+    typeof input.hidden !== 'boolean'
+  )
+    return null;
+  await store.transaction(async (tx) => {
+    const [current] = await tx.get(hiddenPath(input.id));
+    const log = tx.create('adminLog/' + crypto.randomUUID(), {
+      action: input.hidden ? 'top-hide' : 'top-show',
+      target: input.id,
+      by: owner,
+      at: now,
+    });
+    if (input.hidden === Boolean(current)) return { result: true, writes: [] };
+    return {
+      result: true,
+      writes: [
+        log,
+        input.hidden
+          ? tx.create(hiddenPath(input.id), { by: owner, at: now })
+          : tx.delete(hiddenPath(input.id)),
+      ],
+    };
+  });
+  return { id: input.id, hidden: input.hidden };
+}

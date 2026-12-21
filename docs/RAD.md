@@ -3,7 +3,7 @@
 | Field     | Value                     |
 | --------- | ------------------------- |
 | Reference | DA-RAD                    |
-| Version   | 0.2.15                    |
+| Version   | 0.2.16                    |
 | Date      | 2026-12-20                |
 | Owner     | Denis7Kom                 |
 | Baseline  | 3.11.1 / 60456ea5         |
@@ -25,6 +25,7 @@
 | 0.2.10   | 2026-12-21 | Five-section navigation with a personal menu, reordered home page, Simulation, administrator panel: DA-SC-16–20, DA-UC-23–27, DA-FR-127–131 (#128) |
 | 0.2.11   | 2026-12-21 | Telegram alert shows the request details: DA-SC-21, DA-UC-16 alternative flow, DA-FR-132 (#130)                                                    |
 | 0.2.12   | 2026-12-21 | Navigation as implemented: groups over the existing pages, language and animation in «Кабинет» (#132)                                              |
+| 0.2.16   | 2026-12-21 | Administrator panel, part 2: club list, hide and show in the public top three with an audit log (#141)                                             |
 | 0.2.15   | 2026-12-21 | Administrator panel, part 1: page admin/ with the read-only manifest of the current flight, owner-only GET /admin/manifest (#139)                  |
 | 0.2.14   | 2026-12-21 | Simulation as implemented: section #simulation in Flights (old #atc kept), mini radar on the home page (#137)                                      |
 | 0.2.13   | 2026-12-21 | Home page as implemented: live block layout, prominent ticket block, top three as its own block; no connection time (#134)                         |
