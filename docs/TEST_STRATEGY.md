@@ -1,6 +1,6 @@
 # Test Case Specification (TCS) and acceptance scenarios
 
-Reference: DA-TCS · Version: 0.2.3 · Status: Draft · Baseline: 3.11.1 / 60456ea5
+Reference: DA-TCS · Version: 0.2.4 · Status: Draft · Baseline: 3.11.1 / 60456ea5
 
 This document specifies tests; it is not a test execution report. All future scenarios are **not executed**. Existing implementation claims in [RAD](RAD.md) are based on code inspection, not proof of deployed behavior. Source and precedence for future requirements: [owner refinements](FUTURE_VATSIM_PASSENGER_EXPERIENCE.md). Record environment, commit, configuration, date, operator, result and sanitized evidence for every run. Do not record credentials, tokens or real passenger data.
 
@@ -27,14 +27,15 @@ This document specifies tests; it is not a test execution report. All future sce
 
 ## Booking and passenger experience
 
-| ID          | Setup and action                                                                                                            | Expected result                                                                                                                                                                                                                 | Requirements               |
-| ----------- | --------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- |
-| TCS-BOOK-01 | Map reported aircraft types to each supported family and select cabin; traverse by keyboard and touch.                      | Only configured classes/seats offered; seat attributes, wing and WC are consistent with that configuration; disabled and selected states are accessible.                                                                        | DA-FR-107, 108; DA-NFR-001 |
-| TCS-BOOK-02 | Try booking during boarding/pushback, at taxi-out boundary, takeoff, cancelled and uncertain flight; attempt manual toggle. | Trusted service permits only eligible states; a stale client cannot bypass the server. Pushback eligible, no manual toggle; automatic closure at start of taxi-out.                                                             | DA-FR-109; DA-NFR-003      |
-| TCS-BOOK-03 | Two accounts reserve same seat concurrently; same account reserves different seats; retry after timeout.                    | At most one successful active reservation; retried submission is idempotent and does not create another booking or charge.                                                                                                      | DA-FR-109; DA-NFR-005      |
-| TCS-BOOK-04 | Select standard, aisle, window, exit-row and extra-legroom seats; review fare and submit manipulated client values.         | Correct approved pricing policy applied by trusted service; fictional amount fully discounted to zero. Distance-based fare, max applicable premium only; approved distance/rate/class/seat values in RAD; no payment collected. | DA-FR-110; DA-NFR-003, 008 |
-| TCS-BOOK-05 | Complete booking and repeat after an error; access ticket as owner and a different user.                                    | Confirmation animation follows successful reservation; retry preserves selections; unique reference and ticket saved to owner; other user cannot read it. Ticket carries discreet simulation notice.                            | DA-FR-111, 112; DA-NFR-004 |
-| TCS-BOOK-06 | Run booking flow with reduced motion, narrow viewport, keyboard and all three locales.                                      | All steps remain understandable and operable without motion; errors and focus are clear; translations preserve meaning.                                                                                                         | DA-FR-112; DA-NFR-001, 002 |
+| ID          | Setup and action                                                                                                                          | Expected result                                                                                                                                                                                                                 | Requirements               |
+| ----------- | ----------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- |
+| TCS-BOOK-01 | Map reported aircraft types to each supported family and select cabin; traverse by keyboard and touch.                                    | Only configured classes/seats offered; seat attributes, wing and WC are consistent with that configuration; disabled and selected states are accessible.                                                                        | DA-FR-107, 108; DA-NFR-001 |
+| TCS-BOOK-02 | Try booking during boarding/pushback, at taxi-out boundary, takeoff, cancelled and uncertain flight; attempt manual toggle.               | Trusted service permits only eligible states; a stale client cannot bypass the server. Pushback eligible, no manual toggle; automatic closure at start of taxi-out.                                                             | DA-FR-109; DA-NFR-003      |
+| TCS-BOOK-03 | Two accounts reserve same seat concurrently; same account reserves different seats; retry after timeout.                                  | At most one successful active reservation; retried submission is idempotent and does not create another booking or charge.                                                                                                      | DA-FR-109; DA-NFR-005      |
+| TCS-BOOK-04 | Select standard, aisle, window, exit-row and extra-legroom seats; review fare and submit manipulated client values.                       | Correct approved pricing policy applied by trusted service; fictional amount fully discounted to zero. Distance-based fare, max applicable premium only; approved distance/rate/class/seat values in RAD; no payment collected. | DA-FR-110; DA-NFR-003, 008 |
+| TCS-BOOK-05 | Complete booking and repeat after an error; access ticket as owner and a different user.                                                  | Confirmation animation follows successful reservation; retry preserves selections; unique reference and ticket saved to owner; other user cannot read it. Ticket carries discreet simulation notice.                            | DA-FR-111, 112; DA-NFR-004 |
+| TCS-BOOK-06 | Run booking flow with reduced motion, narrow viewport, keyboard and all three locales.                                                    | All steps remain understandable and operable without motion; errors and focus are clear; translations preserve meaning.                                                                                                         | DA-FR-112; DA-NFR-001, 002 |
+| TCS-BOOK-07 | Quote and reserve with a valid filed plan, with a missing, invalid, out-of-range or mismatching plan, and with an unavailable feed (#89). | Valid plan: fare includes the time component, EUR 0 payable. Otherwise "No data" and "Registration for this flight is closed", no quote or reservation; the client cannot supply duration or fare.                              | DA-FR-110, 121; DA-NFR-003 |
 
 ## Loyalty, privacy and notifications
 
@@ -71,7 +72,7 @@ These are review gates, not production runtime tests.
 
 ## Detailed test case sheets
 
-Revision 0.2.0. The preceding tables are the family index. The following test frames refine it into reproducible inputs, event flows and oracles, following category partition. All fixtures are fictional; all cases are **not executed against the target implementation**. Each frame is independently reset unless stated otherwise. The result field belongs in the execution report. Numeric source freshness, booking cutoff and pricing values must be taken from approved configuration; tests affected by unresolved decisions remain blocked.
+Revision 0.2.0 (BOOK-04 and BOOK-07 frames revised in 0.2.4, #89). The preceding tables are the family index. The following test frames refine it into reproducible inputs, event flows and oracles, following category partition. All fixtures are fictional; all cases are **not executed against the target implementation**. Each frame is independently reset unless stated otherwise. The result field belongs in the execution report. Numeric source freshness, booking cutoff and pricing values must be taken from approved configuration; tests affected by unresolved decisions remain blocked.
 
 ### DA-TF-LIVE-01-A — Matched pilot, current observation
 
@@ -218,14 +219,14 @@ Revision 0.2.0. The preceding tables are the family index. The following test fr
 
 ### DA-TF-BOOK-04-A — Fare partitions
 
-| Field                        | Specification                                                                                                                                     |
-| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Test case family / frame     | TCS-BOOK-04 / DA-TF-BOOK-04-A                                                                                                                     |
-| Level / environment          | Unit/integration                                                                                                                                  |
-| Preconditions / input values | Two distances and each supported class; Standard, aisle, window, exit, extra-legroom and window + extra-legroom; approved numerical policy (RAD). |
-| Action / event flow          | Request quote for each distance/class/seat, submit and compare trusted values and discount.                                                       |
-| Expected result (oracle)     | Great-circle distance × EUR 0.07/km × approved class × max seat factor; 1,000 km Business window+extra = EUR 252 before discount, EUR 0 payable.  |
-| Execution status             | Not executed; record actual result separately                                                                                                     |
+| Field                        | Specification                                                                                                                                                                                     |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Test case family / frame     | TCS-BOOK-04 / DA-TF-BOOK-04-A                                                                                                                                                                     |
+| Level / environment          | Unit/integration                                                                                                                                                                                  |
+| Preconditions / input values | Two distances and two filed durations, each supported class; Standard, aisle, window, exit, extra-legroom and window + extra-legroom; approved numerical policy (RAD).                            |
+| Action / event flow          | Request quote for each distance/class/seat, submit and compare trusted values and discount.                                                                                                       |
+| Expected result (oracle)     | (Distance × EUR 0.07/km + filed minutes × EUR 0.50) × approved class × max seat factor, rounded once to cents; 1,000 km, 120 min, Business window+extra = EUR 468 before discount, EUR 0 payable. |
+| Execution status             | Not executed; record actual result separately                                                                                                                                                     |
 
 ### DA-TF-BOOK-04-B — Untrusted fare input
 
@@ -259,6 +260,17 @@ Revision 0.2.0. The preceding tables are the family index. The following test fr
 | Action / event flow          | Submit and return to seat choice; choose another seat; confirm.                |
 | Expected result (oracle)     | Clear recoverable error; details preserved where appropriate; no false ticket. |
 | Execution status             | Not executed; record actual result separately                                  |
+
+### DA-TF-BOOK-07-A — Filed plan partitions
+
+| Field                        | Specification                                                                                                                                                                                                                                            |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Test case family / frame     | TCS-BOOK-07 / DA-TF-BOOK-07-A                                                                                                                                                                                                                            |
+| Level / environment          | Unit/integration with a synthetic VATSIM feed                                                                                                                                                                                                            |
+| Preconditions / input values | Current flight TEST72 UUEE-LIRF. Plans: enroute 0200 (valid); 0001 and 2400 (boundaries); 0000, 2401, 2500, empty, absent, non-text (invalid); same callsign with other airports; other callsign; owner absent from feed; feed error; two owner entries. |
+| Action / event flow          | Request a quote and a reservation for each input; submit a client-supplied duration and fare with a valid plan.                                                                                                                                          |
+| Expected result (oracle)     | 0200 gives 120 minutes and the fare formula; 0001 and 2400 are accepted (1 and 1,440 minutes); every other input gives no quote and no reservation, error `closed`. Client duration and fare are ignored. Cached feed is reused within 15 seconds.       |
+| Execution status             | Not executed; record actual result separately                                                                                                                                                                                                            |
 
 ### DA-TF-BOOK-06-A — Reduced motion / locales
 
