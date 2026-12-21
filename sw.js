@@ -149,7 +149,7 @@ self.addEventListener('push', (event) => {
     return;
   }
   const data = payload?.data || {};
-  if (!['message', 'status', 'request'].includes(data.kind)) return;
+  if (!['message', 'status', 'request', 'gate'].includes(data.kind)) return;
   const titles = {
     request: { ru: 'Новая заявка', en: 'New request', it: 'Nuova richiesta' },
     status: {
@@ -157,6 +157,7 @@ self.addEventListener('push', (event) => {
       en: 'Request status changed',
       it: 'Stato della richiesta aggiornato',
     },
+    gate: { ru: 'Смена гейта', en: 'Gate change', it: 'Cambio di gate' },
     message: {
       ru: 'Новый ответ по заявке',
       en: 'New request reply',
@@ -164,8 +165,15 @@ self.addEventListener('push', (event) => {
     },
   };
   const title = 'Denis Aviation · ' + (titles[data.kind][data.language] || titles[data.kind].ru);
-  const body =
-    data.language === 'it'
+  const gate = data.kind === 'gate' ? String(data.detail || '').split('|') : null;
+  const gateWord = {
+    departure: { ru: 'гейт вылета', en: 'departure gate', it: 'gate di partenza' },
+    arrival: { ru: 'гейт прилёта', en: 'arrival gate', it: 'gate di arrivo' },
+  };
+  const word = gate && (gateWord[gate[0]] || gateWord.departure);
+  const body = gate
+    ? `${gate[1] || ''}: ${word[data.language] || word.ru} ${gate[2] || ''}${gate[3] ? ` (${gate[3]})` : ''}`
+    : data.language === 'it'
       ? 'Apri le richieste per vedere le novità.'
       : data.language === 'en'
         ? 'Open requests to see what changed.'
@@ -175,13 +183,19 @@ self.addEventListener('push', (event) => {
       body,
       icon: new URL('./assets/icons/icon-192.png', self.registration.scope).href,
       tag: `aviation-${data.kind}-${data.requestId || 'requests'}`,
-      data: { requestId: data.requestId || '' },
+      data: {
+        requestId: data.kind === 'gate' ? '' : data.requestId || '',
+        gate: data.kind === 'gate',
+      },
     }),
   );
 });
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const target = new URL('./requests.html', self.registration.scope);
+  const target = new URL(
+    event.notification.data?.gate ? './' : './requests.html',
+    self.registration.scope,
+  );
   if (/^[A-Za-z0-9_-]{1,128}$/.test(event.notification.data?.requestId || ''))
     target.searchParams.set('request', event.notification.data.requestId);
   event.waitUntil(self.clients.openWindow(target.href));

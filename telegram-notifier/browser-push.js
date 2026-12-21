@@ -1,7 +1,8 @@
+import { ensureGateTables, scanGates } from './gate-notices.js';
 import { ensureTelegramTables, queueTelegram } from './passenger-telegram.js';
 
 const PROJECT = 'denis-komarov---aviation';
-const BASE = `projects/${PROJECT}/databases/(default)/documents`;
+export const BASE = `projects/${PROJECT}/databases/(default)/documents`;
 export const ORIGIN = 'https://denis7kom.github.io';
 const ADMIN_EMAIL = 'deniska7best@gmail.com';
 const WEB_API_KEY = 'AIzaSyDNhB8EMckVFlh3r2hSJr9KRZv6Pjlv65w';
@@ -220,7 +221,12 @@ async function sendPending(db, token, fetcher) {
         body: JSON.stringify({
           message: {
             token: item.token,
-            data: { kind: item.kind, requestId: item.request_id, language: item.language },
+            data: {
+              kind: item.kind,
+              requestId: item.request_id,
+              language: item.language,
+              ...(item.detail ? { detail: item.detail } : {}),
+            },
             webpush: { headers: { TTL: '3600' } },
           },
         }),
@@ -264,6 +270,7 @@ export async function runBrowserPush(env, authorize, fetcher = fetch) {
   if (!env.FCM_VAPID_PUBLIC_KEY && !telegramOn) return;
   const db = env.DB;
   await ensureTelegramTables(db);
+  await ensureGateTables(db);
   const lock = crypto.randomUUID();
   const now = Date.now();
   const scan = await db
@@ -311,6 +318,7 @@ export async function runBrowserPush(env, authorize, fetcher = fetch) {
     );
     for (const doc of docs)
       await scanRequest(db, token, doc, scan.started_at, fetcher, subscribers);
+    await scanGates(db, token, fetcher);
     const next = docs.length === PAGE_SIZE ? docs.at(-1).name : '';
     await db
       .prepare('UPDATE browser_scan SET after_name = ? WHERE id = 1 AND lock_id = ?')

@@ -73,6 +73,8 @@ async function main() {
   let failAdmin = false;
   let failStatus = 503;
   const fetcher = async (url, options) => {
+    // Gate notices read the current flight with a plain GET; there is no flight in this fixture.
+    if (!options?.body) return new Response(null, { status: 404 });
     const body = JSON.parse(options.body);
     if (url.endsWith('/messages:send')) {
       if (failAdmin && body.message.token === device('a'))
