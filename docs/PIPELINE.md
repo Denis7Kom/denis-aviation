@@ -1,6 +1,6 @@
 # Repository and CI pipeline
 
-Reference: DA-PIPE · Version: 0.1.2 · Status: Review draft
+Reference: DA-PIPE · Version: 0.1.3 · Status: Review draft
 
 Reference implementation: repository baseline 3.11.1 / 60456ea5; current documentation branch checks recorded in [test report](test/TEST_REPORT.md). CI configuration was inspected in tracked workflows. GitHub reports main as protected, but the detailed branch-protection API returned 403 to this integration. Required owner review, deployment integration settings and live configuration have not been independently confirmed.
 
@@ -43,3 +43,4 @@ Record the exact head, CI conclusions, affected components and manual evidence b
 | ------- | ---------- | ------------------------------------------------------------------------------------------- |
 | 0.1.1   | 2026-12-21 | Development and CI toolchain moved to Node 24 via `.nvmrc` (#96); Functions job stays on 22 |
 | 0.1.2   | 2026-12-21 | Automatic version workflow reruns are idempotent (#101)                                     |
+| 0.1.3   | 2026-12-21 | Conflicting stale release PR is closed and the release recreated (#121)                     |
