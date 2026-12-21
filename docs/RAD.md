@@ -3,7 +3,7 @@
 | Field     | Value                     |
 | --------- | ------------------------- |
 | Reference | DA-RAD                    |
-| Version   | 0.2.21                    |
+| Version   | 0.2.22                    |
 | Date      | 2026-12-20                |
 | Owner     | Denis7Kom                 |
 | Baseline  | 3.11.1 / 60456ea5         |
@@ -25,6 +25,7 @@
 | 0.2.10   | 2026-12-21 | Five-section navigation with a personal menu, reordered home page, Simulation, administrator panel: DA-SC-16–20, DA-UC-23–27, DA-FR-127–131 (#128)                                                    |
 | 0.2.11   | 2026-12-21 | Telegram alert shows the request details: DA-SC-21, DA-UC-16 alternative flow, DA-FR-132 (#130)                                                                                                       |
 | 0.2.12   | 2026-12-21 | Navigation as implemented: groups over the existing pages, language and animation in «Кабинет» (#132)                                                                                                 |
+| 0.2.22   | 2026-12-21 | Cabinet menu shows initials, name, active-request counter and sign-out; guest sign-in link (#158)                                                                                                     |
 | 0.2.21   | 2026-12-21 | Gate-change notices for booked passengers by push and Telegram as implemented (#153)                                                                                                                  |
 | 0.2.20   | 2026-12-21 | Consent version stored at first sign-in; Telegram link and request notices for passengers as implemented (#153)                                                                                       |
 | 0.2.19   | 2026-12-21 | Passenger notifications by push and Telegram, one consent at account creation, privacy and notification policy: DA-SC-22–25, DA-UC-28–31, DA-FR-133–138 (#153)                                        |

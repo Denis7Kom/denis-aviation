@@ -15,9 +15,62 @@ const labels = {
   cancelled: ['Отменена', 'Cancelled', 'Annullata'],
   unavailable: ['Статус недоступен', 'Status unavailable', 'Stato non disponibile'],
 };
+const cabinet = document.querySelector('.nav-cabinet');
+const cabinetMenu = cabinet?.querySelector(':scope > div');
+const cabinetSummary = cabinet?.querySelector('summary');
+const pick = (ru, en, it) => {
+  const lang = document.documentElement.lang;
+  return lang === 'it' ? it : lang === 'en' ? en : ru;
+};
+let signedIn = null; // { name, email, active, signOut }
+function renderCabinet() {
+  if (!cabinet || !cabinetMenu) return;
+  cabinet.querySelector('.cabinet-head')?.remove();
+  cabinet.querySelector('.cabinet-signout')?.remove();
+  cabinet.querySelector('.cabinet-avatar')?.remove();
+  cabinet.querySelector('.count')?.remove();
+  cabinet.toggleAttribute('data-signed', !!signedIn);
+  const head = document.createElement('div');
+  head.className = 'cabinet-head';
+  const root = document.body.dataset.siteRoot || './';
+  if (signedIn) {
+    const avatar = document.createElement('span');
+    avatar.className = 'cabinet-avatar';
+    avatar.setAttribute('aria-hidden', 'true');
+    avatar.textContent = (signedIn.name || signedIn.email || '?')
+      .split(/[\s@.]+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join('').toUpperCase();
+    cabinetSummary.insertBefore(avatar, cabinetSummary.firstChild);
+    const name = document.createElement('strong');
+    name.textContent = signedIn.name || signedIn.email;
+    const email = document.createElement('small');
+    email.textContent = signedIn.name ? signedIn.email : '';
+    head.append(name, email);
+    const out = document.createElement('button');
+    out.type = 'button';
+    out.className = 'cabinet-signout';
+    out.textContent = pick('Выйти', 'Sign out', 'Esci');
+    out.addEventListener('click', () => signedIn?.signOut());
+    cabinetMenu.append(out);
+    if (signedIn.active) {
+      const badge = document.createElement('span');
+      badge.className = 'count';
+      badge.textContent = String(signedIn.active);
+      statusLink?.insertBefore(badge, statusLink.firstElementChild?.nextSibling ?? null);
+    }
+  } else {
+    const guest = document.createElement('strong');
+    guest.textContent = pick('Гость', 'Guest', 'Ospite');
+    const login = document.createElement('a');
+    login.href = root + 'account/';
+    login.textContent = pick('Войти через Google', 'Sign in with Google', 'Accedi con Google');
+    head.append(guest, login);
+  }
+  cabinetMenu.prepend(head);
+}
 const statusLink = document.querySelector('#request-status-link');
 const tooltip = document.querySelector('#request-status-tooltip');
 let current = 'none';
+const ACTIVE = ['new', 'review', 'confirmed'];
 function renderStatus(status) {
   current = Object.hasOwn(labels, status) ? status : 'unavailable';
   statusLink.dataset.status = current;
@@ -40,7 +93,11 @@ if (statusLink && tooltip) {
   for (const event of ['mouseleave', 'blur']) {
     statusLink.addEventListener(event, () => { delete statusLink.dataset.tooltipDismissed; });
   }
-  new MutationObserver(() => renderStatus(current)).observe(document.documentElement, {
+  renderCabinet();
+  new MutationObserver(() => {
+    renderStatus(current);
+    renderCabinet();
+  }).observe(document.documentElement, {
     attributes: true, attributeFilter: ['lang'],
   });
   (async () => {
@@ -54,11 +111,16 @@ if (statusLink && tooltip) {
       const db = fs.getFirestore(app);
       let stop = null;
       let accountId = null;
-      authSdk.onAuthStateChanged(authSdk.getAuth(app), (user) => {
+      const auth = authSdk.getAuth(app);
+      authSdk.onAuthStateChanged(auth, (user) => {
         if (stop) stop();
         stop = null;
         accountId = user?.uid || null;
         renderStatus('none');
+        signedIn = user
+          ? { name: user.displayName || '', email: user.email || '', active: 0, signOut: () => authSdk.signOut(auth) }
+          : null;
+        renderCabinet();
         if (!user) return;
         const uid = user.uid;
         stop = fs.onSnapshot(fs.query(fs.collection(db, 'flightRequests'), fs.where('owner', '==', uid)), (snapshot) => {
@@ -72,6 +134,10 @@ if (statusLink && tooltip) {
             return right.seconds - left.seconds || right.nanoseconds - left.nanoseconds || b.id.localeCompare(a.id);
           });
           renderStatus(documents.length ? documents[0].data().status : 'none');
+          if (signedIn) {
+            signedIn.active = documents.filter((item) => ACTIVE.includes(item.data().status)).length;
+            renderCabinet();
+          }
         }, () => { if (accountId === uid) renderStatus('unavailable'); });
       });
     } catch (_) { renderStatus('unavailable'); }
