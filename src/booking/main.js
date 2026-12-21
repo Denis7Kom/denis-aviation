@@ -335,6 +335,9 @@ function renderTickets() {
 async function loadTickets(id) {
   try {
     const data = await api('/account');
+    // DA-FR-133: signing in accepts the policy; record the version once.
+    if (data.consentVersion !== '1.0')
+      await api('/account/consent', { version: '1.0' }).catch(() => {});
     if (id !== generation) return;
     tickets = ownTickets(data);
     ticketsState = 'ready';
