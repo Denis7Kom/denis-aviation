@@ -1,6 +1,7 @@
 import { resolveCabinLayout } from '../data/cabin-layouts.js';
 import { airportCity } from '../live-flight/city.js';
 import { ownTickets, ticketForFlight } from './recovery.js';
+import { notifier } from '../account/notifier.js';
 import { fareRows, ticketView } from './ticket-view.js';
 
 const labels = {
@@ -149,6 +150,9 @@ const labels = {
     uncertain: 'Risposta non ricevuta. Riprova per verificare la stessa prenotazione.',
   },
 };
+
+// Version of docs/PRIVACY_POLICY.md accepted by signing in (DA-FR-133).
+const POLICY_VERSION = '2.0';
 
 const root = document.querySelector('[data-booking-root]');
 const status = root.querySelector('[data-booking-status]');
@@ -306,8 +310,8 @@ async function loadTickets(id) {
   try {
     const data = await api('/account');
     // DA-FR-133: signing in accepts the policy; record the version once.
-    if (data.consentVersion !== '1.0')
-      await api('/account/consent', { version: '1.0' }).catch(() => {});
+    if (data.consentVersion !== POLICY_VERSION)
+      await api('/account/consent', { version: POLICY_VERSION }).catch(() => {});
     if (id !== generation) return;
     tickets = ownTickets(data);
     journeys = Array.isArray(data.journeys) ? data.journeys : [];
@@ -655,10 +659,18 @@ removal.addEventListener('submit', async (event) => {
   event.preventDefault();
   if (busy || !account || !removal.reportValidity()) return;
   const id = generation;
+  let failure = null;
   busy = true;
   render();
   try {
-    await api('/data-removal', { confirm: true });
+    // Addresses, chats and devices go too. If one half fails, the same button repeats both.
+    const [channels] = await Promise.allSettled([
+      notifier(account, '/account/forget', {}),
+      api('/data-removal', { confirm: true }).catch((error) => {
+        failure = error;
+      }),
+    ]);
+    if (failure || channels.status === 'rejected') throw failure ?? channels.reason;
     if (id !== generation) return;
     itinerary = null;
     ticket = null;

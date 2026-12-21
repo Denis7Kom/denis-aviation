@@ -998,6 +998,23 @@
     return tickets2.find((item) => item.id === flight) ?? null;
   }
 
+  // src/account/notifier.js
+  var NOTIFIER = "https://denis-aviation.deniska7best.workers.dev";
+  async function notifier(user, path, data) {
+    const response = await fetch(NOTIFIER + path, {
+      method: "POST",
+      headers: {
+        authorization: "Bearer " + await user.getIdToken(),
+        "content-type": "application/json"
+      },
+      body: JSON.stringify(data),
+      cache: "no-store",
+      signal: AbortSignal.timeout(15e3)
+    });
+    if (!response.ok) throw new Error("notifier");
+    return response.json();
+  }
+
   // src/flight-lifecycle/gate.js
   function departureGate({ id, departure }, gates, flight) {
     if (gates?.departureAirport === departure && gates.departureGate) return gates.departureGate;
@@ -1695,6 +1712,7 @@ ${table}
       uncertain: "Risposta non ricevuta. Riprova per verificare la stessa prenotazione."
     }
   };
+  var POLICY_VERSION = "2.0";
   var root = document.querySelector("[data-booking-root]");
   var status = root.querySelector("[data-booking-status]");
   var login = root.querySelector("[data-booking-login]");
@@ -1838,8 +1856,8 @@ ${table}
   async function loadTickets(id) {
     try {
       const data = await api("/account");
-      if (data.consentVersion !== "1.0")
-        await api("/account/consent", { version: "1.0" }).catch(() => {
+      if (data.consentVersion !== POLICY_VERSION)
+        await api("/account/consent", { version: POLICY_VERSION }).catch(() => {
         });
       if (id !== generation) return;
       tickets = ownTickets(data);
@@ -2164,10 +2182,17 @@ ${table}
     event.preventDefault();
     if (busy || !account || !removal.reportValidity()) return;
     const id = generation;
+    let failure = null;
     busy = true;
     render();
     try {
-      await api("/data-removal", { confirm: true });
+      const [channels] = await Promise.allSettled([
+        notifier(account, "/account/forget", {}),
+        api("/data-removal", { confirm: true }).catch((error) => {
+          failure = error;
+        })
+      ]);
+      if (failure || channels.status === "rejected") throw failure ?? channels.reason;
       if (id !== generation) return;
       itinerary = null;
       ticket = null;

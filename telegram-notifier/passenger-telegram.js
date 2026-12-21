@@ -3,20 +3,10 @@
 // The cron run reads the bot's updates, links the chat to the account and later delivers the
 // queued notices. Nothing about a passenger's contact or email is ever sent to Telegram.
 import { accountFor, json, ORIGIN } from './browser-push.js';
-import { gateText } from './gate-notices.js';
+import { noticeContent, SITE } from './notice-text.js';
 
-const SITE = 'https://denis7kom.github.io/denis-aviation/';
 const CODE_TTL_MS = 15 * 60 * 1000;
-const SEND_LIMIT = 14;
-const REPLY_MAX = 150;
-const STATUSES = {
-  new: 'новая',
-  review: 'на рассмотрении',
-  confirmed: 'подтверждена',
-  declined: 'отклонена',
-  completed: 'выполнена',
-  cancelled: 'отменена',
-};
+const SEND_LIMIT = 10;
 const TABLES = [
   `CREATE TABLE IF NOT EXISTS telegram_links (
     uid TEXT PRIMARY KEY,
@@ -51,14 +41,8 @@ export async function ensureTelegramTables(db) {
 }
 
 export function noticeText(kind, detail = '') {
-  if (kind === 'gate') return `${gateText(detail)}\n${SITE}`;
-  if (kind === 'status')
-    return `Статус вашей заявки изменён: ${STATUSES[detail] || detail}.\n${SITE}requests.html#list-panel`;
-  if (kind === 'message') {
-    const text = detail.length > REPLY_MAX ? `${detail.slice(0, REPLY_MAX)}…` : detail;
-    return `Новый ответ по вашей заявке: ${text}\n${SITE}requests.html#list-panel`;
-  }
-  return `Новое событие по вашей заявке.\n${SITE}requests.html#list-panel`;
+  const { body, url } = noticeContent(kind, detail);
+  return `${body}\n${url}`;
 }
 
 // Queues a notice for the owner of a request when a chat is linked; the actor never notifies themselves.
@@ -209,7 +193,7 @@ async function readUpdates(env, fetcher) {
     ]);
     await telegram(env, fetcher, 'sendMessage', {
       chat_id: chatId,
-      text: 'Telegram подключён. Сюда придут смена статуса заявки и ответы по ней. Отключить: /stop.',
+      text: 'Telegram подключён. Сюда придут билеты, смена гейта, открытие регистрации и новости по заявкам. Отключить: /stop.',
     });
   }
   if (next !== offset)

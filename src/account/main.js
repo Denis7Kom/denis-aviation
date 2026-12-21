@@ -1,3 +1,5 @@
+import { notificationChannels } from './channels.js';
+import { notifier } from './notifier.js';
 import { ticketView } from '../booking/ticket-view.js';
 
 const root = document.querySelector('.passenger-account');
@@ -16,7 +18,7 @@ const showTicket = ticketView(ticketNode);
 let opened = '';
 const reviewTimes = root.querySelector('[data-review-times]');
 // DA-FR-133: version of docs/PRIVACY_POLICY.md accepted by signing in.
-const POLICY_VERSION = '1.0';
+const POLICY_VERSION = '2.0';
 let endpoint = '';
 let user = null;
 let generation = 0;
@@ -27,8 +29,8 @@ const copy = {
     openTicket: 'Открыть билет',
     tgOn: 'Подключён',
     tgOff: 'Не подключён',
-    tgGet: 'Получить ссылку для Telegram',
-    tgUnlink: 'Отключить Telegram',
+    tgGet: 'Подключить',
+    tgUnlink: 'Отключить',
     tgWait: 'Нажмите Start в Telegram. Подключение подтверждается в течение 5 минут.',
     tgDown: 'Сервис уведомлений недоступен. Попробуйте позже.',
     loading: 'Загружаем ваш аккаунт…',
@@ -58,8 +60,8 @@ const copy = {
     openTicket: 'Open ticket',
     tgOn: 'Connected',
     tgOff: 'Not connected',
-    tgGet: 'Get the Telegram link',
-    tgUnlink: 'Disconnect Telegram',
+    tgGet: 'Connect',
+    tgUnlink: 'Disconnect',
     tgWait: 'Press Start in Telegram. The connection is confirmed within 5 minutes.',
     tgDown: 'The notification service is unavailable. Try again later.',
     loading: 'Loading your account…',
@@ -89,8 +91,8 @@ const copy = {
     openTicket: 'Apri il biglietto',
     tgOn: 'Collegato',
     tgOff: 'Non collegato',
-    tgGet: 'Ottieni il link Telegram',
-    tgUnlink: 'Scollega Telegram',
+    tgGet: 'Collega',
+    tgUnlink: 'Scollega',
     tgWait: 'Premi Start in Telegram. Il collegamento viene confermato entro 5 minuti.',
     tgDown: 'Il servizio di notifica non è disponibile. Riprova più tardi.',
     loading: 'Caricamento del tuo account…',
@@ -286,28 +288,20 @@ root.querySelector('[data-account-tickets]').addEventListener('click', (event) =
   ticketNode.focus();
 });
 
-// Telegram channel (DA-FR-135). The notifier Worker lives on its own origin.
-const NOTIFIER = 'https://denis-aviation.deniska7best.workers.dev';
+let firebase = null;
+const channels = notificationChannels(root, {
+  language: () => language(),
+  context: () => ({ user, app: firebase, language: language() }),
+});
+
+// Telegram channel (DA-FR-135).
 const telegram = root.querySelector('[data-telegram]');
 const telegramState = telegram.querySelector('[data-telegram-state]');
 const telegramConnect = telegram.querySelector('[data-telegram-connect]');
 const telegramOpen = telegram.querySelector('[data-telegram-open]');
 const telegramUnlink = telegram.querySelector('[data-telegram-unlink]');
 let telegramTimer = 0;
-async function notifier(action) {
-  const response = await fetch(NOTIFIER + '/telegram/link', {
-    method: 'POST',
-    headers: {
-      authorization: 'Bearer ' + (await user.getIdToken()),
-      'content-type': 'application/json',
-    },
-    body: JSON.stringify({ action }),
-    cache: 'no-store',
-    signal: AbortSignal.timeout(15000),
-  });
-  if (!response.ok) throw new Error('telegram');
-  return response.json();
-}
+const telegramLink = (action) => notifier(user, '/telegram/link', { action });
 function telegramView(linked, waiting = false) {
   telegramState.textContent = waiting ? t('tgWait') : linked ? t('tgOn') : t('tgOff');
   telegramConnect.textContent = t('tgGet');
@@ -319,7 +313,7 @@ function telegramView(linked, waiting = false) {
 async function telegramRefresh() {
   clearTimeout(telegramTimer);
   try {
-    const { linked } = await notifier('status');
+    const { linked } = await telegramLink('status');
     telegramView(linked, !telegramOpen.hidden && !linked);
     if (!telegramOpen.hidden && !linked) telegramTimer = setTimeout(telegramRefresh, 8000);
   } catch {
@@ -329,7 +323,7 @@ async function telegramRefresh() {
 telegramConnect.addEventListener('click', async () => {
   telegramConnect.disabled = true;
   try {
-    const { url } = await notifier('code');
+    const { url } = await telegramLink('code');
     telegramOpen.href = url;
     telegramOpen.hidden = false;
     telegramView(false, true);
@@ -342,7 +336,7 @@ telegramConnect.addEventListener('click', async () => {
 });
 telegramUnlink.addEventListener('click', async () => {
   try {
-    await notifier('unlink');
+    await telegramLink('unlink');
     telegramView(false);
   } catch {
     telegramState.textContent = t('tgDown');
@@ -359,6 +353,7 @@ async function refresh() {
   if (id !== generation) return;
   render(data);
   telegramRefresh();
+  channels.refresh();
   setStatus('');
 }
 
@@ -430,7 +425,7 @@ async function start() {
     import('https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js'),
     import('https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js'),
   ]);
-  const firebase = app.getApps().length
+  firebase = app.getApps().length
     ? app.getApp()
     : app.initializeApp({
         apiKey: 'AIzaSyDNhB8EMckVFlh3r2hSJr9KRZv6Pjlv65w',
@@ -482,6 +477,7 @@ new MutationObserver(() => {
     const draftNickname = profile.elements.nickname.value;
     render(lastData);
     profile.elements.nickname.value = draftNickname;
+    channels.draw();
   }
   if (status.dataset.code) setStatus(status.dataset.code);
 }).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });

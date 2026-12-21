@@ -3,6 +3,7 @@
 // last values seen. A change is claimed with one conditional update, so a replayed run sends
 // nothing. The first sight of a flight only records the gates.
 import { BASE } from './browser-push.js';
+import { noticeFor } from './notices.js';
 
 const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
 const text = (doc, name) => doc?.fields?.[name]?.stringValue?.trim() || '';
@@ -32,7 +33,7 @@ export async function ensureGateTables(db) {
   ready.add(db);
 }
 
-async function getDocument(token, path, fetcher) {
+export async function getDocument(token, path, fetcher) {
   const response = await fetcher(`https://firestore.googleapis.com/v1/${BASE}/${path}`, {
     headers: { Authorization: `Bearer ${token}` },
     signal: AbortSignal.timeout(15000),
@@ -42,7 +43,8 @@ async function getDocument(token, path, fetcher) {
   return response.json();
 }
 
-async function passengersOf(token, flightId, fetcher) {
+// Bookings of a flight: the passenger's account and the ticket number.
+export async function bookingsOf(token, flightId, fetcher) {
   const response = await fetcher(`https://firestore.googleapis.com/v1/${BASE}:runQuery`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
@@ -61,19 +63,21 @@ async function passengersOf(token, flightId, fetcher) {
     signal: AbortSignal.timeout(15000),
   });
   if (!response.ok) throw new Error(`Gate notices bookings query failed (${response.status})`);
+  return (await response.json())
+    .filter((row) => row.document)
+    .map(({ document }) => ({
+      uid: text(document, 'uid'),
+      reference: document.name.split('/').at(-1),
+    }))
+    .filter(({ uid }) => /^[A-Za-z0-9_-]{1,128}$/.test(uid));
+}
+
+async function passengersOf(token, flightId, fetcher) {
   const uids = new Set();
-  for (const row of await response.json()) {
-    const booking = row.document;
-    const uid = text(booking, 'uid');
-    if (!uid || !/^[A-Za-z0-9_-]{1,128}$/.test(uid)) continue;
+  for (const { uid, reference } of await bookingsOf(token, flightId, fetcher))
     // A removed or cancelled ticket has no document: it gets nothing.
-    const ticket = await getDocument(
-      token,
-      `reservationUsers/${uid}/tickets/${booking.name.split('/').at(-1)}`,
-      fetcher,
-    );
-    if (ticket) uids.add(uid);
-  }
+    if (await getDocument(token, `reservationUsers/${uid}/tickets/${reference}`, fetcher))
+      uids.add(uid);
   return [...uids];
 }
 
@@ -90,10 +94,10 @@ export function gatesOf(flight, gates) {
   return { departure, arrival };
 }
 
-export async function scanGates(db, token, fetcher) {
-  const flight = await getDocument(token, 'liveFlight/current', fetcher);
+// Returns the gates of the current flight, or null without a flight.
+export async function scanGates(db, token, fetcher, flight) {
   const id = text(flight, 'id');
-  if (!uuid.test(id)) return;
+  if (!uuid.test(id)) return null;
   const gates = await getDocument(token, `liveFlightGates/${id}`, fetcher);
   const now = gatesOf(flight, gates);
   const state = await db.prepare('SELECT * FROM gate_state WHERE id = 1').first();
@@ -106,14 +110,14 @@ export async function scanGates(db, token, fetcher) {
       )
       .bind(id, now.departure, now.arrival)
       .run();
-    return;
+    return now;
   }
   const changes = [];
   if (now.departure && now.departure !== state.departure)
     changes.push(['departure', now.departure, state.departure]);
   if (now.arrival && now.arrival !== state.arrival)
     changes.push(['arrival', now.arrival, state.arrival]);
-  if (!changes.length) return;
+  if (!changes.length) return now;
   const claimed = await db
     .prepare(
       `UPDATE gate_state SET departure = ?, arrival = ?
@@ -127,33 +131,14 @@ export async function scanGates(db, token, fetcher) {
       state.arrival,
     )
     .run();
-  if (claimed.meta.changes !== 1) return;
+  if (claimed.meta.changes !== 1) return now;
   const callsign = text(flight, 'callsign') || 'рейс';
   const statements = [];
   for (const uid of await passengersOf(token, id, fetcher))
     for (const [leg, gate, previous] of changes) {
       const detail = [leg, callsign, gate, previous].join('|');
-      statements.push(
-        db
-          .prepare(
-            `INSERT INTO browser_delivery (token, request_id, kind, detail)
-             SELECT token, ?, 'gate', ? FROM browser_devices WHERE uid = ?`,
-          )
-          .bind(id, detail, uid),
-        db
-          .prepare(
-            `INSERT INTO telegram_delivery (uid, request_id, kind, detail)
-             SELECT uid, ?, 'gate', ? FROM telegram_links WHERE uid = ?`,
-          )
-          .bind(id, detail, uid),
-      );
+      statements.push(...noticeFor(db, uid, id, 'gate', detail));
     }
   if (statements.length) await db.batch(statements);
-}
-
-// "departure|IBE6251|B14|B12" -> readable text for Telegram and push.
-export function gateText(detail = '') {
-  const [leg, callsign, gate, previous] = detail.split('|');
-  const what = leg === 'arrival' ? 'гейт прилёта' : 'гейт вылета';
-  return `Рейс ${callsign}: ${what} ${gate}${previous ? ` (был ${previous})` : ''}`;
+  return now;
 }

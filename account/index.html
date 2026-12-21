@@ -43,7 +43,7 @@
 /><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin /><link
   href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap"
   rel="stylesheet"
-/><link rel="stylesheet" href="../style.css?v=account-204" /><link
+/><link rel="stylesheet" href="../style.css?v=account-206" /><link
   rel="stylesheet"
   href="../site-guide.css?v=20"
 /></head>
@@ -244,34 +244,62 @@
             Сохранить ник
           </button>
         </form>
-        <section id="notifications" class="telegram-link" data-telegram>
-          <h3 data-en="Telegram notifications" data-it="Notifiche Telegram">
-            Уведомления в Telegram
-          </h3>
+        <section id="notifications" class="channels">
+          <h3 data-en="Notifications" data-it="Notifiche">Уведомления</h3>
           <p
-            data-en="Get request status changes and replies in Telegram. One chat per account."
-            data-it="Ricevi in Telegram i cambi di stato e le risposte alle richieste. Una chat per account."
+            data-en="Every notice goes to each channel that is on: replies to requests, tickets, gate changes and the opening of registration."
+            data-it="Ogni avviso arriva su tutti i canali attivi: risposte alle richieste, biglietti, cambi di gate e apertura della registrazione."
           >
-            Получайте смену статуса заявки и ответы на неё в Telegram. Один чат на аккаунт.
+            Все уведомления приходят в каждый включённый канал: ответы по заявкам, билеты, смена
+            гейта и открытие регистрации.
           </p>
-          <p data-telegram-state role="status"></p>
-          <button type="button" class="button" data-telegram-connect>
-            Получить ссылку для Telegram
-          </button>
-          <a
-            class="button primary"
-            data-telegram-open
-            target="_blank"
-            rel="noopener"
-            hidden
-            data-en="Open Telegram"
-            data-it="Apri Telegram"
-          >
-            Открыть Telegram
-          </a>
-          <button type="button" class="button" data-telegram-unlink hidden>
-            Отключить Telegram
-          </button>
+          <div class="channel" data-channel="push">
+            <h4 data-en="Push on this device" data-it="Push su questo dispositivo">
+              Push на этом устройстве
+            </h4>
+            <p
+              data-en="A message from the browser, even when the site is closed."
+              data-it="Un messaggio dal browser, anche a sito chiuso."
+            >
+              Сообщение от браузера, даже если сайт закрыт.
+            </p>
+            <p data-channel-state role="status"></p>
+            <button type="button" class="button"></button>
+          </div>
+          <div class="channel" data-channel="email">
+            <h4 data-en="Email" data-it="Email">Почта</h4>
+            <p
+              data-en="Letters to the address of your Google account. The ticket comes as a letter."
+              data-it="Lettere all’indirizzo del tuo account Google. Il biglietto arriva per email."
+            >
+              Письма на адрес вашего аккаунта Google. Билет приходит письмом.
+            </p>
+            <p data-channel-state role="status"></p>
+            <button type="button" class="button"></button>
+          </div>
+          <div class="channel" data-telegram>
+            <h4>Telegram</h4>
+            <p
+              data-en="Messages from the site’s bot. One chat per account."
+              data-it="Messaggi dal bot del sito. Una chat per account."
+            >
+              Сообщения от бота сайта. Один чат на аккаунт.
+            </p>
+            <p data-telegram-state role="status"></p>
+            <button type="button" class="button" data-telegram-connect>Подключить</button>
+            <a
+              class="button primary"
+              data-telegram-open
+              target="_blank"
+              rel="noopener"
+              hidden
+              data-en="Open Telegram"
+              data-it="Apri Telegram"
+            >
+              Открыть Telegram
+            </a>
+            <button type="button" class="button" data-telegram-unlink hidden>Отключить</button>
+          </div>
         </section>
         <p class="consent-note">
           <a
@@ -374,4 +402,4 @@
     ><button type="button" data-guide-skip>Пропустить</button>
   </div>
 </dialog>
-<script defer src="../page-shell.js?v=67"></script><script defer src="../site-guide.js?v=67"></script><script defer src="../earth-data.js?v=67"></script><script defer src="../account-page.js?v=202"></script><script defer src="../pwa.js?v=67"></script><script type="module" src="../request-status.js?v=196"></script></body></html>
+<script defer src="../page-shell.js?v=67"></script><script defer src="../site-guide.js?v=67"></script><script defer src="../earth-data.js?v=67"></script><script defer src="../account-page.js?v=206"></script><script defer src="../pwa.js?v=67"></script><script type="module" src="../request-status.js?v=196"></script></body></html>

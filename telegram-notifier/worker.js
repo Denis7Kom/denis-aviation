@@ -1,4 +1,6 @@
 import { handleBrowserPush, runBrowserPush } from './browser-push.js';
+import { emailReady, handleEmailChannel, sendPendingEmail } from './email.js';
+import { handleForget } from './forget.js';
 import { handleTelegramLink, runPassengerTelegram } from './passenger-telegram.js';
 
 // Scheduled notification worker. It reads the request fields to build the administrator's
@@ -256,13 +258,22 @@ export async function run(env, fetcher = fetch) {
 
 export default {
   async fetch(request, env) {
-    return (await handleTelegramLink(request, env)) ?? handleBrowserPush(request, env);
+    return (
+      (await handleTelegramLink(request, env)) ??
+      (await handleEmailChannel(request, env)) ??
+      (await handleForget(request, env)) ??
+      handleBrowserPush(request, env)
+    );
   },
   async scheduled(_event, env, ctx) {
     if (env.TELEGRAM_BOT_TOKEN?.trim() || env.TELEGRAM_CHAT_ID?.trim()) {
       ctx.waitUntil(run(env));
     }
-    ctx.waitUntil(runBrowserPush(env, googleToken));
-    if (env.TELEGRAM_BOT_TOKEN?.trim()) ctx.waitUntil(runPassengerTelegram(env));
+    // The scan fills the queues of all channels; the letters and messages leave right after it.
+    const scan = runBrowserPush(env, googleToken);
+    ctx.waitUntil(scan);
+    const queued = scan.catch(() => {});
+    if (env.TELEGRAM_BOT_TOKEN?.trim()) ctx.waitUntil(queued.then(() => runPassengerTelegram(env)));
+    if (emailReady(env)) ctx.waitUntil(queued.then(() => sendPendingEmail(env)));
   },
 };
