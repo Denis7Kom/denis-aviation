@@ -12,6 +12,7 @@ import {
 import { readPublicFlight, readPublicGates } from '../flight-lifecycle/store.js';
 import pilotHours from './pilot-hours.json';
 import { createCabinPreview } from './cabin-map.js';
+import { trackPlan, estimatedArrival, actualArrival, delayMinutes } from './eta.js';
 
 const root = document.querySelector('#live-flight');
 const statusNode = root.querySelector('[data-flight-status]');
@@ -53,6 +54,11 @@ const copy = {
     sample: 'Снимок',
     phaseEstimate: 'Этап полёта оценочный',
     filedDuration: 'Время по плану',
+    plannedDeparture: 'Плановое отправление',
+    plannedArrival: 'Плановое прибытие',
+    estimatedArrival: 'Расчётное прибытие (оценка)',
+    actualArrival: 'Фактическое прибытие',
+    arrivalDelay: 'Задержка относительно плана',
     callsign: 'Позывной',
     aircraft: 'Самолёт',
     pair: 'Маршрут полёта',
@@ -108,6 +114,11 @@ const copy = {
     sample: 'Snapshot',
     phaseEstimate: 'Estimated flight phase',
     filedDuration: 'Filed duration',
+    plannedDeparture: 'Planned departure',
+    plannedArrival: 'Planned arrival',
+    estimatedArrival: 'Estimated arrival (estimate)',
+    actualArrival: 'Actual arrival',
+    arrivalDelay: 'Delay against first plan',
     callsign: 'Callsign',
     aircraft: 'Aircraft',
     pair: 'Airports',
@@ -163,6 +174,11 @@ const copy = {
     sample: 'Rilevazione',
     phaseEstimate: 'Fase di volo stimata',
     filedDuration: 'Durata pianificata',
+    plannedDeparture: 'Partenza pianificata',
+    plannedArrival: 'Arrivo pianificato',
+    estimatedArrival: 'Arrivo stimato (stima)',
+    actualArrival: 'Arrivo effettivo',
+    arrivalDelay: 'Ritardo rispetto al primo piano',
     callsign: 'Nominativo',
     aircraft: 'Aeromobile',
     pair: 'Aeroporti',
@@ -217,6 +233,7 @@ let failures = 0;
 let stationary = null;
 let estimated = null;
 let flight = null;
+let plan = null;
 let gates = null;
 let expirePhase = 0;
 
@@ -228,6 +245,34 @@ function timestamp(time, locale) {
       timeZone: 'UTC',
     }).format(time) + ' UTC'
   );
+}
+
+// Planned, estimated and actual arrival stay separate; each is shown only when its inputs exist.
+function arrivalFields(data, locale, labels) {
+  plan = trackPlan(plan, data, observation.time);
+  const phaseKnown =
+    flight &&
+    flight.callsign === data.callsign &&
+    flight.logon === data.logon &&
+    flight.status !== 'uncertain' &&
+    flight.status !== 'closed' &&
+    Date.now() - flight.telemetryTime <= TELEMETRY_MAX_AGE;
+  const phase = phaseKnown ? flight.phase : estimated?.phase;
+  const estimate = estimatedArrival(data, phase, observation.time);
+  const actual = actualArrival(flight, data);
+  const minutes = delayMinutes(plan?.first?.arrival, actual ?? estimate);
+  const label = (time) => (time === null ? '' : timestamp(time, locale));
+  const sign = minutes > 0 ? '+' : minutes < 0 ? '−' : '';
+  return {
+    plannedDeparture: label(plan?.current?.departure ?? null),
+    plannedArrival: label(plan?.current?.arrival ?? null),
+    estimatedArrival: actual === null ? label(estimate) : '',
+    actualArrival: label(actual),
+    arrivalDelay:
+      minutes === null
+        ? ''
+        : sign + new Intl.NumberFormat(locale).format(Math.abs(minutes)) + ' ' + labels.minute,
+  };
 }
 
 function render() {
@@ -283,6 +328,7 @@ function render() {
       logon: data.logon === null ? '' : timestamp(data.logon, locale),
       route: data.route,
       filedDuration: data.filedDuration === null ? '' : duration(data.filedDuration),
+      ...arrivalFields(data, locale, labels),
     };
     for (const [field, value] of Object.entries(fields)) {
       const row = details.querySelector('[data-telemetry="' + field + '"]');

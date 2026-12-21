@@ -55,6 +55,8 @@ export function observeNetwork(feed, cid, now) {
   const logon = stamp(pilot.logon_time);
   const duration =
     typeof plan?.enroute_time === 'string' && /^(\d{2})([0-5]\d)$/.exec(plan.enroute_time);
+  const departureTime =
+    typeof plan?.deptime === 'string' && /^([01]\d|2[0-3])([0-5]\d)$/.exec(plan.deptime);
   return {
     status: 'live',
     time,
@@ -72,6 +74,9 @@ export function observeNetwork(feed, cid, now) {
       arrival: icao(plan?.arrival),
       route: text(plan?.route, 600),
       filedDuration: duration ? Number(duration[1]) * 60 + Number(duration[2]) : null,
+      filedDeparture: departureTime
+        ? Number(departureTime[1]) * 60 + Number(departureTime[2])
+        : null,
       latitude: inRange(pilot.latitude, -90, 90),
       longitude: inRange(pilot.longitude, -180, 180),
       altitude: inRange(pilot.altitude, -2_000, 100_000),

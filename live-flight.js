@@ -781,20 +781,22 @@
     if (!Number.isFinite(time) || time > now + 15e3) return { status: "unavailable" };
     if (!recent(time, now)) return { status: "stale", time };
     const callsign = text(pilot.callsign, 12);
-    const plan = pilot.flight_plan;
+    const plan2 = pilot.flight_plan;
     const logon = stamp(pilot.logon_time);
-    const duration = typeof plan?.enroute_time === "string" && /^(\d{2})([0-5]\d)$/.exec(plan.enroute_time);
+    const duration = typeof plan2?.enroute_time === "string" && /^(\d{2})([0-5]\d)$/.exec(plan2.enroute_time);
+    const departureTime = typeof plan2?.deptime === "string" && /^([01]\d|2[0-3])([0-5]\d)$/.exec(plan2.deptime);
     return {
       status: "live",
       time,
       data: {
         callsign,
         uniqueCallsign: Boolean(callsign) && feed.pilots.filter((row) => row.callsign === callsign).length === 1 && !(Array.isArray(feed.controllers) && feed.controllers.some((row) => row?.callsign === callsign)),
-        aircraft: text(plan?.aircraft_short || plan?.aircraft_faa, 16),
-        departure: icao(plan?.departure),
-        arrival: icao(plan?.arrival),
-        route: text(plan?.route, 600),
+        aircraft: text(plan2?.aircraft_short || plan2?.aircraft_faa, 16),
+        departure: icao(plan2?.departure),
+        arrival: icao(plan2?.arrival),
+        route: text(plan2?.route, 600),
         filedDuration: duration ? Number(duration[1]) * 60 + Number(duration[2]) : null,
+        filedDeparture: departureTime ? Number(departureTime[1]) * 60 + Number(departureTime[2]) : null,
         latitude: inRange(pilot.latitude, -90, 90),
         longitude: inRange(pilot.longitude, -180, 180),
         altitude: inRange(pilot.altitude, -2e3, 1e5),
@@ -1475,6 +1477,62 @@
     };
   }
 
+  // src/live-flight/eta.js
+  var MINUTE3 = 6e4;
+  var DAY = 24 * 60 * MINUTE3;
+  var AIRBORNE = ["climb", "cruise", "descent", "approach"];
+  var MIN_ESTIMATE_SPEED = 100;
+  function plannedDeparture(minuteOfDay, reference) {
+    if (!Number.isInteger(minuteOfDay) || !Number.isFinite(reference)) return null;
+    const midnight = Math.floor(reference / DAY) * DAY;
+    const candidates = [-1, 0, 1].map((offset) => midnight + offset * DAY + minuteOfDay * MINUTE3);
+    const distances = candidates.map((candidate) => Math.abs(candidate - reference));
+    const nearest = Math.min(...distances);
+    if (nearest * 2 >= DAY || distances.filter((distance) => distance === nearest).length > 1)
+      return null;
+    return candidates[distances.indexOf(nearest)];
+  }
+  function resolvePlan(data, reference) {
+    if (!Number.isInteger(data?.filedDuration) || data.filedDuration <= 0) return null;
+    const departure = plannedDeparture(data.filedDeparture, reference);
+    if (departure === null) return null;
+    return { departure, arrival: departure + data.filedDuration * MINUTE3 };
+  }
+  var sessionKey = (data) => JSON.stringify([data.logon, data.callsign, data.departure, data.arrival]);
+  var planKey = (data) => JSON.stringify([data.filedDeparture, data.filedDuration]);
+  function trackPlan(state, data, reference) {
+    if (!data || !data.callsign || !data.departure || !data.arrival) return null;
+    const session = sessionKey(data);
+    const key = planKey(data);
+    const same = state?.session === session;
+    if (same && state.key === key && state.current) return state;
+    const current = resolvePlan(data, reference);
+    if (!current)
+      return same ? { ...state, key, current: null } : { session, key, first: null, current: null };
+    return {
+      session,
+      key,
+      first: same && state.first ? state.first : current,
+      current
+    };
+  }
+  function estimatedArrival(data, phase, reference) {
+    if (!AIRBORNE.includes(phase) || !Number.isFinite(reference)) return null;
+    if (data?.speed === null || !(data.speed >= MIN_ESTIMATE_SPEED)) return null;
+    const distance = distanceTo(data.arrival, data);
+    if (!Number.isFinite(distance)) return null;
+    return Math.round(reference + distance / data.speed * 60 * MINUTE3);
+  }
+  function actualArrival(flight2, data) {
+    if (!flight2 || flight2.status !== "completed" || flight2.phase !== "parked" || flight2.callsign !== data.callsign || flight2.logon !== data.logon || !Number.isSafeInteger(flight2.blockOnAt) || flight2.blockOnAt <= 0)
+      return null;
+    return flight2.blockOnAt;
+  }
+  function delayMinutes(baseline, latest) {
+    if (!Number.isFinite(baseline) || !Number.isFinite(latest)) return null;
+    return Math.round((latest - baseline) / MINUTE3);
+  }
+
   // src/live-flight/main.js
   var root = document.querySelector("#live-flight");
   var statusNode = root.querySelector("[data-flight-status]");
@@ -1516,6 +1574,11 @@
       sample: "Снимок",
       phaseEstimate: "Этап полёта оценочный",
       filedDuration: "Время по плану",
+      plannedDeparture: "Плановое отправление",
+      plannedArrival: "Плановое прибытие",
+      estimatedArrival: "Расчётное прибытие (оценка)",
+      actualArrival: "Фактическое прибытие",
+      arrivalDelay: "Задержка относительно плана",
       callsign: "Позывной",
       aircraft: "Самолёт",
       pair: "Маршрут полёта",
@@ -1571,6 +1634,11 @@
       sample: "Snapshot",
       phaseEstimate: "Estimated flight phase",
       filedDuration: "Filed duration",
+      plannedDeparture: "Planned departure",
+      plannedArrival: "Planned arrival",
+      estimatedArrival: "Estimated arrival (estimate)",
+      actualArrival: "Actual arrival",
+      arrivalDelay: "Delay against first plan",
       callsign: "Callsign",
       aircraft: "Aircraft",
       pair: "Airports",
@@ -1626,6 +1694,11 @@
       sample: "Rilevazione",
       phaseEstimate: "Fase di volo stimata",
       filedDuration: "Durata pianificata",
+      plannedDeparture: "Partenza pianificata",
+      plannedArrival: "Arrivo pianificato",
+      estimatedArrival: "Arrivo stimato (stima)",
+      actualArrival: "Arrivo effettivo",
+      arrivalDelay: "Ritardo rispetto al primo piano",
       callsign: "Nominativo",
       aircraft: "Aeromobile",
       pair: "Aeroporti",
@@ -1679,6 +1752,7 @@
   var stationary = null;
   var estimated = null;
   var flight = null;
+  var plan = null;
   var gates = null;
   var expirePhase = 0;
   function timestamp(time, locale) {
@@ -1687,6 +1761,23 @@
       timeStyle: "short",
       timeZone: "UTC"
     }).format(time) + " UTC";
+  }
+  function arrivalFields(data, locale, labels) {
+    plan = trackPlan(plan, data, observation.time);
+    const phaseKnown = flight && flight.callsign === data.callsign && flight.logon === data.logon && flight.status !== "uncertain" && flight.status !== "closed" && Date.now() - flight.telemetryTime <= TELEMETRY_MAX_AGE;
+    const phase = phaseKnown ? flight.phase : estimated?.phase;
+    const estimate = estimatedArrival(data, phase, observation.time);
+    const actual = actualArrival(flight, data);
+    const minutes = delayMinutes(plan?.first?.arrival, actual ?? estimate);
+    const label = (time) => time === null ? "" : timestamp(time, locale);
+    const sign = minutes > 0 ? "+" : minutes < 0 ? "−" : "";
+    return {
+      plannedDeparture: label(plan?.current?.departure ?? null),
+      plannedArrival: label(plan?.current?.arrival ?? null),
+      estimatedArrival: actual === null ? label(estimate) : "",
+      actualArrival: label(actual),
+      arrivalDelay: minutes === null ? "" : sign + new Intl.NumberFormat(locale).format(Math.abs(minutes)) + " " + labels.minute
+    };
   }
   function render() {
     const locale = Object.hasOwn(copy2, document.documentElement.lang) ? document.documentElement.lang : "ru";
@@ -1724,7 +1815,8 @@
         coordinates: data.latitude === null || data.longitude === null ? "" : data.latitude.toFixed(3) + " / " + data.longitude.toFixed(3),
         logon: data.logon === null ? "" : timestamp(data.logon, locale),
         route: data.route,
-        filedDuration: data.filedDuration === null ? "" : duration(data.filedDuration)
+        filedDuration: data.filedDuration === null ? "" : duration(data.filedDuration),
+        ...arrivalFields(data, locale, labels)
       };
       for (const [field, value] of Object.entries(fields)) {
         const row = details.querySelector('[data-telemetry="' + field + '"]');
