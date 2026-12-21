@@ -14,6 +14,7 @@ Start with [engineering baseline](ENGINEERING_BASELINE.md). Existing functionali
 | [Interface control](ICD.md)                                          | Existing boundaries and proposed integration contracts                                               |
 | [Object design (ODD)](ODD.md)                                        | Domain objects, contracts, patterns and invariants                                                   |
 | [Security, privacy and risks](SECURITY_PRIVACY_RISKS.md)             | Trust boundaries, controls and open risks                                                            |
+| [Security review before 4.0.0](SECURITY_REVIEW_4_0.md)               | Self-review of the 4.0.0 changes: verified, not verified, accepted limits                            |
 | [Roadmap and traceability](ROADMAP_TRACEABILITY.md)                  | Proposed work packages, dependencies and requirement mappings                                        |
 | [Test strategy](TEST_STRATEGY.md)                                    | Proposed acceptance, security and regression cases                                                   |
 | [Future passenger experience](FUTURE_VATSIM_PASSENGER_EXPERIENCE.md) | Chronological owner refinements; latest explicit refinements supersede earlier conflicting proposals |
