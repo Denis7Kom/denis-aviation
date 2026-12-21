@@ -9,6 +9,7 @@ const flightForm = root.querySelector('[data-admin-flight-form]');
 const club = root.querySelector('[data-admin-club]');
 const clubRows = root.querySelector('[data-admin-club-rows]');
 const search = root.querySelector('[data-admin-search]');
+const requestsCard = root.querySelector('[data-admin-requests]');
 let endpoint = '';
 let clubUser = null;
 let clubData = [];
@@ -75,6 +76,7 @@ const cell = (text) => {
 function render(data) {
   body.replaceChildren();
   area.hidden = false;
+  if (requestsCard) requestsCard.hidden = false;
   if (!data.flight) {
     flightLine.textContent = '';
     setStatus('none');
@@ -238,6 +240,7 @@ async function start() {
   sdk.onAuthStateChanged(auth, async (user) => {
     const id = ++generation;
     area.hidden = true;
+    if (requestsCard) requestsCard.hidden = true;
     club.hidden = true;
     flightData.hidden = true;
     clubRows.replaceChildren();
