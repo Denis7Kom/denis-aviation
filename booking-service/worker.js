@@ -5,6 +5,7 @@ import { vatsimPlan } from './vatsim.js';
 import { rankTop } from './ranking.js';
 import { firestore } from './firestore.js';
 import { googleAccessToken, lookupIdentity } from './google.js';
+import { manifest } from './admin.js';
 import { accountData, reconcileAccount, reviewJourney, setNickname } from './account.js';
 
 const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
@@ -256,7 +257,13 @@ export function bookingApi({
           '/account/reconcile',
           '/admin/review',
         ].includes(pathname);
-      if (!submission && !(request.method === 'GET' && (ticket || pathname === '/account')))
+      if (
+        !submission &&
+        !(
+          request.method === 'GET' &&
+          (ticket || pathname === '/account' || pathname === '/admin/manifest')
+        )
+      )
         return response({ error: 'notFound' }, 404);
       const token = request.headers
         .get('authorization')
@@ -272,6 +279,10 @@ export function bookingApi({
       if (pathname === '/account/profile') {
         const input = await body(request);
         return response(await setNickname(store, uid, input.nickname));
+      }
+      if (pathname === '/admin/manifest') {
+        if (identity.owner !== true) throw new BookingError('auth', 403);
+        return response(await manifest(store, currentPath));
       }
       if (pathname === '/admin/review') {
         if (identity.owner !== true) throw new BookingError('auth', 403);

@@ -14,6 +14,7 @@ const result = await build({
     'live-flight': 'src/live-flight/main.js',
     'booking-page': 'src/booking/main.js',
     'account-page': 'src/account/main.js',
+    'admin-page': 'src/admin/main.js',
   },
   outdir: '.',
   bundle: true,

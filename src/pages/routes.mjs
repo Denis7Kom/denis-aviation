@@ -27,6 +27,12 @@ export const routes = {
     description: 'Private simulator tickets, completed journeys and SkyClub progress.',
     scripts: ['earth-data.js?v=67', 'account-page.js?v=71'],
   },
+  admin: {
+    path: 'admin/',
+    label: ['Админ-панель', 'Admin panel', 'Pannello admin'],
+    description: 'Owner-only administrator panel: tickets and manifest of the current flight.',
+    scripts: ['admin-page.js?v=1'],
+  },
   flights: {
     path: 'flights/',
     label: ['Полёты', 'Flights', 'Voli'],

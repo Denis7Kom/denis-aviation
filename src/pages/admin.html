@@ -1,0 +1,40 @@
+<section class="live-flight admin-panel">
+  <div class="wrap">
+    <article class="live-flight-card">
+      <p class="eyebrow">DENIS AVIATION / ADMIN</p>
+      <h2 data-en="Tickets and manifest" data-it="Biglietti e manifesto">Билеты и манифест</h2>
+      <p
+        data-en="Read-only list of passengers on the current flight. Only the owner can open it."
+        data-it="Elenco in sola lettura dei passeggeri del volo corrente. Solo il proprietario può aprirlo."
+      >
+        Список пассажиров текущего рейса, только чтение. Доступен только владельцу.
+      </p>
+      <p data-admin-status role="status"></p>
+      <button
+        class="button primary"
+        type="button"
+        data-admin-login
+        hidden
+        data-en="Sign in with Google"
+        data-it="Accedi con Google"
+      >
+        Войти через Google
+      </button>
+      <div data-admin-manifest hidden>
+        <p data-admin-flight></p>
+        <table class="admin-manifest">
+          <thead>
+            <tr>
+              <th data-en="Seat" data-it="Posto">Место</th>
+              <th data-en="Class" data-it="Classe">Класс</th>
+              <th data-en="Passenger" data-it="Passeggero">Пассажир</th>
+              <th data-en="Booked" data-it="Prenotato">Куплен</th>
+              <th data-en="Reference" data-it="Riferimento">Номер</th>
+            </tr>
+          </thead>
+          <tbody data-admin-rows></tbody>
+        </table>
+      </div>
+    </article>
+  </div>
+</section>
