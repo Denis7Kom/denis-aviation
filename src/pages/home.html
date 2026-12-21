@@ -101,7 +101,12 @@
       <header class="live-flight-header">
         <div>
           <div class="eyebrow">VATSIM</div>
-          <h2 id="live-flight-title" data-en="Live flight" data-it="Volo in diretta">
+          <h2
+            id="live-flight-title"
+            class="sr-only"
+            data-en="Live flight"
+            data-it="Volo in diretta"
+          >
             Полёт в реальном времени
           </h2>
         </div>
@@ -115,8 +120,10 @@
         <div class="live-route-end">
           <small data-route-from-label></small>
           <strong data-route-from></strong>
+          <small class="live-route-meta" data-route-from-meta hidden></small>
         </div>
         <div class="live-route-track">
+          <p class="live-route-phase" data-route-phase hidden></p>
           <div class="live-route-line" aria-hidden="true">
             <span class="live-route-fill"></span>
             <svg class="live-route-plane" viewBox="0 0 24 24" width="26" height="26">
@@ -127,11 +134,12 @@
               />
             </svg>
           </div>
-          <p class="live-route-phase" data-route-phase hidden></p>
+          <p class="live-route-metrics" data-route-metrics hidden></p>
         </div>
         <div class="live-route-end live-route-end-to">
           <small data-route-to-label></small>
           <strong data-route-to></strong>
+          <small class="live-route-meta" data-route-to-meta hidden></small>
         </div>
       </div>
       <details class="live-flight-more" data-flight-more hidden>
@@ -210,11 +218,16 @@
     </article>
   </div>
 </section>
-<section id="booking-block" class="live-flight" data-booking-root>
-  <div class="wrap">
-    <!--booking-article-->
-  </div>
-</section>
+<div data-booking-root>
+  <section id="booking-block" class="live-flight booking-prominent">
+    <div class="wrap">
+      <!--booking-article-->
+    </div>
+  </section>
+  <section id="top-passengers" class="live-flight">
+    <div class="wrap"><!--top-passengers--></div>
+  </section>
+</div>
 <section class="site-intro" id="site-intro" aria-labelledby="site-intro-title">
   <div class="wrap">
     <div class="eyebrow">
