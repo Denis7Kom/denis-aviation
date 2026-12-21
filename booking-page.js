@@ -633,7 +633,7 @@
     login.disabled = busy;
     lookup.hidden = !account;
     removal.hidden = !account;
-    removal.querySelector("button").disabled = busy;
+    removal.querySelector("button").disabled = busy || !removal.querySelector("input").checked;
     lookup.querySelector("button").disabled = busy;
     next.disabled = busy;
     back.hidden = step === 0;
@@ -870,6 +870,7 @@
     if (step === 1) drawSeatChoices();
     render();
   });
+  removal.addEventListener("change", render);
   removal.addEventListener("submit", async (event) => {
     event.preventDefault();
     if (busy || !account || !removal.reportValidity()) return;
