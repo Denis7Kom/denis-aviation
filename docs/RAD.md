@@ -21,6 +21,7 @@
 | 0.2.6    | 2026-12-21 | Cabin plans for the Boeing 747 and Airbus A380: DA-SC-13, DA-UC-21 (#116)                                              |
 | 0.2.7    | 2026-12-21 | Booking block under the live flight on the home page: DA-SC-14, DA-UC-22, DA-FR-124 (#118)                             |
 | 0.2.8    | 2026-12-21 | Background push delivery isolation and retry: DA-SC-15, DA-UC-16 alternative flow, DA-FR-125 (#47–49, PR #52)          |
+| 0.2.9    | 2026-12-21 | One Worker deployment for the site and the notifier: DA-FR-126 (#125)                                                  |
 | 0.2.3    | 2026-12-21 | Recover own confirmed ticket from the booking flow: DA-SC-11, DA-UC-19, DA-FR-122 (#86)                                |
 | 0.2.2    | 2026-12-21 | Fare includes filed duration; booking closed without a valid plan: DA-SC-10, DA-UC-18, DA-FR-121 (#89)                 |
 
@@ -159,6 +160,7 @@ I = implemented in repository, P = partially implemented, F = planned, U = propo
 | DA-FR-123 | Present the live flight as a route summary (departure left, arrival right, status between), with callsign and online state first; secondary telemetry in a collapsed detail; show recorded pilot hours as whole hours in the experience block, not in the live card                                                                                               | F      | Should   | Medium     |
 | DA-FR-124 | Show the same reservation block under the live flight on the home page for the current flight; with no valid filed plan or closed registration it shows the closed message instead of a form                                                                                                                                                                      | F      | Should   | Medium     |
 | DA-FR-125 | A failed push delivery to one device must not block deliveries to other devices: transient failures stay queued behind untried items and are retried at the next run; invalid device tokens (HTTP 400/404 or UNREGISTERED) are removed; authorization or quota errors (401/403/429) stop the run visibly. A missing Telegram configuration must not stop Web Push | F      | Must     | High       |
+| DA-FR-126 | The site and the notifier are one Worker deployment: a site deployment from `main` must keep the scheduled handler, the push endpoints, the cron, the D1 binding and the VAPID variable declared in the root Worker configuration                                                                                                                                 | F      | Must     | High       |
 
 ### 3.2 Nonfunctional requirements
 

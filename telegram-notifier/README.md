@@ -18,7 +18,16 @@ the administrator's request page is open.
 - Create a dedicated Google Cloud service account in `denis-komarov---aviation` and give it `Cloud Datastore Viewer` (`roles/datastore.viewer`), not Owner, Editor or a write role. This predefined role is project-wide and permits reading Firestore data in the project; it is not restricted to the `flightRequests` collection. Server credentials use IAM and bypass Firestore Security Rules. Treat the JSON key as highly sensitive. Do not share it in chat or commit it to GitHub. If organization policy prevents service-account key creation, stop and select a different authentication approach; do not weaken the policy just to proceed.
 - Store the complete service-account JSON as a secret named `GOOGLE_SERVICE_ACCOUNT`, the bot token as `TELEGRAM_BOT_TOKEN`, and the destination ID as `TELEGRAM_CHAT_ID`. Create or paste secrets directly in Cloudflare's dashboard or using Wrangler secrets; never put values in `wrangler.jsonc`, Worker source code, GitHub, screenshots or logs.
 
-## Deploy using Wrangler
+## Deployment: one Worker with the site
+
+The notifier and the static site are **one Cloudflare Worker named `denis-aviation`**. Workers Builds
+deploys the repository's root `wrangler.jsonc` on every push to `main`; that file therefore declares the notifier entry point
+(`telegram-notifier/worker.js`), the cron, the D1 binding and the VAPID variable next to the site assets (Issue 125). Secrets stay in
+Cloudflare and survive deployments. Before this change the root file declared only the assets, so each site deployment replaced the
+notifier and every cron run failed. **Do not run `wrangler deploy` from this directory for the live Worker**: it would replace the site
+assets. Keep `wrangler.jsonc` here identical in name, cron, D1 and variables to the root file (`tests/wrangler-config.cjs` checks it).
+
+## Deploy using Wrangler (standalone installation only)
 
 Run the following from the `telegram-notifier` directory after authenticating Wrangler
 in the correct Cloudflare account. The tracked `wrangler.jsonc` already names the existing
