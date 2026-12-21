@@ -1,6 +1,6 @@
 # Release, configuration and recovery
 
-Reference: DA-REL · Version: 0.1.0 · Status: Review draft
+Reference: DA-REL · Version: 0.1.1 · Status: Review draft
 
 Use the repository's existing [automatic version workflow](../.github/workflows/auto-release.yml). SemVer rules are described in [README](../README.md). Documentation-only changes ordinarily do not bump the version when classified as docs commits. Actual release behavior depends on the resulting commit subjects and workflow; identify the expected outcome before merge.
 
@@ -57,6 +57,21 @@ No production release or cloud settings change is authorized by the documentatio
 3. For browser tests, record browser/version, device, viewport, language, account type, network and service-worker state. Use authorized test identities and sanitized data.
 4. Review the diff, dependency/license changes, documentation and known limitations. Open a PR referencing the issue and include rollback considerations. Owner approval is required for merge and for production changes.
 
+## Rerunning the automatic release
+
+The [automatic version workflow](../.github/workflows/auto-release.yml) can be rerun after a partial release without manual cleanup. The release branch is `chore/auto-release-vX.Y.Z` and the release always goes through a protected pull request.
+
+| Situation on rerun                                      | Behaviour                                                                                          |
+| ------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| Open release pull request exists                        | It is reused; no second branch or pull request is created                                          |
+| Reused pull request is behind `main`                    | Its branch is updated through the GitHub update-branch API; a merge conflict fails the run visibly |
+| Release branch exists but has no open pull request      | The stale branch is deleted, then recreated from `main` with a new pull request                    |
+| Pull request creation fails after the push              | The run looks for an open pull request before failing                                              |
+| Auto-merge is already enabled                           | The step is skipped instead of failing                                                             |
+| Release commit already on `main`, tag or release exists | Existing steps skip the finished parts (tag at the same commit, existing GitHub release)           |
+
+Known limits: an open release pull request for a different version number than the one computed now is not closed automatically, and a merged release branch is removed only by the repository setting "Automatically delete head branches". The behaviour was exercised against stubbed `gh` and a local git remote (#101); a live run happens on the next real release.
+
 ## Release preparation
 
 - Identify each changed deployment target and its current version. Document independent rollout order, required configuration, compatibility and responsible operator.
@@ -80,3 +95,9 @@ For delivery tests, distinguish provider acceptance, client receipt and visible 
 5. Verify the outcome with a controlled test; document unresolved cases and link the relevant issue.
 
 Historical Telegram error `Missing Worker configuration` was observed on 2026-10-29 and is not proof of the current cause. The notifier's [troubleshooting guide](../telegram-notifier/README.md) lists possible binding and authentication failures. Follow #66 for Telegram; reuse shared investigation from #47.
+
+## Revision history
+
+| Version | Date       | Change                                                |
+| ------- | ---------- | ----------------------------------------------------- |
+| 0.1.1   | 2026-12-21 | Idempotent automatic release reruns documented (#101) |
