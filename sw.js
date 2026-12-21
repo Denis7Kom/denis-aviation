@@ -13,6 +13,7 @@ const PUBLIC_ROUTES = [
   'booking/',
   'skyclub/',
   'account/',
+  'admin/',
 ];
 const SHELL = [
   ...PUBLIC_ROUTES.map((path) => './' + path + 'index.html'),
@@ -37,6 +38,7 @@ const SHELL = [
   './live-flight.js?v=74',
   './booking-page.js?v=74',
   './account-page.js?v=71',
+  './admin-page.js?v=1',
   './console-page.js?v=67',
   './legacy-navigation.js?v=67',
   './earth-data.js?v=67',

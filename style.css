@@ -6420,3 +6420,22 @@ html:not(.navigation-ready) #menu {
     max-width: 160px;
   }
 }
+
+/* Admin panel (#139) */
+.admin-manifest {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+.admin-manifest th,
+.admin-manifest td {
+  padding: 8px 10px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  text-align: left;
+}
+@media (max-width: 640px) {
+  .admin-manifest {
+    display: block;
+    overflow-x: auto;
+  }
+}
