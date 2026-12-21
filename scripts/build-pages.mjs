@@ -10,8 +10,14 @@ const escape = (text) =>
 const local = ([ru, en, it], attrs = '') =>
   `data-en="${escape(en)}" data-it="${escape(it)}"${attrs}>${escape(ru)}`;
 const requestLabel = ['Заявки', 'Requests', 'Richieste'];
-const exploreLabel = ['Обзор', 'Explore', 'Esplora'];
-const explore = ['fleet', 'destinations', 'gallery', 'resources'];
+const text = {
+  flights: ['Полёты', 'Flights', 'Voli'],
+  journal: ['Журнал', 'Log', 'Registro'],
+  simulation: ['Симуляция', 'Simulation', 'Simulazione'],
+  club: ['Клуб', 'Club', 'Club'],
+  cabinet: ['Кабинет', 'Cabinet', 'Area personale'],
+  overview: ['Обзор и билеты', 'Overview and tickets', 'Panoramica e biglietti'],
+};
 const ids = (markup) => [...markup.matchAll(/\sid="([^"]+)"/g)].map(([, id]) => id);
 
 export async function buildPages({ version, check = false }) {
@@ -49,13 +55,21 @@ export async function buildPages({ version, check = false }) {
   }
 
   function navigation(page, root) {
-    const links = (pages) => pages.map((name) => link(name, root, page)).join('');
+    const item = (name, label = routes[name].label, hash = '') => {
+      const { path } = routes[name];
+      const current = page === name && !hash ? ' aria-current="page"' : '';
+      return `<a href="${root}${name === 'home' ? '' : path}${hash}"${current} ${local(label)}</a>`;
+    };
+    const group = (label, items, extra = '') =>
+      `<details class="nav-explore${extra}"><summary ${local(label)}</summary><div>${items}</div></details>`;
+    const controls = `<div class="languages" role="group" aria-label="Язык" data-aria-ru="Язык" data-aria-en="Language" data-aria-it="Lingua"><button data-lang="ru" aria-pressed="true">RU</button><button data-lang="en" aria-pressed="false">EN</button><button data-lang="it" aria-pressed="false">IT</button></div><button class="motion" id="motion" aria-pressed="true" aria-label="Выключить анимацию"><span class="bars" aria-hidden="true"><i></i><i></i><i></i></span><span id="motion-text">MOTION ON</span></button>`;
+    const requests = `<a id="request-status-link" href="${root}${requestPath}#new-request" data-status="none" aria-describedby="request-status-tooltip"><span ${local(requestLabel)}</span><span id="request-status-tooltip" class="request-status-tooltip" role="tooltip">Заявок пока нет</span></a>`;
     return `<nav id="navigation" aria-label="Навигация" data-aria-ru="Навигация" data-aria-en="Navigation" data-aria-it="Navigazione">
-    ${links(['home', 'flights'])}
-    <details class="nav-explore"><summary ${local(exploreLabel)}</summary><div>${links(explore)}</div></details>
-    ${links(['skyclub', 'account'])}
-    ${links(['about', 'contact'])}
-    <a id="request-status-link" href="${root}${requestPath}#new-request" data-status="none" aria-describedby="request-status-tooltip"><span ${local(requestLabel)}</span><span id="request-status-tooltip" class="request-status-tooltip" role="tooltip">Заявок пока нет</span></a>
+    ${item('home')}
+    ${group(text.flights, item('flights', text.journal) + item('flights', text.simulation, '#atc') + ['fleet', 'destinations', 'gallery'].map((name) => item(name)).join(''))}
+    ${group(routes.skyclub.label, item('booking') + item('skyclub', text.club))}
+    ${group(routes.about.label, ['about', 'resources', 'contact'].map((name) => item(name)).join(''))}
+    ${group(text.cabinet, item('account', text.overview) + requests + controls, ' nav-cabinet')}
     </nav>`;
   }
 
@@ -146,7 +160,7 @@ export async function buildPages({ version, check = false }) {
 <div class="progress" aria-hidden="true"></div><a class="skip" href="#main" data-en="Skip to content" data-it="Vai al contenuto">К содержанию</a>
 <header><div class="wrap header-inner"><a class="brand" href="${root}" aria-label="Денис Комаров — на главную" data-aria-ru="Денис Комаров — на главную" data-aria-en="Denis Komarov home" data-aria-it="Pagina iniziale di Denis Komarov"><img src="${root}favicon.svg" width="38" height="38" alt=""><div><strong>DENIS KOMAROV</strong><small>VIRTUAL AVIATION</small></div></a>
 ${navigation(page, root)}
-<div class="controls"><div class="languages" role="group" aria-label="Язык" data-aria-ru="Язык" data-aria-en="Language" data-aria-it="Lingua"><button data-lang="ru" aria-pressed="true">RU</button><button data-lang="en" aria-pressed="false">EN</button><button data-lang="it" aria-pressed="false">IT</button></div><button class="motion" id="motion" aria-pressed="true" aria-label="Выключить анимацию"><span class="bars" aria-hidden="true"><i></i><i></i><i></i></span><span id="motion-text">MOTION ON</span></button><button id="menu" aria-controls="navigation" aria-expanded="false" aria-label="Меню" data-aria-ru="Меню" data-aria-en="Menu" data-aria-it="Menu">☰</button></div>
+<div class="controls"><button id="menu" aria-controls="navigation" aria-expanded="false" aria-label="Меню" data-aria-ru="Меню" data-aria-en="Menu" data-aria-it="Menu">☰</button></div>
 </div></header>
 <main id="main" tabindex="-1">${heading}${main.trim()}</main>
 ${publicFooter}${guideMarkup}

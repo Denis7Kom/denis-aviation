@@ -6282,3 +6282,19 @@ html:not(.navigation-ready) #menu {
   margin-block: 0.35rem;
   overflow-wrap: anywhere;
 }
+
+/* Five-section navigation (#132): the last group is the personal «Кабинет» menu. */
+.nav-explore.nav-cabinet > div {
+  min-width: 220px;
+  gap: 6px;
+}
+.nav-cabinet .languages,
+.nav-cabinet .motion {
+  justify-self: start;
+}
+@media (min-width: 951px) {
+  .nav-explore.nav-cabinet > div {
+    left: auto;
+    right: 0;
+  }
+}
