@@ -2,6 +2,7 @@ import { resolveCabinLayout } from '../src/data/cabin-layouts.js';
 import { phasePermitsBooking } from '../src/flight-lifecycle/phase.js';
 import { quoteFare, supportsRoute } from './fare.js';
 import { vatsimPlan } from './vatsim.js';
+import { rankTop } from './ranking.js';
 import { firestore } from './firestore.js';
 import { googleAccessToken, lookupIdentity } from './google.js';
 import { accountData, reconcileAccount, reviewJourney, setNickname } from './account.js';
@@ -194,6 +195,7 @@ export function bookingApi({
   plan = vatsimPlan(),
 } = {}) {
   let availability;
+  let board;
   // Registration is closed unless the trusted service reads a valid filed plan.
   const filedMinutes = async (itinerary) => {
     const minutes = await plan(itinerary, now());
@@ -232,6 +234,14 @@ export function bookingApi({
         checkLayout(itinerary, bound);
         const value = { itinerary, taken };
         availability = { value, at: now() };
+        return response(value);
+      }
+
+      if (request.method === 'GET' && pathname === '/leaderboard') {
+        if (board && now() - board.at < 60_000) return response(board.value);
+        const store = await connect(env);
+        const value = { passengers: rankTop(await store.listDocuments('publicPassengers')) };
+        board = { value, at: now() };
         return response(value);
       }
 

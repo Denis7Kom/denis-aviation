@@ -77,6 +77,10 @@ const assert = require('node:assert/strict');
     assert(rows.has(seat), 'anonymous occupied-seat record must remain');
     assert(commits.every((writes) => writes[0].currentDocument));
     assert.equal(commits.at(-1)[0].delete, owner);
+    assert(
+      commits.at(-1).some((write) => write.delete?.endsWith('/publicPassengers/alice')),
+      'the public ranking entry is removed with the passenger',
+    );
   }
 
   try {

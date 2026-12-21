@@ -86,24 +86,35 @@ const assert = require('node:assert/strict');
     operation: '910b6ce9-ae5d-4c8b-97a9-dfbca428d027',
     nickname: 'Test passenger',
   };
-  const [winner, loser] = await Promise.all([
-    call('/reservations', 'alice', input),
-    call('/reservations', 'bob', { ...input, operation: '810b6ce9-ae5d-4c8b-97a9-dfbca428d027' }),
-  ]);
-  assert.equal(winner.status, 200);
-  assert.equal(loser.status, 409);
+  // Which of the two concurrent requests wins is not defined: assert the outcome, not the order.
+  const attempts = [
+    ['alice', input],
+    ['bob', { ...input, operation: '810b6ce9-ae5d-4c8b-97a9-dfbca428d027' }],
+  ];
+  const results = await Promise.all(
+    attempts.map(([user, data]) => call('/reservations', user, data)),
+  );
+  assert.deepEqual(results.map(({ status }) => status).sort(), [200, 409]);
+  const first = results.findIndex(({ status }) => status === 200);
+  const winner = results[first];
+  const loser = results[1 - first];
+  const [champion, championInput] = attempts[first];
+  const [other] = attempts[1 - first];
   assert.equal(loser.data.error, 'taken');
-  assert.equal((await call('/tickets/' + winner.data.reference, 'bob')).status, 404);
-  assert.equal((await call('/tickets/' + winner.data.reference, 'alice')).status, 200);
-  assert.equal((await call('/reservations', 'alice', input)).data.reference, winner.data.reference);
+  assert.equal((await call('/tickets/' + winner.data.reference, other)).status, 404);
+  assert.equal((await call('/tickets/' + winner.data.reference, champion)).status, 200);
   assert.equal(
-    (await call('/reservations', 'alice', { ...input, seat: '11C' })).data.error,
+    (await call('/reservations', champion, championInput)).data.reference,
+    winner.data.reference,
+  );
+  assert.equal(
+    (await call('/reservations', champion, { ...championInput, seat: '11C' })).data.error,
     'operation',
   );
   assert.equal(
     (
-      await call('/reservations', 'alice', {
-        ...input,
+      await call('/reservations', champion, {
+        ...championInput,
         operation: '710b6ce9-ae5d-4c8b-97a9-dfbca428d027',
         seat: '11C',
       })
@@ -112,7 +123,10 @@ const assert = require('node:assert/strict');
   );
   flight.phase = 'taxiOut';
   flight.boardingClosed = true;
-  assert.equal((await call('/reservations', 'alice', input)).data.reference, winner.data.reference);
+  assert.equal(
+    (await call('/reservations', champion, championInput)).data.reference,
+    winner.data.reference,
+  );
   assert.equal(
     (
       await call('/reservations', 'charlie', {

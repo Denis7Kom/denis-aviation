@@ -1,11 +1,16 @@
 import { accountSummary, eligibleFlight } from './loyalty.js';
 import { routeKm } from './fare.js';
+import { refreshPublicEntry } from './ranking.js';
 
 const referencePattern = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
 
 function journeyPath(uid, flight) {
   return `reservationUsers/${uid}/journeys/${flight}`;
 }
+
+// The ranking entry is derived data: a failed refresh never fails the account action,
+// and the next credit, review or nickname change recomputes it.
+const publish = (store, uid) => refreshPublicEntry(store, uid).catch(() => {});
 
 function ledgerPath(uid, flight, revision) {
   return `reservationUsers/${uid}/ledger/${flight}-${revision}`;
@@ -38,7 +43,7 @@ export async function reconcileTicket(store, uid, reference) {
   const flight = await store.get(flightPath);
   if (!eligibleFlight(ticket, flight)) return false;
   const path = journeyPath(uid, ticket.id);
-  return store.transaction(async (tx) => {
+  const credited = await store.transaction(async (tx) => {
     const [existing, currentTicket, currentFlight, owner] = await tx.get(
       path,
       ticketPath,
@@ -70,6 +75,8 @@ export async function reconcileTicket(store, uid, reference) {
       ],
     };
   });
+  if (credited) await publish(store, uid);
+  return credited;
 }
 
 export async function accountData(store, uid) {
@@ -109,7 +116,7 @@ export async function setNickname(store, uid, nickname) {
     throw new Error('details');
   const normalized = nickname.trim().normalize('NFC');
   const root = `reservationUsers/${uid}`;
-  return store.transaction(async (tx) => {
+  const saved = await store.transaction(async (tx) => {
     const [owner, profile] = await tx.get(root, root + '/profile/current');
     if (owner?.removing) throw new Error('removing');
     return {
@@ -121,6 +128,8 @@ export async function setNickname(store, uid, nickname) {
       ],
     };
   });
+  await publish(store, uid);
+  return saved;
 }
 
 export async function reviewJourney(store, actor, input, now) {
@@ -139,7 +148,7 @@ export async function reviewJourney(store, actor, input, now) {
   const ticketPath = `reservationUsers/${uid}/tickets/${input.reference}`;
   const flightPath = `flightHistory/${index.flight}`;
   const path = journeyPath(uid, index.flight);
-  return store.transaction(async (tx) => {
+  const reviewed = await store.transaction(async (tx) => {
     const [mapping, ticket, flight, prior, owner] = await tx.get(
       'reservationBookings/' + input.reference,
       ticketPath,
@@ -187,4 +196,6 @@ export async function reviewJourney(store, actor, input, now) {
       ],
     };
   });
+  await publish(store, uid);
+  return reviewed;
 }
