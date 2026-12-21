@@ -22,11 +22,11 @@
       </button>
       <p
         class="consent-note"
-        data-en="By creating an account you accept the &lt;a href='{{root}}about/#privacy'&gt;Privacy and notification policy&lt;/a&gt;."
-        data-it="Creando un account accetti l'&lt;a href='{{root}}about/#privacy'&gt;informativa sulla privacy e sulle notifiche&lt;/a&gt;."
+        data-en="By creating an account you accept the &lt;a href='{{root}}privacy/'&gt;Privacy and notification policy&lt;/a&gt;."
+        data-it="Creando un account accetti l'&lt;a href='{{root}}privacy/'&gt;informativa sulla privacy e sulle notifiche&lt;/a&gt;."
       >
         Создавая аккаунт, вы соглашаетесь с
-        <a href="{{root}}about/#privacy">Политикой конфиденциальности и уведомлений</a>.
+        <a href="{{root}}privacy/">Политикой конфиденциальности и уведомлений</a>.
       </p>
       <div data-account-private hidden>
         <h3 data-account-nickname></h3>
@@ -146,6 +146,14 @@
             Отключить Telegram
           </button>
         </section>
+        <p class="consent-note">
+          <a
+            href="{{root}}privacy/"
+            data-en="Privacy and notification policy"
+            data-it="Informativa sulla privacy e sulle notifiche"
+            >Политика конфиденциальности и уведомлений</a
+          >
+        </p>
         <form data-account-review hidden>
           <h3
             data-en="Owner journey review"

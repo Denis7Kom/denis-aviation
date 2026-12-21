@@ -46,7 +46,7 @@ assert.equal(routes.booking, 'about/');
 assert.equal(routes.logbook, 'flights/');
 assert.equal(routes.flying, 'flights/');
 assert.equal(routes.gallery, 'flights/');
-assert.equal(routes.privacy, 'about/');
+assert.equal(routes.privacy, 'privacy/');
 assert.equal(run('index.html#%66lying').visited, base + 'flights/#%66lying');
 assert.equal(run('#site-intro').visited, undefined);
 assert.equal(run('#constructor').visited, undefined);

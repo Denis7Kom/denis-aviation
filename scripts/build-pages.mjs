@@ -133,7 +133,6 @@ export async function buildPages({ version, check = false }) {
       skyclub: 'cabinet',
       about: 'about',
       resources: 'about',
-      privacy: 'about',
       contact: 'about',
       account: 'cabinet',
       home: 'home',
@@ -221,10 +220,10 @@ ${navigation(page, root)}
       .replace(
         'style.css?v=cmel-links-96',
         page === 'account'
-          ? 'style.css?v=account-202'
+          ? 'style.css?v=account-204'
           : page === 'home' || page === 'booking' || page === 'tickets'
-            ? 'style.css?v=booking-202'
-            : 'style.css?v=live-202',
+            ? 'style.css?v=booking-204'
+            : 'style.css?v=live-204',
       );
     const parts = partsOf(page);
     if (!parts.includes('resources'))
