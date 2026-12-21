@@ -21,683 +21,632 @@
       href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="requests.css?v=multipage-67" />
+    <link rel="stylesheet" href="style.css?v=live-187" />
+    <link rel="stylesheet" href="requests.css?v=187" />
   </head>
-  <body>
-    <div class="page-shell">
-      <header class="site-header wrap">
-        <a class="brand" href="./about/#booking" aria-label="Denis Komarov — home">
-          <img src="favicon.svg" width="38" height="38" alt="" />
-          <span><strong>DENIS KOMAROV</strong><small>VIRTUAL AVIATION</small></span>
-        </a>
-        <div class="header-actions">
-          <a
-            class="back-link"
-            href="./about/#booking"
-            data-ru="← На сайт"
-            data-en="← Back to site"
-            data-it="← Torna al sito"
-            >← На сайт</a
+  <body data-page="requests" class="requests-page" data-site-root="./">
+    <div class="progress" aria-hidden="true"></div><a class="skip" href="#main" data-en="Skip to content" data-it="Vai al contenuto">К содержанию</a>
+<header><div class="wrap header-inner"><a class="brand" href="./" aria-label="Денис Комаров — на главную" data-aria-ru="Денис Комаров — на главную" data-aria-en="Denis Komarov home" data-aria-it="Pagina iniziale di Denis Komarov"><img src="./favicon.svg" width="38" height="38" alt=""><div><strong>DENIS KOMAROV</strong><small>VIRTUAL AVIATION</small></div></a>
+<nav id="navigation" aria-label="Навигация" data-aria-ru="Навигация" data-aria-en="Navigation" data-aria-it="Navigazione">
+    <a href="./"><svg class="nav-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8M5 10v10h14V10" /></svg><span data-en="Home" data-it="Home">Главная</span></a>
+    <a href="./flights/"><svg class="nav-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z" /></svg><span data-en="Flights" data-it="Voli">Полёты</span></a>
+    <a href="./tickets/"><svg class="nav-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4zM14 6v12" /></svg><span data-en="Tickets" data-it="Biglietti">Билеты</span></a>
+    <a href="./about/"><svg class="nav-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4" /><path d="M4 21c1-4 4-6 8-6s7 2 8 6" /></svg><span data-en="About" data-it="Chi sono">О пилоте</span></a>
+    <details class="nav-explore nav-cabinet" aria-current="page"><summary><svg class="nav-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><circle cx="12" cy="10" r="3" /><path d="M6.5 18c1.2-2.2 3-3 5.5-3s4.3.8 5.5 3" /></svg><span data-en="Cabinet" data-it="Area personale">Кабинет</span></summary><div><a href="./account/"><span data-en="Overview" data-it="Panoramica">Обзор</span></a><a id="request-status-link" href="./requests.html#new-request" data-status="none" aria-describedby="request-status-tooltip"><span data-en="My requests" data-it="Le mie richieste">Мои заявки</span><span id="request-status-tooltip" class="request-status-tooltip" role="tooltip">Заявок пока нет</span></a><a href="./account/#tickets"><span data-en="My tickets" data-it="I miei biglietti">Мои билеты</span></a><a href="./account/#profile"><span data-en="Profile and settings" data-it="Profilo e impostazioni">Профиль и настройки</span></a><div class="menu-row"><span data-en="Language" data-it="Lingua">Язык</span><div class="languages" role="group" aria-label="Язык" data-aria-ru="Язык" data-aria-en="Language" data-aria-it="Lingua"><button data-lang="ru" aria-pressed="true">RU</button><button data-lang="en" aria-pressed="false">EN</button><button data-lang="it" aria-pressed="false">IT</button></div></div><div class="menu-row"><span data-en="Animation" data-it="Animazione">Анимация</span><button class="motion" id="motion" aria-pressed="true" aria-label="Выключить анимацию"><span class="bars" aria-hidden="true"><i></i><i></i><i></i></span><span id="motion-text">MOTION ON</span></button></div></div></details>
+    </nav>
+<div class="controls"><button id="menu" aria-controls="navigation" aria-expanded="false" aria-label="Меню" data-aria-ru="Меню" data-aria-en="Menu" data-aria-it="Menu">☰</button></div>
+</div></header>
+    <main id="main" tabindex="-1">
+      <section class="request-top" aria-labelledby="page-title">
+        <div>
+          <h1
+            id="page-title"
+            data-ru="Заявка на полёт"
+            data-en="Flight request"
+            data-it="Richiesta di volo"
           >
-          <div class="languages" role="group" aria-label="Язык / Language">
-            <button type="button" data-lang="ru" aria-pressed="true">RU</button>
-            <button type="button" data-lang="en" aria-pressed="false">EN</button>
-            <button type="button" data-lang="it" aria-pressed="false">IT</button>
-          </div>
+            Заявка на полёт
+          </h1>
+          <p
+            data-ru="Полетаем вместе или поработаю диспетчером на вашем рейсе. Предложите дату и маршрут, ответ придёт на этой странице."
+            data-en="Let’s fly together, or I can control your flight. Suggest a date and a route; the reply comes on this page."
+            data-it="Voliamo insieme oppure faccio da controllore per il tuo volo. Proponi data e rotta: la risposta arriva in questa pagina."
+          >
+            Полетаем вместе или поработаю диспетчером на вашем рейсе. Предложите дату и маршрут,
+            ответ придёт на этой странице.
+          </p>
         </div>
-      </header>
-      <a
-        class="request-skip"
-        href="#main"
-        data-ru="К содержанию"
-        data-en="Skip to content"
-        data-it="Vai al contenuto"
-        >К содержанию</a
-      >
-      <main class="wrap" id="main" tabindex="-1">
-        <details class="request-site-nav"><summary data-en="Site pages" data-it="Pagine del sito" data-ru="Разделы сайта">Разделы сайта</summary><nav aria-label="Denis Aviation"><a href="./" data-en="Home" data-it="Home" data-ru="Главная">Главная</a><a href="./tickets/" data-en="Tickets" data-it="Biglietti" data-ru="Билеты">Билеты</a><a href="./account/" data-en="Account" data-it="Account" data-ru="Аккаунт">Аккаунт</a><a href="./admin/" data-en="Admin panel" data-it="Pannello admin" data-ru="Админ-панель">Админ-панель</a><a href="./flights/" data-en="Flights" data-it="Voli" data-ru="Полёты">Полёты</a><a href="./about/" data-en="About" data-it="Chi sono" data-ru="О пилоте">О пилоте</a></nav></details>
-        <section class="hero" aria-labelledby="page-title">
-          <div class="hero-copy">
-            <p class="eyebrow">
-              <span class="signal" aria-hidden="true"></span> FLIGHT REQUESTS
-              <span class="eyebrow-divider">/</span> DENISKOM
-            </p>
-            <h1
-              id="page-title"
-              data-ru="Заявки на полёт"
-              data-en="Flight requests"
-              data-it="Richieste di volo"
+        <div class="account-panel">
+          <p
+            id="auth-hint"
+            data-ru="Форму можно заполнить без входа. Аккаунт Google нужен, чтобы отправить заявку и видеть ответ."
+            data-en="You can fill out the form without signing in. A Google account is needed to send it and see the reply."
+            data-it="Puoi compilare il modulo senza accedere. L’account Google serve per inviarlo e vedere la risposta."
+          >
+            Форму можно заполнить без входа. Аккаунт Google нужен, чтобы отправить заявку и видеть
+            ответ.
+          </p>
+          <div id="account-info" class="account-info" hidden>
+            <span data-ru="Вы вошли как" data-en="Signed in as" data-it="Accesso come"
+              >Вы вошли как</span
             >
-              Заявки на полёт
-            </h1>
-            <p
-              class="hero-description"
-              data-ru="Отправь заявку на совместный полёт или диспетчерский контроль и следи за её статусом."
-              data-en="Send a request for a shared flight or ATC control and follow its status."
-              data-it="Invia una richiesta per un volo insieme o per il controllo ATC e seguine lo stato."
-            >
-              Отправь заявку на совместный полёт или диспетчерский контроль и следи за её статусом.
-            </p>
+            <strong id="identity"></strong>
           </div>
-          <div class="account-panel">
-            <div class="account-heading">
-              <span>CONNECTION / 01</span><span class="account-mark" aria-hidden="true">✦</span>
-            </div>
-            <p
-              id="auth-hint"
-              data-ru="Заполни форму ниже. Google понадобится при отправке и для просмотра статуса."
-              data-en="Fill out the form below. Google sign-in is needed to send it and check its status."
-              data-it="Compila il modulo. Per inviare la richiesta e controllarne lo stato devi accedere con Google."
-            >
-              Заполни форму ниже. Google понадобится при отправке и для просмотра статуса.
-            </p>
-            <div id="account-info" class="account-info" hidden>
-              <span data-ru="ВЫ ВОШЛИ" data-en="SIGNED IN" data-it="ACCESSO EFFETTUATO"
-                >ВЫ ВОШЛИ</span
+          <div class="auth">
+            <button id="login" type="button" disabled>
+              <span
+                data-ru="Войти через Google"
+                data-en="Sign in with Google"
+                data-it="Accedi con Google"
+                >Войти через Google</span
               >
-              <strong id="identity"></strong>
-            </div>
-            <div class="auth">
-              <button id="login" type="button" disabled>
-                <span
-                  data-ru="Войти через Google"
-                  data-en="Sign in with Google"
-                  data-it="Accedi con Google"
-                  >Войти через Google</span
-                ><span class="button-arrow" aria-hidden="true">↗</span>
-              </button>
-              <button id="switch-account" type="button" hidden>
-                <span
-                  data-ru="Зайти с другого аккаунта"
-                  data-en="Use another account"
-                  data-it="Accedi con un altro account"
-                  >Зайти с другого аккаунта</span
-                >
-                <span class="button-arrow" aria-hidden="true">⇄</span>
-              </button>
-              <button id="logout" type="button" hidden>
-                <span data-ru="Выйти" data-en="Sign out" data-it="Esci">Выйти</span
-                ><span class="button-arrow" aria-hidden="true">↗</span>
-              </button>
-            </div>
-            <p
-              class="consent-note"
-              data-en="By creating an account you accept the &lt;a href='./about/#privacy'&gt;Privacy and notification policy&lt;/a&gt;."
-              data-it="Creando un account accetti l'&lt;a href='./about/#privacy'&gt;informativa sulla privacy e sulle notifiche&lt;/a&gt;."
-            >
-              Создавая аккаунт, вы соглашаетесь с
-              <a href="./about/#privacy">Политикой конфиденциальности и уведомлений</a>.
-            </p>
+            </button>
+            <button id="switch-account" type="button" hidden>
+              <span data-ru="Сменить аккаунт" data-en="Switch account" data-it="Cambia account"
+                >Сменить аккаунт</span
+              >
+            </button>
+            <button id="logout" type="button" hidden>
+              <span data-ru="Выйти" data-en="Sign out" data-it="Esci">Выйти</span>
+            </button>
           </div>
-        </section>
-        <section id="area">
-          <div class="grid is-guest">
-            <section id="new-request" class="card form-card" aria-labelledby="form-title">
-              <div class="card-top">
-                <span>01 / REQUEST</span><span class="corner-mark" aria-hidden="true">+</span>
-              </div>
-              <h2
-                id="form-title"
-                data-ru="Новая заявка"
-                data-en="New request"
-                data-it="Nuova richiesta"
-              >
-                Новая заявка
-              </h2>
+          <p
+            class="consent-note"
+            data-en="By creating an account you accept the &lt;a href='./about/#privacy'&gt;Privacy and notification policy&lt;/a&gt;."
+            data-it="Creando un account accetti l'&lt;a href='./about/#privacy'&gt;informativa sulla privacy e sulle notifiche&lt;/a&gt;."
+          >
+            Создавая аккаунт, вы соглашаетесь с
+            <a href="./about/#privacy">Политикой конфиденциальности и уведомлений</a>.
+          </p>
+        </div>
+      </section>
+      <section id="area">
+        <div class="grid is-guest">
+          <section id="new-request" class="card form-card" aria-labelledby="form-title">
+            <h2
+              id="form-title"
+              data-ru="Новая заявка"
+              data-en="New request"
+              data-it="Nuova richiesta"
+            >
+              Новая заявка
+            </h2>
+            <p
+              class="card-intro"
+              data-ru="Укажите дату, время и маршрут. Остальное обсудим в переписке."
+              data-en="Give a date, a time and a route. We discuss the rest in the chat."
+              data-it="Indica data, ora e rotta. Il resto lo vediamo in chat."
+            >
+              Укажите дату, время и маршрут. Остальное обсудим в переписке.
+            </p>
+            <section id="confirmation" class="confirmation" hidden aria-live="polite">
+              <div class="confirmation-mark" aria-hidden="true">✓</div>
+              <h3 data-ru="Заявка отправлена" data-en="Request sent" data-it="Richiesta inviata">
+                Заявка отправлена
+              </h3>
               <p
-                class="card-intro"
-                data-ru="Укажи удобное время и детали предстоящего полёта."
-                data-en="Choose a time and share the details of your upcoming flight."
-                data-it="Scegli un orario e indica i dettagli del tuo volo."
+                data-ru="Статус: Новая. Время будет согласовано после подтверждения."
+                data-en="Status: New. The time is agreed once confirmed."
+                data-it="Stato: nuova. L’orario sarà concordato dopo la conferma."
               >
-                Укажи удобное время и детали предстоящего полёта.
+                Статус: Новая. Время будет согласовано после подтверждения.
               </p>
-              <section id="confirmation" class="confirmation" hidden aria-live="polite">
-                <div class="confirmation-mark" aria-hidden="true">✓</div>
-                <h3 data-ru="Заявка отправлена" data-en="Request sent" data-it="Richiesta inviata">
-                  Заявка отправлена
-                </h3>
-                <p
-                  data-ru="Статус: Новая. Время будет согласовано после подтверждения."
-                  data-en="Status: New. The time is agreed once confirmed."
-                  data-it="Stato: nuova. L’orario sarà concordato dopo la conferma."
+              <p id="confirmation-summary"></p>
+              <img
+                class="request-photo confirmation-photo"
+                src="assets/gallery/msfs-2026-122.webp"
+                alt=""
+                loading="lazy"
+                decoding="async"
+              />
+              <div class="confirmation-actions">
+                <a
+                  class="confirmation-link"
+                  href="#list-panel"
+                  data-ru="Посмотреть мои заявки ↓"
+                  data-en="View my requests ↓"
+                  data-it="Le mie richieste ↓"
+                  >Посмотреть мои заявки ↓</a
+                ><button
+                  type="button"
+                  id="new-form"
+                  data-ru="Новая заявка"
+                  data-en="New request"
+                  data-it="Nuova richiesta"
                 >
-                  Статус: Новая. Время будет согласовано после подтверждения.
-                </p>
-                <p id="confirmation-summary"></p>
-                <img
-                  class="request-photo confirmation-photo"
-                  src="assets/gallery/msfs-2026-122.webp"
-                  alt=""
-                  loading="lazy"
-                  decoding="async"
-                />
-                <div class="confirmation-actions">
-                  <a
-                    class="confirmation-link"
-                    href="#list-panel"
-                    data-ru="Посмотреть мои заявки ↓"
-                    data-en="View my requests ↓"
-                    data-it="Le mie richieste ↓"
-                    >Посмотреть мои заявки ↓</a
-                  ><button
-                    type="button"
-                    id="new-form"
-                    data-ru="Новая заявка"
-                    data-en="New request"
-                    data-it="Nuova richiesta"
-                  >
-                    Новая заявка
-                  </button>
-                </div>
-              </section>
-              <form id="form" method="post" action="#new-request">
-                <img
-                  class="request-photo request-apron-photo"
-                  src="assets/gallery/delta-apron-01.webp"
-                  alt=""
-                  loading="lazy"
-                  decoding="async"
-                />
-                <label
-                  ><span data-ru="Тип" data-en="Type" data-it="Tipo">Тип</span
-                  ><select name="type">
-                    <option
-                      value="flight"
-                      data-ru="Совместный полёт"
-                      data-en="Fly together"
-                      data-it="Volo insieme"
-                    >
-                      Совместный полёт
-                    </option>
-                    <option
-                      value="atc"
-                      data-ru="Диспетчерский контроль"
-                      data-en="ATC control"
-                      data-it="Controllo ATC"
-                    >
-                      Диспетчерский контроль
-                    </option>
-                  </select></label
-                >
-                <label
-                  ><span data-ru="Сеть" data-en="Network" data-it="Rete">Сеть</span
-                  ><select name="network">
-                    <option>Infinite Flight</option>
-                    <option>VATSIM</option>
-                    <option>IVAO</option>
-                    <option value="Other" data-ru="Другая" data-en="Other" data-it="Altro">
-                      Другая
-                    </option>
-                  </select></label
-                >
-                <div class="date-field">
-                  <label for="request-date" data-ru="Дата" data-en="Date" data-it="Data"
-                    >Дата</label
-                  >
-                  <input id="request-date" type="date" name="date" required />
-                </div>
-                <fieldset class="time-field">
-                  <legend class="visually-hidden" data-ru="Время" data-en="Time" data-it="Ora">
-                    Время
-                  </legend>
-                  <div class="time-controls">
-                    <label
-                      ><span data-ru="Часы" data-en="Hours" data-it="Ore">Часы</span>
-                      <select id="time-hours" required>
-                        <option value="" data-ru="ЧЧ" data-en="HH" data-it="OO">ЧЧ</option>
-                      </select>
-                    </label>
-                    <label
-                      ><span data-ru="Минуты" data-en="Minutes" data-it="Minuti">Минуты</span>
-                      <select id="time-minutes" required>
-                        <option value="" data-ru="ММ" data-en="MM" data-it="MM">ММ</option>
-                      </select>
-                    </label>
-                  </div>
-                  <input type="hidden" name="time" />
-                </fieldset>
-                <label
-                  ><span data-ru="Часовой пояс" data-en="Time zone" data-it="Fuso orario"
-                    >Часовой пояс</span
-                  ><select name="timezone" id="timezone" required>
-                    <option value="UTC">UTC</option></select
-                  ><small
-                    data-ru="Часовой пояс устройства определён автоматически. При необходимости выбери ZULU (UTC+0)."
-                    data-en="Your device time zone is detected automatically. You can switch to ZULU (UTC+0)."
-                    data-it="Il fuso orario del dispositivo viene rilevato automaticamente. Puoi scegliere ZULU (UTC+0)."
-                    >Часовой пояс устройства определён автоматически. При необходимости выбери ZULU
-                    (UTC+0).</small
-                  ></label
-                >
-                <label
-                  ><span
-                    data-ru="Позывной или никнейм"
-                    data-en="Callsign or nickname"
-                    data-it="Nominativo o nickname"
-                    >Позывной или никнейм</span
-                  ><input
-                    name="callsign"
-                    maxlength="80"
-                    autocomplete="nickname"
-                    placeholder="RYR3152"
-                    required
-                /></label>
-                <label class="form-wide"
-                  ><span
-                    data-ru="Маршрут или аэропорт"
-                    data-en="Route or airport"
-                    data-it="Rotta o aeroporto"
-                    >Маршрут или аэропорт</span
-                  ><input
-                    name="route"
-                    maxlength="120"
-                    placeholder="LIRF → EGLL, SVO → NAP, Los Angeles Airport"
-                    required
-                /></label>
-                <label class="form-wide"
-                  ><span
-                    data-ru="Контакт для ответа (telegram, vkontakte, instagram, facebook, email - необязательно)"
-                    data-en="Contact for reply (telegram, vkontakte, instagram, facebook, email - optional)"
-                    data-it="Contatto per la risposta (telegram, vkontakte, instagram, facebook, email - facoltativo)"
-                    >Контакт для ответа (telegram, vkontakte, instagram, facebook, email -
-                    необязательно)</span
-                  ><input name="contact" maxlength="120" placeholder="@username / email"
-                /></label>
-                <details class="form-wide more-details">
-                  <summary
-                    data-ru="Добавить детали (необязательно)"
-                    data-en="Add details (optional)"
-                    data-it="Aggiungi dettagli (facoltativo)"
-                  >
-                    Добавить детали (необязательно)
-                  </summary>
-                  <label
-                    ><span data-ru="Детали" data-en="Details" data-it="Dettagli">Детали</span
-                    ><textarea
-                      id="request-notes"
-                      name="notes"
-                      maxlength="500"
-                      rows="4"
-                      aria-describedby="notes-counter"
-                    ></textarea
-                    ><small class="character-count" id="notes-counter" aria-live="off"
-                      >0 / 500</small
-                    >
-                  </label>
-                </details>
-                <label class="form-wide draft-choice"
-                  ><input type="checkbox" id="save-draft" /><span
-                    data-ru="Сохранять черновик на этом устройстве, включая контакт"
-                    data-en="Save a draft on this device, including contact details"
-                    data-it="Salva una bozza su questo dispositivo, inclusi i contatti"
-                    >Сохранять черновик на этом устройстве, включая контакт</span
-                  ></label
-                >
-                <div
-                  id="daily-usage"
-                  class="form-wide daily-usage"
-                  role="progressbar"
-                  aria-label="Отправлено сегодня"
-                  aria-valuemin="0"
-                  aria-valuemax="5"
-                  aria-valuenow="0"
-                  hidden
-                >
-                  <span></span><span></span><span></span><span></span><span></span>
-                </div>
-                <button class="form-wide" id="send" type="submit" disabled>
-                  <span id="send-label">Подключение...</span
-                  ><span class="button-arrow" aria-hidden="true">↗</span>
+                  Новая заявка
                 </button>
-                <p class="form-wide" id="notice" role="status" aria-live="polite"></p>
-                <p
-                  class="form-wide form-auth-hint"
-                  id="form-auth-hint"
-                  data-ru="После нажатия откроется вход через Google, затем заявка будет отправлена."
-                  data-en="After you click, sign in with Google and your request will be sent."
-                  data-it="Dopo il clic, accedi con Google per inviare la richiesta."
-                >
-                  После нажатия откроется вход через Google, затем заявка будет отправлена.
-                </p>
-              </form>
+              </div>
             </section>
-            <section id="list-panel" class="card list-card" aria-labelledby="list-title" hidden>
-              <div class="card-top">
-                <span>02 / FLIGHT BOARD</span><span class="live-indicator">● LIVE</span>
-              </div>
-              <h2 id="list-title"></h2>
-              <p
-                class="card-intro"
-                data-ru="Статус обновляется на этой странице. Время считается согласованным после подтверждения."
-                data-en="Status updates on this page. The time is agreed only after confirmation."
-                data-it="Gli aggiornamenti dello stato sono su questa pagina. L’orario viene concordato dopo la conferma."
-              >
-                Статус обновляется на этой странице. Время считается согласованным после
-                подтверждения.
-              </p>
-              <section id="message-alert" class="message-alert" hidden aria-live="polite">
-                <strong id="message-alert-title"></strong>
-                <p id="message-alert-body"></p>
-                <button id="message-alert-open" type="button"></button>
-              </section>
-              <div id="visitor-tools" class="admin-alert" hidden>
-                <div class="admin-alert-heading">
-                  <span aria-hidden="true">●</span
-                  ><strong
-                    data-ru="Изменения статуса"
-                    data-en="Status updates"
-                    data-it="Aggiornamenti di stato"
-                    >Изменения статуса</strong
-                  >
-                </div>
-                <p
-                  class="admin-alert-help"
-                  data-ru="Непрочитанные сообщения сохраняются на этом устройстве. Фоновую доставку можно включить после настройки сервера."
-                  data-en="Unread messages persist on this device. Background delivery can be enabled after server setup."
-                  data-it="I messaggi non letti restano salvati su questo dispositivo. La ricezione in background richiede la configurazione del server."
-                >
-                  Непрочитанные сообщения сохраняются на этом устройстве. Фоновую доставку можно
-                  включить после настройки сервера.
-                </p>
-                <p
-                  id="visitor-alert-status"
-                  class="admin-alert-details"
-                  role="status"
-                  aria-live="polite"
-                ></p>
-                <div class="admin-alert-actions">
-                  <button id="enable-visitor-alerts" type="button"></button>
-                </div>
-              </div>
-              <div id="admin-tools" hidden>
-                <div class="admin-alert" aria-labelledby="admin-alert-title">
-                  <div class="admin-alert-heading">
-                    <span aria-hidden="true">●</span>
-                    <strong
-                      id="admin-alert-title"
-                      data-ru="Оповещения о заявках"
-                      data-en="Request alerts"
-                      data-it="Avvisi sulle richieste"
-                      >Оповещения о заявках</strong
-                    >
-                  </div>
-                  <p id="admin-alert-count" role="status" aria-live="polite"></p>
-                  <p
-                    id="admin-cancellation-alert"
-                    class="admin-alert-preview"
-                    role="status"
-                    aria-live="polite"
-                    hidden
-                  ></p>
-                  <div id="admin-alert-preview" class="admin-alert-preview" hidden>
-                    <strong
-                      data-ru="Последняя новая заявка"
-                      data-en="Latest new request"
-                      data-it="Ultima nuova richiesta"
-                      >Последняя новая заявка</strong
-                    >
-                    <p id="admin-alert-details"></p>
-                  </div>
-                  <p
-                    class="admin-alert-help"
-                    data-ru="Живые обновления относятся к открытой странице списка. Фоновые уведомления требуют настройки сервера."
-                    data-en="Live updates cover the current list page. Background notifications require server setup."
-                    data-it="Gli aggiornamenti in tempo reale riguardano la pagina corrente dell’elenco. Le notifiche in background richiedono la configurazione del server."
-                  >
-                    Живые обновления относятся к открытой странице списка. Фоновые уведомления
-                    требуют настройки сервера.
-                  </p>
-                  <div class="admin-alert-actions">
-                    <button
-                      id="show-new-requests"
-                      type="button"
-                      data-ru="Показать новые"
-                      data-en="Show new requests"
-                      data-it="Mostra le nuove richieste"
-                    >
-                      Показать новые
-                    </button>
-                    <button id="enable-browser-alerts" type="button"></button>
-                  </div>
-                  <p id="browser-alert-status" class="admin-alert-help" aria-live="polite"></p>
-                </div>
-                <div class="status-counts" aria-label="Статистика заявок / Request counts">
-                  <div>
-                    <span data-ru="Новые" data-en="New" data-it="Nuove">Новые</span
-                    ><strong id="count-new">0</strong>
-                  </div>
-                  <div>
-                    <span data-ru="На рассмотрении" data-en="In review" data-it="In esame"
-                      >На рассмотрении</span
-                    ><strong id="count-review">0</strong>
-                  </div>
-                  <div>
-                    <span data-ru="Подтверждённые" data-en="Confirmed" data-it="Confermate"
-                      >Подтверждённые</span
-                    ><strong id="count-confirmed">0</strong>
-                  </div>
-                </div>
-                <label class="search-label"
-                  ><span
-                    data-ru="Поиск на текущей странице"
-                    data-en="Search this page"
-                    data-it="Cerca in questa pagina"
-                    >Поиск на текущей странице</span
-                  ><input
-                    id="request-search"
-                    type="search"
-                    autocomplete="off"
-                    data-placeholder-ru="Позывной, аэропорт или контакт"
-                    data-placeholder-en="Callsign, airport or contact"
-                    data-placeholder-it="Nominativo, aeroporto o contatto"
-                    placeholder="Позывной, аэропорт или контакт"
-                /></label>
-              </div>
-              <label id="filter-label" class="filter-label" hidden
-                ><span
-                  id="status-filter-title"
-                  data-ru="Фильтр по статусу"
-                  data-en="Filter by status"
-                  data-it="Filtra per stato"
-                  >Фильтр по статусу</span
-                ><select id="status-filter">
+            <form id="form" method="post" action="#new-request">
+              <img
+                class="request-photo request-apron-photo"
+                src="assets/gallery/delta-apron-01.webp"
+                alt=""
+                loading="lazy"
+                decoding="async"
+              />
+              <label
+                ><span data-ru="Тип" data-en="Type" data-it="Tipo">Тип</span
+                ><select name="type">
                   <option
-                    value="all"
-                    data-ru="Все заявки"
-                    data-en="All requests"
-                    data-it="Tutte le richieste"
+                    value="flight"
+                    data-ru="Совместный полёт"
+                    data-en="Fly together"
+                    data-it="Volo insieme"
                   >
-                    Все заявки
-                  </option>
-                  <option value="new" data-ru="Новые" data-en="New" data-it="Nuove">Новые</option>
-                  <option
-                    value="review"
-                    data-ru="На рассмотрении"
-                    data-en="In review"
-                    data-it="In esame"
-                  >
-                    На рассмотрении
+                    Совместный полёт
                   </option>
                   <option
-                    value="confirmed"
-                    data-ru="Подтверждённые"
-                    data-en="Confirmed"
-                    data-it="Confermate"
+                    value="atc"
+                    data-ru="Диспетчерский контроль"
+                    data-en="ATC control"
+                    data-it="Controllo ATC"
                   >
-                    Подтверждённые
-                  </option>
-                  <option
-                    value="declined"
-                    data-ru="Отклонённые"
-                    data-en="Declined"
-                    data-it="Rifiutate"
-                  >
-                    Отклонённые
-                  </option>
-                  <option
-                    value="cancelled"
-                    data-ru="Отменённые"
-                    data-en="Cancelled"
-                    data-it="Annullate"
-                  >
-                    Отменённые
-                  </option>
-                  <option
-                    value="completed"
-                    data-ru="Завершённые"
-                    data-en="Completed"
-                    data-it="Completate"
-                  >
-                    Завершённые
+                    Диспетчерский контроль
                   </option>
                 </select></label
               >
-              <p id="list-notice" role="status" aria-live="polite"></p>
-              <div id="list" aria-live="polite"></div>
-              <nav id="request-pagination" class="chat-actions" aria-label="Request pages" hidden>
-                <button
-                  id="requests-previous"
-                  type="button"
-                  data-ru="Предыдущая страница"
-                  data-en="Previous page"
-                  data-it="Pagina precedente"
+              <label
+                ><span data-ru="Сеть" data-en="Network" data-it="Rete">Сеть</span
+                ><select name="network">
+                  <option>Infinite Flight</option>
+                  <option>VATSIM</option>
+                  <option>IVAO</option>
+                  <option value="Other" data-ru="Другая" data-en="Other" data-it="Altro">
+                    Другая
+                  </option>
+                </select></label
+              >
+              <div class="date-field">
+                <label for="request-date" data-ru="Дата" data-en="Date" data-it="Data">Дата</label>
+                <input id="request-date" type="date" name="date" required />
+              </div>
+              <fieldset class="time-field">
+                <legend class="visually-hidden" data-ru="Время" data-en="Time" data-it="Ora">
+                  Время
+                </legend>
+                <div class="time-controls">
+                  <label
+                    ><span data-ru="Часы" data-en="Hours" data-it="Ore">Часы</span>
+                    <select id="time-hours" required>
+                      <option value="" data-ru="ЧЧ" data-en="HH" data-it="OO">ЧЧ</option>
+                    </select>
+                  </label>
+                  <label
+                    ><span data-ru="Минуты" data-en="Minutes" data-it="Minuti">Минуты</span>
+                    <select id="time-minutes" required>
+                      <option value="" data-ru="ММ" data-en="MM" data-it="MM">ММ</option>
+                    </select>
+                  </label>
+                </div>
+                <input type="hidden" name="time" />
+              </fieldset>
+              <label
+                ><span data-ru="Часовой пояс" data-en="Time zone" data-it="Fuso orario"
+                  >Часовой пояс</span
+                ><select name="timezone" id="timezone" required>
+                  <option value="UTC">UTC</option></select
+                ><small
+                  data-ru="Определён по устройству. Можно выбрать ZULU (UTC+0)."
+                  data-en="Taken from your device. You can switch to ZULU (UTC+0)."
+                  data-it="Rilevato dal dispositivo. Puoi scegliere ZULU (UTC+0)."
+                  >Определён по устройству. Можно выбрать ZULU (UTC+0).</small
+                ></label
+              >
+              <label
+                ><span
+                  data-ru="Позывной или никнейм"
+                  data-en="Callsign or nickname"
+                  data-it="Nominativo o nickname"
+                  >Позывной или никнейм</span
+                ><input
+                  name="callsign"
+                  maxlength="80"
+                  autocomplete="nickname"
+                  placeholder="RYR3152"
+                  required
+              /></label>
+              <label class="form-wide"
+                ><span
+                  data-ru="Маршрут или аэропорт"
+                  data-en="Route or airport"
+                  data-it="Rotta o aeroporto"
+                  >Маршрут или аэропорт</span
+                ><input
+                  name="route"
+                  maxlength="120"
+                  placeholder="LIRF → EGLL, SVO → NAP, Los Angeles Airport"
+                  required
+              /></label>
+              <label class="form-wide"
+                ><span
+                  data-ru="Контакт для ответа (необязательно)"
+                  data-en="Contact for the reply (optional)"
+                  data-it="Contatto per la risposta (facoltativo)"
+                  >Контакт для ответа (необязательно)</span
+                ><input name="contact" maxlength="120" placeholder="@username / email"
+              /></label>
+              <details class="form-wide more-details">
+                <summary
+                  data-ru="Добавить детали (необязательно)"
+                  data-en="Add details (optional)"
+                  data-it="Aggiungi dettagli (facoltativo)"
                 >
-                  Предыдущая страница
-                </button>
-                <span id="requests-page" role="status"></span>
-                <button
-                  id="requests-latest"
-                  type="button"
-                  data-ru="К списку заявок"
-                  data-en="Back to request list"
-                  data-it="Torna all’elenco"
-                >
-                  К списку заявок
-                </button>
-                <button
-                  id="requests-next"
-                  type="button"
-                  data-ru="Следующая страница"
-                  data-en="Next page"
-                  data-it="Pagina successiva"
-                >
-                  Следующая страница
-                </button>
-              </nav>
-              <p id="push-status" class="chat-feedback" role="status"></p>
+                  Добавить детали (необязательно)
+                </summary>
+                <label
+                  ><span data-ru="Детали" data-en="Details" data-it="Dettagli">Детали</span
+                  ><textarea
+                    id="request-notes"
+                    name="notes"
+                    maxlength="500"
+                    rows="4"
+                    aria-describedby="notes-counter"
+                  ></textarea
+                  ><small class="character-count" id="notes-counter" aria-live="off">0 / 500</small>
+                </label>
+              </details>
+              <label class="form-wide draft-choice"
+                ><input type="checkbox" id="save-draft" /><span
+                  data-ru="Сохранять черновик на этом устройстве, включая контакт"
+                  data-en="Save a draft on this device, including contact details"
+                  data-it="Salva una bozza su questo dispositivo, inclusi i contatti"
+                  >Сохранять черновик на этом устройстве, включая контакт</span
+                ></label
+              >
+              <div
+                id="daily-usage"
+                class="form-wide daily-usage"
+                role="progressbar"
+                aria-label="Отправлено сегодня"
+                aria-valuemin="0"
+                aria-valuemax="5"
+                aria-valuenow="0"
+                hidden
+              >
+                <span></span><span></span><span></span><span></span><span></span>
+              </div>
+              <button class="form-wide" id="send" type="submit" disabled>
+                <span id="send-label">Подключение...</span>
+              </button>
+              <p class="form-wide" id="notice" role="status" aria-live="polite"></p>
+              <p
+                class="form-wide form-auth-hint"
+                id="form-auth-hint"
+                data-ru="После нажатия откроется вход через Google, затем заявка будет отправлена."
+                data-en="After you click, sign in with Google and your request will be sent."
+                data-it="Dopo il clic, accedi con Google per inviare la richiesta."
+              >
+                После нажатия откроется вход через Google, затем заявка будет отправлена.
+              </p>
+            </form>
+          </section>
+          <section id="list-panel" class="card list-card" aria-labelledby="list-title" hidden>
+            <h2 id="list-title"></h2>
+            <p
+              class="card-intro"
+              data-ru="Статус обновляется сам. Время согласовано, когда заявка подтверждена."
+              data-en="The status updates by itself. The time is agreed once the request is confirmed."
+              data-it="Lo stato si aggiorna da solo. L’orario è concordato quando la richiesta è confermata."
+            >
+              Статус обновляется сам. Время согласовано, когда заявка подтверждена.
+            </p>
+            <section id="message-alert" class="message-alert" hidden aria-live="polite">
+              <strong id="message-alert-title"></strong>
+              <p id="message-alert-body"></p>
+              <button id="message-alert-open" type="button"></button>
             </section>
-          </div>
-        </section>
-        <section
-          id="flight-admin"
-          class="card form-card"
-          aria-labelledby="flight-admin-title"
+            <div id="visitor-tools" class="admin-alert" hidden>
+              <div class="admin-alert-heading">
+                <span aria-hidden="true">●</span
+                ><strong
+                  data-ru="Изменения статуса"
+                  data-en="Status updates"
+                  data-it="Aggiornamenti di stato"
+                  >Изменения статуса</strong
+                >
+              </div>
+              <p
+                class="admin-alert-help"
+                data-ru="Включите уведомления, и браузер сообщит об ответе, даже если страница закрыта."
+                data-en="Turn on notifications and the browser tells you about a reply even when the page is closed."
+                data-it="Attiva le notifiche: il browser ti avvisa della risposta anche a pagina chiusa."
+              >
+                Включите уведомления, и браузер сообщит об ответе, даже если страница закрыта.
+              </p>
+              <p
+                id="visitor-alert-status"
+                class="admin-alert-details"
+                role="status"
+                aria-live="polite"
+              ></p>
+              <div class="admin-alert-actions">
+                <button id="enable-visitor-alerts" type="button"></button>
+              </div>
+            </div>
+            <div id="admin-tools" hidden>
+              <div class="admin-alert" aria-labelledby="admin-alert-title">
+                <div class="admin-alert-heading">
+                  <span aria-hidden="true">●</span>
+                  <strong
+                    id="admin-alert-title"
+                    data-ru="Оповещения о заявках"
+                    data-en="Request alerts"
+                    data-it="Avvisi sulle richieste"
+                    >Оповещения о заявках</strong
+                  >
+                </div>
+                <p id="admin-alert-count" role="status" aria-live="polite"></p>
+                <p
+                  id="admin-cancellation-alert"
+                  class="admin-alert-preview"
+                  role="status"
+                  aria-live="polite"
+                  hidden
+                ></p>
+                <div id="admin-alert-preview" class="admin-alert-preview" hidden>
+                  <strong
+                    data-ru="Последняя новая заявка"
+                    data-en="Latest new request"
+                    data-it="Ultima nuova richiesta"
+                    >Последняя новая заявка</strong
+                  >
+                  <p id="admin-alert-details"></p>
+                </div>
+                <p
+                  class="admin-alert-help"
+                  data-ru="Список обновляется сам. Уведомления в браузере приходят и при закрытой странице."
+                  data-en="The list updates by itself. Browser notifications also arrive when the page is closed."
+                  data-it="L’elenco si aggiorna da solo. Le notifiche del browser arrivano anche a pagina chiusa."
+                >
+                  Список обновляется сам. Уведомления в браузере приходят и при закрытой странице.
+                </p>
+                <div class="admin-alert-actions">
+                  <button
+                    id="show-new-requests"
+                    type="button"
+                    data-ru="Показать новые"
+                    data-en="Show new requests"
+                    data-it="Mostra le nuove richieste"
+                  >
+                    Показать новые
+                  </button>
+                  <button id="enable-browser-alerts" type="button"></button>
+                </div>
+                <p id="browser-alert-status" class="admin-alert-help" aria-live="polite"></p>
+              </div>
+              <div class="status-counts" aria-label="Статистика заявок / Request counts">
+                <div>
+                  <span data-ru="Новые" data-en="New" data-it="Nuove">Новые</span
+                  ><strong id="count-new">0</strong>
+                </div>
+                <div>
+                  <span data-ru="На рассмотрении" data-en="In review" data-it="In esame"
+                    >На рассмотрении</span
+                  ><strong id="count-review">0</strong>
+                </div>
+                <div>
+                  <span data-ru="Подтверждённые" data-en="Confirmed" data-it="Confermate"
+                    >Подтверждённые</span
+                  ><strong id="count-confirmed">0</strong>
+                </div>
+              </div>
+              <label class="search-label"
+                ><span
+                  data-ru="Поиск на текущей странице"
+                  data-en="Search this page"
+                  data-it="Cerca in questa pagina"
+                  >Поиск на текущей странице</span
+                ><input
+                  id="request-search"
+                  type="search"
+                  autocomplete="off"
+                  data-placeholder-ru="Позывной, аэропорт или контакт"
+                  data-placeholder-en="Callsign, airport or contact"
+                  data-placeholder-it="Nominativo, aeroporto o contatto"
+                  placeholder="Позывной, аэропорт или контакт"
+              /></label>
+            </div>
+            <label id="filter-label" class="filter-label" hidden
+              ><span
+                id="status-filter-title"
+                data-ru="Фильтр по статусу"
+                data-en="Filter by status"
+                data-it="Filtra per stato"
+                >Фильтр по статусу</span
+              ><select id="status-filter">
+                <option
+                  value="all"
+                  data-ru="Все заявки"
+                  data-en="All requests"
+                  data-it="Tutte le richieste"
+                >
+                  Все заявки
+                </option>
+                <option value="new" data-ru="Новые" data-en="New" data-it="Nuove">Новые</option>
+                <option
+                  value="review"
+                  data-ru="На рассмотрении"
+                  data-en="In review"
+                  data-it="In esame"
+                >
+                  На рассмотрении
+                </option>
+                <option
+                  value="confirmed"
+                  data-ru="Подтверждённые"
+                  data-en="Confirmed"
+                  data-it="Confermate"
+                >
+                  Подтверждённые
+                </option>
+                <option
+                  value="declined"
+                  data-ru="Отклонённые"
+                  data-en="Declined"
+                  data-it="Rifiutate"
+                >
+                  Отклонённые
+                </option>
+                <option
+                  value="cancelled"
+                  data-ru="Отменённые"
+                  data-en="Cancelled"
+                  data-it="Annullate"
+                >
+                  Отменённые
+                </option>
+                <option
+                  value="completed"
+                  data-ru="Завершённые"
+                  data-en="Completed"
+                  data-it="Completate"
+                >
+                  Завершённые
+                </option>
+              </select></label
+            >
+            <p id="list-notice" role="status" aria-live="polite"></p>
+            <div id="list" aria-live="polite"></div>
+            <nav id="request-pagination" class="chat-actions" aria-label="Request pages" hidden>
+              <button
+                id="requests-previous"
+                type="button"
+                data-ru="Предыдущая страница"
+                data-en="Previous page"
+                data-it="Pagina precedente"
+              >
+                Предыдущая страница
+              </button>
+              <span id="requests-page" role="status"></span>
+              <button
+                id="requests-latest"
+                type="button"
+                data-ru="К списку заявок"
+                data-en="Back to request list"
+                data-it="Torna all’elenco"
+              >
+                К списку заявок
+              </button>
+              <button
+                id="requests-next"
+                type="button"
+                data-ru="Следующая страница"
+                data-en="Next page"
+                data-it="Pagina successiva"
+              >
+                Следующая страница
+              </button>
+            </nav>
+            <p id="push-status" class="chat-feedback" role="status"></p>
+          </section>
+        </div>
+      </section>
+      <section id="flight-admin" class="card form-card" aria-labelledby="flight-admin-title" hidden>
+        <h2
+          id="flight-admin-title"
+          data-ru="Полёт и гейты"
+          data-en="Flight and gates"
+          data-it="Volo e gate"
+        >
+          Полёт и гейты
+        </h2>
+        <p id="flight-admin-target"></p>
+        <form id="flight-collector-form" class="request-form">
+          <label>
+            <span
+              data-ru="Код локального коннектора"
+              data-en="Local collector pairing code"
+              data-it="Codice del connettore locale"
+              >Код локального коннектора</span
+            >
+            <input
+              id="flight-pair-code"
+              type="text"
+              required
+              pattern="[0-9a-fA-F]{16}"
+              maxlength="16"
+              spellcheck="false"
+              autocomplete="off"
+            />
+          </label>
+          <button
+            type="submit"
+            data-ru="Подключить коннектор"
+            data-en="Pair collector"
+            data-it="Associa connettore"
+          >
+            Подключить коннектор
+          </button>
+        </form>
+        <form id="flight-gate-form" class="request-form" hidden>
+          <label>
+            <span data-ru="Гейт вылета" data-en="Departure gate" data-it="Gate di partenza"
+              >Гейт вылета</span
+            >
+            <input id="flight-departure-gate" maxlength="16" autocomplete="off" />
+          </label>
+          <label>
+            <span
+              data-ru="Плановый гейт прилёта"
+              data-en="Planned arrival gate"
+              data-it="Gate di arrivo previsto"
+              >Плановый гейт прилёта</span
+            >
+            <input id="flight-planned-gate" maxlength="16" autocomplete="off" />
+          </label>
+          <label>
+            <span
+              data-ru="Фактический гейт на стоянке"
+              data-en="Actual gate when parked"
+              data-it="Gate effettivo a parcheggio"
+              >Фактический гейт на стоянке</span
+            >
+            <input id="flight-actual-gate" maxlength="16" autocomplete="off" />
+          </label>
+          <p
+            data-ru="Пустое поле снимает ручное назначение."
+            data-en="Leave a field empty to clear its manual assignment."
+            data-it="Lascia il campo vuoto per rimuovere l’assegnazione manuale."
+          >
+            Пустое поле снимает ручное назначение.
+          </p>
+          <button type="submit" data-ru="Сохранить гейты" data-en="Save gates" data-it="Salva gate">
+            Сохранить гейты
+          </button>
+        </form>
+        <button
+          type="button"
+          id="flight-end-uncertain"
+          data-ru="Закрыть без подтверждения прилёта"
+          data-en="Close without confirming arrival"
+          data-it="Chiudi senza confermare l’arrivo"
           hidden
         >
-          <h2
-            id="flight-admin-title"
-            data-ru="Полёт и гейты"
-            data-en="Flight and gates"
-            data-it="Volo e gate"
-          >
-            Полёт и гейты
-          </h2>
-          <p id="flight-admin-target"></p>
-          <form id="flight-collector-form" class="request-form">
-            <label>
-              <span
-                data-ru="Код локального коннектора"
-                data-en="Local collector pairing code"
-                data-it="Codice del connettore locale"
-                >Код локального коннектора</span
-              >
-              <input
-                id="flight-pair-code"
-                type="text"
-                required
-                pattern="[0-9a-fA-F]{16}"
-                maxlength="16"
-                spellcheck="false"
-                autocomplete="off"
-              />
-            </label>
-            <button
-              type="submit"
-              data-ru="Подключить коннектор"
-              data-en="Pair collector"
-              data-it="Associa connettore"
-            >
-              Подключить коннектор
-            </button>
-          </form>
-          <form id="flight-gate-form" class="request-form" hidden>
-            <label>
-              <span data-ru="Гейт вылета" data-en="Departure gate" data-it="Gate di partenza"
-                >Гейт вылета</span
-              >
-              <input id="flight-departure-gate" maxlength="16" autocomplete="off" />
-            </label>
-            <label>
-              <span
-                data-ru="Плановый гейт прилёта"
-                data-en="Planned arrival gate"
-                data-it="Gate di arrivo previsto"
-                >Плановый гейт прилёта</span
-              >
-              <input id="flight-planned-gate" maxlength="16" autocomplete="off" />
-            </label>
-            <label>
-              <span
-                data-ru="Фактический гейт на стоянке"
-                data-en="Actual gate when parked"
-                data-it="Gate effettivo a parcheggio"
-                >Фактический гейт на стоянке</span
-              >
-              <input id="flight-actual-gate" maxlength="16" autocomplete="off" />
-            </label>
-            <p
-              data-ru="Пустое поле снимает ручное назначение."
-              data-en="Leave a field empty to clear its manual assignment."
-              data-it="Lascia il campo vuoto per rimuovere l’assegnazione manuale."
-            >
-              Пустое поле снимает ручное назначение.
-            </p>
-            <button
-              type="submit"
-              data-ru="Сохранить гейты"
-              data-en="Save gates"
-              data-it="Salva gate"
-            >
-              Сохранить гейты
-            </button>
-          </form>
-          <button
-            type="button"
-            id="flight-end-uncertain"
-            data-ru="Закрыть без подтверждения прилёта"
-            data-en="Close without confirming arrival"
-            data-it="Chiudi senza confermare l’arrivo"
-            hidden
-          >
-            Закрыть без подтверждения прилёта
-          </button>
-          <p id="flight-admin-status" role="status"></p>
-        </section>
-      </main>
-      <footer class="wrap page-footer">
-        <span>DENIS KOMAROV / VIRTUAL AVIATION</span
-        ><a
-          href="./about/#booking"
-          data-ru="ВЕРНУТЬСЯ НА САЙТ ↗"
-          data-en="BACK TO WEBSITE ↗"
-          data-it="TORNA AL SITO ↗"
-          >ВЕРНУТЬСЯ НА САЙТ ↗</a
-        >
-        <small class="project-version">ver. 4.5.0</small>
-      </footer>
-    </div>
+          Закрыть без подтверждения прилёта
+        </button>
+        <p id="flight-admin-status" role="status"></p>
+      </section>
+    </main>
+    <footer>
+  <div class="wrap footer-inner">
+    <span>© <span id="year">2026</span> DENIS KOMAROV</span
+    ><span
+      data-en="VIRTUAL AVIATION / ILLUSTRATIVE VISUALS"
+      data-it="AVIAZIONE VIRTUALE / IMMAGINI ILLUSTRATIVE"
+      >ВИРТУАЛЬНАЯ АВИАЦИЯ / ИЛЛЮСТРАТИВНАЯ ГРАФИКА</span
+    ><a href="https://github.com/Denis7Kom/denis-aviation" target="_blank" rel="noopener noreferrer"
+      >GITHUB ↗</a
+    >
+  </div>
+  <div class="wrap" style="text-align:right;color:#91a8be;font-size:10px;padding-bottom:12px">
+    <small class="project-version">ver. 4.5.0</small>
+  </div>
+</footer>
+    <script defer src="page-shell.js?v=67"></script>
     <script defer src="pwa.js?v=67"></script>
-    <script type="module" src="requests.js?v=push-73"></script>
+    <script type="module" src="requests.js?v=187"></script>
+    <script type="module" src="request-status.js?v=3"></script>
   </body>
 </html>
