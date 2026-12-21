@@ -33,6 +33,7 @@ The ordering indicates dependencies, not a release date or approval to implement
 | DA-FR-101–103            | TO-BE SDD, DPD                                                                   | TCS-LIVE-01, 02                                                                     |
 | DA-FR-120                | RAD DA-UC-17; ETA rules in the live flight module (#88)                          | TCS-LIVE-04                                                                         |
 | DA-FR-121                | RAD DA-SC-10, DA-UC-18; ADR-14; fare and plan check in the booking service (#89) | TCS-BOOK-04, 07                                                                     |
+| DA-FR-122                | RAD DA-SC-11, DA-UC-19; ticket recovery in the booking flow (#86)                | TCS-BOOK-05, 08                                                                     |
 | DA-FR-104–106            | DPD, owner refinements                                                           | TCS-LIVE-03, TCS-GATE-01, 02, TCS-WX-01                                             |
 | DA-FR-107–112            | DPD, TO-BE SDD                                                                   | TCS-BOOK-01–06                                                                      |
 | DA-FR-113–116            | DPD, TO-BE SDD                                                                   | TCS-LOYAL-01–03                                                                     |
