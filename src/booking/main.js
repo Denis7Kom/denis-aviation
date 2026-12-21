@@ -1,6 +1,7 @@
 import { resolveCabinLayout } from '../data/cabin-layouts.js';
 import { airportCity } from '../live-flight/city.js';
 import { ownTickets, ticketForFlight } from './recovery.js';
+import { fareRows, ticketView } from './ticket-view.js';
 
 const labels = {
   ru: {
@@ -21,10 +22,6 @@ const labels = {
     next: 'Далее',
     confirm: 'Подтвердить бронь',
     retry: 'Проверить бронь повторно',
-    price: 'Условный тариф',
-    discount: 'Скидка 100%',
-    total: 'К оплате',
-    distance: 'Расстояние',
     seat: 'Место',
     taken: 'Место уже занято',
     closed:
@@ -34,7 +31,6 @@ const labels = {
     ticketsUnavailable: 'Билеты временно недоступны. Номер билета можно ввести вручную.',
     currentTicket: 'Открыть билет на этот рейс',
     openTicket: 'Открыть',
-    print: 'Печать или PDF',
     topPassengers: 'Топ пассажиров',
     noTop: 'Рейтинг пока пуст.',
     hoursUnit: 'ч',
@@ -51,11 +47,7 @@ const labels = {
     operation: 'Эта попытка уже использована. Откройте подтверждённый билет.',
     loading: 'Проверяем рейс…',
     pending: 'Проверяем бронирование…',
-    ticket: 'Билет подтверждён',
-    reference: 'Номер билета',
     passenger: 'Пассажир',
-    flight: 'Рейс',
-    aircraft: 'Самолёт',
     choose: 'Выберите класс или место',
     uncertain: 'Ответ не получен. Нажмите повторно, чтобы проверить ту же бронь.',
   },
@@ -77,10 +69,6 @@ const labels = {
     next: 'Next',
     confirm: 'Confirm reservation',
     retry: 'Check the same reservation',
-    price: 'Simulated fare',
-    discount: '100% discount',
-    total: 'Total due',
-    distance: 'Distance',
     seat: 'Seat',
     taken: 'Seat already taken',
     closed:
@@ -91,7 +79,6 @@ const labels = {
       'Tickets are temporarily unavailable. You can still enter a ticket reference.',
     currentTicket: 'Open the ticket for this flight',
     openTicket: 'Open',
-    print: 'Print or PDF',
     topPassengers: 'Top passengers',
     noTop: 'The ranking is empty for now.',
     hoursUnit: 'h',
@@ -108,11 +95,7 @@ const labels = {
     operation: 'This attempt has already been used. Open your confirmed ticket.',
     loading: 'Checking flight…',
     pending: 'Checking reservation…',
-    ticket: 'Ticket confirmed',
-    reference: 'Ticket reference',
     passenger: 'Passenger',
-    flight: 'Flight',
-    aircraft: 'Aircraft',
     choose: 'Choose a class or seat',
     uncertain: 'No response received. Try again to check the same reservation.',
   },
@@ -134,10 +117,6 @@ const labels = {
     next: 'Avanti',
     confirm: 'Conferma la prenotazione',
     retry: 'Verifica la stessa prenotazione',
-    price: 'Tariffa simulata',
-    discount: 'Sconto del 100%',
-    total: 'Totale da pagare',
-    distance: 'Distanza',
     seat: 'Posto',
     taken: 'Posto già occupato',
     closed:
@@ -148,7 +127,6 @@ const labels = {
       'Biglietti temporaneamente non disponibili. Puoi comunque inserire il riferimento.',
     currentTicket: 'Apri il biglietto di questo volo',
     openTicket: 'Apri',
-    print: 'Stampa o PDF',
     topPassengers: 'Migliori passeggeri',
     noTop: 'La classifica è ancora vuota.',
     hoursUnit: 'h',
@@ -166,11 +144,7 @@ const labels = {
     operation: 'Questo tentativo è già stato utilizzato. Apri il biglietto confermato.',
     loading: 'Verifica del volo…',
     pending: 'Verifica della prenotazione…',
-    ticket: 'Biglietto confermato',
-    reference: 'Riferimento biglietto',
     passenger: 'Passeggero',
-    flight: 'Volo',
-    aircraft: 'Aeromobile',
     choose: 'Scegli una classe o un posto',
     uncertain: 'Risposta non ricevuta. Riprova per verificare la stessa prenotazione.',
   },
@@ -183,6 +157,7 @@ const form = root.querySelector('[data-booking-form]');
 const lookup = root.querySelector('[data-ticket-lookup]');
 const removal = root.querySelector('[data-booking-removal]');
 const ticketNode = root.querySelector('[data-booking-ticket]');
+const showTicket = ticketView(ticketNode);
 const listNode = root.querySelector('[data-booking-tickets]');
 const topNode = root.querySelector('[data-top-passengers]');
 const review = root.querySelector('[data-booking-review]');
@@ -205,6 +180,7 @@ let pending = null;
 let uncertain = false;
 let ticket = null;
 let tickets = [];
+let journeys = [];
 let top = null;
 let ticketsState = 'idle';
 let recoverable = false;
@@ -253,47 +229,8 @@ function routeStrip(flight) {
   return strip;
 }
 
-function fareRows(pricing) {
-  const text = copy();
-  const money = new Intl.NumberFormat(locale(), { style: 'currency', currency: 'EUR' });
-  return [
-    [text.distance, new Intl.NumberFormat(locale()).format(pricing.distanceKm) + ' km'],
-    [text.price, money.format(pricing.fareCents / 100)],
-    [text.discount, money.format(pricing.discountCents / 100)],
-    [text.total, money.format(pricing.totalCents / 100)],
-  ];
-}
-
 function renderTicket() {
-  ticketNode.hidden = !ticket;
-  if (!ticket) {
-    ticketNode.replaceChildren();
-    return;
-  }
-  const text = copy();
-  const data = node('dl');
-  listRows(data, [
-    [text.passenger, ticket.passenger],
-    [text.flight, ticket.callsign],
-    [text.aircraft, ticket.aircraft],
-    ...fareRows(ticket),
-    [text.reference, ticket.reference],
-  ]);
-  const main = node('div', '', 'booking-pass-main');
-  main.append(node('h3', text.ticket), routeStrip(ticket), data);
-  const stub = node('div', '', 'booking-pass-stub');
-  stub.append(node('span', text.seat), node('b', ticket.seat), node('span', text[ticket.cabin]));
-  ticketNode.classList.add('booking-pass');
-  const print = node('button', text.print, 'button booking-pass-print');
-  print.type = 'button';
-  print.addEventListener('click', () => {
-    // The class leaves only the ticket on paper; the browser offers saving it as a PDF.
-    document.body.classList.add('printing-ticket');
-    window.print();
-    document.body.classList.remove('printing-ticket');
-  });
-  main.append(print);
-  ticketNode.replaceChildren(main, stub);
+  showTicket(ticket, locale(), journeys);
 }
 
 function renderTop() {
@@ -373,10 +310,12 @@ async function loadTickets(id) {
       await api('/account/consent', { version: '1.0' }).catch(() => {});
     if (id !== generation) return;
     tickets = ownTickets(data);
+    journeys = Array.isArray(data.journeys) ? data.journeys : [];
     ticketsState = 'ready';
   } catch {
     if (id !== generation) return;
     tickets = [];
+    journeys = [];
     ticketsState = 'error';
   }
   render();
@@ -476,7 +415,7 @@ function render() {
           text.passenger,
           nickname ? inputs.nickname.value : inputs.first.value + ' ' + inputs.last.value,
         ],
-        ...fareRows(fare),
+        ...fareRows(fare, locale()),
       ]);
   }
   renderTicket();
@@ -724,6 +663,7 @@ removal.addEventListener('submit', async (event) => {
     itinerary = null;
     ticket = null;
     tickets = [];
+    journeys = [];
     ticketsState = 'idle';
     recoverable = false;
     pending = null;
@@ -784,6 +724,7 @@ async function start() {
     itinerary = null;
     ticket = null;
     tickets = [];
+    journeys = [];
     ticketsState = 'idle';
     recoverable = false;
     pending = null;
