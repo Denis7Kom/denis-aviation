@@ -23,6 +23,7 @@ export async function assertBookingTransactions(environment, project, host) {
     connect: async () => firestore({ project, token: 'owner', endpoint: 'http://' + host }),
     authenticate: async (token) => token,
     now: () => now,
+    plan: async () => 120,
   });
   const input = {
     operation: '910b6ce9-ae5d-4c8b-97a9-dfbca428d027',

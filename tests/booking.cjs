@@ -38,7 +38,13 @@ const assert = require('node:assert/strict');
       return job;
     },
   });
-  const api = bookingApi({ connect, authenticate: async (token) => token, now: () => now });
+  let filed = 120;
+  const api = bookingApi({
+    connect,
+    authenticate: async (token) => token,
+    now: () => now,
+    plan: async () => filed,
+  });
   const env = { BOOKING_ORIGINS: 'https://denis7kom.github.io' };
   const request = (path, user, payload) =>
     new Request('https://booking.example' + path, {
@@ -68,8 +74,12 @@ const assert = require('node:assert/strict');
   assert.equal(quote.data.totalCents, 0);
   assert.equal(
     quote.data.fareCents,
-    quoteFare('UUEE', 'LIRF', { cabin: 'comfort', attributes: ['window', 'exit', 'extraLegroom'] })
-      .fareCents,
+    quoteFare(
+      'UUEE',
+      'LIRF',
+      { cabin: 'comfort', attributes: ['window', 'exit', 'extraLegroom'] },
+      120,
+    ).fareCents,
   );
   const input = {
     ...select,
@@ -113,8 +123,8 @@ const assert = require('node:assert/strict');
     ).data.error,
     'closed',
   );
-  assert.equal(quoteFare('UUEE', 'UUEE', { cabin: 'economy', attributes: [] }), null);
-  assert.equal(quoteFare('XXXX', 'LIRF', { cabin: 'economy', attributes: [] }), null);
+  assert.equal(quoteFare('UUEE', 'UUEE', { cabin: 'economy', attributes: [] }, 120), null);
+  assert.equal(quoteFare('XXXX', 'LIRF', { cabin: 'economy', attributes: [] }, 120), null);
   console.log('PASS: booking concurrency, private ticket, retry, cutoff and fare');
 })().catch((error) => {
   console.error(error);

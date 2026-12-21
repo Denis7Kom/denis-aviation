@@ -23,22 +23,23 @@ The ordering indicates dependencies, not a release date or approval to implement
 
 ## Traceability matrix
 
-| Requirement group        | Design reference                                                     | Acceptance scenarios                                                                |
-| ------------------------ | -------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| DA-FR-001–007            | [Engineering baseline](ENGINEERING_BASELINE.md), AS-IS [SDD](SDD.md) | TCS-REG-02                                                                          |
-| DA-FR-008–013, 015–016   | Engineering baseline, AS-IS SDD                                      | TCS-REG-03                                                                          |
-| DA-FR-014, DA-FR-NOT-001 | Engineering baseline; existing issues #47–51                         | TCS-NOT-02, 03                                                                      |
-| DA-FR-017                | AS-IS SDD                                                            | TCS-REG-04                                                                          |
-| DA-FR-100                | [DPD](DPD.md), TO-BE SDD                                             | TCS-REG-01–04                                                                       |
-| DA-FR-101–103            | TO-BE SDD, DPD                                                       | TCS-LIVE-01, 02                                                                     |
-| DA-FR-120                | RAD DA-UC-17; ETA rules in the live flight module (#88)              | TCS-LIVE-04                                                                         |
-| DA-FR-104–106            | DPD, owner refinements                                               | TCS-LIVE-03, TCS-GATE-01, 02, TCS-WX-01                                             |
-| DA-FR-107–112            | DPD, TO-BE SDD                                                       | TCS-BOOK-01–06                                                                      |
-| DA-FR-113–116            | DPD, TO-BE SDD                                                       | TCS-LOYAL-01–03                                                                     |
-| DA-FR-117                | DPD, TO-BE SDD                                                       | TCS-NOT-01                                                                          |
-| DA-FR-118                | DPD, TO-BE SDD                                                       | TCS-GATE-02, TCS-SEC-01                                                             |
-| DA-FR-119                | Owner refinements                                                    | Pending scope decision                                                              |
-| DA-NFR-001–010           | RAD and SDD                                                          | Cross-cutting scenarios in test strategy; numeric targets and API terms remain open |
+| Requirement group        | Design reference                                                                 | Acceptance scenarios                                                                |
+| ------------------------ | -------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| DA-FR-001–007            | [Engineering baseline](ENGINEERING_BASELINE.md), AS-IS [SDD](SDD.md)             | TCS-REG-02                                                                          |
+| DA-FR-008–013, 015–016   | Engineering baseline, AS-IS SDD                                                  | TCS-REG-03                                                                          |
+| DA-FR-014, DA-FR-NOT-001 | Engineering baseline; existing issues #47–51                                     | TCS-NOT-02, 03                                                                      |
+| DA-FR-017                | AS-IS SDD                                                                        | TCS-REG-04                                                                          |
+| DA-FR-100                | [DPD](DPD.md), TO-BE SDD                                                         | TCS-REG-01–04                                                                       |
+| DA-FR-101–103            | TO-BE SDD, DPD                                                                   | TCS-LIVE-01, 02                                                                     |
+| DA-FR-120                | RAD DA-UC-17; ETA rules in the live flight module (#88)                          | TCS-LIVE-04                                                                         |
+| DA-FR-121                | RAD DA-SC-10, DA-UC-18; ADR-14; fare and plan check in the booking service (#89) | TCS-BOOK-04, 07                                                                     |
+| DA-FR-104–106            | DPD, owner refinements                                                           | TCS-LIVE-03, TCS-GATE-01, 02, TCS-WX-01                                             |
+| DA-FR-107–112            | DPD, TO-BE SDD                                                                   | TCS-BOOK-01–06                                                                      |
+| DA-FR-113–116            | DPD, TO-BE SDD                                                                   | TCS-LOYAL-01–03                                                                     |
+| DA-FR-117                | DPD, TO-BE SDD                                                                   | TCS-NOT-01                                                                          |
+| DA-FR-118                | DPD, TO-BE SDD                                                                   | TCS-GATE-02, TCS-SEC-01                                                             |
+| DA-FR-119                | Owner refinements                                                                | Pending scope decision                                                              |
+| DA-NFR-001–010           | RAD and SDD                                                                      | Cross-cutting scenarios in test strategy; numeric targets and API terms remain open |
 
 ## Decisions before implementation
 

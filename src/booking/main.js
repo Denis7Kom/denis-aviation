@@ -23,6 +23,7 @@ const labels = {
     seat: 'Место',
     taken: 'Место уже занято',
     closed: 'Сейчас бронирование закрыто.',
+    noPlan: 'Нет данных о плане полёта. Регистрация на рейс закрыта.',
     changed: 'Рейс или схема салона изменились.',
     unsupported: 'Для этого рейса бронирование недоступно.',
     unavailable: 'Сервис бронирования недоступен. Попробуйте ещё раз.',
@@ -65,6 +66,7 @@ const labels = {
     seat: 'Seat',
     taken: 'Seat already taken',
     closed: 'Reservations are currently closed.',
+    noPlan: 'No flight plan data. Registration for this flight is closed.',
     changed: 'The flight or cabin layout has changed.',
     unsupported: 'Reservation is unavailable for this flight.',
     unavailable: 'The reservation service is unavailable. Try again.',
@@ -107,6 +109,7 @@ const labels = {
     seat: 'Posto',
     taken: 'Posto già occupato',
     closed: 'Le prenotazioni sono attualmente chiuse.',
+    noPlan: 'Nessun dato sul piano di volo. La registrazione per questo volo è chiusa.',
     changed: 'Il volo o la cabina sono cambiati.',
     unsupported: 'La prenotazione non è disponibile per questo volo.',
     unavailable: 'Il servizio di prenotazione non è disponibile. Riprova.',
@@ -461,7 +464,7 @@ form.addEventListener('submit', async (event) => {
     } else {
       uncertain = false;
       statusText(displayMessage(error));
-      if (['taken', 'changed', 'closed'].includes(error.message)) {
+      if (['taken', 'changed', 'closed', 'noPlan'].includes(error.message)) {
         pending = null;
         fare = null;
         try {

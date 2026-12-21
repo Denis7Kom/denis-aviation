@@ -4,7 +4,9 @@ const classFactors = { economy: 1, comfort: 1.5, business: 3, first: 6 };
 const seatFactors = { standard: 1, aisle: 1, window: 1.05, exit: 1.1, extraLegroom: 1.2 };
 const radians = Math.PI / 180;
 
-export function quoteFare(departure, arrival, seat) {
+const maxMinutes = 1440;
+
+function routeDistance(departure, arrival) {
   if (
     departure === arrival ||
     !Object.hasOwn(snapshot.airports, departure) ||
@@ -18,11 +20,24 @@ export function quoteFare(departure, arrival, seat) {
     Math.cos(latitude * radians) *
       Math.cos(targetLatitude * radians) *
       Math.sin(((targetLongitude - longitude) * radians) / 2) ** 2;
-  const distance = 6371.0088 * 2 * Math.asin(Math.sqrt(Math.min(1, haversine)));
+  return 6371.0088 * 2 * Math.asin(Math.sqrt(Math.min(1, haversine)));
+}
+
+export function supportsRoute(departure, arrival) {
+  return routeDistance(departure, arrival) !== null;
+}
+
+// Fare in cents: (km x EUR 0.07 + filed minutes x EUR 0.50) x class x highest seat factor,
+// rounded once. Returns null without a supported route or a valid filed duration.
+export function quoteFare(departure, arrival, seat, minutes) {
+  const distance = routeDistance(departure, arrival);
+  if (distance === null || !Number.isInteger(minutes) || minutes < 1 || minutes > maxMinutes)
+    return null;
   const premium = Math.max(1, ...seat.attributes.map((id) => seatFactors[id]));
-  const fareCents = Math.round(distance * 7 * classFactors[seat.cabin] * premium);
+  const fareCents = Math.round((distance * 7 + minutes * 50) * classFactors[seat.cabin] * premium);
   return {
     distanceKm: Math.round(distance),
+    filedMinutes: minutes,
     fareCents,
     discountCents: fareCents,
     totalCents: 0,
