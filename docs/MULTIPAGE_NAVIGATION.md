@@ -32,3 +32,7 @@ The service worker registers relative to the shared script, so nested entry poin
 For an approved rollback, revert the migration through a reviewed pull request. Coordinate the restored static HTML, scripts and a fresh service-worker cache revision in the same release. Check the restored routes, close the site's remaining tabs to exercise worker activation, and reopen online and offline. Preserve Firebase configuration, private request records and backup branches.
 
 See the [acceptance scenarios](TEST_STRATEGY.md#regression-and-authorization) and the [test report](test/TEST_REPORT.md).
+
+## Navigation groups (#132)
+
+The header has Home and four menus over the same pages: Flights (log, Simulation, hangar, destinations, gallery), SkyClub (booking, club), About the pilot (about, resources, contact) and «Кабинет» (account overview and tickets, requests with their latest status, language and animation controls). No page address changed. «Simulation» links to the flight challenge and radar section (`flights/#atc`).
