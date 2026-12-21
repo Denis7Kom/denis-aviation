@@ -38,6 +38,14 @@ const assert = require('node:assert/strict');
   assert.equal(airportCity('UUDD', 'ru'), 'Москва');
   assert.equal(airportCity('UUDD', 'en'), 'Moscow');
   assert.equal(airportCity('ZZZZ', 'ru'), '');
+  // TCS-LIVE-07: airports outside the pilot's log come from the full list.
+  const { distanceTo, knowsAirport, learnAirports } = await import('../src/live-flight/state.js');
+  const places = JSON.parse(require('node:fs').readFileSync('assets/airports.json', 'utf8'));
+  const lisbon = { latitude: 38.774, longitude: -9.134 };
+  assert.equal(knowsAirport('LPPR'), false, 'pick another airport outside the log');
+  assert.equal(distanceTo('LPPR', lisbon), Infinity);
+  learnAirports(places);
+  assert(Math.abs(distanceTo('LPPR', lisbon) - 149) < 3, 'Lisbon to Porto');
   const home = require('node:fs').readFileSync('index.html', 'utf8');
   const tiles = home.slice(home.indexOf('data-flight-tiles'), home.indexOf('data-flight-manual'));
   assert.equal(tiles.split('data-telemetry=').length - 1, 4);

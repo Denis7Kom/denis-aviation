@@ -6551,6 +6551,31 @@ html:not(.navigation-ready) #menu {
   font-size: clamp(2.6rem, 6vw, 4rem);
   line-height: 1;
 }
+.booking-pass-print {
+  justify-self: start;
+}
+@media print {
+  body.printing-ticket *:not(:has(.booking-pass), .booking-pass, .booking-pass *),
+  .booking-pass-print {
+    display: none !important;
+  }
+  body.printing-ticket :has(.booking-pass) {
+    display: block;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+  body.printing-ticket,
+  body.printing-ticket * {
+    background: #fff !important;
+    color: #000 !important;
+  }
+  body.printing-ticket .booking-pass {
+    display: grid;
+    grid-template-columns: 1fr 160px;
+    border: 1px solid #000;
+  }
+}
 .booking-list {
   display: grid;
   gap: 10px;

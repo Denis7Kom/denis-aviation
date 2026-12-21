@@ -99,6 +99,13 @@ export function milesBetween(coordinates, data) {
   return 3440.065 * 2 * Math.asin(Math.sqrt(Math.min(1, a)));
 }
 
+export const knowsAirport = (code) => airportCoordinates.has(code);
+
+export function learnAirports(places) {
+  for (const [code, point] of Object.entries(places))
+    if (!airportCoordinates.has(code)) airportCoordinates.set(code, point);
+}
+
 export function distanceTo(airport, data) {
   return milesBetween(airportCoordinates.get(airport), data);
 }

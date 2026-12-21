@@ -7,7 +7,14 @@ import {
   weatherContext,
 } from './state.js';
 import { airportCity } from './city.js';
-import { WEATHER_INTERVAL, fetchNetwork, fetchRadio, fetchMetar, fetchManual } from './sources.js';
+import {
+  WEATHER_INTERVAL,
+  fetchNetwork,
+  fetchPlaces,
+  fetchRadio,
+  fetchMetar,
+  fetchManual,
+} from './sources.js';
 import { decodeMetar } from './weather.js';
 import {
   PHASES,
@@ -575,6 +582,8 @@ async function update() {
     }
     const now = Date.now();
     const next = observeNetwork(source, OWNER_CID, now);
+    if (next.status === 'live')
+      await fetchPlaces([next.data.departure, next.data.arrival], signal).catch(() => {});
     if (signal.reason === 'hidden') return;
     checked = true;
     if (source) failures = next.status === 'unavailable' ? failures + 1 : 0;

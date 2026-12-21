@@ -812,6 +812,11 @@
     const a = Math.sin((latitude - data.latitude) * radians / 2) ** 2 + Math.cos(latitude * radians) * Math.cos(data.latitude * radians) * Math.sin((longitude - data.longitude) * radians / 2) ** 2;
     return 3440.065 * 2 * Math.asin(Math.sqrt(Math.min(1, a)));
   }
+  var knowsAirport = (code) => airportCoordinates.has(code);
+  function learnAirports(places) {
+    for (const [code, point] of Object.entries(places))
+      if (!airportCoordinates.has(code)) airportCoordinates.set(code, point);
+  }
   function distanceTo(airport, data) {
     return milesBetween(airportCoordinates.get(airport), data);
   }
@@ -878,6 +883,14 @@
     if (!result.ok) return null;
     const data = await result.json();
     return data?.flightId === id ? data : null;
+  }
+  var placesLoaded = false;
+  async function fetchPlaces(codes, signal) {
+    if (placesLoaded || codes.every((code) => !code || knowsAirport(code))) return;
+    const result = await fetch(new URL("assets/airports.json", document.baseURI), { signal });
+    if (!result.ok) return;
+    learnAirports(await result.json());
+    placesLoaded = true;
   }
   async function fetchNetwork(signal) {
     return (await response(NETWORK, signal)).json();
@@ -2102,6 +2115,9 @@
       }
       const now = Date.now();
       const next = observeNetwork(source, OWNER_CID, now);
+      if (next.status === "live")
+        await fetchPlaces([next.data.departure, next.data.arrival], signal).catch(() => {
+        });
       if (signal.reason === "hidden") return;
       checked = true;
       if (source) failures = next.status === "unavailable" ? failures + 1 : 0;
