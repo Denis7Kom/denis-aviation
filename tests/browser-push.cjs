@@ -71,11 +71,12 @@ async function main() {
   const messages = [];
   const sent = [];
   let failAdmin = false;
+  let failStatus = 503;
   const fetcher = async (url, options) => {
     const body = JSON.parse(options.body);
     if (url.endsWith('/messages:send')) {
       if (failAdmin && body.message.token === device('a'))
-        return new Response(null, { status: 503 });
+        return new Response(null, { status: failStatus });
       sent.push([body.message.data.kind, body.message.token[0]]);
       return Response.json({ name: 'sent' });
     }
@@ -120,6 +121,15 @@ async function main() {
   failAdmin = false;
   await run();
   assert.deepEqual(sent.splice(0), [['status', 'a']]);
+  await run();
+  assert.deepEqual(sent, []);
+  // A permanently invalid device token (400) is dropped, not retried forever.
+  doc.fields.status.stringValue = 'cancelled';
+  failAdmin = true;
+  failStatus = 400;
+  await run();
+  assert.deepEqual(sent.splice(0), [['status', 'b']]);
+  failAdmin = false;
   await run();
   assert.deepEqual(sent, []);
   console.log('PASS: browser push identity, private routing, status, reply, replay protection');

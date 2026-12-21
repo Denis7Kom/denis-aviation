@@ -1,6 +1,6 @@
 # Test Case Specification (TCS) and acceptance scenarios
 
-Reference: DA-TCS · Version: 0.2.8 · Status: Draft · Baseline: 3.11.1 / 60456ea5
+Reference: DA-TCS · Version: 0.2.9 · Status: Draft · Baseline: 3.11.1 / 60456ea5
 
 This document specifies tests; it is not a test execution report. All future scenarios are **not executed**. Existing implementation claims in [RAD](RAD.md) are based on code inspection, not proof of deployed behavior. Source and precedence for future requirements: [owner refinements](FUTURE_VATSIM_PASSENGER_EXPERIENCE.md). Record environment, commit, configuration, date, operator, result and sanitized evidence for every run. Do not record credentials, tokens or real passenger data.
 
@@ -385,6 +385,17 @@ Revision 0.2.0 (BOOK-04 and BOOK-07 frames revised in 0.2.4, #89). The preceding
 | Action / event flow          | Run normal test processing; restore fixture; inspect outcome and retry.                             |
 | Expected result (oracle)     | Failure explicit; no secret/PII output; no corrupted processing state or duplicate logical alert.   |
 | Execution status             | Not executed; record actual result separately                                                       |
+
+### DA-TF-NOT-02-C — Push delivery isolation and retry
+
+| Field                        | Specification                                                                                                                                                                                                      |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Test case family / frame     | TCS-NOT-02 / DA-TF-NOT-02-C (DA-SC-15, DA-FR-125)                                                                                                                                                                  |
+| Level / environment          | Automated integration, `tests/browser-push.cjs` and `tests/telegram-notifier.cjs`; fake provider, in-memory database                                                                                               |
+| Preconditions / input values | Two registered devices; provider answers 503 for one, then recovers; another case answers 400 for one; scheduler runs with and without Telegram.                                                                   |
+| Action / event flow          | Change request status and run delivery; run again after recovery; run the scheduler with no Telegram settings and with only one of them.                                                                           |
+| Expected result (oracle)     | Healthy device alerted at once; failed alert retried once at next run, not duplicated; 400 token removed; run reports the retained failure; Web Push runs without Telegram, partial Telegram settings still error. |
+| Execution status             | Automated, passes locally; live delivery on real devices not executed                                                                                                                                              |
 
 ### DA-TF-NOT-03-A — Browser device states
 

@@ -1392,8 +1392,7 @@ async function readWorkerPushConfig() {
   }
 }
 async function getPushMessaging() {
-  if (!hasBackgroundPush())
-    throw new Error('Push service is not configured');
+  if (!hasBackgroundPush()) throw new Error('Push service is not configured');
   if (!('serviceWorker' in navigator)) throw new Error('Service worker unavailable');
   pushSdk ||= await import('https://www.gstatic.com/firebasejs/12.6.0/firebase-messaging.js');
   if (!(await pushSdk.isSupported())) throw new Error('Push unavailable');
@@ -1407,10 +1406,12 @@ function renderPushStatus() {
   const configured = hasBackgroundPush();
   if (!configured) {
     if ($('#push-status'))
-      $('#push-status').textContent = pushProblem || text(
-        'Фоновая доставка ещё не настроена. Уведомления браузера работают при открытой странице.',
-        'Background delivery is not configured yet. Browser notifications work while this page is open.',
-      );
+      $('#push-status').textContent =
+        pushProblem ||
+        text(
+          'Фоновая доставка ещё не настроена. Уведомления браузера работают при открытой странице.',
+          'Background delivery is not configured yet. Browser notifications work while this page is open.',
+        );
     if (!$('meta[name="request-push-endpoint"]')?.content) return;
   }
   for (const id of ['#enable-browser-alerts', '#enable-visitor-alerts']) {
@@ -1418,19 +1419,15 @@ function renderPushStatus() {
     if (!button) continue;
     button.disabled =
       active || enablingPush || !browserAlertsSupported() || Notification.permission === 'denied';
-    button.textContent =
-      !browserAlertsSupported()
-        ? text('Уведомления браузера недоступны', 'Browser notifications unavailable')
-        : Notification.permission === 'denied'
+    button.textContent = !browserAlertsSupported()
+      ? text('Уведомления браузера недоступны', 'Browser notifications unavailable')
+      : Notification.permission === 'denied'
         ? text('Уведомления браузера заблокированы', 'Browser notifications blocked')
         : active
           ? text('Фоновые уведомления включены', 'Background notifications enabled')
           : configured
             ? text('Включить фоновые уведомления', 'Enable background notifications')
-            : text(
-                'Подключить фоновые уведомления',
-                'Connect background notifications',
-              );
+            : text('Подключить фоновые уведомления', 'Connect background notifications');
   }
   if (configured && $('#push-status')) $('#push-status').textContent = pushProblem;
 }
@@ -1504,11 +1501,7 @@ async function enablePush() {
   }
 }
 async function restorePush() {
-  if (
-    !hasBackgroundPush() ||
-    !browserAlertsSupported() ||
-    Notification.permission !== 'granted'
-  )
+  if (!hasBackgroundPush() || !browserAlertsSupported() || Notification.permission !== 'granted')
     return;
   if (workerPushConfig) {
     try {
@@ -1998,9 +1991,8 @@ async function start() {
     }
     await readWorkerPushConfig();
     if (serviceConfig.secureApi === true) {
-      const functionsSdk = await import(
-        'https://www.gstatic.com/firebasejs/12.6.0/firebase-functions.js'
-      );
+      const functionsSdk =
+        await import('https://www.gstatic.com/firebasejs/12.6.0/firebase-functions.js');
       const functions = functionsSdk.getFunctions(app, 'europe-west1');
       secureCall = async (name, data) =>
         (await functionsSdk.httpsCallable(functions, name)(data)).data;
@@ -2035,10 +2027,14 @@ async function start() {
       if (flightAdminShell?.tagName === 'SECTION') {
         flightAdmin?.(u);
         if (isAdmin(u) && !flightAdminLoad) {
-          flightAdminLoad = import('./flight-admin.js?v=72').then(({ createFlightAdmin }) => {
-            flightAdmin = createFlightAdmin(flightAdminShell, db, fs, isAdmin);
-            flightAdmin(auth.currentUser);
-          }).catch(() => { flightAdminLoad = null; });
+          flightAdminLoad = import('./flight-admin.js?v=72')
+            .then(({ createFlightAdmin }) => {
+              flightAdmin = createFlightAdmin(flightAdminShell, db, fs, isAdmin);
+              flightAdmin(auth.currentUser);
+            })
+            .catch(() => {
+              flightAdminLoad = null;
+            });
         }
       }
       closeChatSubscriptions();
@@ -2050,7 +2046,8 @@ async function start() {
       const previousUser = user;
       user = u;
       resetRequestPage();
-      const pushReset = previousUser?.uid !== u?.uid ? disconnectPush(previousUser) : Promise.resolve();
+      const pushReset =
+        previousUser?.uid !== u?.uid ? disconnectPush(previousUser) : Promise.resolve();
       authReady = true;
       if (unsubscribe) unsubscribe();
       unsubscribe = null;

@@ -211,9 +211,10 @@ async function sendPending(db, token, fetcher) {
     if (!response?.ok) {
       const status = response?.status ?? 0;
       const failure = response ? await response.json().catch(() => ({})) : {};
-      const unregistered = failure.error?.details?.some(
-        (detail) => detail.errorCode === 'UNREGISTERED',
-      );
+      // 400/404 mean the device token itself is invalid: drop it instead of retrying forever.
+      const unregistered =
+        [400, 404].includes(status) ||
+        failure.error?.details?.some((detail) => detail.errorCode === 'UNREGISTERED');
       if (!unregistered && [401, 403, 429].includes(status))
         throw new Error(`Browser push sending failed (${status})`);
       if (!unregistered) {
