@@ -58,7 +58,7 @@
 >
   <div class="wrap stats-grid">
     <div class="stat">
-      <div class="number"><span data-count="400">400</span><em>+</em></div>
+      <div class="number"><span data-vatsim-hours data-count="444">444</span></div>
       <div>
         <b>VATSIM</b><small data-en="flight hours" data-it="ore di volo">часов налёта</small>
       </div>
@@ -110,73 +110,79 @@
           <time data-flight-time hidden></time>
         </div>
       </header>
-      <div class="live-flight-hours" data-pilot-hours hidden>
-        <p><span data-hours-label></span> <strong></strong></p>
-        <time></time>
+      <p class="live-flight-callsign" data-flight-callsign hidden></p>
+      <div class="live-route" data-flight-route data-known="false" hidden>
+        <div class="live-route-end">
+          <small data-route-from-label></small>
+          <strong data-route-from></strong>
+        </div>
+        <div class="live-route-track">
+          <div class="live-route-line" aria-hidden="true">
+            <span class="live-route-fill"></span>
+            <svg class="live-route-plane" viewBox="0 0 24 24" width="26" height="26">
+              <path
+                fill="currentColor"
+                d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"
+                transform="rotate(90 12 12)"
+              />
+            </svg>
+          </div>
+          <p class="live-route-phase" data-route-phase hidden></p>
+        </div>
+        <div class="live-route-end live-route-end-to">
+          <small data-route-to-label></small>
+          <strong data-route-to></strong>
+        </div>
       </div>
-      <dl class="live-flight-details" data-flight-details hidden>
-        <div data-telemetry="callsign" hidden>
-          <dt></dt>
-          <dd></dd>
-        </div>
-        <div data-telemetry="aircraft" hidden>
-          <dt></dt>
-          <dd></dd>
-        </div>
-        <div data-telemetry="pair" hidden>
-          <dt></dt>
-          <dd></dd>
-        </div>
-        <div data-telemetry="altitude" hidden>
-          <dt></dt>
-          <dd></dd>
-        </div>
-        <div data-telemetry="speed" hidden>
-          <dt></dt>
-          <dd></dd>
-        </div>
-        <div data-telemetry="heading" hidden>
-          <dt></dt>
-          <dd></dd>
-        </div>
-        <div data-telemetry="coordinates" hidden>
-          <dt></dt>
-          <dd></dd>
-        </div>
-        <div data-telemetry="logon" hidden>
-          <dt></dt>
-          <dd></dd>
-        </div>
-        <div data-telemetry="route" hidden>
-          <dt></dt>
-          <dd></dd>
-        </div>
-        <div data-telemetry="filedDuration" hidden>
-          <dt></dt>
-          <dd></dd>
-        </div>
-        <div data-telemetry="plannedDeparture" hidden>
-          <dt></dt>
-          <dd></dd>
-        </div>
-        <div data-telemetry="plannedArrival" hidden>
-          <dt></dt>
-          <dd></dd>
-        </div>
-        <div data-telemetry="estimatedArrival" hidden>
-          <dt></dt>
-          <dd></dd>
-        </div>
-        <div data-telemetry="actualArrival" hidden>
-          <dt></dt>
-          <dd></dd>
-        </div>
-        <div data-telemetry="arrivalDelay" hidden>
-          <dt></dt>
-          <dd></dd>
-        </div>
-      </dl>
-      <p class="live-flight-radio" data-flight-phase hidden></p>
+      <details class="live-flight-more" data-flight-more hidden>
+        <summary data-en="Details" data-it="Dettagli">Подробности</summary>
+        <dl class="live-flight-details" data-flight-details hidden>
+          <div data-telemetry="aircraft" hidden>
+            <dt></dt>
+            <dd></dd>
+          </div>
+          <div data-telemetry="altitude" hidden>
+            <dt></dt>
+            <dd></dd>
+          </div>
+          <div data-telemetry="speed" hidden>
+            <dt></dt>
+            <dd></dd>
+          </div>
+          <div data-telemetry="heading" hidden>
+            <dt></dt>
+            <dd></dd>
+          </div>
+          <div data-telemetry="route" hidden>
+            <dt></dt>
+            <dd></dd>
+          </div>
+          <div data-telemetry="filedDuration" hidden>
+            <dt></dt>
+            <dd></dd>
+          </div>
+          <div data-telemetry="plannedDeparture" hidden>
+            <dt></dt>
+            <dd></dd>
+          </div>
+          <div data-telemetry="plannedArrival" hidden>
+            <dt></dt>
+            <dd></dd>
+          </div>
+          <div data-telemetry="estimatedArrival" hidden>
+            <dt></dt>
+            <dd></dd>
+          </div>
+          <div data-telemetry="actualArrival" hidden>
+            <dt></dt>
+            <dd></dd>
+          </div>
+          <div data-telemetry="arrivalDelay" hidden>
+            <dt></dt>
+            <dd></dd>
+          </div>
+        </dl>
+      </details>
       <p class="live-flight-radio" data-flight-gate hidden></p>
       <a
         class="button"
