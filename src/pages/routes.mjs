@@ -36,7 +36,7 @@ export const routes = {
     description: 'SkyClub tiers, private simulator tickets and completed journeys.',
     // SkyClub first (#179), then the cabinet cards.
     parts: ['skyclub', 'account'],
-    scripts: ['earth-data.js?v=67', 'account-page.js?v=162'],
+    scripts: ['earth-data.js?v=67', 'account-page.js?v=183'],
   },
   admin: {
     path: 'admin/',

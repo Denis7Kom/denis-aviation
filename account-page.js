@@ -217,9 +217,17 @@
     }
     holder.append(svg);
   }
+  function markCurrentTier(tier) {
+    for (const step of document.querySelectorAll?.(".club-podium li") ?? []) {
+      const current = step.querySelector("b")?.textContent.trim() === tier;
+      if (current) step.setAttribute("aria-current", "step");
+      else step.removeAttribute("aria-current");
+    }
+  }
   function render(data) {
     lastData = data;
     showPrivate(true);
+    markCurrentTier(data.summary.tier);
     review.hidden = !data.owner;
     profile.elements.nickname.value = data.nickname;
     root.querySelector("[data-account-nickname]").textContent = data.nickname || "SkyClub";
@@ -427,6 +435,7 @@
       user = current;
       lastData = null;
       showPrivate(false);
+      markCurrentTier(null);
       review.hidden = true;
       root.querySelector("[data-account-statistics]").replaceChildren();
       root.querySelector("[data-account-map]").replaceChildren();
