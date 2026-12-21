@@ -42,6 +42,7 @@
   var club = root.querySelector("[data-admin-club]");
   var clubRows = root.querySelector("[data-admin-club-rows]");
   var search = root.querySelector("[data-admin-search]");
+  var requestsCard = root.querySelector("[data-admin-requests]");
   var endpoint = "";
   var clubUser = null;
   var clubData = [];
@@ -106,6 +107,7 @@
   function render(data) {
     body.replaceChildren();
     area.hidden = false;
+    if (requestsCard) requestsCard.hidden = false;
     if (!data.flight) {
       flightLine.textContent = "";
       setStatus("none");
@@ -257,6 +259,7 @@
     sdk.onAuthStateChanged(auth, async (user) => {
       const id = ++generation;
       area.hidden = true;
+      if (requestsCard) requestsCard.hidden = true;
       club.hidden = true;
       flightData.hidden = true;
       clubRows.replaceChildren();

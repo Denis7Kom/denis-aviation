@@ -43,7 +43,7 @@
 /><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin /><link
   href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap"
   rel="stylesheet"
-/><link rel="stylesheet" href="../style.css?v=live-169" /><link
+/><link rel="stylesheet" href="../style.css?v=live-171" /><link
   rel="stylesheet"
   href="../site-guide.css?v=20"
 /></head>
@@ -61,14 +61,14 @@
 </div></header>
 <main id="main" tabindex="-1"><h1 class="sr-only" data-en="Admin panel" data-it="Pannello admin">Админ-панель</h1><section class="live-flight admin-panel">
   <div class="wrap">
-    <article class="live-flight-card">
+    <article class="live-flight-card account-part" id="admin-overview">
       <p class="eyebrow">DENIS AVIATION / ADMIN</p>
-      <h2 data-en="Tickets and manifest" data-it="Biglietti e manifesto">Билеты и манифест</h2>
+      <h2 data-en="Administrator panel" data-it="Pannello admin">Админ-панель</h2>
       <p
-        data-en="Read-only list of passengers on the current flight. Only the owner can open it."
-        data-it="Elenco in sola lettura dei passeggeri del volo corrente. Solo il proprietario può aprirlo."
+        data-en="Requests, flight data, tickets and the club on one page. Only the owner can open it."
+        data-it="Richieste, dati del volo, biglietti e club in una pagina. Solo il proprietario può aprirla."
       >
-        Список пассажиров текущего рейса, только чтение. Доступен только владельцу.
+        Заявки, данные рейса, билеты и клуб на одной странице. Доступна только владельцу.
       </p>
       <p data-admin-status role="status"></p>
       <button
@@ -81,86 +81,118 @@
       >
         Войти через Google
       </button>
-      <div data-admin-manifest hidden>
-        <p data-admin-flight></p>
-        <table class="admin-manifest">
-          <thead>
-            <tr>
-              <th data-en="Seat" data-it="Posto">Место</th>
-              <th data-en="Class" data-it="Classe">Класс</th>
-              <th data-en="Passenger" data-it="Passeggero">Пассажир</th>
-              <th data-en="Booked" data-it="Prenotato">Куплен</th>
-              <th data-en="Reference" data-it="Riferimento">Номер</th>
-            </tr>
-          </thead>
-          <tbody data-admin-rows></tbody>
-        </table>
-      </div>
-      <div data-admin-flight-data hidden>
-        <h2 data-en="Flight data" data-it="Dati del volo">Данные рейса</h2>
-        <p
-          data-en="Hand-entered values are shown to visitors labelled as entered manually. They never replace live telemetry. Leave a field empty to use VATSIM."
-          data-it="I valori inseriti a mano sono mostrati ai visitatori con l'etichetta inserito manualmente. Non sostituiscono la telemetria. Lascia vuoto per usare VATSIM."
+    </article>
+  </div>
+  <div class="wrap">
+    <article class="live-flight-card account-part" id="admin-requests" data-admin-requests hidden>
+      <h2 data-en="Flight requests" data-it="Richieste di volo">Заявки на полёты</h2>
+      <p
+        data-en="Accept, decline and reply to joint flight and ATC requests. The answer reaches the passenger in «Кабинет» and in notifications."
+        data-it="Accetta, rifiuta e rispondi alle richieste di volo insieme e ATC. La risposta arriva al passeggero nell’area personale e nelle notifiche."
+      >
+        Принять, отклонить и ответить на заявки на совместный полёт и ATC. Ответ уходит пассажиру в
+        «Кабинет» и в уведомления.
+      </p>
+      <p class="account-actions">
+        <a
+          class="button primary"
+          href="../requests.html#list-panel"
+          data-en="Open requests"
+          data-it="Apri le richieste"
+          >Открыть заявки</a
         >
-          Введённые вручную значения видны посетителям с подписью «введено вручную» и никогда не
-          заменяют телеметрию. Пустое поле значит «брать из VATSIM».
-        </p>
-        <form data-admin-flight-form class="request-form">
-          <label
-            ><span data-en="Expected arrival, UTC (HH:MM)" data-it="Arrivo previsto, UTC (HH:MM)"
-              >Ожидаемый прилёт, UTC (ЧЧ:ММ)</span
-            ><input name="estimatedArrival" inputmode="numeric" maxlength="5" placeholder="17:20"
-          /></label>
-          <label
-            ><span data-en="Status" data-it="Stato">Статус</span
-            ><input name="status" maxlength="40"
-          /></label>
-          <label
-            ><span data-en="Note" data-it="Nota">Заметка</span><input name="note" maxlength="120"
-          /></label>
-          <label
-            ><span data-en="Next flight" data-it="Prossimo volo">Следующий рейс</span
-            ><input name="nextFlight" maxlength="60"
-          /></label>
-          <button class="button primary" type="submit" data-en="Save" data-it="Salva">
-            Сохранить
-          </button>
-          <button
-            class="button"
-            type="button"
-            data-admin-flight-reset
-            data-en="Reset to VATSIM"
-            data-it="Ripristina VATSIM"
-          >
-            Сбросить к VATSIM
-          </button>
-        </form>
-      </div>
-      <div data-admin-club hidden>
-        <h2 data-en="Top three and club" data-it="Top tre e club">Топ-3 и клуб</h2>
-        <p
-          data-en="Hiding removes a passenger from the public top three. Data is kept."
-          data-it="Nascondere toglie un passeggero dalla top tre pubblica. I dati restano."
-        >
-          Скрытие убирает пассажира из публичного Топ-3. Данные сохраняются.
-        </p>
+      </p>
+    </article>
+  </div>
+  <div class="wrap">
+    <article
+      class="live-flight-card account-part"
+      id="admin-flight-data"
+      data-admin-flight-data
+      hidden
+    >
+      <h2 data-en="Flight data" data-it="Dati del volo">Данные рейса</h2>
+      <p
+        data-en="Hand-entered values are shown to visitors labelled as entered manually. They never replace live telemetry. Leave a field empty to use VATSIM."
+        data-it="I valori inseriti a mano sono mostrati ai visitatori con l'etichetta inserito manualmente. Non sostituiscono la telemetria. Lascia vuoto per usare VATSIM."
+      >
+        Введённые вручную значения видны посетителям с подписью «введено вручную» и никогда не
+        заменяют телеметрию. Пустое поле значит «брать из VATSIM».
+      </p>
+      <form data-admin-flight-form class="request-form">
         <label
-          ><span data-en="Find by nickname" data-it="Cerca per soprannome">Поиск по нику</span
-          ><input type="search" data-admin-search maxlength="60" autocomplete="off"
+          ><span data-en="Expected arrival, UTC (HH:MM)" data-it="Arrivo previsto, UTC (HH:MM)"
+            >Ожидаемый прилёт, UTC (ЧЧ:ММ)</span
+          ><input name="estimatedArrival" inputmode="numeric" maxlength="5" placeholder="17:20"
         /></label>
-        <table class="admin-manifest">
-          <thead>
-            <tr>
-              <th>#</th>
-              <th data-en="Nickname" data-it="Soprannome">Ник</th>
-              <th data-en="Tier" data-it="Livello">Уровень</th>
-              <th data-en="Hours" data-it="Ore">Часы</th>
-              <th data-en="Top three" data-it="Top tre">Топ-3</th>
-            </tr>
-          </thead>
-          <tbody data-admin-club-rows></tbody>
-        </table>
-      </div>
+        <label
+          ><span data-en="Status" data-it="Stato">Статус</span><input name="status" maxlength="40"
+        /></label>
+        <label
+          ><span data-en="Note" data-it="Nota">Заметка</span><input name="note" maxlength="120"
+        /></label>
+        <label
+          ><span data-en="Next flight" data-it="Prossimo volo">Следующий рейс</span
+          ><input name="nextFlight" maxlength="60"
+        /></label>
+        <button class="button primary" type="submit" data-en="Save" data-it="Salva">
+          Сохранить
+        </button>
+        <button
+          class="button"
+          type="button"
+          data-admin-flight-reset
+          data-en="Reset to VATSIM"
+          data-it="Ripristina VATSIM"
+        >
+          Сбросить к VATSIM
+        </button>
+      </form>
+    </article>
+  </div>
+  <div class="wrap">
+    <article class="live-flight-card account-part" id="admin-manifest" data-admin-manifest hidden>
+      <h2 data-en="Tickets and manifest" data-it="Biglietti e manifesto">Билеты и манифест</h2>
+      <p data-admin-flight></p>
+      <table class="admin-manifest">
+        <thead>
+          <tr>
+            <th data-en="Seat" data-it="Posto">Место</th>
+            <th data-en="Class" data-it="Classe">Класс</th>
+            <th data-en="Passenger" data-it="Passeggero">Пассажир</th>
+            <th data-en="Booked" data-it="Prenotato">Куплен</th>
+            <th data-en="Reference" data-it="Riferimento">Номер</th>
+          </tr>
+        </thead>
+        <tbody data-admin-rows></tbody>
+      </table>
+    </article>
+  </div>
+  <div class="wrap">
+    <article class="live-flight-card account-part" id="admin-club" data-admin-club hidden>
+      <h2 data-en="Top three and club" data-it="Top tre e club">Топ-3 и клуб</h2>
+      <p
+        data-en="Hiding removes a passenger from the public top three. Data is kept."
+        data-it="Nascondere toglie un passeggero dalla top tre pubblica. I dati restano."
+      >
+        Скрытие убирает пассажира из публичного Топ-3. Данные сохраняются.
+      </p>
+      <label
+        ><span data-en="Find by nickname" data-it="Cerca per soprannome">Поиск по нику</span
+        ><input type="search" data-admin-search maxlength="60" autocomplete="off"
+      /></label>
+      <table class="admin-manifest">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th data-en="Nickname" data-it="Soprannome">Ник</th>
+            <th data-en="Tier" data-it="Livello">Уровень</th>
+            <th data-en="Hours" data-it="Ore">Часы</th>
+            <th data-en="Top three" data-it="Top tre">Топ-3</th>
+          </tr>
+        </thead>
+        <tbody data-admin-club-rows></tbody>
+      </table>
     </article>
   </div>
 </section></main>
@@ -200,4 +232,4 @@
     ><button type="button" data-guide-skip>Пропустить</button>
   </div>
 </dialog>
-<script defer src="../page-shell.js?v=67"></script><script defer src="../site-guide.js?v=67"></script><script defer src="../admin-page.js?v=3"></script><script defer src="../pwa.js?v=67"></script><script type="module" src="../request-status.js?v=3"></script></body></html>
+<script defer src="../page-shell.js?v=67"></script><script defer src="../site-guide.js?v=67"></script><script defer src="../admin-page.js?v=4"></script><script defer src="../pwa.js?v=67"></script><script type="module" src="../request-status.js?v=3"></script></body></html>

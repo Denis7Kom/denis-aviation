@@ -1,6 +1,6 @@
 # Test Case Specification (TCS) and acceptance scenarios
 
-Reference: DA-TCS · Version: 0.2.17 · Status: Draft · Baseline: 3.11.1 / 60456ea5
+Reference: DA-TCS · Version: 0.2.18 · Status: Draft · Baseline: 3.11.1 / 60456ea5
 
 This document specifies tests; it is not a test execution report. All future scenarios are **not executed**. Existing implementation claims in [RAD](RAD.md) are based on code inspection, not proof of deployed behavior. Source and precedence for future requirements: [owner refinements](FUTURE_VATSIM_PASSENGER_EXPERIENCE.md). Record environment, commit, configuration, date, operator, result and sanitized evidence for every run. Do not record credentials, tokens or real passenger data.
 
@@ -89,7 +89,7 @@ These are review gates, not production runtime tests.
 | TCS-BOOK-10 | Compare the ticket block under the live block with the booking page for a valid plan, no plan and closed registration.                                                                                                                         | Same reservation flow and result; the closed message when registration is closed; block is prominent and follows the live block.                                                                                                          |
 | TCS-SIM-01  | Open the game directly (`flights/#simulation`, `#atc`) and from the home tile; check the layout; play; reduced motion; canvas unsupported.                                                                                                     | Playing field left, Game, Record and Controls cards right (mockup O); game and scoring behave as before, the record shows the best local result; fallback and reduced motion respected; old addresses work.                               |
 | TCS-ADM-01  | As administrator enter, save and reset manual flight data; as a non-admin try the same; try to override phase, speed or altitude; invalid time.                                                                                                | Manual values stored with author and time and shown labelled; reset restores VATSIM; non-admin denied; telemetry-owned fields cannot be overridden; invalid input rejected.                                                               |
-| TCS-ADM-02  | As administrator use requests, manifest, top three and passengers pages; repeat as non-admin and as the data owner.                                                                                                                            | Actions authorised on the server and logged; manifest eligibility read-only; hiding keeps data; non-admin denied every page.                                                                                                              |
+| TCS-ADM-02  | As administrator open the panel: cards requests, flight data, manifest, top three and club on one page in this order; use each; repeat as non-admin and as the data owner.                                                                     | Actions authorised on the server and logged; manifest eligibility read-only; hiding keeps data; non-admin denied every page.                                                                                                              |
 
 ## Detailed test case sheets
 
