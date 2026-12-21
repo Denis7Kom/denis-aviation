@@ -45,7 +45,7 @@
 /><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin /><link
   href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap"
   rel="stylesheet"
-/><link rel="stylesheet" href="./style.css?v=booking-74" /><link
+/><link rel="stylesheet" href="./style.css?v=booking-75" /><link
   rel="stylesheet"
   href="./site-guide.css?v=20"
 /><script id="legacy-links" type="application/json">{"sim-reservations":"booking/","logbook":"flights/","logbook-title":"flights/","route-state":"flights/","route-globe":"flights/","route-from":"flights/","route-to":"flights/","route-name":"flights/","route-meta":"flights/","route-timing":"flights/","route-duration":"flights/","route-percent":"flights/","route-scrub":"flights/","route-play":"flights/","route-reset":"flights/","route-hangar":"flights/","example-fleet":"flights/","example-routes":"flights/","atc":"flights/","pilot-challenge":"flights/","game-status":"flights/","game-hint":"flights/","game-targets":"flights/","game-heading":"flights/","game-altitude":"flights/","game-speed":"flights/","game-hold-label":"flights/","game-hold":"flights/","game-time":"flights/","game-score":"flights/","game-best":"flights/","flight-penalty":"flights/","game-start":"flights/","game-pause":"flights/","flight-safety":"flights/","safety-indicator":"flights/","flight-safety-title":"flights/","flight-safety-detail":"flights/","horizon":"flights/","radar":"flights/","hud-bank":"flights/","bank-output":"flights/","hud-pitch":"flights/","pitch-output":"flights/","hud-speed":"flights/","speed-output":"flights/","hud-level":"flights/","hud-reset":"flights/","pilot-keyboard-help":"flights/","radar-summary":"flights/","radar-target":"flights/","radar-target-data":"flights/","radar-own":"flights/","hud-alt":"flights/","hud-heading":"flights/","hud-vs":"flights/","radio-guides":"flights/","fly-with-deniskom":"flights/","copy-atc-callsign":"flights/","atc-copy-status":"flights/","tab-0":"flights/","tab-1":"flights/","tab-2":"flights/","procedure-panel":"flights/","flying":"fleet/","model-index":"fleet/","aircraft":"fleet/","model-description":"fleet/","rotation":"fleet/","model-zoom":"fleet/","gear-toggle":"fleet/","flaps-choices":"fleet/","speedbrake-choices":"fleet/","lights-toggle":"fleet/","airframe-signature":"fleet/","fleet-log-title":"fleet/","fleet-log-description":"fleet/","fleet-log-flights":"fleet/","airports":"destinations/","globe":"destinations/","coordinates":"destinations/","network-totals":"destinations/","airport-detail":"destinations/","airport-code":"destinations/","airport-role":"destinations/","airport-city":"destinations/","airport-name":"destinations/","network-browser":"destinations/","network-tabs":"destinations/","network-tab-main":"destinations/","network-tab-favorite":"destinations/","network-tab-frequent":"destinations/","network-panel":"destinations/","network-search":"destinations/","network-country":"destinations/","network-results":"destinations/","network-count":"destinations/","network-list":"destinations/","network-empty":"destinations/","network-more":"destinations/","network-reset":"destinations/","gallery":"gallery/","gallery-folders":"gallery/","gallery-collection":"gallery/","gallery-back":"gallery/","gallery-grid":"gallery/","gallery-dialog":"gallery/","gallery-prev":"gallery/","gallery-counter":"gallery/","gallery-next":"gallery/","gallery-close":"gallery/","gallery-image":"gallery/","gallery-title":"gallery/","gallery-caption":"gallery/","about":"about/","gsx-documents":"about/","projects":"about/","console-output":"about/","console-form":"about/","console-input":"about/","console-hint":"about/","console-status":"about/","resources":"resources/","resources-title":"resources/","resource-sim":"resources/","resource-heading-sim":"resources/","resource-net":"resources/","resource-heading-net":"resources/","resource-nav":"resources/","resource-heading-nav":"resources/","resource-reg":"resources/","resource-heading-reg":"resources/","resource-ref":"resources/","resource-heading-ref":"resources/","contact":"contact/","booking":"contact/","flight-request":"contact/","request-type":"contact/","request-network":"contact/","request-date":"contact/","request-time":"contact/","request-timezone":"contact/","request-callsign":"contact/","request-route":"contact/","request-contact":"contact/","request-notes":"contact/","email-notes-counter":"contact/"}</script><script src="./legacy-navigation.js?v=67"></script></head>
@@ -249,7 +249,7 @@
       <p class="live-flight-radio" data-flight-gate hidden></p>
       <a
         class="button"
-        href="./booking/"
+        href="#booking-block"
         data-live-reserve
         hidden
         data-en="Reserve a seat"
@@ -271,6 +271,145 @@
         </details>
       </div>
     </article>
+  </div>
+</section>
+<section id="booking-block" class="live-flight" data-booking-root>
+  <div class="wrap">
+    <article class="live-flight-card">
+  <h2 data-en="Flight reservation" data-it="Prenotazione del volo">Бронирование рейса</h2>
+  <p
+    data-en="Simulator ticket. No payment is required."
+    data-it="Biglietto per il simulatore. Nessun pagamento richiesto."
+  >
+    Билет для симулятора. Оплата не требуется.
+  </p>
+  <p data-booking-status role="status"></p>
+  <button
+    class="button"
+    type="button"
+    data-booking-login
+    hidden
+    data-en="Sign in with Google"
+    data-it="Accedi con Google"
+  >
+    Войти через Google
+  </button>
+  <p
+    data-ranking-notice
+    data-en="By signing in you accept the account and privacy policy: your nickname, tier and flight hours may appear in the public ranking of top passengers."
+    data-it="Accedendo accetti la politica dell'account e della privacy: il tuo soprannome, livello e ore di volo possono comparire nella classifica pubblica dei migliori passeggeri."
+  >
+    Входя в аккаунт, вы принимаете политику аккаунта и конфиденциальности: ваш ник, уровень и налёт
+    могут отображаться в публичном рейтинге лучших пассажиров.
+  </p>
+  <section data-top-passengers class="booking-ticket" aria-live="polite" hidden></section>
+  <form data-booking-form novalidate hidden>
+    <ol
+      class="booking-steps"
+      aria-label="Этапы бронирования"
+      data-aria-en="Reservation steps"
+      data-aria-it="Fasi della prenotazione"
+      data-aria-ru="Этапы бронирования"
+    >
+      <li data-en="Class" data-it="Classe">Класс</li>
+      <li data-en="Seat" data-it="Posto">Место</li>
+      <li data-en="Passenger" data-it="Passeggero">Пассажир</li>
+      <li data-en="Review" data-it="Riepilogo">Проверка</li>
+    </ol>
+    <p data-booking-route></p>
+    <div data-booking-step="0">
+      <label
+        ><span data-en="Cabin class" data-it="Classe di cabina">Класс салона</span
+        ><select name="cabin" required></select
+      ></label>
+    </div>
+    <div data-booking-step="1" hidden>
+      <label
+        ><span data-en="Seat" data-it="Posto">Место</span
+        ><select name="seat" required></select
+      ></label>
+      <div class="live-flight-cabin" data-booking-map></div>
+    </div>
+    <div data-booking-step="2" hidden>
+      <label
+        ><span data-en="Passenger details" data-it="Dati del passeggero">Данные пассажира</span>
+        <select name="identity">
+          <option value="name" data-en="First and last name" data-it="Nome e cognome">
+            Имя и фамилия
+          </option>
+          <option value="nickname" data-en="Nickname" data-it="Soprannome">Ник</option>
+        </select>
+      </label>
+      <div data-full-name>
+        <label
+          ><span data-en="First name" data-it="Nome">Имя</span
+          ><input name="first" autocomplete="given-name" maxlength="60"
+        /></label>
+        <label
+          ><span data-en="Last name" data-it="Cognome">Фамилия</span
+          ><input name="last" autocomplete="family-name" maxlength="60"
+        /></label>
+      </div>
+      <label data-nickname hidden
+        ><span data-en="Nickname" data-it="Soprannome">Ник</span
+        ><input name="nickname" autocomplete="nickname" maxlength="60"
+      /></label>
+      <label
+        ><span data-en="Private email (optional)" data-it="Email privata (facoltativa)"
+          >Личная почта (необязательно)</span
+        ><input name="email" type="email" autocomplete="email" maxlength="254"
+      /></label>
+      <small
+        data-en="The optional email is removed after 30 days."
+        data-it="L’email facoltativa viene rimossa dopo 30 giorni."
+        >Необязательная почта удаляется через 30 дней.</small
+      >
+    </div>
+    <div data-booking-step="3" hidden><dl data-booking-review></dl></div>
+    <div class="actions">
+      <button
+        type="button"
+        class="button"
+        data-booking-back
+        hidden
+        data-en="Back"
+        data-it="Indietro"
+      >
+        Назад
+      </button>
+      <button type="submit" class="button primary" data-booking-next></button>
+    </div>
+  </form>
+  <section data-booking-ticket class="booking-ticket" tabindex="-1" hidden></section>
+  <section data-booking-tickets class="booking-ticket" aria-live="polite" hidden></section>
+  <form data-ticket-lookup hidden>
+    <label
+      ><span data-en="Your ticket reference" data-it="Riferimento del tuo biglietto"
+        >Номер вашего билета</span
+      ><input name="reference" type="text" required maxlength="36" autocomplete="off"
+    /></label>
+    <button type="submit" class="button" data-en="Open my ticket" data-it="Apri il mio biglietto">
+      Открыть мой билет
+    </button>
+  </form>
+  <form data-booking-removal hidden>
+    <label
+      ><input type="checkbox" required /><span
+        data-en="Delete all my tickets and reservation contact data permanently"
+        data-it="Elimina definitivamente tutti i miei biglietti e recapiti delle prenotazioni"
+        >Навсегда удалить все мои билеты и контактные данные бронирований</span
+      ></label
+    >
+    <button
+      type="submit"
+      class="button"
+      data-en="Delete my reservation data"
+      data-it="Elimina i miei dati di prenotazione"
+    >
+      Удалить мои данные бронирования
+    </button>
+  </form>
+</article>
   </div>
 </section>
 <section class="site-intro" id="site-intro" aria-labelledby="site-intro-title">
@@ -367,4 +506,4 @@
     ><button type="button" data-guide-skip>Пропустить</button>
   </div>
 </dialog>
-<script defer src="./page-shell.js?v=67"></script><script defer src="./site-guide.js?v=67"></script><script defer src="./photo-slideshow.js?v=67"></script><script defer src="./home-sky.js?v=67"></script><script defer src="./live-flight.js?v=74"></script><script defer src="./pwa.js?v=67"></script><script type="module" src="./request-status.js?v=2"></script></body></html>
+<script defer src="./page-shell.js?v=67"></script><script defer src="./site-guide.js?v=67"></script><script defer src="./photo-slideshow.js?v=67"></script><script defer src="./home-sky.js?v=67"></script><script defer src="./live-flight.js?v=75"></script><script defer src="./booking-page.js?v=75"></script><script defer src="./pwa.js?v=67"></script><script type="module" src="./request-status.js?v=2"></script></body></html>

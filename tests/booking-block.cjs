@@ -1,0 +1,29 @@
+const assert = require('node:assert/strict');
+const { readFileSync } = require('node:fs');
+
+const count = (text, part) => text.split(part).length - 1;
+const pages = {
+  home: readFileSync('index.html', 'utf8'),
+  booking: readFileSync('booking/index.html', 'utf8'),
+};
+const hooks = [
+  'data-booking-status',
+  'data-booking-login',
+  'data-booking-form',
+  'data-booking-map',
+  'data-booking-tickets',
+  'data-top-passengers',
+];
+
+for (const [name, html] of Object.entries(pages)) {
+  assert.equal(count(html, 'data-booking-root'), 1, name + ': one booking block');
+  for (const hook of hooks) assert.equal(count(html, hook), 1, name + ': ' + hook);
+  assert.match(html, /booking-page\.js\?v=\d+/, name + ': booking script');
+}
+const home = pages.home;
+assert.ok(home.indexOf('id="live-flight"') < home.indexOf('id="booking-block"'));
+assert.match(home, /data-live-reserve[\s\S]{0,200}/);
+assert.match(home, /href="#booking-block"\s+data-live-reserve/);
+assert.equal(count(pages.booking, 'id="live-flight"'), 0);
+
+console.log('PASS: booking block on the home page matches the booking page');

@@ -404,7 +404,7 @@
       uncertain: "Risposta non ricevuta. Riprova per verificare la stessa prenotazione."
     }
   };
-  var root = document.querySelector("#sim-reservations");
+  var root = document.querySelector("[data-booking-root]");
   var status = root.querySelector("[data-booking-status]");
   var login = root.querySelector("[data-booking-login]");
   var form = root.querySelector("[data-booking-form]");

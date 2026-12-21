@@ -1,0 +1,135 @@
+<article class="live-flight-card">
+  <h2 data-en="Flight reservation" data-it="Prenotazione del volo">Бронирование рейса</h2>
+  <p
+    data-en="Simulator ticket. No payment is required."
+    data-it="Biglietto per il simulatore. Nessun pagamento richiesto."
+  >
+    Билет для симулятора. Оплата не требуется.
+  </p>
+  <p data-booking-status role="status"></p>
+  <button
+    class="button"
+    type="button"
+    data-booking-login
+    hidden
+    data-en="Sign in with Google"
+    data-it="Accedi con Google"
+  >
+    Войти через Google
+  </button>
+  <p
+    data-ranking-notice
+    data-en="By signing in you accept the account and privacy policy: your nickname, tier and flight hours may appear in the public ranking of top passengers."
+    data-it="Accedendo accetti la politica dell'account e della privacy: il tuo soprannome, livello e ore di volo possono comparire nella classifica pubblica dei migliori passeggeri."
+  >
+    Входя в аккаунт, вы принимаете политику аккаунта и конфиденциальности: ваш ник, уровень и налёт
+    могут отображаться в публичном рейтинге лучших пассажиров.
+  </p>
+  <section data-top-passengers class="booking-ticket" aria-live="polite" hidden></section>
+  <form data-booking-form novalidate hidden>
+    <ol
+      class="booking-steps"
+      aria-label="Этапы бронирования"
+      data-aria-en="Reservation steps"
+      data-aria-it="Fasi della prenotazione"
+      data-aria-ru="Этапы бронирования"
+    >
+      <li data-en="Class" data-it="Classe">Класс</li>
+      <li data-en="Seat" data-it="Posto">Место</li>
+      <li data-en="Passenger" data-it="Passeggero">Пассажир</li>
+      <li data-en="Review" data-it="Riepilogo">Проверка</li>
+    </ol>
+    <p data-booking-route></p>
+    <div data-booking-step="0">
+      <label
+        ><span data-en="Cabin class" data-it="Classe di cabina">Класс салона</span
+        ><select name="cabin" required></select
+      ></label>
+    </div>
+    <div data-booking-step="1" hidden>
+      <label
+        ><span data-en="Seat" data-it="Posto">Место</span
+        ><select name="seat" required></select
+      ></label>
+      <div class="live-flight-cabin" data-booking-map></div>
+    </div>
+    <div data-booking-step="2" hidden>
+      <label
+        ><span data-en="Passenger details" data-it="Dati del passeggero">Данные пассажира</span>
+        <select name="identity">
+          <option value="name" data-en="First and last name" data-it="Nome e cognome">
+            Имя и фамилия
+          </option>
+          <option value="nickname" data-en="Nickname" data-it="Soprannome">Ник</option>
+        </select>
+      </label>
+      <div data-full-name>
+        <label
+          ><span data-en="First name" data-it="Nome">Имя</span
+          ><input name="first" autocomplete="given-name" maxlength="60"
+        /></label>
+        <label
+          ><span data-en="Last name" data-it="Cognome">Фамилия</span
+          ><input name="last" autocomplete="family-name" maxlength="60"
+        /></label>
+      </div>
+      <label data-nickname hidden
+        ><span data-en="Nickname" data-it="Soprannome">Ник</span
+        ><input name="nickname" autocomplete="nickname" maxlength="60"
+      /></label>
+      <label
+        ><span data-en="Private email (optional)" data-it="Email privata (facoltativa)"
+          >Личная почта (необязательно)</span
+        ><input name="email" type="email" autocomplete="email" maxlength="254"
+      /></label>
+      <small
+        data-en="The optional email is removed after 30 days."
+        data-it="L’email facoltativa viene rimossa dopo 30 giorni."
+        >Необязательная почта удаляется через 30 дней.</small
+      >
+    </div>
+    <div data-booking-step="3" hidden><dl data-booking-review></dl></div>
+    <div class="actions">
+      <button
+        type="button"
+        class="button"
+        data-booking-back
+        hidden
+        data-en="Back"
+        data-it="Indietro"
+      >
+        Назад
+      </button>
+      <button type="submit" class="button primary" data-booking-next></button>
+    </div>
+  </form>
+  <section data-booking-ticket class="booking-ticket" tabindex="-1" hidden></section>
+  <section data-booking-tickets class="booking-ticket" aria-live="polite" hidden></section>
+  <form data-ticket-lookup hidden>
+    <label
+      ><span data-en="Your ticket reference" data-it="Riferimento del tuo biglietto"
+        >Номер вашего билета</span
+      ><input name="reference" type="text" required maxlength="36" autocomplete="off"
+    /></label>
+    <button type="submit" class="button" data-en="Open my ticket" data-it="Apri il mio biglietto">
+      Открыть мой билет
+    </button>
+  </form>
+  <form data-booking-removal hidden>
+    <label
+      ><input type="checkbox" required /><span
+        data-en="Delete all my tickets and reservation contact data permanently"
+        data-it="Elimina definitivamente tutti i miei biglietti e recapiti delle prenotazioni"
+        >Навсегда удалить все мои билеты и контактные данные бронирований</span
+      ></label
+    >
+    <button
+      type="submit"
+      class="button"
+      data-en="Delete my reservation data"
+      data-it="Elimina i miei dati di prenotazione"
+    >
+      Удалить мои данные бронирования
+    </button>
+  </form>
+</article>

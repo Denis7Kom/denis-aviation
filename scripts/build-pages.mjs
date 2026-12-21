@@ -15,10 +15,17 @@ const explore = ['fleet', 'destinations', 'gallery', 'resources'];
 const ids = (markup) => [...markup.matchAll(/\sid="([^"]+)"/g)].map(([, id]) => id);
 
 export async function buildPages({ version, check = false }) {
-  const [head, footer, guide, request, ...sections] = await Promise.all(
-    ['head', 'footer', 'guide', 'requests', ...Object.keys(routes)].map(template),
+  const [head, footer, guide, request, bookingArticle, ...sections] = await Promise.all(
+    ['head', 'footer', 'guide', 'requests', 'booking-article', ...Object.keys(routes)].map(
+      template,
+    ),
   );
-  const fragments = Object.fromEntries(Object.keys(routes).map((page, i) => [page, sections[i]]));
+  const fragments = Object.fromEntries(
+    Object.keys(routes).map((page, i) => [
+      page,
+      sections[i].replace('<!--booking-article-->', bookingArticle.trim()),
+    ]),
+  );
   const anchors = new Map(
     Object.entries(fragments).flatMap(([page, markup]) => ids(markup).map((id) => [id, page])),
   );
@@ -81,7 +88,7 @@ export async function buildPages({ version, check = false }) {
         page === 'account'
           ? 'style.css?v=account-71'
           : page === 'home' || page === 'booking'
-            ? 'style.css?v=booking-74'
+            ? 'style.css?v=booking-75'
             : 'style.css?v=live-70',
       );
     if (page !== 'resources')
