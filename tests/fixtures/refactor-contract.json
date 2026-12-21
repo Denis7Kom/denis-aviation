@@ -17,9 +17,11 @@
     "dffe668dbbf62514728574c32ebc29506b1d9ce7e3ab5f7092b4d7fae7d6e164",
     "f71f7b3017b260ff2d75bdf797e6aee4787ba8ae2eb317dcd5ce4e9fe05cd801"
   ],
-  "static": { "index.html": "4300ca6e3c90ff75be80d6c34a76fc404e0be895da17ae0b44635d08d01905d5" },
+  "static": {
+    "index.html": "e6a307ea667a89aae388fc2729d16deccc9ae7dae6f9c121bd1b745864f4eaed"
+  },
   "renderer": "9b5054080a9bd04374c321fb9dcf3abd7d0e48489a64dff9c076ab42f87a4245",
-  "stylesheet": "79fb350c59142ba009c651b604c76d31cdf417261128f7bdae1c45c35c7d6e8e",
+  "stylesheet": "22c468853092d47d6591de045303629be3e3a986475fc66ccb90737eb2d44f4a",
   "gallery": "5dfe94faa660912a70a26a1d4f45d43e7b3687f731fffbd75da925bfdfd07e86",
   "reviewedChange": {
     "date": "2026-12-21",

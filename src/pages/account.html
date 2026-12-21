@@ -21,7 +21,7 @@
         Войти через Google
       </button>
       <div data-account-private hidden>
-        <form data-account-profile>
+        <form id="profile" data-account-profile>
           <label
             ><span data-en="SkyClub nickname" data-it="Soprannome SkyClub">Ник SkyClub</span
             ><input name="nickname" autocomplete="nickname" required maxlength="60"
@@ -48,7 +48,7 @@
         <h3 data-en="Journey history" data-it="Cronologia dei viaggi">История рейсов</h3>
         <ul data-account-journeys class="account-journeys"></ul>
         <h3 data-en="My tickets" data-it="I miei biglietti">Мои билеты</h3>
-        <ul data-account-tickets class="account-journeys"></ul>
+        <ul id="tickets" data-account-tickets class="account-journeys"></ul>
         <form data-account-review hidden>
           <h3
             data-en="Owner journey review"

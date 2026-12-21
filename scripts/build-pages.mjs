@@ -9,14 +9,19 @@ const escape = (text) =>
   text.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;');
 const local = ([ru, en, it], attrs = '') =>
   `data-en="${escape(en)}" data-it="${escape(it)}"${attrs}>${escape(ru)}`;
-const requestLabel = ['Заявки', 'Requests', 'Richieste'];
+const requestLabel = ['Мои заявки', 'My requests', 'Le mie richieste'];
 const text = {
   flights: ['Полёты', 'Flights', 'Voli'],
   journal: ['Журнал', 'Log', 'Registro'],
   simulation: ['Симуляция', 'Simulation', 'Simulazione'],
   club: ['Клуб', 'Club', 'Club'],
   cabinet: ['Кабинет', 'Cabinet', 'Area personale'],
-  overview: ['Обзор и билеты', 'Overview and tickets', 'Panoramica e biglietti'],
+  overview: ['Обзор', 'Overview', 'Panoramica'],
+  tickets: ['Мои билеты', 'My tickets', 'I miei biglietti'],
+  profile: ['Профиль и настройки', 'Profile and settings', 'Profilo e impostazioni'],
+  myRequests: ['Мои заявки', 'My requests', 'Le mie richieste'],
+  language: ['Язык', 'Language', 'Lingua'],
+  animation: ['Анимация', 'Animation', 'Animazione'],
 };
 const topPassengers =
   '<section data-top-passengers class="booking-ticket" aria-live="polite" hidden></section>';
@@ -63,23 +68,84 @@ export async function buildPages({ version, check = false }) {
     return `<a href="${root}${page === 'home' ? '' : path}"${currentAttr} ${local(label, requestLocale)}</a>`;
   }
 
+  // Sections of the site (macet E): the header has four plain links and the «Кабинет» menu;
+  // a second row of tabs lists the pages of the current section.
+  const sectionOf = (page) =>
+    ({
+      flights: 'flights',
+      fleet: 'flights',
+      destinations: 'flights',
+      gallery: 'flights',
+      booking: 'skyclub',
+      skyclub: 'skyclub',
+      about: 'about',
+      resources: 'about',
+      contact: 'about',
+      account: 'cabinet',
+      home: 'home',
+    })[page];
+  const icons = {
+    home: '<path d="M3 11l9-8 9 8M5 10v10h14V10" />',
+    flights:
+      '<path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z" />',
+    skyclub:
+      '<path d="M12 3l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.8 6.2 20.9l1.1-6.5L2.6 9.8l6.5-.9z" />',
+    about: '<circle cx="12" cy="8" r="4" /><path d="M4 21c1-4 4-6 8-6s7 2 8 6" />',
+    cabinet:
+      '<circle cx="12" cy="12" r="9" /><circle cx="12" cy="10" r="3" /><path d="M6.5 18c1.2-2.2 3-3 5.5-3s4.3.8 5.5 3" />',
+  };
+  const icon = (name) =>
+    `<svg class="nav-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[name]}</svg>`;
+
   function navigation(page, root) {
-    const item = (name, label = routes[name].label, hash = '') => {
-      const { path } = routes[name];
-      const current = page === name && !hash ? ' aria-current="page"' : '';
-      return `<a href="${root}${name === 'home' ? '' : path}${hash}"${current} ${local(label)}</a>`;
+    const here = sectionOf(page);
+    const section = (name, label, target) => {
+      const current = here === name ? ' aria-current="page"' : '';
+      return `<a href="${root}${routes[target].path}"${current}>${icon(name)}<span ${local(label)}</span></a>`;
     };
-    const group = (label, items, extra = '') =>
-      `<details class="nav-explore${extra}"><summary ${local(label)}</summary><div>${items}</div></details>`;
-    const controls = `<div class="languages" role="group" aria-label="Язык" data-aria-ru="Язык" data-aria-en="Language" data-aria-it="Lingua"><button data-lang="ru" aria-pressed="true">RU</button><button data-lang="en" aria-pressed="false">EN</button><button data-lang="it" aria-pressed="false">IT</button></div><button class="motion" id="motion" aria-pressed="true" aria-label="Выключить анимацию"><span class="bars" aria-hidden="true"><i></i><i></i><i></i></span><span id="motion-text">MOTION ON</span></button>`;
+    const controls = `<div class="menu-row"><span ${local(text.language)}</span><div class="languages" role="group" aria-label="Язык" data-aria-ru="Язык" data-aria-en="Language" data-aria-it="Lingua"><button data-lang="ru" aria-pressed="true">RU</button><button data-lang="en" aria-pressed="false">EN</button><button data-lang="it" aria-pressed="false">IT</button></div></div><div class="menu-row"><span ${local(text.animation)}</span><button class="motion" id="motion" aria-pressed="true" aria-label="Выключить анимацию"><span class="bars" aria-hidden="true"><i></i><i></i><i></i></span><span id="motion-text">MOTION ON</span></button></div>`;
     const requests = `<a id="request-status-link" href="${root}${requestPath}#new-request" data-status="none" aria-describedby="request-status-tooltip"><span ${local(requestLabel)}</span><span id="request-status-tooltip" class="request-status-tooltip" role="tooltip">Заявок пока нет</span></a>`;
+    const cabinetCurrent = here === 'cabinet' ? ' aria-current="page"' : '';
+    const cabinet = `<details class="nav-explore nav-cabinet"${cabinetCurrent}><summary>${icon('cabinet')}<span ${local(text.cabinet)}</span></summary><div><a href="${root}${routes.account.path}">${'<span ' + local(text.overview)}</span></a>${requests}<a href="${root}${routes.account.path}#tickets"><span ${local(text.tickets)}</span></a><a href="${root}${routes.account.path}#profile"><span ${local(text.profile)}</span></a>${controls}</div></details>`;
     return `<nav id="navigation" aria-label="Навигация" data-aria-ru="Навигация" data-aria-en="Navigation" data-aria-it="Navigazione">
-    ${item('home')}
-    ${group(text.flights, item('flights', text.journal) + item('flights', text.simulation, '#simulation') + ['fleet', 'destinations', 'gallery'].map((name) => item(name)).join(''))}
-    ${group(routes.skyclub.label, item('booking') + item('skyclub', text.club))}
-    ${group(routes.about.label, ['about', 'resources', 'contact'].map((name) => item(name)).join(''))}
-    ${group(text.cabinet, item('account', text.overview) + requests + controls, ' nav-cabinet')}
+    <a href="${root}"${here === 'home' ? ' aria-current="page"' : ''}>${icon('home')}<span ${local(routes.home.label)}</span></a>
+    ${section('flights', text.flights, 'flights')}
+    ${section('skyclub', routes.skyclub.label, 'skyclub')}
+    ${section('about', routes.about.label, 'about')}
+    ${cabinet}
     </nav>`;
+  }
+
+  // Second row: the pages of the current section (Flights, SkyClub, About, Cabinet).
+  function sectionTabs(page, root) {
+    const tab = (name, label, hash = '', path = routes[name].path) => {
+      const current = page === name && !hash ? ' aria-current="page"' : '';
+      return `<a href="${root}${path}${hash}"${current} ${local(label)}</a>`;
+    };
+    const tabs = {
+      flights: [
+        tab('flights', text.journal),
+        tab('flights', text.simulation, '#simulation'),
+        tab('fleet', routes.fleet.label),
+        tab('destinations', routes.destinations.label),
+        tab('gallery', routes.gallery.label),
+      ],
+      skyclub: [tab('booking', routes.booking.label), tab('skyclub', text.club)],
+      about: [
+        tab('about', routes.about.label),
+        tab('resources', routes.resources.label),
+        tab('contact', routes.contact.label),
+      ],
+      cabinet: [
+        tab('account', text.overview),
+        `<a href="${root}${requestPath}#new-request" ${local(text.myRequests)}</a>`,
+        tab('account', text.tickets, '#tickets'),
+        tab('account', text.profile, '#profile'),
+      ],
+    }[sectionOf(page)];
+    return tabs
+      ? `<nav class="section-tabs" aria-label="Раздел" data-aria-ru="Раздел" data-aria-en="Section" data-aria-it="Sezione"><div class="wrap">${tabs.join('')}</div></nav>`
+      : '';
   }
 
   for (const [i, [page, route]] of Object.entries(routes).entries()) {
@@ -109,10 +175,10 @@ export async function buildPages({ version, check = false }) {
       .replace(
         'style.css?v=cmel-links-96',
         page === 'account'
-          ? 'style.css?v=account-143'
+          ? 'style.css?v=account-149'
           : page === 'home' || page === 'booking'
-            ? 'style.css?v=booking-143'
-            : 'style.css?v=live-143',
+            ? 'style.css?v=booking-149'
+            : 'style.css?v=live-149',
       );
     if (page !== 'resources')
       pageHead = pageHead.replace(/<link[^>]*aviation-resources\.css[^>]*>/, '');
@@ -170,7 +236,7 @@ export async function buildPages({ version, check = false }) {
 <header><div class="wrap header-inner"><a class="brand" href="${root}" aria-label="Денис Комаров — на главную" data-aria-ru="Денис Комаров — на главную" data-aria-en="Denis Komarov home" data-aria-it="Pagina iniziale di Denis Komarov"><img src="${root}favicon.svg" width="38" height="38" alt=""><div><strong>DENIS KOMAROV</strong><small>VIRTUAL AVIATION</small></div></a>
 ${navigation(page, root)}
 <div class="controls"><button id="menu" aria-controls="navigation" aria-expanded="false" aria-label="Меню" data-aria-ru="Меню" data-aria-en="Menu" data-aria-it="Menu">☰</button></div>
-</div></header>
+</div>${sectionTabs(page, root)}</header>
 <main id="main" tabindex="-1">${heading}${main.trim()}</main>
 ${publicFooter}${guideMarkup}
 ${assets.map((src) => script(src)).join('')}${script('request-status.js?v=2', true)}</body></html>

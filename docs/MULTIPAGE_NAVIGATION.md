@@ -36,3 +36,7 @@ See the [acceptance scenarios](TEST_STRATEGY.md#regression-and-authorization) an
 ## Navigation groups (#132)
 
 The header has Home and four menus over the same pages: Flights (log, Simulation, hangar, destinations, gallery), SkyClub (booking, club), About the pilot (about, resources, contact) and «Кабинет» (account overview and tickets, requests with their latest status, language and animation controls). No page address changed. «Simulation» links to the flight challenge and radar section (`flights/#atc`).
+
+## Navigation as in mockup E (#149)
+
+The header holds four plain links (Home, Flights, SkyClub, About the pilot) and a «Кабинет» pill. The pill opens a menu with the account overview, requests with the latest status, tickets, profile and settings, then language and animation rows. A second row of tabs under the header lists the pages of the current section. On screens up to 950 px the links become a fixed bottom bar and the Cabinet menu opens upward. Not yet done against the mockup: initials and name in the pill, ticket and request counters, the sign-out line, and the guest variant with a sign-in button.
