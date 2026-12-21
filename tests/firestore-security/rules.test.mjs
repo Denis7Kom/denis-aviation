@@ -130,6 +130,7 @@ try {
       ['publicPassengers', 'alice'],
       ['topHidden', 'alice'],
       ['adminLog', 'entry-1'],
+      ['liveFlightManual', 'current'],
       ['reservationUsers', 'alice', 'journeys', 'flight-1'],
       ['reservationUsers', 'alice', 'ledger', 'flight-1-1'],
     ]) {

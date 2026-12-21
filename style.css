@@ -6439,3 +6439,23 @@ html:not(.navigation-ready) #menu {
     overflow-x: auto;
   }
 }
+
+/* Hand-entered flight data (#143) */
+.live-route-manual {
+  display: grid;
+  gap: 4px;
+  max-width: 980px;
+  margin: 14px auto 0;
+  text-align: center;
+  color: #b1c2d6;
+  font-size: 0.9rem;
+}
+.live-route-manual[hidden] {
+  display: none;
+}
+.live-route-manual small {
+  color: #7fb4ff;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}

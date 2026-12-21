@@ -1,5 +1,5 @@
 import { OWNER_CID, LIVE_MAX_AGE, POLL_INTERVAL, observeNetwork, weatherContext } from './state.js';
-import { WEATHER_INTERVAL, fetchNetwork, fetchRadio, fetchMetar } from './sources.js';
+import { WEATHER_INTERVAL, fetchNetwork, fetchRadio, fetchMetar, fetchManual } from './sources.js';
 import { decodeMetar } from './weather.js';
 import {
   PHASES,
@@ -26,6 +26,8 @@ const routeNode = root.querySelector('[data-flight-route]');
 const moreNode = root.querySelector('[data-flight-more]');
 const callsignNode = root.querySelector('[data-flight-callsign]');
 const gateNode = root.querySelector('[data-flight-gate]');
+const manualNode = root.querySelector('[data-flight-manual]');
+let manual = null;
 const fromMeta = root.querySelector('[data-route-from-meta]');
 const toMeta = root.querySelector('[data-route-to-meta]');
 const metricsNode = root.querySelector('[data-route-metrics]');
@@ -49,6 +51,9 @@ const copy = {
       'На стоянке',
     ],
     estimate: 'Оценка',
+    manualTag: 'Введено вручную',
+    manualEta: 'Ожидаемый прилёт',
+    manualNext: 'Следующий рейс',
     phase: 'Этап полёта',
     gate: ['Гейт вылета', 'Ожидаемый гейт прилёта', 'Гейт прилёта'],
     live: 'В сети',
@@ -110,6 +115,9 @@ const copy = {
       'Parked',
     ],
     estimate: 'Estimate',
+    manualTag: 'Entered manually',
+    manualEta: 'Expected arrival',
+    manualNext: 'Next flight',
     phase: 'Flight phase',
     gate: ['Departure gate', 'Planned arrival gate', 'Arrival gate'],
     live: 'Online',
@@ -171,6 +179,9 @@ const copy = {
       'Parcheggiato',
     ],
     estimate: 'Stima',
+    manualTag: 'Inserito manualmente',
+    manualEta: 'Arrivo previsto',
+    manualNext: 'Prossimo volo',
     phase: 'Fase di volo',
     gate: ['Gate di partenza', 'Gate di arrivo previsto', 'Gate di arrivo'],
     live: 'Online',
@@ -332,6 +343,31 @@ function renderRouteMeta(locale, labels, visible, number) {
   metricsNode.hidden = !metrics.length;
 }
 
+// Hand-entered values never replace telemetry: the expected arrival is shown only
+// while neither an estimate nor an actual arrival is known (DA-FR-131).
+function renderManual(labels) {
+  if (!manualNode) return;
+  const lines = [];
+  if (manual && observation.status === 'live') {
+    if (manual.status) lines.push(manual.status);
+    if (manual.estimatedArrival && !arrivalTimes.estimated && !arrivalTimes.actual)
+      lines.push(labels.manualEta + ' · ' + manual.estimatedArrival + ' UTC');
+    if (manual.note) lines.push(manual.note);
+    if (manual.nextFlight) lines.push(labels.manualNext + ' · ' + manual.nextFlight);
+  }
+  manualNode.replaceChildren();
+  manualNode.hidden = !lines.length;
+  if (!lines.length) return;
+  const tag = document.createElement('small');
+  tag.textContent = labels.manualTag;
+  manualNode.append(tag);
+  for (const line of lines) {
+    const row = document.createElement('span');
+    row.textContent = line;
+    manualNode.append(row);
+  }
+}
+
 function render() {
   const locale = Object.hasOwn(copy, document.documentElement.lang)
     ? document.documentElement.lang
@@ -390,6 +426,7 @@ function render() {
   }
 
   renderCabin(observation, locale);
+  renderManual(labels);
 
   const phaseKnown =
     observation.status === 'live' &&
@@ -502,6 +539,7 @@ async function update() {
     estimated = fallback.display;
     flight = null;
     gates = null;
+    manual = null;
     clearTimeout(expirePhase);
     previous = observation.status === 'live' ? observation : null;
     frequencies = [];
@@ -521,6 +559,14 @@ async function update() {
         render();
         const remaining = TELEMETRY_MAX_AGE - (Date.now() - value.telemetryTime);
         if (remaining > 0) expirePhase = setTimeout(render, remaining + 1);
+        fetchManual(value.id, signal)
+          .then((data) => {
+            if (!signal.aborted) {
+              manual = data;
+              render();
+            }
+          })
+          .catch(() => {});
         const activeGates = await readPublicGates(value.id, signal);
         if (!signal.aborted) {
           gates = activeGates;

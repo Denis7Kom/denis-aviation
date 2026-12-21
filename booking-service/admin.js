@@ -92,3 +92,61 @@ export async function setHidden(store, owner, input, now) {
   });
   return { id: input.id, hidden: input.hidden };
 }
+
+const manualPath = 'liveFlightManual/current';
+const clean = (value, max) => (typeof value === 'string' ? value.trim().replace(/\s+/g, ' ') : '');
+
+// Values entered by hand are public but labelled; they never carry telemetry
+// (phase, speed, altitude, flight time) and are bound to the current flight id.
+export async function flightManual(store, currentPath = 'liveFlight/current') {
+  const [flight, manual] = await Promise.all([store.get(currentPath), store.get(manualPath)]);
+  if (!flight || !manual || manual.flightId !== flight.id) return {};
+  const { flightId, estimatedArrival, status, note, nextFlight, updatedAt } = manual;
+  return { flightId, estimatedArrival, status, note, nextFlight, updatedAt };
+}
+
+export async function saveFlightManual(
+  store,
+  owner,
+  input,
+  now,
+  currentPath = 'liveFlight/current',
+) {
+  const flight = await store.get(currentPath);
+  if (!flight || typeof flight.id !== 'string' || !uuid.test(flight.id)) return null;
+  const reset = input?.reset === true;
+  const value = {
+    flightId: flight.id,
+    estimatedArrival: clean(input?.estimatedArrival, 5),
+    status: clean(input?.status, 40),
+    note: clean(input?.note, 120),
+    nextFlight: clean(input?.nextFlight, 60),
+  };
+  if (
+    !reset &&
+    ((value.estimatedArrival && !/^([01]\d|2[0-3]):[0-5]\d$/.test(value.estimatedArrival)) ||
+      value.status.length > 40 ||
+      value.note.length > 120 ||
+      value.nextFlight.length > 60)
+  )
+    return null;
+  const empty = !value.estimatedArrival && !value.status && !value.note && !value.nextFlight;
+  await store.transaction(async (tx) => {
+    const [previous] = await tx.get(manualPath);
+    const log = tx.create('adminLog/' + crypto.randomUUID(), {
+      action: reset || empty ? 'flight-data-reset' : 'flight-data-save',
+      target: flight.id,
+      by: owner,
+      at: now,
+      previous: previous ?? null,
+      next: reset || empty ? null : { ...value, updatedAt: now },
+    });
+    const writes = [log];
+    if (reset || empty) {
+      if (previous) writes.push(tx.delete(manualPath));
+    } else if (previous) writes.push(tx.update(manualPath, { ...value, updatedAt: now }));
+    else writes.push(tx.create(manualPath, { ...value, updatedAt: now }));
+    return { result: true, writes };
+  });
+  return { saved: !(reset || empty), flightId: flight.id };
+}

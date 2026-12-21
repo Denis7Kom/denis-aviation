@@ -5,7 +5,7 @@ import { vatsimPlan } from './vatsim.js';
 import { rankTop } from './ranking.js';
 import { firestore } from './firestore.js';
 import { googleAccessToken, lookupIdentity } from './google.js';
-import { manifest, passengers, setHidden } from './admin.js';
+import { flightManual, manifest, passengers, saveFlightManual, setHidden } from './admin.js';
 import { accountData, reconcileAccount, reviewJourney, setNickname } from './account.js';
 
 const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
@@ -197,6 +197,7 @@ export function bookingApi({
 } = {}) {
   let availability;
   let board;
+  let manualCache = null;
   // Registration is closed unless the trusted service reads a valid filed plan.
   const filedMinutes = async (itinerary) => {
     const minutes = await plan(itinerary, now());
@@ -238,6 +239,13 @@ export function bookingApi({
         return response(value);
       }
 
+      if (request.method === 'GET' && pathname === '/flight-manual') {
+        if (manualCache && now() - manualCache.at < 15_000) return response(manualCache.value);
+        const value = await flightManual(await connect(env), currentPath);
+        manualCache = { value, at: now() };
+        return response(value);
+      }
+
       if (request.method === 'GET' && pathname === '/leaderboard') {
         if (board && now() - board.at < 60_000) return response(board.value);
         const store = await connect(env);
@@ -262,6 +270,7 @@ export function bookingApi({
           '/account/reconcile',
           '/admin/review',
           '/admin/top/hide',
+          '/admin/flight-data',
         ].includes(pathname);
       if (
         !submission &&
@@ -296,6 +305,13 @@ export function bookingApi({
       if (pathname === '/admin/passengers') {
         if (identity.owner !== true) throw new BookingError('auth', 403);
         return response(await passengers(store));
+      }
+      if (pathname === '/admin/flight-data') {
+        if (identity.owner !== true) throw new BookingError('auth', 403);
+        const result = await saveFlightManual(store, uid, await body(request), now(), currentPath);
+        if (!result) throw new BookingError('invalid', 400);
+        manualCache = null;
+        return response(result);
       }
       if (pathname === '/admin/top/hide') {
         if (identity.owner !== true) throw new BookingError('auth', 403);
