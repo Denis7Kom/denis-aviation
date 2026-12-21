@@ -1,5 +1,5 @@
 import { accountSummary, eligibleFlight } from './loyalty.js';
-import { quoteFare } from './fare.js';
+import { routeKm } from './fare.js';
 
 const referencePattern = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
 
@@ -23,9 +23,7 @@ function completed(ticket, flight, start, end, revision, source) {
     blockOffAt: start,
     blockOnAt: end,
     durationMs: end - start,
-    distanceKm:
-      quoteFare(ticket.departure, flight.arrival, { cabin: 'economy', attributes: [] })
-        ?.distanceKm ?? 0,
+    distanceKm: routeKm(ticket.departure, flight.arrival) ?? 0,
     status: 'credited',
     revision,
     source,
