@@ -43,7 +43,7 @@
 /><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin /><link
   href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap"
   rel="stylesheet"
-/><link rel="stylesheet" href="../style.css?v=live-165" /><link
+/><link rel="stylesheet" href="../style.css?v=live-167" /><link
   rel="stylesheet"
   href="../site-guide.css?v=20"
 /></head>
@@ -87,57 +87,8 @@
         Управление самолётом и контроль воздушного движения объединяет точность.
       </p>
     </div>
-    <figure class="aviation-photo airport-photo">
-      <img src="../assets/gallery/nov-2026-79.webp" alt="" loading="lazy" decoding="async" />
-    </figure>
     <div class="deck-grid">
-      <div class="reveal">
-        <div class="pilot-challenge" id="pilot-challenge">
-          <div class="challenge-top">
-            <span
-              class="tiny"
-              data-en="PILOT CHALLENGE / ATC COMMANDS"
-              data-it="SFIDA DI PILOTAGGIO / COMANDI ATC"
-              >PILOT CHALLENGE / КОМАНДЫ ДИСПЕТЧЕРА</span
-            ><span id="game-status" role="status" aria-live="polite">СВОБОДНЫЙ ПОЛЁТ</span>
-          </div>
-          <p id="game-hint"></p>
-          <div class="game-targets" id="game-targets" hidden>
-            <div id="game-heading">
-              <span data-en="HEADING / ±4°" data-it="PRUA / ±4°">КУРС / ±4°</span
-              ><strong>300°</strong><small></small>
-            </div>
-            <div id="game-altitude">
-              <span data-en="ALTITUDE / ±120 FT" data-it="QUOTA / ±120 FT">ВЫСОТА / ±120 FT</span
-              ><strong>12000 FT</strong><small></small>
-            </div>
-            <div id="game-speed">
-              <span data-en="SPEED / ±8 KT" data-it="VELOCITÀ / ±8 KT">СКОРОСТЬ / ±8 KT</span
-              ><strong>250 KT</strong><small></small>
-            </div>
-          </div>
-          <div class="game-hold-row">
-            <label for="game-hold" id="game-hold-label">УДЕРЖАНИЕ 0 / 5 с</label
-            ><progress id="game-hold" max="5" value="0"></progress>
-          </div>
-          <div class="game-results">
-            <span
-              ><span data-en="TIME" data-it="TEMPO">ВРЕМЯ</span>
-              <b id="game-time">0 СИМ. С</b></span
-            ><span
-              ><span data-en="RESULT" data-it="RISULTATO">РЕЗУЛЬТАТ</span>
-              <b id="game-score">—</b></span
-            ><span
-              ><span data-en="LOCAL BEST" data-it="RECORD LOCALE">ЛИЧНЫЙ РЕКОРД</span>
-              <b id="game-best">—</b></span
-            >
-          </div>
-          <p class="flight-penalty" id="flight-penalty" aria-live="off"></p>
-          <div class="challenge-actions">
-            <button class="button" id="game-start">НАЧАТЬ ЗАДАНИЕ</button
-            ><button class="button" id="game-pause" aria-pressed="false" disabled>ПАУЗА</button>
-          </div>
-        </div>
+      <div class="reveal game-main">
         <div class="flight-safety" id="flight-safety" data-level="clear">
           <span class="safety-indicator" id="safety-indicator" aria-hidden="true"
             ><svg
@@ -208,15 +159,6 @@
             <span data-en="RESET" data-it="AZZERA">СБРОС</span>
           </button>
         </div>
-        <p
-          class="pilot-keyboard-help"
-          id="pilot-keyboard-help"
-          data-en="Focus the instrument panel: ← → bank · ↑ ↓ pitch · Space pauses the challenge. Or use the sliders. Level off returns bank and pitch to zero."
-          data-it="Seleziona il pannello strumenti: ← → rollio · ↑ ↓ beccheggio · Spazio mette in pausa la sfida. Oppure usa i cursori. Livella azzera rollio e beccheggio."
-        >
-          Выбери приборную панель: ← → крен · ↑ ↓ тангаж · Пробел — пауза задания. Или используй
-          ползунки. «Выровнять» возвращает крен и тангаж к нулю.
-        </p>
         <section
           class="radar-panel"
           aria-label="Радар и самолёты"
@@ -227,7 +169,7 @@
           <div class="radar-panel-heading">
             <strong data-en="Radar &amp; traffic" data-it="Radar e traffico"
               >Радар и самолёты</strong
-            ><span data-en="SIMULATION" data-it="SIMULAZIONE">СИМУЛЯЦИЯ</span>
+            ><span data-en="GAME" data-it="GIOCO">ИГРА</span>
           </div>
           <div id="radar-summary" class="radar-summary" aria-live="off"></div>
           <div class="radar-selection">
@@ -309,6 +251,89 @@
           полёта.
         </p>
       </div>
+      <aside class="game-side">
+        <section class="game-card" aria-labelledby="game-card-title">
+          <h3 id="game-card-title" data-en="Game" data-it="Gioco">Игра</h3>
+          <p
+            data-en="Fly your aircraft by the controller's commands and keep a safe distance. No sign-in needed."
+            data-it="Pilota il tuo aereo secondo i comandi del controllore e mantieni la distanza di sicurezza. Nessun accesso richiesto."
+          >
+            Веди свой борт по командам диспетчера и держи безопасную дистанцию. Вход не нужен.
+          </p>
+          <div class="pilot-challenge" id="pilot-challenge">
+            <div class="challenge-top">
+              <span
+                class="tiny"
+                data-en="PILOT CHALLENGE / ATC COMMANDS"
+                data-it="SFIDA DI PILOTAGGIO / COMANDI ATC"
+                >PILOT CHALLENGE / КОМАНДЫ ДИСПЕТЧЕРА</span
+              ><span id="game-status" role="status" aria-live="polite">СВОБОДНЫЙ ПОЛЁТ</span>
+            </div>
+            <p id="game-hint"></p>
+            <div class="game-targets" id="game-targets" hidden>
+              <div id="game-heading">
+                <span data-en="HEADING / ±4°" data-it="PRUA / ±4°">КУРС / ±4°</span
+                ><strong>300°</strong><small></small>
+              </div>
+              <div id="game-altitude">
+                <span data-en="ALTITUDE / ±120 FT" data-it="QUOTA / ±120 FT">ВЫСОТА / ±120 FT</span
+                ><strong>12000 FT</strong><small></small>
+              </div>
+              <div id="game-speed">
+                <span data-en="SPEED / ±8 KT" data-it="VELOCITÀ / ±8 KT">СКОРОСТЬ / ±8 KT</span
+                ><strong>250 KT</strong><small></small>
+              </div>
+            </div>
+            <div class="game-hold-row">
+              <label for="game-hold" id="game-hold-label">УДЕРЖАНИЕ 0 / 5 с</label
+              ><progress id="game-hold" max="5" value="0"></progress>
+            </div>
+            <div class="game-results">
+              <span
+                ><span data-en="TIME" data-it="TEMPO">ВРЕМЯ</span>
+                <b id="game-time">0 СИМ. С</b></span
+              ><span
+                ><span data-en="RESULT" data-it="RISULTATO">РЕЗУЛЬТАТ</span>
+                <b id="game-score">—</b></span
+              >
+            </div>
+            <p class="flight-penalty" id="flight-penalty" aria-live="off"></p>
+            <div class="challenge-actions">
+              <button class="button" id="game-start">НАЧАТЬ ЗАДАНИЕ</button
+              ><button class="button" id="game-pause" aria-pressed="false" disabled>ПАУЗА</button>
+            </div>
+          </div>
+        </section>
+        <section class="game-card game-record" aria-labelledby="game-record-title">
+          <h3 id="game-record-title" data-en="Record" data-it="Record">Рекорд</h3>
+          <b id="game-best">—</b>
+          <p data-en="Best result on this device" data-it="Miglior risultato su questo dispositivo">
+            Лучший результат на этом устройстве
+          </p>
+        </section>
+        <section class="game-card game-keys" aria-labelledby="game-keys-title">
+          <h3 id="game-keys-title" data-en="Controls" data-it="Comandi">Управление</h3>
+          <dl>
+            <dt data-en="Bank" data-it="Rollio">Крен</dt>
+            <dd><kbd>←</kbd> <kbd>→</kbd></dd>
+            <dt data-en="Pitch" data-it="Beccheggio">Тангаж</dt>
+            <dd><kbd>↑</kbd> <kbd>↓</kbd></dd>
+            <dt data-en="Pause" data-it="Pausa">Пауза</dt>
+            <dd><kbd data-en="Space" data-it="Spazio">Пробел</kbd></dd>
+          </dl>
+          <p
+            class="pilot-keyboard-help"
+            id="pilot-keyboard-help"
+            data-en="Focus the instrument panel: ← → bank · ↑ ↓ pitch · Space pauses the challenge. Or use the sliders. Level off returns bank and pitch to zero."
+            data-it="Seleziona il pannello strumenti: ← → rollio · ↑ ↓ beccheggio · Spazio mette in pausa la sfida. Oppure usa i cursori. Livella azzera rollio e beccheggio."
+          >
+            Выбери приборную панель: ← → крен · ↑ ↓ тангаж · Пробел — пауза задания. Или используй
+            ползунки. «Выровнять» возвращает крен и тангаж к нулю.
+          </p>
+        </section>
+      </aside>
+    </div>
+    <div class="game-atc">
       <div class="atc-copy reveal">
         <div class="eyebrow">INFINITE FLIGHT / ATC</div>
         <h3>IFATC Specialist</h3>

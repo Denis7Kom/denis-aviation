@@ -6907,3 +6907,80 @@ html:not(.navigation-ready) #menu {
     margin-left: 0;
   }
 }
+
+/* «Игра» as in mockup O (#167): playing field left, Game, Record and Controls cards right. */
+.flight-deck .deck-grid {
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 340px);
+  align-items: start;
+  gap: 24px;
+}
+.game-side {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.game-card {
+  display: grid;
+  gap: 12px;
+  padding: 22px;
+  border: 1px solid #1c3150;
+  border-radius: 20px;
+  background: #0a1424;
+}
+.game-card h3 {
+  margin: 0;
+  font-size: 20px;
+}
+.game-card > p {
+  margin: 0;
+  color: #c0cfe2;
+  font-size: 14px;
+}
+.game-card .pilot-challenge {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.game-card #game-start {
+  border-color: #8cc4ff;
+  background: #8cc4ff;
+  color: #06101d;
+}
+.game-record #game-best {
+  font: 600 clamp(30px, 4vw, 44px) / 1.1 var(--sans);
+}
+.game-keys dl {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  margin: 0;
+}
+.game-keys dt,
+.game-keys dd {
+  margin: 0;
+  padding: 10px 0;
+  border-bottom: 1px solid #16263f;
+  font-size: 14px;
+}
+.game-keys kbd {
+  padding: 2px 7px;
+  border: 1px solid #2a4366;
+  border-radius: 6px;
+  font: 12px var(--mono);
+}
+.game-keys .pilot-keyboard-help {
+  margin: 0;
+  color: #9bacc4;
+  font-size: 13px;
+}
+.game-atc {
+  margin-top: clamp(40px, 6vw, 72px);
+}
+@media (max-width: 1100px) {
+  .flight-deck .deck-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .game-side {
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  }
+}
