@@ -6981,6 +6981,9 @@ html:not(.navigation-ready) #menu {
     grid-template-columns: minmax(0, 1fr);
   }
   .game-side {
-    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    display: contents;
+  }
+  .game-side > .game-card:first-child {
+    order: -1;
   }
 }
