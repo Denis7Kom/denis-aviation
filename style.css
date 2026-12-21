@@ -7130,3 +7130,11 @@ html:not(.navigation-ready) #menu {
     border-radius: 12px;
   }
 }
+.club-podium li[aria-current='step'] {
+  border-color: #8cc4ff;
+  box-shadow: 0 0 0 2px #8cc4ff55;
+}
+.club-podium li[aria-current='step'] b::after {
+  content: ' ●';
+  color: #8cc4ff;
+}
