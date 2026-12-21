@@ -58,8 +58,32 @@ jobs:
           VERIFIED_SHA: ${{ github.event.workflow_run.head_sha }}
         run: |
           branch="chore/auto-release-v$NEXT_VERSION"
-          pr_number=$(gh pr list --base main --head "$branch" --state open --json number --jq '.[0].number // empty')
-          if [ -z "$pr_number" ]; then
+          find_open_pr() {
+            gh pr list --base main --head "$branch" --state open --json number --jq '.[0].number // empty'
+          }
+          pr_number=$(find_open_pr)
+          if [ -n "$pr_number" ]; then
+            echo "Reusing open release pull request #$pr_number"
+            git fetch origin "$branch"
+            head_sha=$(git rev-parse FETCH_HEAD)
+            if ! git merge-base --is-ancestor origin/main "$head_sha"; then
+              echo "Release branch is behind main; updating it"
+              gh api --method PUT "repos/$GITHUB_REPOSITORY/pulls/$pr_number/update-branch" -f expected_head_sha="$head_sha"
+              for attempt in {1..30}; do
+                new_sha=$(gh pr view "$pr_number" --json headRefOid --jq .headRefOid)
+                [ "$new_sha" != "$head_sha" ] && break
+                sleep 2
+              done
+              if [ "$new_sha" = "$head_sha" ]; then
+                echo '::error::Release branch was not updated'
+                exit 1
+              fi
+            fi
+          else
+            if git ls-remote --exit-code --heads origin "$branch" > /dev/null 2>&1; then
+              echo "Removing stale release branch $branch that has no open pull request"
+              git push origin --delete "$branch"
+            fi
             git switch -c "$branch"
             node scripts/set-version.mjs "$NEXT_VERSION"
             npm run check
@@ -72,8 +96,9 @@ jobs:
               --base main \
               --head "$branch" \
               --title "chore: release version $NEXT_VERSION" \
-              --body "Automated release version update after successful checks for \`$VERIFIED_SHA\`. The pull request preserves the repository's required review, check, and deployment protections."
-            pr_number=$(gh pr list --base main --head "$branch" --state open --json number --jq '.[0].number // empty')
+              --body "Automated release version update after successful checks for \`$VERIFIED_SHA\`. The pull request preserves the repository's required review, check, and deployment protections." \
+              || echo "Pull request creation failed; checking whether one already exists"
+            pr_number=$(find_open_pr)
           fi
           if [ -z "$pr_number" ]; then
             echo '::error::Release pull request was not found after creation'
@@ -128,7 +153,12 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ steps.release-pr.outputs.number }}
-        run: gh pr merge "$PR_NUMBER" --auto --squash
+        run: |
+          if [ "$(gh pr view "$PR_NUMBER" --json autoMergeRequest --jq '.autoMergeRequest != null')" = true ]; then
+            echo "Auto-merge is already enabled for #$PR_NUMBER"
+          else
+            gh pr merge "$PR_NUMBER" --auto --squash
+          fi
       - name: Wait for protected release merge
         id: merge
         if: steps.current.outputs.current == 'true' && steps.version.outputs.next != steps.version.outputs.current

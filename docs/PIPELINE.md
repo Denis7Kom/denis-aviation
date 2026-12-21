@@ -1,6 +1,6 @@
 # Repository and CI pipeline
 
-Reference: DA-PIPE · Version: 0.1.1 · Status: Review draft
+Reference: DA-PIPE · Version: 0.1.2 · Status: Review draft
 
 Reference implementation: repository baseline 3.11.1 / 60456ea5; current documentation branch checks recorded in [test report](test/TEST_REPORT.md). CI configuration was inspected in tracked workflows. GitHub reports main as protected, but the detailed branch-protection API returned 403 to this integration. Required owner review, deployment integration settings and live configuration have not been independently confirmed.
 
@@ -12,7 +12,7 @@ Reference implementation: repository baseline 3.11.1 / 60456ea5; current documen
 | Dependency review  | PR to main and manual dispatch           | [dependency-review.yml](../.github/workflows/dependency-review.yml): high-severity threshold                                                                                                                                                                                            |
 | CodeQL             | PR to main, push to main, weekly, manual | [codeql.yml](../.github/workflows/codeql.yml): actions, JavaScript/TypeScript and Python                                                                                                                                                                                                |
 | Release smoke      | PR and manual dispatch                   | [release-smoke.yml](../.github/workflows/release-smoke.yml): simulated release check outcomes and Cloudflare public asset packaging                                                                                                                                                     |
-| Automatic version  | Successful main push Code checks         | [auto-release.yml](../.github/workflows/auto-release.yml): opens a release PR, dispatches checks, enables protected auto-merge, then verifies Pages and Cloudflare before publishing                                                                                                    |
+| Automatic version  | Successful main push Code checks         | [auto-release.yml](../.github/workflows/auto-release.yml): opens or reuses a release PR (safe to rerun), dispatches checks, enables protected auto-merge, then verifies Pages and Cloudflare before publishing                                                                          |
 
 ## Repository governance
 
@@ -42,3 +42,4 @@ Record the exact head, CI conclusions, affected components and manual evidence b
 | Version | Date       | Change                                                                                      |
 | ------- | ---------- | ------------------------------------------------------------------------------------------- |
 | 0.1.1   | 2026-12-21 | Development and CI toolchain moved to Node 24 via `.nvmrc` (#96); Functions job stays on 22 |
+| 0.1.2   | 2026-12-21 | Automatic version workflow reruns are idempotent (#101)                                     |
