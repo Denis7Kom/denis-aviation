@@ -6298,3 +6298,81 @@ html:not(.navigation-ready) #menu {
     right: 0;
   }
 }
+
+/* Home page order (#134): centred live block, status above the line, ticket block. */
+.live-flight-header {
+  justify-content: center;
+  text-align: center;
+}
+.live-flight-callsign {
+  text-align: center;
+}
+.live-route {
+  max-width: 980px;
+  margin-inline: auto;
+  align-items: start;
+}
+.live-route-end {
+  min-width: 9rem;
+  text-align: center;
+}
+.live-route-end-to {
+  text-align: center;
+}
+.live-route-meta,
+.live-route-metrics {
+  display: block;
+  margin: 0;
+  color: #b1c2d6;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 0.8rem;
+  letter-spacing: 0.04em;
+  line-height: 1.5;
+  text-transform: none;
+  white-space: pre-line;
+}
+.live-route-meta[hidden],
+.live-route-metrics[hidden] {
+  display: none;
+}
+.live-route-track {
+  align-self: center;
+  justify-items: center;
+}
+.live-route-track .live-route-line {
+  width: 100%;
+}
+.live-route-phase {
+  color: #bbf98c;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+.booking-prominent .wrap {
+  padding: clamp(20px, 4vw, 40px);
+  border: 1px solid #2a5fa8;
+  border-radius: 22px;
+  background: linear-gradient(120deg, #123a73, #1c5fb5);
+}
+#top-passengers .booking-ticket {
+  margin: 0;
+}
+
+@media (max-width: 640px) {
+  .live-route {
+    grid-template-columns: 1fr 1fr;
+    gap: 14px 12px;
+  }
+  .live-route-end {
+    min-width: 0;
+  }
+  .live-route-track {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  .live-route-end-to {
+    grid-column: 2;
+    grid-row: 1;
+  }
+}

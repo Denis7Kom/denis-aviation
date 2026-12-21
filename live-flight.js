@@ -1600,6 +1600,9 @@
   var moreNode = root.querySelector("[data-flight-more]");
   var callsignNode = root.querySelector("[data-flight-callsign]");
   var gateNode = root.querySelector("[data-flight-gate]");
+  var fromMeta = root.querySelector("[data-route-from-meta]");
+  var toMeta = root.querySelector("[data-route-to-meta]");
+  var metricsNode = root.querySelector("[data-route-metrics]");
   var weatherNode = root.querySelector("[data-flight-weather]");
   var reserveLink = root.querySelector("[data-live-reserve]");
   var renderCabin = createCabinPreview(root.querySelector("[data-flight-cabin]"));
@@ -1632,6 +1635,11 @@
       minute: "мин",
       phaseEstimate: "Этап полёта оценочный",
       filedDuration: "Время по плану",
+      gateShort: "Гейт",
+      departsAt: "Вылет по плану",
+      arrivesAt: "Прилёт (оценка)",
+      arrivedAt: "Прилетел",
+      arrivesPlanned: "Прилёт по плану",
       plannedDeparture: "Плановое отправление",
       plannedArrival: "Плановое прибытие",
       estimatedArrival: "Расчётное прибытие (оценка)",
@@ -1688,6 +1696,11 @@
       minute: "min",
       phaseEstimate: "Estimated flight phase",
       filedDuration: "Filed duration",
+      gateShort: "Gate",
+      departsAt: "Planned departure",
+      arrivesAt: "Arrival (estimate)",
+      arrivedAt: "Arrived",
+      arrivesPlanned: "Planned arrival",
       plannedDeparture: "Planned departure",
       plannedArrival: "Planned arrival",
       estimatedArrival: "Estimated arrival (estimate)",
@@ -1744,6 +1757,11 @@
       minute: "min",
       phaseEstimate: "Fase di volo stimata",
       filedDuration: "Durata pianificata",
+      gateShort: "Gate",
+      departsAt: "Partenza pianificata",
+      arrivesAt: "Arrivo (stima)",
+      arrivedAt: "Arrivato",
+      arrivesPlanned: "Arrivo pianificato",
       plannedDeparture: "Partenza pianificata",
       plannedArrival: "Arrivo pianificato",
       estimatedArrival: "Arrivo stimato (stima)",
@@ -1808,6 +1826,7 @@
       timeZone: "UTC"
     }).format(time) + " UTC";
   }
+  var arrivalTimes = { departure: null, arrival: null, estimated: false, actual: false };
   function arrivalFields(data, locale, labels) {
     plan = trackPlan(plan, data, observation.time);
     const phaseKnown = flight && flight.callsign === data.callsign && flight.logon === data.logon && flight.status !== "uncertain" && flight.status !== "closed" && Date.now() - flight.telemetryTime <= TELEMETRY_MAX_AGE;
@@ -1815,6 +1834,12 @@
     const estimate = estimatedArrival(data, phase, observation.time);
     const actual = actualArrival(flight, data);
     const minutes = delayMinutes(plan?.first?.arrival, actual ?? estimate);
+    arrivalTimes = {
+      departure: plan?.current?.departure ?? null,
+      arrival: actual ?? estimate ?? plan?.current?.arrival ?? null,
+      estimated: actual === null && estimate !== null,
+      actual: actual !== null
+    };
     const label = (time) => time === null ? "" : timestamp(time, locale);
     const sign = minutes > 0 ? "+" : minutes < 0 ? "−" : "";
     return {
@@ -1824,6 +1849,35 @@
       actualArrival: label(actual),
       arrivalDelay: minutes === null ? "" : sign + new Intl.NumberFormat(locale).format(Math.abs(minutes)) + " " + labels.minute
     };
+  }
+  function clock(time, locale) {
+    return new Intl.DateTimeFormat(locale, { timeStyle: "short", timeZone: "UTC" }).format(time) + " UTC";
+  }
+  function renderRouteMeta(locale, labels, visible, number) {
+    if (!fromMeta || !toMeta || !metricsNode) return;
+    const live = observation.status === "live" && !routeNode.hidden;
+    const lines = { from: [], to: [] };
+    if (live) {
+      const gateLine = () => labels.gateShort + " " + visible.gate;
+      if (visible?.kind === "departure") lines.from.push(gateLine());
+      if (visible && visible.kind !== "departure") {
+        lines.to.push(gateLine() + (visible.kind === "planned" ? " · " + labels.estimate : ""));
+      }
+      if (arrivalTimes.departure !== null)
+        lines.from.push(labels.departsAt + " · " + clock(arrivalTimes.departure, locale));
+      if (arrivalTimes.arrival !== null) {
+        const label = arrivalTimes.actual ? labels.arrivedAt : arrivalTimes.estimated ? labels.arrivesAt : labels.arrivesPlanned;
+        lines.to.push(label + " · " + clock(arrivalTimes.arrival, locale));
+      }
+    }
+    fromMeta.textContent = lines.from.join("\n");
+    toMeta.textContent = lines.to.join("\n");
+    fromMeta.hidden = !lines.from.length;
+    toMeta.hidden = !lines.to.length;
+    const data = observation.data;
+    const metrics = live ? [number(data.altitude, " ft"), number(data.speed, " kt")].filter(Boolean) : [];
+    metricsNode.textContent = metrics.join(" · ");
+    metricsNode.hidden = !metrics.length;
   }
   function render() {
     const locale = Object.hasOwn(copy2, document.documentElement.lang) ? document.documentElement.lang : "ru";
@@ -1884,10 +1938,9 @@
       phaseNode.textContent = labels.stages[phaseIndex] + (display.estimated ? " · " + labels.estimate : "");
     }
     const visible = phaseKnown ? visibleGate(flight, gates, observation, Date.now()) : null;
-    gateNode.hidden = !visible;
-    if (visible) {
-      gateNode.textContent = labels.gate[["departure", "planned", "actual"].indexOf(visible.kind)] + " · " + visible.airport + " / " + visible.gate;
-    }
+    gateNode.hidden = true;
+    gateNode.textContent = "";
+    renderRouteMeta(locale, labels, visible, number);
     radioNode.hidden = observation.status !== "live" || !frequencies.length;
     if (!radioNode.hidden) {
       const list = frequencies.map((value) => (value / 1e6).toFixed(3)).join(" / ");

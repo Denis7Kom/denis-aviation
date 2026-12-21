@@ -18,6 +18,8 @@ const text = {
   cabinet: ['Кабинет', 'Cabinet', 'Area personale'],
   overview: ['Обзор и билеты', 'Overview and tickets', 'Panoramica e biglietti'],
 };
+const topPassengers =
+  '<section data-top-passengers class="booking-ticket" aria-live="polite" hidden></section>';
 const ids = (markup) => [...markup.matchAll(/\sid="([^"]+)"/g)].map(([, id]) => id);
 
 export async function buildPages({ version, check = false }) {
@@ -29,7 +31,14 @@ export async function buildPages({ version, check = false }) {
   const fragments = Object.fromEntries(
     Object.keys(routes).map((page, i) => [
       page,
-      sections[i].replace('<!--booking-article-->', bookingArticle.trim()),
+      sections[i]
+        .replace(
+          '<!--booking-article-->',
+          bookingArticle
+            .trim()
+            .replace('<!--top-passengers-->', page === 'home' ? '' : topPassengers),
+        )
+        .replace('<!--top-passengers-->', page === 'home' ? topPassengers : ''),
     ]),
   );
   const anchors = new Map(
@@ -100,10 +109,10 @@ export async function buildPages({ version, check = false }) {
       .replace(
         'style.css?v=cmel-links-96',
         page === 'account'
-          ? 'style.css?v=account-132'
+          ? 'style.css?v=account-134'
           : page === 'home' || page === 'booking'
-            ? 'style.css?v=booking-132'
-            : 'style.css?v=live-132',
+            ? 'style.css?v=booking-134'
+            : 'style.css?v=live-134',
       );
     if (page !== 'resources')
       pageHead = pageHead.replace(/<link[^>]*aviation-resources\.css[^>]*>/, '');
