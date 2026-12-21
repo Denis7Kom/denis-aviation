@@ -95,7 +95,19 @@ const { readFileSync } = require('node:fs');
   const documents = ['a', 'b'].map((id) => ({
     document: {
       name: documentName(id),
-      fields: { createdAt: { timestampValue: '2026-02-01T12:00:00.123456Z' } },
+      fields: {
+        createdAt: { timestampValue: '2026-02-01T12:00:00.123456Z' },
+        type: { stringValue: 'atc' },
+        network: { stringValue: 'VATSIM' },
+        date: { stringValue: '2026-12-23' },
+        time: { stringValue: '20:30' },
+        timezone: { stringValue: 'Europe/Madrid' },
+        callsign: { stringValue: id === 'a' ? 'LECM_CTR' : 'EGLL_TWR' },
+        route: { stringValue: 'LEMD-LEBL' },
+        notes: { stringValue: id === 'a' ? 'Training session' : 'x'.repeat(500) },
+        ownerEmail: { stringValue: 'anna@example.invalid' },
+        status: { stringValue: 'new' },
+      },
     },
   }));
   let calls = [],
@@ -117,17 +129,38 @@ const { readFileSync } = require('node:fs');
   let cursor = sql.prepare('SELECT * FROM notifier_state WHERE id=1').get();
   assert.equal(cursor.document_name, documentName('a'));
   assert.equal(cursor.lock_until, 0);
+  const firstMessage = JSON.parse(
+    calls.find((call) => new URL(call.url).hostname === 'api.telegram.org').options.body,
+  ).text;
+  for (const part of [
+    'Новая заявка на сайте.',
+    'Тип: Диспетчер (ATC)',
+    'Сеть: VATSIM',
+    'Когда: 2026-12-23 20:30 Europe/Madrid',
+    'Позывной: LECM_CTR',
+    'Маршрут: LEMD-LEBL',
+    'Заявитель: anna@example.invalid',
+    'Статус: новая',
+    'Заметки: Training session',
+  ])
+    assert.ok(firstMessage.includes(part), `message has: ${part}`);
+  assert.ok(!firstMessage.includes('Контакт:'), 'empty optional field is left out');
+  assert.ok(firstMessage.endsWith('requests.html#list-panel'));
+  const { requestMessage } = await import('../telegram-notifier/worker.js');
+  assert.ok(requestMessage({ notes: 'x'.repeat(500) }).includes('x'.repeat(300) + '…'));
+  assert.ok(!requestMessage({ notes: 'x'.repeat(500) }).includes('x'.repeat(301)));
   let query = JSON.parse(
     calls.find((call) => call.url.includes('firestore.googleapis.com')).options.body,
   ).structuredQuery;
   assert.equal(query.startAt.before, true);
-  assert.deepEqual(query.select.fields, [{ fieldPath: 'createdAt' }]);
+  assert.ok(query.select.fields.some((field) => field.fieldPath === 'createdAt'));
+  assert.ok(query.select.fields.some((field) => field.fieldPath === 'callsign'));
   assert.deepEqual(
     query.orderBy.map((order) => order.field.fieldPath),
     ['createdAt', '__name__'],
   );
   const message = JSON.parse(
-    calls.find((call) => call.url.includes('api.telegram.org')).options.body,
+    calls.find((call) => new URL(call.url).hostname === 'api.telegram.org').options.body,
   );
   assert.equal(message.chat_id, '100');
   assert(!message.text.includes('TEST_SECRET_TOKEN'));

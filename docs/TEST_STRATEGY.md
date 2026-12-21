@@ -1,6 +1,6 @@
 # Test Case Specification (TCS) and acceptance scenarios
 
-Reference: DA-TCS · Version: 0.2.11 · Status: Draft · Baseline: 3.11.1 / 60456ea5
+Reference: DA-TCS · Version: 0.2.12 · Status: Draft · Baseline: 3.11.1 / 60456ea5
 
 This document specifies tests; it is not a test execution report. All future scenarios are **not executed**. Existing implementation claims in [RAD](RAD.md) are based on code inspection, not proof of deployed behavior. Source and precedence for future requirements: [owner refinements](FUTURE_VATSIM_PASSENGER_EXPERIENCE.md). Record environment, commit, configuration, date, operator, result and sanitized evidence for every run. Do not record credentials, tokens or real passenger data.
 
@@ -418,6 +418,17 @@ Revision 0.2.0 (BOOK-04 and BOOK-07 frames revised in 0.2.4, #89). The preceding
 | Action / event flow          | Compare the two configurations; after deployment open the Worker's cron events and request `/push/config` from the site origin.                   |
 | Expected result (oracle)     | Same Worker name, notifier entry point, cron, D1 binding and variable in the root file; cron events show Success, `/push/config` returns the key. |
 | Execution status             | Static check passes locally; live check recorded separately after deployment                                                                      |
+
+### DA-TF-NOT-02-E — Telegram alert shows the request details
+
+| Field                        | Specification                                                                                                                                                                        |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Test case family / frame     | TCS-NOT-02 / DA-TF-NOT-02-E (DA-FR-132)                                                                                                                                              |
+| Level / environment          | Automated, `tests/telegram-notifier.cjs`; live check by the administrator                                                                                                            |
+| Preconditions / input values | Request documents with all fields, with notes of 500 characters and without optional contact and notes.                                                                              |
+| Action / event flow          | Run the notifier against mocked Firestore and Telegram; read the message text sent for each request.                                                                                 |
+| Expected result (oracle)     | One message per request with type, network, date, time, time zone, callsign, route, requester email and status; optional lines omitted when empty; notes shortened; link at the end. |
+| Execution status             | Automated, passes locally; live delivery confirmed by the owner on 2026-12-21 for the earlier short message                                                                          |
 
 ### DA-TF-NOT-03-A — Browser device states
 

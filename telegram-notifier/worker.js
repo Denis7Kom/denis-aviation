@@ -1,11 +1,35 @@
 import { handleBrowserPush, runBrowserPush } from './browser-push.js';
 
-// Scheduled notification worker. Only the request ID and creation time are read;
-// no visitor details are sent to Telegram or written to the state database.
+// Scheduled notification worker. It reads the request fields to build the administrator's
+// Telegram message (owner decision, #130); nothing is written to the state database except the cursor.
 const PROJECT = 'denis-komarov---aviation';
 const BASE = `projects/${PROJECT}/databases/(default)/documents`;
 const LINK = 'https://denis7kom.github.io/denis-aviation/requests.html#list-panel';
 const LIMIT = 10;
+const REQUEST_FIELDS = [
+  'createdAt',
+  'type',
+  'network',
+  'date',
+  'time',
+  'timezone',
+  'callsign',
+  'route',
+  'contact',
+  'notes',
+  'ownerEmail',
+  'status',
+];
+const TYPES = { flight: 'Полёт', atc: 'Диспетчер (ATC)' };
+const STATUSES = {
+  new: 'новая',
+  review: 'на рассмотрении',
+  confirmed: 'подтверждена',
+  declined: 'отклонена',
+  completed: 'выполнена',
+  cancelled: 'отменена',
+};
+const NOTES_MAX = 300;
 const LOCK_MS = 240_000;
 const encoder = new TextEncoder();
 
@@ -94,7 +118,7 @@ function makeQuery(cursor) {
   if (cursor.document_name) values.push({ referenceValue: cursor.document_name });
   return {
     structuredQuery: {
-      select: { fields: [{ fieldPath: 'createdAt' }] },
+      select: { fields: REQUEST_FIELDS.map((fieldPath) => ({ fieldPath })) },
       from: [{ collectionId: 'flightRequests' }],
       orderBy: [
         { field: { fieldPath: 'createdAt' }, direction: 'ASCENDING' },
@@ -123,11 +147,37 @@ async function getRequests(token, cursor, fetcher) {
       const timestamp = document.fields?.createdAt?.timestampValue;
       if (!timestamp || !document.name?.startsWith(`${BASE}/flightRequests/`))
         throw new Error('Invalid request document');
-      return { created_at: timestamp, document_name: document.name };
+      const text = (name) => document.fields?.[name]?.stringValue?.trim() || '';
+      return {
+        created_at: timestamp,
+        document_name: document.name,
+        details: Object.fromEntries(
+          REQUEST_FIELDS.filter((n) => n !== 'createdAt').map((n) => [n, text(n)]),
+        ),
+      };
     });
 }
 
-async function sendTelegram(env, fetcher) {
+export function requestMessage(details = {}) {
+  const lines = ['Новая заявка на сайте.'];
+  const add = (label, value) => {
+    if (value) lines.push(`${label}: ${value}`);
+  };
+  add('Тип', TYPES[details.type] || details.type);
+  add('Сеть', details.network);
+  add('Когда', [details.date, details.time, details.timezone].filter(Boolean).join(' '));
+  add('Позывной', details.callsign);
+  add('Маршрут', details.route);
+  add('Контакт', details.contact);
+  add('Заявитель', details.ownerEmail);
+  add('Статус', STATUSES[details.status] || details.status);
+  const notes = details.notes || '';
+  add('Заметки', notes.length > NOTES_MAX ? `${notes.slice(0, NOTES_MAX)}…` : notes);
+  lines.push(LINK);
+  return lines.join('\n');
+}
+
+async function sendTelegram(env, fetcher, details) {
   let response;
   try {
     response = await fetcher(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/sendMessage`, {
@@ -135,7 +185,7 @@ async function sendTelegram(env, fetcher) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         chat_id: env.TELEGRAM_CHAT_ID,
-        text: `Новая заявка на сайте.\n${LINK}`,
+        text: requestMessage(details),
         disable_web_page_preview: true,
       }),
       signal: AbortSignal.timeout(15000),
@@ -186,7 +236,7 @@ export async function run(env, fetcher = fetch) {
       ).first();
       if (!lease || lease.lock_id !== id || lease.lock_until < Date.now() + 20000)
         throw new Error('Notification lease expired');
-      await sendTelegram(env, fetcher);
+      await sendTelegram(env, fetcher, request.details);
       const result = await env.DB.prepare(
         'UPDATE notifier_state SET created_at = ?, document_name = ? WHERE id = 1 AND lock_id = ?',
       )
