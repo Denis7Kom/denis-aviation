@@ -87,10 +87,34 @@ export async function accountData(store, uid) {
   const profile = await store.get(root + '/profile/current');
   return {
     nickname: profile?.nickname ?? '',
+    consentVersion: profile?.consent?.version ?? '',
     tickets: tickets.sort((a, b) => b.confirmedAt - a.confirmedAt),
     journeys: journeys.sort((a, b) => b.blockOnAt - a.blockOnAt),
     summary: accountSummary(journeys),
   };
+}
+
+// DA-FR-133: the version of docs/PRIVACY_POLICY.md that the account accepted by signing in.
+export const POLICY_VERSION = '1.0';
+
+export async function acceptPolicy(store, uid, version, now) {
+  if (version !== POLICY_VERSION) throw new Error('details');
+  const root = `reservationUsers/${uid}`;
+  return store.transaction(async (tx) => {
+    const [owner, profile] = await tx.get(root, root + '/profile/current');
+    if (owner?.removing) throw new Error('removing');
+    if (profile?.consent?.version === version)
+      return { result: { consentVersion: version }, writes: [] };
+    const consent = { version, at: now };
+    return {
+      result: { consentVersion: version },
+      writes: [
+        profile
+          ? tx.update(root + '/profile/current', { ...profile, consent })
+          : tx.create(root + '/profile/current', { consent }),
+      ],
+    };
+  });
 }
 
 export async function reconcileAccount(store, uid) {
@@ -123,7 +147,7 @@ export async function setNickname(store, uid, nickname) {
       result: { nickname: normalized },
       writes: [
         profile
-          ? tx.update(root + '/profile/current', { nickname: normalized })
+          ? tx.update(root + '/profile/current', { ...profile, nickname: normalized })
           : tx.create(root + '/profile/current', { nickname: normalized }),
       ],
     };

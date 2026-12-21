@@ -1,6 +1,8 @@
+import { ensureTelegramTables, queueTelegram } from './passenger-telegram.js';
+
 const PROJECT = 'denis-komarov---aviation';
 const BASE = `projects/${PROJECT}/databases/(default)/documents`;
-const ORIGIN = 'https://denis7kom.github.io';
+export const ORIGIN = 'https://denis7kom.github.io';
 const ADMIN_EMAIL = 'deniska7best@gmail.com';
 const WEB_API_KEY = 'AIzaSyDNhB8EMckVFlh3r2hSJr9KRZv6Pjlv65w';
 const PAGE_SIZE = 10;
@@ -8,7 +10,7 @@ const SEND_LIMIT = 14;
 const byName = { field: { fieldPath: '__name__' }, direction: 'ASCENDING' };
 const byTime = { field: { fieldPath: 'createdAt' }, direction: 'ASCENDING' };
 
-function json(body, status = 200) {
+export function json(body, status = 200) {
   return new Response(JSON.stringify(body), {
     status,
     headers: {
@@ -22,7 +24,7 @@ function json(body, status = 200) {
   });
 }
 
-async function accountFor(request, fetcher) {
+export async function accountFor(request, fetcher) {
   const match = /^Bearer ([A-Za-z0-9_.-]{100,4000})$/.exec(
     request.headers.get('Authorization') || '',
   );
@@ -144,7 +146,9 @@ async function scanRequest(db, token, doc, startedAt, fetcher, hasClients) {
     token,
     doc.name,
     {
-      select: { fields: [{ fieldPath: 'createdAt' }, { fieldPath: 'authorUid' }] },
+      select: {
+        fields: [{ fieldPath: 'createdAt' }, { fieldPath: 'authorUid' }, { fieldPath: 'body' }],
+      },
       from: [{ collectionId: 'messages' }],
       orderBy: [byTime, byName],
       startAt: {
@@ -162,10 +166,25 @@ async function scanRequest(db, token, doc, startedAt, fetcher, hasClients) {
   const changes = [];
   if (!old && Date.parse(doc.fields.createdAt?.timestampValue || '') >= Date.parse(startedAt))
     changes.push(enqueue(db, requestId, 'request', owner, ''));
-  if (old && old.status !== status) changes.push(enqueue(db, requestId, 'status', owner, ''));
+  if (old && old.status !== status) {
+    changes.push(enqueue(db, requestId, 'status', owner, ''));
+    changes.push(queueTelegram(db, requestId, 'status', owner, '', status));
+  }
   for (const message of messages) {
     const author = message.fields?.authorUid?.stringValue;
-    if (author) changes.push(enqueue(db, requestId, 'message', owner, author));
+    if (author) {
+      changes.push(enqueue(db, requestId, 'message', owner, author));
+      changes.push(
+        queueTelegram(
+          db,
+          requestId,
+          'message',
+          owner,
+          author,
+          message.fields?.body?.stringValue || '',
+        ),
+      );
+    }
     messageTime = message.fields.createdAt.timestampValue;
     messageName = message.name;
   }
@@ -241,8 +260,10 @@ async function sendPending(db, token, fetcher) {
 }
 
 export async function runBrowserPush(env, authorize, fetcher = fetch) {
-  if (!env.FCM_VAPID_PUBLIC_KEY) return;
+  const telegramOn = !!env.TELEGRAM_BOT_TOKEN?.trim();
+  if (!env.FCM_VAPID_PUBLIC_KEY && !telegramOn) return;
   const db = env.DB;
+  await ensureTelegramTables(db);
   const lock = crypto.randomUUID();
   const now = Date.now();
   const scan = await db
@@ -257,8 +278,14 @@ export async function runBrowserPush(env, authorize, fetcher = fetch) {
     const { results } = await db
       .prepare('SELECT DISTINCT uid, is_admin FROM browser_devices')
       .all();
-    if (!results.length) return;
-    const subscribers = new Set(results.map((row) => (row.is_admin ? '' : row.uid)));
+    const linked = telegramOn
+      ? (await db.prepare('SELECT uid FROM telegram_links').all()).results
+      : [];
+    if (!results.length && !linked.length) return;
+    const subscribers = new Set([
+      ...results.map((row) => (row.is_admin ? '' : row.uid)),
+      ...linked.map((row) => row.uid),
+    ]);
     const token = await authorize(
       env.GOOGLE_SERVICE_ACCOUNT,
       fetcher,
@@ -289,7 +316,7 @@ export async function runBrowserPush(env, authorize, fetcher = fetch) {
       .prepare('UPDATE browser_scan SET after_name = ? WHERE id = 1 AND lock_id = ?')
       .bind(next, lock)
       .run();
-    await sendPending(db, token, fetcher);
+    if (env.FCM_VAPID_PUBLIC_KEY) await sendPending(db, token, fetcher);
   } finally {
     await db
       .prepare(

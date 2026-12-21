@@ -6,7 +6,13 @@ import { rankTop } from './ranking.js';
 import { firestore } from './firestore.js';
 import { googleAccessToken, lookupIdentity } from './google.js';
 import { flightManual, manifest, passengers, saveFlightManual, setHidden } from './admin.js';
-import { accountData, reconcileAccount, reviewJourney, setNickname } from './account.js';
+import {
+  accountData,
+  acceptPolicy,
+  reconcileAccount,
+  reviewJourney,
+  setNickname,
+} from './account.js';
 
 const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
 const currentPath = 'liveFlight/current';
@@ -267,6 +273,7 @@ export function bookingApi({
           '/reservations',
           '/data-removal',
           '/account/profile',
+          '/account/consent',
           '/account/reconcile',
           '/admin/review',
           '/admin/top/hide',
@@ -294,6 +301,10 @@ export function bookingApi({
       if (pathname === '/account')
         return response({ ...(await accountData(store, uid)), owner: identity.owner === true });
       if (pathname === '/account/reconcile') return response(await reconcileAccount(store, uid));
+      if (pathname === '/account/consent') {
+        const input = await body(request);
+        return response(await acceptPolicy(store, uid, input.version, now()));
+      }
       if (pathname === '/account/profile') {
         const input = await body(request);
         return response(await setNickname(store, uid, input.nickname));

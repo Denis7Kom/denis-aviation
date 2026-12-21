@@ -5,6 +5,8 @@ const privateArea = root.querySelector('[data-account-private]');
 const profile = root.querySelector('[data-account-profile]');
 const review = root.querySelector('[data-account-review]');
 const reviewTimes = root.querySelector('[data-review-times]');
+// DA-FR-133: version of docs/PRIVACY_POLICY.md accepted by signing in.
+const POLICY_VERSION = '1.0';
 let endpoint = '';
 let user = null;
 let generation = 0;
@@ -12,6 +14,12 @@ let lastData = null;
 
 const copy = {
   ru: {
+    tgOn: 'Подключён',
+    tgOff: 'Не подключён',
+    tgGet: 'Получить ссылку для Telegram',
+    tgUnlink: 'Отключить Telegram',
+    tgWait: 'Нажмите Start в Telegram. Подключение подтверждается в течение 5 минут.',
+    tgDown: 'Сервис уведомлений недоступен. Попробуйте позже.',
     loading: 'Загружаем ваш аккаунт…',
     auth: 'Войдите через Google, чтобы открыть аккаунт.',
     unavailable: 'Личный кабинет сейчас недоступен. Попробуйте позже.',
@@ -36,6 +44,12 @@ const copy = {
     notFound: 'Билет не найден.',
   },
   en: {
+    tgOn: 'Connected',
+    tgOff: 'Not connected',
+    tgGet: 'Get the Telegram link',
+    tgUnlink: 'Disconnect Telegram',
+    tgWait: 'Press Start in Telegram. The connection is confirmed within 5 minutes.',
+    tgDown: 'The notification service is unavailable. Try again later.',
     loading: 'Loading your account…',
     auth: 'Sign in with Google to open your account.',
     unavailable: 'The account is unavailable. Try again later.',
@@ -60,6 +74,12 @@ const copy = {
     notFound: 'Ticket not found.',
   },
   it: {
+    tgOn: 'Collegato',
+    tgOff: 'Non collegato',
+    tgGet: 'Ottieni il link Telegram',
+    tgUnlink: 'Scollega Telegram',
+    tgWait: 'Premi Start in Telegram. Il collegamento viene confermato entro 5 minuti.',
+    tgDown: 'Il servizio di notifica non è disponibile. Riprova più tardi.',
     loading: 'Caricamento del tuo account…',
     auth: 'Accedi con Google per aprire il tuo account.',
     unavailable: 'L’account non è disponibile. Riprova più tardi.',
@@ -223,13 +243,79 @@ function render(data) {
   }
 }
 
+// Telegram channel (DA-FR-135). The notifier Worker lives on its own origin.
+const NOTIFIER = 'https://denis-aviation.deniska7best.workers.dev';
+const telegram = root.querySelector('[data-telegram]');
+const telegramState = telegram.querySelector('[data-telegram-state]');
+const telegramConnect = telegram.querySelector('[data-telegram-connect]');
+const telegramOpen = telegram.querySelector('[data-telegram-open]');
+const telegramUnlink = telegram.querySelector('[data-telegram-unlink]');
+let telegramTimer = 0;
+async function notifier(action) {
+  const response = await fetch(NOTIFIER + '/telegram/link', {
+    method: 'POST',
+    headers: {
+      authorization: 'Bearer ' + (await user.getIdToken()),
+      'content-type': 'application/json',
+    },
+    body: JSON.stringify({ action }),
+    cache: 'no-store',
+    signal: AbortSignal.timeout(15000),
+  });
+  if (!response.ok) throw new Error('telegram');
+  return response.json();
+}
+function telegramView(linked, waiting = false) {
+  telegramState.textContent = waiting ? t('tgWait') : linked ? t('tgOn') : t('tgOff');
+  telegramConnect.textContent = t('tgGet');
+  telegramUnlink.textContent = t('tgUnlink');
+  telegramConnect.hidden = linked;
+  telegramUnlink.hidden = !linked;
+  if (linked || !waiting) telegramOpen.hidden = true;
+}
+async function telegramRefresh() {
+  clearTimeout(telegramTimer);
+  try {
+    const { linked } = await notifier('status');
+    telegramView(linked, !telegramOpen.hidden && !linked);
+    if (!telegramOpen.hidden && !linked) telegramTimer = setTimeout(telegramRefresh, 8000);
+  } catch {
+    telegramState.textContent = t('tgDown');
+  }
+}
+telegramConnect.addEventListener('click', async () => {
+  telegramConnect.disabled = true;
+  try {
+    const { url } = await notifier('code');
+    telegramOpen.href = url;
+    telegramOpen.hidden = false;
+    telegramView(false, true);
+    telegramTimer = setTimeout(telegramRefresh, 8000);
+  } catch {
+    telegramState.textContent = t('tgDown');
+  } finally {
+    telegramConnect.disabled = false;
+  }
+});
+telegramUnlink.addEventListener('click', async () => {
+  try {
+    await notifier('unlink');
+    telegramView(false);
+  } catch {
+    telegramState.textContent = t('tgDown');
+  }
+});
+
 async function refresh() {
   const id = generation;
   setStatus('loading');
   await api('/account/reconcile', {});
   const data = await api('/account');
+  if (data.consentVersion !== POLICY_VERSION)
+    await api('/account/consent', { version: POLICY_VERSION }).catch(() => {});
   if (id !== generation) return;
   render(data);
+  telegramRefresh();
   setStatus('');
 }
 

@@ -561,6 +561,9 @@
   async function loadTickets(id) {
     try {
       const data = await api("/account");
+      if (data.consentVersion !== "1.0")
+        await api("/account/consent", { version: "1.0" }).catch(() => {
+        });
       if (id !== generation) return;
       tickets = ownTickets(data);
       ticketsState = "ready";
