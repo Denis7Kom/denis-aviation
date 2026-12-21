@@ -1,8 +1,20 @@
 {
   "name": "denis-aviation",
+  "main": "telegram-notifier/worker.js",
   "compatibility_date": "2026-11-19",
+  "workers_dev": true,
+  "preview_urls": false,
   "assets": {
     "directory": ".wrangler-public"
   },
+  "vars": { "FCM_VAPID_PUBLIC_KEY": "BHdO64Sn1vTpnXvQTfWpZ4_aCvsxLdWlkp8CTZ0UUhr0opmugJG-g-T9NI8gXhYYGjFcn8Flc1em6Jzqi8A231I" },
+  "triggers": { "crons": ["*/5 * * * *"] },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "denis-aviation-notifier",
+      "database_id": "53af638f-a152-4ee7-887a-39cb80fdd7ef"
+    }
+  ],
   "previews": {}
 }
