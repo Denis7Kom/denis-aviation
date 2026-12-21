@@ -31,6 +31,7 @@ The ordering indicates dependencies, not a release date or approval to implement
 | DA-FR-017                | AS-IS SDD                                                            | TCS-REG-04                                                                          |
 | DA-FR-100                | [DPD](DPD.md), TO-BE SDD                                             | TCS-REG-01–04                                                                       |
 | DA-FR-101–103            | TO-BE SDD, DPD                                                       | TCS-LIVE-01, 02                                                                     |
+| DA-FR-120                | RAD DA-UC-17; ETA rules in the live flight module (#88)              | TCS-LIVE-04                                                                         |
 | DA-FR-104–106            | DPD, owner refinements                                               | TCS-LIVE-03, TCS-GATE-01, 02, TCS-WX-01                                             |
 | DA-FR-107–112            | DPD, TO-BE SDD                                                       | TCS-BOOK-01–06                                                                      |
 | DA-FR-113–116            | DPD, TO-BE SDD                                                       | TCS-LOYAL-01–03                                                                     |
