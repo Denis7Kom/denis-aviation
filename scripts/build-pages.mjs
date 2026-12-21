@@ -211,10 +211,10 @@ export async function buildPages({ version, check = false }) {
       .replace(
         'style.css?v=cmel-links-96',
         page === 'account'
-          ? 'style.css?v=account-165'
+          ? 'style.css?v=account-167'
           : page === 'home' || page === 'booking'
-            ? 'style.css?v=booking-165'
-            : 'style.css?v=live-165',
+            ? 'style.css?v=booking-167'
+            : 'style.css?v=live-167',
       );
     const parts = [page, ...(route.parts ?? [])];
     if (!parts.includes('resources'))
