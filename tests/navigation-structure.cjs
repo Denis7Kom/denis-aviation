@@ -19,7 +19,6 @@ const redirects = {
   'gallery/index.html': '../flights/#gallery',
   'resources/index.html': '../about/#resources',
   'contact/index.html': '../about/#contact',
-  'privacy/index.html': '../about/#privacy',
 };
 for (const [page, target] of Object.entries(redirects)) {
   const html = readFileSync(page, 'utf8');
@@ -37,7 +36,7 @@ const inOrder = (page, list) => {
 inOrder('flights/index.html', ['simulation', 'logbook', 'flying', 'airports', 'gallery']);
 inOrder('tickets/index.html', ['sim-reservations']);
 inOrder('account/index.html', ['club', 'overview']);
-inOrder('about/index.html', ['about', 'resources', 'contact', 'privacy']);
+inOrder('about/index.html', ['about', 'resources', 'contact']);
 inOrder('account/index.html', ['overview', 'requests', 'tickets', 'profile']);
 const navigation = (html) => html.match(/<nav id="navigation"[\s\S]*?<\/nav>/)[0];
 let first;

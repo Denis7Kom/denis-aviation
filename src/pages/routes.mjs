@@ -46,8 +46,7 @@ export const routes = {
   },
   privacy: {
     path: 'privacy/',
-    redirect: 'about/#privacy',
-    label: ['Политика', 'Privacy', 'Privacy'],
+    label: ['Политика конфиденциальности', 'Privacy policy', 'Informativa sulla privacy'],
     description: 'Privacy and notification policy of the Denis Aviation site.',
   },
   flights: {
@@ -84,7 +83,7 @@ export const routes = {
     path: 'about/',
     label: ['О пилоте', 'About', 'Chi sono'],
     description: 'Denis Komarov’s virtual pilot training, simulators and aviation projects.',
-    parts: ['resources', 'contact', 'privacy'],
+    parts: ['resources', 'contact'],
     scripts: ['console-page.js?v=67'],
   },
   resources: {
