@@ -3,7 +3,7 @@
 | Field     | Value                     |
 | --------- | ------------------------- |
 | Reference | DA-RAD                    |
-| Version   | 0.2.16                    |
+| Version   | 0.2.17                    |
 | Date      | 2026-12-20                |
 | Owner     | Denis7Kom                 |
 | Baseline  | 3.11.1 / 60456ea5         |
@@ -11,26 +11,27 @@
 
 ## Revision history
 
-| Revision | Date       | Change                                                                                                                                             |
-| -------- | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 0.1.0    | 2026-12-19 | Existing feature inventory and future scope                                                                                                        |
-| 0.2.0    | 2026-12-20 | System models, detailed use cases, requirements priorities and visual references                                                                   |
-| 0.2.1    | 2026-12-21 | Planned, estimated and actual arrival times: DA-SC-09, DA-UC-17, DA-FR-120 (#88)                                                                   |
-| 0.2.4    | 2026-12-21 | Public top passengers: consent, tie rule, DA-SC-07, DA-UC-10, DA-FR-115 (#73)                                                                      |
-| 0.2.5    | 2026-12-21 | Live flight card shows a route summary; pilot hours move to the experience block: DA-SC-12, DA-UC-20, DA-FR-123 (#114)                             |
-| 0.2.6    | 2026-12-21 | Cabin plans for the Boeing 747 and Airbus A380: DA-SC-13, DA-UC-21 (#116)                                                                          |
-| 0.2.7    | 2026-12-21 | Booking block under the live flight on the home page: DA-SC-14, DA-UC-22, DA-FR-124 (#118)                                                         |
-| 0.2.8    | 2026-12-21 | Background push delivery isolation and retry: DA-SC-15, DA-UC-16 alternative flow, DA-FR-125 (#47–49, PR #52)                                      |
-| 0.2.9    | 2026-12-21 | One Worker deployment for the site and the notifier: DA-FR-126 (#125)                                                                              |
-| 0.2.10   | 2026-12-21 | Five-section navigation with a personal menu, reordered home page, Simulation, administrator panel: DA-SC-16–20, DA-UC-23–27, DA-FR-127–131 (#128) |
-| 0.2.11   | 2026-12-21 | Telegram alert shows the request details: DA-SC-21, DA-UC-16 alternative flow, DA-FR-132 (#130)                                                    |
-| 0.2.12   | 2026-12-21 | Navigation as implemented: groups over the existing pages, language and animation in «Кабинет» (#132)                                              |
-| 0.2.16   | 2026-12-21 | Administrator panel, part 2: club list, hide and show in the public top three with an audit log (#141)                                             |
-| 0.2.15   | 2026-12-21 | Administrator panel, part 1: page admin/ with the read-only manifest of the current flight, owner-only GET /admin/manifest (#139)                  |
-| 0.2.14   | 2026-12-21 | Simulation as implemented: section #simulation in Flights (old #atc kept), mini radar on the home page (#137)                                      |
-| 0.2.13   | 2026-12-21 | Home page as implemented: live block layout, prominent ticket block, top three as its own block; no connection time (#134)                         |
-| 0.2.3    | 2026-12-21 | Recover own confirmed ticket from the booking flow: DA-SC-11, DA-UC-19, DA-FR-122 (#86)                                                            |
-| 0.2.2    | 2026-12-21 | Fare includes filed duration; booking closed without a valid plan: DA-SC-10, DA-UC-18, DA-FR-121 (#89)                                             |
+| Revision | Date       | Change                                                                                                                                               |
+| -------- | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0.1.0    | 2026-12-19 | Existing feature inventory and future scope                                                                                                          |
+| 0.2.0    | 2026-12-20 | System models, detailed use cases, requirements priorities and visual references                                                                     |
+| 0.2.1    | 2026-12-21 | Planned, estimated and actual arrival times: DA-SC-09, DA-UC-17, DA-FR-120 (#88)                                                                     |
+| 0.2.4    | 2026-12-21 | Public top passengers: consent, tie rule, DA-SC-07, DA-UC-10, DA-FR-115 (#73)                                                                        |
+| 0.2.5    | 2026-12-21 | Live flight card shows a route summary; pilot hours move to the experience block: DA-SC-12, DA-UC-20, DA-FR-123 (#114)                               |
+| 0.2.6    | 2026-12-21 | Cabin plans for the Boeing 747 and Airbus A380: DA-SC-13, DA-UC-21 (#116)                                                                            |
+| 0.2.7    | 2026-12-21 | Booking block under the live flight on the home page: DA-SC-14, DA-UC-22, DA-FR-124 (#118)                                                           |
+| 0.2.8    | 2026-12-21 | Background push delivery isolation and retry: DA-SC-15, DA-UC-16 alternative flow, DA-FR-125 (#47–49, PR #52)                                        |
+| 0.2.9    | 2026-12-21 | One Worker deployment for the site and the notifier: DA-FR-126 (#125)                                                                                |
+| 0.2.10   | 2026-12-21 | Five-section navigation with a personal menu, reordered home page, Simulation, administrator panel: DA-SC-16–20, DA-UC-23–27, DA-FR-127–131 (#128)   |
+| 0.2.11   | 2026-12-21 | Telegram alert shows the request details: DA-SC-21, DA-UC-16 alternative flow, DA-FR-132 (#130)                                                      |
+| 0.2.12   | 2026-12-21 | Navigation as implemented: groups over the existing pages, language and animation in «Кабинет» (#132)                                                |
+| 0.2.17   | 2026-12-21 | Administrator panel, part 3: manual flight data (expected arrival, status, note, next flight) with audit log and the «entered manually» label (#143) |
+| 0.2.16   | 2026-12-21 | Administrator panel, part 2: club list, hide and show in the public top three with an audit log (#141)                                               |
+| 0.2.15   | 2026-12-21 | Administrator panel, part 1: page admin/ with the read-only manifest of the current flight, owner-only GET /admin/manifest (#139)                    |
+| 0.2.14   | 2026-12-21 | Simulation as implemented: section #simulation in Flights (old #atc kept), mini radar on the home page (#137)                                        |
+| 0.2.13   | 2026-12-21 | Home page as implemented: live block layout, prominent ticket block, top three as its own block; no connection time (#134)                           |
+| 0.2.3    | 2026-12-21 | Recover own confirmed ticket from the booking flow: DA-SC-11, DA-UC-19, DA-FR-122 (#86)                                                              |
+| 0.2.2    | 2026-12-21 | Fare includes filed duration; booking closed without a valid plan: DA-SC-10, DA-UC-18, DA-FR-121 (#89)                                               |
 
 ## 1. Introduction
 

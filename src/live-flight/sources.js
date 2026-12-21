@@ -15,6 +15,24 @@ async function response(url, signal) {
   return result;
 }
 
+// Values entered by hand by the administrator for the current flight (DA-FR-131).
+export async function fetchManual(id, signal) {
+  const config = await (
+    await fetch(new URL('booking-config.json', document.baseURI), { signal, cache: 'no-store' })
+  ).json();
+  const base = new URL(config.apiBase);
+  if (base.protocol !== 'https:' || base.username || base.password || base.search || base.hash)
+    return null;
+  const result = await fetch(base.href.replace(/\/$/, '') + '/flight-manual', {
+    signal,
+    credentials: 'omit',
+    headers: { Accept: 'application/json' },
+  });
+  if (!result.ok) return null;
+  const data = await result.json();
+  return data?.flightId === id ? data : null;
+}
+
 export async function fetchNetwork(signal) {
   return (await response(NETWORK, signal)).json();
 }

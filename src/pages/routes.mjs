@@ -6,7 +6,7 @@ export const routes = {
     scripts: [
       'photo-slideshow.js?v=67',
       'home-sky.js?v=67',
-      'live-flight.js?v=134',
+      'live-flight.js?v=143',
       'booking-page.js?v=75',
     ],
   },
@@ -31,7 +31,7 @@ export const routes = {
     path: 'admin/',
     label: ['Админ-панель', 'Admin panel', 'Pannello admin'],
     description: 'Owner-only administrator panel: tickets and manifest of the current flight.',
-    scripts: ['admin-page.js?v=2'],
+    scripts: ['admin-page.js?v=3'],
   },
   flights: {
     path: 'flights/',

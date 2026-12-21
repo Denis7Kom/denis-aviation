@@ -37,6 +37,8 @@
   var area = root.querySelector("[data-admin-manifest]");
   var flightLine = root.querySelector("[data-admin-flight]");
   var body = root.querySelector("[data-admin-rows]");
+  var flightData = root.querySelector("[data-admin-flight-data]");
+  var flightForm = root.querySelector("[data-admin-flight-form]");
   var club = root.querySelector("[data-admin-club]");
   var clubRows = root.querySelector("[data-admin-club-rows]");
   var search = root.querySelector("[data-admin-search]");
@@ -56,7 +58,9 @@
       show: "Показать",
       shown: "В списке",
       hiddenLabel: "Скрыт",
-      saveFailed: "Не удалось сохранить. Попробуйте ещё раз."
+      saveFailed: "Не удалось сохранить. Проверьте время (ЧЧ:ММ) и попробуйте ещё раз.",
+      saved: "Сохранено.",
+      resetDone: "Сброшено к VATSIM."
     },
     en: {
       loading: "Loading the manifest…",
@@ -69,7 +73,9 @@
       show: "Show",
       shown: "Listed",
       hiddenLabel: "Hidden",
-      saveFailed: "Could not save. Try again."
+      saveFailed: "Could not save. Check the time (HH:MM) and try again.",
+      saved: "Saved.",
+      resetDone: "Reset to VATSIM."
     },
     it: {
       loading: "Caricamento del manifesto…",
@@ -82,7 +88,9 @@
       show: "Mostra",
       shown: "In elenco",
       hiddenLabel: "Nascosto",
-      saveFailed: "Impossibile salvare. Riprova."
+      saveFailed: "Impossibile salvare. Controlla l’ora (HH:MM) e riprova.",
+      saved: "Salvato.",
+      resetDone: "Ripristinato VATSIM."
     }
   };
   var language = () => copy[document.documentElement.lang] ? document.documentElement.lang : "ru";
@@ -178,9 +186,37 @@
     clubUser = user;
     clubData = (await response.json()).passengers;
     club.hidden = false;
+    flightData.hidden = false;
     renderClub();
   }
   search.addEventListener("input", renderClub);
+  async function saveFlight(payload, done) {
+    try {
+      const response = await fetch(endpoint + "/admin/flight-data", {
+        method: "POST",
+        headers: {
+          authorization: "Bearer " + await clubUser.getIdToken(),
+          "content-type": "application/json"
+        },
+        body: JSON.stringify(payload),
+        cache: "no-store",
+        signal: AbortSignal.timeout(2e4)
+      });
+      if (!response.ok) throw new Error("save");
+      setStatus(done);
+    } catch {
+      setStatus("saveFailed");
+    }
+  }
+  flightForm.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const data = Object.fromEntries(new FormData(flightForm));
+    saveFlight(data, "saved");
+  });
+  flightForm.querySelector("[data-admin-flight-reset]").addEventListener("click", () => {
+    flightForm.reset();
+    saveFlight({ reset: true }, "resetDone");
+  });
   async function load(user, id) {
     const response = await fetch(endpoint + "/admin/manifest", {
       headers: { authorization: "Bearer " + await user.getIdToken() },
@@ -222,6 +258,7 @@
       const id = ++generation;
       area.hidden = true;
       club.hidden = true;
+      flightData.hidden = true;
       clubRows.replaceChildren();
       body.replaceChildren();
       login.hidden = Boolean(user);

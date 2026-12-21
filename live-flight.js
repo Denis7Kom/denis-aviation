@@ -855,6 +855,20 @@
     if (!result.ok) throw new Error("VATSIM HTTP " + result.status);
     return result;
   }
+  async function fetchManual(id, signal) {
+    const config = await (await fetch(new URL("booking-config.json", document.baseURI), { signal, cache: "no-store" })).json();
+    const base = new URL(config.apiBase);
+    if (base.protocol !== "https:" || base.username || base.password || base.search || base.hash)
+      return null;
+    const result = await fetch(base.href.replace(/\/$/, "") + "/flight-manual", {
+      signal,
+      credentials: "omit",
+      headers: { Accept: "application/json" }
+    });
+    if (!result.ok) return null;
+    const data = await result.json();
+    return data?.flightId === id ? data : null;
+  }
   async function fetchNetwork(signal) {
     return (await response(NETWORK, signal)).json();
   }
@@ -1600,6 +1614,8 @@
   var moreNode = root.querySelector("[data-flight-more]");
   var callsignNode = root.querySelector("[data-flight-callsign]");
   var gateNode = root.querySelector("[data-flight-gate]");
+  var manualNode = root.querySelector("[data-flight-manual]");
+  var manual = null;
   var fromMeta = root.querySelector("[data-route-from-meta]");
   var toMeta = root.querySelector("[data-route-to-meta]");
   var metricsNode = root.querySelector("[data-route-metrics]");
@@ -1623,6 +1639,9 @@
         "На стоянке"
       ],
       estimate: "Оценка",
+      manualTag: "Введено вручную",
+      manualEta: "Ожидаемый прилёт",
+      manualNext: "Следующий рейс",
       phase: "Этап полёта",
       gate: ["Гейт вылета", "Ожидаемый гейт прилёта", "Гейт прилёта"],
       live: "В сети",
@@ -1684,6 +1703,9 @@
         "Parked"
       ],
       estimate: "Estimate",
+      manualTag: "Entered manually",
+      manualEta: "Expected arrival",
+      manualNext: "Next flight",
       phase: "Flight phase",
       gate: ["Departure gate", "Planned arrival gate", "Arrival gate"],
       live: "Online",
@@ -1745,6 +1767,9 @@
         "Parcheggiato"
       ],
       estimate: "Stima",
+      manualTag: "Inserito manualmente",
+      manualEta: "Arrivo previsto",
+      manualNext: "Prossimo volo",
       phase: "Fase di volo",
       gate: ["Gate di partenza", "Gate di arrivo previsto", "Gate di arrivo"],
       live: "Online",
@@ -1879,6 +1904,28 @@
     metricsNode.textContent = metrics.join(" · ");
     metricsNode.hidden = !metrics.length;
   }
+  function renderManual(labels) {
+    if (!manualNode) return;
+    const lines = [];
+    if (manual && observation.status === "live") {
+      if (manual.status) lines.push(manual.status);
+      if (manual.estimatedArrival && !arrivalTimes.estimated && !arrivalTimes.actual)
+        lines.push(labels.manualEta + " · " + manual.estimatedArrival + " UTC");
+      if (manual.note) lines.push(manual.note);
+      if (manual.nextFlight) lines.push(labels.manualNext + " · " + manual.nextFlight);
+    }
+    manualNode.replaceChildren();
+    manualNode.hidden = !lines.length;
+    if (!lines.length) return;
+    const tag = document.createElement("small");
+    tag.textContent = labels.manualTag;
+    manualNode.append(tag);
+    for (const line of lines) {
+      const row = document.createElement("span");
+      row.textContent = line;
+      manualNode.append(row);
+    }
+  }
   function render() {
     const locale = Object.hasOwn(copy2, document.documentElement.lang) ? document.documentElement.lang : "ru";
     const labels = copy2[locale];
@@ -1926,6 +1973,7 @@
       }
     }
     renderCabin(observation, locale);
+    renderManual(labels);
     const phaseKnown = observation.status === "live" && flight && flight.callsign === observation.data.callsign && flight.logon === observation.data.logon && flight.status !== "uncertain" && flight.status !== "closed" && flight.phase !== "unknown" && (Date.now() - flight.telemetryTime <= TELEMETRY_MAX_AGE || stationaryArrival(flight, observation));
     const display = phaseKnown ? { phase: flight.phase, estimated: false } : estimated;
     reserveLink.hidden = !phaseKnown || !phasePermitsBooking(flight, Date.now());
@@ -2015,6 +2063,7 @@
       estimated = fallback.display;
       flight = null;
       gates = null;
+      manual = null;
       clearTimeout(expirePhase);
       previous = observation.status === "live" ? observation : null;
       frequencies = [];
@@ -2028,6 +2077,13 @@
         render();
         const remaining = TELEMETRY_MAX_AGE - (Date.now() - value.telemetryTime);
         if (remaining > 0) expirePhase = setTimeout(render, remaining + 1);
+        fetchManual(value.id, signal).then((data) => {
+          if (!signal.aborted) {
+            manual = data;
+            render();
+          }
+        }).catch(() => {
+        });
         const activeGates = await readPublicGates(value.id, signal);
         if (!signal.aborted) {
           gates = activeGates;

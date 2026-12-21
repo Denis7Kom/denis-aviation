@@ -97,7 +97,7 @@ vm.runInNewContext(readFileSync('sw.js', 'utf8'), {
   await task;
   assert(entries.has(resolve('./index.html')), 'Entry page is cached');
   for (const src of [
-    'style.css?v=live-134',
+    'style.css?v=live-143',
     'app.js?v=multipage-67',
     'assets/gallery/delta-flight-02.webp',
   ]) {
