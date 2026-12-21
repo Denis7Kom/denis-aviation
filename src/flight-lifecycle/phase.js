@@ -240,7 +240,10 @@ export function stepFlight(current, observation, sample, now, allocateId) {
     ? Number.isFinite(current.blockOffAt) &&
       current.timingReliable !== false &&
       (current.blockOffAt === 0 ||
-        (sample.time >= current.telemetryTime &&
+        // Timing stays reliable only while the same collector session observed the flight
+        // without a long gap. A restarted collector gets a new id: owner review decides.
+        (current.collector === sample.collector &&
+          sample.time >= current.telemetryTime &&
           sample.time - current.telemetryTime <= LIVE_MAX_AGE))
     : true;
   const boardingClosed =

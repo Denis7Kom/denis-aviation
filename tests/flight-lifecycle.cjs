@@ -215,8 +215,56 @@ const assert = require('node:assert/strict');
     '',
   );
   assert.equal(matchStand(scenery, { ...parked, heading: 250 }, time - 3000, 'LIRF'), '');
+
+  // Issue #85: timing stays reliable only within one collector session.
+  const base = now + 3_600_000;
+  const cruising = {
+    id: 'stable-id',
+    status: 'active',
+    phase: 'cruise',
+    callsign: 'TEST72',
+    logon: now - 60_000,
+    departure: 'UUEE',
+    arrival: 'LIRF',
+    aircraft: 'B77W',
+    boardingClosed: true,
+    telemetryTime: base,
+    collector: 'one-collector',
+    autoDepartureGate: '',
+    autoArrivalGate: '',
+    arrivalStationary: false,
+    blockOffAt: now,
+    blockOnAt: 0,
+    timingReliable: true,
+  };
+  const cruise = (time, collector) =>
+    stepFlight(
+      cruising,
+      network(time, { logon: cruising.logon }),
+      sensor(time, { collector, onGround: false, speed: 350, agl: 29_000 }),
+      time,
+      make,
+    );
+  const same = cruise(base + 15_000, 'one-collector');
+  assert.equal(same.timingReliable, true, 'continuous collector session keeps timing reliable');
+  const restarted = cruise(base + 15_000, 'restarted-collector');
+  assert.equal(restarted.timingReliable, false, 'a collector restart interrupts timing evidence');
+  assert.equal(restarted.collector, 'restarted-collector');
+  const later = stepFlight(
+    restarted,
+    network(base + 30_000, { logon: cruising.logon }),
+    sensor(base + 30_000, {
+      collector: 'restarted-collector',
+      onGround: false,
+      speed: 350,
+      agl: 29_000,
+    }),
+    base + 30_000,
+    make,
+  );
+  assert.equal(later.timingReliable, false, 'reliability is never restored automatically');
   console.log(
-    'PASS: display estimate, pushback cutoff, reconnect, uncertain arrival, gate precedence and scenery confidence',
+    'PASS: display estimate, pushback cutoff, reconnect, uncertain arrival, collector continuity, gate precedence and scenery confidence',
   );
 })().catch((error) => {
   console.error(error);

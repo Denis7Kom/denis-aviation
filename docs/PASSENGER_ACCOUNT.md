@@ -4,7 +4,7 @@ The account page uses Firebase Google sign-in and the existing private booking W
 
 ## Credit and review
 
-The collector records the first observed pushback or movement from the departure stand as `blockOffAt`, then the verified parked arrival as `blockOnAt`. The difference includes pushback, taxi-out, airborne time and taxi-in. A discontinuity, uncertain flight, missing start, missing parked arrival or incompatible flight identity prevents automatic credit. Previous flight records are not backfilled. A booking confirmed during pushback remains eligible for the full recorded block time.
+The collector records the first observed pushback or movement from the departure stand as `blockOffAt`, then the verified parked arrival as `blockOnAt`. The difference includes pushback, taxi-out, airborne time and taxi-in. A discontinuity, a collector restart during the flight, uncertain flight, missing start, missing parked arrival or incompatible flight identity prevents automatic credit. Previous flight records are not backfilled. A booking confirmed during pushback remains eligible for the full recorded block time.
 
 The account page calls `POST /account/reconcile` on open. For a completed booked flight with reliable evidence, it atomically creates one journey and one ledger credit. Repeating reconciliation does not create another credit. `GET /account` reads only the authenticated passenger's tickets and journeys and does not mutate them. Pending tickets remain visible without verified hours. Tier selection uses unrounded milliseconds at 0, 1, 4, 10, 20, 40 and 80 hours. Reversed journeys do not contribute to any statistic or map pin.
 
