@@ -271,11 +271,12 @@
       button.disabled = false;
     }
   });
-  review.elements.action.addEventListener("change", () => {
+  function syncReviewFields() {
     reviewTimes.hidden = review.elements.action.value !== "correct";
     for (const name of ["blockOffAt", "blockOnAt"])
       review.elements[name].required = !reviewTimes.hidden;
-  });
+  }
+  review.elements.action.addEventListener("change", syncReviewFields);
   review.addEventListener("submit", async (event) => {
     event.preventDefault();
     if (!user || !review.reportValidity()) return;
@@ -297,7 +298,7 @@
       if (id !== generation) return;
       await refresh();
       review.reset();
-      reviewTimes.hidden = true;
+      syncReviewFields();
       setStatus("saved");
     } catch (error) {
       if (id === generation) setStatus(error.message);
