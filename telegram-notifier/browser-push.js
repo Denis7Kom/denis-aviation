@@ -6,8 +6,12 @@ export const BASE = `projects/${PROJECT}/databases/(default)/documents`;
 export const ORIGIN = 'https://denis7kom.github.io';
 const ADMIN_EMAIL = 'deniska7best@gmail.com';
 const WEB_API_KEY = 'AIzaSyDNhB8EMckVFlh3r2hSJr9KRZv6Pjlv65w';
-const PAGE_SIZE = 10;
+// Every run looks at the newest requests and at the next few older ones in turn. Each request
+// costs one more read, and a free Worker may make 50 requests to other services per run.
+const RECENT_SIZE = 8;
+const PAGE_SIZE = 4;
 const SEND_LIMIT = 14;
+const DAY_SECONDS = 86_400;
 const byName = { field: { fieldPath: '__name__' }, direction: 'ASCENDING' };
 const byTime = { field: { fieldPath: 'createdAt' }, direction: 'ASCENDING' };
 
@@ -227,7 +231,14 @@ async function sendPending(db, token, fetcher) {
               language: item.language,
               ...(item.detail ? { detail: item.detail } : {}),
             },
-            webpush: { headers: { TTL: '3600' } },
+            // A phone switched off overnight still gets the answer in the morning; an old gate
+            // change is useless.
+            webpush: {
+              headers: {
+                TTL: String(item.kind === 'gate' ? 3600 : DAY_SECONDS),
+                Urgency: 'high',
+              },
+            },
           },
         }),
         signal: AbortSignal.timeout(10000),
@@ -298,14 +309,23 @@ export async function runBrowserPush(env, authorize, fetcher = fetch) {
       fetcher,
       'https://www.googleapis.com/auth/datastore https://www.googleapis.com/auth/firebase.messaging',
     );
+    const requests = {
+      select: {
+        fields: [{ fieldPath: 'createdAt' }, { fieldPath: 'status' }, { fieldPath: 'owner' }],
+      },
+      from: [{ collectionId: 'flightRequests' }],
+    };
+    const recent = await query(
+      token,
+      BASE,
+      { ...requests, orderBy: [{ ...byTime, direction: 'DESCENDING' }], limit: RECENT_SIZE },
+      fetcher,
+    );
     const docs = await query(
       token,
       BASE,
       {
-        select: {
-          fields: [{ fieldPath: 'createdAt' }, { fieldPath: 'status' }, { fieldPath: 'owner' }],
-        },
-        from: [{ collectionId: 'flightRequests' }],
+        ...requests,
         orderBy: [byName],
         ...(scan.after_name
           ? {
@@ -316,7 +336,8 @@ export async function runBrowserPush(env, authorize, fetcher = fetch) {
       },
       fetcher,
     );
-    for (const doc of docs)
+    const seen = new Set(recent.map((doc) => doc.name));
+    for (const doc of [...recent, ...docs.filter((doc) => !seen.has(doc.name))])
       await scanRequest(db, token, doc, scan.started_at, fetcher, subscribers);
     await scanGates(db, token, fetcher);
     const next = docs.length === PAGE_SIZE ? docs.at(-1).name : '';

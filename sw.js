@@ -184,6 +184,8 @@ self.addEventListener('push', (event) => {
       body,
       icon: new URL('./assets/icons/icon-192.png', self.registration.scope).href,
       tag: `aviation-${data.kind}-${data.requestId || 'requests'}`,
+      // Without it a second reply on the same request replaces the first one silently.
+      renotify: true,
       data: {
         requestId: data.kind === 'gate' ? '' : data.requestId || '',
         gate: data.kind === 'gate',
