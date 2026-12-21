@@ -4,6 +4,7 @@ const config = {
   authDomain: 'denis-komarov---aviation.firebaseapp.com',
   projectId: 'denis-komarov---aviation',
   appId: '1:700960122590:web:6dd66719232e8aaa35c44f',
+  messagingSenderId: '700960122590',
 };
 const labels = {
   none: ['Нет заявки', 'No request', 'Nessuna richiesta'],

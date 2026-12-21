@@ -1957,7 +1957,8 @@ async function start() {
       import('https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js'),
     ]);
     authSdk = loadedAuthSdk;
-    const app = appSdk.initializeApp(config);
+    // The site header may have created the shared app first.
+    const app = appSdk.getApps().length ? appSdk.getApp() : appSdk.initializeApp(config);
     firebaseApp = app;
     auth = authSdk.getAuth(app);
     db = fs.getFirestore(app);
