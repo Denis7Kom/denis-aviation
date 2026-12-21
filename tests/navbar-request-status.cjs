@@ -20,7 +20,13 @@ const root = { lang: 'ru' };
 const context = vm.createContext({
   document: {
     documentElement: root,
-    querySelector: (selector) => (selector === '#request-status-link' ? statusLink : tooltip),
+    querySelector: (selector) =>
+      selector === '.nav-cabinet'
+        ? null
+        : selector === '#request-status-link'
+          ? statusLink
+          : tooltip,
+    body: { dataset: {} },
   },
   MutationObserver: class {
     constructor(cb) {

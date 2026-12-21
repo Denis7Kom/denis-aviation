@@ -6668,3 +6668,57 @@ body:has(.section-tabs) main {
   text-align: left;
   vertical-align: top;
 }
+
+/* Cabinet identity: avatar, name, sign-out, request counter (#149) */
+.nav-cabinet .cabinet-head {
+  display: grid;
+  gap: 2px;
+  padding: 10px 14px 12px;
+  border-bottom: 1px solid #294256;
+  margin-bottom: 6px;
+}
+.nav-cabinet .cabinet-head small {
+  color: #9fb4c7;
+}
+.nav-cabinet .cabinet-head a {
+  color: #8ed3f4;
+}
+.nav-cabinet .cabinet-avatar {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #a2dcf5;
+  color: #071622;
+  font:
+    700 11px Manrope,
+    sans-serif;
+}
+.nav-cabinet[data-signed] summary > .nav-icon {
+  display: none;
+}
+.nav-cabinet .cabinet-signout {
+  width: calc(100% - 28px);
+  margin: 8px 14px 6px;
+  padding: 9px 12px;
+  border: 1px solid #42627b;
+  background: transparent;
+  color: #e8f4fb;
+  font:
+    600 13px Manrope,
+    sans-serif;
+  cursor: pointer;
+}
+.nav-cabinet .count {
+  margin-left: auto;
+  min-width: 20px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #a2dcf5;
+  color: #071622;
+  font:
+    700 11px Manrope,
+    sans-serif;
+  text-align: center;
+}

@@ -177,10 +177,10 @@ export async function buildPages({ version, check = false }) {
       .replace(
         'style.css?v=cmel-links-96',
         page === 'account'
-          ? 'style.css?v=account-153'
+          ? 'style.css?v=account-157'
           : page === 'home' || page === 'booking'
-            ? 'style.css?v=booking-153'
-            : 'style.css?v=live-153',
+            ? 'style.css?v=booking-157'
+            : 'style.css?v=live-157',
       );
     if (page !== 'resources')
       pageHead = pageHead.replace(/<link[^>]*aviation-resources\.css[^>]*>/, '');
@@ -241,7 +241,7 @@ ${navigation(page, root)}
 </div>${sectionTabs(page, root)}</header>
 <main id="main" tabindex="-1">${heading}${main.trim().replaceAll('{{root}}', root)}</main>
 ${publicFooter}${guideMarkup}
-${assets.map((src) => script(src)).join('')}${script('request-status.js?v=2', true)}</body></html>
+${assets.map((src) => script(src)).join('')}${script('request-status.js?v=3', true)}</body></html>
 `,
     );
   }
