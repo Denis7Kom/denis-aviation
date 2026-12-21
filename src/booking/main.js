@@ -34,6 +34,7 @@ const labels = {
     ticketsUnavailable: 'Билеты временно недоступны. Номер билета можно ввести вручную.',
     currentTicket: 'Открыть билет на этот рейс',
     openTicket: 'Открыть',
+    print: 'Печать или PDF',
     topPassengers: 'Топ пассажиров',
     noTop: 'Рейтинг пока пуст.',
     hoursUnit: 'ч',
@@ -90,6 +91,7 @@ const labels = {
       'Tickets are temporarily unavailable. You can still enter a ticket reference.',
     currentTicket: 'Open the ticket for this flight',
     openTicket: 'Open',
+    print: 'Print or PDF',
     topPassengers: 'Top passengers',
     noTop: 'The ranking is empty for now.',
     hoursUnit: 'h',
@@ -146,6 +148,7 @@ const labels = {
       'Biglietti temporaneamente non disponibili. Puoi comunque inserire il riferimento.',
     currentTicket: 'Apri il biglietto di questo volo',
     openTicket: 'Apri',
+    print: 'Stampa o PDF',
     topPassengers: 'Migliori passeggeri',
     noTop: 'La classifica è ancora vuota.',
     hoursUnit: 'h',
@@ -281,6 +284,15 @@ function renderTicket() {
   const stub = node('div', '', 'booking-pass-stub');
   stub.append(node('span', text.seat), node('b', ticket.seat), node('span', text[ticket.cabin]));
   ticketNode.classList.add('booking-pass');
+  const print = node('button', text.print, 'button booking-pass-print');
+  print.type = 'button';
+  print.addEventListener('click', () => {
+    // The class leaves only the ticket on paper; the browser offers saving it as a PDF.
+    document.body.classList.add('printing-ticket');
+    window.print();
+    document.body.classList.remove('printing-ticket');
+  });
+  main.append(print);
   ticketNode.replaceChildren(main, stub);
 }
 

@@ -60,7 +60,7 @@ The ordering indicates dependencies, not a release date or approval to implement
 | DA-FR-113–116                                  | DPD, TO-BE SDD                                                                                     | TCS-LOYAL-01–03                                                                     |
 | DA-FR-117                                      | DPD, TO-BE SDD                                                                                     | TCS-NOT-01                                                                          |
 | DA-FR-118                                      | DPD, TO-BE SDD                                                                                     | TCS-GATE-02, TCS-SEC-01                                                             |
-| DA-FR-119                                      | Owner refinements                                                                                  | Pending scope decision                                                              |
+| DA-FR-119                                      | Owner refinements                                                                                  | PDF through the browser (#198), TCS-BOOK-08; the rest is optional                   |
 | DA-NFR-001–010                                 | RAD and SDD                                                                                        | Cross-cutting scenarios in test strategy; numeric targets and API terms remain open |
 
 ## Decisions before implementation
@@ -74,7 +74,7 @@ The ordering indicates dependencies, not a release date or approval to implement
 
 ## Open defects and issue hygiene
 
-#47–51 concern existing browser push diagnosis and reliability. Telegram is reported broken; its root cause is not established. Telegram-specific diagnosis is tracked in #66; reuse shared diagnostic findings from #47. Do not mark an issue complete solely because related code exists. Link evidence and executed test results to each implementation PR. Optional capabilities stay proposals until the owner approves their scope.
+Browser push (#47–51): on 2026-12-21 a separate Microsoft Edge profile on the owner's computer subscribed on the live site and showed two notifications sent through the browser vendor's push service while the site was closed; `/push/config` answered 200. The delivery of a real request event through the notifier and FCM to a phone still needs the owner's accounts. Telegram alerts to the administrator work (confirmed by the owner on 2026-12-21, #66). Do not mark an issue complete solely because related code exists. Link evidence and executed test results to each implementation PR.
 
 Accessibility requirements DA-A11Y-01–10 and cases A11Y-01–10 extend DA-NFR-001, 002 and 007; see [accessibility specification](ACCESSIBILITY_SPEC.md). Apply the relevant cases to #67 and each subsequent UI issue.
 

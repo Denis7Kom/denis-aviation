@@ -1,4 +1,4 @@
-import { icao, recent } from './state.js';
+import { icao, knowsAirport, learnAirports, recent } from './state.js';
 
 const NETWORK = 'https://data.vatsim.net/v3/vatsim-data.json';
 const AUDIO = 'https://data.vatsim.net/v3/transceivers-data.json';
@@ -31,6 +31,16 @@ export async function fetchManual(id, signal) {
   if (!result.ok) return null;
   const data = await result.json();
   return data?.flightId === id ? data : null;
+}
+
+// The site knows the airports of the pilot's log. A new route needs the full list, once.
+let placesLoaded = false;
+export async function fetchPlaces(codes, signal) {
+  if (placesLoaded || codes.every((code) => !code || knowsAirport(code))) return;
+  const result = await fetch(new URL('assets/airports.json', document.baseURI), { signal });
+  if (!result.ok) return;
+  learnAirports(await result.json());
+  placesLoaded = true;
 }
 
 export async function fetchNetwork(signal) {
