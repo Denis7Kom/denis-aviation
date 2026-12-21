@@ -42,9 +42,13 @@ for (const page of pages) {
     `${page}: language buttons live only in the Cabinet menu`,
   );
   assert.ok(nav.includes('#atc'), `${page}: Simulation link`);
+  const base = new URL(page, 'https://example.invalid/site/');
   const same = nav
+    .replace(/href="([^"]*)"/g, (_, href) => {
+      const target = new URL(href, base);
+      return `href="${target.pathname}${target.hash}"`;
+    })
     .replace(/aria-current="page"/g, '')
-    .replace(/(\.\/|\.\.\/)/g, '')
     .replace(/\s+/g, ' ');
   first ??= same;
   assert.equal(same, first, `${page}: same navigation on every page`);
