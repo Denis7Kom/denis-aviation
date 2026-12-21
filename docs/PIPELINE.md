@@ -1,18 +1,18 @@
 # Repository and CI pipeline
 
-Reference: DA-PIPE · Version: 0.1.0 · Status: Review draft
+Reference: DA-PIPE · Version: 0.1.1 · Status: Review draft
 
 Reference implementation: repository baseline 3.11.1 / 60456ea5; current documentation branch checks recorded in [test report](test/TEST_REPORT.md). CI configuration was inspected in tracked workflows. GitHub reports main as protected, but the detailed branch-protection API returned 403 to this integration. Required owner review, deployment integration settings and live configuration have not been independently confirmed.
 
-| Check              | Trigger                                  | Evidence / purpose                                                                                                                                                                   |
-| ------------------ | ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Code checks        | push, pull request and manual dispatch   | [ci.yml](../.github/workflows/ci.yml): Node 22, locked install, bundle/version/format/tests; separate Firestore emulator and request-service jobs                                    |
-| Firestore emulator | Code checks job                          | Java 17, pinned emulator download and isolated identities; no deployed-rules assertion                                                                                               |
-| Request service    | Code checks job                          | locked Functions install, audit at moderate threshold, syntax and module import                                                                                                      |
-| Dependency review  | PR to main and manual dispatch           | [dependency-review.yml](../.github/workflows/dependency-review.yml): high-severity threshold                                                                                         |
-| CodeQL             | PR to main, push to main, weekly, manual | [codeql.yml](../.github/workflows/codeql.yml): actions, JavaScript/TypeScript and Python                                                                                             |
-| Release smoke      | PR and manual dispatch                   | [release-smoke.yml](../.github/workflows/release-smoke.yml): simulated release check outcomes and Cloudflare public asset packaging                                                  |
-| Automatic version  | Successful main push Code checks         | [auto-release.yml](../.github/workflows/auto-release.yml): opens a release PR, dispatches checks, enables protected auto-merge, then verifies Pages and Cloudflare before publishing |
+| Check              | Trigger                                  | Evidence / purpose                                                                                                                                                                                                                                                                      |
+| ------------------ | ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Code checks        | push, pull request and manual dispatch   | [ci.yml](../.github/workflows/ci.yml): Node 24 from `.nvmrc`, locked install, bundle/version/format/tests; separate Firestore emulator and request-service jobs (the request-service job stays on Node 22 to match the deployed Firebase Functions runtime in `functions/package.json`) |
+| Firestore emulator | Code checks job                          | Java 17, pinned emulator download and isolated identities; no deployed-rules assertion                                                                                                                                                                                                  |
+| Request service    | Code checks job                          | locked Functions install, audit at moderate threshold, syntax and module import                                                                                                                                                                                                         |
+| Dependency review  | PR to main and manual dispatch           | [dependency-review.yml](../.github/workflows/dependency-review.yml): high-severity threshold                                                                                                                                                                                            |
+| CodeQL             | PR to main, push to main, weekly, manual | [codeql.yml](../.github/workflows/codeql.yml): actions, JavaScript/TypeScript and Python                                                                                                                                                                                                |
+| Release smoke      | PR and manual dispatch                   | [release-smoke.yml](../.github/workflows/release-smoke.yml): simulated release check outcomes and Cloudflare public asset packaging                                                                                                                                                     |
+| Automatic version  | Successful main push Code checks         | [auto-release.yml](../.github/workflows/auto-release.yml): opens a release PR, dispatches checks, enables protected auto-merge, then verifies Pages and Cloudflare before publishing                                                                                                    |
 
 ## Repository governance
 
@@ -36,3 +36,9 @@ flowchart TD
 ```
 
 Record the exact head, CI conclusions, affected components and manual evidence before review. No claims of current production deployment follow from this diagram.
+
+## Revision history
+
+| Version | Date       | Change                                                                                      |
+| ------- | ---------- | ------------------------------------------------------------------------------------------- |
+| 0.1.1   | 2026-12-21 | Development and CI toolchain moved to Node 24 via `.nvmrc` (#96); Functions job stays on 22 |

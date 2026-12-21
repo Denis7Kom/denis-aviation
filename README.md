@@ -22,7 +22,7 @@ Solo project by Denis Komarov: IFATC specialist (Tower and Ground) and VATSIM pi
 
 ## Development
 
-Requires Node.js 22 or later. Python 3 is used only for the local static server.
+Requires Node.js 24.12 or later (see `.nvmrc`). Python 3 is used only for the local static server.
 
 ```sh
 npm ci
