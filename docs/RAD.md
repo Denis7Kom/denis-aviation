@@ -3,7 +3,7 @@
 | Field     | Value                     |
 | --------- | ------------------------- |
 | Reference | DA-RAD                    |
-| Version   | 0.2.13                    |
+| Version   | 0.2.14                    |
 | Date      | 2026-12-20                |
 | Owner     | Denis7Kom                 |
 | Baseline  | 3.11.1 / 60456ea5         |
@@ -25,6 +25,7 @@
 | 0.2.10   | 2026-12-21 | Five-section navigation with a personal menu, reordered home page, Simulation, administrator panel: DA-SC-16–20, DA-UC-23–27, DA-FR-127–131 (#128) |
 | 0.2.11   | 2026-12-21 | Telegram alert shows the request details: DA-SC-21, DA-UC-16 alternative flow, DA-FR-132 (#130)                                                    |
 | 0.2.12   | 2026-12-21 | Navigation as implemented: groups over the existing pages, language and animation in «Кабинет» (#132)                                              |
+| 0.2.14   | 2026-12-21 | Simulation as implemented: section #simulation in Flights (old #atc kept), mini radar on the home page (#137)                                      |
 | 0.2.13   | 2026-12-21 | Home page as implemented: live block layout, prominent ticket block, top three as its own block; no connection time (#134)                         |
 | 0.2.3    | 2026-12-21 | Recover own confirmed ticket from the booking flow: DA-SC-11, DA-UC-19, DA-FR-122 (#86)                                                            |
 | 0.2.2    | 2026-12-21 | Fare includes filed duration; booking closed without a valid plan: DA-SC-10, DA-UC-18, DA-FR-121 (#89)                                             |
