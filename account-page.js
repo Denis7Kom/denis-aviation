@@ -34,7 +34,12 @@
   var root = document.querySelector(".passenger-account");
   var status = root.querySelector("[data-account-status]");
   var login = root.querySelector("[data-account-login]");
-  var privateArea = root.querySelector("[data-account-private]");
+  var privateAreas = [...root.querySelectorAll("[data-account-private]")];
+  var guestHints = [...root.querySelectorAll("[data-account-guest]")];
+  var showPrivate = (visible) => {
+    for (const area of privateAreas) area.hidden = !visible;
+    for (const hint of guestHints) hint.hidden = visible;
+  };
   var profile = root.querySelector("[data-account-profile]");
   var review = root.querySelector("[data-account-review]");
   var reviewTimes = root.querySelector("[data-review-times]");
@@ -214,7 +219,7 @@
   }
   function render(data) {
     lastData = data;
-    privateArea.hidden = false;
+    showPrivate(true);
     review.hidden = !data.owner;
     profile.elements.nickname.value = data.nickname;
     root.querySelector("[data-account-nickname]").textContent = data.nickname || "SkyClub";
@@ -421,7 +426,7 @@
       generation++;
       user = current;
       lastData = null;
-      privateArea.hidden = true;
+      showPrivate(false);
       review.hidden = true;
       root.querySelector("[data-account-statistics]").replaceChildren();
       root.querySelector("[data-account-map]").replaceChildren();

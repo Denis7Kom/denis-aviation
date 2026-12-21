@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 (async () => {
-  const { pageFiles, requestPath } = await import('../src/pages/routes.mjs');
+  const { publicPageFiles: pageFiles, requestPath } = await import('../src/pages/routes.mjs');
   for (const path of [...pageFiles, requestPath]) {
     const html = fs.readFileSync(path, 'utf8');
     for (const language of ['ru', 'en', 'it']) {

@@ -71,6 +71,7 @@ const context = vm.createContext({
     documentElement: {},
     querySelector: () => ({
       querySelector: (selector) => selectors.get(selector) ?? generic(),
+      querySelectorAll: () => [],
     }),
   },
   fetch: () => new Promise(() => {}),

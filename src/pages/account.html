@@ -1,6 +1,6 @@
 <section class="live-flight passenger-account">
   <div class="wrap">
-    <article class="live-flight-card">
+    <article class="live-flight-card account-part" id="overview">
       <p class="eyebrow">DENIS AVIATION / ACCOUNT</p>
       <h2 data-en="My journeys" data-it="I miei viaggi">Мои рейсы</h2>
       <p
@@ -22,14 +22,92 @@
       </button>
       <p
         class="consent-note"
-        data-en="By creating an account you accept the &lt;a href='{{root}}privacy/'&gt;Privacy and notification policy&lt;/a&gt;."
-        data-it="Creando un account accetti l'&lt;a href='{{root}}privacy/'&gt;informativa sulla privacy e sulle notifiche&lt;/a&gt;."
+        data-en="By creating an account you accept the &lt;a href='{{root}}about/#privacy'&gt;Privacy and notification policy&lt;/a&gt;."
+        data-it="Creando un account accetti l'&lt;a href='{{root}}about/#privacy'&gt;informativa sulla privacy e sulle notifiche&lt;/a&gt;."
       >
         Создавая аккаунт, вы соглашаетесь с
-        <a href="{{root}}privacy/">Политикой конфиденциальности и уведомлений</a>.
+        <a href="{{root}}about/#privacy">Политикой конфиденциальности и уведомлений</a>.
       </p>
       <div data-account-private hidden>
-        <form id="profile" data-account-profile>
+        <h3 data-account-nickname></h3>
+        <p data-account-tier></p>
+        <p data-account-progress></p>
+        <dl class="account-statistics" data-account-statistics></dl>
+        <h3 data-en="Airports visited together" data-it="Aeroporti visitati insieme">
+          Аэропорты, посещённые вместе
+        </h3>
+        <p
+          data-en="Only completed booked journeys appear here."
+          data-it="Qui compaiono solo i viaggi prenotati e completati."
+        >
+          Здесь показаны только завершённые забронированные рейсы.
+        </p>
+        <div data-account-map class="account-map"></div>
+        <ul data-account-airports class="account-airports"></ul>
+        <h3 data-en="Journey history" data-it="Cronologia dei viaggi">История рейсов</h3>
+        <ul data-account-journeys class="account-journeys"></ul>
+      </div>
+    </article>
+  </div>
+  <div class="wrap">
+    <article class="live-flight-card account-part" id="requests">
+      <p class="eyebrow">CABINET / REQUESTS</p>
+      <h2 data-en="My requests" data-it="Le mie richieste">Мои заявки</h2>
+      <p
+        data-en="Joint flights and ATC sessions you proposed, with their status and replies."
+        data-it="Voli insieme e sessioni ATC che hai proposto, con stato e risposte."
+      >
+        Совместные полёты и сессии ATC, которые вы предложили, с их статусом и ответами.
+      </p>
+      <p class="account-actions">
+        <a
+          class="button"
+          href="{{root}}requests.html#list-panel"
+          data-en="Open my requests"
+          data-it="Apri le mie richieste"
+          >Открыть мои заявки</a
+        >
+        <a
+          class="button primary"
+          href="{{root}}requests.html#new-request"
+          data-en="Send a request"
+          data-it="Invia una richiesta"
+          >Подать заявку</a
+        >
+      </p>
+    </article>
+  </div>
+  <div class="wrap">
+    <article class="live-flight-card account-part" id="tickets">
+      <p class="eyebrow">CABINET / TICKETS</p>
+      <h2 data-en="My tickets" data-it="I miei biglietti">Мои билеты</h2>
+      <p
+        data-account-guest
+        data-en="Sign in to see your tickets."
+        data-it="Accedi per vedere i tuoi biglietti."
+      >
+        Войдите, чтобы увидеть билеты.
+      </p>
+      <div data-account-private hidden>
+        <ul data-account-tickets class="account-journeys"></ul>
+      </div>
+    </article>
+  </div>
+  <div class="wrap">
+    <article class="live-flight-card account-part" id="profile">
+      <p class="eyebrow">CABINET / PROFILE</p>
+      <h2 data-en="Profile and notifications" data-it="Profilo e notifiche">
+        Профиль и уведомления
+      </h2>
+      <p
+        data-account-guest
+        data-en="Sign in to change your nickname and notifications."
+        data-it="Accedi per cambiare soprannome e notifiche."
+      >
+        Войдите, чтобы изменить ник и уведомления.
+      </p>
+      <div data-account-private hidden>
+        <form data-account-profile>
           <label
             ><span data-en="SkyClub nickname" data-it="Soprannome SkyClub">Ник SkyClub</span
             ><input name="nickname" autocomplete="nickname" required maxlength="60"
@@ -67,25 +145,6 @@
             Отключить Telegram
           </button>
         </section>
-        <h3 data-account-nickname></h3>
-        <p data-account-tier></p>
-        <p data-account-progress></p>
-        <dl class="account-statistics" data-account-statistics></dl>
-        <h3 data-en="Airports visited together" data-it="Aeroporti visitati insieme">
-          Аэропорты, посещённые вместе
-        </h3>
-        <p
-          data-en="Only completed booked journeys appear here."
-          data-it="Qui compaiono solo i viaggi prenotati e completati."
-        >
-          Здесь показаны только завершённые забронированные рейсы.
-        </p>
-        <div data-account-map class="account-map"></div>
-        <ul data-account-airports class="account-airports"></ul>
-        <h3 data-en="Journey history" data-it="Cronologia dei viaggi">История рейсов</h3>
-        <ul data-account-journeys class="account-journeys"></ul>
-        <h3 data-en="My tickets" data-it="I miei biglietti">Мои билеты</h3>
-        <ul id="tickets" data-account-tickets class="account-journeys"></ul>
         <form data-account-review hidden>
           <h3
             data-en="Owner journey review"

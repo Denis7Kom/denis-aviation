@@ -58,7 +58,7 @@ for (const [lang, label] of [
 $('#request-contact').value = '';
 $('#flight-request').listeners.submit({ preventDefault() {} });
 assert(!new URL(window.location.href).searchParams.get('body').includes('Contatto:'));
-const html = fs.readFileSync('contact/index.html', 'utf8');
+const html = fs.readFileSync('about/index.html', 'utf8');
 assert.match(html, /id="request-notes"[^>]*maxlength="500"/);
 assert.match(html, /id="request-callsign"[^>]*placeholder="RYR3152"/);
 assert.match(

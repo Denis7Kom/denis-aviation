@@ -30,7 +30,7 @@ const gallery = win.DK_GALLERY,
     },
   }));
 
-const html = fs.readFileSync('gallery/index.html', 'utf8');
+const html = fs.readFileSync('flights/index.html', 'utf8');
 assert.match(html, /<dialog\b[^>]*id="gallery-dialog"/);
 const folderPattern = /data-gallery-filter="([^"]+)"[^>]*>\s*<img\s+src="([^"]+)"/g;
 const covers = [...html.matchAll(folderPattern)];

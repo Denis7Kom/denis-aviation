@@ -5355,10 +5355,10 @@
     "use strict";
     const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)], D = Math.PI / 180;
     const { read, save } = window.DKAviation;
-    const currentPage = document.body.dataset.page;
-    const hasFleet = currentPage === "fleet";
-    const hasFlights = currentPage === "flights";
-    const hasDestinations = currentPage === "destinations";
+    const parts = (document.body.dataset.parts || document.body.dataset.page || "").split(" ");
+    const hasFleet = parts.includes("fleet");
+    const hasFlights = parts.includes("flights");
+    const hasDestinations = parts.includes("destinations");
     const params = new URLSearchParams(location.search);
     let lang = document.documentElement.lang;
     let motion = window.DKAviation.motion;

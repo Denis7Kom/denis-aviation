@@ -47,8 +47,19 @@ function checkResource(url, base = site) {
       ({ path }) => new URL(path + 'index.html', site).href === base.href,
     );
     if (!route) continue;
+    if (route.redirect) {
+      // Old address of a part of a long page (#162).
+      assert(html.includes(`url=../${route.redirect}`), file + ': redirect target');
+      continue;
+    }
     const scriptNames = scripts.map((attrs) => attrs.match(/src="[^"]*?([^/"]+\.(?:js))\?/)[1]);
-    const featureScripts = (route.scripts ?? []).map((script) => script.split('?')[0]);
+    const featureScripts = [
+      ...new Set(
+        [route, ...(route.parts ?? []).map((part) => routes[part])].flatMap(({ scripts = [] }) =>
+          scripts.map((script) => script.split('?')[0]),
+        ),
+      ),
+    ];
     assert.deepEqual(
       scriptNames,
       [
