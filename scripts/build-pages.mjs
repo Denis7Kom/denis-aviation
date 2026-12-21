@@ -285,7 +285,7 @@ ${navigation(page, root)}
 ${siteHeader(page, root)}
 <main id="main" tabindex="-1">${heading}${main.trim().replaceAll('{{root}}', root)}</main>
 ${publicFooter}${guideMarkup}
-${assets.map((src) => script(src)).join('')}${script('request-status.js?v=3', true)}</body></html>
+${assets.map((src) => script(src)).join('')}${script('request-status.js?v=196', true)}</body></html>
 `,
     );
   }

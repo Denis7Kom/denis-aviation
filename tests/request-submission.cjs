@@ -87,7 +87,7 @@ function boot(failImports = false, search = '', storage = new Map()) {
   let writes = [];
   let resolveWrite;
   let rejectWrite;
-  const appSdk = { initializeApp: () => ({}) };
+  const appSdk = { getApps: () => [], initializeApp: () => ({}) };
   const authSdk = {
     getAuth: () => auth,
     GoogleAuthProvider: class {},
