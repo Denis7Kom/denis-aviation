@@ -41,7 +41,7 @@ for (const page of pages) {
     !header.includes('data-lang'),
     `${page}: language buttons live only in the Cabinet menu`,
   );
-  assert.ok(nav.includes('#atc'), `${page}: Simulation link`);
+  assert.ok(nav.includes('#simulation'), `${page}: Simulation link`);
   const base = new URL(page, 'https://example.invalid/site/');
   const same = nav
     .replace(/href="([^"]*)"/g, (_, href) => {

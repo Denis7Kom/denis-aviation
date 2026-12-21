@@ -6376,3 +6376,47 @@ html:not(.navigation-ready) #menu {
     grid-row: 1;
   }
 }
+
+/* Simulation mini radar (#137) */
+.mini-radar {
+  display: grid;
+  grid-template-columns: minmax(120px, 200px) 1fr;
+  gap: clamp(20px, 5vw, 56px);
+  align-items: center;
+}
+.mini-radar-scope {
+  width: 100%;
+  fill: none;
+  stroke: rgba(187, 249, 140, 0.45);
+  stroke-width: 0.8;
+}
+.mini-radar-sweep {
+  fill: rgba(187, 249, 140, 0.18);
+  stroke: none;
+  transform-origin: 60px 60px;
+  animation: mini-radar-turn 6s linear infinite;
+}
+.mini-radar-blip {
+  fill: #bbf98c;
+  stroke: none;
+}
+@keyframes mini-radar-turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mini-radar-sweep {
+    animation: none;
+  }
+}
+@media (max-width: 640px) {
+  .mini-radar {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    text-align: center;
+  }
+  .mini-radar-scope {
+    max-width: 160px;
+  }
+}

@@ -75,7 +75,7 @@ export async function buildPages({ version, check = false }) {
     const requests = `<a id="request-status-link" href="${root}${requestPath}#new-request" data-status="none" aria-describedby="request-status-tooltip"><span ${local(requestLabel)}</span><span id="request-status-tooltip" class="request-status-tooltip" role="tooltip">Заявок пока нет</span></a>`;
     return `<nav id="navigation" aria-label="Навигация" data-aria-ru="Навигация" data-aria-en="Navigation" data-aria-it="Navigazione">
     ${item('home')}
-    ${group(text.flights, item('flights', text.journal) + item('flights', text.simulation, '#atc') + ['fleet', 'destinations', 'gallery'].map((name) => item(name)).join(''))}
+    ${group(text.flights, item('flights', text.journal) + item('flights', text.simulation, '#simulation') + ['fleet', 'destinations', 'gallery'].map((name) => item(name)).join(''))}
     ${group(routes.skyclub.label, item('booking') + item('skyclub', text.club))}
     ${group(routes.about.label, ['about', 'resources', 'contact'].map((name) => item(name)).join(''))}
     ${group(text.cabinet, item('account', text.overview) + requests + controls, ' nav-cabinet')}
