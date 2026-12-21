@@ -6460,7 +6460,7 @@ html:not(.navigation-ready) #menu {
   text-transform: uppercase;
 }
 
-/* Navigation as in the approved mockup E (#149): four links, «Кабинет» pill, section tabs. */
+/* Navigation as in the approved mockup E (#149): four links and the «Кабинет» pill. */
 .nav-icon {
   display: none;
 }
@@ -6538,39 +6538,19 @@ html:not(.navigation-ready) #menu {
 .nav-cabinet .motion {
   justify-self: auto;
 }
-.section-tabs {
-  display: block;
-  margin: 0;
-  border-top: 1px solid #16263f;
-  background: #08111f;
-}
-header nav.section-tabs {
-  position: static;
-  padding: 0;
-  gap: 0;
-}
-.section-tabs .wrap {
-  display: flex;
-  gap: 6px;
-  padding-block: 10px;
-  overflow-x: auto;
-}
-.section-tabs a {
-  padding: 7px 16px;
-  border-radius: 999px;
-  color: #c0cfe2;
-  font-size: 14px;
-  white-space: nowrap;
-}
-.section-tabs a::after {
-  display: none;
-}
-.section-tabs a[aria-current='page'] {
-  background: #12284a;
-  color: #fff;
-}
-body:has(.section-tabs) main {
-  padding-top: 44px;
+/* #162: no second row of tabs; on wide screens the four links sit in the centre (mockups H, N, O). */
+@media (min-width: 951px) {
+  .header-inner > .brand {
+    width: 240px;
+  }
+  #navigation > a:first-of-type {
+    margin-left: auto;
+  }
+  .nav-cabinet {
+    width: 240px;
+    display: flex;
+    justify-content: flex-end;
+  }
 }
 @media (max-width: 950px) {
   #menu {
@@ -6721,4 +6701,18 @@ body:has(.section-tabs) main {
     700 11px Manrope,
     sans-serif;
   text-align: center;
+}
+
+/* «Кабинет» as one long page of cards (#162, mockup N). */
+.passenger-account .wrap + .wrap {
+  margin-top: 20px;
+}
+.account-part {
+  border-radius: 20px;
+  scroll-margin-top: 110px;
+}
+.account-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
 }

@@ -27,10 +27,11 @@ import {
     D = Math.PI / 180;
 
   const { read, save } = window.DKAviation;
-  const currentPage = document.body.dataset.page;
-  const hasFleet = currentPage === 'fleet';
-  const hasFlights = currentPage === 'flights';
-  const hasDestinations = currentPage === 'destinations';
+  // Sections are long pages (#162): start every part that this page holds.
+  const parts = (document.body.dataset.parts || document.body.dataset.page || '').split(' ');
+  const hasFleet = parts.includes('fleet');
+  const hasFlights = parts.includes('flights');
+  const hasDestinations = parts.includes('destinations');
   const params = new URLSearchParams(location.search);
   let lang = document.documentElement.lang;
   let motion = window.DKAviation.motion;

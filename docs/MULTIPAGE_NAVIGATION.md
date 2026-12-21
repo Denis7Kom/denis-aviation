@@ -40,3 +40,13 @@ The header has Home and four menus over the same pages: Flights (log, Simulation
 ## Navigation as in mockup E (#149)
 
 The header holds four plain links (Home, Flights, SkyClub, About the pilot) and a «Кабинет» pill. The pill opens a menu with the account overview, requests with the latest status, tickets, profile and settings, then language and animation rows. A second row of tabs under the header lists the pages of the current section. On screens up to 950 px the links become a fixed bottom bar and the Cabinet menu opens upward. The pill shows the initials of the signed-in account; the menu starts with name and email, shows the number of active requests next to «Мои заявки» and ends with «Выйти». A guest sees «Гость» and a «Войти через Google» link. Not yet done against the mockup: the ticket counter and a toggle switch for animation.
+
+## Sections as long pages (#162)
+
+Den (21.12.2026) removed the second row of tabs. Each section is one long page:
+
+- Flights (`flights/`): Game (the radar game, former Simulation, `#simulation`, `#atc`), log and route replay (`#logbook`), hangar (`#flying`), destinations (`#airports`), gallery (`#gallery`).
+- About the pilot (`about/`): pilot (`#about`), resources (`#resources`), contacts (`#contact`, `#booking`), privacy policy (`#privacy`).
+- «Кабинет» (`account/`): overview, requests (`#requests`), tickets (`#tickets`), profile (`#profile`).
+
+The route registry marks the parts with `parts`; the build joins their fragments and scripts into the parent page and writes a small redirect page at each old address (`fleet/` → `flights/#flying`, `destinations/` → `flights/#airports`, `gallery/` → `flights/#gallery`, `resources/` → `about/#resources`, `contact/` → `about/#contact`, `privacy/` → `about/#privacy`). The redirect page keeps its search parameters and fragment and has a plain link for browsers without scripts. The flight scripts start each part by the `data-parts` list of the page, not by its name.

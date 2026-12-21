@@ -25,7 +25,7 @@ export const routes = {
     path: 'account/',
     label: ['Аккаунт', 'Account', 'Account'],
     description: 'Private simulator tickets, completed journeys and SkyClub progress.',
-    scripts: ['earth-data.js?v=67', 'account-page.js?v=71'],
+    scripts: ['earth-data.js?v=67', 'account-page.js?v=162'],
   },
   admin: {
     path: 'admin/',
@@ -35,29 +35,36 @@ export const routes = {
   },
   privacy: {
     path: 'privacy/',
+    redirect: 'about/#privacy',
     label: ['Политика', 'Privacy', 'Privacy'],
     description: 'Privacy and notification policy of the Denis Aviation site.',
   },
   flights: {
     path: 'flights/',
     label: ['Полёты', 'Flights', 'Voli'],
-    description: 'Flight logbook, route replay, flight challenge and simulated ATC radar.',
-    scripts: ['earth-data.js?v=67', 'app.js?v=multipage-67'],
+    description:
+      'Radar game, flight logbook, route replay, virtual hangar, destinations and gallery on one page.',
+    // One long page (#162): the parts below are joined in this order after the page itself.
+    parts: ['fleet', 'destinations', 'gallery'],
+    scripts: ['earth-data.js?v=67', 'aircraft-renderer.js?v=bank-59', 'app.js?v=multipage-162'],
   },
   fleet: {
     path: 'fleet/',
+    redirect: 'flights/#flying',
     label: ['Ангар', 'Fleet', 'Flotta'],
     description: 'Explore the aircraft and their controls in the interactive virtual hangar.',
-    scripts: ['aircraft-renderer.js?v=bank-59', 'app.js?v=multipage-67'],
+    scripts: ['aircraft-renderer.js?v=bank-59', 'app.js?v=multipage-162'],
   },
   destinations: {
     path: 'destinations/',
+    redirect: 'flights/#airports',
     label: ['География', 'Destinations', 'Destinazioni'],
     description: 'Explore flight bases and destinations on the interactive airport map.',
-    scripts: ['earth-data.js?v=67', 'app.js?v=multipage-67'],
+    scripts: ['earth-data.js?v=67', 'app.js?v=multipage-162'],
   },
   gallery: {
     path: 'gallery/',
+    redirect: 'flights/#gallery',
     label: ['Галерея', 'Gallery', 'Galleria'],
     description: 'Browse photographs and images from the flight simulator.',
     scripts: ['gallery-data.js?v=photos-43', 'gallery-page.js?v=67'],
@@ -66,15 +73,18 @@ export const routes = {
     path: 'about/',
     label: ['О пилоте', 'About', 'Chi sono'],
     description: 'Denis Komarov’s virtual pilot training, simulators and aviation projects.',
+    parts: ['resources', 'contact', 'privacy'],
     scripts: ['console-page.js?v=67'],
   },
   resources: {
     path: 'resources/',
+    redirect: 'about/#resources',
     label: ['Ресурсы', 'Resources', 'Risorse'],
     description: 'Aviation references, simulation resources and links to online networks.',
   },
   contact: {
     path: 'contact/',
+    redirect: 'about/#contact',
     label: ['Контакты', 'Contact', 'Contatti'],
     description: 'Contact Denis Komarov and find the existing flight and ATC request service.',
     scripts: ['photo-slideshow.js?v=67', 'contact-page.js?v=67'],
@@ -85,3 +95,7 @@ export const requestPath = 'requests.html';
 export const pageFiles = Object.values(routes).map(({ path }) =>
   path === './' ? 'index.html' : path + 'index.html',
 );
+// Full pages, without the redirect pages kept at old addresses (#162).
+export const publicPageFiles = Object.values(routes)
+  .filter(({ redirect }) => !redirect)
+  .map(({ path }) => (path === './' ? 'index.html' : path + 'index.html'));
