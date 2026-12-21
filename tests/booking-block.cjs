@@ -4,7 +4,7 @@ const { readFileSync } = require('node:fs');
 const count = (text, part) => text.split(part).length - 1;
 const pages = {
   home: readFileSync('index.html', 'utf8'),
-  booking: readFileSync('booking/index.html', 'utf8'),
+  booking: readFileSync('skyclub/index.html', 'utf8'),
 };
 const hooks = [
   'data-booking-status',

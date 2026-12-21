@@ -46,7 +46,8 @@ The header holds four plain links (Home, Flights, SkyClub, About the pilot) and 
 Den (21.12.2026) removed the second row of tabs. Each section is one long page:
 
 - Flights (`flights/`): Game (the radar game, former Simulation, `#simulation`, `#atc`), log and route replay (`#logbook`), hangar (`#flying`), destinations (`#airports`), gallery (`#gallery`).
+- SkyClub (`skyclub/`): booking of the current flight with the top three (`#sim-reservations`), then the club (`#club`). Old `booking/` → `skyclub/#sim-reservations` (#169).
 - About the pilot (`about/`): pilot (`#about`), resources (`#resources`), contacts (`#contact`, `#booking`), privacy policy (`#privacy`).
 - «Кабинет» (`account/`): overview, requests (`#requests`), tickets (`#tickets`), profile (`#profile`).
 
-The route registry marks the parts with `parts`; the build joins their fragments and scripts into the parent page and writes a small redirect page at each old address (`fleet/` → `flights/#flying`, `destinations/` → `flights/#airports`, `gallery/` → `flights/#gallery`, `resources/` → `about/#resources`, `contact/` → `about/#contact`, `privacy/` → `about/#privacy`). The redirect page keeps its search parameters and fragment and has a plain link for browsers without scripts. The flight scripts start each part by the `data-parts` list of the page, not by its name.
+The route registry marks the parts with `parts` (a page may list itself to set its own place in the order); the build joins their fragments and scripts into the parent page and writes a small redirect page at each old address (`fleet/` → `flights/#flying`, `destinations/` → `flights/#airports`, `gallery/` → `flights/#gallery`, `resources/` → `about/#resources`, `contact/` → `about/#contact`, `privacy/` → `about/#privacy`). The redirect page keeps its search parameters and fragment and has a plain link for browsers without scripts. The flight scripts start each part by the `data-parts` list of the page, not by its name.
