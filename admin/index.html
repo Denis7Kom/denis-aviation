@@ -43,7 +43,7 @@
 /><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin /><link
   href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap"
   rel="stylesheet"
-/><link rel="stylesheet" href="../style.css?v=live-275" /><link
+/><link rel="stylesheet" href="../style.css?v=live-276" /><link
   rel="stylesheet"
   href="../site-guide.css?v=21"
 /></head>
@@ -60,102 +60,48 @@
 <div class="controls"><button id="menu" aria-controls="navigation" aria-expanded="false" aria-label="Меню" data-aria-ru="Меню" data-aria-en="Menu" data-aria-it="Menu">☰</button></div>
 </div></header>
 <main id="main" tabindex="-1"><h1 class="sr-only" data-en="Admin panel" data-it="Pannello admin">Админ-панель</h1><section class="live-flight admin-panel">
-  <div class="wrap">
-    <article class="live-flight-card account-part" id="admin-overview">
-      <p class="eyebrow">DENIS AVIATION / ADMIN</p>
-      <h2 data-en="Administrator panel" data-it="Pannello admin">Админ-панель</h2>
-      <p
-        data-en="Requests, flight data, tickets and the club on one page. Only the owner can open it."
-        data-it="Richieste, dati del volo, biglietti e club in una pagina. Solo il proprietario può aprirla."
-      >
-        Заявки, данные рейса, билеты и клуб на одной странице. Доступна только владельцу.
-      </p>
-      <p data-admin-status role="status"></p>
-      <button
-        class="button primary"
-        type="button"
-        data-admin-login
-        hidden
-        data-en="Sign in with Google"
-        data-it="Accedi con Google"
-      >
-        Войти через Google
-      </button>
-    </article>
-  </div>
-  <div class="wrap">
-    <article class="live-flight-card account-part" id="admin-requests" data-admin-requests hidden>
-      <h2 data-en="Flight requests" data-it="Richieste di volo">Заявки на полёты</h2>
-      <p
-        data-en="Accept, decline and reply to joint flight and ATC requests. The answer reaches the passenger in their account and in notifications."
-        data-it="Accetta, rifiuta e rispondi alle richieste di volo insieme e ATC. La risposta arriva al passeggero nell’area personale e nelle notifiche."
-      >
-        Принять, отклонить и ответить на заявки на совместный полёт и ATC. Ответ уходит пассажиру в
-        «Кабинет» и в уведомления.
-      </p>
-      <p class="account-actions">
-        <a
-          class="button primary"
-          href="../requests.html#list-panel"
-          data-en="Open requests"
-          data-it="Apri le richieste"
-          >Открыть заявки</a
-        >
-      </p>
-    </article>
-  </div>
-  <div class="wrap">
-    <article
-      class="live-flight-card account-part"
-      id="admin-flight-data"
-      data-admin-flight-data
+  <div class="wrap admin-head" id="admin-overview">
+    <h2 data-en="Admin" data-it="Admin">Админка</h2>
+    <p data-admin-status role="status"></p>
+    <button
+      class="button primary"
+      type="button"
+      data-admin-login
       hidden
+      data-en="Sign in with Google"
+      data-it="Accedi con Google"
     >
-      <h2 data-en="Flight data" data-it="Dati del volo">Данные рейса</h2>
-      <p
-        data-en="Hand-entered values are shown to visitors labelled as entered manually. They never replace live telemetry. Leave a field empty to use VATSIM."
-        data-it="I valori inseriti a mano sono mostrati ai visitatori con l'etichetta inserito manualmente. Non sostituiscono la telemetria. Lascia vuoto per usare VATSIM."
-      >
-        Введённые вручную значения видны посетителям с подписью «введено вручную» и никогда не
-        заменяют телеметрию. Пустое поле значит «брать из VATSIM».
-      </p>
-      <form data-admin-flight-form class="request-form">
-        <label
-          ><span data-en="Expected arrival, UTC (HH:MM)" data-it="Arrivo previsto, UTC (HH:MM)"
-            >Ожидаемый прилёт, UTC (ЧЧ:ММ)</span
-          ><input name="estimatedArrival" inputmode="numeric" maxlength="5" placeholder="17:20"
-        /></label>
-        <label
-          ><span data-en="Status" data-it="Stato">Статус</span><input name="status" maxlength="40"
-        /></label>
-        <label
-          ><span data-en="Note" data-it="Nota">Заметка</span><input name="note" maxlength="120"
-        /></label>
-        <label
-          ><span data-en="Next flight" data-it="Prossimo volo">Следующий рейс</span
-          ><input name="nextFlight" maxlength="60"
-        /></label>
-        <button class="button primary" type="submit" data-en="Save" data-it="Salva">
-          Сохранить
-        </button>
-        <button
-          class="button"
-          type="button"
-          data-admin-flight-reset
-          data-en="Reset to VATSIM"
-          data-it="Ripristina VATSIM"
-        >
-          Сбросить к VATSIM
-        </button>
-      </form>
-    </article>
+      Войти через Google
+    </button>
   </div>
-  <div class="wrap">
-    <article class="live-flight-card account-part" id="admin-gates" data-admin-gates hidden>
-      <h2 data-en="Gates" data-it="Gate">Гейты</h2>
-      <div data-admin-gates-shell>
+  <div class="wrap admin-cards" data-admin-tools hidden>
+    <article class="live-flight-card admin-wide" id="admin-manifest">
+      <div class="admin-title">
+        <h2 data-en="Who is on board" data-it="Chi è a bordo">Кто на борту</h2>
+        <strong data-admin-count></strong>
+      </div>
+      <p data-admin-flight></p>
+      <p data-admin-manifest-note role="status"></p>
+      <div class="booking-scheme" data-admin-scheme></div>
+      <p class="admin-seat" data-admin-seat aria-live="polite" hidden></p>
+      <table class="admin-table" data-admin-table hidden>
+        <thead>
+          <tr>
+            <th data-en="Seat" data-it="Posto">Место</th>
+            <th data-en="Passenger" data-it="Passeggero">Пассажир</th>
+            <th data-en="Class" data-it="Classe">Класс</th>
+            <th data-en="Booked" data-it="Prenotato">Билет выдан</th>
+            <th data-en="Ticket number" data-it="Numero del biglietto">Номер билета</th>
+          </tr>
+        </thead>
+        <tbody data-admin-rows></tbody>
+      </table>
+    </article>
+    <div class="admin-column">
+      <article class="live-flight-card" id="admin-gates" data-admin-gates>
+        <h2 data-en="Gates" data-it="Gate">Гейты</h2>
         <p id="flight-admin-target"></p>
-        <form id="flight-gate-form" class="request-form" hidden>
+        <form id="flight-gate-form" hidden>
           <label>
             <span data-en="Departure gate" data-it="Gate di partenza">Гейт вылета</span>
             <input id="flight-departure-gate" maxlength="16" autocomplete="off" />
@@ -166,77 +112,214 @@
             >
             <input id="flight-planned-gate" maxlength="16" autocomplete="off" />
           </label>
-          <label>
-            <span data-en="Actual gate when parked" data-it="Gate effettivo a parcheggio"
-              >Фактический гейт на стоянке</span
+          <label class="admin-wide">
+            <span
+              data-en="Actual arrival gate, once parked"
+              data-it="Gate di arrivo effettivo, a parcheggio"
+              >Фактический гейт прилёта, когда самолёт на стоянке</span
             >
             <input id="flight-actual-gate" maxlength="16" autocomplete="off" />
           </label>
+          <p
+            class="admin-wide"
+            data-en="An empty field removes your gate."
+            data-it="Un campo vuoto toglie il tuo gate."
+          >
+            Пустое поле убирает ваш гейт.
+          </p>
           <button class="button primary" type="submit" data-en="Save gates" data-it="Salva gate">
             Сохранить гейты
           </button>
         </form>
-        <p id="flight-admin-status" role="status"></p>
-      </div>
-    </article>
-  </div>
-  <div class="wrap">
-    <article class="live-flight-card account-part" id="admin-discount" data-admin-discount hidden>
-      <h2 data-en="Ticket discount" data-it="Sconto sui biglietti">Скидка на билеты</h2>
-      <p
-        data-en="Applies to new tickets. At 100 % a ticket is free. No money is taken in any case."
-        data-it="Vale per i nuovi biglietti. Al 100 % il biglietto è gratuito. In ogni caso non si paga nulla."
-      >
-        Действует на новые билеты. При 100 % билет бесплатный. Деньги не берутся в любом случае.
-      </p>
-      <form data-admin-discount-form class="request-form">
-        <label>
-          <span data-en="Discount, %" data-it="Sconto, %">Скидка, %</span>
-          <input name="discountPercent" type="number" min="0" max="100" step="5" required />
-        </label>
-        <button class="button primary" type="submit" data-en="Save discount" data-it="Salva sconto">
-          Сохранить скидку
+        <p
+          class="admin-no-gates"
+          data-en="Gates can be set once a flight is planned."
+          data-it="I gate si impostano quando c’è un volo previsto."
+        >
+          Гейты можно поставить, когда рейс запланирован.
+        </p>
+        <button
+          class="button"
+          type="button"
+          id="flight-end-uncertain"
+          data-en="Close without confirming arrival"
+          data-it="Chiudi senza confermare l’arrivo"
+          hidden
+        >
+          Закрыть рейс без подтверждения прилёта
         </button>
-      </form>
-      <p data-admin-discount-status role="status"></p>
-    </article>
-  </div>
-  <div class="wrap">
-    <article class="live-flight-card account-part" id="admin-manifest" data-admin-manifest hidden>
-      <h2 data-en="Tickets and manifest" data-it="Biglietti e manifesto">Билеты и манифест</h2>
-      <p data-admin-flight></p>
-      <table class="admin-manifest">
-        <thead>
-          <tr>
-            <th data-en="Seat" data-it="Posto">Место</th>
-            <th data-en="Class" data-it="Classe">Класс</th>
-            <th data-en="Passenger" data-it="Passeggero">Пассажир</th>
-            <th data-en="Booked" data-it="Prenotato">Куплен</th>
-            <th data-en="Reference" data-it="Riferimento">Номер</th>
-          </tr>
-        </thead>
-        <tbody data-admin-rows></tbody>
-      </table>
-    </article>
-  </div>
-  <div class="wrap">
-    <article class="live-flight-card account-part" id="admin-club" data-admin-club hidden>
-      <h2 data-en="Top three and club" data-it="Top tre e club">Топ-3 и клуб</h2>
+        <details class="admin-more">
+          <summary data-en="Connect the simulator" data-it="Collega il simulatore">
+            Подключить симулятор
+          </summary>
+          <form id="flight-collector-form">
+            <label class="admin-wide">
+              <span
+                data-en="Pairing code from the program on your computer"
+                data-it="Codice del programma sul tuo computer"
+                >Код из программы на вашем компьютере</span
+              >
+              <input
+                id="flight-pair-code"
+                required
+                pattern="[0-9a-fA-F]{16}"
+                maxlength="16"
+                spellcheck="false"
+                autocomplete="off"
+              />
+            </label>
+            <button class="button" type="submit" data-en="Connect" data-it="Collega">
+              Подключить
+            </button>
+          </form>
+        </details>
+        <p id="flight-admin-status" role="status"></p>
+      </article>
+      <article class="live-flight-card" id="admin-flight-data" data-admin-flight-data>
+        <h2 data-en="Flight data" data-it="Dati del volo">Данные рейса</h2>
+        <p
+          data-en="Visitors see them labelled “entered manually”. An empty field takes the value from VATSIM."
+          data-it="I visitatori li vedono con la scritta «inserito manualmente». Un campo vuoto prende il valore da VATSIM."
+        >
+          Посетители увидят их с подписью «введено вручную». Пустое поле берёт значение из VATSIM.
+        </p>
+        <form data-admin-flight-form>
+          <label
+            ><span data-en="Expected arrival, UTC" data-it="Arrivo previsto, UTC"
+              >Ожидаемый прилёт, UTC</span
+            ><input name="estimatedArrival" inputmode="numeric" maxlength="5" placeholder="17:20"
+          /></label>
+          <label
+            ><span data-en="Status" data-it="Stato">Статус</span
+            ><input name="status" maxlength="40"
+          /></label>
+          <label
+            ><span data-en="Note" data-it="Nota">Заметка</span><input name="note" maxlength="120"
+          /></label>
+          <label
+            ><span data-en="Next flight" data-it="Prossimo volo">Следующий рейс</span
+            ><input name="nextFlight" maxlength="60"
+          /></label>
+          <div class="admin-buttons admin-wide">
+            <button class="button primary" type="submit" data-en="Save" data-it="Salva">
+              Сохранить
+            </button>
+            <button
+              class="button"
+              type="button"
+              data-admin-flight-reset
+              data-en="Take everything from VATSIM"
+              data-it="Prendi tutto da VATSIM"
+            >
+              Взять всё из VATSIM
+            </button>
+          </div>
+        </form>
+        <p data-admin-flight-status role="status"></p>
+      </article>
+    </div>
+    <div class="admin-column">
+      <article class="live-flight-card" id="admin-discount" data-admin-discount>
+        <h2 data-en="Ticket discount" data-it="Sconto sui biglietti">Скидка на билеты</h2>
+        <p
+          data-en="For new tickets only. At 100 % a ticket is free. No money is taken in any case."
+          data-it="Solo per i nuovi biglietti. Al 100 % il biglietto è gratuito. In ogni caso non si paga nulla."
+        >
+          Только для новых билетов. При 100 % билет бесплатный. Деньги не берутся в любом случае.
+        </p>
+        <form data-admin-discount-form hidden novalidate>
+          <label>
+            <span data-en="Discount, %" data-it="Sconto, %">Скидка, %</span>
+            <input name="discountPercent" type="number" min="0" max="100" step="5" required />
+          </label>
+          <button
+            class="button primary"
+            type="submit"
+            data-en="Save discount"
+            data-it="Salva sconto"
+          >
+            Сохранить скидку
+          </button>
+        </form>
+        <p data-admin-discount-status role="status"></p>
+      </article>
+      <article class="live-flight-card" id="admin-requests" data-admin-requests>
+        <h2 data-en="Flight requests" data-it="Richieste di volo">Заявки на полёты</h2>
+        <p
+          data-en="Accept or decline a request and reply to the passenger."
+          data-it="Accetta o rifiuta una richiesta e rispondi al passeggero."
+        >
+          Принять или отклонить заявку и ответить пассажиру.
+        </p>
+        <a
+          class="button primary"
+          href="../requests.html#list-panel"
+          data-en="Open requests"
+          data-it="Apri le richieste"
+          >Открыть заявки</a
+        >
+      </article>
+      <article class="live-flight-card" id="admin-review">
+        <h2 data-en="Correct a flown ticket" data-it="Correggi un biglietto volato">
+          Исправить полёт пассажира
+        </h2>
+        <form data-admin-review-form>
+          <label
+            ><span data-en="Ticket number" data-it="Numero del biglietto">Номер билета</span
+            ><input name="reference" required maxlength="36" autocomplete="off"
+          /></label>
+          <label
+            ><span data-en="Action" data-it="Azione">Действие</span
+            ><select name="action">
+              <option value="reverse" data-en="Remove the hours" data-it="Togli le ore">
+                Снять начисленные часы
+              </option>
+              <option value="correct" data-en="Correct the time" data-it="Correggi il tempo">
+                Исправить время рейса
+              </option>
+            </select></label
+          >
+          <div class="admin-wide admin-times" data-review-times hidden>
+            <label
+              ><span data-en="Start of movement, your time" data-it="Inizio movimento, ora tua"
+                >Начало движения, ваше время</span
+              ><input name="blockOffAt" type="datetime-local"
+            /></label>
+            <label
+              ><span data-en="Parked, your time" data-it="A parcheggio, ora tua"
+                >Стоянка, ваше время</span
+              ><input name="blockOnAt" type="datetime-local"
+            /></label>
+          </div>
+          <label class="admin-wide"
+            ><span data-en="Reason, at least 10 characters" data-it="Motivo, almeno 10 caratteri"
+              >Причина, не короче 10 знаков</span
+            ><textarea name="reason" rows="3" required minlength="10" maxlength="500"></textarea>
+          </label>
+          <button class="button primary" type="submit" data-en="Save" data-it="Salva">
+            Сохранить
+          </button>
+        </form>
+        <p data-admin-review-status role="status"></p>
+      </article>
+    </div>
+    <article class="live-flight-card admin-wide" id="admin-club" data-admin-club>
+      <h2 data-en="SkyClub passengers" data-it="Passeggeri SkyClub">Пассажиры SkyClub</h2>
       <p
-        data-en="Hiding removes a passenger from the public top three. Data is kept."
-        data-it="Nascondere toglie un passeggero dalla top tre pubblica. I dati restano."
+        data-en="A hidden passenger is not in the public top three. Their hours are kept."
+        data-it="Un passeggero nascosto non è nella top tre pubblica. Le sue ore restano."
       >
-        Скрытие убирает пассажира из публичного Топ-3. Данные сохраняются.
+        Скрытый пассажир не попадает в публичный топ-3. Его часы сохраняются.
       </p>
       <label
-        ><span data-en="Find by nickname" data-it="Cerca per soprannome">Поиск по нику</span
+        ><span data-en="Find by name" data-it="Cerca per nome">Найти по имени</span
         ><input type="search" data-admin-search maxlength="60" autocomplete="off"
       /></label>
-      <table class="admin-manifest">
+      <table class="admin-table">
         <thead>
           <tr>
-            <th>#</th>
-            <th data-en="Nickname" data-it="Soprannome">Ник</th>
+            <th data-en="Place" data-it="Posizione">Место</th>
+            <th data-en="Name" data-it="Nome">Имя</th>
             <th data-en="Tier" data-it="Livello">Уровень</th>
             <th data-en="Hours" data-it="Ore">Часы</th>
             <th data-en="Top three" data-it="Top tre">Топ-3</th>
@@ -244,6 +327,7 @@
         </thead>
         <tbody data-admin-club-rows></tbody>
       </table>
+      <p data-admin-club-status role="status"></p>
     </article>
   </div>
 </section></main>
@@ -283,4 +367,4 @@
     ><button type="button" data-guide-skip>Пропустить</button>
   </div>
 </dialog>
-<script defer src="../page-shell.js?v=67"></script><script defer src="../site-guide.js?v=67"></script><script defer src="../admin-page.js?v=232"></script><script defer src="../pwa.js?v=67"></script><script type="module" src="../request-status.js?v=196"></script></body></html>
+<script defer src="../page-shell.js?v=67"></script><script defer src="../site-guide.js?v=67"></script><script defer src="../admin-page.js?v=276"></script><script defer src="../pwa.js?v=67"></script><script type="module" src="../request-status.js?v=276"></script></body></html>

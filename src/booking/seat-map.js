@@ -8,6 +8,7 @@ const labels = {
     scheme: 'Схема самолёта',
     seat: 'Место',
     taken: 'занято',
+    free: 'Свободно',
     exit: 'Выход',
     ordinary: 'обычная цена',
     against: 'к обычной цене',
@@ -44,6 +45,7 @@ const labels = {
     scheme: 'Aircraft scheme',
     seat: 'Seat',
     taken: 'taken',
+    free: 'Free',
     exit: 'Exit',
     ordinary: 'ordinary price',
     against: 'against the ordinary price',
@@ -75,6 +77,7 @@ const labels = {
     scheme: 'Schema dell’aereo',
     seat: 'Posto',
     taken: 'occupato',
+    free: 'Libero',
     exit: 'Uscita',
     ordinary: 'prezzo normale',
     against: 'sul prezzo normale',
@@ -115,7 +118,8 @@ export function findSeat(layout, id) {
   return (layout && seatsOf(layout).find((seat) => seat.id === id)) ?? null;
 }
 
-const findIn = (blocks, id) => blocks.flat().some((seat) => seat.id === id);
+const deckSeats = ({ plan }) =>
+  plan.flatMap(({ rows = [] }) => rows.flatMap(({ blocks }) => blocks.flat()));
 
 function price(factors, locale) {
   const low = Math.min(...factors);
@@ -204,14 +208,21 @@ function drawLegend(layout, locale) {
   return list;
 }
 
-function drawKey(layout, locale) {
+function drawKey(layout, locale, manifest) {
   const text = labels[locale];
   const rooms = new Set(layout.decks.flatMap(({ plan }) => plan.flatMap(({ room }) => room ?? [])));
   const seats = seatsOf(layout);
   const list = node('ul', 'seat-key');
   for (const [kind, name] of [
-    ['chosen', text.chosen],
-    ['taken', text.occupied],
+    ...(manifest
+      ? [
+          ['aboard', text.occupied],
+          ['free', text.free],
+        ]
+      : [
+          ['chosen', text.chosen],
+          ['taken', text.occupied],
+        ]),
     ['exit', text.exit],
     ['wc', text.wc],
     ['galley', text.galley],
@@ -221,6 +232,7 @@ function drawKey(layout, locale) {
     item.append(swatch(kind), node('span', '', name));
     list.append(item);
   }
+  if (manifest) return list;
   // The special rows of Economy with what they cost.
   for (const id of ['exit', 'front', 'quiet', 'last']) {
     const own = seats.filter(({ attributes }) => attributes.includes(id));
@@ -240,7 +252,9 @@ function drawKey(layout, locale) {
 }
 
 // Draws into `root`; `choose` gets the pressed seat. Returns the functions that change the scheme.
-export function createSeatMap(root, choose) {
+// The manifest of the administrator (DA-FR-177) turns the choice around: `taken` is a map from the
+// seat to the passenger, a taken seat can be pressed and a free one cannot.
+export function createSeatMap(root, choose, { manifest = false } = {}) {
   let buttons = [];
   let layout = null;
   let locale = 'ru';
@@ -287,7 +301,7 @@ export function createSeatMap(root, choose) {
         text.seat + ' ' + seat.id,
         facts.cabin,
         facts.place,
-        facts.price,
+        ...(manifest ? [] : [facts.price]),
       ].join(', ');
       return button;
     });
@@ -343,14 +357,22 @@ export function createSeatMap(root, choose) {
   }
 
   function mark() {
+    if (manifest)
+      for (const button of root.querySelectorAll('.deck-switch button')) {
+        const seats = deckSeats(layout.decks.find((item) => item.deck === button.value));
+        button.lastChild.textContent =
+          labels[locale].occupied + ': ' + seats.filter(({ id }) => taken.has(id)).length;
+      }
     for (const button of buttons) {
       const occupied = taken.has(button.value);
-      button.disabled = occupied;
+      button.disabled = occupied !== manifest;
       button.setAttribute('aria-pressed', String(button.value === chosen));
       button.setAttribute(
         'aria-label',
-        button.dataset.about + (occupied ? ', ' + labels[locale].taken : ''),
+        button.dataset.about +
+          (occupied ? ', ' + (manifest ? taken.get(button.value) : labels[locale].taken) : ''),
       );
+      if (manifest) button.title = taken.get(button.value) ?? '';
     }
     const free = buttons.filter((button) => !button.disabled);
     const start = free.find((button) => button.value === chosen) ?? free[0];
@@ -399,10 +421,12 @@ export function createSeatMap(root, choose) {
     // Seats are drawn again only for another aircraft or language.
     show(nextLayout, nextTaken, nextChosen, nextLocale) {
       const state = nextLayout ? nextLayout.family + nextLocale : '';
+      const moved = nextChosen && nextChosen !== chosen;
       layout = nextLayout;
       locale = nextLocale;
       taken = nextTaken;
       chosen = nextChosen;
+      const own = layout?.decks.find((item) => deckSeats(item).some(({ id }) => id === chosen));
       if (state !== drawn) {
         drawn = state;
         root.replaceChildren();
@@ -411,15 +435,17 @@ export function createSeatMap(root, choose) {
         viewport = node('div', 'aircraft-viewport');
         viewport.setAttribute('role', 'region');
         viewport.setAttribute('aria-label', labels[locale].scheme);
-        root.append(drawLegend(layout, locale));
+        // Without passengers nothing inside takes the focus, but the scheme can still be scrolled.
+        if (manifest) viewport.tabIndex = 0;
+        if (!manifest) root.append(drawLegend(layout, locale));
         if (layout.decks.length > 1) root.append(drawDecks());
-        root.append(viewport, drawKey(layout, locale));
-        const own = layout.decks.find(({ plan }) =>
-          plan.some(({ rows }) => rows?.some(({ blocks }) => findIn(blocks, chosen))),
-        );
-        showDeck((own ?? layout.decks[0]).deck);
-      }
-      mark();
+        root.append(viewport, drawKey(layout, locale, manifest));
+        // The administrator starts on the deck where somebody sits.
+        const busy =
+          manifest && layout.decks.find((item) => deckSeats(item).some(({ id }) => taken.has(id)));
+        showDeck((own || busy || layout.decks[0]).deck);
+      } else if (moved && own && own.deck !== deck) showDeck(own.deck);
+      else mark();
     },
   };
 }

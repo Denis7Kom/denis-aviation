@@ -70,6 +70,18 @@ const item = (id, status, ms) => ({
     },
   }),
 });
+// DA-FR-177: «Админка» is in the menu of the owner only.
+const isOwner = vm.runInContext('isOwner', context);
+const owner = {
+  email: 'deniska7best@gmail.com',
+  emailVerified: true,
+  providerData: [{ providerId: 'google.com' }],
+};
+assert.equal(isOwner(owner), true);
+assert.equal(isOwner({ ...owner, email: 'other@example.com' }), false);
+assert.equal(isOwner({ ...owner, emailVerified: false }), false);
+assert.equal(isOwner({ ...owner, providerData: [{ providerId: 'password' }] }), false);
+assert.equal(isOwner({ uid: 'alice' }), false);
 assert.equal(statusLink.dataset.status, 'none');
 authChanged({ uid: 'alice' });
 const oldCallback = received;

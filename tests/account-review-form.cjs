@@ -1,31 +1,6 @@
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const vm = require('node:vm');
 
-// Run the shipped account bundle with a small fake DOM. The bundle is cut before
-// start() so no network or Firebase code runs; hooks expose the private session.
-const source = fs.readFileSync('account-page.js', 'utf8');
-const marker = '  async function start() {';
-assert(source.includes(marker), 'account bundle layout changed');
-const hooks =
-  'globalThis.__hooks = { signIn(value) { user = value; }, stub(request, reload) { api = request; refresh = reload; } };\n';
-const script = source.slice(0, source.indexOf(marker)) + hooks + '})();';
-
-const generic = () =>
-  new Proxy(
-    { dataset: {}, children: [], classList: { toggle() {}, add() {}, remove() {} } },
-    {
-      get(target, key) {
-        if (key in target) return target[key];
-        if (key === 'querySelector') return () => generic();
-        return () => {};
-      },
-      set(target, key, value) {
-        target[key] = value;
-        return true;
-      },
-    },
-  );
+// The form of the admin page (#276) with a small fake DOM.
 const control = (value = '') => ({
   value,
   required: false,
@@ -58,40 +33,13 @@ const review = {
     for (const name of ['reference', 'reason', 'blockOffAt', 'blockOnAt'])
       elements[name].value = '';
   },
-  querySelector: () => button,
+  querySelector: (selector) => (selector === 'button' ? button : times),
 };
 elements.reference.required = true;
 elements.reason.required = true;
-const selectors = new Map([
-  ['[data-account-review]', review],
-  ['[data-review-times]', times],
-]);
-const context = vm.createContext({
-  document: {
-    documentElement: {},
-    querySelector: () => ({
-      querySelector: (selector) => selectors.get(selector) ?? generic(),
-      querySelectorAll: () => [],
-    }),
-  },
-  fetch: () => new Promise(() => {}),
-  MutationObserver: class {
-    observe() {}
-  },
-  Intl,
-  Date,
-});
-vm.runInContext(script, context);
-
 const requests = [];
-context.__hooks.stub(
-  async (path, payload) => {
-    requests.push({ path, payload });
-    return {};
-  },
-  async () => {},
-);
-context.__hooks.signIn({ uid: 'owner' });
+const codes = [];
+let failure = '';
 
 const select = (action) => {
   elements.action.value = action;
@@ -103,6 +51,15 @@ const fill = (values) => {
 const submit = () => review.listeners.submit({ preventDefault() {} });
 
 (async () => {
+  const { createReview } = await import('../src/admin/review.js');
+  createReview(
+    review,
+    async (payload) => {
+      if (failure) throw new Error(failure);
+      requests.push(payload);
+    },
+    (code) => codes.push(code),
+  );
   // Timing fields are required only for the correction action.
   assert.equal(elements.blockOffAt.required, false);
   select('correct');
@@ -116,9 +73,8 @@ const submit = () => review.listeners.submit({ preventDefault() {} });
   fill({ blockOffAt: '2026-12-20T10:00', blockOnAt: '2026-12-20T12:30' });
   await submit();
   assert.equal(requests.length, 1);
-  assert.equal(requests[0].path, '/admin/review');
-  assert.equal(requests[0].payload.action, 'correct');
-  assert.equal(Number.isFinite(requests[0].payload.blockOnAt), true);
+  assert.equal(requests[0].action, 'correct');
+  assert.equal(Number.isFinite(requests[0].blockOnAt), true);
   assert.equal(elements.action.value, 'reverse');
   assert.equal(times.hidden, true);
   assert.equal(elements.blockOffAt.required || elements.blockOnAt.required, false);
@@ -127,8 +83,18 @@ const submit = () => review.listeners.submit({ preventDefault() {} });
   fill({ reference: 'ref-2', reason: 'Credit reversed after review.' });
   await submit();
   assert.equal(requests.length, 2, 'reversal after a correction must submit');
-  assert.equal(requests[1].payload.action, 'reverse');
-  assert.equal('blockOffAt' in requests[1].payload, false);
+  assert.equal(requests[1].action, 'reverse');
+  assert.equal('blockOffAt' in requests[1], false);
+
+  // A refused review keeps the typed text and says why.
+  fill({ reference: 'ref-3', reason: 'Credit reversed after review.' });
+  failure = 'notFound';
+  await submit();
+  failure = 'anything else';
+  await submit();
+  assert.deepEqual(codes, ['saved', 'saved', 'notFound', 'saveFailed']);
+  assert.equal(elements.reference.value, 'ref-3');
+  assert.equal(button.disabled, false);
   console.log('PASS: review form timing fields, required validation and reset after correction');
 })().catch((error) => {
   console.error(error);
