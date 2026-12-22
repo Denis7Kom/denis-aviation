@@ -159,26 +159,53 @@
           </div>
           <div class="live-route-end live-route-end-to">
             <small data-route-to-label></small>
+            <s class="live-route-diverted" data-route-diverted hidden></s>
             <strong data-route-to></strong>
             <span class="live-route-city" data-route-to-city hidden></span>
             <small class="live-route-meta" data-route-to-meta hidden></small>
           </div>
         </div>
         <div class="flight-weather">
-          <details class="airport-weather" data-weather="from" hidden>
-            <summary>
-              <span data-weather-icon></span><span data-weather-place></span>
-              <span data-weather-brief></span>
-            </summary>
-            <dl></dl>
-          </details>
-          <details class="airport-weather" data-weather="to" hidden>
-            <summary>
-              <span data-weather-icon></span><span data-weather-place></span>
-              <span data-weather-brief></span>
-            </summary>
-            <dl></dl>
-          </details>
+          <div class="airport-info" data-airport-info="from" hidden>
+            <div class="airport-stations" data-stations="from" hidden>
+              <span class="airport-code" data-stations-airport></span>
+              <ul data-controllers></ul>
+              <details class="airport-atis" data-atis hidden>
+                <summary></summary>
+                <p></p>
+              </details>
+            </div>
+            <details class="airport-weather" data-weather="from" hidden>
+              <summary>
+                <span data-weather-icon></span
+                ><span
+                  ><span class="sr-only" data-weather-title></span><span data-weather-place></span
+                ></span>
+                <span data-weather-brief></span>
+              </summary>
+              <dl></dl>
+            </details>
+          </div>
+          <div class="airport-info" data-airport-info="to" hidden>
+            <div class="airport-stations" data-stations="to" hidden>
+              <span class="airport-code" data-stations-airport></span>
+              <ul data-controllers></ul>
+              <details class="airport-atis" data-atis hidden>
+                <summary></summary>
+                <p></p>
+              </details>
+            </div>
+            <details class="airport-weather" data-weather="to" hidden>
+              <summary>
+                <span data-weather-icon></span
+                ><span
+                  ><span class="sr-only" data-weather-title></span><span data-weather-place></span
+                ></span>
+                <span data-weather-brief></span>
+              </summary>
+              <dl></dl>
+            </details>
+          </div>
         </div>
         <dl class="flight-tiles" data-flight-tiles hidden>
           <div data-telemetry="altitude" hidden>
