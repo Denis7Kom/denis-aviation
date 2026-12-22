@@ -10,7 +10,7 @@ The live flight card on the home page. Reads the public VATSIM feed for the owne
 | `weather.js`                        | METAR decoding                                                                          |
 | `weather-words.js`                  | The decoded report in plain RU/EN/IT words                                              |
 | `stations.js`                       | Controllers on air and ATIS of an airport                                               |
-| `eta.js`                            | Planned, estimated and actual arrival times and delay                                   |
+| `eta.js`                            | Planned, estimated (climb, descent, approach) and actual arrival times and delay        |
 | `summary.js`                        | Route progress by flight phase; whole recorded pilot hours                              |
 | `pilot-time.js`, `pilot-hours.json` | Recorded pilot minutes and the snapshot refreshed by `scripts/refresh-vatsim-hours.mjs` |
 

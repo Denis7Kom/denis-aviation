@@ -765,6 +765,15 @@
   function stamp(value) {
     return typeof value === "string" ? Date.parse(value) : NaN;
   }
+  function cruiseSpeed(value) {
+    return /^\d{2,4}$/.test(value ?? "") ? inRange(Number(value), 100, 1500) : null;
+  }
+  function cruiseAltitude(value) {
+    const match = /^(?:FL)?(\d{2,5})$/.exec(value ?? "");
+    if (!match) return null;
+    const number = Number(match[1]);
+    return inRange(number < 1e3 ? number * 100 : number, 1e3, 6e4);
+  }
   function recent(time, now, maxAge = LIVE_MAX_AGE) {
     return Number.isFinite(time) && time <= now + 15e3 && now - time <= maxAge;
   }
@@ -800,6 +809,8 @@
         route: text(plan2?.route, 600),
         filedDuration: duration ? Number(duration[1]) * 60 + Number(duration[2]) : null,
         filedDeparture: departureTime ? Number(departureTime[1]) * 60 + Number(departureTime[2]) : null,
+        cruiseSpeed: cruiseSpeed(plan2?.cruise_tas),
+        cruiseAltitude: cruiseAltitude(plan2?.altitude),
         latitude: inRange(pilot.latitude, -90, 90),
         longitude: inRange(pilot.longitude, -180, 180),
         altitude: inRange(pilot.altitude, -2e3, 1e5),
@@ -1544,12 +1555,47 @@
       current
     };
   }
+  var APPROACH_SPEED = 150;
+  var APPROACH_MILES = 12;
+  var DESCENT_MILES_PER_1000_FT = 3;
+  var CLIMB_FEET_PER_MINUTE = 1800;
+  var EXTRA_MILES = 10;
+  function hoursBetweenSpeeds(miles, from, to) {
+    if (Math.abs(from - to) < 1) return miles / to;
+    return miles * Math.log(from / to) / (from - to);
+  }
+  function hoursToLand(miles, altitude, speed) {
+    if (speed <= APPROACH_SPEED) return miles / speed;
+    const approach = Math.min(miles, APPROACH_MILES);
+    const descent = Math.min(
+      miles - approach,
+      Math.max(altitude, 0) / 1e3 * DESCENT_MILES_PER_1000_FT
+    );
+    return (miles - approach - descent) / speed + hoursBetweenSpeeds(descent, speed, APPROACH_SPEED) + approach / APPROACH_SPEED;
+  }
+  function hoursFromClimb(miles, data) {
+    const cruise = Math.max(data.speed, data.cruiseSpeed);
+    const average = (data.speed + cruise) / 2;
+    const climbMiles = (feet2) => feet2 / CLIMB_FEET_PER_MINUTE / 60 * average;
+    const descentMiles = (feet2) => feet2 / 1e3 * DESCENT_MILES_PER_1000_FT;
+    const room = miles - APPROACH_MILES - descentMiles(data.altitude);
+    const feet = Math.min(
+      Math.max(data.cruiseAltitude - data.altitude, 0),
+      Math.max(room, 0) / (climbMiles(1) + descentMiles(1))
+    );
+    const climb = climbMiles(feet);
+    return climb / average + hoursToLand(miles - climb, data.altitude + feet, cruise);
+  }
   function estimatedArrival(data, phase, reference) {
     if (!AIRBORNE.includes(phase) || !Number.isFinite(reference)) return null;
     if (data?.speed === null || !(data.speed >= MIN_ESTIMATE_SPEED)) return null;
     const distance2 = distanceTo(data.arrival, data);
     if (!Number.isFinite(distance2)) return null;
-    return Math.round(reference + distance2 / data.speed * 60 * MINUTE3);
+    const altitude = data.altitude ?? 0;
+    const miles = distance2 + Math.min(EXTRA_MILES, distance2 / 5);
+    const climbing = phase === "climb" && data.cruiseSpeed && data.cruiseAltitude;
+    const hours = climbing ? hoursFromClimb(miles, { ...data, altitude }) : hoursToLand(miles, altitude, data.speed);
+    return Math.round(reference + hours * 60 * MINUTE3);
   }
   function actualArrival(flight2, data) {
     if (!flight2 || flight2.status !== "completed" || flight2.phase !== "parked" || flight2.callsign !== data.callsign || flight2.logon !== data.logon || !Number.isSafeInteger(flight2.blockOnAt) || flight2.blockOnAt <= 0)
