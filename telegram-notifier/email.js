@@ -99,9 +99,9 @@ function pass({ from, to, fields }) {
         .join('')}</tr>`,
     );
   return (
-    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#FBF7F1;border-top:6px solid #C8102E;border-radius:14px;margin:18px 0"><tr><td style="padding:20px">' +
-    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td style="${MONO};font-size:38px;font-weight:bold;color:#1B1416">${escape(from)}</td><td align="center" style="color:#C8102E;font-size:24px">&#9992;</td><td align="right" style="${MONO};font-size:38px;font-weight:bold;color:#1B1416">${escape(to)}</td></tr></table>` +
-    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-top:1px solid #E2D6C6;margin-top:12px">${rows.join('')}</table></td></tr></table>`
+    '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F5EEE3;border-top:6px solid #1A55B0;border-radius:14px;margin:18px 0"><tr><td style="padding:20px">' +
+    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td style="${MONO};font-size:38px;font-weight:bold;color:#1B1416">${escape(from)}</td><td align="center" style="color:#1A55B0;font-size:24px">&#9992;</td><td align="right" style="${MONO};font-size:38px;font-weight:bold;color:#1B1416">${escape(to)}</td></tr></table>` +
+    `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border-top:1px solid #D8CAB6;margin-top:12px">${rows.join('')}</table></td></tr></table>`
   );
 }
 
@@ -117,12 +117,12 @@ export function letter(kind, detail, language) {
     subject: content.title,
     textContent: `${content.title}\n\n${content.body}${facts}\n\n${content.action}: ${content.url}\n\n${reason}\n${off}: ${profile}`,
     htmlContent:
-      `<!doctype html><html lang="${escape(language)}"><body style="margin:0;background:#EFE3D3"><div style="max-width:560px;margin:0 auto;padding:24px 16px;font-family:Arial,sans-serif;color:#1B1416">` +
+      `<!doctype html><html lang="${escape(language)}"><body style="margin:0;background:#FCF8F1"><div style="max-width:560px;margin:0 auto;padding:24px 16px;font-family:Arial,sans-serif;color:#1B1416">` +
       `<p style="${MONO};font-size:12px;letter-spacing:2px;color:#5E534C;margin:0 0 12px">DENIS AVIATION</p>` +
       `<h1 style="font-size:22px;margin:0 0 10px">${escape(content.title)}</h1><p style="font-size:16px;line-height:1.5;margin:0">${escape(content.body)}</p>` +
       (content.pass ? pass(content.pass) : '') +
-      `<p style="margin:20px 0"><a href="${content.url}" style="display:inline-block;padding:14px 22px;border-radius:12px;background:#C8102E;color:#fff;text-decoration:none;font-weight:bold">${escape(content.action)}</a></p>` +
-      `<p style="font-size:12px;color:#5E534C">${escape(reason)} <a href="${profile}" style="color:#0A6F69">${escape(off)}</a></p></div></body></html>`,
+      `<p style="margin:20px 0"><a href="${content.url}" style="display:inline-block;padding:14px 22px;border-radius:12px;background:#1A55B0;color:#fff;text-decoration:none;font-weight:bold">${escape(content.action)}</a></p>` +
+      `<p style="font-size:12px;color:#5E534C">${escape(reason)} <a href="${profile}" style="color:#1A55B0">${escape(off)}</a></p></div></body></html>`,
   };
 }
 

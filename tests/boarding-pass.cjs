@@ -37,6 +37,14 @@ const assert = require('node:assert/strict');
   assert.ok(values(passSvg(passFacts(ticket, 'ru'))).includes('—'), 'unknown gate is a dash');
   assert.ok(values(passSvg(passFacts(ticket, 'ru', { arrived: true }))).includes('ПРИБЫЛ'));
 
+  // TCS-PASS-03: beige paper, the stub under the ticket, one shape for every bar.
+  for (const layout of ['wide', 'tall']) {
+    const svg = passSvg(passFacts(ticket, 'ru'), { layout });
+    assert.ok(svg.includes('fill="#F5EEE3"') && !/#0E0B0C|#E5203A/i.test(svg), 'beige paper');
+    assert.ok(svg.indexOf('class="pass-stub"') < svg.indexOf('class="pass-body"'));
+    assert.equal(svg.split('class="pass-bar"').length - 1, code128('2A9F04CD').bars.length);
+  }
+
   // Long names shrink and then end with an ellipsis; markup stays text.
   const long = values(passSvg(passFacts({ ...ticket, passenger: 'Ж'.repeat(121) }, 'ru')));
   const name = long.find((value) => value.startsWith('ЖЖ'));

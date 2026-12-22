@@ -1314,29 +1314,16 @@
       minute: "min"
     }
   };
-  var themes = {
-    dark: {
-      paper: "#0E0B0C",
-      ink: "#F4ECE2",
-      muted: "#A99D93",
-      red: "#E5203A",
-      teal: "#2FE6D6",
-      clay: "#E07A50",
-      line: "#2A2224",
-      stub: "#ECE6DC"
-    },
-    light: {
-      paper: "#FBF7F1",
-      ink: "#1B1416",
-      muted: "#5E534C",
-      red: "#C8102E",
-      teal: "#0A6F69",
-      clay: "#A84A26",
-      line: "#E2D6C6",
-      stub: "#EFE3D3"
-    }
+  var colors = {
+    paper: "#F5EEE3",
+    stub: "#EADFCE",
+    ink: "#1B1416",
+    muted: "#5E534C",
+    blue: "#1A55B0",
+    red: "#C8102E",
+    green: "#0A6F69",
+    line: "#D8CAB6"
   };
-  var stubInk = { ink: "#1B1416", muted: "#5E534C", clay: "#A84A26" };
   var MONO = "ui-monospace,SFMono-Regular,'JetBrains Mono',Menlo,Consolas,'Liberation Mono',monospace";
   var SERIF = "'Iowan Old Style','Palatino Linotype',Palatino,Georgia,'Times New Roman',serif";
   var PLANE = "M0-4 L14 0 L0 4 L3 0Z M2-1 L-6-9 L-2-9 L8-1Z M2 1 L-6 9 L-2 9 L8 1Z";
@@ -1373,10 +1360,10 @@
   function barcode(value, x, y, width, height) {
     const { bars, length } = code128(value);
     const unit = width / length;
-    const path = bars.map(
-      ([at, size]) => `M${(x + at * unit).toFixed(2)} ${y}h${(size * unit).toFixed(2)}v${height}h-${(size * unit).toFixed(2)}z`
-    ).join("");
-    return `<path d="${path}" fill="${stubInk.ink}" shape-rendering="crispEdges"/>`;
+    const shapes = bars.map(
+      ([at, size], index) => `<rect class="pass-bar" x="${(x + at * unit).toFixed(2)}" y="${y}" width="${(size * unit).toFixed(2)}" height="${height}" style="--shift:${index % 2 ? 3 : -3}px;--wait:${(0.4 + index * 0.07).toFixed(2)}s"/>`
+    );
+    return `<g fill="${colors.ink}" shape-rendering="crispEdges">${shapes.join("")}</g>`;
   }
   function waves(x, y, width, height) {
     let result = "";
@@ -1384,7 +1371,7 @@
       let path = "";
       for (let step = 0; step <= width; step += 4)
         path += (step ? "L" : "M") + (x + step) + " " + (y + 4 + row2 * height / 12 + 3 * Math.sin(step / 8.3 + row2 * 0.9)).toFixed(1);
-      result += `<path d="${path}" fill="none" stroke="#A84A26" stroke-width=".6" stroke-opacity=".24"/>`;
+      result += `<path d="${path}" fill="none" stroke="${colors.blue}" stroke-width=".6" stroke-opacity=".3"/>`;
     }
     return result;
   }
@@ -1443,35 +1430,35 @@
       facts.arrived ? text.arrived : text.confirmed
     ].join(". ");
   }
-  function route(facts, colors, box) {
+  function route(facts, box) {
     const { left, right, base, size, city, arc, plane } = box;
     return write(left, base, facts.departure, { size, color: colors.ink, bold: true }) + write(right, base, facts.arrival, { size, color: colors.ink, bold: true, end: true }) + write(left + 1, base + 26, facts.from.toUpperCase(), {
-      color: colors.teal,
+      color: colors.blue,
       spacing: 2,
       width: city
     }) + write(right, base + 26, facts.to, {
       size: 16,
-      color: colors.clay,
+      color: colors.blue,
       font: SERIF,
       italic: true,
       end: true,
       width: city
-    }) + `<path d="${arc}" fill="none" stroke="${colors.muted}" stroke-width="2" stroke-dasharray="4 7"/><g transform="translate(${plane})"><path class="pass-plane" d="${PLANE}" fill="${colors.red}"/></g>`;
+    }) + `<path class="pass-arc" d="${arc}" fill="none" stroke="${colors.muted}" stroke-width="2" stroke-dasharray="4 7"/><g class="pass-fly" transform="translate(${plane})"><path class="pass-plane" d="${PLANE}" fill="${colors.blue}"/></g>`;
   }
-  function field(x, y, label2, value, width, colors, accent) {
+  function field(x, y, label2, value, width, accent) {
     return write(x, y, label2, { color: colors.muted, spacing: 2, width }) + write(x, y + 22, value, { size: 16, color: accent ?? colors.ink, width });
   }
   function flightPlate(facts, x, y, width, id) {
     const { value, size } = fit(facts.callsign, width - 16, 34, 16, 0.68);
-    return `<defs><linearGradient id="${id}foil" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#8A6A00"/><stop offset=".5" stop-color="#0E7C74"/><stop offset="1" stop-color="#1B1416"/></linearGradient><clipPath id="${id}plate"><rect x="${x}" y="${y}" width="${width}" height="46" rx="4"/></clipPath></defs><g clip-path="url(#${id}plate)"><rect x="${x}" y="${y}" width="${width}" height="46" fill="#A84A26" fill-opacity=".08"/>${waves(x, y, width, 46)}</g><text x="${x + 8}" y="${y + 35}" font-family="${SERIF}" font-size="${size}" fill="url(#${id}foil)">${escape(value)}</text>`;
+    return `<defs><linearGradient id="${id}foil" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="${colors.blue}"/><stop offset=".5" stop-color="${colors.green}"/><stop offset="1" stop-color="${colors.ink}"/></linearGradient><clipPath id="${id}plate"><rect x="${x}" y="${y}" width="${width}" height="46" rx="4"/></clipPath></defs><g clip-path="url(#${id}plate)"><rect x="${x}" y="${y}" width="${width}" height="46" fill="${colors.blue}" fill-opacity=".08"/>${waves(x, y, width, 46)}</g><text x="${x + 8}" y="${y + 35}" font-family="${SERIF}" font-size="${size}" fill="url(#${id}foil)">${escape(value)}</text>`;
   }
-  var stubField = (x, y, label2, value, width) => write(x, y, label2, { color: stubInk.muted, spacing: 2, width }) + write(x, y + 26, value, { size: 22, color: stubInk.ink, font: SERIF, width });
-  function wide(facts, colors, id) {
+  var stubField = (x, y, label2, value, width) => write(x, y, label2, { color: colors.muted, spacing: 2, width }) + write(x, y + 26, value, { size: 22, color: colors.ink, font: SERIF, width });
+  function wide(facts, id) {
     const { text } = facts;
     const rows = [
       [36, "passenger", 204],
       [256, "cabin", 112],
-      [384, "gate", 104, colors.teal],
+      [384, "gate", 104, colors.blue],
       [504, "seat", 130]
     ];
     const more = [
@@ -1483,17 +1470,17 @@
     return {
       width: 900,
       height: 348,
-      body: `<rect width="900" height="348" fill="${colors.paper}"/><rect width="672" height="6" fill="${colors.red}"/>` + write(36, 44, `${text.title} · DENIS AVIATION`, {
+      body: `<rect width="672" height="348" fill="${colors.paper}"/><rect width="672" height="6" fill="${colors.blue}"/>` + write(36, 44, `${text.title} · DENIS AVIATION`, {
         color: colors.muted,
         spacing: 3,
         width: 400
       }) + write(636, 44, `${text.flight} ${facts.callsign}`, {
         size: 14,
-        color: colors.teal,
+        color: colors.blue,
         spacing: 2,
         end: true,
         width: 190
-      }) + route(facts, colors, {
+      }) + route(facts, {
         left: 36,
         right: 636,
         base: 166,
@@ -1501,39 +1488,38 @@
         city: 190,
         arc: "M206 126 Q336 30 456 120",
         plane: "456 120) rotate(37"
-      }) + (facts.arrived ? stamp(276, 168, -8, colors.red, [facts.departure, facts.callsign, text.confirmed], 0) + stamp(398, 172, 6, colors.teal, [facts.arrival, facts.callsign, text.arrived], 1) : stamp(336, 166, -8, colors.red, [facts.departure, facts.callsign, text.confirmed], 0)) + `<path d="M36 218H636" stroke="${colors.line}"/>` + rows.map(
-        ([x, key, width, accent]) => field(x, 244, text[key], facts[key], width, colors, accent)
-      ).join("") + more.map(([x, key, width]) => field(x, 298, text[key], facts[key], width, colors)).join("") + `<path d="M668 0V348" stroke="${colors.muted}" stroke-dasharray="3 6"/><rect x="672" width="228" height="348" fill="${colors.stub}"/><rect x="672" width="228" height="6" fill="${stubInk.clay}"/>` + write(694, 42, "Carta d’imbarco", {
+      }) + (facts.arrived ? stamp(276, 168, -8, colors.red, [facts.departure, facts.callsign, text.confirmed], 0) + stamp(398, 172, 6, colors.green, [facts.arrival, facts.callsign, text.arrived], 1) : stamp(336, 166, -8, colors.red, [facts.departure, facts.callsign, text.confirmed], 0)) + `<path d="M36 218H636" stroke="${colors.line}"/>` + rows.map(([x, key, width, accent]) => field(x, 244, text[key], facts[key], width, accent)).join("") + more.map(([x, key, width]) => field(x, 298, text[key], facts[key], width)).join("") + `<path d="M671 6V348" stroke="${colors.muted}" stroke-dasharray="3 6"/>`,
+      stub: `<rect x="672" width="228" height="348" fill="${colors.stub}"/><rect x="672" width="228" height="6" fill="${colors.blue}"/>` + write(694, 42, "Carta d’imbarco", {
         size: 16,
-        color: stubInk.clay,
+        color: colors.blue,
         font: SERIF,
         italic: true
       }) + flightPlate(facts, 686, 54, 192, id) + stubField(694, 124, text.to, facts.arrival, 90) + stubField(800, 124, text.seat, facts.seat, 80) + stubField(694, 180, text.gate, facts.gate, 90) + stubField(800, 180, text.cabin, facts.cabin, 80) + barcode(facts.number, 694, 226, 180, 58) + write(694, 306, `${text.ticket} ${facts.number}`, {
-        color: stubInk.ink,
+        color: colors.ink,
         width: 184
-      }) + write(694, 326, "denis7kom.github.io", { size: 12, color: stubInk.muted })
+      }) + write(694, 326, "denis7kom.github.io", { size: 12, color: colors.muted })
     };
   }
-  function tall(facts, colors, id) {
+  function tall(facts, id) {
     const { text } = facts;
     const cell = (index) => [index % 2 ? 20 : 210, 206 + Math.ceil(index / 2) * 54];
     const keys = ["passenger", "cabin", "seat", "gate", "aircraft", "date", "time"];
     return {
       width: 380,
       height: 672,
-      body: `<rect width="380" height="672" fill="${colors.paper}"/><rect width="380" height="6" fill="${colors.red}"/>` + write(20, 38, text.title, { color: colors.muted, spacing: 2, width: 190 }) + write(360, 38, `${text.flight} ${facts.callsign}`, {
-        color: colors.teal,
+      body: `<rect width="380" height="512" fill="${colors.paper}"/><rect width="380" height="6" fill="${colors.blue}"/>` + write(20, 38, text.title, { color: colors.muted, spacing: 2, width: 190 }) + write(360, 38, `${text.flight} ${facts.callsign}`, {
+        color: colors.blue,
         spacing: 1,
         end: true,
         width: 148
-      }) + route(facts, colors, {
+      }) + route(facts, {
         left: 20,
         right: 360,
         base: 126,
         size: 50,
         city: 160,
-        arc: "M146 96 Q194 44 236 88",
-        plane: "236 88) rotate(46"
+        arc: "M146 96 Q188 44 226 84",
+        plane: "226 84) rotate(46"
       }) + `<path d="M20 176H360" stroke="${colors.line}"/>` + keys.map((key, index) => {
         const [x, y] = index ? cell(index) : [20, 206];
         return field(
@@ -1542,30 +1528,32 @@
           text[key],
           facts[key],
           index ? 150 : 340,
-          colors,
-          key === "gate" ? colors.teal : void 0
+          key === "gate" ? colors.blue : void 0
         );
-      }).join("") + (facts.arrived ? stamp(104, 458, -8, colors.red, [facts.departure, facts.callsign, text.confirmed], 0) + stamp(268, 460, 6, colors.teal, [facts.arrival, facts.callsign, text.arrived], 1) : stamp(190, 458, -8, colors.red, [facts.departure, facts.callsign, text.confirmed], 0)) + `<path d="M0 508H380" stroke="${colors.muted}" stroke-dasharray="3 6"/><rect y="512" width="380" height="160" fill="${colors.stub}"/>` + write(20, 540, "Carta d’imbarco", {
+      }).join("") + (facts.arrived ? stamp(104, 458, -8, colors.red, [facts.departure, facts.callsign, text.confirmed], 0) + stamp(268, 460, 6, colors.green, [facts.arrival, facts.callsign, text.arrived], 1) : stamp(190, 458, -8, colors.red, [facts.departure, facts.callsign, text.confirmed], 0)) + `<path d="M0 511H380" stroke="${colors.muted}" stroke-dasharray="3 6"/>`,
+      stub: `<rect y="512" width="380" height="160" fill="${colors.stub}"/>` + write(20, 540, "Carta d’imbarco", {
         size: 16,
-        color: stubInk.clay,
+        color: colors.blue,
         font: SERIF,
         italic: true
-      }) + flightPlate(facts, 12, 552, 168, id) + stubField(20, 624, text.to, facts.arrival, 80) + stubField(116, 624, text.seat, facts.seat, 60) + barcode(facts.number, 200, 536, 162, 76) + write(200, 634, `${text.ticket} ${facts.number}`, { color: stubInk.ink, width: 162 }) + write(200, 654, "denis7kom.github.io", { size: 12, color: stubInk.muted })
+      }) + flightPlate(facts, 12, 552, 168, id) + stubField(20, 624, text.to, facts.arrival, 80) + stubField(116, 624, text.seat, facts.seat, 60) + barcode(facts.number, 200, 536, 162, 76) + write(200, 634, `${text.ticket} ${facts.number}`, { color: colors.ink, width: 162 }) + write(200, 654, "denis7kom.github.io", { size: 12, color: colors.muted })
     };
   }
   var count = 0;
-  function passSvg(facts, { layout = "wide", theme = "dark", scale = 1 } = {}) {
+  function passSvg(facts, { layout = "wide", scale = 1, outline = false } = {}) {
     const id = "pass" + ++count;
-    const { width, height, body } = (layout === "tall" ? tall : wide)(facts, themes[theme], id);
-    return `<svg xmlns="http://www.w3.org/2000/svg" class="pass-${layout}" viewBox="0 0 ${width} ${height}" width="${width * scale}" height="${height * scale}" role="img" aria-label="${escape(caption(facts))}"><defs><clipPath id="${id}card"><rect width="${width}" height="${height}" rx="16"/></clipPath></defs><g clip-path="url(#${id}card)">${body}</g></svg>`;
+    const { width, height, body, stub } = (layout === "tall" ? tall : wide)(facts, id);
+    return `<svg xmlns="http://www.w3.org/2000/svg" class="pass-${layout}" viewBox="0 0 ${width} ${height}" width="${width * scale}" height="${height * scale}" role="img" aria-label="${escape(caption(facts))}"><defs><clipPath id="${id}card"><rect width="${width}" height="${height}" rx="16"/></clipPath></defs><g clip-path="url(#${id}card)"><g class="pass-stub">${stub}</g><g class="pass-body">${body}</g></g>` + // Light paper on a white sheet needs an edge.
+    (outline ? `<rect x=".5" y=".5" width="${width - 1}" height="${height - 1}" rx="16" fill="none" stroke="${colors.muted}" stroke-opacity=".5"/>` : "") + `</svg>`;
+  }
+  function svgElement(markup) {
+    const parsed = new DOMParser().parseFromString(markup, "image/svg+xml");
+    return document.importNode(parsed.documentElement, true);
   }
   function passElement(facts) {
     const box = document.createElement("div");
     box.className = "pass-card";
-    for (const layout of ["wide", "tall"]) {
-      const parsed = new DOMParser().parseFromString(passSvg(facts, { layout }), "image/svg+xml");
-      box.append(document.importNode(parsed.documentElement, true));
-    }
+    for (const layout of ["wide", "tall"]) box.append(svgElement(passSvg(facts, { layout })));
     return box;
   }
   var A4 = [595.28, 841.89];
@@ -1625,7 +1613,7 @@ ${table}
   }
   async function jpegOf(facts) {
     const image = new Image();
-    image.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(passSvg(facts, { theme: "light", scale: 3 }));
+    image.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(passSvg(facts, { scale: 3, outline: true }));
     await image.decode();
     const canvas = document.createElement("canvas");
     canvas.width = image.naturalWidth;
@@ -1719,17 +1707,21 @@ ${table}
     const gates = /* @__PURE__ */ new Map();
     let drawn = "";
     let shown = null;
+    let movement = Promise.resolve();
+    let settled = "";
     function show(ticket, language2, journeys = []) {
       container.hidden = !ticket;
       shown = ticket ? [ticket, language2, journeys] : null;
       if (!ticket) {
         container.replaceChildren();
         drawn = "";
+        settled = "";
         return;
       }
       if (!gates.has(ticket.id)) {
         gates.set(ticket.id, ticket.gate ?? "");
-        readGate(ticket).then((gate) => {
+        readGate(ticket).then(async (gate) => {
+          await movement;
           gates.set(ticket.id, gate);
           if (shown?.[0].id === ticket.id) show(...shown);
         });
@@ -1768,8 +1760,15 @@ ${table}
       });
       const foot = node2("div", "", "ticket-foot");
       foot.append(rows, button);
-      container.replaceChildren(node2("h3", text.heading), passElement(facts), foot, problem);
+      const card = passElement(facts);
+      if (settled === ticket.reference) card.dataset.settled = "";
+      settled = ticket.reference;
+      container.replaceChildren(node2("h3", text.heading), card, foot, problem);
     }
+    show.print = (play) => {
+      movement = play(container.querySelector(".pass-card")).catch(() => {
+      });
+    };
     return show;
   }
 

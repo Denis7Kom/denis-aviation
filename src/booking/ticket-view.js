@@ -77,6 +77,8 @@ export function ticketView(container) {
   const gates = new Map();
   let drawn = '';
   let shown = null;
+  let movement = Promise.resolve();
+  let settled = '';
 
   function show(ticket, language, journeys = []) {
     container.hidden = !ticket;
@@ -84,11 +86,13 @@ export function ticketView(container) {
     if (!ticket) {
       container.replaceChildren();
       drawn = '';
+      settled = '';
       return;
     }
     if (!gates.has(ticket.id)) {
       gates.set(ticket.id, ticket.gate ?? '');
-      readGate(ticket).then((gate) => {
+      readGate(ticket).then(async (gate) => {
+        await movement; // a gate that comes late does not cut the movement short
         gates.set(ticket.id, gate);
         if (shown?.[0].id === ticket.id) show(...shown);
       });
@@ -128,7 +132,15 @@ export function ticketView(container) {
     });
     const foot = node('div', '', 'ticket-foot');
     foot.append(rows, button);
-    container.replaceChildren(node('h3', text.heading), passElement(facts), foot, problem);
+    const card = passElement(facts);
+    // A redraw of the same ticket, with its gate or in another language, comes without an entrance.
+    if (settled === ticket.reference) card.dataset.settled = '';
+    settled = ticket.reference;
+    container.replaceChildren(node('h3', text.heading), card, foot, problem);
   }
+  // Plays the issue of the ticket that is shown now (DA-FR-179).
+  show.print = (play) => {
+    movement = play(container.querySelector('.pass-card')).catch(() => {});
+  };
   return show;
 }
