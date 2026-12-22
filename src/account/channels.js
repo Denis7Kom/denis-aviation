@@ -118,6 +118,7 @@ function row(node, channel, session) {
   function draw() {
     const text = labels[session.language()];
     const { on, note, problem } = current ?? { problem: 'checking' };
+    state.dataset.tone = problem && problem !== 'checking' ? 'error' : '';
     state.textContent = problem
       ? text[problem]
       : [on ? text.on : text.off, note].filter(Boolean).join(' · ');

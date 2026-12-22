@@ -9,6 +9,8 @@ const ids = [
   'admin-overview',
   'admin-requests',
   'admin-flight-data',
+  'admin-gates',
+  'admin-discount',
   'admin-manifest',
   'admin-club',
 ];

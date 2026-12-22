@@ -30,6 +30,222 @@
     mod
   ));
 
+  // flight-admin.js
+  function createFlightAdmin(shell, db, firestore, isAdmin) {
+    const { doc, onSnapshot, runTransaction, serverTimestamp } = firestore;
+    const selector = (id) => shell.querySelector(id);
+    const gateForm = selector("#flight-gate-form");
+    const collectorForm = selector("#flight-collector-form");
+    const status2 = selector("#flight-admin-status");
+    const target = selector("#flight-admin-target");
+    const close = selector("#flight-end-uncertain");
+    const actual = selector("#flight-actual-gate");
+    const planned = selector("#flight-planned-gate");
+    const departure = selector("#flight-departure-gate");
+    const current = doc(db, "liveFlight", "current");
+    let user = null;
+    let flight = null;
+    let unsubscribeFlight = null;
+    let unsubscribeGates = null;
+    let displayedId = null;
+    function message(ru, en, it, failed = false) {
+      status2.dataset.tone = failed ? "error" : "";
+      status2.textContent = { ru, en, it }[document.documentElement.lang] || en;
+    }
+    function showFlight(next) {
+      const nextId = next?.id ?? null;
+      const targetChanged = nextId !== displayedId || next?.arrival !== flight?.arrival;
+      flight = next;
+      displayedId = nextId;
+      target.textContent = next ? next.callsign + " · " + next.departure + " → " + next.arrival : "";
+      gateForm.hidden = !next || next.status === "closed";
+      actual.disabled = next?.phase !== "parked" && !next?.arrivalStationary;
+      if (close) close.hidden = next?.status !== "uncertain";
+      if (!targetChanged) return;
+      if (unsubscribeGates) unsubscribeGates();
+      unsubscribeGates = null;
+      gateForm.reset();
+      if (!nextId) return;
+      unsubscribeGates = onSnapshot(
+        doc(db, "liveFlightGates", nextId),
+        (snapshot) => {
+          if (displayedId !== nextId || !user) return;
+          const data = snapshot.data();
+          departure.value = data?.departureAirport === flight.departure ? data.departureGate : "";
+          planned.value = data?.arrivalAirport === flight.arrival ? data.plannedArrivalGate : "";
+          actual.value = data?.arrivalAirport === flight.arrival ? data.actualArrivalGate : "";
+        },
+        () => message(
+          "Гейты недоступны",
+          "Gate records unavailable",
+          "Dati dei gate non disponibili",
+          true
+        )
+      );
+    }
+    function signIn(next) {
+      if (unsubscribeFlight) unsubscribeFlight();
+      unsubscribeFlight = null;
+      showFlight(null);
+      status2.textContent = "";
+      user = isAdmin(next) ? next : null;
+      shell.hidden = !user;
+      if (user) {
+        unsubscribeFlight = onSnapshot(
+          current,
+          (snapshot) => {
+            if (user === next) showFlight(snapshot.data());
+          },
+          () => message(
+            "Статус недоступен",
+            "Flight status unavailable",
+            "Stato del volo non disponibile",
+            true
+          )
+        );
+      }
+    }
+    const normalize = (value) => value.trim().toUpperCase();
+    gateForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      if (!user || !flight) return;
+      const operator = user;
+      const expected = flight;
+      const inputs = [departure, planned, actual].map((input) => normalize(input.value));
+      if (inputs.some((value) => !/^[A-Z0-9 -]{0,16}$/.test(value))) {
+        message(
+          "Допустимы буквы A–Z, цифры, пробел и дефис.",
+          "Use A–Z, digits, spaces or hyphens.",
+          "Usa A–Z, cifre, spazi o trattini.",
+          true
+        );
+        return;
+      }
+      const gates = doc(db, "liveFlightGates", expected.id);
+      const auditId = crypto.randomUUID();
+      try {
+        await runTransaction(db, async (transaction) => {
+          const [live, previous] = await Promise.all([
+            transaction.get(current),
+            transaction.get(gates)
+          ]);
+          if (operator !== user || live.data()?.id !== expected.id || live.data()?.arrival !== expected.arrival || live.data()?.status === "closed")
+            throw new Error("Flight changed");
+          const prior = previous.data() ?? null;
+          const active = live.data();
+          const manualArrival = inputs[2] && active.phase === "taxiIn" && active.arrivalStationary;
+          if (manualArrival) {
+            const history = doc(db, "flightHistory", expected.id);
+            const archive = await transaction.get(history);
+            if (!archive.exists() || !Number.isFinite(active.telemetryTime) || Date.now() - active.telemetryTime > 2e4)
+              throw new Error("Stationary evidence expired");
+            const final = {
+              phase: "parked",
+              status: "completed",
+              blockOnAt: active.telemetryTime,
+              updatedAt: serverTimestamp()
+            };
+            transaction.update(current, final);
+            transaction.update(history, final);
+          }
+          const next = {
+            departureAirport: expected.departure,
+            arrivalAirport: expected.arrival,
+            departureGate: inputs[0],
+            plannedArrivalGate: inputs[1],
+            actualArrivalGate: active.phase === "parked" || manualArrival ? inputs[2] : prior?.arrivalAirport === expected.arrival ? prior.actualArrivalGate : "",
+            revision: (prior?.revision ?? 0) + 1,
+            event: auditId,
+            updatedAt: serverTimestamp()
+          };
+          transaction.set(gates, next);
+          transaction.set(doc(db, "liveFlightGates", expected.id, "audit", auditId), {
+            actor: operator.uid,
+            previous: prior,
+            next,
+            updatedAt: serverTimestamp()
+          });
+        });
+        message("Гейты сохранены", "Gate assignments saved", "Gate salvati");
+      } catch {
+        message(
+          "Не удалось сохранить гейты",
+          "Could not save gate assignments",
+          "Impossibile salvare i gate",
+          true
+        );
+      }
+    });
+    close?.addEventListener("click", async () => {
+      if (!user || flight?.status !== "uncertain") return;
+      const operator = user;
+      const expectedId = flight.id;
+      try {
+        await runTransaction(db, async (transaction) => {
+          const history = doc(db, "flightHistory", expectedId);
+          const [live, privateRecord] = await Promise.all([
+            transaction.get(current),
+            transaction.get(history)
+          ]);
+          const publicData = live.data();
+          if (operator !== user || publicData?.id !== expectedId || publicData.status !== "uncertain" || !privateRecord.exists())
+            throw new Error("Flight changed");
+          const update = {
+            status: "closed",
+            boardingClosed: true,
+            arrivalStationary: false,
+            updatedAt: serverTimestamp()
+          };
+          transaction.update(current, update);
+          transaction.update(history, update);
+          transaction.set(doc(db, "flightHistory", expectedId, "review", "closed"), {
+            actor: operator.uid,
+            updatedAt: serverTimestamp()
+          });
+        });
+        message(
+          "Полёт закрыт без подтверждённого завершения",
+          "Flight closed without completion",
+          "Volo chiuso senza completamento"
+        );
+      } catch {
+        message(
+          "Не удалось закрыть полёт",
+          "Could not close the flight",
+          "Impossibile chiudere il volo",
+          true
+        );
+      }
+    });
+    collectorForm?.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      if (!user) return;
+      const operator = user;
+      const code = selector("#flight-pair-code");
+      try {
+        const token = await operator.getIdToken();
+        if (operator !== user) return;
+        const response = await fetch("http://127.0.0.1:4176/pair", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ code: code.value.trim().toLowerCase(), token }),
+          signal: AbortSignal.timeout(12e3)
+        });
+        if (!response.ok) throw new Error("Pairing rejected");
+        code.value = "";
+        message("Коннектор подключён", "Collector paired", "Connettore associato");
+      } catch {
+        message(
+          "Не удалось подключить коннектор",
+          "Could not pair the collector",
+          "Impossibile associare il connettore",
+          true
+        );
+      }
+    });
+    return signIn;
+  }
+
   // src/admin/main.js
   var root = document.querySelector(".admin-panel");
   var status = root.querySelector("[data-admin-status]");
@@ -43,6 +259,11 @@
   var clubRows = root.querySelector("[data-admin-club-rows]");
   var search = root.querySelector("[data-admin-search]");
   var requestsCard = root.querySelector("[data-admin-requests]");
+  var gatesCard = root.querySelector("[data-admin-gates]");
+  var discountCard = root.querySelector("[data-admin-discount]");
+  var discountForm = root.querySelector("[data-admin-discount-form]");
+  var discountStatus = root.querySelector("[data-admin-discount-status]");
+  var gatesAdmin = null;
   var endpoint = "";
   var clubUser = null;
   var clubData = [];
@@ -61,7 +282,10 @@
       hiddenLabel: "Скрыт",
       saveFailed: "Не удалось сохранить. Проверьте время (ЧЧ:ММ) и попробуйте ещё раз.",
       saved: "Сохранено.",
-      resetDone: "Сброшено к VATSIM."
+      resetDone: "Сброшено к VATSIM.",
+      discountSaved: "Скидка сохранена.",
+      discountRange: "Скидка должна быть целым числом от 0 до 100.",
+      discountDown: "Скидка пока недоступна: сервис бронирования не отвечает или не обновлён."
     },
     en: {
       loading: "Loading the manifest…",
@@ -76,7 +300,10 @@
       hiddenLabel: "Hidden",
       saveFailed: "Could not save. Check the time (HH:MM) and try again.",
       saved: "Saved.",
-      resetDone: "Reset to VATSIM."
+      resetDone: "Reset to VATSIM.",
+      discountSaved: "Discount saved.",
+      discountRange: "The discount is a whole number from 0 to 100.",
+      discountDown: "The discount is unavailable: the booking service is down or not updated."
     },
     it: {
       loading: "Caricamento del manifesto…",
@@ -91,14 +318,64 @@
       hiddenLabel: "Nascosto",
       saveFailed: "Impossibile salvare. Controlla l’ora (HH:MM) e riprova.",
       saved: "Salvato.",
-      resetDone: "Ripristinato VATSIM."
+      resetDone: "Ripristinato VATSIM.",
+      discountSaved: "Sconto salvato.",
+      discountRange: "Lo sconto è un numero intero da 0 a 100.",
+      discountDown: "Sconto non disponibile: il servizio non risponde o non è aggiornato."
     }
   };
   var language = () => copy[document.documentElement.lang] ? document.documentElement.lang : "ru";
   var setStatus = (code) => {
     status.dataset.code = code;
     status.textContent = code ? copy[language()][code] : "";
+    status.dataset.tone = ["denied", "unavailable", "saveFailed"].includes(code) ? "error" : "";
   };
+  var discountNote = (code) => {
+    discountStatus.textContent = code ? copy[language()][code] : "";
+    discountStatus.dataset.tone = ["discountRange", "discountDown"].includes(code) ? "error" : "";
+  };
+  async function discountRequest(user, payload) {
+    const response = await fetch(endpoint + "/admin/settings", {
+      method: payload ? "POST" : "GET",
+      headers: {
+        authorization: "Bearer " + await user.getIdToken(),
+        ...payload ? { "content-type": "application/json" } : {}
+      },
+      body: payload ? JSON.stringify(payload) : void 0,
+      cache: "no-store",
+      signal: AbortSignal.timeout(2e4)
+    });
+    if (!response.ok) throw new Error("settings");
+    return (await response.json()).discountPercent;
+  }
+  async function loadDiscount(user, id) {
+    discountNote("");
+    try {
+      const value = await discountRequest(user);
+      if (id !== generation) return;
+      discountForm.elements.discountPercent.value = value;
+      discountForm.hidden = false;
+    } catch {
+      if (id !== generation) return;
+      discountForm.hidden = true;
+      discountNote("discountDown");
+    }
+    discountCard.hidden = false;
+  }
+  discountForm.noValidate = true;
+  discountForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const input = discountForm.elements.discountPercent;
+    const value = Number(input.value);
+    if (input.value === "" || !Number.isInteger(value) || value < 0 || value > 100)
+      return discountNote("discountRange");
+    try {
+      await discountRequest(clubUser, { discountPercent: value });
+      discountNote("discountSaved");
+    } catch {
+      discountNote("discountDown");
+    }
+  });
   var cell = (text) => {
     const node = document.createElement("td");
     node.textContent = text;
@@ -230,6 +507,10 @@
     if (!response.ok) throw new Error("unavailable");
     render(await response.json());
     await loadClub(user, id);
+    if (id !== generation || !clubUser) return;
+    gatesCard.hidden = false;
+    gatesAdmin?.(user);
+    await loadDiscount(user, id);
   }
   async function start() {
     const config = await fetch("../booking-config.json", { cache: "no-store" }).then(
@@ -240,9 +521,10 @@
     if (url.protocol !== "https:" || url.username || url.password || url.search || url.hash)
       throw new Error("unavailable");
     endpoint = url.href.replace(/\/$/, "");
-    const [app, sdk] = await Promise.all([
+    const [app, sdk, fs] = await Promise.all([
       import("https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js"),
-      import("https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js")
+      import("https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js"),
+      import("https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js")
     ]);
     const firebase = app.getApps().length ? app.getApp() : app.initializeApp({
       apiKey: "AIzaSyDNhB8EMckVFlh3r2hSJr9KRZv6Pjlv65w",
@@ -252,6 +534,12 @@
       messagingSenderId: "700960122590"
     });
     const auth = sdk.getAuth(firebase);
+    gatesAdmin = createFlightAdmin(
+      root.querySelector("[data-admin-gates-shell]"),
+      fs.getFirestore(firebase),
+      fs,
+      Boolean
+    );
     login.addEventListener("click", () => {
       const provider = new sdk.GoogleAuthProvider();
       provider.setCustomParameters({ prompt: "select_account" });
@@ -262,6 +550,9 @@
       area.hidden = true;
       if (requestsCard) requestsCard.hidden = true;
       club.hidden = true;
+      gatesCard.hidden = true;
+      discountCard.hidden = true;
+      gatesAdmin?.(null);
       flightData.hidden = true;
       clubRows.replaceChildren();
       body.replaceChildren();

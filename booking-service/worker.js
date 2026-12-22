@@ -7,7 +7,16 @@ import { rankTop } from './ranking.js';
 import { firestore } from './firestore.js';
 import { googleAccessToken, lookupIdentity } from './google.js';
 import { departureGate } from '../src/flight-lifecycle/gate.js';
-import { flightManual, manifest, passengers, saveFlightManual, setHidden } from './admin.js';
+import {
+  discountOf,
+  flightManual,
+  manifest,
+  passengers,
+  saveFlightManual,
+  saveSettings,
+  setHidden,
+  settingsPath,
+} from './admin.js';
 import {
   accountData,
   acceptPolicy,
@@ -159,11 +168,12 @@ async function reserve(store, uid, input, now, filedMinutes) {
     const minutes = await filedMinutes(itinerary);
     const flightPath = 'reservationFlights/' + itinerary.id;
     const seatPath = flightPath + '/seats/' + seat.id;
-    const [bound, account, taken, gates] = await tx.get(
+    const [bound, account, taken, gates, settings] = await tx.get(
       flightPath,
       accountLock,
       seatPath,
       'liveFlightGates/' + itinerary.id,
+      settingsPath,
     );
     // Printed on the ticket; the stand is unknown while nobody entered or observed it.
     const gate = departureGate(itinerary, gates, flight);
@@ -180,7 +190,7 @@ async function reserve(store, uid, input, now, filedMinutes) {
       attributes: seat.attributes,
       passenger: details.display,
       ...(gate ? { gate } : {}),
-      ...quoteFare(itinerary.departure, itinerary.arrival, seat, minutes),
+      ...quoteFare(itinerary.departure, itinerary.arrival, seat, minutes, discountOf(settings)),
       confirmedAt: now(),
     };
     const writes = [
@@ -248,12 +258,13 @@ export function bookingApi({
         const itinerary = currentItinerary(await store.get(currentPath), now());
         await filedMinutes(itinerary);
         const flightPath = 'reservationFlights/' + itinerary.id;
-        const [bound, taken] = await Promise.all([
+        const [bound, taken, settings] = await Promise.all([
           store.get(flightPath),
           store.list(flightPath + '/seats', 400),
+          store.get(settingsPath),
         ]);
         checkLayout(itinerary, bound);
-        const value = { itinerary, taken };
+        const value = { itinerary, taken, discountPercent: discountOf(settings) };
         availability = { value, at: now() };
         return response(value);
       }
@@ -291,6 +302,7 @@ export function bookingApi({
           '/admin/review',
           '/admin/top/hide',
           '/admin/flight-data',
+          '/admin/settings',
         ].includes(pathname);
       if (
         !submission &&
@@ -299,6 +311,7 @@ export function bookingApi({
           (ticket ||
             pathname === '/account' ||
             pathname === '/admin/manifest' ||
+            pathname === '/admin/settings' ||
             pathname === '/admin/passengers')
         )
       )
@@ -337,6 +350,15 @@ export function bookingApi({
         manualCache = null;
         return response(result);
       }
+      if (pathname === '/admin/settings') {
+        if (identity.owner !== true) throw new BookingError('auth', 403);
+        if (request.method === 'GET')
+          return response({ discountPercent: discountOf(await store.get(settingsPath)) });
+        const result = await saveSettings(store, uid, await body(request), now());
+        if (!result) throw new BookingError('invalid', 400);
+        availability = null;
+        return response(result);
+      }
       if (pathname === '/admin/top/hide') {
         if (identity.owner !== true) throw new BookingError('auth', 403);
         const result = await setHidden(store, uid, await body(request), now());
@@ -368,13 +390,16 @@ export function bookingApi({
         const seat = selectedSeat(itinerary, input);
         const minutes = await filedMinutes(itinerary);
         const flightPath = 'reservationFlights/' + itinerary.id;
-        const [bound, taken] = await Promise.all([
+        const [bound, taken, settings] = await Promise.all([
           store.get(flightPath),
           store.get(flightPath + '/seats/' + seat.id),
+          store.get(settingsPath),
         ]);
         checkLayout(itinerary, bound);
         if (taken) throw new BookingError('taken');
-        return response(quoteFare(itinerary.departure, itinerary.arrival, seat, minutes));
+        return response(
+          quoteFare(itinerary.departure, itinerary.arrival, seat, minutes, discountOf(settings)),
+        );
       }
       const result = await reserve(store, uid, input, now, filedMinutes);
       availability = null;

@@ -99,3 +99,5 @@ Accessibility requirements DA-A11Y-01–10 and cases A11Y-01–10 extend DA-NFR-
 - DA-NFR-008: TCS-BOOK-04, 05.
 - DA-NFR-009: TCS-GOV-01.
 - DA-NFR-010: TCS-GOV-02.
+
+- #232: DA-SC-41 → DA-UC-41, DA-UC-40 → TCS-BOOK-12, TCS-ADM-03, DA-FR-161–167.

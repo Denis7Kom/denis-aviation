@@ -152,6 +152,7 @@
     function draw() {
       const text = labels[session.language()];
       const { on, note, problem } = current ?? { problem: "checking" };
+      state.dataset.tone = problem && problem !== "checking" ? "error" : "";
       state.textContent = problem ? text[problem] : [on ? text.on : text.off, note].filter(Boolean).join(" · ");
       button.textContent = on ? text.turnOff : text.turnOn;
       button.hidden = Boolean(problem);
@@ -1464,7 +1465,7 @@ ${table}
       heading: "Ваш билет",
       distance: "Расстояние",
       price: "Условный тариф",
-      discount: "Скидка 100%",
+      discount: (percent) => `Скидка ${percent}%`,
       total: "К оплате",
       reference: "Номер билета",
       download: "Скачать билет",
@@ -1474,7 +1475,7 @@ ${table}
       heading: "Your ticket",
       distance: "Distance",
       price: "Simulated fare",
-      discount: "100% discount",
+      discount: (percent) => `${percent}% discount`,
       total: "Total due",
       reference: "Ticket reference",
       download: "Download ticket",
@@ -1484,7 +1485,7 @@ ${table}
       heading: "Il tuo biglietto",
       distance: "Distanza",
       price: "Tariffa simulata",
-      discount: "Sconto del 100%",
+      discount: (percent) => `Sconto del ${percent}%`,
       total: "Totale da pagare",
       reference: "Riferimento biglietto",
       download: "Scarica il biglietto",
@@ -1503,7 +1504,12 @@ ${table}
     return [
       [text.distance, new Intl.NumberFormat(language2).format(pricing.distanceKm) + " km"],
       [text.price, money.format(pricing.fareCents / 100)],
-      [text.discount, money.format(pricing.discountCents / 100)],
+      [
+        text.discount(
+          pricing.fareCents ? Math.round(pricing.discountCents / pricing.fareCents * 100) : 100
+        ),
+        money.format(pricing.discountCents / 100)
+      ],
       [text.total, money.format(pricing.totalCents / 100)]
     ];
   }
@@ -1705,6 +1711,7 @@ ${table}
   function setStatus(key) {
     status.dataset.code = key;
     status.textContent = key ? t(key) : "";
+    status.dataset.tone = ["", "loading", "saved", "auth"].includes(key) ? "" : "error";
   }
   var node2 = (tag, value = "") => {
     const element = document.createElement(tag);
@@ -1773,6 +1780,16 @@ ${table}
     }
     holder.append(svg);
   }
+  function markNextTier(summary) {
+    const line = document.querySelector?.("[data-club-next]");
+    if (!line) return;
+    line.hidden = !summary;
+    if (!summary) return;
+    const hours2 = new Intl.NumberFormat(language(), { maximumFractionDigits: 1 });
+    line.textContent = summary.nextTier ? `${label("next")} (${summary.nextTier}): ${hours2.format(
+      (summary.nextTierAtMs - summary.durationMs) / 36e5
+    )} ${label("hour")}` : label("elite");
+  }
   function markCurrentTier(tier) {
     for (const step of document.querySelectorAll?.(".club-podium li") ?? []) {
       const current = step.querySelector("b")?.textContent.trim() === tier;
@@ -1784,6 +1801,7 @@ ${table}
     lastData = data;
     showPrivate(true);
     markCurrentTier(data.summary.tier);
+    markNextTier(data.summary);
     review.hidden = !data.owner;
     profile.elements.nickname.value = data.nickname;
     root.querySelector("[data-account-nickname]").textContent = data.nickname || "SkyClub";
@@ -1863,6 +1881,7 @@ ${table}
   function setDataStatus(key) {
     dataStatus.dataset.code = key;
     dataStatus.textContent = key ? t(key) : "";
+    dataStatus.dataset.tone = ["", "loading", "removed"].includes(key) ? "" : "error";
   }
   lookup.addEventListener("submit", async (event) => {
     event.preventDefault();
@@ -1944,6 +1963,7 @@ ${table}
   var telegramTimer = 0;
   var telegramLink = (action) => notifier(user, "/telegram/link", { action });
   function telegramView(linked, waiting = false) {
+    telegramState.dataset.tone = "";
     telegramState.textContent = waiting ? t("tgWait") : linked ? t("tgOn") : t("tgOff");
     telegramConnect.textContent = t("tgGet");
     telegramUnlink.textContent = t("tgUnlink");
@@ -1959,6 +1979,7 @@ ${table}
       if (!telegramOpen.hidden && !linked) telegramTimer = setTimeout(telegramRefresh, 8e3);
     } catch {
       telegramState.textContent = t("tgDown");
+      telegramState.dataset.tone = "error";
     }
   }
   telegramConnect.addEventListener("click", async () => {
@@ -1971,6 +1992,7 @@ ${table}
       telegramTimer = setTimeout(telegramRefresh, 8e3);
     } catch {
       telegramState.textContent = t("tgDown");
+      telegramState.dataset.tone = "error";
     } finally {
       telegramConnect.disabled = false;
     }
@@ -1981,6 +2003,7 @@ ${table}
       telegramView(false);
     } catch {
       telegramState.textContent = t("tgDown");
+      telegramState.dataset.tone = "error";
     }
   });
   async function refresh() {
@@ -2076,6 +2099,7 @@ ${table}
       provider.setCustomParameters({ prompt: "select_account" });
       sdk.signInWithPopup(auth, provider).catch(() => {
         setStatus("auth");
+        status.dataset.tone = "error";
       });
     });
     sdk.onAuthStateChanged(auth, async (current) => {
@@ -2085,6 +2109,7 @@ ${table}
       showPrivate(false);
       for (const hint of guestHints) hint.hidden = Boolean(current);
       markCurrentTier(null);
+      markNextTier(null);
       review.hidden = true;
       root.querySelector("[data-account-statistics]").replaceChildren();
       root.querySelector("[data-account-map]").replaceChildren();

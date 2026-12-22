@@ -98,6 +98,16 @@ const assert = require('node:assert/strict');
   assert.equal(logs()[1].previous.note, 'Slot delay');
   time = 80_000;
   assert.deepEqual((await call('/flight-manual')).data, {});
+  // TCS-BOOK-12: only the owner saves a discount of 0 to 100 percent.
+  assert.equal((await call('/admin/settings', 'owner')).data.discountPercent, 100);
+  assert.equal((await call('/admin/settings', 'guest', { discountPercent: 50 })).status, 403);
+  for (const discountPercent of [101, -1, 2.5, '50'])
+    assert.equal((await call('/admin/settings', 'owner', { discountPercent })).status, 400);
+  for (const discountPercent of [50, 0, 100]) {
+    assert.equal((await call('/admin/settings', 'owner', { discountPercent })).status, 200);
+    assert.equal((await call('/admin/settings', 'owner')).data.discountPercent, discountPercent);
+  }
+
   console.log(
     'PASS: manual flight data, labelled public values, no telemetry, reset and audit log',
   );

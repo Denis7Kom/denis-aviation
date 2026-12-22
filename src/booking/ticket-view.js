@@ -7,7 +7,7 @@ const labels = {
     heading: 'Ваш билет',
     distance: 'Расстояние',
     price: 'Условный тариф',
-    discount: 'Скидка 100%',
+    discount: (percent) => `Скидка ${percent}%`,
     total: 'К оплате',
     reference: 'Номер билета',
     download: 'Скачать билет',
@@ -17,7 +17,7 @@ const labels = {
     heading: 'Your ticket',
     distance: 'Distance',
     price: 'Simulated fare',
-    discount: '100% discount',
+    discount: (percent) => `${percent}% discount`,
     total: 'Total due',
     reference: 'Ticket reference',
     download: 'Download ticket',
@@ -27,7 +27,7 @@ const labels = {
     heading: 'Il tuo biglietto',
     distance: 'Distanza',
     price: 'Tariffa simulata',
-    discount: 'Sconto del 100%',
+    discount: (percent) => `Sconto del ${percent}%`,
     total: 'Totale da pagare',
     reference: 'Riferimento biglietto',
     download: 'Scarica il biglietto',
@@ -48,7 +48,12 @@ export function fareRows(pricing, language) {
   return [
     [text.distance, new Intl.NumberFormat(language).format(pricing.distanceKm) + ' km'],
     [text.price, money.format(pricing.fareCents / 100)],
-    [text.discount, money.format(pricing.discountCents / 100)],
+    [
+      text.discount(
+        pricing.fareCents ? Math.round((pricing.discountCents / pricing.fareCents) * 100) : 100,
+      ),
+      money.format(pricing.discountCents / 100),
+    ],
     [text.total, money.format(pricing.totalCents / 100)],
   ];
 }

@@ -137,6 +137,7 @@ const label = (key) => copy[language()][key];
 function setStatus(key) {
   status.dataset.code = key;
   status.textContent = key ? t(key) : '';
+  status.dataset.tone = ['', 'loading', 'saved', 'auth'].includes(key) ? '' : 'error';
 }
 const node = (tag, value = '') => {
   const element = document.createElement(tag);
@@ -212,6 +213,20 @@ function renderMap(airports) {
   holder.append(svg);
 }
 
+// The way from the passenger's hours to the next step of the climb (DA-FR-167).
+function markNextTier(summary) {
+  const line = document.querySelector?.('[data-club-next]');
+  if (!line) return;
+  line.hidden = !summary;
+  if (!summary) return;
+  const hours = new Intl.NumberFormat(language(), { maximumFractionDigits: 1 });
+  line.textContent = summary.nextTier
+    ? `${label('next')} (${summary.nextTier}): ${hours.format(
+        (summary.nextTierAtMs - summary.durationMs) / 3600_000,
+      )} ${label('hour')}`
+    : label('elite');
+}
+
 // The podium of SkyClub tiers marks the passenger's current tier (DA-FR-142).
 function markCurrentTier(tier) {
   for (const step of document.querySelectorAll?.('.club-podium li') ?? []) {
@@ -225,6 +240,7 @@ function render(data) {
   lastData = data;
   showPrivate(true);
   markCurrentTier(data.summary.tier);
+  markNextTier(data.summary);
   review.hidden = !data.owner;
   profile.elements.nickname.value = data.nickname;
   root.querySelector('[data-account-nickname]').textContent = data.nickname || 'SkyClub';
@@ -312,6 +328,7 @@ root.querySelector('[data-account-tickets]').addEventListener('click', (event) =
 function setDataStatus(key) {
   dataStatus.dataset.code = key;
   dataStatus.textContent = key ? t(key) : '';
+  dataStatus.dataset.tone = ['', 'loading', 'removed'].includes(key) ? '' : 'error';
 }
 lookup.addEventListener('submit', async (event) => {
   event.preventDefault();
@@ -398,6 +415,7 @@ const telegramUnlink = telegram.querySelector('[data-telegram-unlink]');
 let telegramTimer = 0;
 const telegramLink = (action) => notifier(user, '/telegram/link', { action });
 function telegramView(linked, waiting = false) {
+  telegramState.dataset.tone = '';
   telegramState.textContent = waiting ? t('tgWait') : linked ? t('tgOn') : t('tgOff');
   telegramConnect.textContent = t('tgGet');
   telegramUnlink.textContent = t('tgUnlink');
@@ -413,6 +431,7 @@ async function telegramRefresh() {
     if (!telegramOpen.hidden && !linked) telegramTimer = setTimeout(telegramRefresh, 8000);
   } catch {
     telegramState.textContent = t('tgDown');
+    telegramState.dataset.tone = 'error';
   }
 }
 telegramConnect.addEventListener('click', async () => {
@@ -425,6 +444,7 @@ telegramConnect.addEventListener('click', async () => {
     telegramTimer = setTimeout(telegramRefresh, 8000);
   } catch {
     telegramState.textContent = t('tgDown');
+    telegramState.dataset.tone = 'error';
   } finally {
     telegramConnect.disabled = false;
   }
@@ -435,6 +455,7 @@ telegramUnlink.addEventListener('click', async () => {
     telegramView(false);
   } catch {
     telegramState.textContent = t('tgDown');
+    telegramState.dataset.tone = 'error';
   }
 });
 
@@ -535,6 +556,7 @@ async function start() {
     provider.setCustomParameters({ prompt: 'select_account' });
     sdk.signInWithPopup(auth, provider).catch(() => {
       setStatus('auth');
+      status.dataset.tone = 'error';
     });
   });
   sdk.onAuthStateChanged(auth, async (current) => {
@@ -545,6 +567,7 @@ async function start() {
     // Signed in: no guest texts, even while the data loads or the service is down.
     for (const hint of guestHints) hint.hidden = Boolean(current);
     markCurrentTier(null);
+    markNextTier(null);
     review.hidden = true;
     root.querySelector('[data-account-statistics]').replaceChildren();
     root.querySelector('[data-account-map]').replaceChildren();

@@ -90,6 +90,57 @@
     </article>
   </div>
   <div class="wrap">
+    <article class="live-flight-card account-part" id="admin-gates" data-admin-gates hidden>
+      <h2 data-en="Gates" data-it="Gate">Гейты</h2>
+      <div data-admin-gates-shell>
+        <p id="flight-admin-target"></p>
+        <form id="flight-gate-form" class="request-form" hidden>
+          <label>
+            <span data-en="Departure gate" data-it="Gate di partenza">Гейт вылета</span>
+            <input id="flight-departure-gate" maxlength="16" autocomplete="off" />
+          </label>
+          <label>
+            <span data-en="Planned arrival gate" data-it="Gate di arrivo previsto"
+              >Плановый гейт прилёта</span
+            >
+            <input id="flight-planned-gate" maxlength="16" autocomplete="off" />
+          </label>
+          <label>
+            <span data-en="Actual gate when parked" data-it="Gate effettivo a parcheggio"
+              >Фактический гейт на стоянке</span
+            >
+            <input id="flight-actual-gate" maxlength="16" autocomplete="off" />
+          </label>
+          <button class="button primary" type="submit" data-en="Save gates" data-it="Salva gate">
+            Сохранить гейты
+          </button>
+        </form>
+        <p id="flight-admin-status" role="status"></p>
+      </div>
+    </article>
+  </div>
+  <div class="wrap">
+    <article class="live-flight-card account-part" id="admin-discount" data-admin-discount hidden>
+      <h2 data-en="Ticket discount" data-it="Sconto sui biglietti">Скидка на билеты</h2>
+      <p
+        data-en="Applies to new tickets. At 100 % a ticket is free. No money is taken in any case."
+        data-it="Vale per i nuovi biglietti. Al 100 % il biglietto è gratuito. In ogni caso non si paga nulla."
+      >
+        Действует на новые билеты. При 100 % билет бесплатный. Деньги не берутся в любом случае.
+      </p>
+      <form data-admin-discount-form class="request-form">
+        <label>
+          <span data-en="Discount, %" data-it="Sconto, %">Скидка, %</span>
+          <input name="discountPercent" type="number" min="0" max="100" step="5" required />
+        </label>
+        <button class="button primary" type="submit" data-en="Save discount" data-it="Salva sconto">
+          Сохранить скидку
+        </button>
+      </form>
+      <p data-admin-discount-status role="status"></p>
+    </article>
+  </div>
+  <div class="wrap">
     <article class="live-flight-card account-part" id="admin-manifest" data-admin-manifest hidden>
       <h2 data-en="Tickets and manifest" data-it="Biglietti e manifesto">Билеты и манифест</h2>
       <p data-admin-flight></p>

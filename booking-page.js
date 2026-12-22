@@ -1936,7 +1936,7 @@ ${table}
       heading: "Ваш билет",
       distance: "Расстояние",
       price: "Условный тариф",
-      discount: "Скидка 100%",
+      discount: (percent) => `Скидка ${percent}%`,
       total: "К оплате",
       reference: "Номер билета",
       download: "Скачать билет",
@@ -1946,7 +1946,7 @@ ${table}
       heading: "Your ticket",
       distance: "Distance",
       price: "Simulated fare",
-      discount: "100% discount",
+      discount: (percent) => `${percent}% discount`,
       total: "Total due",
       reference: "Ticket reference",
       download: "Download ticket",
@@ -1956,7 +1956,7 @@ ${table}
       heading: "Il tuo biglietto",
       distance: "Distanza",
       price: "Tariffa simulata",
-      discount: "Sconto del 100%",
+      discount: (percent) => `Sconto del ${percent}%`,
       total: "Totale da pagare",
       reference: "Riferimento biglietto",
       download: "Scarica il biglietto",
@@ -1975,7 +1975,12 @@ ${table}
     return [
       [text.distance, new Intl.NumberFormat(language).format(pricing.distanceKm) + " km"],
       [text.price, money.format(pricing.fareCents / 100)],
-      [text.discount, money.format(pricing.discountCents / 100)],
+      [
+        text.discount(
+          pricing.fareCents ? Math.round(pricing.discountCents / pricing.fareCents * 100) : 100
+        ),
+        money.format(pricing.discountCents / 100)
+      ],
       [text.total, money.format(pricing.totalCents / 100)]
     ];
   }
@@ -2061,7 +2066,7 @@ ${table}
       closed: "Регистрация закрыта. Она открывается, когда рейс запланирован, и закрывается, когда самолёт начинает движение.",
       currentTicket: "Открыть билет на этот рейс",
       topPassengers: "Топ пассажиров",
-      topLead: "Летайте с нами и зарабатывайте SkyClub Points: каждый час в небе приносит 100 баллов.",
+      topLead: "Летайте с нами и зарабатывайте SkyClub Points.",
       topFree: "Место свободно",
       opening: "Открываем регистрацию на этот рейс. Обычно это занимает меньше минуты.",
       hoursUnit: "ч",
@@ -2088,7 +2093,7 @@ ${table}
       closed: "Registration is closed. It opens when a flight is planned and closes when the aircraft starts moving.",
       currentTicket: "Open the ticket for this flight",
       topPassengers: "Top passengers",
-      topLead: "Fly with us and earn SkyClub Points: every hour in the sky brings 100 points.",
+      topLead: "Fly with us and earn SkyClub Points.",
       topFree: "Place available",
       opening: "Opening registration for this flight. It usually takes less than a minute.",
       hoursUnit: "h",
@@ -2115,7 +2120,7 @@ ${table}
       closed: "Registrazione chiusa. Si apre quando il volo è pianificato e si chiude quando l’aereo inizia a muoversi.",
       currentTicket: "Apri il biglietto di questo volo",
       topPassengers: "Migliori passeggeri",
-      topLead: "Vola con noi e guadagna SkyClub Points: ogni ora in cielo vale 100 punti.",
+      topLead: "Vola con noi e guadagna SkyClub Points.",
       topFree: "Posto libero",
       opening: "Stiamo aprendo la registrazione per questo volo. Di solito serve meno di un minuto.",
       hoursUnit: "h",
@@ -2163,6 +2168,7 @@ ${table}
   var itinerary = null;
   var taken = /* @__PURE__ */ new Set();
   var fare = null;
+  var discount = 100;
   var pending = null;
   var uncertain = false;
   var ticket = null;
@@ -2181,10 +2187,12 @@ ${table}
   }
   var PLAN_RETRY = 2e4;
   var beforeOpening = ["closed", "noPlan"];
+  var quietStates = ["", "opening", "loading", "pending", "closed", "noPlan"];
   function statusText(id) {
     message = id;
     const shown = docked?.dataset.flight === "planned" && beforeOpening.includes(id) ? "opening" : id;
     status.textContent = shown ? copy()[shown] ?? copy().unavailable : "";
+    status.dataset.tone = quietStates.includes(shown) ? "" : "error";
   }
   function routeStrip(flight) {
     const strip = node3("div", "", "pass-route");
@@ -2300,7 +2308,7 @@ ${table}
     field2("price").textContent = facts.price;
     field2("fare").hidden = !fare;
     field2("fare").textContent = fare ? money.format(fare.fareCents / 100) : "";
-    field2("total").textContent = "0 €";
+    field2("total").textContent = fare ? money.format(fare.totalCents / 100) : discount === 100 ? "0 €" : "—";
     person.hidden = !account;
     login.hidden = Boolean(account);
     consent.hidden = login.hidden;
@@ -2371,6 +2379,7 @@ ${table}
     if (itinerary?.id !== data.itinerary.id) seat = null;
     itinerary = data.itinerary;
     taken = new Set(data.taken);
+    discount = data.discountPercent ?? 100;
     if (seat && taken.has(seat.id)) seat = null;
   }
   var opening = null;
@@ -2472,6 +2481,16 @@ ${table}
     ticketNode.focus();
   });
   document.addEventListener("aviation:language", render);
+  var SEAT_REFRESH = 15e3;
+  async function refreshSeats() {
+    if (mapNode.hidden || busy || uncertain || !itinerary || globalThis.document.hidden) return;
+    const chosen = seat?.id;
+    await loadFlight().catch(() => {
+    });
+    if (chosen && !seat) statusText("taken");
+    render();
+  }
+  globalThis.setInterval?.(refreshSeats, SEAT_REFRESH);
   var planRetry = 0;
   async function followFlight() {
     clearTimeout(planRetry);

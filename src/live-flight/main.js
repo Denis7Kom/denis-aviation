@@ -17,6 +17,8 @@ import {
   fetchManual,
 } from './sources.js';
 import { decodeMetar } from './weather.js';
+import { weatherIcon } from './weather-icon.js';
+import { fleet } from '../data/aircraft.js';
 import { weatherWords } from './weather-words.js';
 import {
   PHASES,
@@ -90,7 +92,7 @@ const copy = {
     to: 'Прилёт',
     unavailable: 'Данные недоступны',
     planned: 'Рейс запланирован',
-    plannedNote: 'Рейс подан в сеть VATSIM. Ожидаем прибытия борта. Гейт закрыт.',
+    plannedNote: 'Регистрация на рейс уже началась. Гейт ещё закрыт — ожидаем прибытия борта.',
     departsIn: 'Вылет через',
     departsNow: 'Время вылета подошло',
     hour: 'ч',
@@ -147,7 +149,7 @@ const copy = {
     unavailable: 'Data unavailable',
     planned: 'Flight planned',
     plannedNote:
-      'The flight is filed on VATSIM. Waiting for the aircraft to arrive. The gate is closed.',
+      'Registration for the flight has opened. The gate is still closed — waiting for the aircraft.',
     departsIn: 'Departs in',
     departsNow: 'Departure time has come',
     hour: 'h',
@@ -204,7 +206,7 @@ const copy = {
     unavailable: 'Dati non disponibili',
     planned: 'Volo pianificato',
     plannedNote:
-      'Il volo è depositato su VATSIM. In attesa dell’arrivo dell’aereo. Il gate è chiuso.',
+      'La registrazione per il volo è aperta. Il gate è ancora chiuso: aspettiamo l’aereo.',
     departsIn: 'Partenza tra',
     departsNow: "L'ora di partenza è arrivata",
     hour: 'h',
@@ -391,10 +393,11 @@ function announceFlight() {
 }
 
 // The callsign as letters of a flight board: the airline apart from the number.
-function renderCallsign(callsign) {
+function renderCallsign(callsign, type) {
   callsignNode.hidden = !callsign;
-  if (callsignNode.dataset.callsign === callsign) return;
-  callsignNode.dataset.callsign = callsign;
+  const drawn = callsign + ' ' + (type ?? '');
+  if (callsignNode.dataset.callsign === drawn) return;
+  callsignNode.dataset.callsign = drawn;
   const spoken = document.createElement('span');
   spoken.className = 'sr-only';
   spoken.textContent = callsign;
@@ -410,7 +413,10 @@ function renderCallsign(callsign) {
     }
     board.append(word);
   }
-  callsignNode.replaceChildren(spoken, board);
+  const model = document.createElement('span');
+  model.className = 'flight-model';
+  model.textContent = fleet.find(({ code }) => code === type)?.name ?? type ?? '';
+  callsignNode.replaceChildren(spoken, board, model);
 }
 
 // Weather of both airports, closed until the visitor opens it.
@@ -421,6 +427,11 @@ function renderWeather(locale, shownFlight) {
     const weather = report ? weatherWords(decodeMetar(report, airport, Date.now()), locale) : null;
     node.hidden = !weather;
     if (!weather) continue;
+    const sign = node.querySelector('[data-weather-icon]');
+    if (sign.dataset.sky !== weather.icon) {
+      sign.dataset.sky = weather.icon ?? '';
+      sign.innerHTML = weatherIcon(weather.icon);
+    }
     node.querySelector('[data-weather-place]').textContent =
       weather.title + ' · ' + (airportCity(airport, locale) || airport);
     node.querySelector('[data-weather-brief]').textContent = weather.brief;
@@ -471,7 +482,7 @@ function render() {
       : labels.interrupted;
   card.dataset.state = shown;
   const shownFlight = scheduled ?? (observation.status === 'live' ? observation.data : null);
-  renderCallsign(shownFlight?.callsign ?? '');
+  renderCallsign(shownFlight?.callsign ?? '', shownFlight?.aircraft);
   // Over the route line; without a route the state is all that the card has to say.
   const place = routeNode.hidden ? topNode : trackNode;
   if (statusNode.parentElement !== place) place.prepend(statusNode);
@@ -492,7 +503,6 @@ function render() {
   if (!details.hidden) {
     const data = observation.data;
     const fields = {
-      aircraft: data.aircraft,
       altitude: number(data.altitude, ' ft'),
       speed: number(data.speed, ' kt'),
       heading: number(data.heading, '°'),

@@ -412,6 +412,7 @@ function renderAdminAlerts() {
     return;
   }
   if (adminAlertProblem || !lastSnapshot) {
+    $('#admin-alert-count').dataset.tone = adminAlertProblem ? 'error' : '';
     $('#admin-alert-count').textContent = adminAlertProblem
       ? text('Не удалось загрузить заявки.', 'Could not load requests.')
       : text('Проверяем заявки...', 'Checking requests...');
@@ -419,6 +420,7 @@ function renderAdminAlerts() {
   }
   const newRequests = lastSnapshot.docs.filter((item) => item.data().status === 'new');
   const count = Number.isFinite(requestCounts.new) ? requestCounts.new : newRequests.length;
+  $('#admin-alert-count').dataset.tone = '';
   $('#admin-alert-count').textContent = lastSnapshot.metadata?.fromCache
     ? text(
         `Новых заявок: ${count} · соединение восстанавливается`,
@@ -1405,6 +1407,7 @@ function renderPushStatus() {
   const active = !!user && pushOwner === user.uid && !!pushToken;
   const configured = hasBackgroundPush();
   if (!configured) {
+    if ($('#push-status')) $('#push-status').dataset.tone = pushProblem ? 'error' : '';
     if ($('#push-status'))
       $('#push-status').textContent =
         pushProblem ||
@@ -1429,7 +1432,10 @@ function renderPushStatus() {
             ? text('Включить фоновые уведомления', 'Enable background notifications')
             : text('Подключить фоновые уведомления', 'Connect background notifications');
   }
-  if (configured && $('#push-status')) $('#push-status').textContent = pushProblem;
+  if (configured && $('#push-status')) {
+    $('#push-status').textContent = pushProblem;
+    $('#push-status').dataset.tone = pushProblem ? 'error' : '';
+  }
 }
 async function registerPush() {
   const account = user;
@@ -2028,7 +2034,7 @@ async function start() {
       if (flightAdminShell?.tagName === 'SECTION') {
         flightAdmin?.(u);
         if (isAdmin(u) && !flightAdminLoad) {
-          flightAdminLoad = import('./flight-admin.js?v=72')
+          flightAdminLoad = import('./flight-admin.js?v=232')
             .then(({ createFlightAdmin }) => {
               flightAdmin = createFlightAdmin(flightAdminShell, db, fs, isAdmin);
               flightAdmin(auth.currentUser);

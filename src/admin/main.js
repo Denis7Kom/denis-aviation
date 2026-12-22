@@ -1,3 +1,5 @@
+import { createFlightAdmin } from '../../flight-admin.js';
+
 const root = document.querySelector('.admin-panel');
 const status = root.querySelector('[data-admin-status]');
 const login = root.querySelector('[data-admin-login]');
@@ -10,6 +12,11 @@ const club = root.querySelector('[data-admin-club]');
 const clubRows = root.querySelector('[data-admin-club-rows]');
 const search = root.querySelector('[data-admin-search]');
 const requestsCard = root.querySelector('[data-admin-requests]');
+const gatesCard = root.querySelector('[data-admin-gates]');
+const discountCard = root.querySelector('[data-admin-discount]');
+const discountForm = root.querySelector('[data-admin-discount-form]');
+const discountStatus = root.querySelector('[data-admin-discount-status]');
+let gatesAdmin = null;
 let endpoint = '';
 let clubUser = null;
 let clubData = [];
@@ -30,6 +37,9 @@ const copy = {
     saveFailed: 'Не удалось сохранить. Проверьте время (ЧЧ:ММ) и попробуйте ещё раз.',
     saved: 'Сохранено.',
     resetDone: 'Сброшено к VATSIM.',
+    discountSaved: 'Скидка сохранена.',
+    discountRange: 'Скидка должна быть целым числом от 0 до 100.',
+    discountDown: 'Скидка пока недоступна: сервис бронирования не отвечает или не обновлён.',
   },
   en: {
     loading: 'Loading the manifest…',
@@ -45,6 +55,9 @@ const copy = {
     saveFailed: 'Could not save. Check the time (HH:MM) and try again.',
     saved: 'Saved.',
     resetDone: 'Reset to VATSIM.',
+    discountSaved: 'Discount saved.',
+    discountRange: 'The discount is a whole number from 0 to 100.',
+    discountDown: 'The discount is unavailable: the booking service is down or not updated.',
   },
   it: {
     loading: 'Caricamento del manifesto…',
@@ -60,13 +73,66 @@ const copy = {
     saveFailed: 'Impossibile salvare. Controlla l’ora (HH:MM) e riprova.',
     saved: 'Salvato.',
     resetDone: 'Ripristinato VATSIM.',
+    discountSaved: 'Sconto salvato.',
+    discountRange: 'Lo sconto è un numero intero da 0 a 100.',
+    discountDown: 'Sconto non disponibile: il servizio non risponde o non è aggiornato.',
   },
 };
 const language = () => (copy[document.documentElement.lang] ? document.documentElement.lang : 'ru');
 const setStatus = (code) => {
   status.dataset.code = code;
   status.textContent = code ? copy[language()][code] : '';
+  status.dataset.tone = ['denied', 'unavailable', 'saveFailed'].includes(code) ? 'error' : '';
 };
+const discountNote = (code) => {
+  discountStatus.textContent = code ? copy[language()][code] : '';
+  discountStatus.dataset.tone = ['discountRange', 'discountDown'].includes(code) ? 'error' : '';
+};
+
+async function discountRequest(user, payload) {
+  const response = await fetch(endpoint + '/admin/settings', {
+    method: payload ? 'POST' : 'GET',
+    headers: {
+      authorization: 'Bearer ' + (await user.getIdToken()),
+      ...(payload ? { 'content-type': 'application/json' } : {}),
+    },
+    body: payload ? JSON.stringify(payload) : undefined,
+    cache: 'no-store',
+    signal: AbortSignal.timeout(20000),
+  });
+  if (!response.ok) throw new Error('settings');
+  return (await response.json()).discountPercent;
+}
+
+async function loadDiscount(user, id) {
+  discountNote('');
+  try {
+    const value = await discountRequest(user);
+    if (id !== generation) return;
+    discountForm.elements.discountPercent.value = value;
+    discountForm.hidden = false;
+  } catch {
+    if (id !== generation) return;
+    discountForm.hidden = true;
+    discountNote('discountDown');
+  }
+  discountCard.hidden = false;
+}
+
+discountForm.noValidate = true;
+discountForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  const input = discountForm.elements.discountPercent;
+  const value = Number(input.value);
+  if (input.value === '' || !Number.isInteger(value) || value < 0 || value > 100)
+    return discountNote('discountRange');
+  try {
+    await discountRequest(clubUser, { discountPercent: value });
+    discountNote('discountSaved');
+  } catch {
+    discountNote('discountDown');
+  }
+});
 const cell = (text) => {
   const node = document.createElement('td');
   node.textContent = text;
@@ -208,6 +274,10 @@ async function load(user, id) {
   if (!response.ok) throw new Error('unavailable');
   render(await response.json());
   await loadClub(user, id);
+  if (id !== generation || !clubUser) return;
+  gatesCard.hidden = false;
+  gatesAdmin?.(user);
+  await loadDiscount(user, id);
 }
 
 async function start() {
@@ -219,9 +289,10 @@ async function start() {
   if (url.protocol !== 'https:' || url.username || url.password || url.search || url.hash)
     throw new Error('unavailable');
   endpoint = url.href.replace(/\/$/, '');
-  const [app, sdk] = await Promise.all([
+  const [app, sdk, fs] = await Promise.all([
     import('https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js'),
     import('https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js'),
+    import('https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js'),
   ]);
   const firebase = app.getApps().length
     ? app.getApp()
@@ -233,6 +304,13 @@ async function start() {
         messagingSenderId: '700960122590',
       });
   const auth = sdk.getAuth(firebase);
+  // The server decides who the owner is; the database rules check every gate again.
+  gatesAdmin = createFlightAdmin(
+    root.querySelector('[data-admin-gates-shell]'),
+    fs.getFirestore(firebase),
+    fs,
+    Boolean,
+  );
   login.addEventListener('click', () => {
     const provider = new sdk.GoogleAuthProvider();
     provider.setCustomParameters({ prompt: 'select_account' });
@@ -243,6 +321,9 @@ async function start() {
     area.hidden = true;
     if (requestsCard) requestsCard.hidden = true;
     club.hidden = true;
+    gatesCard.hidden = true;
+    discountCard.hidden = true;
+    gatesAdmin?.(null);
     flightData.hidden = true;
     clubRows.replaceChildren();
     body.replaceChildren();

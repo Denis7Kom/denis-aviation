@@ -174,5 +174,6 @@ export function weatherWords(weather, locale) {
     [text.pressure, pressure],
     [text.observed, time.format(weather.time) + ' UTC'],
   ].filter(([, value]) => value);
-  return { title: text.title, brief: [sky, temperature].filter(Boolean).join(', '), rows };
+  const icon = weather.condition ?? weather.precipitation;
+  return { icon, title: text.title, brief: [sky, temperature].filter(Boolean).join(', '), rows };
 }

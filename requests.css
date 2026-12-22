@@ -624,3 +624,11 @@
     }
   }
 }
+
+:is(#notice, #list-notice):not([data-kind='success'], :empty) {
+  background: #34161c;
+  color: #ffadad;
+}
+.chat-feedback {
+  color: #ff8f8f;
+}
