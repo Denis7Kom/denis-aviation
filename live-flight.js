@@ -1516,6 +1516,7 @@
   var root = document.querySelector("#live-flight");
   var card = root.querySelector("[data-flight-card]");
   var idleNode = root.querySelector("[data-flight-idle]");
+  var idleTitle = root.querySelector("[data-flight-idle-title]");
   var idleText = root.querySelector("[data-flight-idle-text]");
   var tilesNode = root.querySelector("[data-flight-tiles]");
   var fromCity = root.querySelector("[data-route-from-city]");
@@ -1543,8 +1544,10 @@
     ru: {
       remaining: "Осталось",
       checking: "Проверяем сеть VATSIM…",
-      idle: "Все борта сейчас в ангаре. Когда начнётся рейс в сети VATSIM, здесь появится актуальная информация.",
-      interrupted: "Связь с VATSIM прервалась. Данные вернутся сами, обновлять страницу не нужно.",
+      idleTitle: "Все борта на стоянке",
+      idle: "Когда начнётся рейс в сети VATSIM, здесь появится актуальная информация.",
+      interruptedTitle: "Связь с VATSIM прервалась",
+      interrupted: "Данные вернутся сами, обновлять страницу не нужно.",
       stages: [
         "Неизвестно",
         "У гейта",
@@ -1598,8 +1601,10 @@
     en: {
       remaining: "Remaining",
       checking: "Checking VATSIM…",
-      idle: "All aircraft are in the hangar. When a flight starts on VATSIM, live information appears here.",
-      interrupted: "The VATSIM connection was interrupted. Data returns by itself, no need to reload.",
+      idleTitle: "All aircraft are parked",
+      idle: "When a flight starts on VATSIM, live information appears here.",
+      interruptedTitle: "The VATSIM connection was interrupted",
+      interrupted: "Data returns by itself, no need to reload.",
       stages: [
         "Unknown",
         "At gate",
@@ -1653,8 +1658,10 @@
     it: {
       remaining: "Rimanenti",
       checking: "Verifica di VATSIM…",
-      idle: "Tutti gli aerei sono nell’hangar. Quando inizia un volo su VATSIM, qui compaiono le informazioni aggiornate.",
-      interrupted: "La connessione a VATSIM si è interrotta. I dati tornano da soli, non serve ricaricare.",
+      idleTitle: "Tutti gli aerei sono in sosta",
+      idle: "Quando inizia un volo su VATSIM, qui compaiono le informazioni aggiornate.",
+      interruptedTitle: "La connessione a VATSIM si è interrotta",
+      interrupted: "I dati tornano da soli, non serve ricaricare.",
       stages: [
         "Sconosciuta",
         "Al gate",
@@ -1895,6 +1902,10 @@
     tilesNode.hidden = details.hidden;
     idleNode.hidden = !checked || observation.status === "live";
     idleText.textContent = scheduled ? labels.plannedNote : observation.status === "offline" ? labels.idle : labels.interrupted;
+    const idle = observation.status !== "live" && !scheduled;
+    card.toggleAttribute("data-idle", idle);
+    idleTitle.hidden = !idle;
+    idleTitle.textContent = observation.status === "offline" ? labels.idleTitle : labels.interruptedTitle;
     card.dataset.state = shown;
     const shownFlight = scheduled ?? (observation.status === "live" ? observation.data : null);
     renderCallsign(shownFlight?.callsign ?? "", shownFlight?.aircraft);
