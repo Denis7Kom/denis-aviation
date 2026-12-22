@@ -24,19 +24,14 @@ const assert = require('node:assert/strict');
     durationMs: 12.5 * hour,
     reachedAt: 9,
   });
-  assert.equal(
-    publicEntry({ nickname: 'Anna' }, [journey(3, 12), journey(8, 5), journey(2, 9)]).reachedAt,
-    9,
-    'the journey that brought the tier, not the latest one',
-  );
 
   // Frame B: order, ties and exposed fields.
-  const entry = (id, nickname, hours, reachedAt, tier = 'Gold') => ({
+  const entry = (id, nickname, hours, reachedAt) => ({
     id,
     uid: 'secret-' + id,
     email: id + '@example.invalid',
     nickname,
-    tier,
+    tier: 'Gold',
     durationMs: hours * hour,
     reachedAt,
   });
@@ -44,14 +39,14 @@ const assert = require('node:assert/strict');
     entry('a', 'A', 10, at('10:00')),
     entry('b', 'B', 10, at('09:00')),
     entry('c', 'C', 12, at('11:00')),
-    entry('e', 'E', 2, at('08:00'), 'Bronze'),
+    entry('e', 'E', 2, at('08:00')),
     { id: 'x', nickname: '', tier: 'Gold', durationMs: 99 * hour },
     { id: 'y', nickname: 'Y', tier: 'Gold', durationMs: 0 },
   ]);
   assert.deepEqual(
     ranked.map((item) => item.nickname),
-    ['B', 'A', 'C'],
-    'the higher tier first; in one tier the earlier achiever first; at most three',
+    ['C', 'B', 'A'],
+    'more hours first; equal hours, the earlier achiever first; at most three',
   );
   assert.deepEqual(Object.keys(ranked[0]).sort(), ['durationMs', 'nickname', 'tier']);
   assert.deepEqual(
@@ -98,7 +93,7 @@ const assert = require('node:assert/strict');
   };
   seed('a', 'A', [journey(10, at('10:00'))]);
   seed('b', 'B', [journey(10, at('09:00'))]);
-  seed('c', 'C', [journey(22, at('11:00'))]);
+  seed('c', 'C', [journey(12, at('11:00'))]);
   seed('d', '', [journey(3, at('08:00'))]);
   seed('e', 'E', [journey(2, at('08:00'))]);
   seed('f', 'F', []);
@@ -115,7 +110,7 @@ const assert = require('node:assert/strict');
     ['C', 'B', 'A'],
   );
 
-  rows.set('reservationUsers/c/journeys/f0', journey(22, at('11:00'), 'reversed'));
+  rows.set('reservationUsers/c/journeys/f0', journey(12, at('11:00'), 'reversed'));
   await refreshPublicEntry(store, 'c');
   assert.deepEqual(
     (await board()).map((item) => item.nickname),
@@ -131,8 +126,8 @@ const assert = require('node:assert/strict');
   await refreshPublicEntry(store, 'e');
   assert.deepEqual(
     (await board()).map((item) => item.nickname),
-    ['Bee', 'A', 'E'],
-    'new credit: Gold too, but reached later',
+    ['E', 'Bee', 'A'],
+    'new credit',
   );
 
   rows.set('reservationUsers/a', { removing: true });
@@ -167,7 +162,7 @@ const assert = require('node:assert/strict');
   assert.equal(first.status, 200);
   assert.deepEqual(
     first.body.passengers.map((item) => item.nickname),
-    ['Bee', 'E'],
+    ['E', 'Bee'],
   );
   for (const item of first.body.passengers)
     assert.deepEqual(Object.keys(item).sort(), ['durationMs', 'nickname', 'tier']);

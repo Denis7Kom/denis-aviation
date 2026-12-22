@@ -8,6 +8,8 @@ const distanceTo = (code, data) => milesBetween(coordinates.airports[code], data
 // public VATSIM feed from one followed by the collector on the owner's computer.
 export const NETWORK_OBSERVER = '00000000-0000-4000-8000-000000001942';
 export const STATE_PATH = 'flightTracker/current';
+// Flight whose tickets still have to be credited (DA-FR-155).
+export const CREDITS_PATH = 'flightTracker/credits';
 const CURRENT_PATH = 'liveFlight/current';
 const historyPath = (id) => 'flightHistory/' + id;
 
@@ -197,7 +199,7 @@ export async function trackFlight({ store, feed, now, allocateId = () => crypto.
     if (flight?.status !== 'active') return 'idle';
   }
   return store.transaction(async (tx) => {
-    const [current, state] = await tx.get(CURRENT_PATH, STATE_PATH);
+    const [current, state, credits] = await tx.get(CURRENT_PATH, STATE_PATH, CREDITS_PATH);
     const [archive] = current ? await tx.get(historyPath(current.id)) : [null];
     const flight = current ? { ...current, collector: archive?.collector ?? '' } : null;
     if (
@@ -218,6 +220,11 @@ export async function trackFlight({ store, feed, now, allocateId = () => crypto.
       set(historyPath(step.flight.id), same && archive, { ...projection, collector, updatedAt }),
     ];
     if (step.state !== state) writes.push(set(STATE_PATH, state, step.state));
+    // Queued in the same transaction, so a completed flight never misses its credits.
+    if (step.flight.status === 'completed') {
+      const queue = { flight: step.flight.id, after: '', attempts: 0 };
+      writes.push(set(CREDITS_PATH, credits, queue));
+    }
     // A flight left behind by a new one ends without a completion.
     if (!same && archive?.status === 'active')
       writes.push(tx.update(historyPath(flight.id), { ...uncertain(archive), updatedAt }));

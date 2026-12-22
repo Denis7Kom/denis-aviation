@@ -28,7 +28,7 @@ const labels = {
     currentTicket: 'Открыть билет на этот рейс',
     topPassengers: 'Топ пассажиров',
     topRule:
-      'Выше тот, у кого выше уровень SkyClub. При равном уровне впереди тот, кто получил его раньше.',
+      'Выше тот, у кого больше часов налёта с Денисом. При равных часах впереди тот, кто набрал их раньше.',
     topJoin: 'Чтобы занять место, укажите ник в профиле и завершите рейс с Денисом.',
     topFree: 'Место свободно',
     soon: 'Регистрация откроется, когда Денис встанет у гейта на вылете.',
@@ -74,7 +74,7 @@ const labels = {
     currentTicket: 'Open the ticket for this flight',
     topPassengers: 'Top passengers',
     topRule:
-      'A higher SkyClub tier ranks higher. With equal tiers, whoever reached it first is ahead.',
+      'More hours flown with Denis rank higher. With equal hours, whoever reached them first is ahead.',
     topJoin: 'To take a place, set a nickname in your profile and complete a flight with Denis.',
     topFree: 'Place available',
     soon: 'Registration opens when Denis is parked at the departure gate.',
@@ -120,7 +120,7 @@ const labels = {
     currentTicket: 'Apri il biglietto di questo volo',
     topPassengers: 'Migliori passeggeri',
     topRule:
-      'Un livello SkyClub più alto vale di più. A parità di livello è avanti chi lo ha raggiunto prima.',
+      'Più ore di volo con Denis, più in alto. A parità di ore è avanti chi le ha raggiunte prima.',
     topJoin: 'Per entrare, imposta un soprannome nel profilo e completa un volo con Denis.',
     topFree: 'Posto libero',
     soon: 'La registrazione si apre quando Denis è fermo al gate di partenza.',
