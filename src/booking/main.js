@@ -1,7 +1,6 @@
 import { resolveCabinLayout } from '../data/cabin-layouts.js';
 import { airportCity } from '../live-flight/city.js';
 import { ownTickets, ticketForFlight } from './recovery.js';
-import { notifier } from '../account/notifier.js';
 import { fareRows, ticketView } from './ticket-view.js';
 
 const labels = {
@@ -9,7 +8,6 @@ const labels = {
     keyFree: 'Свободно',
     keySelected: 'Выбрано',
     keyTaken: 'Занято',
-    removed: 'Данные бронирований удалены.',
     removing: 'Данные аккаунта удаляются. Повторите запрос удаления.',
     economy: 'Эконом',
     comfort: 'Комфорт',
@@ -27,13 +25,13 @@ const labels = {
     taken: 'Место уже занято',
     closed:
       'Регистрация закрыта. Она открывается, когда Денис стоит у гейта на вылете, и закрывается с началом движения.',
-    myTickets: 'Мои билеты',
-    noTickets: 'У вас пока нет подтверждённых билетов.',
-    ticketsUnavailable: 'Билеты временно недоступны. Номер билета можно ввести вручную.',
     currentTicket: 'Открыть билет на этот рейс',
-    openTicket: 'Открыть',
     topPassengers: 'Топ пассажиров',
-    noTop: 'Рейтинг пока пуст.',
+    topRule:
+      'Выше тот, у кого выше уровень SkyClub. При равном уровне впереди тот, кто получил его раньше.',
+    topJoin: 'Чтобы занять место, укажите ник в профиле и завершите рейс с Денисом.',
+    topFree: 'Место свободно',
+    soon: 'Регистрация откроется, когда Денис встанет у гейта на вылете.',
     hoursUnit: 'ч',
     noPlan: 'Регистрация закрыта: в сети VATSIM нет плана этого рейса.',
     changed: 'Рейс или схема салона изменились.',
@@ -56,7 +54,6 @@ const labels = {
     keyFree: 'Free',
     keySelected: 'Selected',
     keyTaken: 'Taken',
-    removed: 'Reservation data deleted.',
     removing: 'Account data removal is in progress. Retry the removal request.',
     economy: 'Economy',
     comfort: 'Comfort',
@@ -74,14 +71,13 @@ const labels = {
     taken: 'Seat already taken',
     closed:
       'Registration is closed. It opens while Denis is parked at the departure gate and closes when the aircraft starts moving.',
-    myTickets: 'My tickets',
-    noTickets: 'You have no confirmed tickets yet.',
-    ticketsUnavailable:
-      'Tickets are temporarily unavailable. You can still enter a ticket reference.',
     currentTicket: 'Open the ticket for this flight',
-    openTicket: 'Open',
     topPassengers: 'Top passengers',
-    noTop: 'The ranking is empty for now.',
+    topRule:
+      'A higher SkyClub tier ranks higher. With equal tiers, whoever reached it first is ahead.',
+    topJoin: 'To take a place, set a nickname in your profile and complete a flight with Denis.',
+    topFree: 'Place available',
+    soon: 'Registration opens when Denis is parked at the departure gate.',
     hoursUnit: 'h',
     noPlan: 'Registration is closed: VATSIM has no flight plan for this flight.',
     changed: 'The flight or cabin layout has changed.',
@@ -104,7 +100,6 @@ const labels = {
     keyFree: 'Libero',
     keySelected: 'Selezionato',
     keyTaken: 'Occupato',
-    removed: 'Dati delle prenotazioni eliminati.',
     removing: 'Eliminazione dei dati in corso. Ripeti la richiesta di eliminazione.',
     economy: 'Economy',
     comfort: 'Comfort',
@@ -122,14 +117,13 @@ const labels = {
     taken: 'Posto già occupato',
     closed:
       'Registrazione chiusa. Si apre quando Denis è fermo al gate di partenza e si chiude quando l’aereo inizia a muoversi.',
-    myTickets: 'I miei biglietti',
-    noTickets: 'Non hai ancora biglietti confermati.',
-    ticketsUnavailable:
-      'Biglietti temporaneamente non disponibili. Puoi comunque inserire il riferimento.',
     currentTicket: 'Apri il biglietto di questo volo',
-    openTicket: 'Apri',
     topPassengers: 'Migliori passeggeri',
-    noTop: 'La classifica è ancora vuota.',
+    topRule:
+      'Un livello SkyClub più alto vale di più. A parità di livello è avanti chi lo ha raggiunto prima.',
+    topJoin: 'Per entrare, imposta un soprannome nel profilo e completa un volo con Denis.',
+    topFree: 'Posto libero',
+    soon: 'La registrazione si apre quando Denis è fermo al gate di partenza.',
     hoursUnit: 'h',
     noPlan: 'Registrazione chiusa: su VATSIM non c’è il piano di questo volo.',
     changed: 'Il volo o la cabina sono cambiati.',
@@ -159,11 +153,12 @@ const status = root.querySelector('[data-booking-status]');
 const login = root.querySelector('[data-booking-login]');
 const consent = root.querySelector('[data-ranking-notice]');
 const form = root.querySelector('[data-booking-form]');
-const lookup = root.querySelector('[data-ticket-lookup]');
-const removal = root.querySelector('[data-booking-removal]');
 const ticketNode = root.querySelector('[data-booking-ticket]');
 const showTicket = ticketView(ticketNode);
 const listNode = root.querySelector('[data-booking-tickets]');
+const mine = root.querySelector('[data-booking-mine]');
+// Only on the home page: the block under the flight status (DA-FR-153).
+const docked = document.querySelector('#booking-block');
 const topNode = root.querySelector('[data-top-passengers]');
 const review = root.querySelector('[data-booking-review]');
 const next = root.querySelector('[data-booking-next]');
@@ -187,7 +182,6 @@ let ticket = null;
 let tickets = [];
 let journeys = [];
 let top = null;
-let ticketsState = 'idle';
 let recoverable = false;
 
 const locale = () =>
@@ -202,9 +196,12 @@ function node(tag, text = '', className = '') {
   return element;
 }
 
+// Before a planned flight registration is not «closed», it has not opened yet.
+const beforeFlight = ['', 'loading', 'auth', 'closed', 'noPlan'];
 function statusText(id) {
   message = id;
-  status.textContent = id ? (copy()[id] ?? copy().unavailable) : '';
+  const shown = docked?.dataset.flight === 'planned' && beforeFlight.includes(id) ? 'soon' : id;
+  status.textContent = shown ? (copy()[shown] ?? copy().unavailable) : '';
 }
 
 function listRows(list, values) {
@@ -246,20 +243,24 @@ function renderTop() {
   }
   const text = copy();
   const hours = new Intl.NumberFormat(locale(), { maximumFractionDigits: 1 });
-  const parts = [node('h3', text.topPassengers)];
-  if (!top.length) parts.push(node('p', text.noTop));
-  else {
-    const rows = node('ol', '', 'top-list');
-    for (const item of top) {
-      const row = node('li');
-      const name = node('div');
+  const rows = node('ol', '', 'top-list');
+  for (let place = 1; place <= 3; place++) {
+    const item = top[place - 1];
+    const row = node('li');
+    row.dataset.place = place;
+    const name = node('div');
+    if (item) {
       name.append(node('b', item.nickname), node('span', item.tier));
       row.append(name, node('b', hours.format(item.durationMs / 3600_000) + ' ' + text.hoursUnit));
-      rows.append(row);
+    } else {
+      row.dataset.free = '';
+      name.append(node('b', text.topFree));
+      row.append(name);
     }
-    parts.push(rows);
+    rows.append(row);
   }
-  topNode.replaceChildren(...parts);
+  const rule = text.topRule + (top.length < 3 ? ' ' + text.topJoin : '');
+  topNode.replaceChildren(node('h3', text.topPassengers), node('p', rule, 'top-rule'), rows);
 }
 
 async function loadTop() {
@@ -272,39 +273,17 @@ async function loadTop() {
   render();
 }
 
+// The list of tickets is in the cabinet; here only the ticket for the offered flight (DA-SC-11).
 function renderTickets() {
-  listNode.hidden = !account || ticketsState === 'idle';
-  if (listNode.hidden) {
-    listNode.replaceChildren();
-    return;
-  }
-  const text = copy();
-  const parts = [node('h3', text.myTickets)];
-  if (ticketsState === 'error') parts.push(node('p', text.ticketsUnavailable));
-  else if (!tickets.length) parts.push(node('p', text.noTickets));
-  const current = recoverable ? ticketForFlight(tickets, itinerary?.id) : null;
-  if (current) {
-    const button = node('button', text.currentTicket, 'button primary');
-    button.type = 'button';
-    button.dataset.ticketReference = current.reference;
-    parts.push(button);
-  }
-  if (tickets.length) {
-    const rows = node('ul', '', 'booking-list');
-    for (const item of tickets) {
-      const row = node('li');
-      const button = node('button', text.openTicket, 'button');
-      button.type = 'button';
-      button.dataset.ticketReference = item.reference;
-      row.append(
-        node('span', routeText(item) + ' · ' + item.seat + ' · ' + item.reference.slice(0, 8)),
-        button,
-      );
-      rows.append(row);
-    }
-    parts.push(rows);
-  }
-  listNode.replaceChildren(...parts);
+  mine.hidden = !account;
+  const current = account && recoverable ? ticketForFlight(tickets, itinerary?.id) : null;
+  listNode.hidden = !current;
+  listNode.replaceChildren();
+  if (!current) return;
+  const button = node('button', copy().currentTicket, 'button primary');
+  button.type = 'button';
+  button.dataset.ticketReference = current.reference;
+  listNode.append(button);
 }
 
 async function loadTickets(id) {
@@ -316,12 +295,10 @@ async function loadTickets(id) {
     if (id !== generation) return;
     tickets = ownTickets(data);
     journeys = Array.isArray(data.journeys) ? data.journeys : [];
-    ticketsState = 'ready';
   } catch {
     if (id !== generation) return;
     tickets = [];
     journeys = [];
-    ticketsState = 'error';
   }
   render();
 }
@@ -390,15 +367,12 @@ function drawSeatChoices() {
 
 function render() {
   const text = copy();
+  if (docked) docked.hidden = [undefined, 'none'].includes(docked.dataset.flight);
   const visible = Boolean(account && itinerary && !ticket);
   form.hidden = !visible;
   login.hidden = !endpoint || Boolean(account);
   consent.hidden = login.hidden;
   login.disabled = busy;
-  lookup.hidden = !account;
-  removal.hidden = !account;
-  removal.querySelector('button').disabled = busy || !removal.querySelector('input').checked;
-  lookup.querySelector('button').disabled = busy;
   next.disabled = busy;
   back.hidden = step === 0;
   back.disabled = busy || uncertain;
@@ -611,33 +585,6 @@ form.addEventListener('submit', async (event) => {
   }
 });
 
-lookup.addEventListener('submit', async (event) => {
-  event.preventDefault();
-  if (busy || !account) return;
-  const reference = lookup.elements.reference.value.trim().toLowerCase();
-  if (!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(reference))
-    return statusText('invalid');
-  const id = generation;
-  busy = true;
-  statusText('pending');
-  render();
-  try {
-    const receipt = await api('/tickets/' + reference);
-    if (id !== generation) return;
-    ticket = receipt;
-    statusText('');
-    render();
-    ticketNode.focus();
-  } catch (error) {
-    if (id === generation) statusText(displayMessage(error));
-  } finally {
-    if (id === generation) {
-      busy = false;
-      render();
-    }
-  }
-});
-
 listNode.addEventListener('click', (event) => {
   const reference = event.target.closest('button')?.dataset.ticketReference;
   const chosen = tickets.find((item) => item.reference === reference);
@@ -655,45 +602,31 @@ document.addEventListener('aviation:language', () => {
   render();
 });
 
-removal.addEventListener('change', render);
-
-removal.addEventListener('submit', async (event) => {
-  event.preventDefault();
-  if (busy || !account || !removal.reportValidity()) return;
-  const id = generation;
-  let failure = null;
-  busy = true;
-  render();
-  try {
-    // Addresses, chats and devices go too. If one half fails, the same button repeats both.
-    const [channels] = await Promise.allSettled([
-      notifier(account, '/account/forget', {}),
-      api('/data-removal', { confirm: true }).catch((error) => {
-        failure = error;
-      }),
-    ]);
-    if (failure || channels.status === 'rejected') throw failure ?? channels.reason;
-    if (id !== generation) return;
+// DA-FR-153: the block follows the flight status. A finished flight leaves no form behind, and
+// registration that opens while the page is open is read without a reload.
+async function followFlight() {
+  const flight = docked.dataset.flight;
+  if (['none', 'planned'].includes(flight) && !busy) {
     itinerary = null;
     ticket = null;
-    tickets = [];
-    journeys = [];
-    ticketsState = 'idle';
-    recoverable = false;
     pending = null;
-    form.reset();
-    lookup.reset();
-    removal.reset();
-    statusText('removed');
+    fare = null;
+    uncertain = false;
+    recoverable = false;
+    step = 0;
+  }
+  render();
+  if (flight !== 'open' || !account || itinerary || ticket || busy) return;
+  const id = generation;
+  try {
+    await loadFlight(id);
+    if (id === generation) statusText('');
   } catch (error) {
     if (id === generation) statusText(displayMessage(error));
-  } finally {
-    if (id === generation) {
-      busy = false;
-      render();
-    }
   }
-});
+  if (id === generation) render();
+}
+if (docked) document.addEventListener('aviation:flight', followFlight);
 
 async function start() {
   render();
@@ -739,14 +672,12 @@ async function start() {
     ticket = null;
     tickets = [];
     journeys = [];
-    ticketsState = 'idle';
     recoverable = false;
     pending = null;
     fare = null;
     uncertain = false;
     step = 0;
     form.reset();
-    lookup.reset();
     statusText(user ? 'loading' : 'auth');
     render();
     if (!user) return;

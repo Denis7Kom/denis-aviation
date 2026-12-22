@@ -145,6 +145,15 @@ export function observePrefile(feed, cid, now) {
   };
 }
 
+// What the booking part shows: `open` while registration is possible, `live` or `planned` with a
+// flight, `none` without one. While the feed is stale or unavailable the last known value stays,
+// so a form in use does not disappear (DA-FR-153).
+export function bookingState(status, planned, open, last) {
+  if (status === 'live') return open ? 'open' : 'live';
+  if (planned) return 'planned';
+  return status === 'offline' ? 'none' : last;
+}
+
 // Great-circle distance in nautical miles from [latitude, longitude] to the aircraft.
 export function milesBetween(coordinates, data) {
   if (!coordinates || data.latitude === null || data.longitude === null) return Infinity;

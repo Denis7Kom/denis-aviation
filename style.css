@@ -5887,6 +5887,16 @@ html:not(.navigation-ready) #menu {
   background: #12284a;
   color: #8cc4ff;
 }
+/* A planned flight: the route comes first and the booking part below replaces the buttons. */
+.flight-card[data-state='planned'] .flight-idle {
+  order: 1;
+}
+.flight-card[data-state='planned'] .flight-idle .actions {
+  display: none;
+}
+.flight-card[data-state='planned'] .live-route-end {
+  align-self: start;
+}
 .flight-idle p {
   max-width: 34rem;
   margin: 0;
@@ -6576,9 +6586,22 @@ html:not(.navigation-ready) #menu {
 .booking-ticket > .button + .booking-list {
   margin-top: 16px;
 }
+.booking-mine {
+  margin-top: 20px;
+}
+.booking-mine[hidden],
+.booking-mine > [hidden] {
+  display: none;
+}
+.booking-ticket > .top-rule {
+  max-width: 46rem;
+  margin: 0 0 18px;
+  color: #9bacc4;
+}
 .top-list {
   display: grid;
-  gap: 10px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 12px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -6602,6 +6625,19 @@ html:not(.navigation-ready) #menu {
   border-radius: 50%;
   background: #1f3555;
   font-weight: 700;
+}
+.top-list li[data-place='1']::before {
+  background: #f0c75e;
+  color: #1b1503;
+}
+.top-list li[data-free] {
+  border: 1px dashed #2a4366;
+  background: none;
+  color: #9bacc4;
+}
+.top-list li[data-free]::before {
+  background: #12243f;
+  color: #9bacc4;
 }
 .top-list b,
 .top-list span {
@@ -6800,8 +6836,34 @@ html:not(.navigation-ready) #menu {
   }
 }
 
+/* Status, booking and ranking as one block on the home page (DA-FR-153, #218). */
+.flight-hub {
+  overflow: hidden;
+  border: 1px solid #1c3150;
+  border-radius: 24px;
+  background: linear-gradient(160deg, #0f1f38, #0a1424 60%);
+}
+.flight-hub :is(.flight-card, .live-flight-card) {
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+.hub-part {
+  border-top: 1px solid #1c3150;
+}
+.hub-part[hidden],
+#top-passengers:has(> [data-top-passengers][hidden]) {
+  display: none;
+}
+#booking-block {
+  background: rgba(140, 196, 255, 0.05);
+}
 #top-passengers .booking-ticket {
   margin: 0;
+  padding: clamp(20px, 3.4vw, 40px);
+  border: 0;
+  border-radius: 0;
+  background: none;
 }
 
 /* Game mini radar (#137, tile on the home page since #165) */
@@ -7573,7 +7635,7 @@ html:not(.navigation-ready) #menu {
 }
 
 /* One button system and the booking forms (DA-FR-141, #177). */
-:is(#sim-reservations, #booking-block) .booking-lookup {
+.passenger-account .booking-lookup {
   max-width: none;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -7581,7 +7643,7 @@ html:not(.navigation-ready) #menu {
   align-items: end;
   margin-top: 24px;
 }
-:is(#sim-reservations, #booking-block) .booking-lookup label {
+.passenger-account .booking-lookup label {
   display: grid;
   gap: 8px;
   max-width: none;
@@ -7589,7 +7651,7 @@ html:not(.navigation-ready) #menu {
   font-size: 14px;
   font-weight: 600;
 }
-:is(#sim-reservations, #booking-block) .booking-lookup input {
+.passenger-account .booking-lookup input {
   min-height: 48px;
   box-sizing: border-box;
   padding: 0 16px;
@@ -7599,7 +7661,13 @@ html:not(.navigation-ready) #menu {
   color: var(--ink);
   font-size: 16px;
 }
-:is(#sim-reservations, #booking-block) .booking-removal {
+[data-account-data-status]:empty {
+  display: none;
+}
+#booking-data .booking-lookup {
+  margin-top: 0;
+}
+.passenger-account .booking-removal {
   max-width: none;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -7611,7 +7679,7 @@ html:not(.navigation-ready) #menu {
   border-radius: 16px;
   background: #12090c;
 }
-:is(#sim-reservations, #booking-block) .booking-removal label {
+.passenger-account .booking-removal label {
   display: flex;
   gap: 12px;
   align-items: center;
@@ -7621,7 +7689,7 @@ html:not(.navigation-ready) #menu {
   font-size: 15px;
   cursor: pointer;
 }
-:is(#sim-reservations, #booking-block) .booking-removal input {
+.passenger-account .booking-removal input {
   width: 22px;
   height: 22px;
   margin: 0;
@@ -7629,12 +7697,12 @@ html:not(.navigation-ready) #menu {
   accent-color: #ff8a80;
 }
 @media (max-width: 640px) {
-  :is(#sim-reservations, #booking-block) .booking-lookup,
-  :is(#sim-reservations, #booking-block) .booking-removal {
+  .passenger-account .booking-lookup,
+  .passenger-account .booking-removal {
     grid-template-columns: minmax(0, 1fr);
   }
-  :is(#sim-reservations, #booking-block) .booking-lookup .button,
-  :is(#sim-reservations, #booking-block) .booking-removal .button {
+  .passenger-account .booking-lookup .button,
+  .passenger-account .booking-removal .button {
     width: 100%;
   }
 }

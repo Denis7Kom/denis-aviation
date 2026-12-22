@@ -998,23 +998,6 @@
     return tickets2.find((item) => item.id === flight) ?? null;
   }
 
-  // src/account/notifier.js
-  var NOTIFIER = "https://denis-aviation.deniska7best.workers.dev";
-  async function notifier(user, path, data) {
-    const response = await fetch(NOTIFIER + path, {
-      method: "POST",
-      headers: {
-        authorization: "Bearer " + await user.getIdToken(),
-        "content-type": "application/json"
-      },
-      body: JSON.stringify(data),
-      cache: "no-store",
-      signal: AbortSignal.timeout(15e3)
-    });
-    if (!response.ok) throw new Error("notifier");
-    return response.json();
-  }
-
   // src/flight-lifecycle/gate.js
   function departureGate({ id, departure }, gates, flight) {
     if (gates?.departureAirport === departure && gates.departureGate) return gates.departureGate;
@@ -1577,7 +1560,6 @@ ${table}
       keyFree: "Свободно",
       keySelected: "Выбрано",
       keyTaken: "Занято",
-      removed: "Данные бронирований удалены.",
       removing: "Данные аккаунта удаляются. Повторите запрос удаления.",
       economy: "Эконом",
       comfort: "Комфорт",
@@ -1594,13 +1576,12 @@ ${table}
       seat: "Место",
       taken: "Место уже занято",
       closed: "Регистрация закрыта. Она открывается, когда Денис стоит у гейта на вылете, и закрывается с началом движения.",
-      myTickets: "Мои билеты",
-      noTickets: "У вас пока нет подтверждённых билетов.",
-      ticketsUnavailable: "Билеты временно недоступны. Номер билета можно ввести вручную.",
       currentTicket: "Открыть билет на этот рейс",
-      openTicket: "Открыть",
       topPassengers: "Топ пассажиров",
-      noTop: "Рейтинг пока пуст.",
+      topRule: "Выше тот, у кого выше уровень SkyClub. При равном уровне впереди тот, кто получил его раньше.",
+      topJoin: "Чтобы занять место, укажите ник в профиле и завершите рейс с Денисом.",
+      topFree: "Место свободно",
+      soon: "Регистрация откроется, когда Денис встанет у гейта на вылете.",
       hoursUnit: "ч",
       noPlan: "Регистрация закрыта: в сети VATSIM нет плана этого рейса.",
       changed: "Рейс или схема салона изменились.",
@@ -1623,7 +1604,6 @@ ${table}
       keyFree: "Free",
       keySelected: "Selected",
       keyTaken: "Taken",
-      removed: "Reservation data deleted.",
       removing: "Account data removal is in progress. Retry the removal request.",
       economy: "Economy",
       comfort: "Comfort",
@@ -1640,13 +1620,12 @@ ${table}
       seat: "Seat",
       taken: "Seat already taken",
       closed: "Registration is closed. It opens while Denis is parked at the departure gate and closes when the aircraft starts moving.",
-      myTickets: "My tickets",
-      noTickets: "You have no confirmed tickets yet.",
-      ticketsUnavailable: "Tickets are temporarily unavailable. You can still enter a ticket reference.",
       currentTicket: "Open the ticket for this flight",
-      openTicket: "Open",
       topPassengers: "Top passengers",
-      noTop: "The ranking is empty for now.",
+      topRule: "A higher SkyClub tier ranks higher. With equal tiers, whoever reached it first is ahead.",
+      topJoin: "To take a place, set a nickname in your profile and complete a flight with Denis.",
+      topFree: "Place available",
+      soon: "Registration opens when Denis is parked at the departure gate.",
       hoursUnit: "h",
       noPlan: "Registration is closed: VATSIM has no flight plan for this flight.",
       changed: "The flight or cabin layout has changed.",
@@ -1669,7 +1648,6 @@ ${table}
       keyFree: "Libero",
       keySelected: "Selezionato",
       keyTaken: "Occupato",
-      removed: "Dati delle prenotazioni eliminati.",
       removing: "Eliminazione dei dati in corso. Ripeti la richiesta di eliminazione.",
       economy: "Economy",
       comfort: "Comfort",
@@ -1686,13 +1664,12 @@ ${table}
       seat: "Posto",
       taken: "Posto già occupato",
       closed: "Registrazione chiusa. Si apre quando Denis è fermo al gate di partenza e si chiude quando l’aereo inizia a muoversi.",
-      myTickets: "I miei biglietti",
-      noTickets: "Non hai ancora biglietti confermati.",
-      ticketsUnavailable: "Biglietti temporaneamente non disponibili. Puoi comunque inserire il riferimento.",
       currentTicket: "Apri il biglietto di questo volo",
-      openTicket: "Apri",
       topPassengers: "Migliori passeggeri",
-      noTop: "La classifica è ancora vuota.",
+      topRule: "Un livello SkyClub più alto vale di più. A parità di livello è avanti chi lo ha raggiunto prima.",
+      topJoin: "Per entrare, imposta un soprannome nel profilo e completa un volo con Denis.",
+      topFree: "Posto libero",
+      soon: "La registrazione si apre quando Denis è fermo al gate di partenza.",
       hoursUnit: "h",
       noPlan: "Registrazione chiusa: su VATSIM non c’è il piano di questo volo.",
       changed: "Il volo o la cabina sono cambiati.",
@@ -1718,11 +1695,11 @@ ${table}
   var login = root.querySelector("[data-booking-login]");
   var consent = root.querySelector("[data-ranking-notice]");
   var form = root.querySelector("[data-booking-form]");
-  var lookup = root.querySelector("[data-ticket-lookup]");
-  var removal = root.querySelector("[data-booking-removal]");
   var ticketNode = root.querySelector("[data-booking-ticket]");
   var showTicket = ticketView(ticketNode);
   var listNode = root.querySelector("[data-booking-tickets]");
+  var mine = root.querySelector("[data-booking-mine]");
+  var docked = document.querySelector("#booking-block");
   var topNode = root.querySelector("[data-top-passengers]");
   var review = root.querySelector("[data-booking-review]");
   var next = root.querySelector("[data-booking-next]");
@@ -1746,7 +1723,6 @@ ${table}
   var tickets = [];
   var journeys = [];
   var top = null;
-  var ticketsState = "idle";
   var recoverable = false;
   var locale = () => Object.hasOwn(labels3, document.documentElement.lang) ? document.documentElement.lang : "ru";
   var copy = () => labels3[locale()];
@@ -1757,9 +1733,11 @@ ${table}
     element.textContent = text;
     return element;
   }
+  var beforeFlight = ["", "loading", "auth", "closed", "noPlan"];
   function statusText(id) {
     message = id;
-    status.textContent = id ? copy()[id] ?? copy().unavailable : "";
+    const shown = docked?.dataset.flight === "planned" && beforeFlight.includes(id) ? "soon" : id;
+    status.textContent = shown ? copy()[shown] ?? copy().unavailable : "";
   }
   function listRows(list, values) {
     list.replaceChildren(
@@ -1769,9 +1747,6 @@ ${table}
         return row;
       })
     );
-  }
-  function routeText(flight) {
-    return flight.callsign + " · " + flight.departure + " → " + flight.arrival;
   }
   function routeStrip(flight) {
     const strip = node2("div", "", "pass-route");
@@ -1796,20 +1771,24 @@ ${table}
     }
     const text = copy();
     const hours = new Intl.NumberFormat(locale(), { maximumFractionDigits: 1 });
-    const parts = [node2("h3", text.topPassengers)];
-    if (!top.length) parts.push(node2("p", text.noTop));
-    else {
-      const rows = node2("ol", "", "top-list");
-      for (const item of top) {
-        const row = node2("li");
-        const name = node2("div");
+    const rows = node2("ol", "", "top-list");
+    for (let place = 1; place <= 3; place++) {
+      const item = top[place - 1];
+      const row = node2("li");
+      row.dataset.place = place;
+      const name = node2("div");
+      if (item) {
         name.append(node2("b", item.nickname), node2("span", item.tier));
         row.append(name, node2("b", hours.format(item.durationMs / 36e5) + " " + text.hoursUnit));
-        rows.append(row);
+      } else {
+        row.dataset.free = "";
+        name.append(node2("b", text.topFree));
+        row.append(name);
       }
-      parts.push(rows);
+      rows.append(row);
     }
-    topNode.replaceChildren(...parts);
+    const rule = text.topRule + (top.length < 3 ? " " + text.topJoin : "");
+    topNode.replaceChildren(node2("h3", text.topPassengers), node2("p", rule, "top-rule"), rows);
   }
   async function loadTop() {
     try {
@@ -1821,38 +1800,15 @@ ${table}
     render();
   }
   function renderTickets() {
-    listNode.hidden = !account || ticketsState === "idle";
-    if (listNode.hidden) {
-      listNode.replaceChildren();
-      return;
-    }
-    const text = copy();
-    const parts = [node2("h3", text.myTickets)];
-    if (ticketsState === "error") parts.push(node2("p", text.ticketsUnavailable));
-    else if (!tickets.length) parts.push(node2("p", text.noTickets));
-    const current = recoverable ? ticketForFlight(tickets, itinerary?.id) : null;
-    if (current) {
-      const button = node2("button", text.currentTicket, "button primary");
-      button.type = "button";
-      button.dataset.ticketReference = current.reference;
-      parts.push(button);
-    }
-    if (tickets.length) {
-      const rows = node2("ul", "", "booking-list");
-      for (const item of tickets) {
-        const row = node2("li");
-        const button = node2("button", text.openTicket, "button");
-        button.type = "button";
-        button.dataset.ticketReference = item.reference;
-        row.append(
-          node2("span", routeText(item) + " · " + item.seat + " · " + item.reference.slice(0, 8)),
-          button
-        );
-        rows.append(row);
-      }
-      parts.push(rows);
-    }
-    listNode.replaceChildren(...parts);
+    mine.hidden = !account;
+    const current = account && recoverable ? ticketForFlight(tickets, itinerary?.id) : null;
+    listNode.hidden = !current;
+    listNode.replaceChildren();
+    if (!current) return;
+    const button = node2("button", copy().currentTicket, "button primary");
+    button.type = "button";
+    button.dataset.ticketReference = current.reference;
+    listNode.append(button);
   }
   async function loadTickets(id) {
     try {
@@ -1863,12 +1819,10 @@ ${table}
       if (id !== generation) return;
       tickets = ownTickets(data);
       journeys = Array.isArray(data.journeys) ? data.journeys : [];
-      ticketsState = "ready";
     } catch {
       if (id !== generation) return;
       tickets = [];
       journeys = [];
-      ticketsState = "error";
     }
     render();
   }
@@ -1935,15 +1889,12 @@ ${table}
   }
   function render() {
     const text = copy();
+    if (docked) docked.hidden = [void 0, "none"].includes(docked.dataset.flight);
     const visible = Boolean(account && itinerary && !ticket);
     form.hidden = !visible;
     login.hidden = !endpoint || Boolean(account);
     consent.hidden = login.hidden;
     login.disabled = busy;
-    lookup.hidden = !account;
-    removal.hidden = !account;
-    removal.querySelector("button").disabled = busy || !removal.querySelector("input").checked;
-    lookup.querySelector("button").disabled = busy;
     next.disabled = busy;
     back.hidden = step === 0;
     back.disabled = busy || uncertain;
@@ -2138,32 +2089,6 @@ ${table}
       }
     }
   });
-  lookup.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    if (busy || !account) return;
-    const reference2 = lookup.elements.reference.value.trim().toLowerCase();
-    if (!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(reference2))
-      return statusText("invalid");
-    const id = generation;
-    busy = true;
-    statusText("pending");
-    render();
-    try {
-      const receipt = await api("/tickets/" + reference2);
-      if (id !== generation) return;
-      ticket = receipt;
-      statusText("");
-      render();
-      ticketNode.focus();
-    } catch (error) {
-      if (id === generation) statusText(displayMessage(error));
-    } finally {
-      if (id === generation) {
-        busy = false;
-        render();
-      }
-    }
-  });
   listNode.addEventListener("click", (event) => {
     const reference2 = event.target.closest("button")?.dataset.ticketReference;
     const chosen = tickets.find((item) => item.reference === reference2);
@@ -2179,43 +2104,29 @@ ${table}
     if (step === 1) drawSeatChoices();
     render();
   });
-  removal.addEventListener("change", render);
-  removal.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    if (busy || !account || !removal.reportValidity()) return;
-    const id = generation;
-    let failure = null;
-    busy = true;
-    render();
-    try {
-      const [channels] = await Promise.allSettled([
-        notifier(account, "/account/forget", {}),
-        api("/data-removal", { confirm: true }).catch((error) => {
-          failure = error;
-        })
-      ]);
-      if (failure || channels.status === "rejected") throw failure ?? channels.reason;
-      if (id !== generation) return;
+  async function followFlight() {
+    const flight = docked.dataset.flight;
+    if (["none", "planned"].includes(flight) && !busy) {
       itinerary = null;
       ticket = null;
-      tickets = [];
-      journeys = [];
-      ticketsState = "idle";
-      recoverable = false;
       pending = null;
-      form.reset();
-      lookup.reset();
-      removal.reset();
-      statusText("removed");
+      fare = null;
+      uncertain = false;
+      recoverable = false;
+      step = 0;
+    }
+    render();
+    if (flight !== "open" || !account || itinerary || ticket || busy) return;
+    const id = generation;
+    try {
+      await loadFlight(id);
+      if (id === generation) statusText("");
     } catch (error) {
       if (id === generation) statusText(displayMessage(error));
-    } finally {
-      if (id === generation) {
-        busy = false;
-        render();
-      }
     }
-  });
+    if (id === generation) render();
+  }
+  if (docked) document.addEventListener("aviation:flight", followFlight);
   async function start() {
     render();
     const address = new URL(document.body.dataset.siteRoot + "booking-config.json", location.href);
@@ -2254,14 +2165,12 @@ ${table}
       ticket = null;
       tickets = [];
       journeys = [];
-      ticketsState = "idle";
       recoverable = false;
       pending = null;
       fare = null;
       uncertain = false;
       step = 0;
       form.reset();
-      lookup.reset();
       statusText(user ? "loading" : "auth");
       render();
       if (!user) return;

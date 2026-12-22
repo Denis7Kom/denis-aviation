@@ -22,7 +22,15 @@ for (const [name, html] of Object.entries(pages)) {
 }
 const home = pages.home;
 assert.ok(home.indexOf('id="live-flight"') < home.indexOf('id="booking-block"'));
-assert.match(home, /data-live-reserve[\s\S]{0,200}/);
+// One block: status, booking and ranking share the section; booking waits for a flight (#218).
+const hub = home.slice(home.indexOf('id="live-flight"'), home.indexOf('id="site-intro"'));
+assert.match(hub, /<section[^>]*id="booking-block"[^>]*\shidden/, 'no flight, no booking');
+assert.ok(hub.indexOf('id="booking-block"') < hub.indexOf('id="top-passengers"'));
+assert.match(hub, /Статус полёта/);
+assert.doesNotMatch(home, /Рейс прямо сейчас|data-flight-time/);
+const live = readFileSync('src/live-flight/main.js', 'utf8');
+assert.match(live, /Все борта сейчас в ангаре\./);
+assert.doesNotMatch(live, /Обновление VATSIM/);
 assert.match(home, /href="#booking-block"\s+data-live-reserve/);
 assert.equal(count(pages.booking, 'id="live-flight"'), 0);
 
