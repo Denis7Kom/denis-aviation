@@ -88,6 +88,30 @@ const assert = require('node:assert/strict');
     'two entries for the owner are ambiguous',
   );
 
+  // A planned flight: the filed plan of the owner who is not connected yet (#224).
+  const prefile = (plan) => ({
+    ...feed([]),
+    prefiles: [
+      {
+        cid: OWNER_CID,
+        callsign: 'TEST72',
+        flight_plan: {
+          departure: 'UUEE',
+          arrival: 'LIRF',
+          aircraft_short: 'B77W',
+          deptime: '1500',
+          enroute_time: '0410',
+          ...plan,
+        },
+      },
+    ],
+  });
+  assert.equal(filedMinutes(prefile(), flight, now), 250);
+  assert.equal(filedMinutes(prefile({ enroute_time: '' }), flight, now), null);
+  assert.equal(filedMinutes(prefile({ aircraft_short: 'A320' }), flight, now), null);
+  assert.equal(filedMinutes(prefile({ arrival: 'LIML' }), flight, now), null);
+  assert.equal(filedMinutes({ ...feed([]), prefiles: [] }, flight, now), null, 'plan withdrawn');
+
   // Cache: one read per 15 seconds, failures are cached and recover later.
   let reads = 0;
   let broken = false;
@@ -170,6 +194,24 @@ const assert = require('node:assert/strict');
     'client duration and fare are ignored',
   );
   assert.equal(quote.data.totalCents, 0);
+  const { boardingClosed, ...waiting } = flight;
+  documents.set('liveFlight/current', {
+    ...waiting,
+    status: 'planned',
+    phase: 'unknown',
+    telemetryTime: now - 3 * 3600_000,
+    departsAt: now + 3 * 3600_000,
+  });
+  const early = await callWith(create(async () => 120))('/reservations', 'boris', {
+    ...select,
+    seat: '11C',
+    operation: '910b6ce9-ae5d-4c8b-97a9-dfbca428d029',
+    nickname: 'Boris',
+  });
+  assert.equal(early.status, 200, 'a seat on a planned flight');
+  assert.equal(early.data.id, flight.id);
+  documents.set('liveFlight/current', flight);
+
   const closedCall = callWith(create(async () => null));
   documents.delete('reservationFlights/' + flight.id);
   for (const [path, user, data] of [

@@ -90,8 +90,7 @@ const copy = {
     to: 'Прилёт',
     unavailable: 'Данные недоступны',
     planned: 'Рейс запланирован',
-    plannedNote:
-      'Рейс подан в сеть VATSIM. Когда Денис подключится, здесь появятся высота, скорость и погода.',
+    plannedNote: 'Рейс подан в сеть VATSIM. Ожидаем прибытия борта. Гейт закрыт.',
     departsIn: 'Вылет через',
     departsNow: 'Время вылета подошло',
     hour: 'ч',
@@ -164,7 +163,7 @@ const copy = {
     unavailable: 'Data unavailable',
     planned: 'Flight planned',
     plannedNote:
-      'The flight is filed on VATSIM. When Denis connects, altitude, speed and weather appear here.',
+      'The flight is filed on VATSIM. Waiting for the aircraft to arrive. The gate is closed.',
     departsIn: 'Departs in',
     departsNow: 'Departure time has come',
     hour: 'h',
@@ -237,7 +236,7 @@ const copy = {
     unavailable: 'Dati non disponibili',
     planned: 'Volo pianificato',
     plannedNote:
-      'Il volo è depositato su VATSIM. Quando Denis si connette, qui compaiono quota, velocità e meteo.',
+      'Il volo è depositato su VATSIM. In attesa dell’arrivo dell’aereo. Il gate è chiuso.',
     departsIn: 'Partenza tra',
     departsNow: "L'ora di partenza è arrivata",
     hour: 'h',

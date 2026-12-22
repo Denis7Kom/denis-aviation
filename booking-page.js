@@ -194,9 +194,9 @@
       ]
     }
   ];
-  function expandLayout({ family, classes, wings, exits, wc }) {
+  function expandLayout({ family, classes, wings: wings2, exits, wc }) {
     let number = 0;
-    const [wingStart, wingEnd] = wings;
+    const [wingStart, wingEnd] = wings2;
     const sections = classes.map(([cabin, last, pattern]) => {
       const groups = pattern.split("/");
       const rows = [];
@@ -222,7 +222,7 @@
       }
       return { cabin, rows };
     });
-    return { family, version: 1, sections, wings, wc, lastRow: number };
+    return { family, version: 1, sections, wings: wings2, wc, lastRow: number };
   }
   var cabinByCode = new Map(
     layouts.flatMap((source) => {
@@ -1575,13 +1575,12 @@ ${table}
       retry: "Проверить бронь повторно",
       seat: "Место",
       taken: "Место уже занято",
-      closed: "Регистрация закрыта. Она открывается, когда Денис стоит у гейта на вылете, и закрывается с началом движения.",
+      closed: "Регистрация закрыта. Она открывается, когда рейс запланирован, и закрывается, когда самолёт начинает движение.",
       currentTicket: "Открыть билет на этот рейс",
       topPassengers: "Топ пассажиров",
-      topRule: "Выше тот, у кого больше часов налёта с Денисом. При равных часах впереди тот, кто набрал их раньше.",
-      topJoin: "Чтобы занять место, укажите ник в профиле и завершите рейс с Денисом.",
+      topLead: "Чем больше часов в небе с Денисом, тем выше ступень.",
       topFree: "Место свободно",
-      soon: "Регистрация откроется, когда Денис встанет у гейта на вылете.",
+      opening: "Открываем регистрацию на этот рейс. Обычно это занимает меньше минуты.",
       hoursUnit: "ч",
       noPlan: "Регистрация закрыта: в сети VATSIM нет плана этого рейса.",
       changed: "Рейс или схема салона изменились.",
@@ -1619,13 +1618,12 @@ ${table}
       retry: "Check the same reservation",
       seat: "Seat",
       taken: "Seat already taken",
-      closed: "Registration is closed. It opens while Denis is parked at the departure gate and closes when the aircraft starts moving.",
+      closed: "Registration is closed. It opens when a flight is planned and closes when the aircraft starts moving.",
       currentTicket: "Open the ticket for this flight",
       topPassengers: "Top passengers",
-      topRule: "More hours flown with Denis rank higher. With equal hours, whoever reached them first is ahead.",
-      topJoin: "To take a place, set a nickname in your profile and complete a flight with Denis.",
+      topLead: "The more hours in the sky with Denis, the higher the step.",
       topFree: "Place available",
-      soon: "Registration opens when Denis is parked at the departure gate.",
+      opening: "Opening registration for this flight. It usually takes less than a minute.",
       hoursUnit: "h",
       noPlan: "Registration is closed: VATSIM has no flight plan for this flight.",
       changed: "The flight or cabin layout has changed.",
@@ -1663,13 +1661,12 @@ ${table}
       retry: "Verifica la stessa prenotazione",
       seat: "Posto",
       taken: "Posto già occupato",
-      closed: "Registrazione chiusa. Si apre quando Denis è fermo al gate di partenza e si chiude quando l’aereo inizia a muoversi.",
+      closed: "Registrazione chiusa. Si apre quando il volo è pianificato e si chiude quando l’aereo inizia a muoversi.",
       currentTicket: "Apri il biglietto di questo volo",
       topPassengers: "Migliori passeggeri",
-      topRule: "Più ore di volo con Denis, più in alto. A parità di ore è avanti chi le ha raggiunte prima.",
-      topJoin: "Per entrare, imposta un soprannome nel profilo e completa un volo con Denis.",
+      topLead: "Più ore in cielo con Denis, più alto il gradino.",
       topFree: "Posto libero",
-      soon: "La registrazione si apre quando Denis è fermo al gate di partenza.",
+      opening: "Stiamo aprendo la registrazione per questo volo. Di solito serve meno di un minuto.",
       hoursUnit: "h",
       noPlan: "Registrazione chiusa: su VATSIM non c’è il piano di questo volo.",
       changed: "Il volo o la cabina sono cambiati.",
@@ -1733,10 +1730,11 @@ ${table}
     element.textContent = text;
     return element;
   }
-  var beforeFlight = ["", "loading", "auth", "closed", "noPlan"];
+  var PLAN_RETRY = 2e4;
+  var beforeOpening = ["closed", "noPlan"];
   function statusText(id) {
     message = id;
-    const shown = docked?.dataset.flight === "planned" && beforeFlight.includes(id) ? "soon" : id;
+    const shown = docked?.dataset.flight === "planned" && beforeOpening.includes(id) ? "opening" : id;
     status.textContent = shown ? copy()[shown] ?? copy().unavailable : "";
   }
   function listRows(list, values) {
@@ -1763,7 +1761,18 @@ ${table}
   function renderTicket() {
     showTicket(ticket, locale(), journeys);
   }
+  function wings(place) {
+    const badge = node2("span", "", "podium-wings");
+    badge.setAttribute("aria-hidden", "true");
+    const wing = '<path d="M100 27C118 15 140 11 158 13 150 25 126 32 102 35Z"/><path d="M103 38C120 36 134 32 148 28 140 40 122 46 102 47Z"/><path d="M101 50C113 50 124 47 134 43 127 54 113 59 97 58Z"/>';
+    badge.innerHTML = `<svg viewBox="0 0 160 76"><defs><linearGradient id="podium-metal-${place}" x2="0" y2="1"><stop class="metal-high"/><stop class="metal-mid" offset=".5"/><stop class="metal-low" offset="1"/></linearGradient></defs><g fill="url(#podium-metal-${place})">${wing}<g transform="matrix(-1 0 0 1 160 0)">${wing}</g><circle cx="80" cy="38" r="27"/></g><circle class="podium-ring" cx="80" cy="38" r="21"/><path class="podium-star" d="M80 22l4.7 10.1 11 1.3-8.1 7.5 2.2 10.9-9.8-5.5-9.8 5.5 2.2-10.9-8.1-7.5 11-1.3z"/></svg>`;
+    return badge;
+  }
+  var drawnTop = "";
   function renderTop() {
+    const drawn = JSON.stringify([top, locale()]);
+    if (drawn === drawnTop) return;
+    drawnTop = drawn;
     topNode.hidden = !top;
     if (!top) {
       topNode.replaceChildren();
@@ -1771,24 +1780,32 @@ ${table}
     }
     const text = copy();
     const hours = new Intl.NumberFormat(locale(), { maximumFractionDigits: 1 });
-    const rows = node2("ol", "", "top-list");
+    const rows = node2("ol", "", "podium");
     for (let place = 1; place <= 3; place++) {
       const item = top[place - 1];
       const row = node2("li");
       row.dataset.place = place;
-      const name = node2("div");
-      if (item) {
-        name.append(node2("b", item.nickname), node2("span", item.tier));
-        row.append(name, node2("b", hours.format(item.durationMs / 36e5) + " " + text.hoursUnit));
-      } else {
+      const holder = node2("div", "", "podium-holder");
+      if (item)
+        holder.append(
+          node2("b", item.nickname),
+          node2("span", item.tier),
+          node2("strong", hours.format(item.durationMs / 36e5) + " " + text.hoursUnit)
+        );
+      else {
         row.dataset.free = "";
-        name.append(node2("b", text.topFree));
-        row.append(name);
+        holder.append(node2("b", text.topFree));
       }
+      const block = node2("span", String(place), "podium-step");
+      block.setAttribute("aria-hidden", "true");
+      row.append(wings(place), holder, block);
       rows.append(row);
     }
-    const rule = text.topRule + (top.length < 3 ? " " + text.topJoin : "");
-    topNode.replaceChildren(node2("h3", text.topPassengers), node2("p", rule, "top-rule"), rows);
+    topNode.replaceChildren(
+      node2("h3", text.topPassengers),
+      node2("p", text.topLead, "podium-lead"),
+      rows
+    );
   }
   async function loadTop() {
     try {
@@ -2104,9 +2121,11 @@ ${table}
     if (step === 1) drawSeatChoices();
     render();
   });
+  var planRetry = 0;
   async function followFlight() {
+    clearTimeout(planRetry);
     const flight = docked.dataset.flight;
-    if (["none", "planned"].includes(flight) && !busy) {
+    if (flight === "none" && !busy) {
       itinerary = null;
       ticket = null;
       pending = null;
@@ -2116,7 +2135,7 @@ ${table}
       step = 0;
     }
     render();
-    if (flight !== "open" || !account || itinerary || ticket || busy) return;
+    if (!["open", "planned"].includes(flight) || !account || itinerary || ticket || busy) return;
     const id = generation;
     try {
       await loadFlight(id);
@@ -2124,7 +2143,14 @@ ${table}
     } catch (error) {
       if (id === generation) statusText(displayMessage(error));
     }
-    if (id === generation) render();
+    if (id !== generation) return;
+    render();
+    waitForPlan();
+  }
+  function waitForPlan() {
+    clearTimeout(planRetry);
+    if (docked?.dataset.flight === "planned" && beforeOpening.includes(message))
+      planRetry = setTimeout(followFlight, PLAN_RETRY);
   }
   if (docked) document.addEventListener("aviation:flight", followFlight);
   async function start() {
@@ -2181,7 +2207,9 @@ ${table}
       } catch (error) {
         if (id === generation) statusText(displayMessage(error));
       }
-      if (id === generation) render();
+      if (id !== generation) return;
+      render();
+      waitForPlan();
     });
   }
   start().catch(() => {

@@ -33,7 +33,11 @@ const { readFileSync } = require('node:fs');
       enroute_time: '0120',
     },
   });
-  const feedOf = (time, pilots) => ({ general: { update_timestamp: stamp(time) }, pilots });
+  const feedOf = (time, pilots, prefiles = []) => ({
+    general: { update_timestamp: stamp(time) },
+    pilots,
+    prefiles,
+  });
 
   // The store keeps documents like Firestore: update needs a document, create needs none.
   function memory(rows = {}) {
@@ -69,10 +73,11 @@ const { readFileSync } = require('node:fs');
   const allocateId = () => 'a0b12c34-6d78-4123-a4f6-' + String(++made).padStart(12, '0');
   function session(rows) {
     const store = memory(rows);
-    const at = async (minute, pilots) => {
+    const at = async (minute, pilots, prefiles) => {
       const now = start + minute * MINUTE;
       const list = pilots.map((entry) => pilot(now - 5000, ...entry));
-      await trackFlight({ store, now, allocateId, feed: async () => feedOf(now - 5000, list) });
+      const feed = async () => feedOf(now - 5000, list, prefiles);
+      await trackFlight({ store, now, allocateId, feed });
       return store.documents.get('liveFlight/current');
     };
     return { store, at, current: () => store.documents.get('liveFlight/current') };
@@ -207,14 +212,17 @@ const { readFileSync } = require('node:fs');
   const owner = pilot(start, UUEE, 0, 620);
   const neighbour = { ...owner, cid: 1, remarks: 'a } ] , {"x' };
   for (const pilots of [[neighbour, owner], [owner, neighbour], [owner], [neighbour], []]) {
-    const text = JSON.stringify({ ...feedOf(start, pilots), controllers: [owner], prefiles: [] });
-    assert.deepEqual(
-      pilotFeed(text, OWNER_CID),
-      feedOf(
-        start,
-        pilots.filter(({ cid }) => cid === OWNER_CID),
-      ),
-    );
+    const { general } = feedOf(start, []);
+    const text = JSON.stringify({
+      general,
+      pilots,
+      controllers: [owner],
+      servers: [],
+      prefiles: pilots,
+      facilities: [],
+    });
+    const own = pilots.filter(({ cid }) => cid === OWNER_CID);
+    assert.deepEqual(pilotFeed(text, OWNER_CID), feedOf(start, own, own));
   }
   assert.throws(() => pilotFeed('<html>', OWNER_CID));
 
@@ -240,6 +248,65 @@ const { readFileSync } = require('node:fs');
   const idle = session();
   await idle.at(0, []);
   assert.equal(idle.store.commits.length, 0);
+
+  // TCS-TRACK-05: tickets for a planned flight stay valid when the owner connects (#224).
+  const hhmm = (minute) =>
+    stamp(start + minute * MINUTE)
+      .slice(11, 16)
+      .replace(':', '');
+  const prefile = (minute, extra = {}) => ({
+    cid: OWNER_CID,
+    callsign: 'TEST88',
+    flight_plan: {
+      departure: 'UUEE',
+      arrival: 'ULLI',
+      aircraft_short: 'A320',
+      deptime: hhmm(minute),
+      enroute_time: '0120',
+      remarks: '',
+      ...extra,
+    },
+  });
+  const open = (flight, minute) => phasePermitsBooking(flight, start + minute * MINUTE);
+  const planned = session();
+  await planned.at(-120, [], [prefile(60)]);
+  const announced = planned.current();
+  assert.equal(announced.status, 'planned');
+  assert.equal(announced.departsAt, start + 60 * MINUTE);
+  assert.equal(open(announced, -120), true, 'registration is open from the filed plan');
+  await planned.at(-119, [], [prefile(60)]);
+  assert.equal(planned.store.commits.length, 1, 'an unchanged plan writes nothing');
+  await planned.at(-118, [], []);
+  assert.equal(planned.store.commits.length, 1, 'a plan missing for a minute keeps the flight');
+  await planned.at(-117, [], [prefile(90)]);
+  assert.equal(planned.current().id, announced.id, 'another time is the same flight');
+  assert.equal(planned.current().departsAt, start + 90 * MINUTE);
+  await fly(planned);
+  assert.equal(planned.current().id, announced.id, 'the connection keeps the flight and tickets');
+  assert(!('departsAt' in planned.current()), 'the record of a live flight keeps its fields');
+  await planned.at(19, [[ULLI, 0, 80]]);
+  const flown = planned.store.documents.get('flightHistory/' + announced.id);
+  assert.equal(eligibleFlight({ ...ticket, id: announced.id }, flown), true);
+  await planned.at(25, [], [prefile(10)]);
+  assert.equal(planned.current().status, 'completed', 'the flown plan is not sold again');
+  await planned.at(26, [], [prefile(120)]);
+  assert.equal(planned.current().status, 'planned');
+  assert.notEqual(planned.current().id, announced.id, 'the same route again is a new flight');
+  assert.equal(planned.store.documents.get('flightHistory/' + announced.id).status, 'completed');
+
+  const replanned = session();
+  await replanned.at(-60, [], [prefile(60)]);
+  const before = replanned.current();
+  await replanned.at(-50, [], [prefile(60, { aircraft_short: 'A321' })]);
+  assert.notEqual(replanned.current().id, before.id, 'another aircraft is another flight');
+  assert.equal(replanned.store.documents.get('flightHistory/' + before.id).status, 'uncertain');
+  assert.equal(open(replanned.current(), 60 + 6 * 60), true);
+  assert.equal(open(replanned.current(), 60 + 6 * 60 + 1), false, 'an abandoned plan closes');
+
+  const airborne = session();
+  await airborne.at(0, [[UUEE, 0, 620]]);
+  await airborne.at(1, [], [prefile(60)]);
+  assert.equal(airborne.current().status, 'active', 'a short disconnection is not a new flight');
 
   const config = readFileSync('booking-service/wrangler.jsonc', 'utf8');
   assert(config.includes('"* * * * *"') && config.includes('"' + PURGE_CRON + '"'));

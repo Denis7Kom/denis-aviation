@@ -24,14 +24,12 @@ const labels = {
     seat: 'Место',
     taken: 'Место уже занято',
     closed:
-      'Регистрация закрыта. Она открывается, когда Денис стоит у гейта на вылете, и закрывается с началом движения.',
+      'Регистрация закрыта. Она открывается, когда рейс запланирован, и закрывается, когда самолёт начинает движение.',
     currentTicket: 'Открыть билет на этот рейс',
     topPassengers: 'Топ пассажиров',
-    topRule:
-      'Выше тот, у кого больше часов налёта с Денисом. При равных часах впереди тот, кто набрал их раньше.',
-    topJoin: 'Чтобы занять место, укажите ник в профиле и завершите рейс с Денисом.',
+    topLead: 'Чем больше часов в небе с Денисом, тем выше ступень.',
     topFree: 'Место свободно',
-    soon: 'Регистрация откроется, когда Денис встанет у гейта на вылете.',
+    opening: 'Открываем регистрацию на этот рейс. Обычно это занимает меньше минуты.',
     hoursUnit: 'ч',
     noPlan: 'Регистрация закрыта: в сети VATSIM нет плана этого рейса.',
     changed: 'Рейс или схема салона изменились.',
@@ -70,14 +68,12 @@ const labels = {
     seat: 'Seat',
     taken: 'Seat already taken',
     closed:
-      'Registration is closed. It opens while Denis is parked at the departure gate and closes when the aircraft starts moving.',
+      'Registration is closed. It opens when a flight is planned and closes when the aircraft starts moving.',
     currentTicket: 'Open the ticket for this flight',
     topPassengers: 'Top passengers',
-    topRule:
-      'More hours flown with Denis rank higher. With equal hours, whoever reached them first is ahead.',
-    topJoin: 'To take a place, set a nickname in your profile and complete a flight with Denis.',
+    topLead: 'The more hours in the sky with Denis, the higher the step.',
     topFree: 'Place available',
-    soon: 'Registration opens when Denis is parked at the departure gate.',
+    opening: 'Opening registration for this flight. It usually takes less than a minute.',
     hoursUnit: 'h',
     noPlan: 'Registration is closed: VATSIM has no flight plan for this flight.',
     changed: 'The flight or cabin layout has changed.',
@@ -116,14 +112,12 @@ const labels = {
     seat: 'Posto',
     taken: 'Posto già occupato',
     closed:
-      'Registrazione chiusa. Si apre quando Denis è fermo al gate di partenza e si chiude quando l’aereo inizia a muoversi.',
+      'Registrazione chiusa. Si apre quando il volo è pianificato e si chiude quando l’aereo inizia a muoversi.',
     currentTicket: 'Apri il biglietto di questo volo',
     topPassengers: 'Migliori passeggeri',
-    topRule:
-      'Più ore di volo con Denis, più in alto. A parità di ore è avanti chi le ha raggiunte prima.',
-    topJoin: 'Per entrare, imposta un soprannome nel profilo e completa un volo con Denis.',
+    topLead: 'Più ore in cielo con Denis, più alto il gradino.',
     topFree: 'Posto libero',
-    soon: 'La registrazione si apre quando Denis è fermo al gate di partenza.',
+    opening: 'Stiamo aprendo la registrazione per questo volo. Di solito serve meno di un minuto.',
     hoursUnit: 'h',
     noPlan: 'Registrazione chiusa: su VATSIM non c’è il piano di questo volo.',
     changed: 'Il volo o la cabina sono cambiati.',
@@ -196,11 +190,12 @@ function node(tag, text = '', className = '') {
   return element;
 }
 
-// Before a planned flight registration is not «closed», it has not opened yet.
-const beforeFlight = ['', 'loading', 'auth', 'closed', 'noPlan'];
+// The service reads a new plan once a minute: until then registration is opening, not closed.
+const PLAN_RETRY = 20_000;
+const beforeOpening = ['closed', 'noPlan'];
 function statusText(id) {
   message = id;
-  const shown = docked?.dataset.flight === 'planned' && beforeFlight.includes(id) ? 'soon' : id;
+  const shown = docked?.dataset.flight === 'planned' && beforeOpening.includes(id) ? 'opening' : id;
   status.textContent = shown ? (copy()[shown] ?? copy().unavailable) : '';
 }
 
@@ -235,7 +230,31 @@ function renderTicket() {
   showTicket(ticket, locale(), journeys);
 }
 
+// Pilot wings for one step of the podium; the metal comes from the style of the step.
+function wings(place) {
+  const badge = node('span', '', 'podium-wings');
+  badge.setAttribute('aria-hidden', 'true');
+  const wing =
+    '<path d="M100 27C118 15 140 11 158 13 150 25 126 32 102 35Z"/>' +
+    '<path d="M103 38C120 36 134 32 148 28 140 40 122 46 102 47Z"/>' +
+    '<path d="M101 50C113 50 124 47 134 43 127 54 113 59 97 58Z"/>';
+  badge.innerHTML =
+    `<svg viewBox="0 0 160 76"><defs><linearGradient id="podium-metal-${place}" x2="0" y2="1">` +
+    '<stop class="metal-high"/><stop class="metal-mid" offset=".5"/>' +
+    '<stop class="metal-low" offset="1"/></linearGradient></defs>' +
+    `<g fill="url(#podium-metal-${place})">${wing}<g transform="matrix(-1 0 0 1 160 0)">${wing}</g>` +
+    '<circle cx="80" cy="38" r="27"/></g><circle class="podium-ring" cx="80" cy="38" r="21"/>' +
+    '<path class="podium-star" d="M80 22l4.7 10.1 11 1.3-8.1 7.5 2.2 10.9-9.8-5.5-9.8 5.5 ' +
+    '2.2-10.9-8.1-7.5 11-1.3z"/></svg>';
+  return badge;
+}
+
+// The podium is drawn again only when its content changes, so its light runs once.
+let drawnTop = '';
 function renderTop() {
+  const drawn = JSON.stringify([top, locale()]);
+  if (drawn === drawnTop) return;
+  drawnTop = drawn;
   topNode.hidden = !top;
   if (!top) {
     topNode.replaceChildren();
@@ -243,24 +262,33 @@ function renderTop() {
   }
   const text = copy();
   const hours = new Intl.NumberFormat(locale(), { maximumFractionDigits: 1 });
-  const rows = node('ol', '', 'top-list');
+  const rows = node('ol', '', 'podium');
   for (let place = 1; place <= 3; place++) {
     const item = top[place - 1];
     const row = node('li');
     row.dataset.place = place;
-    const name = node('div');
-    if (item) {
-      name.append(node('b', item.nickname), node('span', item.tier));
-      row.append(name, node('b', hours.format(item.durationMs / 3600_000) + ' ' + text.hoursUnit));
-    } else {
+    const holder = node('div', '', 'podium-holder');
+    if (item)
+      holder.append(
+        node('b', item.nickname),
+        node('span', item.tier),
+        node('strong', hours.format(item.durationMs / 3600_000) + ' ' + text.hoursUnit),
+      );
+    else {
       row.dataset.free = '';
-      name.append(node('b', text.topFree));
-      row.append(name);
+      holder.append(node('b', text.topFree));
     }
+    // The list itself tells the place to a screen reader.
+    const block = node('span', String(place), 'podium-step');
+    block.setAttribute('aria-hidden', 'true');
+    row.append(wings(place), holder, block);
     rows.append(row);
   }
-  const rule = text.topRule + (top.length < 3 ? ' ' + text.topJoin : '');
-  topNode.replaceChildren(node('h3', text.topPassengers), node('p', rule, 'top-rule'), rows);
+  topNode.replaceChildren(
+    node('h3', text.topPassengers),
+    node('p', text.topLead, 'podium-lead'),
+    rows,
+  );
 }
 
 async function loadTop() {
@@ -604,9 +632,11 @@ document.addEventListener('aviation:language', () => {
 
 // DA-FR-153: the block follows the flight status. A finished flight leaves no form behind, and
 // registration that opens while the page is open is read without a reload.
+let planRetry = 0;
 async function followFlight() {
+  clearTimeout(planRetry);
   const flight = docked.dataset.flight;
-  if (['none', 'planned'].includes(flight) && !busy) {
+  if (flight === 'none' && !busy) {
     itinerary = null;
     ticket = null;
     pending = null;
@@ -616,7 +646,7 @@ async function followFlight() {
     step = 0;
   }
   render();
-  if (flight !== 'open' || !account || itinerary || ticket || busy) return;
+  if (!['open', 'planned'].includes(flight) || !account || itinerary || ticket || busy) return;
   const id = generation;
   try {
     await loadFlight(id);
@@ -624,7 +654,16 @@ async function followFlight() {
   } catch (error) {
     if (id === generation) statusText(displayMessage(error));
   }
-  if (id === generation) render();
+  if (id !== generation) return;
+  render();
+  waitForPlan();
+}
+
+// Registration of a just filed plan opens within a minute (DA-FR-156).
+function waitForPlan() {
+  clearTimeout(planRetry);
+  if (docked?.dataset.flight === 'planned' && beforeOpening.includes(message))
+    planRetry = setTimeout(followFlight, PLAN_RETRY);
 }
 if (docked) document.addEventListener('aviation:flight', followFlight);
 
@@ -688,7 +727,9 @@ async function start() {
     } catch (error) {
       if (id === generation) statusText(displayMessage(error));
     }
-    if (id === generation) render();
+    if (id !== generation) return;
+    render();
+    waitForPlan();
   });
 }
 

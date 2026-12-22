@@ -125,8 +125,10 @@ async function main() {
   flight.phase = 'taxiOut';
   await scanFlight(db, 'token', firestore, now);
   assert.equal(count('email_delivery'), 0, 'closed registration is not announced');
-  flight.phase = 'gate';
+  // Registration opens with the filed plan, before the pilot connects (#224).
+  Object.assign(flight, { status: 'planned', phase: 'unknown', departsAt: now + 3_600_000 });
   await scanFlight(db, 'token', firestore, now);
+  Object.assign(flight, { status: 'active', phase: 'gate' });
   await scanFlight(db, 'token', firestore, now + 300_000);
   assert.deepEqual(kinds('email_delivery'), ['registration', 'registration']);
   assert.deepEqual(kinds('telegram_delivery'), ['registration']);
