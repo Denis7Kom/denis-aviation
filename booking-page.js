@@ -301,7 +301,7 @@
   function expandRow(number, cabin, letters, exit) {
     const groups = letters.split("/");
     const blocks = groups.map((group, block) => {
-      const seats = [...group.replace("*", "")];
+      const seats = [...group.replaceAll("*", "")];
       return seats.map((letter, column) => {
         const lastBlock = block === groups.length - 1;
         const lastColumn = column === seats.length - 1;
