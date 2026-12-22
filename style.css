@@ -5861,6 +5861,11 @@ html:not(.navigation-ready) #menu {
 [data-flight-status][data-state='stale'] {
   color: #ffd483;
 }
+[data-flight-status][data-state='planned'] {
+  border-color: #2f5f9a;
+  background: #0f2138;
+  color: #8cc4ff;
+}
 @keyframes live-flight-pulse {
   50% {
     opacity: 0.25;

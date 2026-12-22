@@ -6,7 +6,7 @@ export const routes = {
     scripts: [
       'photo-slideshow.js?v=67',
       'home-sky.js?v=67',
-      'live-flight.js?v=198',
+      'live-flight.js?v=215',
       'booking-page.js?v=211',
     ],
   },
