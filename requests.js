@@ -2071,6 +2071,7 @@ async function start() {
       $('.grid').classList.toggle('is-guest', !u);
       $('#login').hidden = !!u;
       $('#logout').hidden = !u;
+      $('#consent-note').hidden = !!u;
       $('#switch-account').hidden = !u;
       $('#identity').textContent = u?.email || '';
       $('#account-info').hidden = !u;

@@ -157,6 +157,7 @@ const POLICY_VERSION = '2.0';
 const root = document.querySelector('[data-booking-root]');
 const status = root.querySelector('[data-booking-status]');
 const login = root.querySelector('[data-booking-login]');
+const consent = root.querySelector('[data-ranking-notice]');
 const form = root.querySelector('[data-booking-form]');
 const lookup = root.querySelector('[data-ticket-lookup]');
 const removal = root.querySelector('[data-booking-removal]');
@@ -392,6 +393,7 @@ function render() {
   const visible = Boolean(account && itinerary && !ticket);
   form.hidden = !visible;
   login.hidden = !endpoint || Boolean(account);
+  consent.hidden = login.hidden;
   login.disabled = busy;
   lookup.hidden = !account;
   removal.hidden = !account;

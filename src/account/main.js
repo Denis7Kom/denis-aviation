@@ -36,7 +36,7 @@ const copy = {
     loading: 'Загружаем ваш аккаунт…',
     auth: 'Войдите через Google, чтобы открыть аккаунт.',
     unavailable: 'Личный кабинет сейчас недоступен. Попробуйте позже.',
-    empty: 'Пока нет завершённых рейсов.',
+    hour: 'ч',
     noTickets: 'Пока нет билетов.',
     pending: 'Ожидает подтверждения',
     credited: 'Подтверждён',
@@ -67,7 +67,7 @@ const copy = {
     loading: 'Loading your account…',
     auth: 'Sign in with Google to open your account.',
     unavailable: 'The account is unavailable. Try again later.',
-    empty: 'No completed journeys yet.',
+    hour: 'h',
     noTickets: 'No tickets yet.',
     pending: 'Awaiting verification',
     credited: 'Verified',
@@ -98,7 +98,7 @@ const copy = {
     loading: 'Caricamento del tuo account…',
     auth: 'Accedi con Google per aprire il tuo account.',
     unavailable: 'L’account non è disponibile. Riprova più tardi.',
-    empty: 'Non ci sono ancora viaggi completati.',
+    hour: 'h',
     noTickets: 'Non ci sono ancora biglietti.',
     pending: 'In attesa di verifica',
     credited: 'Verificato',
@@ -160,10 +160,7 @@ function renderMap(airports) {
   const list = root.querySelector('[data-account-airports]');
   holder.replaceChildren();
   list.replaceChildren();
-  if (!airports.length) {
-    holder.textContent = t('empty');
-    return;
-  }
+  if (!airports.length) return;
   const ns = 'http://www.w3.org/2000/svg';
   const svg = document.createElementNS(ns, 'svg');
   svg.setAttribute('viewBox', '0 0 720 360');
@@ -222,7 +219,7 @@ function render(data) {
   root.querySelector('[data-account-nickname]').textContent = data.nickname || 'SkyClub';
   root.querySelector('[data-account-tier]').textContent = data.summary.tier;
   root.querySelector('[data-account-progress]').textContent = data.summary.nextTier
-    ? `${t('next')}: ${hours(Math.max(0, data.summary.nextTierAtMs - data.summary.durationMs))} h · ${data.summary.nextTier}`
+    ? `${t('next')}: ${hours(Math.max(0, data.summary.nextTierAtMs - data.summary.durationMs))} ${t('hour')} · ${data.summary.nextTier}`
     : t('elite');
   const statistics = root.querySelector('[data-account-statistics]');
   statistics.replaceChildren();
@@ -232,21 +229,27 @@ function render(data) {
     [t('distance'), new Intl.NumberFormat(language()).format(data.summary.distanceKm)],
     [t('airports'), String(data.summary.airports.length)],
     [t('countries'), String(data.summary.countries)],
-    [t('longest'), hours(data.summary.longestFlightMs) + ' h'],
+    [t('longest'), `${hours(data.summary.longestFlightMs)} ${t('hour')}`],
   ]) {
-    statistics.append(node('dt', title), node('dd', value));
+    const tile = node('div');
+    tile.append(node('dt', title), node('dd', value));
+    statistics.append(tile);
   }
+  const visited = data.summary.airports.length > 0;
+  const flown = data.journeys.length > 0;
+  root.querySelector('[data-account-empty]').hidden = visited || flown;
+  root.querySelector('[data-account-visited]').hidden = !visited;
+  root.querySelector('[data-account-history]').hidden = !flown;
   renderMap(data.summary.airports);
   const history = root.querySelector('[data-account-journeys]');
   history.replaceChildren();
-  if (!data.journeys.length) history.append(node('li', t('empty')));
   for (const journey of data.journeys) {
     const item = node('li');
     item.append(node('strong', `${journey.departure} → ${journey.arrival}`));
     item.append(
       node(
         'span',
-        ` · ${date(journey.blockOnAt)} · ${hours(journey.durationMs)} h · ${t(journey.status)}`,
+        `${date(journey.blockOnAt)} · ${hours(journey.durationMs)} ${t('hour')} · ${t(journey.status)}`,
       ),
     );
     history.append(item);
@@ -447,6 +450,8 @@ async function start() {
     user = current;
     lastData = null;
     showPrivate(false);
+    // Signed in: no guest texts, even while the data loads or the service is down.
+    for (const hint of guestHints) hint.hidden = Boolean(current);
     markCurrentTier(null);
     review.hidden = true;
     root.querySelector('[data-account-statistics]').replaceChildren();

@@ -1716,6 +1716,7 @@ ${table}
   var root = document.querySelector("[data-booking-root]");
   var status = root.querySelector("[data-booking-status]");
   var login = root.querySelector("[data-booking-login]");
+  var consent = root.querySelector("[data-ranking-notice]");
   var form = root.querySelector("[data-booking-form]");
   var lookup = root.querySelector("[data-ticket-lookup]");
   var removal = root.querySelector("[data-booking-removal]");
@@ -1937,6 +1938,7 @@ ${table}
     const visible = Boolean(account && itinerary && !ticket);
     form.hidden = !visible;
     login.hidden = !endpoint || Boolean(account);
+    consent.hidden = login.hidden;
     login.disabled = busy;
     lookup.hidden = !account;
     removal.hidden = !account;

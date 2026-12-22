@@ -27,4 +27,12 @@ for (const [file, href] of [
   assert.ok(html.includes(`href="${href}"`), `${file}: link to the policy page`);
   assert.ok(!html.includes('{{root}}'), `${file}: no unresolved placeholder`);
 }
+// The sentence is for people without an account: every screen hides it after sign-in.
+assert.match(
+  readFileSync('account/index.html', 'utf8'),
+  /class="consent-note"\s+data-account-guest/,
+  'account hides the sentence with the other guest hints',
+);
+assert.ok(readFileSync('requests.js', 'utf8').includes("$('#consent-note').hidden = !!u"));
+assert.ok(readFileSync('src/booking/main.js', 'utf8').includes('consent.hidden = login.hidden'));
 console.log('PASS: consent sentence links to the policy page; page matches the policy document');

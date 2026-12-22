@@ -1519,7 +1519,7 @@ ${table}
       loading: "Загружаем ваш аккаунт…",
       auth: "Войдите через Google, чтобы открыть аккаунт.",
       unavailable: "Личный кабинет сейчас недоступен. Попробуйте позже.",
-      empty: "Пока нет завершённых рейсов.",
+      hour: "ч",
       noTickets: "Пока нет билетов.",
       pending: "Ожидает подтверждения",
       credited: "Подтверждён",
@@ -1550,7 +1550,7 @@ ${table}
       loading: "Loading your account…",
       auth: "Sign in with Google to open your account.",
       unavailable: "The account is unavailable. Try again later.",
-      empty: "No completed journeys yet.",
+      hour: "h",
       noTickets: "No tickets yet.",
       pending: "Awaiting verification",
       credited: "Verified",
@@ -1581,7 +1581,7 @@ ${table}
       loading: "Caricamento del tuo account…",
       auth: "Accedi con Google per aprire il tuo account.",
       unavailable: "L’account non è disponibile. Riprova più tardi.",
-      empty: "Non ci sono ancora viaggi completati.",
+      hour: "h",
       noTickets: "Non ci sono ancora biglietti.",
       pending: "In attesa di verifica",
       credited: "Verificato",
@@ -1638,10 +1638,7 @@ ${table}
     const list = root.querySelector("[data-account-airports]");
     holder.replaceChildren();
     list.replaceChildren();
-    if (!airports2.length) {
-      holder.textContent = t("empty");
-      return;
-    }
+    if (!airports2.length) return;
     const ns = "http://www.w3.org/2000/svg";
     const svg = document.createElementNS(ns, "svg");
     svg.setAttribute("viewBox", "0 0 720 360");
@@ -1694,7 +1691,7 @@ ${table}
     profile.elements.nickname.value = data.nickname;
     root.querySelector("[data-account-nickname]").textContent = data.nickname || "SkyClub";
     root.querySelector("[data-account-tier]").textContent = data.summary.tier;
-    root.querySelector("[data-account-progress]").textContent = data.summary.nextTier ? `${t("next")}: ${hours(Math.max(0, data.summary.nextTierAtMs - data.summary.durationMs))} h · ${data.summary.nextTier}` : t("elite");
+    root.querySelector("[data-account-progress]").textContent = data.summary.nextTier ? `${t("next")}: ${hours(Math.max(0, data.summary.nextTierAtMs - data.summary.durationMs))} ${t("hour")} · ${data.summary.nextTier}` : t("elite");
     const statistics = root.querySelector("[data-account-statistics]");
     statistics.replaceChildren();
     for (const [title, value] of [
@@ -1703,21 +1700,27 @@ ${table}
       [t("distance"), new Intl.NumberFormat(language()).format(data.summary.distanceKm)],
       [t("airports"), String(data.summary.airports.length)],
       [t("countries"), String(data.summary.countries)],
-      [t("longest"), hours(data.summary.longestFlightMs) + " h"]
+      [t("longest"), `${hours(data.summary.longestFlightMs)} ${t("hour")}`]
     ]) {
-      statistics.append(node2("dt", title), node2("dd", value));
+      const tile = node2("div");
+      tile.append(node2("dt", title), node2("dd", value));
+      statistics.append(tile);
     }
+    const visited = data.summary.airports.length > 0;
+    const flown = data.journeys.length > 0;
+    root.querySelector("[data-account-empty]").hidden = visited || flown;
+    root.querySelector("[data-account-visited]").hidden = !visited;
+    root.querySelector("[data-account-history]").hidden = !flown;
     renderMap(data.summary.airports);
     const history = root.querySelector("[data-account-journeys]");
     history.replaceChildren();
-    if (!data.journeys.length) history.append(node2("li", t("empty")));
     for (const journey of data.journeys) {
       const item = node2("li");
       item.append(node2("strong", `${journey.departure} → ${journey.arrival}`));
       item.append(
         node2(
           "span",
-          ` · ${date(journey.blockOnAt)} · ${hours(journey.durationMs)} h · ${t(journey.status)}`
+          `${date(journey.blockOnAt)} · ${hours(journey.durationMs)} ${t("hour")} · ${t(journey.status)}`
         )
       );
       history.append(item);
@@ -1908,6 +1911,7 @@ ${table}
       user = current;
       lastData = null;
       showPrivate(false);
+      for (const hint of guestHints) hint.hidden = Boolean(current);
       markCurrentTier(null);
       review.hidden = true;
       root.querySelector("[data-account-statistics]").replaceChildren();
