@@ -6,7 +6,7 @@ export const routes = {
     scripts: [
       'photo-slideshow.js?v=67',
       'home-sky.js?v=67',
-      'live-flight.js?v=235',
+      'live-flight.js?v=246',
       'booking-page.js?v=244',
     ],
   },
@@ -56,7 +56,12 @@ export const routes = {
       'Radar game, flight logbook, route replay, virtual hangar, destinations and gallery on one page.',
     // One long page (#162): the parts below are joined in this order after the page itself.
     parts: ['fleet', 'destinations', 'gallery'],
-    scripts: ['earth-data.js?v=67', 'aircraft-renderer.js?v=bank-59', 'app.js?v=multipage-162'],
+    scripts: [
+      'earth-data.js?v=67',
+      'aircraft-renderer.js?v=bank-59',
+      'app.js?v=multipage-162',
+      'events-page.js?v=246',
+    ],
   },
   fleet: {
     path: 'fleet/',

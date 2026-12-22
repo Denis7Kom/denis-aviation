@@ -165,6 +165,27 @@ const { readFileSync } = require('node:fs');
   assert.notEqual(second.id, first.id, 'another plan at the gate is another flight');
   assert.equal(refiled.store.documents.get('flightHistory/' + first.id).status, 'uncertain');
 
+  // TCS-TRACK-06: the arrival airport changes in the air.
+  const diverted = session();
+  await fly(diverted, 9);
+  const rerouted = diverted.current().id;
+  assert(!('divertedFrom' in diverted.current()));
+  const cruise = (arrival) => [[between(0.5), 450, 34000, { arrival }]];
+  const changed = await diverted.at(10, cruise('ULOO'));
+  assert.deepEqual([changed.id, changed.arrival, changed.divertedFrom], [rerouted, 'ULOO', 'ULLI']);
+  const again = await diverted.at(11, cruise('UUDD'));
+  assert.deepEqual([again.arrival, again.divertedFrom], ['UUDD', 'ULLI'], 'the first plan stays');
+  const returned = await diverted.at(12, cruise('ULLI'));
+  assert(!('divertedFrom' in returned), 'the plan is as at first');
+  const UUDD = [55.4088, 37.9063];
+  await diverted.at(13, cruise('UUDD'));
+  for (const minute of [14, 15, 20])
+    await diverted.at(minute, [[UUDD, minute === 14 ? 20 : 0, 590, { arrival: 'UUDD' }]]);
+  const landed = diverted.current();
+  assert.deepEqual([landed.status, landed.divertedFrom], ['completed', 'ULLI']);
+  const kept = diverted.store.documents.get('flightHistory/' + rerouted);
+  assert.equal(eligibleFlight({ ...ticket, id: rerouted }, kept), true, 'the ticket still counts');
+
   // TCS-TRACK-04: every passenger is credited after the landing without opening the cabinet.
   const { creditNextTickets } = await import('../booking-service/account.js');
   const cabin = whole.store;

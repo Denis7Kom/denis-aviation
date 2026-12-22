@@ -15,6 +15,7 @@ const result = await build({
     'booking-page': 'src/booking/main.js',
     'account-page': 'src/account/main.js',
     'admin-page': 'src/admin/main.js',
+    'events-page': 'src/events/main.js',
   },
   outdir: '.',
   bundle: true,
