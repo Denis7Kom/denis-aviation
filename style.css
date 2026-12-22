@@ -8163,67 +8163,81 @@ html:not(.navigation-ready) #menu {
   }
 }
 
-/* SkyClub at the top of the cabinet: tiers as a podium (DA-FR-142, #179). */
-.skyclub-top .club-note {
-  margin-bottom: 20px;
+/* SkyClub tiers as a climb from the dawn into the night (DA-FR-142, DA-FR-167, #240). */
+.skyclub-top .club-sky {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background:
+    radial-gradient(90% 60% at 0 100%, #d9825a, #7a4a6e00 70%),
+    radial-gradient(70% 45% at 45% 104%, #5a6fa8, #0000),
+    linear-gradient(200deg, #050a18, #0d2145 55%, #294a7e);
 }
-/* SkyClub tiers as a climb: every step is a point higher on the profile (DA-FR-167). */
+/* Stars in the dark corner. */
+.club-sky::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background:
+    radial-gradient(1.5px 1.5px at 62% 12%, #fff, #0000),
+    radial-gradient(1.5px 1.5px at 71% 26%, #fffc, #0000),
+    radial-gradient(1px 1px at 80% 9%, #fff, #0000),
+    radial-gradient(2px 2px at 88% 17%, #fffd, #0000),
+    radial-gradient(1px 1px at 94% 34%, #fffb, #0000),
+    radial-gradient(1px 1px at 54% 21%, #fff9, #0000),
+    radial-gradient(1.5px 1.5px at 97% 8%, #fff, #0000);
+}
+.skyclub-top .club-sky h2 {
+  max-width: 14em;
+}
 .club-climb {
   position: relative;
-  margin-block: 28px 20px;
+  height: 370px;
+  margin: 0 0 62px;
 }
 .club-climb svg {
   position: absolute;
-  inset: 0 0 auto;
+  inset: 0;
   width: 100%;
-  height: 220px;
+  height: 100%;
   overflow: visible;
 }
-.club-climb polyline {
+.club-climb path {
   fill: none;
-  stroke: #5d86b8;
-  stroke-width: 2;
-  stroke-dasharray: 6 6;
+  stroke: #ffffffb0;
+  stroke-width: 3;
+  stroke-dasharray: 3 9;
+  stroke-linecap: round;
   vector-effect: non-scaling-stroke;
 }
 .club-podium {
-  position: relative;
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
+  height: 100%;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 .club-podium li {
   --metal: #86a3c7;
-  --alt: calc(30px + (var(--step) - 1) * 29px);
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  padding: 236px 4px 14px;
-  border-radius: 16px;
+  position: absolute;
+  top: var(--y);
+  left: var(--x);
+  display: grid;
+  justify-items: center;
+  width: 14.28%;
   text-align: center;
+  transform: translate(-50%, -17px);
 }
 .club-podium li::before {
   content: '';
-  position: absolute;
-  top: calc(220px - var(--alt) - 9px);
-  left: calc(50% - 9px);
-  width: 18px;
-  height: 18px;
-  border: 3px solid var(--metal);
+  box-sizing: border-box;
+  width: 34px;
+  height: 34px;
+  margin-bottom: 10px;
+  border: 5px solid var(--metal);
   border-radius: 50%;
-  background: #0b1526;
-}
-.club-podium li::after {
-  content: '';
-  position: absolute;
-  top: calc(220px - var(--alt) + 9px);
-  left: 50%;
-  height: calc(var(--alt) - 9px);
-  border-left: 1px solid color-mix(in srgb, var(--metal) 45%, transparent);
+  background: #0c1c38;
+  box-shadow: 0 0 0 6px #0c1c3899;
 }
 .club-podium li:nth-child(2) {
   --metal: #d69a6c;
@@ -8244,64 +8258,111 @@ html:not(.navigation-ready) #menu {
   --metal: #c6a4ff;
 }
 .club-podium b {
-  color: var(--metal);
-  font-size: 16px;
+  color: #fff;
+  font-size: 19px;
+  line-height: 1.2;
 }
-.club-podium span {
-  color: #d5e2f3;
-  font-size: 14px;
+.club-podium :is(span, em) {
+  color: #dbe6f5;
+  font-size: 15px;
+  font-style: normal;
 }
-.club-podium small {
-  color: #8496af;
-  font-size: 12px;
+.club-podium em,
+.club-podium li[aria-current='step'] span {
+  display: none;
 }
-.club-podium li[aria-current='step'] {
-  background: color-mix(in srgb, var(--metal) 14%, transparent);
+.club-podium li[aria-current='step'] em {
+  display: block;
 }
+/* The aircraft stands on the tier of the passenger. */
 .club-podium li[aria-current='step']::before {
-  background: var(--metal);
-  box-shadow: 0 0 0 7px color-mix(in srgb, var(--metal) 30%, transparent);
+  width: 58px;
+  height: 58px;
+  margin: -12px 0 8px;
+  border: 0;
+  background: #fff
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%2312305e'%3E%3Cpath d='M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z'/%3E%3C/svg%3E")
+    50% / 32px no-repeat;
+  box-shadow: 0 0 0 7px #ffffff38;
+  transform: rotate(72deg);
 }
-.club-next {
-  color: #eef4ff;
+.club-sky .club-next {
+  color: #ffe0b0;
+  font-size: 18px;
   font-weight: 700;
 }
-.club-note {
-  max-width: 46rem;
-  color: #9bacc4;
+.club-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
 }
+.club-foot > * {
+  margin: 0;
+}
+.club-note {
+  color: #eef4ff;
+}
+.club-sky .account-actions .button:not(.primary) {
+  background: #0c1a30cc;
+}
+@media (min-width: 761px) {
+  .club-climb {
+    margin-top: -60px;
+  }
+}
+/* On a phone the climb is a column: the first tier at the bottom. */
 @media (max-width: 760px) {
-  .club-climb svg,
-  .club-podium li::after {
+  .skyclub-top .club-sky {
+    background:
+      radial-gradient(130% 30% at 20% 86%, #c97657, #0000),
+      linear-gradient(#050a18, #0d2145 45%, #294a7e 80%, #1a2c50);
+  }
+  .club-climb {
+    height: auto;
+    margin: 28px 0 24px;
+  }
+  .club-climb svg {
     display: none;
   }
   .club-podium {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 4px;
+    position: relative;
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 22px;
+  }
+  .club-podium::before {
+    content: '';
+    position: absolute;
+    top: 20px;
+    bottom: 20px;
+    left: 27px;
+    border-left: 3px dashed #ffffff8c;
   }
   .club-podium li {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: 2px 12px;
+    position: relative;
+    top: auto;
+    left: auto;
+    grid-template-columns: 58px 1fr auto;
+    gap: 14px;
     align-items: center;
-    padding: 12px 12px 12px 46px;
+    width: auto;
     text-align: start;
+    transform: none;
   }
   .club-podium li::before {
-    top: calc(50% - 9px);
-    left: 14px;
+    margin: 0;
   }
-  .club-podium li:not(:last-child)::after {
-    display: block;
-    top: calc(50% + 9px);
-    left: 22px;
-    height: calc(100% - 14px);
+  .club-podium li[aria-current='step']::before {
+    margin: 0;
+    transform: none;
   }
-  .club-podium span {
-    grid-column: 1;
+  .club-podium b {
+    justify-self: start;
   }
-  .club-podium small {
-    grid-area: 1 / 2 / span 2;
+  .club-podium :is(span, em) {
+    font-size: 16px;
   }
 }
 

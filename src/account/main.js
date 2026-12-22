@@ -55,6 +55,7 @@ const copy = {
     airports: 'Аэропорты',
     countries: 'Страны',
     longest: 'Самый длинный рейс',
+    toTier: 'До уровня',
     next: 'До следующего уровня',
     elite: 'Высший уровень достигнут',
     saved: 'Изменения сохранены.',
@@ -88,6 +89,7 @@ const copy = {
     airports: 'Airports',
     countries: 'Countries',
     longest: 'Longest journey',
+    toTier: 'To reach',
     next: 'Until next tier',
     elite: 'Highest tier reached',
     saved: 'Changes saved.',
@@ -121,6 +123,7 @@ const copy = {
     airports: 'Aeroporti',
     countries: 'Paesi',
     longest: 'Viaggio più lungo',
+    toTier: 'Per il livello',
     next: 'Al prossimo livello',
     elite: 'Livello massimo raggiunto',
     saved: 'Modifiche salvate.',
@@ -221,7 +224,7 @@ function markNextTier(summary) {
   if (!summary) return;
   const hours = new Intl.NumberFormat(language(), { maximumFractionDigits: 1 });
   line.textContent = summary.nextTier
-    ? `${label('next')} (${summary.nextTier}): ${hours.format(
+    ? `${label('toTier')} ${summary.nextTier}: ${hours.format(
         (summary.nextTierAtMs - summary.durationMs) / 3600_000,
       )} ${label('hour')}`
     : label('elite');
