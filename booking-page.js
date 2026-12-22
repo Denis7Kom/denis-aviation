@@ -235,6 +235,84 @@
     return cabinByCode.get(reportedAircraft.trim().toUpperCase()) ?? null;
   }
 
+  // src/data/airport-cities.js
+  var airportCities = {
+    UMMS: ["Минск", "Minsk"],
+    UMGG: ["Гомель", "Gomel"],
+    UMBB: ["Брест", "Brest"],
+    UUWW: ["Москва", "Moscow"],
+    UUBW: ["Москва", "Moscow"],
+    ULLI: ["Санкт-Петербург", "Saint Petersburg"],
+    URSS: ["Сочи", "Sochi"],
+    UMKK: ["Калининград", "Kaliningrad"],
+    UWKD: ["Казань", "Kazan"],
+    USSS: ["Екатеринбург", "Yekaterinburg"],
+    UNNT: ["Новосибирск", "Novosibirsk"],
+    UHWW: ["Владивосток", "Vladivostok"],
+    UGTB: ["Тбилиси", "Tbilisi"],
+    UDYZ: ["Ереван", "Yerevan"],
+    UBBB: ["Баку", "Baku"],
+    UAAA: ["Алматы", "Almaty"],
+    UACC: ["Астана", "Astana"],
+    UTTT: ["Ташкент", "Tashkent"],
+    EVRA: ["Рига", "Riga"],
+    EYVI: ["Вильнюс", "Vilnius"],
+    EETN: ["Таллин", "Tallinn"],
+    EFHK: ["Хельсинки", "Helsinki"],
+    ESSA: ["Стокгольм", "Stockholm"],
+    ENGM: ["Осло", "Oslo"],
+    EKCH: ["Копенгаген", "Copenhagen"],
+    EPWA: ["Варшава", "Warsaw"],
+    LKPR: ["Прага", "Prague"],
+    LOWW: ["Вена", "Vienna"],
+    LHBP: ["Будапешт", "Budapest"],
+    LROP: ["Бухарест", "Bucharest"],
+    LBSF: ["София", "Sofia"],
+    LYBE: ["Белград", "Belgrade"],
+    LGAV: ["Афины", "Athens"],
+    LTFM: ["Стамбул", "Istanbul"],
+    LTFJ: ["Стамбул", "Istanbul"],
+    LTAI: ["Анталья", "Antalya"],
+    LIMC: ["Милан", "Milan"],
+    LIMF: ["Турин", "Turin"],
+    LIPZ: ["Венеция", "Venice"],
+    LIRN: ["Неаполь", "Naples"],
+    LIRF: ["Рим", "Rome"],
+    LFPG: ["Париж", "Paris"],
+    LFPO: ["Париж", "Paris"],
+    LFMN: ["Ницца", "Nice"],
+    LEMD: ["Мадрид", "Madrid"],
+    LEBL: ["Барселона", "Barcelona"],
+    LPPT: ["Лиссабон", "Lisbon"],
+    EDDF: ["Франкфурт", "Frankfurt"],
+    EDDM: ["Мюнхен", "Munich"],
+    EDDB: ["Берлин", "Berlin"],
+    EHAM: ["Амстердам", "Amsterdam"],
+    EBBR: ["Брюссель", "Brussels"],
+    LSZH: ["Цюрих", "Zurich"],
+    LSGG: ["Женева", "Geneva"],
+    EGLL: ["Лондон", "London"],
+    EGKK: ["Лондон", "London"],
+    EIDW: ["Дублин", "Dublin"],
+    OMDB: ["Дубай", "Dubai"],
+    OTHH: ["Доха", "Doha"],
+    LLBG: ["Тель-Авив", "Tel Aviv"],
+    HECA: ["Каир", "Cairo"],
+    VTBS: ["Бангкок", "Bangkok"],
+    WSSS: ["Сингапур", "Singapore"],
+    VHHH: ["Гонконг", "Hong Kong"],
+    ZBAA: ["Пекин", "Beijing"],
+    RKSI: ["Сеул", "Seoul"],
+    RJTT: ["Токио", "Tokyo"],
+    RJAA: ["Токио", "Tokyo"],
+    KJFK: ["Нью-Йорк", "New York"],
+    KLAX: ["Лос-Анджелес", "Los Angeles"],
+    KMIA: ["Майами", "Miami"],
+    KORD: ["Чикаго", "Chicago"],
+    KSFO: ["Сан-Франциско", "San Francisco"],
+    CYYZ: ["Торонто", "Toronto"]
+  };
+
   // src/data/airports.js
   var airports = [
     [
@@ -978,7 +1056,10 @@
   ];
 
   // src/live-flight/city.js
-  var cities = new Map(airports.map(([code, , ru, en]) => [code, { ru, en }]));
+  var cities = new Map([
+    ...Object.entries(airportCities).map(([code, [ru, en]]) => [code, { ru, en }]),
+    ...airports.map(([code, , ru, en]) => [code, { ru, en }])
+  ]);
   function airportCity(code, locale2) {
     const city = cities.get(code);
     if (!city) return "";

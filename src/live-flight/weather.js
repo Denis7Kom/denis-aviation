@@ -65,8 +65,9 @@ export function decodeMetar(raw, expectedAirport, now) {
     .toUpperCase()
     .trim()
     .split(/\s+(?:RMK|TEMPO|BECMG|NOSIG)\b/, 1)[0];
-  const prefix = cleaned.match(/^(?:(?:METAR|SPECI|COR)\s+)*([A-Z]{4})\s+(\d{6})Z(?:\s+|$)/);
-  if (!prefix || prefix[1] !== expectedAirport || /\bNIL\b/.test(cleaned))
+  // VATSIM names the airport beside the report, not always inside it.
+  const prefix = cleaned.match(/^(?:(?:METAR|SPECI|COR)\s+)*(?:([A-Z]{4})\s+)?(\d{6})Z(?:\s+|$)/);
+  if (!prefix || (prefix[1] && prefix[1] !== expectedAirport) || /\bNIL\b/.test(cleaned))
     return { status: 'unavailable' };
   const time = observationTime(prefix[2], now);
   if (time === null) return { status: 'unavailable' };

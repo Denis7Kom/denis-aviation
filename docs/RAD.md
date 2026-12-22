@@ -3,7 +3,7 @@
 | Field     | Value                     |
 | --------- | ------------------------- |
 | Reference | DA-RAD                    |
-| Version   | 0.2.47                    |
+| Version   | 0.2.48                    |
 | 0.2.38    | 2026-12-21                | Ticket as a boarding pass in the style of the owner's GitHub card and a PDF file: DA-SC-33, DA-UC-34, DA-FR-146, DA-FR-119, DA-FR-143 (#202) |
 | Date      | 2026-12-20                |
 | Owner     | Denis7Kom                 |
@@ -15,6 +15,7 @@
 | Revision | Date       | Change                                                                                                                                                                                                                                                                                                                |
 | -------- | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 0.1.0    | 2026-12-19 | Existing feature inventory and future scope                                                                                                                                                                                                                                                                           |
+| 0.2.48   | 2026-12-22 | Weather report without the airport code in its text; cities of large airports outside the log: DA-FR-106, DA-FR-143 (#230)                                                                                                                                                                                            |
 | 0.2.47   | 2026-12-22 | Seat chosen on the scheme of the whole aircraft with colours and prices, ticket that drops in and loses its stub, callsign on a flight board, status over the route line, weather of both airports in plain words, SkyClub Points: DA-SC-40, DA-UC-40, DA-FR-158, 159, 160, DA-FR-106, 111, 112, 124, 143, 157 (#227) |
 | 0.2.46   | 2026-12-22 | Tickets from the filed plan, valid after the owner connects; flight block without a title; ticket section renamed; podium of passengers: DA-SC-39, DA-UC-22, 33, 39, DA-FR-124, 143, 145, 148, 153, 156, 157 (#224)                                                                                                   |
 | 0.2.45   | 2026-12-22 | Ranking by hours again; hours credited right after the landing without opening «Кабинет»: DA-SC-38, DA-UC-33, DA-FR-115, DA-FR-155 (#221)                                                                                                                                                                             |

@@ -121,6 +121,29 @@ const assert = require('node:assert/strict');
   assert.equal(american.pressure, 1013);
   assert.equal(weatherWords(american, 'ru').rows[2][1], 'Штиль');
   assert.equal(report('35010KT CAVOK 10/03 Q1020').visibility, 10_000);
+  // Reports exactly as metar.vatsim.net gave them on 22.12.2026: no airport code in the text (#230).
+  const morning = Date.parse('2026-12-22T04:16:40Z');
+  const minsk = decodeMetar(
+    '220400Z 16004MPS 0750 0650S R13L/1600N R13R/P2000 PRFG VV001 01/01 Q1012 NOSIG RMK QBB050',
+    'UMMS',
+    morning,
+  );
+  assert.deepEqual(weatherWords(minsk, 'ru').rows, [
+    ['Небо', 'Туман'],
+    ['Температура', '1 °C'],
+    ['Ветер', '4 м/с, южный'],
+    ['Видимость', '750 м'],
+    ['Облака начинаются на высоте', '30 м'],
+    ['Давление', '759 мм рт. ст.'],
+    ['Обновлено', '04:00 UTC'],
+  ]);
+  const moscow = decodeMetar(
+    '220400Z 16006MPS 3500 -RA BR BKN003 OVC030 01/01 Q1022 R13R/520240 NOSIG',
+    'UUDD',
+    morning,
+  );
+  assert.equal(weatherWords(moscow, 'ru').brief, 'Дождь, 1 °C');
+  assert.equal(moscow.visibility, 3500);
   const bare = weatherWords(report('/////KT //// 07/05'), 'ru');
   assert.deepEqual(
     bare.rows.map(([name]) => name),
