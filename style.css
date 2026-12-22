@@ -936,14 +936,6 @@ nav a:hover:after {
   letter-spacing: 1px;
   color: #8199b9;
 }
-.globe-note {
-  position: absolute;
-  bottom: 55px;
-  left: 10px;
-  font: 10px/1.8 var(--mono);
-  color: #7e96b4;
-  max-width: 240px;
-}
 .airport-detail {
   padding: 22px 25px;
   border: 1px solid #73baff33;
@@ -1792,11 +1784,6 @@ footer {
   .globe-bottom {
     bottom: -5px;
     padding: 14px 0;
-    font-size: 10px;
-  }
-  .globe-note {
-    bottom: 40px;
-    max-width: 180px;
     font-size: 10px;
   }
   .airport-detail {
@@ -7583,32 +7570,109 @@ html:not(.navigation-ready) #menu {
   color: #dbe5f3;
 }
 
-/* Game mini radar (#137, tile on the home page since #165) */
-.mini-radar-scope {
+/* Small radar of the home page (#137, #261): four aircraft, a press turns one of them. */
+.mini-radar-stage {
+  position: relative;
   width: 100%;
-  fill: none;
-  stroke: rgba(187, 249, 140, 0.45);
-  stroke-width: 0.8;
+  max-width: 340px;
+  margin: auto;
+  aspect-ratio: 1;
 }
 .mini-radar-sweep {
-  fill: rgba(187, 249, 140, 0.18);
+  position: absolute;
+  inset: 6.67%;
+  border-radius: 50%;
+  background: conic-gradient(#ffb25c00 0 76%, #ffb25c4d);
+}
+.mini-radar-stage.is-still .mini-radar-sweep {
+  background: none;
+}
+.mini-radar-scope {
+  position: relative;
+  display: block;
+  width: 100%;
+  overflow: visible;
+  fill: none;
+  stroke: #ffb25c59;
+  stroke-width: 0.8;
+}
+.radar-ticks {
+  stroke: #ffb25ca6;
+}
+.radar-compass text,
+.radar-label {
   stroke: none;
-  transform-origin: 60px 60px;
-  animation: mini-radar-turn 6s linear infinite;
+  font: 500 10px var(--mono);
 }
-.mini-radar-blip {
-  fill: #bbf98c;
+.radar-compass text {
+  fill: #d9a566;
+  text-anchor: middle;
+}
+.radar-label {
+  fill: #ffe3bf;
+  paint-order: stroke;
+  stroke: #150f09;
+  stroke-width: 2.5;
+  pointer-events: none;
+}
+.radar-plane {
+  cursor: pointer;
+  outline: none;
+}
+.radar-hit {
+  fill: transparent;
   stroke: none;
 }
-@keyframes mini-radar-turn {
-  to {
-    transform: rotate(360deg);
-  }
+.radar-halo {
+  stroke: none;
 }
-@media (prefers-reduced-motion: reduce) {
-  .mini-radar-sweep {
-    animation: none;
-  }
+.radar-icon {
+  fill: #ffb25c;
+  stroke: none;
+}
+.radar-trail {
+  fill: #ffb25c;
+  stroke: none;
+}
+.radar-plane:hover .radar-halo {
+  stroke: #ffe3bf;
+}
+.radar-plane:focus-visible .radar-halo {
+  stroke: #fff;
+  stroke-width: 1.6;
+}
+.radar-plane.is-alert .radar-halo {
+  fill: #ff6b5e2e;
+  stroke: #ff6b5e;
+}
+.radar-plane.is-alert .radar-icon,
+.radar-plane.is-alert .radar-label {
+  fill: #ff9185;
+}
+.radar-link {
+  stroke: #ff6b5e;
+  stroke-width: 1.2;
+  stroke-dasharray: 3 3;
+}
+.mini-radar-stage.is-still .radar-plane {
+  pointer-events: none;
+}
+.mini-radar-foot {
+  display: grid;
+  gap: 4px;
+  min-height: 66px;
+  align-content: start;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.mini-radar-foot b {
+  color: #ffb25c;
+}
+.mini-radar-foot [data-kind='alert'] {
+  color: #ff9b92;
+}
+.mini-radar-foot [data-kind='solved'] {
+  color: #bbf98c;
 }
 
 /* Admin panel (#139) */
@@ -8118,21 +8182,6 @@ html:not(.navigation-ready) #menu {
   background: #ffb25c;
   color: #1a1006;
 }
-.explore-game .mini-radar-scope {
-  margin-top: auto;
-  max-width: 220px;
-  align-self: center;
-  stroke: rgba(255, 178, 92, 0.45);
-}
-.explore-game .mini-radar-sweep {
-  fill: rgba(255, 178, 92, 0.16);
-}
-.explore-game .mini-radar-blip {
-  fill: #ffb25c;
-}
-.explore-game .mini-radar-blip:first-of-type {
-  fill: #bbf98c;
-}
 .explore-list {
   display: grid;
   margin: 0;
@@ -8171,12 +8220,15 @@ html:not(.navigation-ready) #menu {
   border: 1px solid #16263f;
   border-radius: 12px;
   background: #07101d;
-  fill: var(--blue);
-  stroke: #16263f;
-  stroke-width: 0.6;
+  fill: #9bd0ff;
 }
-.explore-mini-map circle {
-  stroke: none;
+.mini-map-land {
+  fill: #1f3a5c;
+  stroke: #35587f;
+  stroke-width: 0.35;
+}
+.explore-tile .mini-map-count {
+  font-size: 13px;
 }
 .explore-more {
   margin-top: auto;
@@ -9065,17 +9117,13 @@ input[type='range'] {
     gap: 12px;
     aspect-ratio: auto;
   }
-  .globe-panel > :is(.globe-label, .globe-legend, .globe-note, .globe-bottom, canvas) {
+  .globe-panel > :is(.globe-label, .globe-legend, .globe-bottom, canvas) {
     position: relative;
     inset: auto;
   }
   .globe-panel > canvas {
     height: auto;
     aspect-ratio: 1;
-  }
-  .globe-panel > .globe-note {
-    max-width: none;
-    margin: 0;
   }
 }
 .atc-invitation [data-atc-panel] > .atc-primary-link {
@@ -9086,4 +9134,11 @@ input[type='range'] {
     max-width: none;
     margin-right: 0;
   }
+}
+
+/* The policy is read in Russian or in English; the Italian site shows the English text (#261). */
+html[lang='ru'] .policy-text[lang='en'],
+html:not([lang='ru']) .policy-text[lang='ru'],
+html:not([lang='it']) .policy-note {
+  display: none;
 }

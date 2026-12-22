@@ -27,12 +27,12 @@ assert.ok(
   'home links to flights/#simulation',
 );
 assert.equal(home.match(/id="mini-radar"/g)?.length, 1);
-assert.ok(home.includes('data-en="Play"'));
+assert.ok(home.includes('data-en="Play the full game"'));
 
-// Reduced motion stops the sweep.
+// Reduced motion and the animation switch stop the small radar.
 assert.match(
-  style,
-  /prefers-reduced-motion: reduce\) \{\s*\.mini-radar-sweep \{\s*animation: none/,
+  fs.readFileSync('src/home/radar.js', 'utf8'),
+  /const on = motion && visible && !document\.hidden;/,
 );
 
 // Narrow screens: the Game card comes before the playing field (#173).

@@ -17,6 +17,20 @@ for (const heading of headings)
   assert.ok(page.includes(`<h3>${heading}</h3>`), `page has «${heading}»`);
 const version = /Версия (\d+\.\d+)/.exec(doc)[1];
 assert.ok(page.includes(`Версия ${version}`), 'page shows the policy version');
+// #261: the English text has the same version, sections and rows of data, word for word on the page.
+const english = readFileSync('docs/PRIVACY_POLICY_EN.md', 'utf8');
+assert.equal(/Version (\d+\.\d+)/.exec(english)[1], version, 'both texts have one version');
+const count = (text, pattern) => text.match(pattern).length;
+for (const pattern of [/^## /gm, /^\| /gm, /^- /gm])
+  assert.equal(count(english, pattern), count(doc, pattern), `same number of ${pattern}`);
+const words = (text) => text.replace(/\s+/g, '');
+const shown = words(
+  page.slice(page.indexOf('class="policy-text" lang="en"')).replace(/<[^>]+>/g, ''),
+);
+for (const line of english.split('\n').filter((text) => text && !text.startsWith('This is the')))
+  for (const part of line.split('|').map((cell) => cell.replace(/^(#+|-) /, '').trim()))
+    if (part && !/^-+$/.test(part) && part !== 'Privacy and notification policy')
+      assert.ok(shown.includes(words(part.replaceAll('`', ''))), `English page has «${part}»`);
 for (const [file, href] of [
   ['tickets/index.html', '../privacy/'],
   ['index.html', './privacy/'],

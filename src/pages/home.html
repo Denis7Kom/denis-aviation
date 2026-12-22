@@ -320,33 +320,45 @@
           Разведи самолёты на радаре
         </h3>
         <p
-          data-en="Give your aircraft commands and keep a safe distance. No sign-in needed."
-          data-it="Dai comandi al tuo aereo e mantieni la distanza di sicurezza. Nessun accesso richiesto."
+          data-en="Two turned red? Press one of them and it will turn away."
+          data-it="Due sono diventati rossi? Premi uno dei due e virerà."
         >
-          Веди свой борт по командам и держи безопасную дистанцию. Вход не нужен.
+          Двое покраснели? Нажми на одного из них, и он отвернёт.
         </p>
+        <div class="mini-radar-stage">
+          <div class="mini-radar-sweep" aria-hidden="true"></div>
+          <svg
+            class="mini-radar-scope"
+            viewBox="-120 -120 240 240"
+            role="group"
+            aria-labelledby="mini-radar-title"
+          >
+            <circle r="104" />
+            <circle r="69" />
+            <circle r="35" />
+            <path d="M0-104V104M-104 0H104" />
+            <path class="radar-ticks" d="{{radar-ticks}}" />
+            <g class="radar-compass" aria-hidden="true">
+              <text y="-109">N</text>
+              <text x="112" y="3">E</text>
+              <text y="117">S</text>
+              <text x="-112" y="3">W</text>
+            </g>
+            <path class="radar-link" data-radar-link d="" />
+            <g data-radar-planes></g>
+          </svg>
+        </div>
+        <div class="mini-radar-foot">
+          <p data-radar-status></p>
+          <b data-radar-score hidden></b>
+        </div>
         <a
           class="button primary game-play"
           href="flights/#simulation"
-          data-en="Play"
-          data-it="Gioca"
-          >Играть</a
+          data-en="Play the full game"
+          data-it="Gioco completo"
+          >Большая игра</a
         >
-        <svg
-          class="mini-radar-scope"
-          viewBox="0 0 120 120"
-          role="img"
-          aria-labelledby="mini-radar-title"
-        >
-          <circle cx="60" cy="60" r="56" />
-          <circle cx="60" cy="60" r="37" />
-          <circle cx="60" cy="60" r="18" />
-          <path d="M60 4v112M4 60h112" />
-          <path class="mini-radar-sweep" d="M60 60L60 4A56 56 0 0 1 99.6 20.4Z" />
-          <circle class="mini-radar-blip" cx="84" cy="38" r="2.4" />
-          <circle class="mini-radar-blip" cx="36" cy="78" r="2.4" />
-          <circle class="mini-radar-blip" cx="70" cy="88" r="2.4" />
-        </svg>
       </article>
     </div>
     <div class="explore-gallery">

@@ -1,5 +1,6 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
+import { runInNewContext } from 'node:vm';
 import { pageFiles, requestPath, routes } from '../src/pages/routes.mjs';
 import { flights } from '../src/data/flights.js';
 import { fleet } from '../src/data/aircraft.js';
@@ -35,7 +36,7 @@ const plural = (n, [one, few, many]) =>
     : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20)
       ? few
       : many;
-function homeExplore(fragment, gallery) {
+function homeExplore(fragment, gallery, land) {
   const log = `<ul class="explore-list">${flights
     .slice(0, 3)
     .map(
@@ -49,13 +50,42 @@ function homeExplore(fragment, gallery) {
     `${n} aircraft in the hangar`,
     `${n} aerei nell’hangar`,
   ])}</h3><ul class="explore-chips">${fleet.map(({ code }) => `<li>${code}</li>`).join('')}</ul>`;
-  const dots = airports
+  // Land from earth-data.js, thinned out for a map of a few hundred pixels: a point is kept when
+  // it is at least one degree away from the one before, a ring when four points are left.
+  const coast = land
+    .flat()
+    .map((ring) =>
+      ring
+        .map(([longitude, latitude]) => [longitude + 180, 90 - latitude])
+        .reduce((kept, point) => {
+          const last = kept.at(-1);
+          if (!last || Math.hypot(point[0] - last[0], point[1] - last[1]) >= 1) kept.push(point);
+          return kept;
+        }, []),
+    )
+    .filter((ring) => ring.length > 3 && ring.some(([, y]) => y < 148))
+    .map((ring) => `M${ring.map((point) => point.map((v) => +v.toFixed(1)).join(' ')).join('L')}Z`)
+    .join('');
+  const pins = airports
     .map(
-      ([, , , , , , lat, lon]) =>
-        `<circle cx="${(lon + 180).toFixed(1)}" cy="${(90 - lat).toFixed(1)}" r="1.6" />`,
+      ([icao, , ru, en, , , latitude, longitude]) =>
+        `<circle cx="${(longitude + 180).toFixed(1)}" cy="${(90 - latitude).toFixed(1)}" r="1.5"><title>${escape(`${icao} · ${ru} · ${en}`)}</title></circle>`,
     )
     .join('');
-  const map = `<svg class="explore-mini-map" viewBox="0 20 360 120" role="img" aria-label="${airports.length} airports"><path d="M0 80h360M180 20v120" />${dots}</svg>`;
+  const countries = new Set(airports.map((airport) => airport[8])).size;
+  const map = `<svg class="explore-mini-map" viewBox="0 12 360 136" role="img" aria-label="${airports.length} airports"><path class="mini-map-land" d="${coast}" /><g>${pins}</g></svg><p class="mini-map-count" ${local(
+    [
+      `${airports.length} ${plural(airports.length, ['аэропорт', 'аэропорта', 'аэропортов'])}, ${countries} ${plural(countries, ['страна или территория', 'страны и территории', 'стран и территорий'])}`,
+      `${airports.length} airports, ${countries} countries and territories`,
+      `${airports.length} aeroporti, ${countries} paesi e territori`,
+    ],
+  )}</p>`;
+  // Thirty-six ticks around the scope, every third one is longer.
+  const ticks = Array.from({ length: 36 }, (_, i) => {
+    const [sin, cos] = [Math.sin((i * Math.PI) / 18), Math.cos((i * Math.PI) / 18)];
+    const inner = i % 3 ? 100 : 96;
+    return `M${(sin * 104).toFixed(1)} ${(cos * 104).toFixed(1)}L${(sin * inner).toFixed(1)} ${(cos * inner).toFixed(1)}`;
+  }).join('');
   const photos = `<ul class="explore-photos">${gallery
     .slice(0, 6)
     .map((src) => `<li><img src="${src}" alt="" loading="lazy" decoding="async" /></li>`)
@@ -64,6 +94,7 @@ function homeExplore(fragment, gallery) {
     .replace('<!--home-log-->', log)
     .replace('<!--home-fleet-->', fleetTile)
     .replace('<!--home-map-->', map)
+    .replace('{{radar-ticks}}', ticks)
     .replace('<!--home-gallery-->', photos);
 }
 const ids = (markup) => [...markup.matchAll(/\sid="([^"]+)"/g)].map(([, id]) => id);
@@ -87,10 +118,13 @@ export async function buildPages({ version, check = false }) {
         .replace('<!--top-passengers-->', page === 'home' ? topPassengers : ''),
     ]),
   );
+  const { DK_LAND: land } = runInNewContext(`${await read('earth-data.js')};window`, {
+    window: {},
+  });
   const gallery = [
     ...(await read('gallery-data.js')).matchAll(/src: '(assets\/gallery\/[^']+\.webp)'/g),
   ].map(([, src]) => src);
-  fragments.home = homeExplore(fragments.home, gallery);
+  fragments.home = homeExplore(fragments.home, gallery, land);
   // Sections are long pages (#162): a page with `parts` joins their fragments after its own;
   // a part with `redirect` keeps its old address as a small redirect page.
   const partsOf = (page) => {
@@ -220,10 +254,10 @@ ${navigation(page, root)}
       .replace(
         'style.css?v=cmel-links-96',
         page === 'account'
-          ? 'style.css?v=account-256'
+          ? 'style.css?v=account-261'
           : page === 'home' || page === 'booking' || page === 'tickets'
-            ? 'style.css?v=booking-256'
-            : 'style.css?v=live-256',
+            ? 'style.css?v=booking-261'
+            : 'style.css?v=live-261',
       );
     const parts = partsOf(page);
     if (!parts.includes('resources'))
