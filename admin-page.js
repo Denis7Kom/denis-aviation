@@ -121,13 +121,13 @@
         );
         return;
       }
-      const gates = doc(db, "liveFlightGates", expected.id);
+      const gates2 = doc(db, "liveFlightGates", expected.id);
       const auditId = crypto.randomUUID();
       try {
         await runTransaction(db, async (transaction) => {
           const [live, previous] = await Promise.all([
             transaction.get(current),
-            transaction.get(gates)
+            transaction.get(gates2)
           ]);
           if (operator !== user || live.data()?.id !== expected.id || live.data()?.arrival !== expected.arrival || live.data()?.status === "closed")
             throw new Error("Flight changed");
@@ -158,7 +158,7 @@
             event: auditId,
             updatedAt: serverTimestamp()
           };
-          transaction.set(gates, next);
+          transaction.set(gates2, next);
           transaction.set(doc(db, "liveFlightGates", expected.id, "audit", auditId), {
             actor: operator.uid,
             previous: prior,
@@ -246,190 +246,1517 @@
     return signIn;
   }
 
-  // src/admin/main.js
-  var root = document.querySelector(".admin-panel");
-  var status = root.querySelector("[data-admin-status]");
-  var login = root.querySelector("[data-admin-login]");
-  var area = root.querySelector("[data-admin-manifest]");
-  var flightLine = root.querySelector("[data-admin-flight]");
-  var body = root.querySelector("[data-admin-rows]");
-  var flightData = root.querySelector("[data-admin-flight-data]");
-  var flightForm = root.querySelector("[data-admin-flight-form]");
-  var club = root.querySelector("[data-admin-club]");
-  var clubRows = root.querySelector("[data-admin-club-rows]");
-  var search = root.querySelector("[data-admin-search]");
-  var requestsCard = root.querySelector("[data-admin-requests]");
-  var gatesCard = root.querySelector("[data-admin-gates]");
-  var discountCard = root.querySelector("[data-admin-discount]");
-  var discountForm = root.querySelector("[data-admin-discount-form]");
-  var discountStatus = root.querySelector("[data-admin-discount-status]");
-  var gatesAdmin = null;
-  var endpoint = "";
-  var clubUser = null;
-  var clubData = [];
-  var generation = 0;
-  var copy = {
+  // src/flight-lifecycle/store.js
+  var FIRESTORE_PROJECT = "denis-komarov---aviation";
+  var database = "projects/" + FIRESTORE_PROJECT + "/databases/(default)";
+  var documents = "https://firestore.googleapis.com/v1/" + database + "/documents";
+  function decode(fields) {
+    return Object.fromEntries(
+      Object.entries(fields ?? {}).map(([key, value]) => {
+        if (Object.hasOwn(value, "integerValue")) return [key, Number(value.integerValue)];
+        return [key, value.stringValue ?? value.booleanValue ?? value.timestampValue ?? null];
+      })
+    );
+  }
+  async function document2(path, { token, signal } = {}) {
+    const headers = token ? { Authorization: "Bearer " + token } : {};
+    const response = await fetch(documents + "/" + path, { signal, headers, cache: "no-store" });
+    if (response.status === 404) return null;
+    if (!response.ok) throw new Error("Firestore HTTP " + response.status);
+    const body = await response.json();
+    return { data: decode(body.fields), updateTime: body.updateTime };
+  }
+  async function readPublicFlight(signal) {
+    const current = await document2("liveFlight/current", { signal });
+    return current?.data ?? null;
+  }
+
+  // src/booking/seat-art.js
+  var MARKS = {
+    front: "M2 8V2h3v4h4v2z",
+    quiet: "M7.6 6.7A3.9 3.9 0 1 1 4.6 1.2 3.2 3.2 0 0 0 7.6 6.7z",
+    last: "M1.5 5h6"
+  };
+  function seatMark(id) {
+    return `<path class="seat-mark seat-mark-${id}" d="${MARKS[id]}"/>`;
+  }
+  function drawSeat({ cabin, suite, close, console: consoleAtEnd, tall, along, across }) {
+    const part2 = (name, x0, x1, y0, y1, radius = 2) => {
+      const [x2, y2, w, h] = tall ? [y0, x0, y1 - y0, x1 - x0] : [x0, y0, x1 - x0, y1 - y0];
+      return `<rect class="${name}" x="${x2.toFixed(1)}" y="${y2.toFixed(1)}" width="${Math.max(0, w).toFixed(1)}" height="${Math.max(0, h).toFixed(1)}" rx="${radius}"/>`;
+    };
+    const chair = (x0, x1, y0, y1, arms) => (arms ? part2("seat-dark", x0 + 5, x1 - 3, y0, y0 + arms, arms / 2) + part2("seat-dark", x0 + 5, x1 - 3, y1 - arms, y1, arms / 2) : "") + part2("seat-body", x0, x1 - 2, y0 + (arms ? arms * 0.8 : 0), y1 - (arms ? arms * 0.8 : 0), 4) + part2("seat-dark", x1 - 6, x1, y0 + 0.8, y1 - 0.8, 2.8);
+    let middle = [along / 2 - 2.5, across / 2];
+    let art = "";
+    if (suite && cabin === "first") {
+      const bed = Math.max(9, Math.min(20, across - 32));
+      const start2 = close === "start";
+      const lane = (from, to) => start2 ? [from, to] : [across - to, across - from];
+      const back = along - 5;
+      art += part2("seat-shell", 1.4, along - 1.4, 1.4, across - 1.4, 7);
+      art += part2("seat-bed", 6, back, ...lane(across - 4.5 - bed, across - 4.5), 4);
+      art += part2("seat-pillow", back - 9, back - 2, ...lane(across - 2.5 - bed, across - 6.5), 2.5);
+      const chairWide = across - bed - 11;
+      art += part2("seat-table", 6, along * 0.32, ...lane(5, 4 + chairWide), 6);
+      art += chair(along * 0.42, back, ...lane(4.5, 4.5 + chairWide), 4);
+      const door = consoleAtEnd ? across - 1.4 : 1.4;
+      art += part2("seat-door", along * 0.36, along * 0.64, door - 1.6, door + 1.6, 1.6);
+      const [y0, y1] = lane(4.5, 4.5 + chairWide);
+      middle = [(along * 0.42 + back) / 2 - 2, (y0 + y1) / 2];
+    } else if (suite) {
+      const wide = Math.min(across * 0.6, 28);
+      const y0 = close === "start" ? 2.5 : across - 2.5 - wide;
+      const y1 = y0 + wide;
+      const table = close === "start" ? [y1 + 1.5, across - 3] : [3, y0 - 1.5];
+      const back = along - 3.4;
+      art += part2("seat-rest", 2, along * 0.27, y0 + 4, y1 - 4, 3);
+      art += part2("seat-table", along * 0.5, back, table[0], table[1], 3);
+      art += part2(
+        "seat-dark",
+        back - 1.5,
+        along - 0.6,
+        Math.min(y0, table[0]),
+        Math.max(y1, table[1]),
+        1.6
+      );
+      art += chair(along * 0.3, back, y0, y1, 3.4);
+      middle = [(along * 0.3 + back) / 2 - 2, (y0 + y1) / 2];
+    } else if (cabin === "business") {
+      art += part2("seat-rest", 2, along * 0.26, 5, across - 5, 2);
+      art += chair(along * 0.3, along - 2.5, 2, across - 2, 4.4);
+      middle = [along * 0.62 - 2, across / 2];
+    } else if (cabin === "comfort") {
+      art += chair(2, along - 2, 1.4, across - 1.4, 3.2);
+      art += part2("seat-head", along - 7, along - 3.4, across * 0.28, across * 0.72, 1.8);
+    } else art += chair(2, along - 2, 1.6, across - 1.6, 0);
+    const [width, height] = tall ? [across, along] : [along, across];
+    const [x, y] = tall ? [middle[1], middle[0]] : middle;
+    return {
+      svg: `<svg class="seat-art" viewBox="0 0 ${width.toFixed(1)} ${height.toFixed(1)}" aria-hidden="true">${art}</svg>`,
+      x,
+      y
+    };
+  }
+
+  // src/booking/aircraft-drawing.js
+  var AISLE = 27;
+  var LENGTH = {
+    wide: { first: 62, business: 35, comfort: 30, economy: 27 },
+    narrow: { business: 46, comfort: 31, economy: 28 }
+  };
+  var ROOM = 31;
+  var BAR = 84;
+  var GAP = 14;
+  var ROWS = ["front", "quiet", "last"];
+  var range = (value, low, high) => Math.min(high, Math.max(low, value));
+  function drawDeck(source, { tall, width }) {
+    const { plan, wing } = source;
+    const parts = plan.filter(({ cabin: cabin2 }) => cabin2);
+    const wide = parts.some(({ letters }) => letters.split("/").length === 3);
+    const isSuite = (cabin2) => cabin2 === "first" || wide && cabin2 === "business";
+    const lanes = (wide ? [0, 1, 2] : [0, 1]).map(
+      (lane) => Math.max(
+        ...parts.map(
+          ({ cabin: cabin2, letters }) => letters.split("/")[lane].length * (isSuite(cabin2) ? 1.6 : 1)
+        )
+      )
+    );
+    const across = lanes.reduce((sum, seats2) => sum + seats2, 0);
+    const aisles = lanes.length - 1;
+    const aisle = tall && wide ? 24 : AISLE;
+    const seat = tall ? range((width - 44 - aisles * aisle) / across, 24, 32) : 26;
+    const cabin = across * seat + aisles * aisle;
+    const half = cabin / 2 + 12;
+    const nose = tall ? 118 : Math.max(88, half * 0.78);
+    const tail = wing ? tall ? 200 : Math.max(150, half * 1.12) : 84;
+    const sizes = LENGTH[wide ? "wide" : "narrow"];
+    const size = (item) => {
+      if (item.room) return item.room[1] === "bar" ? BAR : ROOM;
+      if (item.wall) return GAP;
+      return item.rows.length * sizes[item.cabin];
+    };
+    const cabins = plan.reduce((sum, item) => sum + size(item), 0);
+    const stretch = tall || !wing ? 1 : range((width - nose - tail - 42) / cabins, 0.9, 1.35);
+    const end = nose + cabins * stretch;
+    const length = end + tail;
+    const engines = ["B747", "A380"].includes(source.family) ? [72, 176] : [wide ? 96 : 72];
+    let depth = cabin + 90;
+    if (tall) depth = width;
+    else if (wing) depth = 2 * (half + engines.at(-1) + (wide ? 66 : 74));
+    const point = (l2, a) => tall ? [width / 2 - a, l2 + 10] : [l2 + 8, depth / 2 + a];
+    const at = (l2, a) => point(l2, a).map((value) => value.toFixed(1)).join(" ");
+    const frame = (l0, l1, a0, a1) => {
+      const [x0, y0] = point(l0, a0);
+      const [x1, y1] = point(l1, a1);
+      return {
+        x: Math.min(x0, x1),
+        y: Math.min(y0, y1),
+        width: Math.abs(x1 - x0),
+        height: Math.abs(y1 - y0)
+      };
+    };
+    const box = (name, radius, ...place) => {
+      const { x, y, width: w, height: h } = frame(...place);
+      return `<rect class="${name}" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="${radius}"/>`;
+    };
+    let edge = cabin / 2;
+    const sides = lanes.map((seats2) => {
+      const lane = [edge, edge - seats2 * seat];
+      edge = lane[1] - aisle;
+      return lane;
+    });
+    const icon = (kind, l2, a) => {
+      const [x, y] = point(l2, a);
+      const path = kind === "bar" ? '<path class="aircraft-cup" d="M2.5 1.5h13L9 8.5zM9 8.5V15M5.5 15h7"/>' : kind === "galley" ? '<path class="aircraft-cup" d="M2 5h9v5a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3zM11 6.3h1.6a2 2 0 0 1 0 4H11M5 .6v1.8M8 .6v1.8"/>' : '<circle cx="5" cy="2.6" r="2"/><path d="M2.4 5.6h5.2l.6 5H7V16H3v-5.4H1.8z"/><circle cx="13.4" cy="2.6" r="2"/><path d="M11.6 5.6h3.6l2 6h-2V16h-3.6v-4.4h-2z"/>';
+      return `<g class="aircraft-icon" transform="translate(${(x - 9).toFixed(1)} ${(y - 8).toFixed(1)})">${path}</g>`;
+    };
+    const seats = [];
+    let rooms = "";
+    let numbers = "";
+    let windows = "";
+    let signs = "";
+    const doors = [];
+    const cell2 = (kind, l0, l1, [a0, a1]) => box("aircraft-room", 4, l0 + 3, l1 - 3, a0, a1) + icon(kind, (l0 + l1) / 2, (a0 + a1) / 2);
+    const drawBar = (l0, l1) => {
+      const middle = (l0 + l1) / 2;
+      const r = (l1 - l0) * 0.3;
+      const reach2 = half * 0.42;
+      let bar = `<path class="aircraft-bar" d="M${at(middle - r, reach2)}L${at(middle, reach2)}C${at(middle + r * 1.3, reach2)} ${at(middle + r * 1.3, -reach2)} ${at(middle, -reach2)}L${at(middle - r, -reach2)}"/>`;
+      for (const side of [1, -1])
+        bar += box("aircraft-sofa", 5, l0 + 8, l1 - 8, side * (half - 10), side * (half - 24));
+      for (const [x, a] of [
+        [middle - r * 0.4, reach2 + 11],
+        [middle + r * 0.5, reach2 + 5],
+        [middle + r * 1.35, reach2 * 0.36],
+        [middle + r * 1.35, -reach2 * 0.36],
+        [middle + r * 0.5, -reach2 - 5],
+        [middle - r * 0.4, -reach2 - 11]
+      ]) {
+        const [cx, cy] = point(x, a);
+        bar += `<circle class="aircraft-stool" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="4"/>`;
+      }
+      return bar + icon("bar", middle - r * 0.2, 0);
+    };
+    let l = nose;
+    for (const item of plan) {
+      const next = l + size(item) * stretch;
+      if (item.wall) {
+        const middle = (l + next) / 2;
+        rooms += box("aircraft-wall", 1, middle - 1, middle + 1, half - 4, 4 - half);
+      } else if (item.room) {
+        const [left, centre, right] = item.room;
+        const outer = item.door ? seat * 0.6 : 0;
+        const last = sides.at(-1);
+        if (left === "wc2") {
+          const middle = (sides[0][0] - outer + sides[0][1]) / 2;
+          rooms += cell2("wc", l, next, [sides[0][0] - outer, middle + 1.5]) + cell2("wc", l, next, [middle - 1.5, sides[0][1]]);
+        } else if (left) rooms += cell2(left, l, next, [sides[0][0] - outer, sides[0][1]]);
+        if (right) rooms += cell2(right, l, next, [last[0], last[1] + outer]);
+        if (centre === "bar") rooms += drawBar(l, next);
+        else if (centre && wide) {
+          const [a0, a1] = sides[1];
+          const middle = (a0 + a1) / 2;
+          if (centre === "wc2")
+            rooms += cell2("wc", l, next, [a0, middle + 1.5]) + cell2("wc", l, next, [middle - 1.5, a1]);
+          else rooms += cell2(centre, l, next, [a0, a1]);
+        }
+        if (item.door) doors.push([(l + next) / 2, 10]);
+      } else {
+        const pitch = (next - l) / item.rows.length;
+        item.rows.forEach((row, index) => {
+          const l0 = l + index * pitch;
+          const l1 = l0 + pitch;
+          if (row.exit && !wide) doors.push([l0 + pitch * 0.4, 7]);
+          row.blocks.forEach((block, lane) => {
+            const [a0, a1] = sides[lane];
+            if (row.wc[lane]) rooms += cell2("wc", l0 - 2, l1 + 2, [a0, a1]);
+            if (!block.length) return;
+            const suite = isSuite(item.cabin);
+            const room2 = (a0 - a1) / block.length;
+            const own = Math.min(room2, seat * (suite ? 1.9 : 1.32));
+            let start2 = (a0 + a1) / 2 + own * block.length / 2;
+            if (lane === 0) start2 = a0;
+            if (lane === sides.length - 1) start2 = a1 + own * block.length;
+            block.forEach((data, column) => {
+              const place = frame(l0, l1, start2 - column * own, start2 - (column + 1) * own);
+              const centre = wide && lanes.length === 3 && lane === 1;
+              const windowAtA = centre ? column === 0 : lane === 0;
+              const byWindow = centre ? !data.attributes.includes("pair") : row.number % 2 === 1;
+              const towardA = windowAtA === byWindow;
+              const art = drawSeat({
+                cabin: item.cabin,
+                suite,
+                // The positive side is the end of the page on a wide page and its start on a phone.
+                close: towardA === tall ? "start" : "end",
+                console: (centre ? column === 0 : lane > 0) !== tall,
+                tall,
+                along: tall ? place.height : place.width,
+                across: tall ? place.width : place.height
+              });
+              seats.push({ seat: data, suite, art, ...place });
+            });
+          });
+          const [x, y] = point((l0 + l1) / 2, (sides[0][1] + sides[1][0]) / 2);
+          numbers += `<text x="${x.toFixed(1)}" y="${(y + 4).toFixed(1)}">${row.number}</text>`;
+          const special = ROWS.find(
+            (id) => row.blocks.flat().some(({ attributes }) => attributes.includes(id))
+          );
+          for (const side of [1, -1]) {
+            if (special) {
+              const [cx, cy] = point((l0 + l1) / 2, side * (half - 0.5));
+              signs += `<g transform="translate(${(cx - 6.6).toFixed(1)} ${(cy - 6.8).toFixed(1)}) scale(1.4)"><circle class="seat-badge" cx="4.7" cy="4.8" r="5"/>${seatMark(special)}</g>`;
+              continue;
+            }
+            windows += box(
+              "aircraft-window",
+              1.4,
+              (l0 + l1) / 2 - 3,
+              (l0 + l1) / 2 + 3,
+              side * (half - 2.6),
+              side * (half - 5.4)
+            );
+          }
+        });
+      }
+      l = next;
+    }
+    const front = 8;
+    const from = nose + 8;
+    const reach = from - front;
+    const hull = `M${at(front, 0)}C${at(front, half * 0.34)} ${at(front + reach * 0.42, half)} ${at(from, half)}L${at(end - 8, half)}C${at(end + tail * 0.34, half)} ${at(length - 40, half * 0.3)} ${at(length - 7, 8)}Q${at(length - 2, 0)} ${at(length - 7, -8)}C${at(length - 40, -half * 0.3)} ${at(end + tail * 0.34, -half)} ${at(end - 8, -half)}L${at(from, -half)}C${at(front + reach * 0.42, -half)} ${at(front, -half * 0.34)} ${at(front, 0)}Z`;
+    const shape = (fill, points) => `<path class="aircraft-wing" fill="${fill}" d="M${points.map(([x, a]) => at(x, a)).join("L")}Z"/>`;
+    let wings = "";
+    let fin = "";
+    if (wing) {
+      const root2 = length * 0.345;
+      const chord = length * 0.225;
+      const tip = half + (tall ? 420 : 340);
+      const span = tip - half;
+      const kink = half + span * 0.36;
+      const lead = (a) => root2 + (a - half) * 0.62;
+      const trail = (a) => a < kink ? root2 + chord + (a - half) * 0.04 : root2 + chord + (kink - half) * 0.04 + (a - kink) * 0.42;
+      const r = wide ? 31 : 24;
+      for (const side of [1, -1]) {
+        const line = (edgeAt, from2, to) => `<path class="aircraft-line" d="M${at(edgeAt(half + from2), side * (half + from2))}L${at(edgeAt(half + to), side * (half + to))}"/>`;
+        const metal2 = `url(#aircraft-metal-${side > 0 ? "a" : "k"})`;
+        const mounts = engines.map((from2) => {
+          const a = half + from2;
+          const e = lead(a) - r * 1.95;
+          return { e, p: (x, y) => at(e + x * r, side * a + r * y) };
+        });
+        for (const { p } of mounts)
+          wings += `<path class="aircraft-core" d="M${p(2.6, -0.62)}L${p(3.9, -0.3)}Q${p(4.05, 0)} ${p(3.9, 0.3)}L${p(2.6, 0.62)}Z"/><path class="aircraft-engine" fill="url(#aircraft-nacelle)" d="M${p(0.16, -0.86)}C${p(0.9, -1.08)} ${p(2, -1.06)} ${p(3, -0.72)}L${p(3, 0.72)}C${p(2, 1.06)} ${p(0.9, 1.08)} ${p(0.16, 0.86)}Z"/><path class="aircraft-lip" d="M${p(0.16, -0.86)}Q${p(-0.1, 0)} ${p(0.16, 0.86)}L${p(0.42, 0.95)}Q${p(0.16, 0)} ${p(0.42, -0.95)}Z"/><path class="aircraft-line" d="M${p(1.5, -1.05)}Q${p(1.3, 0)} ${p(1.5, 1.05)}"/>`;
+        wings += shape(metal2, [
+          [lead(half) - 16, side * (half - 6)],
+          [lead(half + 26), side * (half + 26)],
+          [lead(tip), side * tip],
+          [trail(tip), side * tip],
+          [trail(kink), side * kink],
+          [trail(half) + 10, side * (half - 6)]
+        ]);
+        for (const { p } of mounts)
+          wings += `<path class="aircraft-pylon" d="M${p(1.1, 0)}Q${p(1.6, -0.1)} ${p(2, -0.1)}L${p(2.7, 0)}L${p(2, 0.1)}Q${p(1.6, 0.1)} ${p(1.1, 0)}Z"/>`;
+        wings += line((a) => lead(a) + 11, 30, span);
+        wings += line((a) => trail(a) - chord * 0.17, 4, span * 0.36);
+        wings += line((a) => trail(a) - chord * 0.15, span * 0.36, span * 0.78);
+        for (const share of [0.12, 0.3, 0.5, 0.66]) {
+          const a = half + span * share;
+          wings += `<path class="aircraft-flap" d="M${at(trail(a) - chord * 0.14, side * a)}L${at(trail(a) + 8, side * a)}"/>`;
+        }
+        const base = end + tail * 0.34;
+        const deep = tail * 0.4;
+        const inner = half * 0.3;
+        const reachOut = half + (wide ? 92 : 78);
+        const edge2 = (a) => base + (a - inner) * 0.46;
+        const outer = edge2(reachOut) + deep * 0.42;
+        wings += `<path class="aircraft-wing" fill="${metal2}" d="M${at(base, side * inner)}L${at(edge2(reachOut - 8), side * (reachOut - 8))}Q${at(edge2(reachOut), side * reachOut)} ${at(edge2(reachOut) + 9, side * reachOut)}L${at(outer, side * reachOut)}L${at(base + deep * 1.12, side * inner)}Z"/>`;
+        wings += `<path class="aircraft-line" d="M${at(outer - deep * 0.14, side * reachOut)}L${at(base + deep * 0.8, side * inner)}"/>`;
+      }
+      const blade = end + tail * 0.22;
+      const last = length + 2;
+      fin = `<path class="aircraft-fin" d="M${at(blade, 0)}Q${at(blade + tail * 0.3, 4.5)} ${at(blade + tail * 0.45, 4.5)}L${at(last, 1.4)}L${at(last, -1.4)}L${at(blade + tail * 0.45, -4.5)}Q${at(blade + tail * 0.3, -4.5)} ${at(blade, 0)}Z"/>`;
+    }
+    let exits = "";
+    for (const [middle, reach2] of doors)
+      for (const side of [1, -1]) {
+        exits += box(
+          "aircraft-door",
+          2,
+          middle - reach2,
+          middle + reach2,
+          side * (half + 2.5),
+          side * (half - 2.5)
+        );
+        exits += `<path class="aircraft-arrow" d="M${at(middle - 5, side * (half + 8))}L${at(middle, side * (half + 14))}L${at(middle + 5, side * (half + 8))}"/>`;
+      }
+    const c = front + reach * 0.3;
+    const deepPane = reach * 0.14;
+    const band = (share) => {
+      const a = half * share;
+      const bend = reach * 0.62 * share * share * 1.5;
+      return [c + bend, a];
+    };
+    let cockpit = "";
+    for (const side of [1, -1])
+      for (const [near, far] of [
+        [0.015, 0.2],
+        [0.225, 0.385],
+        [0.41, 0.53]
+      ]) {
+        const [x0, a0] = band(near);
+        const [x1, a1] = band(far);
+        const thin = far > 0.5 ? 0.55 : 1;
+        cockpit += `<path class="aircraft-cockpit" d="M${at(x0, side * a0)}L${at(x1, side * a1)}L${at(x1 + deepPane * thin, side * a1 * 0.93)}L${at(x0 + deepPane, side * a0 * 0.95)}Z"/>`;
+      }
+    cockpit += `<path class="aircraft-line" d="M${at(front + reach * 0.13, half * 0.33)}Q${at(front + reach * 0.2, 0)} ${at(front + reach * 0.13, -half * 0.33)}"/>`;
+    const lit = (id, stops, back) => `<linearGradient id="${id}" ${tall ? `x1="${back ? 1 : 0}" x2="${back ? 0 : 1}"` : `x2="0" y1="${back ? 1 : 0}" y2="${back ? 0 : 1}"`}>${stops.map(([offset, name]) => `<stop offset="${offset}" class="${name}"/>`).join("")}</linearGradient>`;
+    const metal = [
+      [0, "aircraft-shade"],
+      [0.25, "aircraft-light"],
+      [1, "aircraft-shade"]
+    ];
+    const nacelle = [
+      [0, "aircraft-shade"],
+      [0.4, "aircraft-top"],
+      [1, "aircraft-shade"]
+    ];
+    const paint = [
+      [0, "aircraft-side"],
+      [0.22, "aircraft-top"],
+      [0.78, "aircraft-top"],
+      [1, "aircraft-side"]
+    ];
+    const sheet = [tall ? width : length + 40, tall ? length + 44 : depth].map(Math.round);
+    const svg = `<svg class="aircraft-drawing" viewBox="0 0 ${sheet.join(" ")}" width="${sheet[0]}" height="${sheet[1]}" aria-hidden="true"><defs>` + lit("aircraft-paint", paint) + lit("aircraft-metal-a", metal, tall) + lit("aircraft-metal-k", metal, !tall) + lit("aircraft-nacelle", nacelle) + `</defs><g class="aircraft-shell">${wings}<path class="aircraft-hull" fill="url(#aircraft-paint)" d="${hull}"/></g>${cockpit}${fin}${windows}${signs}${exits}${rooms}<g class="aircraft-numbers">${numbers}</g></svg>`;
+    return { svg, seats, width: sheet[0], height: sheet[1] };
+  }
+
+  // src/data/fare-factors.js
+  var classFactors = { economy: 1, comfort: 1.5, business: 3, first: 6 };
+  var seatFactors = {
+    standard: 1,
+    aisle: 1,
+    quiet: 1.03,
+    window: 1.05,
+    front: 1.1,
+    exit: 1.1,
+    extraLegroom: 1.2
+  };
+  var lastRow = 0.9;
+  function fareFactor({ cabin, attributes }) {
+    const premium = Math.max(1, ...attributes.map((id) => seatFactors[id] ?? 1));
+    return classFactors[cabin] * premium * (attributes.includes("last") ? lastRow : 1);
+  }
+
+  // src/booking/seat-map.js
+  var labels = {
     ru: {
-      loading: "Загружаем манифест…",
-      auth: "Войдите через Google, чтобы открыть панель.",
-      denied: "Доступ закрыт: панель только для владельца.",
-      unavailable: "Панель сейчас недоступна. Попробуйте позже.",
-      empty: "На текущем рейсе пока нет билетов.",
-      none: "Сейчас нет текущего рейса.",
-      hide: "Скрыть",
-      show: "Показать",
-      shown: "В списке",
-      hiddenLabel: "Скрыт",
-      saveFailed: "Не удалось сохранить. Проверьте время (ЧЧ:ММ) и попробуйте ещё раз.",
-      saved: "Сохранено.",
-      resetDone: "Сброшено к VATSIM.",
-      discountSaved: "Скидка сохранена.",
-      discountRange: "Скидка должна быть целым числом от 0 до 100.",
-      discountDown: "Скидка пока недоступна: сервис бронирования не отвечает или не обновлён."
+      scheme: "Схема самолёта",
+      seat: "Место",
+      taken: "занято",
+      free: "Свободно",
+      exit: "Выход",
+      ordinary: "обычная цена",
+      against: "к обычной цене",
+      standard: "посередине",
+      window: "у окна",
+      aisle: "у прохода",
+      nearExit: "у аварийного выхода",
+      extraLegroom: "больше места для ног",
+      names: { first: "Первый", business: "Бизнес", comfort: "Комфорт", economy: "Эконом" },
+      chosen: "Ваше место",
+      occupied: "Занято",
+      wc: "Туалет",
+      galley: "Кухня",
+      main: "Нижний этаж",
+      upper: "Верхний этаж",
+      decks: "Этаж самолёта",
+      seats: { one: "место", few: "места", other: "мест" },
+      byWindow: "у окна",
+      byExit: "у выхода",
+      front: "первый ряд, больше места для ног",
+      quiet: "тихий ряд",
+      last: "последний ряд, спинка не откидывается",
+      solo: "вплотную к окну",
+      pair: "рядом для двоих",
+      bar: "Бар",
+      marks: {
+        exit: "Место у выхода",
+        front: "Первый ряд",
+        quiet: "Тихий ряд",
+        last: "Последний ряд"
+      }
     },
     en: {
-      loading: "Loading the manifest…",
-      auth: "Sign in with Google to open the panel.",
-      denied: "Access denied: the panel is for the owner only.",
-      unavailable: "The panel is unavailable now. Try again later.",
-      empty: "No tickets on the current flight yet.",
-      none: "There is no current flight.",
-      hide: "Hide",
-      show: "Show",
-      shown: "Listed",
-      hiddenLabel: "Hidden",
-      saveFailed: "Could not save. Check the time (HH:MM) and try again.",
-      saved: "Saved.",
-      resetDone: "Reset to VATSIM.",
-      discountSaved: "Discount saved.",
-      discountRange: "The discount is a whole number from 0 to 100.",
-      discountDown: "The discount is unavailable: the booking service is down or not updated."
+      scheme: "Aircraft scheme",
+      seat: "Seat",
+      taken: "taken",
+      free: "Free",
+      exit: "Exit",
+      ordinary: "ordinary price",
+      against: "against the ordinary price",
+      standard: "middle",
+      window: "window",
+      aisle: "aisle",
+      nearExit: "by the emergency exit",
+      extraLegroom: "extra legroom",
+      names: { first: "First", business: "Business", comfort: "Comfort", economy: "Economy" },
+      chosen: "Your seat",
+      occupied: "Taken",
+      wc: "Toilet",
+      galley: "Galley",
+      main: "Lower deck",
+      upper: "Upper deck",
+      decks: "Deck of the aircraft",
+      seats: { one: "seat", other: "seats" },
+      byWindow: "window",
+      byExit: "exit row",
+      front: "first row, more legroom",
+      quiet: "quiet row",
+      last: "last row, the back does not recline",
+      solo: "right by the window",
+      pair: "side by side for two",
+      bar: "Bar",
+      marks: { exit: "Exit seat", front: "First row", quiet: "Quiet row", last: "Last row" }
     },
     it: {
-      loading: "Caricamento del manifesto…",
-      auth: "Accedi con Google per aprire il pannello.",
-      denied: "Accesso negato: il pannello è solo per il proprietario.",
-      unavailable: "Il pannello non è disponibile ora. Riprova più tardi.",
-      empty: "Nessun biglietto sul volo corrente.",
-      none: "Non c’è un volo corrente.",
+      scheme: "Schema dell’aereo",
+      seat: "Posto",
+      taken: "occupato",
+      free: "Libero",
+      exit: "Uscita",
+      ordinary: "prezzo normale",
+      against: "sul prezzo normale",
+      standard: "centrale",
+      window: "finestrino",
+      aisle: "corridoio",
+      nearExit: "accanto all’uscita di emergenza",
+      extraLegroom: "più spazio per le gambe",
+      names: { first: "Prima", business: "Business", comfort: "Comfort", economy: "Economy" },
+      chosen: "Il tuo posto",
+      occupied: "Occupato",
+      wc: "Toilette",
+      galley: "Cucina",
+      main: "Ponte inferiore",
+      upper: "Ponte superiore",
+      decks: "Ponte dell’aereo",
+      seats: { one: "posto", other: "posti" },
+      byWindow: "finestrino",
+      byExit: "uscita",
+      front: "prima fila, più spazio per le gambe",
+      quiet: "fila tranquilla",
+      last: "ultima fila, lo schienale non si reclina",
+      solo: "accanto al finestrino",
+      pair: "affiancati, per due",
+      bar: "Bar",
+      marks: {
+        exit: "Posto all’uscita",
+        front: "Prima fila",
+        quiet: "Fila tranquilla",
+        last: "Ultima fila"
+      }
+    }
+  };
+  var seatsOf = (layout) => layout.sections.flatMap(({ rows }) => rows.flatMap(({ blocks }) => blocks.flat()));
+  function findSeat(layout, id) {
+    return (layout && seatsOf(layout).find((seat) => seat.id === id)) ?? null;
+  }
+  var deckSeats = ({ plan }) => plan.flatMap(({ rows = [] }) => rows.flatMap(({ blocks }) => blocks.flat()));
+  function price(factors, locale) {
+    const low = Math.min(...factors);
+    const high = Math.max(...factors);
+    if (high === 1) return labels[locale].ordinary;
+    if (high < 1.5)
+      return (high < 1 ? "−" : "+") + Math.abs(Math.round((high - 1) * 100)) + " %";
+    const format = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 });
+    return "×" + format.format(low) + (high > low ? "–" + format.format(high) : "");
+  }
+  function seatLegend(layout, locale) {
+    const text = labels[locale];
+    const plural = new Intl.PluralRules(locale);
+    return layout.sections.map((section) => {
+      const seats = seatsOf({ sections: [section] });
+      const factors = seats.map(fareFactor);
+      const count = seats.length + " " + (text.seats[plural.select(seats.length)] ?? text.seats.other);
+      const dearer = (id, words) => {
+        const own = seats.filter(
+          ({ attributes }) => attributes.includes(id) && !attributes.includes("last")
+        );
+        const factor = Math.min(...own.map(fareFactor));
+        return own.length ? [words + " " + price([factor], locale)] : [];
+      };
+      const economy = section.cabin === "economy";
+      return {
+        kind: section.cabin,
+        name: text.names[section.cabin],
+        about: [
+          count,
+          ...economy ? [...dearer("window", text.byWindow), ...dearer("exit", text.byExit)] : []
+        ].join(", "),
+        price: economy ? text.ordinary : price(factors, locale)
+      };
+    });
+  }
+  function seatFacts(seat, locale) {
+    const text = labels[locale];
+    const factor = fareFactor(seat);
+    const places = ["window", "aisle", "standard"].filter((id) => seat.attributes.includes(id));
+    return {
+      cabin: text.names[seat.cabin],
+      place: [
+        ...places.map((id) => text[id]),
+        ...seat.attributes.includes("exit") ? [text.nearExit] : [],
+        ...["extraLegroom", "front", "quiet", "last", "solo", "pair"].filter((id) => seat.attributes.includes(id)).map((id) => text[id])
+      ].join(", "),
+      price: factor === 1 ? text.ordinary : price([factor], locale) + " " + text.against
+    };
+  }
+  function node(tag, className = "", text = "") {
+    const element = document.createElement(tag);
+    if (className) element.className = className;
+    element.textContent = text;
+    return element;
+  }
+  function swatch(kind) {
+    const element = node("span", "seat-swatch");
+    element.dataset.kind = kind;
+    element.setAttribute("aria-hidden", "true");
+    return element;
+  }
+  function drawLegend(layout, locale) {
+    const list = node("ul", "seat-legend");
+    for (const { kind, name, about, price: cost } of seatLegend(layout, locale)) {
+      const item = node("li");
+      item.append(
+        swatch(kind),
+        node("b", "", name),
+        node("strong", "", cost),
+        node("small", "", about)
+      );
+      list.append(item);
+    }
+    return list;
+  }
+  function drawKey(layout, locale, manifest) {
+    const text = labels[locale];
+    const rooms = new Set(layout.decks.flatMap(({ plan }) => plan.flatMap(({ room: room2 }) => room2 ?? [])));
+    const seats = seatsOf(layout);
+    const list = node("ul", "seat-key");
+    for (const [kind, name] of [
+      ...manifest ? [
+        ["aboard", text.occupied],
+        ["free", text.free]
+      ] : [
+        ["chosen", text.chosen],
+        ["taken", text.occupied]
+      ],
+      ["exit", text.exit],
+      ["wc", text.wc],
+      ["galley", text.galley],
+      ...rooms.has("bar") ? [["bar", text.bar]] : []
+    ]) {
+      const item = node("li");
+      item.append(swatch(kind), node("span", "", name));
+      list.append(item);
+    }
+    if (manifest) return list;
+    for (const id of ["exit", "front", "quiet", "last"]) {
+      const own = seats.filter(({ attributes }) => attributes.includes(id));
+      if (!own.length) continue;
+      const item = node("li");
+      let badge = swatch("exitSeat");
+      if (id !== "exit") {
+        badge = node("span", "seat-sign");
+        badge.setAttribute("aria-hidden", "true");
+        badge.innerHTML = `<svg viewBox="0 0 9.4 9.6">${seatMark(id)}</svg>`;
+      }
+      const factor = Math.min(...own.map(fareFactor));
+      item.append(badge, node("span", "", text.marks[id] + " " + price([factor], locale)));
+      list.append(item);
+    }
+    return list;
+  }
+  function createSeatMap(root2, choose, { manifest = false } = {}) {
+    let buttons = [];
+    let layout = null;
+    let locale = "ru";
+    let taken = /* @__PURE__ */ new Set();
+    let chosen = "";
+    let deck = "";
+    let viewport = null;
+    let drawnWidth = 0;
+    const tallPage = matchMedia("(max-width: 899px)");
+    function drawAircraft() {
+      const text = labels[locale];
+      const source = layout.decks.find((item) => item.deck === deck);
+      drawnWidth = viewport.clientWidth;
+      const { svg, seats, width, height } = drawDeck(
+        { ...source, family: layout.family },
+        { tall: tallPage.matches, width: drawnWidth || 1200 }
+      );
+      const aircraft = node("div", "aircraft");
+      aircraft.dataset.view = tallPage.matches ? "tall" : "wide";
+      aircraft.style.width = width + "px";
+      aircraft.style.height = height + "px";
+      aircraft.innerHTML = svg;
+      buttons = seats.map(({ seat, art, x, y, width: w, height: h }) => {
+        const button = node("button", "seat");
+        button.type = "button";
+        button.value = seat.id;
+        button.dataset.kind = seat.cabin;
+        const special = ["exit", "front", "quiet", "last"].find((id) => seat.attributes.includes(id));
+        if (special) button.dataset.row = special;
+        button.innerHTML = art.svg;
+        const letter = node("span", "", seat.id.replace(/\d+/, ""));
+        Object.assign(letter.style, { left: art.x + "px", top: art.y + "px" });
+        button.append(letter);
+        Object.assign(button.style, {
+          left: x + "px",
+          top: y + "px",
+          width: w + "px",
+          height: h + "px"
+        });
+        const facts = seatFacts(seat, locale);
+        button.dataset.about = [
+          text.seat + " " + seat.id,
+          facts.cabin,
+          facts.place,
+          ...manifest ? [] : [facts.price]
+        ].join(", ");
+        return button;
+      });
+      aircraft.append(...buttons);
+      viewport.replaceChildren(aircraft);
+    }
+    function drawDecks() {
+      const text = labels[locale];
+      const group = node("div", "deck-switch");
+      group.setAttribute("role", "group");
+      group.setAttribute("aria-label", text.decks);
+      for (const item of layout.decks) {
+        const button = node("button", "", text[item.deck]);
+        button.type = "button";
+        button.value = item.deck;
+        const cabins = new Set(item.plan.flatMap(({ cabin }) => cabin ?? []));
+        button.append(node("small", "", Array.from(cabins, (cabin) => text.names[cabin]).join(", ")));
+        group.append(button);
+      }
+      group.addEventListener("click", (event) => {
+        const button = event.target.closest("button");
+        if (!button || button.value === deck) return;
+        showDeck(button.value);
+      });
+      return group;
+    }
+    function showDeck(name) {
+      deck = name;
+      for (const button of root2.querySelectorAll(".deck-switch button"))
+        button.setAttribute("aria-pressed", String(button.value === deck));
+      drawAircraft();
+      mark();
+    }
+    function redraw() {
+      if (!layout || !viewport?.isConnected) return;
+      const focused = document.activeElement?.closest?.(".seat")?.value;
+      drawAircraft();
+      mark();
+      if (focused) buttons.find(({ value }) => value === focused)?.focus({ preventScroll: true });
+    }
+    tallPage.addEventListener("change", redraw);
+    new ResizeObserver(() => {
+      if (viewport?.clientWidth && viewport.clientWidth !== drawnWidth) redraw();
+    }).observe(root2);
+    function startAt(button) {
+      for (const other of buttons) other.tabIndex = other === button ? 0 : -1;
+    }
+    function mark() {
+      if (manifest)
+        for (const button of root2.querySelectorAll(".deck-switch button")) {
+          const seats = deckSeats(layout.decks.find((item) => item.deck === button.value));
+          button.lastChild.textContent = labels[locale].occupied + ": " + seats.filter(({ id }) => taken.has(id)).length;
+        }
+      for (const button of buttons) {
+        const occupied = taken.has(button.value);
+        button.disabled = occupied !== manifest;
+        button.setAttribute("aria-pressed", String(button.value === chosen));
+        button.setAttribute(
+          "aria-label",
+          button.dataset.about + (occupied ? ", " + (manifest ? taken.get(button.value) : labels[locale].taken) : "")
+        );
+        if (manifest) button.title = taken.get(button.value) ?? "";
+      }
+      const free = buttons.filter((button) => !button.disabled);
+      const start2 = free.find((button) => button.value === chosen) ?? free[0];
+      if (start2) startAt(start2);
+    }
+    root2.addEventListener("click", (event) => {
+      const button = event.target.closest(".seat");
+      if (button && !button.disabled) choose(button.value);
+    });
+    root2.addEventListener("keydown", (event) => {
+      const side = {
+        ArrowLeft: [-1, 0],
+        ArrowRight: [1, 0],
+        ArrowUp: [0, -1],
+        ArrowDown: [0, 1]
+      }[event.key];
+      const button = event.target.closest(".seat");
+      if (!side || !button || event.altKey || event.ctrlKey || event.metaKey) return;
+      const middle = (element) => {
+        const box = element.getBoundingClientRect();
+        return [box.left + box.width / 2, box.top + box.height / 2];
+      };
+      const [x, y] = middle(button);
+      let next = null;
+      let best = Infinity;
+      for (const other of buttons) {
+        if (other.disabled || other === button) continue;
+        const [otherX, otherY] = middle(other);
+        const ahead = (otherX - x) * side[0] + (otherY - y) * side[1];
+        const aside = Math.abs((otherX - x) * side[1]) + Math.abs((otherY - y) * side[0]);
+        if (ahead < 4 || ahead + aside * 3 >= best) continue;
+        best = ahead + aside * 3;
+        next = other;
+      }
+      event.preventDefault();
+      if (!next) return;
+      startAt(next);
+      next.focus();
+    });
+    let drawn = "";
+    return {
+      // Seats are drawn again only for another aircraft or language.
+      show(nextLayout, nextTaken, nextChosen, nextLocale) {
+        const state = nextLayout ? nextLayout.family + nextLocale : "";
+        const moved = nextChosen && nextChosen !== chosen;
+        layout = nextLayout;
+        locale = nextLocale;
+        taken = nextTaken;
+        chosen = nextChosen;
+        const own = layout?.decks.find((item) => deckSeats(item).some(({ id }) => id === chosen));
+        if (state !== drawn) {
+          drawn = state;
+          root2.replaceChildren();
+          buttons = [];
+          if (!layout) return;
+          viewport = node("div", "aircraft-viewport");
+          viewport.setAttribute("role", "region");
+          viewport.setAttribute("aria-label", labels[locale].scheme);
+          if (manifest) viewport.tabIndex = 0;
+          if (!manifest) root2.append(drawLegend(layout, locale));
+          if (layout.decks.length > 1) root2.append(drawDecks());
+          root2.append(viewport, drawKey(layout, locale, manifest));
+          const busy = manifest && layout.decks.find((item) => deckSeats(item).some(({ id }) => taken.has(id)));
+          showDeck((own || busy || layout.decks[0]).deck);
+        } else if (moved && own && own.deck !== deck) showDeck(own.deck);
+        else mark();
+      }
+    };
+  }
+
+  // src/data/cabin-layouts.js
+  var room = (left, centre, right, door) => ({ room: [left, centre, right], door: Boolean(door) });
+  var part = (cabin, from, to, letters, cut = {}) => ({ cabin, from, to, letters, cut });
+  var wall = { wall: true };
+  var layouts = [
+    {
+      family: "E190",
+      codes: "E170 E75S E75L E190 E195 E290 E295 BCS1 BCS3 CRJ1 CRJ2 CRJ7 CRJ9 CRJX C120 C140 C150 C152 C162 C170 C172 C72R C175 C177 C77R C180 C182 C82R C82S C82T C185 C195 C205 C206 T206 C207 C210 P210 T210 C240 COL3 COL4 C303 C310 C320 C335 C336 C337 P337 C340 C402 C404 C411 C414 C421 C425 C441 C208 F406 C02T C04T C06T C07T C10T C14T C21T C500 C501 C510 C525 C25A C25B C25C C25M C526 C550 C551 C55B C560 C56X C650 C680 C68A C700 C750",
+      exits: [11],
+      quiet: [6, 7],
+      decks: [
+        {
+          deck: "main",
+          plan: [
+            room("wc", null, "galley", true),
+            part("economy", 1, 25, "AC/DF"),
+            room("galley", null, "wc", true)
+          ]
+        }
+      ]
+    },
+    {
+      family: "B737",
+      codes: "B731 B732 B733 B734 B735 B736 B737 B37M",
+      exits: [10],
+      quiet: [6, 7],
+      decks: [
+        {
+          deck: "main",
+          plan: [
+            room("wc", null, "galley", true),
+            part("economy", 1, 21, "ABC/DEF"),
+            room("wc", null, "wc", true)
+          ]
+        }
+      ]
+    },
+    {
+      family: "B737-900",
+      codes: "B738 B739 B38M B39M B3XM",
+      exits: [17, 18, 27],
+      quiet: [11, 12],
+      decks: [
+        {
+          deck: "main",
+          plan: [
+            room("wc", null, "galley", true),
+            part("economy", 1, 36, "ABC/DEF", { 27: "BC/DE", 36: "BC/DE" }),
+            room("wc", null, "wc", true)
+          ]
+        }
+      ]
+    },
+    {
+      family: "A320",
+      codes: "A318 A319 A320 A19N A20N",
+      exits: [12, 13],
+      quiet: [7, 8],
+      decks: [
+        {
+          deck: "main",
+          plan: [
+            room("wc", null, "galley", true),
+            part("economy", 1, 30, "ABC/DEF"),
+            room("wc", null, "wc", true)
+          ]
+        }
+      ]
+    },
+    {
+      family: "A321",
+      codes: "A321 A21N",
+      exits: [8, 21],
+      quiet: [13, 14],
+      decks: [
+        {
+          deck: "main",
+          plan: [
+            room("wc", null, "galley", true),
+            part("business", 1, 4, "AB/EF"),
+            wall,
+            part("economy", 6, 33, "ABC/DEF", { 8: "BC/DE", 21: "BC/DE" }),
+            room("wc2", null, "wc", true)
+          ]
+        }
+      ]
+    },
+    {
+      family: "A330",
+      codes: "A332 A333 A338 A339",
+      exits: [42],
+      quiet: [35, 36, 49, 50],
+      decks: [
+        {
+          deck: "main",
+          plan: [
+            room("wc", "galley", null, true),
+            part("business", 1, 7, "A/DG/K"),
+            room("wc", "galley", null, true),
+            part("comfort", 20, 23, "AC/DEG/HK"),
+            wall,
+            part("economy", 30, 41, "AC/DEFG/HK"),
+            room("wc", "wc2", "wc", true),
+            part("economy", 42, 58, "AC/DEFG/HK", { 57: "/DEFG/", 58: "/DEFG/" }),
+            room("wc", "galley", "wc", true)
+          ]
+        }
+      ]
+    },
+    {
+      family: "A350",
+      codes: "A359 A35K",
+      exits: [40],
+      quiet: [49, 50],
+      decks: [
+        {
+          deck: "main",
+          plan: [
+            room("wc", "galley", null, true),
+            part("first", 1, 2, "A/DG/K"),
+            room(null, "galley", null),
+            part("business", 5, 12, "A/DG/K"),
+            room("wc", "galley", "wc", true),
+            part("business", 14, 16, "A/DG/K"),
+            wall,
+            part("comfort", 20, 23, "AC/DEFG/HK"),
+            wall,
+            part("economy", 30, 35, "ABC/DFG/HJK"),
+            room("wc", "wc2", "wc", true),
+            part("economy", 40, 60, "ABC/DFG/HJK", { 40: "ABC//HJK", 59: "/DFG/", 60: "/DFG/" }),
+            room("wc", "galley", "wc", true)
+          ]
+        }
+      ]
+    },
+    {
+      family: "B787",
+      codes: "B788 B789 B78X",
+      exits: [30],
+      quiet: [23, 24, 37, 38],
+      decks: [
+        {
+          deck: "main",
+          plan: [
+            room("wc", "galley", "wc", true),
+            part("first", 1, 2, "A/DG/K"),
+            room(null, "galley", null),
+            part("business", 3, 9, "A/DG/K"),
+            room(null, "galley", null, true),
+            part("comfort", 11, 14, "AC/DEG/HK"),
+            wall,
+            part("economy", 17, 29, "ABC/DFG/HJK"),
+            room("wc", "wc2", "wc", true),
+            part("economy", 30, 45, "ABC/DFG/HJK", { 30: "ABC//HJK", 45: "/DFG/" }),
+            room("wc", "galley", "wc", true)
+          ]
+        }
+      ]
+    },
+    {
+      family: "B777-200",
+      codes: "B772 B77L",
+      exits: [32],
+      quiet: [25, 26, 38, 39],
+      decks: [
+        {
+          deck: "main",
+          plan: [
+            room("wc", "galley", "wc", true),
+            part("business", 1, 3, "A/DG/K"),
+            room("wc", "galley", "wc", true),
+            part("comfort", 10, 16, "AC/DEFG/HK"),
+            wall,
+            part("economy", 20, 31, "ABC/DEFG/HJK"),
+            room("wc", "wc", "wc", true),
+            part("economy", 32, 45, "ABC/DEFG/HJK", {
+              32: "ABC//HJK",
+              44: "AC/DEFG/HK",
+              45: "AC/DEFG/HK"
+            }),
+            room("wc", "wc", "wc", true),
+            room(null, "galley", null)
+          ]
+        }
+      ]
+    },
+    {
+      family: "B777-300",
+      codes: "B773 B77W",
+      exits: [30],
+      quiet: [37, 38],
+      decks: [
+        {
+          deck: "main",
+          plan: [
+            room("wc", "galley", "wc", true),
+            part("first", 1, 2, "A/DG/K"),
+            room(null, "galley", null),
+            part("business", 5, 6, "A/DG/K"),
+            room("wc", "galley", "wc", true),
+            part("business", 7, 16, "A/DG/K"),
+            room("wc", "galley", "wc", true),
+            part("comfort", 25, 27, "AC/DEFG/HK"),
+            room(null, "wc", null, true),
+            part("economy", 30, 46, "ABC/DEFG/HJK", {
+              30: "ABC//HJK",
+              44: "AC/DEFG/HK",
+              45: "AC/DEFG/HK",
+              46: "/DEFG/"
+            }),
+            room("wc", "wc", "wc", true)
+          ]
+        }
+      ]
+    },
+    {
+      family: "B747",
+      codes: "B741 B742 B743 B744 B748 B74S",
+      exits: [36],
+      quiet: [31, 32, 41, 42],
+      decks: [
+        {
+          deck: "main",
+          plan: [
+            part("first", 1, 3, "A/DG/K", { 1: "A//K", 2: "A//K" }),
+            room("wc", null, "wc", true),
+            part("business", 4, 9, "AC/DG/HK"),
+            room("wc", "galley", "wc", true),
+            part("economy", 16, 20, "ABC/DEFG/HJK"),
+            wall,
+            part("comfort", 21, 21, "AC/DEFG/HK"),
+            room("wc", "galley", "wc", true),
+            part("comfort", 22, 25, "AC/DEFG/HK"),
+            wall,
+            part("economy", 27, 35, "ABC/DEFG/HJK", { 27: "/DEFG/" }),
+            room(null, "galley", null, true),
+            part("economy", 36, 49, "ABC/DEFG/HJK", {
+              44: "AC/DEFG/HK",
+              45: "AC/DEFG/HK",
+              46: "AC/DEFG/HK",
+              47: "AC/DEFG/HK",
+              48: "/DEFG/",
+              49: "/DEFG/"
+            }),
+            room("wc", "wc2", "wc", true)
+          ]
+        },
+        {
+          deck: "upper",
+          wing: false,
+          plan: [
+            room("wc", null, "wc", true),
+            part("business", 81, 87, "AC/HK"),
+            room("wc", null, "galley")
+          ]
+        }
+      ]
+    },
+    {
+      family: "A380",
+      codes: "A388",
+      exits: [52, 67, 78],
+      quiet: [59, 60, 72, 73],
+      decks: [
+        {
+          deck: "main",
+          plan: [
+            room("wc", "galley", "wc", true),
+            part("comfort", 33, 40, "AC/DEFG/HK", { 33: "/DEFG/", 40: "/DEFG/" }),
+            room("wc", "galley", null, true),
+            part("economy", 52, 66, "ABC/DEFG/HJK", { 52: "ABC//HJK", 66: "/DEFG/HJK" }),
+            room("wc", "wc", "wc", true),
+            part("economy", 67, 77, "ABC/DEFG/HJK", { 67: "ABC//HJK" }),
+            room(null, "galley", null, true),
+            part("economy", 78, 88, "ABC/DEFG/HJK", { 86: "/DEFG/", 87: "/DEFG/", 88: "/DEFG/" }),
+            room("wc", "wc2", "wc", true)
+          ]
+        },
+        {
+          deck: "upper",
+          plan: [
+            room("wc", "galley", "wc", true),
+            part("first", 1, 4, "A/DG/K", { 1: "A//K" }),
+            room("wc", "galley", null),
+            part("business", 6, 15, "A/DG/K", { 6: "A//K" }),
+            room(null, "galley", null, true),
+            part("business", 16, 26, "A/DG/K", { 16: "A//K", 17: "A//K", 26: "A//K" }),
+            room(null, "bar", null),
+            room("wc", "wc2", "wc", true)
+          ]
+        }
+      ]
+    }
+  ];
+  function expandRow(number, cabin, letters, exit, quiet) {
+    const groups = letters.split("/");
+    const blocks = groups.map((group, block) => {
+      const seats = [...group.replaceAll("*", "")];
+      return seats.map((letter, column) => {
+        const lastBlock = block === groups.length - 1;
+        const lastColumn = column === seats.length - 1;
+        const window = block === 0 && column === 0 || lastBlock && lastColumn;
+        const aisle = block > 0 && column === 0 || !lastBlock && lastColumn;
+        const attributes = [];
+        if (window) attributes.push("window");
+        if (aisle) attributes.push("aisle");
+        if (!window && !aisle) attributes.push("standard");
+        if (exit) attributes.push("exit");
+        if (exit || cabin === "comfort") attributes.push("extraLegroom");
+        if (quiet) attributes.push("quiet");
+        if (cabin === "business" && letters === "A/DG/K") {
+          if (window && number % 2) attributes.push("solo");
+          if (!window && number % 2 === 0) attributes.push("pair");
+        }
+        return { id: number + letter, cabin, attributes };
+      });
+    });
+    return { number, exit, blocks, wc: groups.map((group) => group === "*") };
+  }
+  function markEnds(rows, before, behind) {
+    rows.forEach(({ blocks, exit }, index) => {
+      blocks.forEach((block, lane) => {
+        if (!block.length) return;
+        const first = !index || !rows[index - 1].blocks[lane].length;
+        const last = index + 1 === rows.length || !rows[index + 1].blocks[lane].length;
+        for (const { attributes } of block) {
+          if (first && before && !exit) attributes.push("front");
+          if (last && behind) attributes.push("last");
+        }
+      });
+    });
+  }
+  function expandLayout({ family, exits, quiet, decks }) {
+    const sections = /* @__PURE__ */ new Map();
+    const drawn = decks.map(({ deck, wing = true, plan }) => ({
+      deck,
+      wing,
+      plan: plan.map((item, index) => {
+        if (!item.cabin) return item;
+        const { cabin, from, to, letters, cut } = item;
+        const rows = [];
+        for (let number = from; number <= to; number++) {
+          const own = Object.hasOwn(cut, number) ? cut[number] : letters;
+          if (own !== null)
+            rows.push(expandRow(number, cabin, own, exits.includes(number), quiet.includes(number)));
+        }
+        if (cabin === "economy")
+          markEnds(rows, plan[index - 1]?.room || plan[index - 1]?.wall, plan[index + 1]?.room);
+        if (!sections.has(cabin)) sections.set(cabin, []);
+        sections.get(cabin).push(...rows);
+        return { cabin, letters, rows };
+      })
+    }));
+    const order = ["first", "business", "comfort", "economy"].filter((cabin) => sections.has(cabin));
+    return {
+      family,
+      version: 5,
+      // The service looks for a seat in the only section of its class.
+      sections: order.map((cabin) => ({ cabin, rows: sections.get(cabin) })),
+      decks: drawn
+    };
+  }
+  var cabinByCode = new Map(
+    layouts.flatMap((source) => {
+      const layout = expandLayout(source);
+      return source.codes.split(" ").map((code) => [code, layout]);
+    })
+  );
+  function resolveCabinLayout(reportedAircraft) {
+    if (typeof reportedAircraft !== "string") return null;
+    return cabinByCode.get(reportedAircraft.trim().toUpperCase()) ?? null;
+  }
+
+  // src/admin/copy.js
+  var copy = {
+    ru: {
+      loading: "Загружаем…",
+      auth: "Войдите через Google, чтобы открыть админку.",
+      denied: "Доступ закрыт: админка только для администратора.",
+      unavailable: "Админка сейчас недоступна. Попробуйте позже.",
+      partDown: "Не удалось загрузить: сервис бронирования не отвечает.",
+      empty: "На этот рейс пока никто не взял билет.",
+      none: "Сейчас рейса нет. Самолёт появится здесь, когда рейс запланирован.",
+      noCabin: "Для этого самолёта нет схемы салона.",
+      past: "Рейс уже закончился. Показаны его пассажиры.",
+      pressSeat: "Нажмите на занятое место, чтобы увидеть пассажира.",
+      occupied: (taken, all) => `Занято ${taken} из ${all}`,
+      issued: "билет выдан",
+      hide: "Скрыть",
+      show: "Показать",
+      hiddenLabel: "скрыт",
+      clubEmpty: "Пассажиров пока нет.",
+      saveFailed: "Не удалось сохранить. Попробуйте ещё раз.",
+      flightFailed: "Не удалось сохранить. Проверьте время (ЧЧ:ММ) и что рейс запланирован.",
+      saved: "Сохранено.",
+      resetDone: "Все данные снова берутся из VATSIM.",
+      discountSaved: "Скидка сохранена.",
+      discountRange: "Скидка должна быть целым числом от 0 до 100.",
+      notFound: "Билет с таким номером не найден или его полёт ещё не засчитан.",
+      details: "Проверьте время и причину."
+    },
+    en: {
+      loading: "Loading…",
+      auth: "Sign in with Google to open the admin page.",
+      denied: "Access denied: this page is for the administrator only.",
+      unavailable: "The admin page is unavailable now. Try again later.",
+      partDown: "Could not load: the booking service does not answer.",
+      empty: "Nobody has a ticket for this flight yet.",
+      none: "There is no flight now. The aircraft appears here once a flight is planned.",
+      noCabin: "There is no cabin scheme for this aircraft.",
+      past: "The flight is over. These were its passengers.",
+      pressSeat: "Press a taken seat to see the passenger.",
+      occupied: (taken, all) => `${taken} of ${all} taken`,
+      issued: "ticket issued",
+      hide: "Hide",
+      show: "Show",
+      hiddenLabel: "hidden",
+      clubEmpty: "No passengers yet.",
+      saveFailed: "Could not save. Try again.",
+      flightFailed: "Could not save. Check the time (HH:MM) and that a flight is planned.",
+      saved: "Saved.",
+      resetDone: "Everything comes from VATSIM again.",
+      discountSaved: "Discount saved.",
+      discountRange: "The discount is a whole number from 0 to 100.",
+      notFound: "No ticket with this number, or its flight is not credited yet.",
+      details: "Check the times and the reason."
+    },
+    it: {
+      loading: "Caricamento…",
+      auth: "Accedi con Google per aprire la pagina admin.",
+      denied: "Accesso negato: la pagina è solo per l’amministratore.",
+      unavailable: "La pagina admin non è disponibile ora. Riprova più tardi.",
+      partDown: "Caricamento non riuscito: il servizio di prenotazione non risponde.",
+      empty: "Nessuno ha ancora un biglietto per questo volo.",
+      none: "Ora non c’è un volo. L’aereo appare qui quando un volo è previsto.",
+      noCabin: "Per questo aereo non c’è lo schema della cabina.",
+      past: "Il volo è finito. Questi erano i suoi passeggeri.",
+      pressSeat: "Premi un posto occupato per vedere il passeggero.",
+      occupied: (taken, all) => `Occupati ${taken} su ${all}`,
+      issued: "biglietto emesso",
       hide: "Nascondi",
       show: "Mostra",
-      shown: "In elenco",
-      hiddenLabel: "Nascosto",
-      saveFailed: "Impossibile salvare. Controlla l’ora (HH:MM) e riprova.",
+      hiddenLabel: "nascosto",
+      clubEmpty: "Ancora nessun passeggero.",
+      saveFailed: "Salvataggio non riuscito. Riprova.",
+      flightFailed: "Salvataggio non riuscito. Controlla l’ora (HH:MM) e che ci sia un volo previsto.",
       saved: "Salvato.",
-      resetDone: "Ripristinato VATSIM.",
+      resetDone: "Tutto viene di nuovo da VATSIM.",
       discountSaved: "Sconto salvato.",
       discountRange: "Lo sconto è un numero intero da 0 a 100.",
-      discountDown: "Sconto non disponibile: il servizio non risponde o non è aggiornato."
+      notFound: "Nessun biglietto con questo numero, o il volo non è ancora accreditato.",
+      details: "Controlla gli orari e il motivo."
     }
   };
   var language = () => copy[document.documentElement.lang] ? document.documentElement.lang : "ru";
-  var setStatus = (code) => {
-    status.dataset.code = code;
-    status.textContent = code ? copy[language()][code] : "";
-    status.dataset.tone = ["denied", "unavailable", "saveFailed"].includes(code) ? "error" : "";
-  };
-  var discountNote = (code) => {
-    discountStatus.textContent = code ? copy[language()][code] : "";
-    discountStatus.dataset.tone = ["discountRange", "discountDown"].includes(code) ? "error" : "";
-  };
-  async function discountRequest(user, payload) {
-    const response = await fetch(endpoint + "/admin/settings", {
+  var calm = ["", "loading", "auth", "empty", "none", "noCabin", "past", "clubEmpty"];
+  var done = ["saved", "resetDone", "discountSaved"];
+  function note(node2, code) {
+    node2.dataset.note = code;
+    node2.textContent = code ? copy[language()][code] : "";
+    node2.dataset.tone = calm.includes(code) || done.includes(code) ? "" : "error";
+  }
+
+  // src/admin/aboard.js
+  var over = ["completed", "closed"];
+  function cell(content) {
+    const node2 = document.createElement("td");
+    node2.append(content);
+    return node2;
+  }
+  function createAboard(card) {
+    const find2 = (name) => card.querySelector("[data-admin-" + name + "]");
+    const line = find2("flight");
+    const count = find2("count");
+    const message = find2("manifest-note");
+    const seatLine = find2("seat");
+    const table = find2("table");
+    const body = find2("rows");
+    let data = null;
+    let status2 = "";
+    let chosen = "";
+    const scheme = createSeatMap(find2("scheme"), choose, { manifest: true });
+    function choose(seat) {
+      chosen = seat;
+      render();
+    }
+    function facts(row, layout) {
+      const seat = findSeat(layout, row.seat);
+      return seat ? seatFacts(seat, language()) : { cabin: row.cabin, place: "" };
+    }
+    function render() {
+      const text = copy[language()];
+      const flight = data?.flight;
+      const rows = data?.rows ?? [];
+      const layout = flight ? resolveCabinLayout(flight.aircraft) : null;
+      const date = new Intl.DateTimeFormat(language(), { dateStyle: "medium", timeStyle: "short" });
+      line.textContent = flight ? `${flight.callsign}, ${flight.departure} → ${flight.arrival}, ${flight.aircraft}` : "";
+      const seats = layout?.sections.flatMap(
+        ({ rows: lines }) => lines.flatMap(({ blocks }) => blocks.flat())
+      );
+      count.textContent = seats ? text.occupied(rows.length, seats.length) : "";
+      let code = "";
+      if (!flight) code = "none";
+      else if (over.includes(status2)) code = rows.length ? "past" : "none";
+      else if (!layout) code = "noCabin";
+      else if (!rows.length) code = "empty";
+      note(message, code);
+      const names = new Map(rows.map((row) => [row.seat, row.passenger]));
+      if (!names.has(chosen)) chosen = "";
+      scheme.show(layout, names, chosen, language());
+      const picked = rows.find((row) => row.seat === chosen);
+      seatLine.hidden = !rows.length || !layout;
+      if (picked) {
+        const { cabin, place } = facts(picked, layout);
+        const name = document.createElement("strong");
+        name.textContent = `${picked.seat}, ${picked.passenger}`;
+        seatLine.replaceChildren(
+          name,
+          ` ${[cabin, place].filter(Boolean).join(", ")}; ${text.issued} ${date.format(picked.confirmedAt)}`
+        );
+      } else seatLine.textContent = text.pressSeat;
+      table.hidden = !rows.length;
+      body.replaceChildren(
+        ...rows.map((row) => {
+          const item = document.createElement("tr");
+          item.toggleAttribute("data-chosen", row.seat === chosen);
+          item.append(
+            cell(row.seat),
+            cell(row.passenger),
+            cell(facts(row, layout).cabin),
+            cell(date.format(row.confirmedAt)),
+            cell(row.reference)
+          );
+          return item;
+        })
+      );
+    }
+    return {
+      render,
+      show(nextData, nextStatus) {
+        data = nextData;
+        status2 = nextStatus;
+        render();
+      },
+      fail() {
+        if (!data) note(message, "partDown");
+      },
+      wait() {
+        data = null;
+        chosen = "";
+        render();
+        note(message, "loading");
+      }
+    };
+  }
+
+  // src/admin/review.js
+  function createReview(form, send, say) {
+    const times = form.querySelector("[data-review-times]");
+    const button = form.querySelector("button");
+    const fields = form.elements;
+    function syncTimes() {
+      times.hidden = fields.action.value !== "correct";
+      for (const name of ["blockOffAt", "blockOnAt"]) fields[name].required = !times.hidden;
+    }
+    fields.action.addEventListener("change", syncTimes);
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      if (!form.reportValidity()) return;
+      const input = {
+        reference: fields.reference.value.trim(),
+        action: fields.action.value,
+        reason: fields.reason.value
+      };
+      if (input.action === "correct") {
+        input.blockOffAt = new Date(fields.blockOffAt.value).getTime();
+        input.blockOnAt = new Date(fields.blockOnAt.value).getTime();
+      }
+      button.disabled = true;
+      try {
+        await send(input);
+        form.reset();
+        syncTimes();
+        say("saved");
+      } catch (error) {
+        say(["notFound", "details"].includes(error.message) ? error.message : "saveFailed");
+      } finally {
+        button.disabled = false;
+      }
+    });
+  }
+
+  // src/admin/main.js
+  var REFRESH = 6e4;
+  var root = document.querySelector(".admin-panel");
+  var find = (name) => root.querySelector("[data-admin-" + name + "]");
+  var status = find("status");
+  var login = find("login");
+  var tools = find("tools");
+  var flightForm = find("flight-form");
+  var flightStatus = find("flight-status");
+  var discountForm = find("discount-form");
+  var discountStatus = find("discount-status");
+  var clubRows = find("club-rows");
+  var clubStatus = find("club-status");
+  var search = find("search");
+  var reviewStatus = find("review-status");
+  var aboard = createAboard(root.querySelector("#admin-manifest"));
+  var gates = null;
+  var endpoint = "";
+  var owner = null;
+  var clubData = [];
+  var generation = 0;
+  var isOwner = (user) => user.email === "deniska7best@gmail.com" && user.emailVerified && user.providerData.some((item) => item.providerId === "google.com");
+  async function api(path, payload) {
+    const response = await fetch(endpoint + path, {
       method: payload ? "POST" : "GET",
       headers: {
-        authorization: "Bearer " + await user.getIdToken(),
+        authorization: "Bearer " + await owner.getIdToken(),
         ...payload ? { "content-type": "application/json" } : {}
       },
       body: payload ? JSON.stringify(payload) : void 0,
       cache: "no-store",
       signal: AbortSignal.timeout(2e4)
     });
-    if (!response.ok) throw new Error("settings");
-    return (await response.json()).discountPercent;
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(response.status === 403 ? "denied" : result.error);
+    return result;
   }
-  async function loadDiscount(user, id) {
-    discountNote("");
+  async function loadAboard(id) {
     try {
-      const value = await discountRequest(user);
+      const [manifest, flight] = await Promise.all([
+        api("/admin/manifest"),
+        readPublicFlight(AbortSignal.timeout(2e4)).catch(() => null)
+      ]);
+      if (id === generation) aboard.show(manifest, flight?.status);
+    } catch (error) {
       if (id !== generation) return;
-      discountForm.elements.discountPercent.value = value;
+      aboard.fail();
+      if (error.message === "denied") deny();
+    }
+  }
+  async function loadDiscount(id) {
+    note(discountStatus, "loading");
+    try {
+      const { discountPercent } = await api("/admin/settings");
+      if (id !== generation) return;
+      discountForm.elements.discountPercent.value = discountPercent;
       discountForm.hidden = false;
+      note(discountStatus, "");
     } catch {
-      if (id !== generation) return;
-      discountForm.hidden = true;
-      discountNote("discountDown");
+      if (id === generation) note(discountStatus, "partDown");
     }
-    discountCard.hidden = false;
   }
-  discountForm.noValidate = true;
-  discountForm.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    const input = discountForm.elements.discountPercent;
-    const value = Number(input.value);
-    if (input.value === "" || !Number.isInteger(value) || value < 0 || value > 100)
-      return discountNote("discountRange");
+  async function loadFlightData(id) {
     try {
-      await discountRequest(clubUser, { discountPercent: value });
-      discountNote("discountSaved");
+      const manual = await api("/flight-manual");
+      if (id !== generation) return;
+      for (const input of flightForm.querySelectorAll("input"))
+        input.value = manual[input.name] ?? "";
     } catch {
-      discountNote("discountDown");
-    }
-  });
-  var cell = (text) => {
-    const node = document.createElement("td");
-    node.textContent = text;
-    return node;
-  };
-  function render(data) {
-    body.replaceChildren();
-    area.hidden = false;
-    if (requestsCard) requestsCard.hidden = false;
-    if (!data.flight) {
-      flightLine.textContent = "";
-      setStatus("none");
-      return;
-    }
-    flightLine.textContent = `${data.flight.callsign} · ${data.flight.departure} → ${data.flight.arrival}`;
-    setStatus(data.rows.length ? "" : "empty");
-    const format = new Intl.DateTimeFormat(language(), { dateStyle: "medium", timeStyle: "short" });
-    for (const row of data.rows) {
-      const line = document.createElement("tr");
-      line.append(
-        cell(row.seat),
-        cell(row.cabin),
-        cell(row.passenger),
-        cell(format.format(row.confirmedAt)),
-        cell(row.reference)
-      );
-      body.append(line);
+      if (id === generation) note(flightStatus, "partDown");
     }
   }
-  var hours = (ms) => new Intl.NumberFormat(language(), { maximumFractionDigits: 1 }).format(ms / 36e5);
+  async function loadClub(id) {
+    note(clubStatus, "loading");
+    try {
+      const { passengers } = await api("/admin/passengers");
+      if (id !== generation) return;
+      clubData = passengers;
+      note(clubStatus, passengers.length ? "" : "clubEmpty");
+      renderClub();
+    } catch {
+      if (id === generation) note(clubStatus, "partDown");
+    }
+  }
   function renderClub() {
+    const text = copy[language()];
+    const hours = new Intl.NumberFormat(language(), { maximumFractionDigits: 1 });
     const needle = search.value.trim().toLowerCase();
-    clubRows.replaceChildren();
+    const cell2 = (content) => {
+      const node2 = document.createElement("td");
+      node2.append(content);
+      return node2;
+    };
     let place = 0;
+    clubRows.replaceChildren();
     for (const item of clubData) {
       if (!item.hidden) place += 1;
       if (needle && !item.nickname.toLowerCase().includes(needle)) continue;
-      const line = document.createElement("tr");
-      const action = document.createElement("td");
       const button = document.createElement("button");
       button.type = "button";
       button.className = "button";
-      button.textContent = copy[language()][item.hidden ? "show" : "hide"];
+      button.textContent = item.hidden ? text.show : text.hide;
+      button.setAttribute("aria-label", button.textContent + ": " + item.nickname);
       button.addEventListener("click", () => toggle(item, button));
-      action.append(
-        document.createTextNode(copy[language()][item.hidden ? "hiddenLabel" : "shown"] + " "),
-        button
-      );
+      const line = document.createElement("tr");
       line.append(
-        cell(item.hidden ? "—" : String(place)),
-        cell(item.nickname),
-        cell(item.tier),
-        cell(hours(item.durationMs)),
-        action
+        cell2(item.hidden ? text.hiddenLabel : String(place)),
+        cell2(item.nickname),
+        cell2(item.tier),
+        cell2(hours.format(item.durationMs / 36e5)),
+        cell2(button)
       );
       clubRows.append(line);
     }
@@ -437,82 +1764,77 @@
   async function toggle(item, button) {
     button.disabled = true;
     try {
-      const response = await fetch(endpoint + "/admin/top/hide", {
-        method: "POST",
-        headers: {
-          authorization: "Bearer " + await clubUser.getIdToken(),
-          "content-type": "application/json"
-        },
-        body: JSON.stringify({ id: item.id, hidden: !item.hidden }),
-        cache: "no-store",
-        signal: AbortSignal.timeout(2e4)
-      });
-      if (!response.ok) throw new Error("save");
+      await api("/admin/top/hide", { id: item.id, hidden: !item.hidden });
       item.hidden = !item.hidden;
-      setStatus("");
+      note(clubStatus, "");
     } catch {
-      setStatus("saveFailed");
+      note(clubStatus, "saveFailed");
     }
     renderClub();
   }
-  async function loadClub(user, id) {
-    const response = await fetch(endpoint + "/admin/passengers", {
-      headers: { authorization: "Bearer " + await user.getIdToken() },
-      cache: "no-store",
-      signal: AbortSignal.timeout(2e4)
-    });
-    if (id !== generation || !response.ok) return;
-    clubUser = user;
-    clubData = (await response.json()).passengers;
-    club.hidden = false;
-    flightData.hidden = false;
-    renderClub();
+  async function saveFlight(payload, done2) {
+    try {
+      await api("/admin/flight-data", payload);
+      if (payload.reset) flightForm.reset();
+      note(flightStatus, done2);
+    } catch {
+      note(flightStatus, "flightFailed");
+    }
   }
   search.addEventListener("input", renderClub);
-  async function saveFlight(payload, done) {
-    try {
-      const response = await fetch(endpoint + "/admin/flight-data", {
-        method: "POST",
-        headers: {
-          authorization: "Bearer " + await clubUser.getIdToken(),
-          "content-type": "application/json"
-        },
-        body: JSON.stringify(payload),
-        cache: "no-store",
-        signal: AbortSignal.timeout(2e4)
-      });
-      if (!response.ok) throw new Error("save");
-      setStatus(done);
-    } catch {
-      setStatus("saveFailed");
-    }
-  }
   flightForm.addEventListener("submit", (event) => {
     event.preventDefault();
-    const data = Object.fromEntries(new FormData(flightForm));
-    saveFlight(data, "saved");
+    saveFlight(Object.fromEntries(new FormData(flightForm)), "saved");
   });
-  flightForm.querySelector("[data-admin-flight-reset]").addEventListener("click", () => {
-    flightForm.reset();
-    saveFlight({ reset: true }, "resetDone");
+  find("flight-reset").addEventListener("click", () => saveFlight({ reset: true }, "resetDone"));
+  discountForm.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const input = discountForm.elements.discountPercent;
+    const value = Number(input.value);
+    if (input.value === "" || !Number.isInteger(value) || value < 0 || value > 100)
+      return note(discountStatus, "discountRange");
+    try {
+      await api("/admin/settings", { discountPercent: value });
+      note(discountStatus, "discountSaved");
+    } catch {
+      note(discountStatus, "saveFailed");
+    }
   });
-  async function load(user, id) {
-    const response = await fetch(endpoint + "/admin/manifest", {
-      headers: { authorization: "Bearer " + await user.getIdToken() },
-      cache: "no-store",
-      signal: AbortSignal.timeout(2e4)
-    });
-    if (id !== generation) return;
-    if (response.status === 403) return setStatus("denied");
-    if (!response.ok) throw new Error("unavailable");
-    render(await response.json());
-    await loadClub(user, id);
-    if (id !== generation || !clubUser) return;
-    gatesCard.hidden = false;
-    gatesAdmin?.(user);
-    await loadDiscount(user, id);
+  createReview(
+    find("review-form"),
+    (input) => api("/admin/review", input),
+    (code) => note(reviewStatus, code)
+  );
+  function deny() {
+    generation += 1;
+    owner = null;
+    tools.hidden = true;
+    gates?.(null);
+    note(status, "denied");
+  }
+  function open(user) {
+    const id = ++generation;
+    owner = null;
+    clubData = [];
+    renderClub();
+    tools.hidden = true;
+    login.hidden = Boolean(user);
+    gates?.(null);
+    for (const node2 of [flightStatus, reviewStatus]) note(node2, "");
+    if (!user) return note(status, "auth");
+    if (!isOwner(user)) return deny();
+    owner = user;
+    note(status, "");
+    tools.hidden = false;
+    gates?.(user);
+    aboard.wait();
+    loadAboard(id);
+    loadDiscount(id);
+    loadFlightData(id);
+    loadClub(id);
   }
   async function start() {
+    note(status, "loading");
     const config = await fetch("../booking-config.json", { cache: "no-store" }).then(
       (response) => response.json()
     );
@@ -534,37 +1856,24 @@
       messagingSenderId: "700960122590"
     });
     const auth = sdk.getAuth(firebase);
-    gatesAdmin = createFlightAdmin(
-      root.querySelector("[data-admin-gates-shell]"),
-      fs.getFirestore(firebase),
-      fs,
-      Boolean
-    );
+    gates = createFlightAdmin(find("gates"), fs.getFirestore(firebase), fs, Boolean);
     login.addEventListener("click", () => {
       const provider = new sdk.GoogleAuthProvider();
       provider.setCustomParameters({ prompt: "select_account" });
-      sdk.signInWithPopup(auth, provider).catch(() => setStatus("auth"));
+      sdk.signInWithPopup(auth, provider).catch(() => note(status, "auth"));
     });
-    sdk.onAuthStateChanged(auth, async (user) => {
-      const id = ++generation;
-      area.hidden = true;
-      if (requestsCard) requestsCard.hidden = true;
-      club.hidden = true;
-      gatesCard.hidden = true;
-      discountCard.hidden = true;
-      gatesAdmin?.(null);
-      flightData.hidden = true;
-      clubRows.replaceChildren();
-      body.replaceChildren();
-      login.hidden = Boolean(user);
-      setStatus(user ? "loading" : "auth");
-      if (!user) return;
-      try {
-        await load(user, id);
-      } catch {
-        if (id === generation) setStatus("unavailable");
-      }
-    });
+    sdk.onAuthStateChanged(auth, open);
   }
-  start().catch(() => setStatus("unavailable"));
+  var refresh = () => {
+    if (owner && !document.hidden) loadAboard(generation);
+  };
+  setInterval(refresh, REFRESH);
+  document.addEventListener("visibilitychange", refresh);
+  new MutationObserver(() => {
+    for (const node2 of root.querySelectorAll("[data-note]")) note(node2, node2.dataset.note);
+    if (!owner) return;
+    aboard.render();
+    renderClub();
+  }).observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
+  start().catch(() => note(status, "unavailable"));
 })();

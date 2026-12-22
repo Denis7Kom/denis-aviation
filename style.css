@@ -2254,6 +2254,9 @@ nav {
 #navigation a[aria-current='page']:after {
   transform: scaleX(1);
 }
+#navigation .cabinet-admin:after {
+  content: none;
+}
 .hangar-tools {
   display: flex;
   flex-wrap: wrap;
@@ -7675,25 +7678,6 @@ html:not(.navigation-ready) #menu {
   color: #bbf98c;
 }
 
-/* Admin panel (#139) */
-.admin-manifest {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 0.9rem;
-}
-.admin-manifest th,
-.admin-manifest td {
-  padding: 8px 10px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
-  text-align: left;
-}
-@media (max-width: 640px) {
-  .admin-manifest {
-    display: block;
-    overflow-x: auto;
-  }
-}
-
 /* Hand-entered flight data (#143) */
 .live-route-manual {
   display: grid;
@@ -7934,31 +7918,9 @@ html:not(.navigation-ready) #menu {
   padding-block: 12px;
   resize: vertical;
 }
-.passenger-account .account-review {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  align-items: start;
-  gap: 16px;
-}
-.account-review > h3,
-.account-review > .account-wide {
-  grid-column: 1 / -1;
-}
-.passenger-account .account-review label {
-  min-width: 0;
-}
-.account-review [data-review-times] {
-  display: grid;
-  grid-template-columns: inherit;
-  gap: 16px;
-}
 @media (max-width: 640px) {
   .account-statistics {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .passenger-account .account-review,
-  .account-review [data-review-times] {
-    grid-template-columns: minmax(0, 1fr);
   }
   .passenger-account form .button,
   .account-actions .button {
@@ -9138,23 +9100,276 @@ body .guide-launch > :not(i) {
   fill: #ffd45a;
 }
 
-/* Admin cards stand apart; a button keeps its own height beside a field. */
-.admin-panel > .wrap + .wrap {
-  margin-top: 16px;
+/* The page of the administrator (DA-FR-130, DA-FR-177): the aircraft, then pairs of cards. */
+.admin-head {
+  display: grid;
+  gap: 12px;
+  justify-items: start;
+  margin-bottom: 24px;
 }
-.admin-panel .request-form > button {
-  align-self: end;
+.admin-head h2,
+.admin-cards h2 {
+  margin: 0;
+}
+.admin-head h2 {
+  font-size: 40px;
+  line-height: 1.1;
+}
+.admin-panel {
+  padding-bottom: 72px;
+}
+.admin-column {
+  display: grid;
+  gap: 20px;
+  align-content: start;
+  min-width: 0;
+}
+.admin-cards {
+  --inset: 32px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+.admin-panel [hidden],
+.admin-panel p:empty,
+#admin-manifest .booking-scheme:empty {
+  display: none;
+}
+.admin-wide {
+  grid-column: 1 / -1;
+}
+.admin-cards .live-flight-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+  align-content: start;
+  justify-items: start;
+  min-width: 0;
+  padding: var(--inset);
+  border-radius: 24px;
+}
+.admin-cards .live-flight-card > * {
+  max-width: 100%;
+  margin: 0;
+}
+.admin-cards h2 {
+  font-size: 28px;
+  line-height: 1.2;
+}
+.admin-cards p {
+  color: #9bacc4;
+  font-size: 15px;
+}
+.admin-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 20px;
+  width: 100%;
+}
+.admin-title strong {
+  color: #8cc4ff;
+  font-size: 18px;
+}
+#admin-manifest [data-admin-flight] {
+  color: var(--ink);
+  font-size: 17px;
+  font-weight: 600;
+}
+.admin-cards form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  align-items: end;
+  width: 100%;
+}
+.admin-cards label {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  color: #c7d8e6;
+  font-size: 14px;
+}
+.admin-cards :is(input, select, textarea) {
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 1px solid #2a4568;
+  border-radius: 12px;
+  background: #050b16;
+  color: var(--ink);
+  color-scheme: dark;
+  font: inherit;
+  font-size: 16px;
+}
+.admin-cards textarea {
+  padding-block: 12px;
+  resize: vertical;
+}
+.admin-cards input:disabled {
+  opacity: 0.5;
+}
+.admin-cards .button {
+  min-height: 48px;
+  margin: 0;
   justify-self: start;
 }
-.admin-panel input[type='search'] {
-  min-height: 48px;
-  margin-left: 12px;
-  padding: 0 14px;
-  border: 1px solid #2a4366;
-  border-radius: 8px;
-  background: #0a1422;
+.admin-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.admin-times {
+  display: grid;
+  grid-template-columns: inherit;
+  gap: 16px;
+}
+form:not([hidden]) ~ .admin-no-gates {
+  display: none;
+}
+.admin-more,
+.admin-more form {
+  width: 100%;
+}
+.admin-more summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: #9bacc4;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+  list-style: none;
+}
+.admin-more summary::-webkit-details-marker {
+  display: none;
+}
+.admin-more form {
+  padding-top: 8px;
+}
+.admin-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+}
+.admin-table :is(th, td) {
+  padding: 12px 16px 12px 0;
+  border-bottom: 1px solid #1c3150;
+  text-align: left;
+}
+.admin-table th {
+  color: #9bacc4;
+  font-size: 14px;
+  font-weight: 500;
+}
+.admin-table tr > :last-child {
+  padding-right: 0;
+}
+#admin-manifest td:last-child {
+  color: #9bacc4;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+#admin-manifest td:first-child {
+  font-weight: 700;
+}
+.admin-table [data-chosen] {
+  background: #14305a;
+  box-shadow: 0 0 0 12px #14305a;
+  clip-path: inset(0 -12px);
+}
+#admin-manifest .booking-scheme,
+#admin-manifest .admin-seat {
+  width: 100%;
+  margin: 0;
+}
+#admin-manifest .aircraft-viewport {
+  --bleed: var(--inset);
+}
+.admin-seat {
+  box-sizing: border-box;
+  padding: 14px 18px;
+  border-radius: 14px;
+  background: #12243f;
+}
+.admin-seat strong {
+  margin-right: 6px;
   color: var(--ink);
-  font: inherit;
+  font-size: 17px;
+}
+/* Here a taken seat is the bright one and a free seat steps back. */
+#admin-manifest .seat {
+  --fill: #1467d6;
+  --edge: #0b4a9e;
+  --letter: #fff;
+}
+#admin-manifest .seat[aria-pressed='true'] {
+  --fill: #ff9d5c;
+  --edge: #b8520f;
+  --letter: #2b1200;
+}
+#admin-manifest .seat:disabled {
+  --fill: #e6ebf2;
+  --edge: #b3bfce;
+}
+#admin-manifest .seat:disabled .seat-art {
+  display: block;
+}
+#admin-manifest .seat:disabled::after {
+  content: none;
+}
+.seat-swatch[data-kind='aboard'] {
+  --fill: #1467d6;
+  --edge: #0b4a9e;
+}
+.seat-swatch[data-kind='free'] {
+  --fill: #e6ebf2;
+  --edge: #b3bfce;
+}
+@media (max-width: 900px) {
+  .admin-cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 640px) {
+  .admin-cards {
+    --inset: 18px;
+  }
+  .admin-cards .live-flight-card {
+    padding-block: 22px;
+  }
+  .admin-cards h2 {
+    font-size: 24px;
+  }
+  .admin-head h2 {
+    font-size: 32px;
+  }
+  .admin-cards label {
+    width: 100%;
+  }
+  #admin-club :is(th, td):nth-child(3) {
+    display: none;
+  }
+  .admin-table :is(th, td) {
+    padding-right: 10px;
+    overflow-wrap: anywhere;
+  }
+  #admin-club td .button {
+    padding-inline: 14px;
+  }
+  .admin-cards form,
+  .admin-times {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .admin-cards form .button,
+  .admin-buttons .button {
+    width: 100%;
+  }
+  #admin-manifest .admin-table :is(thead, td:nth-child(3), td:last-child) {
+    display: none;
+  }
 }
 
 /* Calendar of VATSIM events (DA-FR-173): a day on the left, its events on the right. */

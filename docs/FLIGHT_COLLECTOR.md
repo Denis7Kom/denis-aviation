@@ -13,7 +13,7 @@ $readerPath = & ./tools/flight-collector/build.ps1 -Sdk 'C:\MSFS SDK'
 node tools/flight-collector/run.mjs $readerPath
 ```
 
-Open the simulator and load the aircraft before starting the collector. Sign in to the site's existing Requests page as the verified owner. In **Flight and gates**, enter the collector's local pairing code. If the browser asks for local network access, allow it only on the owner's trusted site. Pairing hands a short-lived Firebase ID token to the collector over loopback. The collector stores the token only in memory. Pair again when the collector reports expiry, and stop it with Ctrl+C when finished.
+Open the simulator and load the aircraft before starting the collector. Sign in to the site as the verified owner and open **Админка** in the Cabinet menu. In the **Гейты** card open **Подключить симулятор** and enter the collector's local pairing code. If the browser asks for local network access, allow it only on the owner's trusted site. Pairing hands a short-lived Firebase ID token to the collector over loopback. The collector stores the token only in memory. Pair again when the collector reports expiry, and stop it with Ctrl+C when finished.
 
 The status and gate controls depend on the Issue #72 Firestore rules. Apply those rules to a test project first and obtain explicit owner approval before any production rules deployment. The local emulator and generated fixtures can validate authorization and lifecycle behavior without opening a request or changing the production database.
 

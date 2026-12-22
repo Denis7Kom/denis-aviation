@@ -14,7 +14,6 @@ const showPrivate = (visible) => {
   for (const area of privateAreas) area.hidden = !visible;
   for (const hint of guestHints) hint.hidden = visible;
 };
-const review = root.querySelector('[data-account-review]');
 const ticketNode = root.querySelector('[data-account-ticket]');
 const showTicket = ticketView(ticketNode);
 let opened = '';
@@ -25,7 +24,6 @@ const ticketsMore = root.querySelector('[data-tickets-more]');
 // The first rows of a list; the rest open on request (DA-FR-175).
 const ROWS = 4;
 let allTickets = false;
-const reviewTimes = root.querySelector('[data-review-times]');
 // DA-FR-133: version of docs/PRIVACY_POLICY.md accepted by signing in.
 const POLICY_VERSION = '2.0';
 let endpoint = '';
@@ -64,7 +62,6 @@ const copy = {
     elite: 'Высший уровень достигнут',
     saved: 'Изменения сохранены.',
     invalid: 'Проверьте данные и повторите.',
-    details: 'Проверьте основание проверки.',
     removing: 'Данные аккаунта удаляются.',
   },
   en: {
@@ -97,7 +94,6 @@ const copy = {
     elite: 'Highest tier reached',
     saved: 'Changes saved.',
     invalid: 'Check the details and try again.',
-    details: 'Check the review reason.',
     removing: 'Account data removal is in progress.',
   },
   it: {
@@ -130,7 +126,6 @@ const copy = {
     elite: 'Livello massimo raggiunto',
     saved: 'Modifiche salvate.',
     invalid: 'Controlla i dati e riprova.',
-    details: 'Controlla il motivo.',
     removing: 'Eliminazione dei dati dell’account in corso.',
   },
 };
@@ -251,7 +246,6 @@ function render(data) {
   showPrivate(true);
   markCurrentTier(data.summary.tier);
   markNextTier(data.summary);
-  review.hidden = !data.owner;
   root.querySelector('[data-account-nickname]').textContent = passengerName(data) || 'SkyClub';
   root.querySelector('[data-account-tier]').textContent = data.summary.tier;
   root.querySelector('[data-account-progress]').textContent = data.summary.nextTier
@@ -476,42 +470,6 @@ async function refresh() {
   setStatus('');
 }
 
-function syncReviewFields() {
-  reviewTimes.hidden = review.elements.action.value !== 'correct';
-  for (const name of ['blockOffAt', 'blockOnAt'])
-    review.elements[name].required = !reviewTimes.hidden;
-}
-review.elements.action.addEventListener('change', syncReviewFields);
-review.addEventListener('submit', async (event) => {
-  event.preventDefault();
-  if (!user || !review.reportValidity()) return;
-  const requester = user;
-  const id = generation;
-  const button = review.querySelector('button');
-  button.disabled = true;
-  const input = {
-    reference: review.elements.reference.value.trim(),
-    action: review.elements.action.value,
-    reason: review.elements.reason.value,
-  };
-  if (input.action === 'correct') {
-    input.blockOffAt = new Date(review.elements.blockOffAt.value).getTime();
-    input.blockOnAt = new Date(review.elements.blockOnAt.value).getTime();
-  }
-  try {
-    await api('/admin/review', input, requester);
-    if (id !== generation) return;
-    await refresh();
-    review.reset();
-    syncReviewFields();
-    setStatus('saved');
-  } catch (error) {
-    if (id === generation) setStatus(error.message);
-  } finally {
-    button.disabled = false;
-  }
-});
-
 async function start() {
   const config = await fetch('../booking-config.json', { cache: 'no-store' }).then((response) =>
     response.json(),
@@ -555,7 +513,6 @@ async function start() {
     for (const hint of guestHints) hint.hidden = Boolean(current);
     markCurrentTier(null);
     markNextTier(null);
-    review.hidden = true;
     root.querySelector('[data-account-statistics]').replaceChildren();
     root.querySelector('[data-account-map]').replaceChildren();
     root.querySelector('[data-account-airports]').replaceChildren();

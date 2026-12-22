@@ -224,45 +224,4 @@
       </div>
     </article>
   </div>
-  <div class="wrap">
-    <form class="live-flight-card account-part account-review" data-account-review hidden>
-      <h3 data-en="Owner journey review" data-it="Verifica del viaggio da parte del proprietario">
-        Проверка рейса владельцем
-      </h3>
-      <label
-        ><span data-en="Ticket reference" data-it="Riferimento del biglietto">Номер билета</span
-        ><input name="reference" required maxlength="36"
-      /></label>
-      <label
-        ><span data-en="Action" data-it="Azione">Действие</span
-        ><select name="action">
-          <option value="reverse" data-en="Reverse credit" data-it="Annulla accredito">
-            Отменить начисление
-          </option>
-          <option value="correct" data-en="Correct flight time" data-it="Correggi il tempo di volo">
-            Исправить время рейса
-          </option>
-        </select></label
-      >
-      <label class="account-wide"
-        ><span data-en="Evidence and reason" data-it="Prova e motivo">Основание и причина</span
-        ><textarea name="reason" rows="3" required minlength="10" maxlength="500"></textarea>
-      </label>
-      <div class="account-wide" data-review-times hidden>
-        <label
-          ><span data-en="Block off (local time)" data-it="Inizio movimento (ora locale)"
-            >Начало движения (местное время)</span
-          ><input name="blockOffAt" type="datetime-local"
-        /></label>
-        <label
-          ><span data-en="Parked arrival (local time)" data-it="Arrivo al parcheggio (ora locale)"
-            >Прибытие на стоянку (местное время)</span
-          ><input name="blockOnAt" type="datetime-local"
-        /></label>
-      </div>
-      <button type="submit" class="button" data-en="Record review" data-it="Registra la verifica">
-        Сохранить проверку
-      </button>
-    </form>
-  </div>
 </section>

@@ -23,12 +23,17 @@ const pick = (ru, en, it) => {
   const lang = document.documentElement.lang;
   return lang === 'it' ? it : lang === 'en' ? en : ru;
 };
-let signedIn = null; // { name, email, active, signOut }
+// Who sees the «Админка» item (DA-FR-177). The server and the database rules check the owner again.
+const isOwner = (user) =>
+  user.email === 'deniska7best@gmail.com' && user.emailVerified === true &&
+  (user.providerData ?? []).some((item) => item.providerId === 'google.com');
+let signedIn = null; // { name, email, owner, active, signOut }
 function renderCabinet() {
   if (!cabinet || !cabinetMenu) return;
   cabinet.querySelector('.cabinet-head')?.remove();
   cabinet.querySelector('.cabinet-signout')?.remove();
   cabinet.querySelector('.cabinet-avatar')?.remove();
+  cabinet.querySelector('.cabinet-admin')?.remove();
   cabinet.querySelector('.count')?.remove();
   cabinet.toggleAttribute('data-signed', !!signedIn);
   const head = document.createElement('div');
@@ -52,6 +57,14 @@ function renderCabinet() {
     out.textContent = pick('Выйти', 'Sign out', 'Esci');
     out.addEventListener('click', () => signedIn?.signOut());
     cabinetMenu.append(out);
+    if (signedIn.owner) {
+      const admin = document.createElement('a');
+      admin.className = 'cabinet-admin';
+      admin.href = root + 'admin/';
+      admin.textContent = pick('Админка', 'Admin', 'Admin');
+      if (location.pathname.endsWith('/admin/')) admin.setAttribute('aria-current', 'page');
+      cabinetMenu.querySelector(':scope > a[href$="#profile"]')?.after(admin);
+    }
     if (signedIn.active) {
       const badge = document.createElement('span');
       badge.className = 'count';
@@ -119,7 +132,7 @@ if (statusLink && tooltip) {
         accountId = user?.uid || null;
         renderStatus('none');
         signedIn = user
-          ? { name: user.displayName || '', email: user.email || '', active: 0, signOut: () => authSdk.signOut(auth) }
+          ? { name: user.displayName || '', email: user.email || '', owner: isOwner(user), active: 0, signOut: () => authSdk.signOut(auth) }
           : null;
         renderCabinet();
         if (!user) return;

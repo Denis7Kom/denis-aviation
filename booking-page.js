@@ -1633,6 +1633,7 @@
       scheme: "Схема самолёта",
       seat: "Место",
       taken: "занято",
+      free: "Свободно",
       exit: "Выход",
       ordinary: "обычная цена",
       against: "к обычной цене",
@@ -1669,6 +1670,7 @@
       scheme: "Aircraft scheme",
       seat: "Seat",
       taken: "taken",
+      free: "Free",
       exit: "Exit",
       ordinary: "ordinary price",
       against: "against the ordinary price",
@@ -1700,6 +1702,7 @@
       scheme: "Schema dell’aereo",
       seat: "Posto",
       taken: "occupato",
+      free: "Libero",
       exit: "Uscita",
       ordinary: "prezzo normale",
       against: "sul prezzo normale",
@@ -1737,7 +1740,7 @@
   function findSeat(layout2, id) {
     return (layout2 && seatsOf(layout2).find((seat2) => seat2.id === id)) ?? null;
   }
-  var findIn = (blocks, id) => blocks.flat().some((seat2) => seat2.id === id);
+  var deckSeats = ({ plan }) => plan.flatMap(({ rows = [] }) => rows.flatMap(({ blocks }) => blocks.flat()));
   function price(factors, locale2) {
     const low = Math.min(...factors);
     const high = Math.max(...factors);
@@ -1813,14 +1816,19 @@
     }
     return list;
   }
-  function drawKey(layout2, locale2) {
+  function drawKey(layout2, locale2, manifest) {
     const text = labels[locale2];
     const rooms = new Set(layout2.decks.flatMap(({ plan }) => plan.flatMap(({ room: room2 }) => room2 ?? [])));
     const seats = seatsOf(layout2);
     const list = node("ul", "seat-key");
     for (const [kind, name] of [
-      ["chosen", text.chosen],
-      ["taken", text.occupied],
+      ...manifest ? [
+        ["aboard", text.occupied],
+        ["free", text.free]
+      ] : [
+        ["chosen", text.chosen],
+        ["taken", text.occupied]
+      ],
       ["exit", text.exit],
       ["wc", text.wc],
       ["galley", text.galley],
@@ -1830,6 +1838,7 @@
       item.append(swatch(kind), node("span", "", name));
       list.append(item);
     }
+    if (manifest) return list;
     for (const id of ["exit", "front", "quiet", "last"]) {
       const own = seats.filter(({ attributes }) => attributes.includes(id));
       if (!own.length) continue;
@@ -1846,7 +1855,7 @@
     }
     return list;
   }
-  function createSeatMap(root2, choose) {
+  function createSeatMap(root2, choose, { manifest = false } = {}) {
     let buttons = [];
     let layout2 = null;
     let locale2 = "ru";
@@ -1891,7 +1900,7 @@
           text.seat + " " + seat2.id,
           facts.cabin,
           facts.place,
-          facts.price
+          ...manifest ? [] : [facts.price]
         ].join(", ");
         return button;
       });
@@ -1940,14 +1949,20 @@
       for (const other of buttons) other.tabIndex = other === button ? 0 : -1;
     }
     function mark() {
+      if (manifest)
+        for (const button of root2.querySelectorAll(".deck-switch button")) {
+          const seats = deckSeats(layout2.decks.find((item) => item.deck === button.value));
+          button.lastChild.textContent = labels[locale2].occupied + ": " + seats.filter(({ id }) => taken2.has(id)).length;
+        }
       for (const button of buttons) {
         const occupied = taken2.has(button.value);
-        button.disabled = occupied;
+        button.disabled = occupied !== manifest;
         button.setAttribute("aria-pressed", String(button.value === chosen));
         button.setAttribute(
           "aria-label",
-          button.dataset.about + (occupied ? ", " + labels[locale2].taken : "")
+          button.dataset.about + (occupied ? ", " + (manifest ? taken2.get(button.value) : labels[locale2].taken) : "")
         );
+        if (manifest) button.title = taken2.get(button.value) ?? "";
       }
       const free = buttons.filter((button) => !button.disabled);
       const start2 = free.find((button) => button.value === chosen) ?? free[0];
@@ -1992,10 +2007,12 @@
       // Seats are drawn again only for another aircraft or language.
       show(nextLayout, nextTaken, nextChosen, nextLocale) {
         const state = nextLayout ? nextLayout.family + nextLocale : "";
+        const moved = nextChosen && nextChosen !== chosen;
         layout2 = nextLayout;
         locale2 = nextLocale;
         taken2 = nextTaken;
         chosen = nextChosen;
+        const own = layout2?.decks.find((item) => deckSeats(item).some(({ id }) => id === chosen));
         if (state !== drawn) {
           drawn = state;
           root2.replaceChildren();
@@ -2004,15 +2021,14 @@
           viewport = node("div", "aircraft-viewport");
           viewport.setAttribute("role", "region");
           viewport.setAttribute("aria-label", labels[locale2].scheme);
-          root2.append(drawLegend(layout2, locale2));
+          if (manifest) viewport.tabIndex = 0;
+          if (!manifest) root2.append(drawLegend(layout2, locale2));
           if (layout2.decks.length > 1) root2.append(drawDecks());
-          root2.append(viewport, drawKey(layout2, locale2));
-          const own = layout2.decks.find(
-            ({ plan }) => plan.some(({ rows }) => rows?.some(({ blocks }) => findIn(blocks, chosen)))
-          );
-          showDeck((own ?? layout2.decks[0]).deck);
-        }
-        mark();
+          root2.append(viewport, drawKey(layout2, locale2, manifest));
+          const busy2 = manifest && layout2.decks.find((item) => deckSeats(item).some(({ id }) => taken2.has(id)));
+          showDeck((own || busy2 || layout2.decks[0]).deck);
+        } else if (moved && own && own.deck !== deck) showDeck(own.deck);
+        else mark();
       }
     };
   }
