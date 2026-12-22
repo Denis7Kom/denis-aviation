@@ -11,11 +11,11 @@ const assert = require('node:assert/strict');
       [100],
       2,
     ],
-    ['B737', 'B731 B732 B733 B734 B735 B736 B737 B738 B37M B38M', [189], 3],
-    ['B737-900', 'B739 B39M B3XM', [212], 3],
+    ['B737', 'B731 B732 B733 B734 B735 B736 B737 B37M', [126], 3],
+    ['B737-900', 'B738 B739 B38M B39M B3XM', [212], 3],
     ['B777-200', 'B772 B77L', [12, 56, 252], 10],
     ['B777-300', 'B773 B77W', [8, 48, 24, 156], 10],
-    ['B787', 'B788 B789 B78X', [28, 21, 207], 8],
+    ['B787', 'B788 B789 B78X', [8, 28, 28, 252], 8],
     ['A320', 'A318 A319 A320 A19N A20N', [180], 3],
     ['A321', 'A321 A21N', [16, 164], 4],
     ['A330', 'A332 A333 A338 A339', [28, 28, 224], 8],
@@ -28,7 +28,7 @@ const assert = require('node:assert/strict');
     const [first, ...aliases] = codes.split(' ');
     const layout = resolveCabinLayout(first);
     assert.equal(layout.family, family);
-    assert.equal(layout.version, 4);
+    assert.equal(layout.version, 5);
     for (const alias of aliases) assert.equal(resolveCabinLayout(alias.toLowerCase()), layout);
     assert.deepEqual(
       layout.sections.map(({ cabin }) => cabin),
@@ -96,20 +96,21 @@ const assert = require('node:assert/strict');
     ['CRJ9', '1A', 'front'],
     ['CRJ9', '6C', 'quiet'],
     ['CRJ9', '25F', 'last'],
-    ['B738', '2D', 'front'],
+    ['B735', '1D', 'front'],
     ['A339', '56A', 'last'],
     ['A339', '58D', 'last'],
-    ['B789', '1A', 'solo'],
-    ['B789', '2D', 'pair'],
-    ['B789', '2G', 'pair'],
+    ['B78X', '3A', 'solo'],
+    ['B78X', '4D', 'pair'],
+    ['B78X', '4G', 'pair'],
   ])
     assert(seatOf(code, id).includes(name), `${code} ${id}: ${name}`);
   for (const [code, id] of [
     ['CRJ9', '2A'],
-    ['B738', '3D'],
+    ['B735', '3D'],
     ['A339', '56D'],
-    ['B789', '1D'],
-    ['B789', '2A'],
+    ['B78X', '3D'],
+    ['B78X', '4A'],
+    ['B78X', '1A'],
   ])
     for (const name of ['front', 'quiet', 'last', 'solo', 'pair'])
       assert(!seatOf(code, id).includes(name), `${code} ${id}: not ${name}`);
@@ -117,6 +118,25 @@ const assert = require('node:assert/strict');
   // TCS-BOOK-15: no lone seat behind Business of the A330.
   const a330 = resolveCabinLayout('A339').sections.flatMap(({ rows }) => rows);
   assert(!a330.some(({ number }) => number === 8));
+
+  // TCS-BOOK-16: one exit row over the wing of the short 737; two rows of First in the 787.
+  const rowsOf = (code) => resolveCabinLayout(code).sections.map(({ rows }) => rows);
+  const exits = (code) =>
+    rowsOf(code)
+      .flat()
+      .filter(({ exit }) => exit)
+      .map(({ number }) => number);
+  assert.deepEqual(exits('B735'), [10]);
+  assert.deepEqual(exits('B78X'), [30]);
+  assert.deepEqual(
+    rowsOf('B78X').map((rows) => [rows[0].number, rows.at(-1).number]),
+    [
+      [1, 2],
+      [3, 9],
+      [11, 14],
+      [17, 45],
+    ],
+  );
 
   for (const code of [
     'B74F',

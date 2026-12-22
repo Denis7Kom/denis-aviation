@@ -18,7 +18,7 @@ const { readFileSync } = require('node:fs');
     const [low, high = low] = price.slice(1).split('–').map(Number);
     return [low, high];
   };
-  for (const code of 'E190 B738 B739 B772 B77W B789 A320 A321 A339 A359 B748 A388'.split(' ')) {
+  for (const code of 'E190 B735 B739 B772 B77W B78X A320 A321 A339 A359 B748 A388'.split(' ')) {
     const layout = resolveCabinLayout(code);
     const legend = new Map(seatLegend(layout, 'en').map((line) => [line.kind, line]));
     const seats = layout.sections.flatMap(({ rows }) =>
@@ -68,7 +68,7 @@ const { readFileSync } = require('node:fs');
         assert.doesNotMatch(picture.svg, /NaN|undefined/, code);
         const places = picture.seats;
         // TCS-BOOK-15: the exits over the wing of a narrow aircraft lie between its edges.
-        if (!view.tall && ['E190', 'B738', 'B739', 'A320'].includes(code)) {
+        if (!view.tall && ['E190', 'B735', 'B739', 'A320'].includes(code)) {
           const long = picture.width - 40;
           for (const { seat, x, width } of places.filter(
             ({ seat }) => seat.attributes.includes('exit') && parseInt(seat.id, 10) < 20,
