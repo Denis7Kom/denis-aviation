@@ -28,7 +28,9 @@ assert.equal(
   6,
   'six aircraft in the hangar tile',
 );
-assert.ok(main.match(/class="explore-mini-map"[\s\S]*?<\/svg>/)[0].includes('<circle'));
+const map = main.match(/class="explore-mini-map"[\s\S]*?<\/svg>/)[0];
+assert.equal(map.match(/<circle /g).length, 68, 'every airport is on the map');
+assert.match(map, /class="mini-map-land"\s+d="M[\d. LMZ]{5000,}"/, 'the map has land');
 const photos = main.match(/<ul class="explore-photos">([\s\S]*?)<\/ul>/)[1];
 assert.equal(photos.match(/<img /g).length, 6, 'six gallery photos');
 for (const src of photos.matchAll(/src="([^"]+)"/g)) assert.ok(fs.existsSync(src[1]), src[1]);
