@@ -111,9 +111,7 @@
             </h2>
             <p class="flight-callsign" data-flight-callsign hidden></p>
           </div>
-          <div class="flight-state">
-            <span data-flight-status data-state="unavailable" role="status">Данные недоступны</span>
-          </div>
+          <span data-flight-status data-state="unavailable" role="status">Данные недоступны</span>
         </header>
         <div class="flight-idle" data-flight-idle>
           <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">
@@ -165,6 +163,16 @@
             <small class="live-route-meta" data-route-to-meta hidden></small>
           </div>
         </div>
+        <div class="flight-weather">
+          <details class="airport-weather" data-weather="from" hidden>
+            <summary><span data-weather-place></span> <span data-weather-brief></span></summary>
+            <dl></dl>
+          </details>
+          <details class="airport-weather" data-weather="to" hidden>
+            <summary><span data-weather-place></span> <span data-weather-brief></span></summary>
+            <dl></dl>
+          </details>
+        </div>
         <dl class="flight-tiles" data-flight-tiles hidden>
           <div data-telemetry="altitude" hidden>
             <dt></dt>
@@ -184,17 +192,6 @@
           </div>
         </dl>
         <p class="live-route-manual" data-flight-manual hidden></p>
-        <div class="live-flight-weather" data-flight-weather hidden>
-          <span class="flight-weather-icon" data-weather-icon aria-hidden="true"></span>
-          <div>
-            <h3></h3>
-            <p data-weather-summary></p>
-          </div>
-          <div class="flight-weather-note">
-            <time hidden></time>
-            <small data-weather-estimate></small>
-          </div>
-        </div>
         <div class="flight-actions">
           <a
             class="button primary"
@@ -241,13 +238,6 @@
             </div>
           </dl>
         </details>
-        <div class="live-flight-cabin" data-flight-cabin>
-          <p data-cabin-unavailable hidden></p>
-          <details hidden>
-            <summary>Схема салона</summary>
-            <div data-cabin-content></div>
-          </details>
-        </div>
       </article>
       <!-- Status, booking and ranking are one block (#218); booking shows only with a flight. -->
       <div data-booking-root>

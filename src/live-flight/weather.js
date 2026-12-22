@@ -15,6 +15,50 @@ function observationTime(code, now) {
   return null;
 }
 
+const KNOT = 0.514444;
+const METRES_PER_SECOND = { KT: KNOT, MPS: 1, KMH: 1 / 3.6 };
+
+function windOf(groups) {
+  const parts = groups
+    .map((group) => group.match(/^(\d{3}|VRB)(\d{2,3})(?:G(\d{2,3}))?(KT|MPS|KMH)$/))
+    .find(Boolean);
+  if (!parts) return null;
+  const metres = (value) => Math.round(Number(value) * METRES_PER_SECOND[parts[4]]);
+  return {
+    // Where the wind comes from, in degrees; null for a variable wind.
+    from: parts[1] === 'VRB' ? null : Number(parts[1]) % 360,
+    speed: metres(parts[2]),
+    gust: parts[3] ? metres(parts[3]) : null,
+  };
+}
+
+// Metres; 10000 stands for ten kilometres and more.
+function visibilityOf(groups) {
+  if (groups.includes('CAVOK')) return 10_000;
+  const metric = groups.find((group) => /^\d{4}(?:NDV)?$/.test(group));
+  if (metric) return metric.startsWith('9999') ? 10_000 : Number(metric.slice(0, 4));
+  const index = groups.findIndex((group) => /^[PM]?\d+(?:\/\d+)?SM$/.test(group));
+  if (index < 0) return null;
+  const [top, bottom = 1] = groups[index].replace(/[PMS]/g, '').split('/').map(Number);
+  const whole = bottom > 1 && /^\d$/.test(groups[index - 1]) ? Number(groups[index - 1]) : 0;
+  return Math.min(10_000, Math.round((whole + top / bottom) * 1609.344));
+}
+
+// Height of the lowest cloud over the airport, in metres.
+function cloudBaseOf(groups) {
+  const heights = groups
+    .map((group) => group.match(/^(?:FEW|SCT|BKN|OVC|VV)(\d{3})/))
+    .filter(Boolean)
+    .map((parts) => Number(parts[1]) * 30.48);
+  return heights.length ? Math.round(Math.min(...heights)) : null;
+}
+
+function pressureOf(groups) {
+  const parts = groups.map((group) => group.match(/^([QA])(\d{4})$/)).find(Boolean);
+  if (!parts) return null;
+  return parts[1] === 'Q' ? Number(parts[2]) : Math.round((Number(parts[2]) / 100) * 33.8639);
+}
+
 export function decodeMetar(raw, expectedAirport, now) {
   if (typeof raw !== 'string') return { status: 'unavailable' };
   const cleaned = raw
@@ -55,5 +99,15 @@ export function decodeMetar(raw, expectedAirport, now) {
   else if (has(/^(?:FEW|SCT)\d{3}/)) condition = 'partlyCloudy';
   else if (has(/^(?:CAVOK|CLR|SKC|NSC|NCD)$/)) condition = 'clear';
 
-  return { status: 'current', time, temperature, condition, precipitation: precipitationKind };
+  return {
+    status: 'current',
+    time,
+    temperature,
+    condition,
+    precipitation: precipitationKind,
+    wind: windOf(groups),
+    visibility: visibilityOf(groups),
+    cloudBase: cloudBaseOf(groups),
+    pressure: pressureOf(groups),
+  };
 }

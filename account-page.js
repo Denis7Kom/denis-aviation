@@ -30,6 +30,12 @@
     mod
   ));
 
+  // src/data/skyclub-points.js
+  var POINTS_PER_HOUR = 100;
+  function skyclubPoints(durationMs) {
+    return Math.round(durationMs / 36e5 * POINTS_PER_HOUR);
+  }
+
   // src/account/notifier.js
   var NOTIFIER = "https://denis-aviation.deniska7best.workers.dev";
   async function notifier(user2, path, data) {
@@ -1706,6 +1712,10 @@ ${table}
     statistics.replaceChildren();
     for (const [title, value] of [
       [t("flights"), String(data.summary.completedFlights)],
+      [
+        "SkyClub Points",
+        new Intl.NumberFormat(language()).format(skyclubPoints(data.summary.durationMs))
+      ],
       [t("hours"), hours(data.summary.durationMs)],
       [t("distance"), new Intl.NumberFormat(language()).format(data.summary.distanceKm)],
       [t("airports"), String(data.summary.airports.length)],
