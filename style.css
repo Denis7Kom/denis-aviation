@@ -5768,7 +5768,7 @@ html:not(.navigation-ready) #menu {
 
 /* Live flight card: route with real progress, tiles of readings, idle state (DA-FR-143, #186). */
 .live-flight {
-  padding: clamp(28px, 5vw, 64px) 0;
+  padding: clamp(28px, 5vw, 64px) 0 20px;
 }
 .live-flight-card,
 .flight-card {
@@ -5804,27 +5804,44 @@ html:not(.navigation-ready) #menu {
   background: none;
   backdrop-filter: none;
 }
-/* Without a flight the network state stands alone, over its sentence. */
-.flight-top:has(.flight-callsign[hidden]) {
-  justify-content: flex-start;
-  gap: 0;
-}
-.flight-id {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px 16px;
+/* The callsign is a line of a flight board in its own strip over the route (#227). */
+.flight-top:has(.flight-callsign:not([hidden])) {
+  justify-content: center;
+  padding-bottom: clamp(18px, 2.4vw, 28px);
+  border-bottom: 1px solid #1c3150;
 }
 .flight-callsign {
   margin: 0;
-  font: 500 clamp(1.5rem, 3vw, 2.1rem) / 1.2 var(--mono);
-  letter-spacing: 0.04em;
 }
-.flight-state {
+.flight-board {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 14px;
+  gap: 0.36em;
+  font: 700 clamp(1.7rem, 4.4vw, 2.9rem) / 1 var(--mono);
+}
+.flight-board > span {
+  display: flex;
+  gap: 4px;
+}
+.flight-board i {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 1.12em;
+  height: 1.5em;
+  border-radius: 6px;
+  background: linear-gradient(#1a1d24 50%, #101218 50%);
+  box-shadow:
+    inset 0 0 0 1px #343a46,
+    0 6px 14px #0006;
+  color: #ffd45a;
+  font-style: normal;
+}
+.flight-board i::after {
+  content: '';
+  position: absolute;
+  inset: 50% 0 auto;
+  height: 1px;
+  background: #05070b99;
 }
 .flight-card time {
   color: #9bacc4;
@@ -5934,7 +5951,11 @@ html:not(.navigation-ready) #menu {
 }
 .live-route-track {
   display: grid;
-  gap: 18px;
+  justify-items: center;
+  gap: 16px;
+}
+.live-route-line {
+  justify-self: stretch;
 }
 .live-route-phase {
   margin: 0;
@@ -6032,40 +6053,80 @@ html:not(.navigation-ready) #menu {
 .live-route-manual small {
   color: #ffd483;
 }
-.live-flight-weather {
+/* Weather of both airports: quiet lines that open on demand (DA-FR-106). */
+.flight-weather {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 8px clamp(16px, 3.4vw, 48px);
+}
+.flight-weather:not(:has(> :not([hidden]))) {
+  display: none;
+}
+.airport-weather[data-weather='to'] {
+  grid-column: 2;
+}
+.airport-weather summary {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 12px 16px;
-  padding: 14px 18px;
+  gap: 2px 10px;
+  min-height: 44px;
+  color: #b9cbe2;
+  font-size: 14px;
+  cursor: pointer;
+  list-style: none;
+}
+.airport-weather summary::-webkit-details-marker {
+  display: none;
+}
+.airport-weather summary::after {
+  content: '';
+  width: 7px;
+  height: 7px;
+  margin: 0 4px 3px;
+  border: solid #8cc4ff;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.airport-weather[open] summary::after {
+  margin-bottom: -3px;
+  transform: rotate(225deg);
+}
+.airport-weather [data-weather-brief] {
+  color: #9bacc4;
+}
+.airport-weather[open] [data-weather-brief] {
+  display: none;
+}
+.airport-weather[data-weather='to'] summary {
+  justify-content: flex-end;
+  text-align: end;
+}
+.airport-weather dl {
+  display: grid;
+  margin: 4px 0 0;
+  padding: 6px 18px;
   border-radius: 16px;
   background: #12243f;
 }
-.live-flight-weather h3 {
+.airport-weather dl > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 16px;
+  padding-block: 9px;
+  font-size: 15px;
+}
+.airport-weather dl > div + div {
+  border-top: 1px solid #1f3555;
+}
+.airport-weather dt {
+  color: #9bacc4;
+}
+.airport-weather dd {
   margin: 0;
-  color: #9bacc4;
-  font: inherit;
-  font-size: 13px;
-}
-.live-flight-weather p {
-  margin: 2px 0 0;
-  font-size: 17px;
-  font-weight: 700;
-}
-.flight-weather-icon {
-  font-size: 28px;
-  line-height: 1;
-}
-.flight-weather-icon:empty {
-  display: none;
-}
-.flight-weather-note {
-  display: grid;
-  gap: 2px;
-  margin-inline-start: auto;
-  color: #9bacc4;
-  font-size: 13px;
-  text-align: end;
+  font-weight: 600;
 }
 .flight-actions {
   display: flex;
@@ -6081,17 +6142,10 @@ html:not(.navigation-ready) #menu {
   color: #c0cfe2;
   font-variant-numeric: tabular-nums;
 }
-.live-flight-more,
-.live-flight-cabin > :not([hidden]) {
+.live-flight-more {
   margin: 0;
   padding-top: 8px;
   border-top: 1px solid #1c3150;
-}
-.live-flight-more:not([hidden]) + .live-flight-cabin {
-  margin-top: -16px;
-}
-.live-flight-cabin:not(:has(> :not([hidden]))) {
-  display: none;
 }
 .live-flight-more summary {
   min-height: 44px;
@@ -6135,8 +6189,14 @@ html:not(.navigation-ready) #menu {
   .flight-idle .actions {
     grid-column: 1 / -1;
   }
-  .flight-weather-note {
-    margin-inline-start: 0;
+  .flight-weather {
+    grid-template-columns: 1fr;
+  }
+  .airport-weather[data-weather='to'] {
+    grid-column: 1;
+  }
+  .airport-weather[data-weather='to'] summary {
+    justify-content: flex-start;
     text-align: start;
   }
 }
@@ -6150,180 +6210,559 @@ html:not(.navigation-ready) #menu {
   }
 }
 
-.live-flight-cabin summary {
-  min-height: 44px;
-  padding: 10px 0;
-  cursor: pointer;
-  font-weight: 700;
+/* The scheme of the whole aircraft (DA-FR-158, #227): nose up on a phone, nose left on a wide page. */
+.booking-scheme {
+  --first: #f1c766;
+  --business: #b79cff;
+  --comfort: #5fd6bd;
+  --economy: #86a3c7;
+  --window: #7cc3ff;
+  --legroom: #ff9d5c;
+  margin-top: 28px;
 }
-.live-flight-cabin [data-cabin-content] > p {
-  margin: 8px 0 12px;
-  color: #b1c2d6;
+.booking-scheme[hidden] {
+  display: none;
 }
-.cabin-legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 16px;
-  margin: 0 0 16px;
+.booking-scheme [data-kind='first'] {
+  --kind: var(--first);
+}
+.booking-scheme [data-kind='business'] {
+  --kind: var(--business);
+}
+.booking-scheme [data-kind='comfort'] {
+  --kind: var(--comfort);
+}
+.booking-scheme [data-kind='economy'] {
+  --kind: var(--economy);
+}
+.booking-scheme [data-kind='economyWindow'] {
+  --kind: var(--window);
+}
+.booking-scheme [data-kind='economyLegroom'] {
+  --kind: var(--legroom);
+}
+.seat-legend {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
+  gap: 0 clamp(20px, 3vw, 44px);
+  margin: 0 0 22px;
   padding: 0;
   list-style: none;
 }
-.cabin-legend li::before {
-  content: '';
-  display: inline-block;
-  inline-size: 0.75em;
-  block-size: 0.75em;
-  margin-inline-end: 0.5em;
-  border-radius: 2px;
-  background: var(--cabin-color);
-}
-.live-flight-cabin [data-cabin-class='first'] {
-  --cabin-color: #e9c88c;
-}
-.live-flight-cabin [data-cabin-class='business'] {
-  --cabin-color: #c9b9fb;
-}
-.live-flight-cabin [data-cabin-class='comfort'] {
-  --cabin-color: #a4e4d8;
-}
-.live-flight-cabin [data-cabin-class='economy'] {
-  --cabin-color: #b6d2fb;
-}
-.cabin-controls {
+.seat-legend li {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
   gap: 12px;
+  padding-block: 10px;
+  border-bottom: 1px solid #1c3150;
 }
-.cabin-controls label {
-  display: grid;
-  min-width: 0;
-  gap: 4px;
+.seat-legend b,
+.seat-legend small {
+  display: block;
 }
-.cabin-controls select {
-  min-width: 0;
-  width: 100%;
-  min-height: 44px;
-  padding: 6px 10px;
-  border: 1px solid #8da1bb;
-  border-radius: 4px;
-  background: #101e2e;
-  color: #f3f6fb;
-  font: inherit;
+.seat-legend b {
+  font-size: 15px;
 }
-.cabin-seat-detail {
-  overflow-wrap: anywhere;
+.seat-legend small {
+  color: #9bacc4;
+  font-size: 13px;
+  line-height: 1.4;
 }
-.cabin-viewport {
+.seat-legend strong {
+  color: var(--kind);
+  font-size: 14px;
+  white-space: nowrap;
+}
+.seat-swatch,
+.seat {
+  border: 0;
+  border-radius: 5px;
+  background: var(--kind);
+  box-shadow: inset 0 -5px 0 #0003;
+}
+.seat-swatch {
+  width: 24px;
+  height: 26px;
+}
+.seat-legend [data-kind='chosen'] .seat-swatch,
+.seat[aria-pressed='true'] {
+  background: #fff;
+  box-shadow: 0 0 0 3px #3f86e0;
+}
+.seat-legend [data-kind='taken'] .seat-swatch,
+.seat:disabled {
+  background: linear-gradient(135deg, transparent 46%, #64789a 46% 54%, transparent 54%), #1c2c45;
+  box-shadow: none;
+}
+.aircraft-viewport {
+  --bleed: clamp(20px, 3.4vw, 40px);
   overflow: auto;
-  max-height: 36rem;
-  border: 1px solid #7289a4;
-  border-radius: 8px;
-  background: #09131f;
+  max-height: min(34rem, 72vh);
+  margin-inline: calc(-1 * var(--bleed));
+  border-block: 1px solid #1c3150;
+  background: radial-gradient(ellipse at 50% 0, #173154, #0a1526 70%);
+  scrollbar-color: #3a5780 transparent;
 }
-.cabin-diagram {
-  display: grid;
-  justify-content: center;
-  width: max-content;
-  min-width: 100%;
-  padding: 16px 3rem;
-}
-.cabin-fuselage {
-  padding: 18px 12px;
-  border: 2px solid #8da1bb;
-  border-radius: 84px / 30px;
-  background: #17283b;
-}
-.cabin-class-heading {
-  margin: 8px 0;
-  border-block-end: 1px solid currentColor;
-  padding: 3px 4px;
-  color: var(--cabin-color);
-  font-size: 0.9rem;
-  font-weight: 700;
-  letter-spacing: normal;
-}
-.cabin-row {
+.aircraft {
+  --seat: clamp(24px, calc((100vw - 104px - var(--aisles) * 26px) / var(--across) - 3px), 40px);
   position: relative;
   display: grid;
-  grid-template-columns: var(--cabin-columns);
-  gap: 14px;
+  justify-content: center;
+  gap: 4px;
+  width: fit-content;
+  margin-inline: auto;
+  padding: 116px 24px 96px;
 }
-.cabin-wing::before,
-.cabin-wing::after {
+.aircraft > * {
+  grid-column: 1;
+  grid-row: var(--at);
+  margin: 0;
+}
+.aircraft-body {
+  position: relative;
+  grid-row: 1 / var(--end);
+  margin: -96px -12px -72px;
+  border: 2px solid #8da1bb;
+  border-radius: 50% 50% 46% 46% / 150px 150px 100px 100px;
+  background: linear-gradient(90deg, #14253c, #213a5a 30% 70%, #14253c);
+}
+/* Windows of the cockpit. */
+.aircraft-body::before {
+  content: '';
+  position: absolute;
+  top: 26px;
+  left: 50%;
+  width: 74px;
+  height: 24px;
+  border-radius: 40px 40px 8px 8px;
+  background: linear-gradient(90deg, #0a1526 47%, #8da1bb 47% 53%, #0a1526 53%);
+  transform: translateX(-50%);
+}
+.aircraft-wings {
+  position: relative;
+  z-index: 0;
+  grid-row: var(--at) / var(--end);
+  pointer-events: none;
+}
+.aircraft-wings::before,
+.aircraft-wings::after {
   content: '';
   position: absolute;
   top: 0;
-  left: -12px;
-  width: max(var(--wing-top), var(--wing-bottom));
+  right: calc(100% + 13px);
+  width: 90px;
   height: 100%;
-  transform: translateX(-100%);
-  clip-path: polygon(
-    100% 0,
-    calc(100% - var(--wing-top)) 0,
-    calc(100% - var(--wing-bottom)) 100%,
-    100% 100%
-  );
-  background: #718ba7;
-  pointer-events: none;
+  background: linear-gradient(-90deg, #58708f, #2f4562);
+  clip-path: polygon(100% 0, 0 52%, 0 74%, 100% 84%);
 }
-.cabin-wing::after {
-  left: auto;
-  right: -12px;
-  transform: translateX(100%) scaleX(-1);
+.aircraft-wings::after {
+  right: auto;
+  left: calc(100% + 13px);
+  transform: scaleX(-1);
 }
-.cabin-seat-group {
+.aircraft-cabin {
+  position: relative;
+  padding: 12px 2px 4px;
+  color: var(--kind);
+  font-size: 13px;
+  font-weight: 700;
+  text-align: center;
+}
+.aircraft-row,
+.aircraft-seats {
+  position: relative;
   display: flex;
-  justify-content: center;
-  align-items: center;
-  min-width: 0;
   gap: 3px;
-  padding-block: 2px;
 }
-.cabin-seat {
-  min-width: 2.15rem;
-  min-height: 2rem;
-  padding: 0 2px;
-  border: 1px solid var(--cabin-color);
-  border-radius: 4px 4px 7px 7px;
-  background: var(--cabin-color);
-  color: #0c1523;
-  font:
-    700 0.73rem/1 system-ui,
-    sans-serif;
+.aircraft-row {
+  min-width: calc(var(--across) * (var(--seat) + 3px) + var(--aisles) * 26px);
+}
+.aircraft-seats {
+  flex: 1 1 0;
+  justify-content: space-around;
+}
+.aircraft-aisle {
+  display: grid;
+  flex: 0 0 23px;
+  place-items: center;
+  color: #a9bbd3;
+  font-size: 11px;
   font-variant-numeric: tabular-nums;
+}
+.seat {
+  width: var(--seat);
+  min-width: 0;
+  height: calc(var(--seat) + 2px);
+  max-height: 36px;
+  padding: 0;
+  color: #0a1424;
+  font:
+    700 12px/1 var(--sans, system-ui),
+    sans-serif;
   cursor: pointer;
+  transition:
+    transform 0.18s ease,
+    filter 0.18s ease;
 }
-.cabin-seat[aria-pressed='true'] {
-  outline: 2px solid #fff;
-  outline-offset: -3px;
-  background: #1b3550;
-  color: #fff;
+.seat:not(:disabled):hover {
+  filter: brightness(1.18);
 }
-.live-flight-cabin :is(summary, select, .cabin-viewport, .cabin-seat):focus-visible {
-  outline: 2px dashed #fff;
-  outline-offset: 2px;
+.seat[aria-pressed='true'] {
   z-index: 1;
+  transform: scale(1.14);
 }
-.cabin-wc {
+.seat:disabled {
+  color: transparent;
+  cursor: default;
+}
+.seat:focus-visible {
+  z-index: 2;
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+.aircraft-exit,
+.aircraft-wc {
+  position: relative;
   display: flex;
   justify-content: space-between;
-  margin-block: 6px;
-}
-.cabin-wc span {
-  padding: 3px 8px;
-  border: 1px solid #8da1bb;
-  border-radius: 4px;
-  background: #21384f;
-  color: #f3f6fb;
-  font-size: 0.75rem;
+  gap: 8px;
+  font-size: 12px;
   font-weight: 700;
 }
-.cabin-exit {
-  margin: 6px 0 2px;
-  border-inline: 3px solid #f8cb84;
-  color: #f8cb84;
+.aircraft-exit {
+  color: var(--legroom);
+}
+.aircraft-exit span::before {
+  content: '◂ ';
+}
+.aircraft-exit span + span::before {
+  content: '';
+}
+.aircraft-exit span + span::after {
+  content: ' ▸';
+}
+.aircraft-wc span {
+  padding: 4px 8px;
+  border-radius: 5px;
+  background: #0a1526;
+  color: #a9bbd3;
+}
+@media (min-width: 900px) {
+  .aircraft-viewport {
+    max-height: none;
+  }
+  .aircraft {
+    --pitch: clamp(24px, calc((min(100vw, 1280px) - 392px) / var(--rows)), 34px);
+    --seat: 30px;
+    grid-auto-columns: auto;
+    justify-content: start;
+    gap: 0;
+    padding: 100px 122px 100px 98px;
+  }
+  .aircraft > * {
+    grid-column: var(--at);
+    grid-row: 1;
+  }
+  .aircraft-body {
+    grid-column: 1 / var(--end);
+    margin: -14px -108px -14px -88px;
+    border-radius: 130px 230px 230px 130px / 50%;
+    background: linear-gradient(#14253c, #213a5a 30% 70%, #14253c);
+  }
+  .aircraft-body::before {
+    top: 50%;
+    left: 24px;
+    width: 24px;
+    height: 74px;
+    border-radius: 40px 8px 8px 40px;
+    background: linear-gradient(#0a1526 47%, #8da1bb 47% 53%, #0a1526 53%);
+    transform: translateY(-50%);
+  }
+  .aircraft-wings {
+    grid-column: var(--at) / var(--end);
+  }
+  .aircraft-wings::before,
+  .aircraft-wings::after {
+    top: auto;
+    right: auto;
+    bottom: calc(100% + 15px);
+    left: 0;
+    width: 100%;
+    height: 90px;
+    background: linear-gradient(0deg, #58708f, #2f4562);
+    clip-path: polygon(0 100%, 56% 0, 76% 0, 84% 100%);
+  }
+  .aircraft-wings::after {
+    top: calc(100% + 15px);
+    bottom: auto;
+    transform: scaleY(-1);
+  }
+  /* The tailplane. */
+  .aircraft::before,
+  .aircraft::after {
+    content: '';
+    position: absolute;
+    top: 34px;
+    right: 18px;
+    width: 104px;
+    height: 84px;
+    background: linear-gradient(0deg, #58708f, #2f4562);
+    clip-path: polygon(0 100%, 56% 0, 88% 0, 80% 100%);
+  }
+  .aircraft::after {
+    top: auto;
+    bottom: 34px;
+    transform: scaleY(-1);
+  }
+  .aircraft-body {
+    z-index: 0;
+  }
+  .aircraft > :not(.aircraft-body, .aircraft-wings) {
+    z-index: 1;
+  }
+  /* The name of a cabin stands over the fuselage where the cabin begins. */
+  .aircraft-cabin {
+    width: 8px;
+    padding: 0;
+    white-space: nowrap;
+  }
+  .aircraft-cabin {
+    line-height: 20px;
+    transform: translateY(-44px);
+  }
+  .aircraft-row,
+  .aircraft-seats {
+    flex-direction: column-reverse;
+    align-items: center;
+  }
+  .aircraft-row {
+    width: var(--pitch);
+    min-width: 0;
+    height: calc(var(--across) * 33px + var(--aisles) * 23px);
+  }
+  .aircraft-aisle {
+    flex-basis: 20px;
+  }
+  .seat {
+    width: calc(var(--pitch) - 3px);
+    height: 30px;
+  }
+  .aircraft-exit,
+  .aircraft-wc {
+    flex-direction: column-reverse;
+    align-items: center;
+  }
+  .aircraft-wc {
+    padding-block: 10px;
+  }
+  .aircraft-exit {
+    width: 14px;
+  }
+  .aircraft-exit span {
+    width: 0;
+    height: 0;
+    overflow: hidden;
+    border: solid transparent;
+    border-width: 0 6px 9px;
+    border-bottom-color: var(--legroom);
+  }
+  .aircraft-exit span:first-child {
+    transform: scaleY(-1);
+  }
+  .aircraft-wc span {
+    padding: 8px 3px;
+    writing-mode: vertical-rl;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .aircraft[data-wave='wait'] .aircraft-row {
+    opacity: 0;
+  }
+  .aircraft[data-wave='run'] .aircraft-row {
+    animation: aircraft-row 420ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    animation-delay: calc(var(--at) * 16ms);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .seat {
+    transition: none;
+  }
+}
+@keyframes aircraft-row {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+
+/* The paper ticket that drops in when a seat is chosen (DA-FR-159). */
+.air-ticket {
+  --paper: #f4f6fa;
+  --ink-on-paper: #0b1830;
+  --quiet: #55647d;
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(240px, 26%);
+  max-width: 940px;
+  margin: 32px auto 0;
+  color: var(--ink-on-paper);
+  scroll-margin: 24px;
+}
+.air-ticket[hidden],
+.air-ticket [hidden] {
+  display: none;
+}
+.air-ticket-body,
+.air-ticket-stub {
+  padding: clamp(18px, 2.6vw, 30px);
+  background: var(--paper);
+}
+.air-ticket-body {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+  border-radius: 18px 0 0 18px;
+}
+.air-ticket-stub {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 6px;
+  border-left: 3px dotted #0a1424;
+  border-radius: 0 18px 18px 0;
+  background: #8cc4ff;
   text-align: center;
-  font-size: 0.75rem;
+  transform-origin: 0 100%;
+}
+.air-ticket .pass-route {
+  --pass: var(--paper);
+}
+.air-ticket .pass-route span {
+  color: var(--quiet);
+}
+.air-ticket .pass-route i {
+  background: repeating-linear-gradient(90deg, #8fa3bf 0 6px, transparent 6px 12px);
+}
+.air-ticket .pass-route i::after {
+  color: #1d63b8;
+}
+.air-ticket-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px clamp(20px, 3.4vw, 40px);
+}
+:is(#sim-reservations, #booking-block) .air-ticket-facts dt {
+  color: var(--quiet);
+  font-size: 13px;
+}
+.air-ticket-facts dd {
+  font: 700 clamp(1.25rem, 2.4vw, 1.6rem) / 1.2 var(--mono);
+  perspective: 300px;
+}
+.air-ticket-facts dd i {
+  display: inline-block;
+  font-style: normal;
+  white-space: pre;
+}
+.air-ticket-place {
+  margin: -8px 0 0;
+  color: var(--quiet);
+  font-size: 15px;
+}
+.air-ticket-place::first-letter {
+  text-transform: uppercase;
+}
+.air-ticket-person {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  gap: 12px 16px;
+  padding-top: 18px;
+  border-top: 1px solid #ccd5e2;
+}
+.air-ticket-person label {
+  display: grid;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.air-ticket-person input {
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  box-sizing: border-box;
+  padding: 0 14px;
+  border: 1px solid #7c8ca5;
+  border-radius: 10px;
+  background: #fff;
+  color: var(--ink-on-paper);
+  font-size: 16px;
+}
+.air-ticket-person small,
+.air-ticket [data-ranking-notice] {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--quiet);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.air-ticket [data-ranking-notice] a {
+  color: #1d55a0;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.air-ticket-stub span {
+  font-size: 14px;
+  font-weight: 600;
+}
+.air-ticket-stub s {
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+}
+.air-ticket-stub b {
+  font: 700 clamp(2.2rem, 4vw, 3rem) / 1.1 var(--mono);
+}
+.air-ticket-stub .button {
+  width: 100%;
+  margin-top: 12px;
+  padding-inline: 12px;
+  white-space: nowrap;
+  border-color: #0b1830;
+  background: #0b1830;
+  color: #fff;
+}
+.air-ticket :is(input, .button):focus-visible {
+  outline: 3px solid #1d63b8;
+  outline-offset: 2px;
+}
+.air-ticket-stamp {
+  position: absolute;
+  top: 34%;
+  left: 38%;
+  padding: 10px 18px;
+  border: 4px double #c0202b;
+  border-radius: 8px;
+  color: #c0202b;
+  font: 700 clamp(1.2rem, 3vw, 2rem) / 1 var(--mono);
+  text-transform: uppercase;
+  transform: rotate(-8deg);
+  pointer-events: none;
+}
+@media (max-width: 640px) {
+  .air-ticket {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .air-ticket-body {
+    border-radius: 18px 18px 0 0;
+  }
+  .air-ticket-stub {
+    border-top: 3px dotted #0a1424;
+    border-left: 0;
+    border-radius: 0 0 18px 18px;
+  }
+  .air-ticket-stamp {
+    left: 18%;
+  }
 }
 
 /* Seat reservation and boarding pass in the style of the live flight card (DA-FR-143, #186). */
@@ -6336,84 +6775,6 @@ html:not(.navigation-ready) #menu {
 }
 :is(#sim-reservations, #booking-block) [data-booking-status]:empty {
   display: none;
-}
-:is(#sim-reservations, #booking-block) [data-booking-login] {
-  margin-top: 20px;
-}
-:is(#sim-reservations, #booking-block) [data-ranking-notice] {
-  max-width: 46rem;
-  margin: 20px 0 0;
-  font-size: 13px;
-}
-:is(#sim-reservations, #booking-block) [data-ranking-notice] a {
-  color: #8cc4ff;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-:is(#sim-reservations, #booking-block) [data-booking-form] {
-  display: grid;
-  gap: 24px;
-  margin-top: 28px;
-  padding: clamp(18px, 2.6vw, 28px);
-  border-radius: 20px;
-  background: #0d1a2e;
-}
-:is(#sim-reservations, #booking-block) [data-booking-form] [hidden],
-:is(#sim-reservations, #booking-block) [data-booking-form][hidden] {
-  display: none;
-}
-:is(#sim-reservations, #booking-block) [data-booking-step] {
-  display: grid;
-  gap: 16px;
-}
-:is(#sim-reservations, #booking-block) [data-full-name] {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr));
-  gap: 16px;
-}
-:is(#sim-reservations, #booking-block) [data-booking-form] label {
-  display: grid;
-  gap: 8px;
-  font-size: 14px;
-  font-weight: 600;
-}
-:is(#sim-reservations, #booking-block) [data-booking-form] small {
-  color: #9bacc4;
-}
-:is(#sim-reservations, #booking-block) [data-booking-form] :is(input, select) {
-  width: 100%;
-  min-width: 0;
-  min-height: 48px;
-  box-sizing: border-box;
-  padding: 0 16px;
-  border: 1px solid #3a5780;
-  border-radius: 12px;
-  background: #070d17;
-  color: var(--ink);
-  font-size: 16px;
-}
-.booking-steps {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  counter-reset: step;
-}
-.booking-steps li {
-  padding-top: 10px;
-  border-top: 4px solid #1f3555;
-  color: #9bacc4;
-  font-size: 14px;
-}
-.booking-steps li:has(~ [aria-current='step']) {
-  border-color: #3f86e0;
-}
-.booking-steps [aria-current='step'] {
-  border-color: #8cc4ff;
-  color: var(--ink);
-  font-weight: 700;
 }
 .pass-route {
   display: grid;
@@ -6450,49 +6811,8 @@ html:not(.navigation-ready) #menu {
   font-style: normal;
   transform: translate(-50%, -50%);
 }
-.cabin-key {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 20px;
-  margin: 0 0 12px;
-  padding: 0;
-  list-style: none;
-  color: #c0cfe2;
-  font-size: 14px;
-}
-.cabin-key li::before {
-  content: '';
-  display: inline-block;
-  width: 16px;
-  height: 16px;
-  margin-inline-end: 8px;
-  border-radius: 4px;
-  background: #b6d2fb;
-  vertical-align: -3px;
-}
-.cabin-key [data-key='selected']::before {
-  background: #1b3550;
-  box-shadow: inset 0 0 0 2px #fff;
-}
-.cabin-key [data-key='taken']::before {
-  background: #203047;
-}
-:is(#sim-reservations, #booking-block) .cabin-seat:disabled {
-  background: #203047;
-  color: #c2ccd9;
-  text-decoration: line-through;
-  cursor: default;
-}
 :is(#sim-reservations, #booking-block) dl {
   margin: 0;
-}
-:is(#sim-reservations, #booking-block) [data-booking-review] div {
-  display: flex;
-  justify-content: space-between;
-  gap: 4px 20px;
-  flex-wrap: wrap;
-  padding-block: 10px;
-  border-bottom: 1px solid #1c3150;
 }
 :is(#sim-reservations, #booking-block) dt {
   color: #9bacc4;
@@ -6711,6 +7031,10 @@ html:not(.navigation-ready) #menu {
   font-size: clamp(1.1rem, 2.6vw, 1.7rem);
   line-height: 1.2;
 }
+.podium-holder small {
+  color: #9bacc4;
+  font-size: 13px;
+}
 .podium-step {
   position: relative;
   display: grid;
@@ -6769,8 +7093,7 @@ html:not(.navigation-ready) #menu {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .booking-ticket:not([hidden]),
-  [data-booking-step]:not([hidden]) {
+  .booking-ticket:not([hidden]) {
     animation: booking-panel-in 200ms ease-out;
   }
 }
@@ -7457,7 +7780,7 @@ html:not(.navigation-ready) #menu {
 
 /* Home page after the top three as in mockup H (#165). */
 .home-explore {
-  padding: clamp(40px, 6vw, 72px) 0 clamp(56px, 8vw, 96px);
+  padding: 0 0 clamp(56px, 8vw, 96px);
 }
 .home-explore .wrap {
   display: grid;

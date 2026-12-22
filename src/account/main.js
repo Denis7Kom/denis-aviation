@@ -1,3 +1,4 @@
+import { skyclubPoints } from '../data/skyclub-points.js';
 import { notificationChannels } from './channels.js';
 import { notifier } from './notifier.js';
 import { ticketView } from '../booking/ticket-view.js';
@@ -235,6 +236,10 @@ function render(data) {
   statistics.replaceChildren();
   for (const [title, value] of [
     [t('flights'), String(data.summary.completedFlights)],
+    [
+      'SkyClub Points',
+      new Intl.NumberFormat(language()).format(skyclubPoints(data.summary.durationMs)),
+    ],
     [t('hours'), hours(data.summary.durationMs)],
     [t('distance'), new Intl.NumberFormat(language()).format(data.summary.distanceKm)],
     [t('airports'), String(data.summary.airports.length)],

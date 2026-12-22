@@ -1,7 +1,6 @@
 import snapshot from './airport-coordinates.json' with { type: 'json' };
+import { fareFactor } from '../src/data/fare-factors.js';
 
-const classFactors = { economy: 1, comfort: 1.5, business: 3, first: 6 };
-const seatFactors = { standard: 1, aisle: 1, window: 1.05, exit: 1.1, extraLegroom: 1.2 };
 const radians = Math.PI / 180;
 
 const maxMinutes = 1440;
@@ -39,8 +38,7 @@ export function quoteFare(departure, arrival, seat, minutes) {
   const distance = routeDistance(departure, arrival);
   if (distance === null || !Number.isInteger(minutes) || minutes < 1 || minutes > maxMinutes)
     return null;
-  const premium = Math.max(1, ...seat.attributes.map((id) => seatFactors[id]));
-  const fareCents = Math.round((distance * 7 + minutes * 50) * classFactors[seat.cabin] * premium);
+  const fareCents = Math.round((distance * 7 + minutes * 50) * fareFactor(seat));
   return {
     distanceKm: Math.round(distance),
     filedMinutes: minutes,

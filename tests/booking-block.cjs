@@ -50,4 +50,11 @@ for (const [path, html] of [
   );
 }
 
+// The state stands over the route line and the weather is closed at first (#227).
+const card = home.slice(home.indexOf('data-flight-card'), home.indexOf('id="booking-block"'));
+assert.equal(count(card, '<details class="airport-weather"'), 2);
+assert.doesNotMatch(card, /<details[^>]*\sopen/);
+assert.match(live, /routeNode\.hidden \? topNode : trackNode/);
+assert.match(readFileSync('src/booking/main.js', 'utf8'), /зарабатывайте SkyClub Points/);
+
 console.log('PASS: booking block on the home page matches the booking page');

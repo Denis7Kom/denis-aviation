@@ -866,33 +866,6 @@
   function distanceTo(airport, data) {
     return milesBetween(airportCoordinates.get(airport), data);
   }
-  function weatherContext(observation2, previous2, context2) {
-    if (observation2.status !== "live") return null;
-    const { data, time } = observation2;
-    if (!data.logon || !data.callsign || !data.departure || !data.arrival || data.departure === data.arrival || data.altitude === null || data.speed === null) {
-      return null;
-    }
-    const session = JSON.stringify([data.logon, data.callsign, data.departure, data.arrival]);
-    const continuity = context2?.session === session;
-    const departureDistance = distanceTo(data.departure, data);
-    const arrivalDistance = distanceTo(data.arrival, data);
-    const prior = previous2?.status === "live" ? previous2.data : null;
-    if (continuity && context2.side === "arrival" && prior?.altitude != null && data.altitude > prior.altitude + 400 && data.speed > 60)
-      return null;
-    if (continuity && context2.side === "arrival" && arrivalDistance <= context2.distance + 8) {
-      return { ...context2, distance: Math.min(arrivalDistance, context2.distance) };
-    }
-    if (departureDistance <= 4 && data.speed <= 45) {
-      return { side: "departure", airport: data.departure, fieldAltitude: data.altitude, session };
-    }
-    if (continuity && context2.side === "departure" && departureDistance <= 6 && data.altitude <= context2.fieldAltitude + 800) {
-      return context2;
-    }
-    if (prior && prior.logon === data.logon && prior.callsign === data.callsign && prior.departure === data.departure && prior.arrival === data.arrival && time > previous2.time && time - previous2.time <= 2 * MINUTE && prior.altitude !== null && data.altitude < prior.altitude - 400 && arrivalDistance <= 170 && distanceTo(data.arrival, prior) > arrivalDistance + 1) {
-      return { side: "arrival", airport: data.arrival, distance: arrivalDistance, session };
-    }
-    return null;
-  }
 
   // src/live-flight/city.js
   var cities = new Map(airports.map(([code, , ru, en]) => [code, { ru, en }]));
@@ -982,6 +955,38 @@
     }
     return null;
   }
+  var KNOT = 0.514444;
+  var METRES_PER_SECOND = { KT: KNOT, MPS: 1, KMH: 1 / 3.6 };
+  function windOf(groups) {
+    const parts = groups.map((group) => group.match(/^(\d{3}|VRB)(\d{2,3})(?:G(\d{2,3}))?(KT|MPS|KMH)$/)).find(Boolean);
+    if (!parts) return null;
+    const metres = (value) => Math.round(Number(value) * METRES_PER_SECOND[parts[4]]);
+    return {
+      // Where the wind comes from, in degrees; null for a variable wind.
+      from: parts[1] === "VRB" ? null : Number(parts[1]) % 360,
+      speed: metres(parts[2]),
+      gust: parts[3] ? metres(parts[3]) : null
+    };
+  }
+  function visibilityOf(groups) {
+    if (groups.includes("CAVOK")) return 1e4;
+    const metric = groups.find((group) => /^\d{4}(?:NDV)?$/.test(group));
+    if (metric) return metric.startsWith("9999") ? 1e4 : Number(metric.slice(0, 4));
+    const index = groups.findIndex((group) => /^[PM]?\d+(?:\/\d+)?SM$/.test(group));
+    if (index < 0) return null;
+    const [top, bottom = 1] = groups[index].replace(/[PMS]/g, "").split("/").map(Number);
+    const whole = bottom > 1 && /^\d$/.test(groups[index - 1]) ? Number(groups[index - 1]) : 0;
+    return Math.min(1e4, Math.round((whole + top / bottom) * 1609.344));
+  }
+  function cloudBaseOf(groups) {
+    const heights = groups.map((group) => group.match(/^(?:FEW|SCT|BKN|OVC|VV)(\d{3})/)).filter(Boolean).map((parts) => Number(parts[1]) * 30.48);
+    return heights.length ? Math.round(Math.min(...heights)) : null;
+  }
+  function pressureOf(groups) {
+    const parts = groups.map((group) => group.match(/^([QA])(\d{4})$/)).find(Boolean);
+    if (!parts) return null;
+    return parts[1] === "Q" ? Number(parts[2]) : Math.round(Number(parts[2]) / 100 * 33.8639);
+  }
   function decodeMetar(raw, expectedAirport, now) {
     if (typeof raw !== "string") return { status: "unavailable" };
     const cleaned = raw.toUpperCase().trim().split(/\s+(?:RMK|TEMPO|BECMG|NOSIG)\b/, 1)[0];
@@ -1009,7 +1014,179 @@
     else if (has(/^(?:BKN|OVC|VV)\d{3}/)) condition = "cloudy";
     else if (has(/^(?:FEW|SCT)\d{3}/)) condition = "partlyCloudy";
     else if (has(/^(?:CAVOK|CLR|SKC|NSC|NCD)$/)) condition = "clear";
-    return { status: "current", time, temperature, condition, precipitation: precipitationKind };
+    return {
+      status: "current",
+      time,
+      temperature,
+      condition,
+      precipitation: precipitationKind,
+      wind: windOf(groups),
+      visibility: visibilityOf(groups),
+      cloudBase: cloudBaseOf(groups),
+      pressure: pressureOf(groups)
+    };
+  }
+
+  // src/live-flight/weather-words.js
+  var words = {
+    ru: {
+      title: "Погода",
+      sky: "Небо",
+      temperature: "Температура",
+      wind: "Ветер",
+      visibility: "Видимость",
+      cloudBase: "Облака начинаются на высоте",
+      pressure: "Давление",
+      observed: "Обновлено",
+      condition: {
+        clear: "Ясно",
+        partlyCloudy: "Переменная облачность",
+        cloudy: "Облачно",
+        fog: "Туман",
+        rain: "Дождь",
+        snow: "Снег",
+        hail: "Град",
+        storm: "Гроза",
+        precipitation: "Осадки"
+      },
+      calm: "Штиль",
+      variable: "направление меняется",
+      gust: "порывы до",
+      from: [
+        "северный",
+        "северо-восточный",
+        "восточный",
+        "юго-восточный",
+        "южный",
+        "юго-западный",
+        "западный",
+        "северо-западный"
+      ],
+      speed: "м/с",
+      metres: "м",
+      kilometres: "км",
+      far: "Больше 10 км",
+      pressureUnit: "мм рт. ст."
+    },
+    en: {
+      title: "Weather",
+      sky: "Sky",
+      temperature: "Temperature",
+      wind: "Wind",
+      visibility: "Visibility",
+      cloudBase: "Clouds start at",
+      pressure: "Pressure",
+      observed: "Updated",
+      condition: {
+        clear: "Clear",
+        partlyCloudy: "Partly cloudy",
+        cloudy: "Cloudy",
+        fog: "Fog",
+        rain: "Rain",
+        snow: "Snow",
+        hail: "Hail",
+        storm: "Thunderstorm",
+        precipitation: "Precipitation"
+      },
+      calm: "Calm",
+      variable: "changing direction",
+      gust: "gusts up to",
+      from: [
+        "from the north",
+        "from the north-east",
+        "from the east",
+        "from the south-east",
+        "from the south",
+        "from the south-west",
+        "from the west",
+        "from the north-west"
+      ],
+      speed: "m/s",
+      metres: "m",
+      kilometres: "km",
+      far: "More than 10 km",
+      pressureUnit: "hPa"
+    },
+    it: {
+      title: "Meteo",
+      sky: "Cielo",
+      temperature: "Temperatura",
+      wind: "Vento",
+      visibility: "Visibilità",
+      cloudBase: "Le nuvole iniziano a",
+      pressure: "Pressione",
+      observed: "Aggiornato",
+      condition: {
+        clear: "Sereno",
+        partlyCloudy: "Parzialmente nuvoloso",
+        cloudy: "Nuvoloso",
+        fog: "Nebbia",
+        rain: "Pioggia",
+        snow: "Neve",
+        hail: "Grandine",
+        storm: "Temporale",
+        precipitation: "Precipitazioni"
+      },
+      calm: "Calmo",
+      variable: "direzione variabile",
+      gust: "raffiche fino a",
+      from: [
+        "da nord",
+        "da nord-est",
+        "da est",
+        "da sud-est",
+        "da sud",
+        "da sud-ovest",
+        "da ovest",
+        "da nord-ovest"
+      ],
+      speed: "m/s",
+      metres: "m",
+      kilometres: "km",
+      far: "Più di 10 km",
+      pressureUnit: "hPa"
+    }
+  };
+  var MERCURY = 0.750062;
+  function degrees(value) {
+    return (value < 0 ? "−" + -value : value) + " °C";
+  }
+  function wind({ from, speed, gust }, text2) {
+    if (speed === 0 && !gust) return text2.calm;
+    const side = from === null ? text2.variable : text2.from[Math.round(from / 45) % 8];
+    const gusts = gust ? `, ${text2.gust} ${gust} ${text2.speed}` : "";
+    return `${speed} ${text2.speed}, ${side}${gusts}`;
+  }
+  function distance(metres, text2, format) {
+    if (metres >= 1e4) return text2.far;
+    return metres >= 1e3 ? `${format.format(metres / 1e3)} ${text2.kilometres}` : `${metres} ${text2.metres}`;
+  }
+  function weatherWords(weather, locale) {
+    if (weather?.status !== "current") return null;
+    const text2 = words[locale] ?? words.ru;
+    const format = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
+    const temperature = weather.temperature === null ? "" : degrees(weather.temperature);
+    const sky = [weather.condition, weather.precipitation].filter((id, index, all) => id && all.indexOf(id) === index).map((id, index) => index ? text2.condition[id].toLowerCase() : text2.condition[id]).join(", ");
+    const pressure = weather.pressure === null ? "" : Math.round(weather.pressure * (locale === "ru" ? MERCURY : 1)) + " " + text2.pressureUnit;
+    const time = new Intl.DateTimeFormat(locale, { timeStyle: "short", timeZone: "UTC" });
+    const rows = [
+      [text2.sky, sky],
+      [text2.temperature, temperature],
+      [text2.wind, weather.wind ? wind(weather.wind, text2) : ""],
+      [
+        text2.visibility,
+        weather.visibility === null ? "" : distance(weather.visibility, text2, format)
+      ],
+      [
+        text2.cloudBase,
+        weather.cloudBase === null ? "" : new Intl.NumberFormat(locale).format(
+          Math.max(30, Math.round(weather.cloudBase / 10) * 10)
+        ) + " " + text2.metres
+      ],
+      [text2.pressure, pressure],
+      [text2.observed, time.format(weather.time) + " UTC"]
+    ].filter(([, value]) => value);
+    return { title: text2.title, brief: [sky, temperature].filter(Boolean).join(", "), rows };
   }
 
   // src/flight-lifecycle/phase.js
@@ -1169,464 +1346,6 @@
     return Number.isSafeInteger(minutes) && minutes >= 0 ? Math.floor(minutes / 60) : null;
   }
 
-  // src/data/cabin-layouts.js
-  var layouts = [
-    {
-      family: "B737",
-      codes: "B731 B732 B733 B734 B735 B736 B737 B738 B739 B37M B38M B39M B3XM",
-      classes: [
-        ["business", 3, "AB/EF"],
-        ["comfort", 6, "ABC/DEF"],
-        ["economy", 25, "ABC/DEF"]
-      ],
-      wings: [9, 16],
-      exits: [11],
-      wc: [
-        [1, "left"],
-        [26, "both"]
-      ]
-    },
-    {
-      family: "B777-200",
-      codes: "B772 B77L",
-      classes: [
-        ["business", 7, "A/DG/K"],
-        ["comfort", 11, "AC/DEFG/HK"],
-        ["economy", 34, "ABC/DEFG/HJK"]
-      ],
-      wings: [12, 24],
-      exits: [8, 24],
-      wc: [
-        [1, "left"],
-        [24, "both"],
-        [35, "both"]
-      ]
-    },
-    {
-      family: "B777-300",
-      codes: "B773 B77W",
-      classes: [
-        ["first", 2, "A/DG/K"],
-        ["business", 10, "A/DG/K"],
-        ["comfort", 14, "AC/DEFG/HK"],
-        ["economy", 43, "ABC/DEFG/HJK"]
-      ],
-      wings: [15, 29],
-      exits: [11, 29],
-      wc: [
-        [1, "left"],
-        [29, "both"],
-        [44, "both"]
-      ]
-    },
-    {
-      family: "B787",
-      codes: "B788 B789 B78X",
-      classes: [
-        ["business", 7, "A/DG/K"],
-        ["comfort", 11, "AC/DFG/HK"],
-        ["economy", 35, "ABC/DFG/HJK"]
-      ],
-      wings: [13, 25],
-      exits: [8, 25],
-      wc: [
-        [1, "left"],
-        [25, "both"],
-        [36, "both"]
-      ]
-    },
-    {
-      family: "A320",
-      codes: "A318 A319 A320 A19N A20N",
-      classes: [
-        ["business", 3, "AB/EF"],
-        ["comfort", 6, "ABC/DEF"],
-        ["economy", 23, "ABC/DEF"]
-      ],
-      wings: [8, 15],
-      exits: [10],
-      wc: [
-        [1, "left"],
-        [24, "both"]
-      ]
-    },
-    {
-      family: "A321",
-      codes: "A321 A21N",
-      classes: [
-        ["business", 4, "AB/EF"],
-        ["comfort", 8, "ABC/DEF"],
-        ["economy", 33, "ABC/DEF"]
-      ],
-      wings: [11, 22],
-      exits: [12, 21],
-      wc: [
-        [1, "left"],
-        [34, "both"]
-      ]
-    },
-    {
-      family: "A330",
-      codes: "A332 A333 A338 A339",
-      classes: [
-        ["business", 7, "A/DG/K"],
-        ["comfort", 11, "AC/DEFG/HK"],
-        ["economy", 36, "AC/DEFG/HK"]
-      ],
-      wings: [13, 25],
-      exits: [8, 25],
-      wc: [
-        [1, "left"],
-        [25, "both"],
-        [37, "both"]
-      ]
-    },
-    {
-      family: "A350",
-      codes: "A359 A35K",
-      classes: [
-        ["first", 2, "A/DG/K"],
-        ["business", 10, "A/DG/K"],
-        ["comfort", 14, "AC/DEFG/HK"],
-        ["economy", 44, "ABC/DFG/HJK"]
-      ],
-      wings: [15, 30],
-      exits: [11, 30],
-      wc: [
-        [1, "left"],
-        [30, "both"],
-        [45, "both"]
-      ]
-    },
-    {
-      family: "B747",
-      codes: "B741 B742 B743 B744 B748 B74S",
-      classes: [
-        ["first", 2, "A/DG/K"],
-        ["business", 10, "AC/DG/HK"],
-        ["comfort", 20, "AC/DEFG/HK"],
-        ["economy", 52, "ABC/DEFG/HJK"]
-      ],
-      wings: [20, 34],
-      exits: [12, 34],
-      wc: [
-        [1, "left"],
-        [34, "both"],
-        [53, "both"]
-      ]
-    },
-    {
-      family: "A380",
-      codes: "A388",
-      classes: [
-        ["first", 3, "A/DG/K"],
-        ["business", 14, "AC/DG/HK"],
-        ["comfort", 26, "AC/DEFG/HK"],
-        ["economy", 60, "ABC/DEFG/HJK"]
-      ],
-      wings: [22, 36],
-      exits: [14, 36],
-      wc: [
-        [1, "left"],
-        [36, "both"],
-        [61, "both"]
-      ]
-    }
-  ];
-  function expandLayout({ family, classes, wings, exits, wc }) {
-    let number = 0;
-    const [wingStart, wingEnd] = wings;
-    const sections = classes.map(([cabin, last, pattern]) => {
-      const groups = pattern.split("/");
-      const rows = [];
-      while (number < last) {
-        number++;
-        const exit = exits.includes(number);
-        const blocks = groups.map(
-          (group, block) => Array.from(group, (letter, column) => {
-            const lastBlock = block === groups.length - 1;
-            const lastColumn = column === group.length - 1;
-            const window = block === 0 && column === 0 || lastBlock && lastColumn;
-            const aisle = block > 0 && column === 0 || !lastBlock && lastColumn;
-            const attributes = [];
-            if (window) attributes.push("window");
-            if (aisle) attributes.push("aisle");
-            if (!window && !aisle) attributes.push("standard");
-            if (exit) attributes.push("exit");
-            if (exit || cabin === "comfort") attributes.push("extraLegroom");
-            return { id: number + letter, cabin, attributes };
-          })
-        );
-        rows.push({ number, exit, wing: number >= wingStart && number <= wingEnd, blocks });
-      }
-      return { cabin, rows };
-    });
-    return { family, version: 1, sections, wings, wc, lastRow: number };
-  }
-  var cabinByCode = new Map(
-    layouts.flatMap((source) => {
-      const layout = expandLayout(source);
-      return source.codes.split(" ").map((code) => [code, layout]);
-    })
-  );
-  function resolveCabinLayout(reportedAircraft) {
-    if (typeof reportedAircraft !== "string") return null;
-    return cabinByCode.get(reportedAircraft.trim().toUpperCase()) ?? null;
-  }
-
-  // src/live-flight/cabin-map.js
-  var copy = {
-    ru: {
-      title: "Схема салона",
-      example: "Условная схема для симулятора. Места показаны для ознакомления.",
-      unavailable: "Для указанного типа самолёта схемы салона нет.",
-      class: "Класс салона",
-      all: "Все классы",
-      seat: "Место",
-      choose: "Выберите место для просмотра",
-      exitLabel: "Выход",
-      economy: "Эконом",
-      comfort: "Комфорт",
-      business: "Бизнес",
-      first: "Первый",
-      standard: "Стандартное место",
-      window: "У окна",
-      aisle: "У прохода",
-      exit: "Ряд у выхода",
-      extraLegroom: "Больше места для ног"
-    },
-    en: {
-      title: "Cabin map",
-      example: "Sample cabin for the simulator. Seat details are for reference.",
-      unavailable: "A cabin map is unavailable for the reported aircraft type.",
-      class: "Cabin class",
-      all: "All classes",
-      seat: "Seat",
-      choose: "Choose a seat to view details",
-      exitLabel: "Exit",
-      economy: "Economy",
-      comfort: "Comfort",
-      business: "Business",
-      first: "First",
-      standard: "Standard seat",
-      window: "Window",
-      aisle: "Aisle",
-      exit: "Exit row",
-      extraLegroom: "Extra legroom"
-    },
-    it: {
-      title: "Mappa della cabina",
-      example: "Cabina indicativa per il simulatore. I dettagli dei posti sono a scopo informativo.",
-      unavailable: "La mappa della cabina non è disponibile per il tipo di aeromobile indicato.",
-      class: "Classe di cabina",
-      all: "Tutte le classi",
-      seat: "Posto",
-      choose: "Scegli un posto per vedere i dettagli",
-      exitLabel: "Uscita",
-      economy: "Economy",
-      comfort: "Comfort",
-      business: "Business",
-      first: "Prima",
-      standard: "Posto standard",
-      window: "Finestrino",
-      aisle: "Corridoio",
-      exit: "Fila di uscita",
-      extraLegroom: "Più spazio per le gambe"
-    }
-  };
-  function element(tag, text2 = "", className = "") {
-    const node = document.createElement(tag);
-    node.className = className;
-    node.textContent = text2;
-    return node;
-  }
-  function describedSeat(seat, labels) {
-    return [
-      labels.seat + " " + seat.id,
-      labels[seat.cabin],
-      ...seat.attributes.map((id) => labels[id])
-    ].join(" · ");
-  }
-  function createCabinPreview(root2) {
-    const disclosure = root2.querySelector("details");
-    const summary = disclosure.querySelector("summary");
-    const unavailable = root2.querySelector("[data-cabin-unavailable]");
-    const content = root2.querySelector("[data-cabin-content]");
-    let layout = null;
-    let labels = copy.ru;
-    let drawnLayout = null;
-    let drawnLabels = null;
-    let cabinClass = "";
-    let selected = "";
-    function draw() {
-      if (!disclosure.open || !layout || drawnLayout === layout && drawnLabels === labels) return;
-      drawnLayout = layout;
-      drawnLabels = labels;
-      const legend = element("ul", "", "cabin-legend");
-      const classSelect = element("select");
-      classSelect.append(new Option(labels.all, ""));
-      for (const { cabin } of layout.sections) {
-        const item = element("li", labels[cabin]);
-        item.dataset.cabinClass = cabin;
-        legend.append(item);
-        classSelect.append(new Option(labels[cabin], cabin));
-      }
-      classSelect.value = cabinClass;
-      const seatSelect = element("select");
-      const seatDetails = element("p", "", "cabin-seat-detail");
-      seatDetails.setAttribute("role", "status");
-      const controls = element("div", "", "cabin-controls");
-      const classLabel = element("label", labels.class);
-      const seatLabel = element("label", labels.seat);
-      classLabel.append(classSelect);
-      seatLabel.append(seatSelect);
-      controls.append(classLabel, seatLabel);
-      const viewport = element("div", "", "cabin-viewport");
-      viewport.setAttribute("role", "region");
-      viewport.setAttribute("aria-label", labels.title);
-      viewport.tabIndex = 0;
-      const diagram = element("div", "", "cabin-diagram");
-      const map = element("div", "", "cabin-fuselage");
-      const economy = layout.sections.at(-1).rows[0].blocks;
-      map.style.setProperty("--cabin-columns", economy.map((block) => block.length + "fr").join(" "));
-      diagram.append(map);
-      viewport.append(diagram);
-      content.replaceChildren(element("p", labels.example), legend, controls, seatDetails, viewport);
-      let buttons = [];
-      function showSeat(id) {
-        const prior = buttons.find((button) => button.getAttribute("aria-pressed") === "true");
-        prior?.setAttribute("aria-pressed", "false");
-        const current = buttons.find((button) => button.value === id);
-        selected = current?.value ?? "";
-        seatSelect.value = selected;
-        seatDetails.textContent = current?.getAttribute("aria-label") ?? labels.choose;
-        if (current) current.setAttribute("aria-pressed", "true");
-      }
-      function startAt(button) {
-        const previous2 = map.querySelector('button[tabindex="0"]');
-        if (previous2) previous2.tabIndex = -1;
-        if (button) button.tabIndex = 0;
-      }
-      function drawRows() {
-        const fragment = document.createDocumentFragment();
-        buttons = [];
-        seatSelect.replaceChildren(new Option(labels.choose, ""));
-        const wc = new Map(layout.wc);
-        function addWc(row) {
-          const placement = wc.get(row);
-          if (!placement) return;
-          const fixture = element("div", "", "cabin-wc");
-          fixture.append(element("span", "WC"));
-          if (placement === "both") fixture.append(element("span", "WC"));
-          fragment.append(fixture);
-        }
-        for (const section of layout.sections) {
-          if (cabinClass && section.cabin !== cabinClass) continue;
-          const heading = element("h3", labels[section.cabin], "cabin-class-heading");
-          heading.dataset.cabinClass = section.cabin;
-          fragment.append(heading);
-          for (const row of section.rows) {
-            addWc(row.number);
-            if (row.exit) fragment.append(element("div", labels.exitLabel, "cabin-exit"));
-            const line = element("div", "", "cabin-row");
-            line.dataset.cabinClass = section.cabin;
-            line.dataset.row = row.number;
-            if (row.wing) {
-              const [start, end] = layout.wings;
-              const depth = (row.number - start) / (end - start);
-              const extension = (part) => 0.4 + 2.3 * (part < 0.7 ? part / 0.7 : (1 - part) / 0.3);
-              const nextDepth = Math.min(1, depth + 1 / (end - start));
-              line.style.setProperty("--wing-top", extension(depth) + "rem");
-              line.style.setProperty("--wing-bottom", extension(nextDepth) + "rem");
-              line.classList.add("cabin-wing");
-            }
-            for (const block of row.blocks) {
-              const group = element("div", "", "cabin-seat-group");
-              for (const seat of block) {
-                const button = element("button", seat.id, "cabin-seat");
-                button.type = "button";
-                button.value = seat.id;
-                button.tabIndex = -1;
-                const description = describedSeat(seat, labels);
-                button.setAttribute("aria-label", description);
-                button.setAttribute("aria-pressed", "false");
-                buttons.push(button);
-                group.append(button);
-                seatSelect.append(new Option(description, seat.id));
-              }
-              line.append(group);
-            }
-            fragment.append(line);
-          }
-        }
-        if (!cabinClass || cabinClass === layout.sections.at(-1).cabin) addWc(layout.lastRow + 1);
-        map.replaceChildren(fragment);
-        showSeat(selected);
-        startAt(buttons.find((button) => button.value === selected) ?? buttons[0]);
-      }
-      classSelect.addEventListener("change", () => {
-        cabinClass = classSelect.value;
-        drawRows();
-      });
-      seatSelect.addEventListener("change", () => {
-        showSeat(seatSelect.value);
-        startAt(buttons.find((button) => button.value === selected) ?? buttons[0]);
-      });
-      map.addEventListener("click", (event) => {
-        const button = event.target.closest(".cabin-seat");
-        if (button) {
-          startAt(button);
-          showSeat(button.value);
-        }
-      });
-      map.addEventListener("keydown", (event) => {
-        const button = event.target.closest(".cabin-seat");
-        if (!button || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-        const index = buttons.indexOf(button);
-        let next;
-        if (event.key === "ArrowLeft") next = buttons[index - 1];
-        if (event.key === "ArrowRight") next = buttons[index + 1];
-        if (event.key === "Home") next = buttons[0];
-        if (event.key === "End") next = buttons.at(-1);
-        if (event.key === "ArrowUp" || event.key === "ArrowDown") {
-          const row = Number(button.closest("[data-row]").dataset.row);
-          const adjacent = map.querySelector(
-            '[data-row="' + (row + (event.key === "ArrowUp" ? -1 : 1)) + '"]'
-          );
-          const center = button.offsetLeft + button.offsetWidth / 2;
-          next = Array.from(adjacent?.querySelectorAll("button") ?? []).reduce((best, candidate) => {
-            const distance = (seat) => Math.abs(seat.offsetLeft + seat.offsetWidth / 2 - center);
-            return !best || distance(candidate) < distance(best) ? candidate : best;
-          }, null);
-        }
-        if (!next) return;
-        event.preventDefault();
-        startAt(next);
-        next.focus();
-      });
-      drawRows();
-    }
-    disclosure.addEventListener("toggle", draw);
-    return (observation2, locale) => {
-      const next = observation2.status === "live" ? resolveCabinLayout(observation2.data.aircraft) : null;
-      labels = copy[locale];
-      if (layout !== next) {
-        if (content.contains(document.activeElement)) summary.focus();
-        layout = next;
-        cabinClass = "";
-        selected = "";
-        drawnLayout = null;
-        content.replaceChildren();
-        disclosure.open = false;
-      }
-      disclosure.hidden = !layout;
-      unavailable.hidden = observation2.status !== "live" || Boolean(layout);
-      if (!unavailable.hidden) unavailable.textContent = labels.unavailable;
-      summary.textContent = labels.title;
-      draw();
-    };
-  }
-
   // src/live-flight/eta.js
   var MINUTE3 = 6e4;
   var DAY = 24 * 60 * MINUTE3;
@@ -1638,7 +1357,7 @@
     const candidates = [-1, 0, 1].map((offset) => midnight + offset * DAY + minuteOfDay * MINUTE3);
     const distances = candidates.map((candidate) => Math.abs(candidate - reference));
     const nearest = Math.min(...distances);
-    if (nearest * 2 >= DAY || distances.filter((distance) => distance === nearest).length > 1)
+    if (nearest * 2 >= DAY || distances.filter((distance2) => distance2 === nearest).length > 1)
       return null;
     return candidates[distances.indexOf(nearest)];
   }
@@ -1669,9 +1388,9 @@
   function estimatedArrival(data, phase, reference) {
     if (!AIRBORNE.includes(phase) || !Number.isFinite(reference)) return null;
     if (data?.speed === null || !(data.speed >= MIN_ESTIMATE_SPEED)) return null;
-    const distance = distanceTo(data.arrival, data);
-    if (!Number.isFinite(distance)) return null;
-    return Math.round(reference + distance / data.speed * 60 * MINUTE3);
+    const distance2 = distanceTo(data.arrival, data);
+    if (!Number.isFinite(distance2)) return null;
+    return Math.round(reference + distance2 / data.speed * 60 * MINUTE3);
   }
   function actualArrival(flight2, data) {
     if (!flight2 || flight2.status !== "completed" || flight2.phase !== "parked" || flight2.callsign !== data.callsign || flight2.logon !== data.logon || !Number.isSafeInteger(flight2.blockOnAt) || flight2.blockOnAt <= 0)
@@ -1706,10 +1425,11 @@
   var fromMeta = root.querySelector("[data-route-from-meta]");
   var toMeta = root.querySelector("[data-route-to-meta]");
   var metricsNode = root.querySelector("[data-route-metrics]");
-  var weatherNode = root.querySelector("[data-flight-weather]");
+  var topNode = root.querySelector(".flight-top");
+  var trackNode = root.querySelector(".live-route-track");
+  var weatherNodes = ["from", "to"].map((end) => root.querySelector(`[data-weather="${end}"]`));
   var reserveLink = root.querySelector("[data-live-reserve]");
-  var renderCabin = createCabinPreview(root.querySelector("[data-flight-cabin]"));
-  var copy2 = {
+  var copy = {
     ru: {
       remaining: "Осталось",
       checking: "Проверяем сеть VATSIM…",
@@ -1747,7 +1467,6 @@
       departsNow: "Время вылета подошло",
       hour: "ч",
       minute: "мин",
-      phaseEstimate: "Этап полёта оценочный",
       filedDuration: "Время по плану",
       gateShort: "Гейт",
       departsAt: "Вылет по плану",
@@ -1764,22 +1483,7 @@
       altitude: "Высота",
       speed: "Путевая скорость",
       heading: "Курс",
-      radio: "Радиочастота",
-      departure: "Погода вылета",
-      arrival: "Погода прилёта",
-      observed: "Наблюдение",
-      weatherPending: "Загрузка наблюдения",
-      condition: [
-        "Ясно",
-        "Переменная облачность",
-        "Облачно",
-        "Туман",
-        "Дождь",
-        "Снег",
-        "Град",
-        "Гроза",
-        "Осадки"
-      ]
+      radio: "Радиочастота"
     },
     en: {
       remaining: "Remaining",
@@ -1818,7 +1522,6 @@
       departsNow: "Departure time has come",
       hour: "h",
       minute: "min",
-      phaseEstimate: "Estimated flight phase",
       filedDuration: "Filed duration",
       gateShort: "Gate",
       departsAt: "Planned departure",
@@ -1835,22 +1538,7 @@
       altitude: "Altitude",
       speed: "Ground speed",
       heading: "Heading",
-      radio: "Radio frequency",
-      departure: "Departure weather",
-      arrival: "Arrival weather",
-      observed: "Observation",
-      weatherPending: "Loading observation",
-      condition: [
-        "Clear",
-        "Partly cloudy",
-        "Cloudy",
-        "Fog",
-        "Rain",
-        "Snow",
-        "Hail",
-        "Thunderstorm",
-        "Precipitation"
-      ]
+      radio: "Radio frequency"
     },
     it: {
       remaining: "Rimanenti",
@@ -1889,7 +1577,6 @@
       departsNow: "L'ora di partenza è arrivata",
       hour: "h",
       minute: "min",
-      phaseEstimate: "Fase di volo stimata",
       filedDuration: "Durata pianificata",
       gateShort: "Gate",
       departsAt: "Partenza pianificata",
@@ -1906,43 +1593,14 @@
       altitude: "Quota",
       speed: "Velocità al suolo",
       heading: "Prua",
-      radio: "Frequenza radio",
-      departure: "Meteo alla partenza",
-      arrival: "Meteo all’arrivo",
-      observed: "Osservazione",
-      weatherPending: "Caricamento osservazione",
-      condition: [
-        "Sereno",
-        "Parzialmente nuvoloso",
-        "Nuvoloso",
-        "Nebbia",
-        "Pioggia",
-        "Neve",
-        "Grandine",
-        "Temporale",
-        "Precipitazioni"
-      ]
+      radio: "Frequenza radio"
     }
   };
-  var conditions = [
-    "clear",
-    "partlyCloudy",
-    "cloudy",
-    "fog",
-    "rain",
-    "snow",
-    "hail",
-    "storm",
-    "precipitation"
-  ];
-  var symbols = ["☀", "⛅", "☁", "≋", "🌧", "❄", "◈", "⚡", "🌧"];
   var observation = { status: "unavailable" };
   var checked = false;
   var previous = null;
-  var context = null;
   var frequencies = [];
-  var weather = null;
-  var weatherCache = null;
+  var reports = /* @__PURE__ */ new Map();
   var lastObservationTime = null;
   var timer = 0;
   var active = null;
@@ -2057,9 +1715,52 @@
     bookingBlock.dataset.flight = value;
     document.dispatchEvent(new CustomEvent("aviation:flight"));
   }
+  function renderCallsign(callsign) {
+    callsignNode.hidden = !callsign;
+    if (callsignNode.dataset.callsign === callsign) return;
+    callsignNode.dataset.callsign = callsign;
+    const spoken = document.createElement("span");
+    spoken.className = "sr-only";
+    spoken.textContent = callsign;
+    const board = document.createElement("span");
+    board.className = "flight-board";
+    board.setAttribute("aria-hidden", "true");
+    for (const part of callsign.match(/^\D+|.+/g) ?? []) {
+      const word = document.createElement("span");
+      for (const letter of part) {
+        const tile = document.createElement("i");
+        tile.textContent = letter;
+        word.append(tile);
+      }
+      board.append(word);
+    }
+    callsignNode.replaceChildren(spoken, board);
+  }
+  function renderWeather(locale, shownFlight) {
+    for (const [index, node] of weatherNodes.entries()) {
+      const airport = index ? shownFlight?.arrival : shownFlight?.departure;
+      const report = airport && reports.get(airport)?.metar;
+      const weather = report ? weatherWords(decodeMetar(report, airport, Date.now()), locale) : null;
+      node.hidden = !weather;
+      if (!weather) continue;
+      node.querySelector("[data-weather-place]").textContent = weather.title + " · " + (airportCity(airport, locale) || airport);
+      node.querySelector("[data-weather-brief]").textContent = weather.brief;
+      node.querySelector("dl").replaceChildren(
+        ...weather.rows.map(([name, value]) => {
+          const row = document.createElement("div");
+          const title = document.createElement("dt");
+          const text2 = document.createElement("dd");
+          title.textContent = name;
+          text2.textContent = value;
+          row.append(title, text2);
+          return row;
+        })
+      );
+    }
+  }
   function render() {
-    const locale = Object.hasOwn(copy2, document.documentElement.lang) ? document.documentElement.lang : "ru";
-    const labels = copy2[locale];
+    const locale = Object.hasOwn(copy, document.documentElement.lang) ? document.documentElement.lang : "ru";
+    const labels = copy[locale];
     const format = new Intl.NumberFormat(locale);
     const duration = (minutes) => format.format(Math.floor(minutes / 60)) + " " + labels.hour + " " + format.format(minutes % 60) + " " + labels.minute;
     const hours = recordedHours(pilot_hours_default.pilotMinutes);
@@ -2077,18 +1778,19 @@
     idleText.textContent = scheduled ? labels.plannedNote : observation.status === "offline" ? labels.idle : labels.interrupted;
     card.dataset.state = shown;
     const shownFlight = scheduled ?? (observation.status === "live" ? observation.data : null);
-    callsignNode.hidden = !shownFlight?.callsign;
-    if (!callsignNode.hidden) callsignNode.textContent = shownFlight.callsign;
+    renderCallsign(shownFlight?.callsign ?? "");
+    const place = routeNode.hidden ? topNode : trackNode;
+    if (statusNode.parentElement !== place) place.prepend(statusNode);
     if (!routeNode.hidden) {
       const { departure, arrival } = shownFlight;
       routeNode.querySelector("[data-route-from]").textContent = departure || "—";
       routeNode.querySelector("[data-route-to]").textContent = arrival || "—";
-      for (const [element2, code] of [
+      for (const [element, code] of [
         [fromCity, departure],
         [toCity, arrival]
       ]) {
-        element2.textContent = airportCity(code, locale);
-        element2.hidden = !element2.textContent;
+        element.textContent = airportCity(code, locale);
+        element.hidden = !element.textContent;
       }
       routeNode.querySelector("[data-route-from-label]").textContent = labels.from;
       routeNode.querySelector("[data-route-to-label]").textContent = labels.to;
@@ -2111,7 +1813,6 @@
         row.querySelector("dd").textContent = value;
       }
     }
-    renderCabin(observation, locale);
     renderManual(labels);
     const phaseKnown = observation.status === "live" && flight && flight.callsign === observation.data.callsign && flight.logon === observation.data.logon && flight.status !== "uncertain" && flight.status !== "closed" && flight.phase !== "unknown" && (Date.now() - flight.telemetryTime <= TELEMETRY_MAX_AGE || stationaryArrival(flight, observation));
     const display = phaseKnown ? { phase: flight.phase, estimated: false } : estimated;
@@ -2138,47 +1839,19 @@
       const list = frequencies.map((value) => (value / 1e6).toFixed(3)).join(" / ");
       radioNode.textContent = labels.radio + " · " + list + " MHz";
     }
-    weatherNode.hidden = observation.status !== "live" || !context;
-    if (weatherNode.hidden) return;
-    weatherNode.querySelector("h3").textContent = labels[context.side] + " · " + context.airport;
-    weatherNode.querySelector("[data-weather-estimate]").textContent = labels.phaseEstimate;
-    const icon = weatherNode.querySelector("[data-weather-icon]");
-    const label = weatherNode.querySelector("[data-weather-summary]");
-    const time = weatherNode.querySelector("time");
-    const index = conditions.indexOf(weather?.condition);
-    icon.textContent = index >= 0 ? symbols[index] : "";
-    const temp = weather?.temperature == null ? "" : number(weather.temperature, " °C");
-    const parts = [index >= 0 ? labels.condition[index] : "", temp];
-    if (weather?.precipitation && weather.precipitation !== weather.condition) {
-      parts.push(labels.condition[conditions.indexOf(weather.precipitation)]);
-    }
-    label.textContent = !weather ? labels.weatherPending : weather.status === "current" ? parts.filter(Boolean).join(" · ") || labels.unavailable : labels[weather.status];
-    time.hidden = !Number.isFinite(weather?.time);
-    if (!time.hidden) {
-      time.dateTime = new Date(weather.time).toISOString();
-      time.textContent = labels.observed + " · " + timestamp(weather.time, locale);
-    }
+    renderWeather(locale, shownFlight);
   }
   function schedule(delay) {
     clearTimeout(timer);
     if (!document.hidden) timer = setTimeout(update, delay);
   }
-  async function weatherFor(signal) {
-    if (!context) return null;
-    const { airport } = context;
+  async function loadWeather(airport, signal) {
     const now = Date.now();
-    if (weatherCache?.airport !== airport || now - weatherCache.fetchedAt >= WEATHER_INTERVAL) {
-      let metar;
-      try {
-        metar = await fetchMetar(airport, signal);
-      } catch (error) {
-        if (!signal.aborted) weatherCache = { airport, fetchedAt: now, metar: null };
-        throw error;
-      }
-      if (signal.aborted) return null;
-      weatherCache = { airport, fetchedAt: now, metar };
-    }
-    return decodeMetar(weatherCache.metar, airport, Date.now());
+    if (!airport || now - (reports.get(airport)?.fetchedAt ?? -Infinity) < WEATHER_INTERVAL) return;
+    const metar = await fetchMetar(airport, signal).catch(() => null);
+    if (signal.aborted) return;
+    reports.set(airport, { fetchedAt: now, metar });
+    render();
   }
   async function update() {
     if (document.hidden || active) return;
@@ -2206,8 +1879,6 @@
       if (source) failures = next.status === "unavailable" ? failures + 1 : 0;
       if (Number.isFinite(next.time)) lastObservationTime = next.time;
       observation = next.status === "unavailable" && lastObservationTime !== null ? { status: "stale", time: lastObservationTime } : next;
-      const previousAirport = context?.airport;
-      context = weatherContext(observation, previous, context);
       const fallback = estimateDeparturePhase(observation, stationary, now, previous);
       stationary = fallback.stationary;
       estimated = fallback.display;
@@ -2217,9 +1888,12 @@
       clearTimeout(expirePhase);
       previous = observation.status === "live" ? observation : null;
       frequencies = [];
-      if (!context || context.airport !== previousAirport) weather = null;
       render();
-      if (observation.status !== "live") return;
+      const weather = placeFlight ? [placeFlight.departure, placeFlight.arrival].map((code) => loadWeather(code, signal)) : [];
+      if (observation.status !== "live") {
+        await Promise.all(weather);
+        return;
+      }
       const phaseUpdate = readPublicFlight(signal).then(async (value) => {
         if (signal.aborted || !value || value.callsign !== observation.data.callsign || value.logon !== observation.data.logon)
           return;
@@ -2248,18 +1922,7 @@
         }
       }).catch(() => {
       });
-      const metar = weatherFor(signal).then((value) => {
-        if (!signal.aborted) {
-          weather = value;
-          render();
-        }
-      }).catch(() => {
-        if (signal.reason !== "hidden") {
-          weather = { status: "unavailable" };
-          render();
-        }
-      });
-      await Promise.all([radio, metar, phaseUpdate]);
+      await Promise.all([radio, phaseUpdate, ...weather]);
     } finally {
       clearTimeout(deadline);
       active = null;
@@ -2276,7 +1939,6 @@
     } else {
       if (observation.status === "live" && Date.now() - observation.time > LIVE_MAX_AGE) {
         observation = { status: "stale", time: observation.time };
-        context = null;
         stationary = null;
         estimated = null;
         render();

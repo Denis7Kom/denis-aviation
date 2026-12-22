@@ -6,7 +6,6 @@ import {
   observeNetwork,
   observePrefile,
   bookingState,
-  weatherContext,
 } from './state.js';
 import { airportCity } from './city.js';
 import {
@@ -18,6 +17,7 @@ import {
   fetchManual,
 } from './sources.js';
 import { decodeMetar } from './weather.js';
+import { weatherWords } from './weather-words.js';
 import {
   PHASES,
   estimateDeparturePhase,
@@ -29,7 +29,6 @@ import {
 import { readPublicFlight, readPublicGates } from '../flight-lifecycle/store.js';
 import pilotHours from './pilot-hours.json';
 import { flightProgress, recordedHours } from './summary.js';
-import { createCabinPreview } from './cabin-map.js';
 import { trackPlan, estimatedArrival, actualArrival, delayMinutes } from './eta.js';
 
 const root = document.querySelector('#live-flight');
@@ -54,9 +53,10 @@ let manual = null;
 const fromMeta = root.querySelector('[data-route-from-meta]');
 const toMeta = root.querySelector('[data-route-to-meta]');
 const metricsNode = root.querySelector('[data-route-metrics]');
-const weatherNode = root.querySelector('[data-flight-weather]');
+const topNode = root.querySelector('.flight-top');
+const trackNode = root.querySelector('.live-route-track');
+const weatherNodes = ['from', 'to'].map((end) => root.querySelector(`[data-weather="${end}"]`));
 const reserveLink = root.querySelector('[data-live-reserve]');
-const renderCabin = createCabinPreview(root.querySelector('[data-flight-cabin]'));
 const copy = {
   ru: {
     remaining: 'Осталось',
@@ -95,7 +95,6 @@ const copy = {
     departsNow: 'Время вылета подошло',
     hour: 'ч',
     minute: 'мин',
-    phaseEstimate: 'Этап полёта оценочный',
     filedDuration: 'Время по плану',
     gateShort: 'Гейт',
     departsAt: 'Вылет по плану',
@@ -113,21 +112,6 @@ const copy = {
     speed: 'Путевая скорость',
     heading: 'Курс',
     radio: 'Радиочастота',
-    departure: 'Погода вылета',
-    arrival: 'Погода прилёта',
-    observed: 'Наблюдение',
-    weatherPending: 'Загрузка наблюдения',
-    condition: [
-      'Ясно',
-      'Переменная облачность',
-      'Облачно',
-      'Туман',
-      'Дождь',
-      'Снег',
-      'Град',
-      'Гроза',
-      'Осадки',
-    ],
   },
   en: {
     remaining: 'Remaining',
@@ -168,7 +152,6 @@ const copy = {
     departsNow: 'Departure time has come',
     hour: 'h',
     minute: 'min',
-    phaseEstimate: 'Estimated flight phase',
     filedDuration: 'Filed duration',
     gateShort: 'Gate',
     departsAt: 'Planned departure',
@@ -186,21 +169,6 @@ const copy = {
     speed: 'Ground speed',
     heading: 'Heading',
     radio: 'Radio frequency',
-    departure: 'Departure weather',
-    arrival: 'Arrival weather',
-    observed: 'Observation',
-    weatherPending: 'Loading observation',
-    condition: [
-      'Clear',
-      'Partly cloudy',
-      'Cloudy',
-      'Fog',
-      'Rain',
-      'Snow',
-      'Hail',
-      'Thunderstorm',
-      'Precipitation',
-    ],
   },
   it: {
     remaining: 'Rimanenti',
@@ -241,7 +209,6 @@ const copy = {
     departsNow: "L'ora di partenza è arrivata",
     hour: 'h',
     minute: 'min',
-    phaseEstimate: 'Fase di volo stimata',
     filedDuration: 'Durata pianificata',
     gateShort: 'Gate',
     departsAt: 'Partenza pianificata',
@@ -259,43 +226,13 @@ const copy = {
     speed: 'Velocità al suolo',
     heading: 'Prua',
     radio: 'Frequenza radio',
-    departure: 'Meteo alla partenza',
-    arrival: 'Meteo all’arrivo',
-    observed: 'Osservazione',
-    weatherPending: 'Caricamento osservazione',
-    condition: [
-      'Sereno',
-      'Parzialmente nuvoloso',
-      'Nuvoloso',
-      'Nebbia',
-      'Pioggia',
-      'Neve',
-      'Grandine',
-      'Temporale',
-      'Precipitazioni',
-    ],
   },
 };
-const conditions = [
-  'clear',
-  'partlyCloudy',
-  'cloudy',
-  'fog',
-  'rain',
-  'snow',
-  'hail',
-  'storm',
-  'precipitation',
-];
-const symbols = ['☀', '⛅', '☁', '≋', '🌧', '❄', '◈', '⚡', '🌧'];
-
 let observation = { status: 'unavailable' };
 let checked = false;
 let previous = null;
-let context = null;
 let frequencies = [];
-let weather = null;
-let weatherCache = null;
+const reports = new Map();
 let lastObservationTime = null;
 let timer = 0;
 let active = null;
@@ -453,6 +390,54 @@ function announceFlight() {
   document.dispatchEvent(new CustomEvent('aviation:flight'));
 }
 
+// The callsign as letters of a flight board: the airline apart from the number.
+function renderCallsign(callsign) {
+  callsignNode.hidden = !callsign;
+  if (callsignNode.dataset.callsign === callsign) return;
+  callsignNode.dataset.callsign = callsign;
+  const spoken = document.createElement('span');
+  spoken.className = 'sr-only';
+  spoken.textContent = callsign;
+  const board = document.createElement('span');
+  board.className = 'flight-board';
+  board.setAttribute('aria-hidden', 'true');
+  for (const part of callsign.match(/^\D+|.+/g) ?? []) {
+    const word = document.createElement('span');
+    for (const letter of part) {
+      const tile = document.createElement('i');
+      tile.textContent = letter;
+      word.append(tile);
+    }
+    board.append(word);
+  }
+  callsignNode.replaceChildren(spoken, board);
+}
+
+// Weather of both airports, closed until the visitor opens it.
+function renderWeather(locale, shownFlight) {
+  for (const [index, node] of weatherNodes.entries()) {
+    const airport = index ? shownFlight?.arrival : shownFlight?.departure;
+    const report = airport && reports.get(airport)?.metar;
+    const weather = report ? weatherWords(decodeMetar(report, airport, Date.now()), locale) : null;
+    node.hidden = !weather;
+    if (!weather) continue;
+    node.querySelector('[data-weather-place]').textContent =
+      weather.title + ' · ' + (airportCity(airport, locale) || airport);
+    node.querySelector('[data-weather-brief]').textContent = weather.brief;
+    node.querySelector('dl').replaceChildren(
+      ...weather.rows.map(([name, value]) => {
+        const row = document.createElement('div');
+        const title = document.createElement('dt');
+        const text = document.createElement('dd');
+        title.textContent = name;
+        text.textContent = value;
+        row.append(title, text);
+        return row;
+      }),
+    );
+  }
+}
+
 function render() {
   const locale = Object.hasOwn(copy, document.documentElement.lang)
     ? document.documentElement.lang
@@ -486,8 +471,10 @@ function render() {
       : labels.interrupted;
   card.dataset.state = shown;
   const shownFlight = scheduled ?? (observation.status === 'live' ? observation.data : null);
-  callsignNode.hidden = !shownFlight?.callsign;
-  if (!callsignNode.hidden) callsignNode.textContent = shownFlight.callsign;
+  renderCallsign(shownFlight?.callsign ?? '');
+  // Over the route line; without a route the state is all that the card has to say.
+  const place = routeNode.hidden ? topNode : trackNode;
+  if (statusNode.parentElement !== place) place.prepend(statusNode);
   if (!routeNode.hidden) {
     const { departure, arrival } = shownFlight;
     routeNode.querySelector('[data-route-from]').textContent = departure || '—';
@@ -521,7 +508,6 @@ function render() {
     }
   }
 
-  renderCabin(observation, locale);
   renderManual(labels);
 
   const phaseKnown =
@@ -565,31 +551,7 @@ function render() {
     const list = frequencies.map((value) => (value / 1e6).toFixed(3)).join(' / ');
     radioNode.textContent = labels.radio + ' · ' + list + ' MHz';
   }
-
-  weatherNode.hidden = observation.status !== 'live' || !context;
-  if (weatherNode.hidden) return;
-  weatherNode.querySelector('h3').textContent = labels[context.side] + ' · ' + context.airport;
-  weatherNode.querySelector('[data-weather-estimate]').textContent = labels.phaseEstimate;
-  const icon = weatherNode.querySelector('[data-weather-icon]');
-  const label = weatherNode.querySelector('[data-weather-summary]');
-  const time = weatherNode.querySelector('time');
-  const index = conditions.indexOf(weather?.condition);
-  icon.textContent = index >= 0 ? symbols[index] : '';
-  const temp = weather?.temperature == null ? '' : number(weather.temperature, ' °C');
-  const parts = [index >= 0 ? labels.condition[index] : '', temp];
-  if (weather?.precipitation && weather.precipitation !== weather.condition) {
-    parts.push(labels.condition[conditions.indexOf(weather.precipitation)]);
-  }
-  label.textContent = !weather
-    ? labels.weatherPending
-    : weather.status === 'current'
-      ? parts.filter(Boolean).join(' · ') || labels.unavailable
-      : labels[weather.status];
-  time.hidden = !Number.isFinite(weather?.time);
-  if (!time.hidden) {
-    time.dateTime = new Date(weather.time).toISOString();
-    time.textContent = labels.observed + ' · ' + timestamp(weather.time, locale);
-  }
+  renderWeather(locale, shownFlight);
 }
 
 function schedule(delay) {
@@ -597,22 +559,14 @@ function schedule(delay) {
   if (!document.hidden) timer = setTimeout(update, delay);
 }
 
-async function weatherFor(signal) {
-  if (!context) return null;
-  const { airport } = context;
+// A report that cannot be read leaves only its own airport without weather.
+async function loadWeather(airport, signal) {
   const now = Date.now();
-  if (weatherCache?.airport !== airport || now - weatherCache.fetchedAt >= WEATHER_INTERVAL) {
-    let metar;
-    try {
-      metar = await fetchMetar(airport, signal);
-    } catch (error) {
-      if (!signal.aborted) weatherCache = { airport, fetchedAt: now, metar: null };
-      throw error;
-    }
-    if (signal.aborted) return null;
-    weatherCache = { airport, fetchedAt: now, metar };
-  }
-  return decodeMetar(weatherCache.metar, airport, Date.now());
+  if (!airport || now - (reports.get(airport)?.fetchedAt ?? -Infinity) < WEATHER_INTERVAL) return;
+  const metar = await fetchMetar(airport, signal).catch(() => null);
+  if (signal.aborted) return;
+  reports.set(airport, { fetchedAt: now, metar });
+  render();
 }
 
 async function update() {
@@ -643,8 +597,6 @@ async function update() {
       next.status === 'unavailable' && lastObservationTime !== null
         ? { status: 'stale', time: lastObservationTime }
         : next;
-    const previousAirport = context?.airport;
-    context = weatherContext(observation, previous, context);
     const fallback = estimateDeparturePhase(observation, stationary, now, previous);
     stationary = fallback.stationary;
     estimated = fallback.display;
@@ -654,9 +606,14 @@ async function update() {
     clearTimeout(expirePhase);
     previous = observation.status === 'live' ? observation : null;
     frequencies = [];
-    if (!context || context.airport !== previousAirport) weather = null;
     render();
-    if (observation.status !== 'live') return;
+    const weather = placeFlight
+      ? [placeFlight.departure, placeFlight.arrival].map((code) => loadWeather(code, signal))
+      : [];
+    if (observation.status !== 'live') {
+      await Promise.all(weather);
+      return;
+    }
     const phaseUpdate = readPublicFlight(signal)
       .then(async (value) => {
         if (
@@ -693,20 +650,7 @@ async function update() {
         }
       })
       .catch(() => {});
-    const metar = weatherFor(signal)
-      .then((value) => {
-        if (!signal.aborted) {
-          weather = value;
-          render();
-        }
-      })
-      .catch(() => {
-        if (signal.reason !== 'hidden') {
-          weather = { status: 'unavailable' };
-          render();
-        }
-      });
-    await Promise.all([radio, metar, phaseUpdate]);
+    await Promise.all([radio, phaseUpdate, ...weather]);
   } finally {
     clearTimeout(deadline);
     active = null;
@@ -726,7 +670,6 @@ document.addEventListener('visibilitychange', () => {
   } else {
     if (observation.status === 'live' && Date.now() - observation.time > LIVE_MAX_AGE) {
       observation = { status: 'stale', time: observation.time };
-      context = null;
       stationary = null;
       estimated = null;
       render();

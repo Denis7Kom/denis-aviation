@@ -1,9 +1,10 @@
 const assert = require('node:assert/strict');
 
 (async () => {
-  const { OWNER_CID, observeNetwork, weatherContext } = await import('../src/live-flight/state.js');
+  const { OWNER_CID, observeNetwork } = await import('../src/live-flight/state.js');
   const { radioFrequencies } = await import('../src/live-flight/sources.js');
   const { decodeMetar } = await import('../src/live-flight/weather.js');
+  const { weatherWords } = await import('../src/live-flight/weather-words.js');
   const { recordedPilotMinutes } = await import('../src/live-flight/pilot-time.js');
   const { airports } = await import('../src/data/airports.js');
   const now = Date.parse('2026-02-01T00:15:00Z');
@@ -80,73 +81,6 @@ const assert = require('node:assert/strict');
   );
   assert.deepEqual(radioFrequencies(clients, controllerMatch.data), []);
 
-  const onGround = weatherContext(live, null, null);
-  assert.equal(onGround.airport, 'UUEE');
-  const takeoff = observation({ altitude: 1100, groundspeed: 150 }, now + 30_000);
-  assert.equal(weatherContext(takeoff, live, onGround).airport, 'UUEE');
-  const climb = observation({ altitude: 2900, groundspeed: 210 }, now + 60_000);
-  assert.equal(weatherContext(climb, takeoff, onGround), null);
-
-  const nearDestination = {
-    latitude: destination[6] + 1,
-    longitude: destination[7],
-    groundspeed: 270,
-    altitude: 11000,
-  };
-  const before = observation(nearDestination, now + 90_000);
-  const approach = observation(
-    {
-      ...nearDestination,
-      latitude: destination[6] + 0.7,
-      altitude: 9500,
-    },
-    now + 120_000,
-  );
-  const arrival = weatherContext(approach, before, null);
-  assert.equal(arrival.airport, 'LIRF');
-  const parked = observation(
-    {
-      latitude: destination[6],
-      longitude: destination[7],
-      altitude: 50,
-      groundspeed: 0,
-    },
-    now + 150_000,
-  );
-  assert.equal(weatherContext(parked, approach, arrival).airport, 'LIRF');
-  assert.equal(
-    weatherContext(
-      observation(
-        {
-          ...nearDestination,
-          flight_plan: { ...pilot.flight_plan, arrival: 'LIMC' },
-        },
-        now + 150_000,
-      ),
-      approach,
-      arrival,
-    ),
-    null,
-    'A diversion must discard the previous METAR target',
-  );
-  assert.equal(
-    weatherContext(
-      observation(
-        {
-          ...nearDestination,
-          latitude: destination[6] + 0.6,
-          altitude: 10500,
-        },
-        now + 150_000,
-      ),
-      approach,
-      arrival,
-    ),
-    null,
-    'Climbing out of an approach invalidates arrival context',
-  );
-  assert.equal(weatherContext({ status: 'offline' }, approach, arrival), null);
-
   const current = decodeMetar(
     'METAR LIRF 312355Z 27015KT 2000 TSRA BKN030 M02/M05 Q1004 RMK SN',
     'LIRF',
@@ -158,7 +92,43 @@ const assert = require('node:assert/strict');
     temperature: -2,
     condition: 'storm',
     precipitation: 'rain',
+    wind: { from: 270, speed: 8, gust: null },
+    visibility: 2000,
+    cloudBase: 914,
+    pressure: 1004,
   });
+  // TCS-WX-01: the visitor reads words, never codes.
+  assert.deepEqual(weatherWords(current, 'ru'), {
+    title: 'Погода',
+    brief: 'Гроза, дождь, −2 °C',
+    rows: [
+      ['Небо', 'Гроза, дождь'],
+      ['Температура', '−2 °C'],
+      ['Ветер', '8 м/с, западный'],
+      ['Видимость', '2 км'],
+      ['Облака начинаются на высоте', '910 м'],
+      ['Давление', '753 мм рт. ст.'],
+      ['Обновлено', '23:55 UTC'],
+    ],
+  });
+  const report = (text) => decodeMetar('LIRF 010000Z ' + text, 'LIRF', now);
+  const gusts = report('VRB05G12MPS 0600 FG VV001 M00/M01 Q0998');
+  assert.deepEqual(gusts.wind, { from: null, speed: 5, gust: 12 });
+  assert.match(weatherWords(gusts, 'en').rows[2][1], /^5 m\/s, changing direction, gusts up to 12/);
+  assert.equal(weatherWords(gusts, 'en').rows[3][1], '600 m');
+  const american = report('00000KT 1 1/2SM CLR 05/01 A2992');
+  assert.equal(american.visibility, 2414);
+  assert.equal(american.pressure, 1013);
+  assert.equal(weatherWords(american, 'ru').rows[2][1], 'Штиль');
+  assert.equal(report('35010KT CAVOK 10/03 Q1020').visibility, 10_000);
+  const bare = weatherWords(report('/////KT //// 07/05'), 'ru');
+  assert.deepEqual(
+    bare.rows.map(([name]) => name),
+    ['Температура', 'Обновлено'],
+    'unknown values are absent',
+  );
+  assert.equal(weatherWords({ status: 'stale' }, 'ru'), null);
+  assert.equal(weatherWords({ status: 'unavailable' }, 'ru'), null);
   assert.equal(decodeMetar('LIRF 312100Z 00000KT CAVOK 10/03 Q1020', 'LIRF', now).status, 'stale');
   assert.equal(
     decodeMetar('KJFK 010000Z 00000KT CAVOK 10/03 Q1020', 'LIRF', now).status,
@@ -184,7 +154,7 @@ const assert = require('node:assert/strict');
   assert.throws(() => recordedPilotMinutes([{ start: stamp(now), end: null }]), /invalid interval/);
 
   console.log(
-    'PASS: VATSIM states, radio source boundaries, phase and diversion weather, METAR freshness and pilot-session aggregation',
+    'PASS: VATSIM states, radio source boundaries, weather in words, METAR freshness and pilot-session aggregation',
   );
 })().catch((error) => {
   console.error(error);

@@ -3,110 +3,89 @@
     Купите билет на наш рейс
   </h2>
   <p
-    data-en="Pick a class and a seat, get a boarding pass and collect SkyClub hours. It is a simulator flight, so it is free."
-    data-it="Scegli classe e posto, ricevi la carta d’imbarco e accumula ore SkyClub. È un volo simulato, quindi è gratuito."
+    data-booking-lead
+    hidden
+    data-en="Press a seat on the scheme of the aircraft, get a boarding pass and collect SkyClub Points. It is a simulator flight, so it is free."
+    data-it="Premi un posto sullo schema dell’aereo, ricevi la carta d’imbarco e accumula SkyClub Points. È un volo simulato, quindi è gratuito."
   >
-    Выберите класс и место, получите посадочный талон и копите часы SkyClub. Рейс проходит в
-    симуляторе, поэтому билет бесплатный.
+    Нажмите на кресло на схеме самолёта, получите посадочный талон и копите SkyClub Points. Рейс
+    проходит в симуляторе, поэтому билет бесплатный.
   </p>
+  <div class="booking-scheme" data-booking-map hidden></div>
   <p data-booking-status role="status"></p>
-  <button
-    class="button"
-    type="button"
-    data-booking-login
-    hidden
-    data-en="Sign in with Google"
-    data-it="Accedi con Google"
-  >
-    Войти через Google
-  </button>
-  <p
-    data-ranking-notice
-    hidden
-    data-en="By creating an account you accept the &lt;a href='{{root}}privacy/'&gt;Privacy and notification policy&lt;/a&gt;, including the public ranking of top passengers and notifications by the channels you connect."
-    data-it="Creando un account accetti l'&lt;a href='{{root}}privacy/'&gt;informativa sulla privacy e sulle notifiche&lt;/a&gt;, inclusa la classifica pubblica dei migliori passeggeri e le notifiche sui canali collegati."
-  >
-    Создавая аккаунт, вы соглашаетесь с
-    <a href="{{root}}privacy/">Политикой конфиденциальности и уведомлений</a>, в том числе с
-    публичным рейтингом лучших пассажиров и уведомлениями по подключённым каналам.
-  </p>
-  <form data-booking-form novalidate hidden>
-    <ol
-      class="booking-steps"
-      aria-label="Этапы бронирования"
-      data-aria-en="Reservation steps"
-      data-aria-it="Fasi della prenotazione"
-      data-aria-ru="Этапы бронирования"
-    >
-      <li data-en="Class" data-it="Classe">Класс</li>
-      <li data-en="Seat" data-it="Posto">Место</li>
-      <li data-en="Passenger" data-it="Passeggero">Пассажир</li>
-      <li data-en="Review" data-it="Riepilogo">Проверка</li>
-    </ol>
-    <div data-booking-route></div>
-    <div data-booking-step="0">
-      <label
-        ><span data-en="Cabin class" data-it="Classe di cabina">Класс салона</span
-        ><select name="cabin" required></select
-      ></label>
-    </div>
-    <div data-booking-step="1" hidden>
-      <label
-        ><span data-en="Seat" data-it="Posto">Место</span
-        ><select name="seat" required></select
-      ></label>
-      <div class="live-flight-cabin" data-booking-map></div>
-    </div>
-    <div data-booking-step="2" hidden>
-      <label
-        ><span data-en="Passenger details" data-it="Dati del passeggero">Данные пассажира</span>
-        <select name="identity">
-          <option value="name" data-en="First and last name" data-it="Nome e cognome">
-            Имя и фамилия
-          </option>
-          <option value="nickname" data-en="Nickname" data-it="Soprannome">Ник</option>
-        </select>
-      </label>
-      <div data-full-name>
+  <form class="air-ticket" data-booking-form novalidate hidden>
+    <div class="air-ticket-body">
+      <div data-booking-route></div>
+      <dl class="air-ticket-facts" aria-live="polite">
+        <div class="air-ticket-seat">
+          <dt data-en="Seat" data-it="Posto">Место</dt>
+          <dd data-ticket-field="seat"></dd>
+        </div>
+        <div>
+          <dt data-en="Class" data-it="Classe">Класс</dt>
+          <dd data-ticket-field="cabin"></dd>
+        </div>
+        <div>
+          <dt data-en="Flight" data-it="Volo">Рейс</dt>
+          <dd data-ticket-field="callsign"></dd>
+        </div>
+        <div>
+          <dt data-en="Aircraft" data-it="Aereo">Самолёт</dt>
+          <dd data-ticket-field="aircraft"></dd>
+        </div>
+      </dl>
+      <p class="air-ticket-place" data-ticket-field="place"></p>
+      <div class="air-ticket-person" data-booking-person hidden>
         <label
-          ><span data-en="First name" data-it="Nome">Имя</span
-          ><input name="first" autocomplete="given-name" maxlength="60"
+          ><span data-en="Name or nickname" data-it="Nome o soprannome">Имя или ник</span
+          ><input name="passenger" autocomplete="name" maxlength="60" required
         /></label>
         <label
-          ><span data-en="Last name" data-it="Cognome">Фамилия</span
-          ><input name="last" autocomplete="family-name" maxlength="60"
+          ><span data-en="Email, if you like" data-it="Email, se vuoi">Почта, по желанию</span
+          ><input
+            name="email"
+            type="email"
+            autocomplete="email"
+            maxlength="254"
+            aria-describedby="booking-email-note"
         /></label>
+        <small
+          id="booking-email-note"
+          data-en="The email is only for contact about the flight and is removed after 30 days."
+          data-it="L’email serve solo per contatti sul volo e viene rimossa dopo 30 giorni."
+          >Почта нужна только для связи по рейсу и удаляется через 30 дней.</small
+        >
       </div>
-      <label data-nickname hidden
-        ><span data-en="Nickname" data-it="Soprannome">Ник</span
-        ><input name="nickname" autocomplete="nickname" maxlength="60"
-      /></label>
-      <label
-        ><span data-en="Private email (optional)" data-it="Email privata (facoltativa)"
-          >Личная почта (необязательно)</span
-        ><input name="email" type="email" autocomplete="email" maxlength="254"
-      /></label>
-      <small
-        data-en="This address is only for contact about the flight and is removed after 30 days. The ticket goes to the channels that you turned on in your profile."
-        data-it="Questo indirizzo serve solo per contatti sul volo e viene rimosso dopo 30 giorni. Il biglietto arriva sui canali attivati nel tuo profilo."
-        >Эта почта нужна только для связи по рейсу и удаляется через 30 дней. Билет придёт туда, где
-        вы включили уведомления в профиле.</small
-      >
-    </div>
-    <div data-booking-step="3" hidden><dl data-booking-review></dl></div>
-    <div class="actions">
-      <button
-        type="button"
-        class="button"
-        data-booking-back
+      <p
+        data-ranking-notice
         hidden
-        data-en="Back"
-        data-it="Indietro"
+        data-en="By creating an account you accept the &lt;a href='{{root}}privacy/'&gt;Privacy and notification policy&lt;/a&gt;, including the public ranking of top passengers and notifications by the channels you connect."
+        data-it="Creando un account accetti l'&lt;a href='{{root}}privacy/'&gt;informativa sulla privacy e sulle notifiche&lt;/a&gt;, inclusa la classifica pubblica dei migliori passeggeri e le notifiche sui canali collegati."
       >
-        Назад
-      </button>
-      <button type="submit" class="button primary" data-booking-next></button>
+        Создавая аккаунт, вы соглашаетесь с
+        <a href="{{root}}privacy/">Политикой конфиденциальности и уведомлений</a>, в том числе с
+        публичным рейтингом лучших пассажиров и уведомлениями по подключённым каналам.
+      </p>
     </div>
+    <div class="air-ticket-stub">
+      <span data-ticket-field="price"></span>
+      <s data-ticket-field="fare" hidden></s>
+      <b data-ticket-field="total"></b>
+      <button
+        class="button"
+        type="button"
+        data-booking-login
+        hidden
+        data-en="Sign in with Google"
+        data-it="Accedi con Google"
+      >
+        Войти через Google
+      </button>
+      <button type="submit" class="button" data-booking-next></button>
+    </div>
+    <i class="air-ticket-stamp" aria-hidden="true" hidden data-en="Confirmed" data-it="Confermato"
+      >Подтверждён</i
+    >
   </form>
   <section data-booking-ticket class="booking-ticket" tabindex="-1" hidden></section>
   <div class="actions booking-mine" data-booking-mine hidden>
