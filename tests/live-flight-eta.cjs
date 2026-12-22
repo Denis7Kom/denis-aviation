@@ -1,7 +1,8 @@
 const assert = require('node:assert/strict');
 
 (async () => {
-  const { OWNER_CID, observeNetwork } = await import('../src/live-flight/state.js');
+  const { OWNER_CID, observeNetwork, learnAirports, distanceTo } =
+    await import('../src/live-flight/state.js');
   const {
     plannedDeparture,
     resolvePlan,
@@ -120,6 +121,45 @@ const assert = require('node:assert/strict');
   assert.equal(estimatedArrival({ ...airborne, speed: null }, 'cruise', 0), null);
   assert.equal(estimatedArrival({ ...airborne, arrival: null }, 'cruise', 0), null);
   assert.equal(estimatedArrival({ ...airborne, latitude: null }, 'cruise', 0), null);
+
+  // Real landings of the network: the estimate is compared with the time of the landing.
+  const { flights } = require('./fixtures/vatsim-landings.json');
+  assert(flights.length >= 30);
+  const errors = { estimate: [], division: [] };
+  flights.forEach((landing, index) => {
+    const arrival = 'X' + String(index).padStart(3, '0');
+    learnAirports({ [arrival]: landing.runway });
+    for (const [latitude, longitude, altitude, speed, phase, left] of landing.points) {
+      const { cruiseSpeed, cruiseAltitude } = landing;
+      const data = { arrival, latitude, longitude, altitude, speed, cruiseSpeed, cruiseAltitude };
+      errors.estimate.push(estimatedArrival(data, phase, 0) / 60_000 - left);
+      errors.division.push((distanceTo(arrival, data) / speed) * 60 - left);
+    }
+  });
+  const mean = (values) => values.reduce((sum, value) => sum + value, 0) / values.length;
+  const size = (values) => mean(values.map(Math.abs));
+  const error = size(errors.estimate);
+  assert(error < 5, `mean error ${error} min`);
+  assert(error < 0.6 * size(errors.division), `${error} against ${size(errors.division)} min`);
+  assert(Math.abs(mean(errors.estimate)) < 2, `bias ${mean(errors.estimate)} min`);
+
+  // Climb: the planned cruise speed counts; a short flight and a bare plan still give a time.
+  assert.deepEqual([a.cruiseSpeed, a.cruiseAltitude], [null, null]);
+  const filed = (tas, level) => observe({ cruise_tas: tas, altitude: level }, seen);
+  assert.deepEqual(
+    [filed('450', '35000').cruiseSpeed, filed('450', '35000').cruiseAltitude],
+    [450, 35_000],
+  );
+  assert.equal(filed('450', 'FL350').cruiseAltitude, 35_000);
+  assert.equal(filed('450', '350').cruiseAltitude, 35_000);
+  assert.deepEqual([filed('', 'VFR').cruiseSpeed, filed('', 'VFR').cruiseAltitude], [null, null]);
+  const climbing = { ...airborne, altitude: 10_000, cruiseSpeed: 450, cruiseAltitude: 35_000 };
+  const planned = estimatedArrival(climbing, 'climb', 0);
+  const bare = estimatedArrival({ ...climbing, cruiseSpeed: null }, 'climb', 0);
+  assert(planned < bare - 20 * 60_000, 'the climb counts on the planned speed');
+  const short = { ...climbing, latitude: destination[6] + 1 };
+  const minutes = estimatedArrival(short, 'climb', 0) / 60_000;
+  assert(minutes > 8 && minutes < 30, `short flight ${minutes} min`);
 
   // Actual arrival: completed parked flight of the same session, block-on only.
   const blockOn = at('2026-12-21T04:31:00Z');

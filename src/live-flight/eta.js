@@ -49,12 +49,65 @@ export function trackPlan(state, data, reference) {
   };
 }
 
+// Typical figures of an airliner for the part of the flight that is still ahead. They are
+// checked against recorded VATSIM landings (docs/TEST_STRATEGY.md, DA-TF-LIVE-04-B).
+const APPROACH_SPEED = 150;
+const APPROACH_MILES = 12;
+const DESCENT_MILES_PER_1000_FT = 3;
+const CLIMB_FEET_PER_MINUTE = 1_800;
+const EXTRA_MILES = 10;
+
+// Hours to fly the miles over which the speed changes evenly from one value to the other.
+function hoursBetweenSpeeds(miles, from, to) {
+  if (Math.abs(from - to) < 1) return miles / to;
+  return (miles * Math.log(from / to)) / (from - to);
+}
+
+// Level flight at the given speed, then the descent with braking and the final approach.
+function hoursToLand(miles, altitude, speed) {
+  if (speed <= APPROACH_SPEED) return miles / speed;
+  const approach = Math.min(miles, APPROACH_MILES);
+  const descent = Math.min(
+    miles - approach,
+    (Math.max(altitude, 0) / 1000) * DESCENT_MILES_PER_1000_FT,
+  );
+  return (
+    (miles - approach - descent) / speed +
+    hoursBetweenSpeeds(descent, speed, APPROACH_SPEED) +
+    approach / APPROACH_SPEED
+  );
+}
+
+// In the climb the speed still grows to the cruise speed of the plan. A short flight does not
+// reach the planned level: the climb ends where the descent has to begin.
+function hoursFromClimb(miles, data) {
+  const cruise = Math.max(data.speed, data.cruiseSpeed);
+  const average = (data.speed + cruise) / 2;
+  const climbMiles = (feet) => (feet / CLIMB_FEET_PER_MINUTE / 60) * average;
+  const descentMiles = (feet) => (feet / 1000) * DESCENT_MILES_PER_1000_FT;
+  const room = miles - APPROACH_MILES - descentMiles(data.altitude);
+  const feet = Math.min(
+    Math.max(data.cruiseAltitude - data.altitude, 0),
+    Math.max(room, 0) / (climbMiles(1) + descentMiles(1)),
+  );
+  const climb = climbMiles(feet);
+  return climb / average + hoursToLand(miles - climb, data.altitude + feet, cruise);
+}
+
+// Estimated landing time, only for an airborne flight with usable speed and distance.
 export function estimatedArrival(data, phase, reference) {
   if (!AIRBORNE.includes(phase) || !Number.isFinite(reference)) return null;
   if (data?.speed === null || !(data.speed >= MIN_ESTIMATE_SPEED)) return null;
   const distance = distanceTo(data.arrival, data);
   if (!Number.isFinite(distance)) return null;
-  return Math.round(reference + (distance / data.speed) * 60 * MINUTE);
+  const altitude = data.altitude ?? 0;
+  // Near the runway the detour is mostly flown already.
+  const miles = distance + Math.min(EXTRA_MILES, distance / 5);
+  const climbing = phase === 'climb' && data.cruiseSpeed && data.cruiseAltitude;
+  const hours = climbing
+    ? hoursFromClimb(miles, { ...data, altitude })
+    : hoursToLand(miles, altitude, data.speed);
+  return Math.round(reference + hours * 60 * MINUTE);
 }
 
 export function actualArrival(flight, data) {

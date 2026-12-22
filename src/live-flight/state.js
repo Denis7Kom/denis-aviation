@@ -26,6 +26,19 @@ function stamp(value) {
   return typeof value === 'string' ? Date.parse(value) : NaN;
 }
 
+// The cruise speed (knots) and level of the filed plan. The level comes in feet ("35000") or as
+// a flight level ("FL350", "350").
+function cruiseSpeed(value) {
+  return /^\d{2,4}$/.test(value ?? '') ? inRange(Number(value), 100, 1_500) : null;
+}
+
+function cruiseAltitude(value) {
+  const match = /^(?:FL)?(\d{2,5})$/.exec(value ?? '');
+  if (!match) return null;
+  const number = Number(match[1]);
+  return inRange(number < 1_000 ? number * 100 : number, 1_000, 60_000);
+}
+
 export function recent(time, now, maxAge = LIVE_MAX_AGE) {
   return Number.isFinite(time) && time <= now + 15_000 && now - time <= maxAge;
 }
@@ -80,6 +93,8 @@ export function observeNetwork(feed, cid, now) {
       filedDeparture: departureTime
         ? Number(departureTime[1]) * 60 + Number(departureTime[2])
         : null,
+      cruiseSpeed: cruiseSpeed(plan?.cruise_tas),
+      cruiseAltitude: cruiseAltitude(plan?.altitude),
       latitude: inRange(pilot.latitude, -90, 90),
       longitude: inRange(pilot.longitude, -180, 180),
       altitude: inRange(pilot.altitude, -2_000, 100_000),
