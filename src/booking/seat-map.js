@@ -33,7 +33,12 @@ const labels = {
     solo: 'вплотную к окну',
     pair: 'рядом для двоих',
     bar: 'Бар',
-    marks: { front: 'Первый ряд', quiet: 'Тихий ряд', last: 'Последний ряд' },
+    marks: {
+      exit: 'Место у выхода',
+      front: 'Первый ряд',
+      quiet: 'Тихий ряд',
+      last: 'Последний ряд',
+    },
   },
   en: {
     scheme: 'Aircraft scheme',
@@ -64,7 +69,7 @@ const labels = {
     solo: 'right by the window',
     pair: 'side by side for two',
     bar: 'Bar',
-    marks: { front: 'First row', quiet: 'Quiet row', last: 'Last row' },
+    marks: { exit: 'Exit seat', front: 'First row', quiet: 'Quiet row', last: 'Last row' },
   },
   it: {
     scheme: 'Schema dell’aereo',
@@ -95,7 +100,12 @@ const labels = {
     solo: 'accanto al finestrino',
     pair: 'affiancati, per due',
     bar: 'Bar',
-    marks: { front: 'Prima fila', quiet: 'Fila tranquilla', last: 'Ultima fila' },
+    marks: {
+      exit: 'Posto all’uscita',
+      front: 'Prima fila',
+      quiet: 'Fila tranquilla',
+      last: 'Ultima fila',
+    },
   },
 };
 const seatsOf = (layout) =>
@@ -212,13 +222,16 @@ function drawKey(layout, locale) {
     list.append(item);
   }
   // The special rows of Economy with what they cost.
-  for (const id of ['front', 'quiet', 'last']) {
+  for (const id of ['exit', 'front', 'quiet', 'last']) {
     const own = seats.filter(({ attributes }) => attributes.includes(id));
     if (!own.length) continue;
     const item = node('li');
-    const badge = node('span', 'seat-sign');
-    badge.setAttribute('aria-hidden', 'true');
-    badge.innerHTML = `<svg viewBox="0 0 9.4 9.6">${seatMark(id)}</svg>`;
+    let badge = swatch('exitSeat');
+    if (id !== 'exit') {
+      badge = node('span', 'seat-sign');
+      badge.setAttribute('aria-hidden', 'true');
+      badge.innerHTML = `<svg viewBox="0 0 9.4 9.6">${seatMark(id)}</svg>`;
+    }
     const factor = Math.min(...own.map(fareFactor));
     item.append(badge, node('span', '', text.marks[id] + ' ' + price([factor], locale)));
     list.append(item);
@@ -257,7 +270,7 @@ export function createSeatMap(root, choose) {
       button.type = 'button';
       button.value = seat.id;
       button.dataset.kind = seat.cabin;
-      const special = ['front', 'quiet', 'last'].find((id) => seat.attributes.includes(id));
+      const special = ['exit', 'front', 'quiet', 'last'].find((id) => seat.attributes.includes(id));
       if (special) button.dataset.row = special;
       button.innerHTML = art.svg;
       const letter = node('span', '', seat.id.replace(/\d+/, ''));

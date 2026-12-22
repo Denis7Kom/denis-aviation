@@ -27,36 +27,42 @@ export function drawSeat({ cabin, suite, close, console: consoleAtEnd, tall, alo
   // The middle of the cushion, where the letter stands.
   let middle = [along / 2 - 2.5, across / 2];
   let art = '';
-  if (suite) {
-    // A cabin with walls; the console takes the side the chair does not.
-    const first = cabin === 'first';
-    const wide = Math.min(across * (first ? 0.6 : 0.58), first ? 34 : 28);
-    const wall = 1.4;
-    // `close`: the chair stands at the start side of the cabin (or at its end).
-    const y0 = close === 'start' ? wall + 2 : across - wall - 2 - wide;
+  if (suite && cabin === 'first') {
+    // A room of its own: a bed along one wall, an armchair and a table by the other, a door.
+    const bed = Math.max(9, Math.min(20, across - 32));
+    const start = close === 'start';
+    // `lane` counts from the wall of the chair to the wall of the bed.
+    const lane = (from, to) => (start ? [from, to] : [across - to, across - from]);
+    const back = along - 5;
+    art += part('seat-shell', 1.4, along - 1.4, 1.4, across - 1.4, 7);
+    art += part('seat-bed', 6, back, ...lane(across - 4.5 - bed, across - 4.5), 4);
+    art += part('seat-pillow', back - 9, back - 2, ...lane(across - 2.5 - bed, across - 6.5), 2.5);
+    const chairWide = across - bed - 11;
+    art += part('seat-table', 6, along * 0.32, ...lane(5, 4 + chairWide), 6);
+    art += chair(along * 0.42, back, ...lane(4.5, 4.5 + chairWide), 4);
+    const door = consoleAtEnd ? across - 1.4 : 1.4;
+    art += part('seat-door', along * 0.36, along * 0.64, door - 1.6, door + 1.6, 1.6);
+    const [y0, y1] = lane(4.5, 4.5 + chairWide);
+    middle = [(along * 0.42 + back) / 2 - 2, (y0 + y1) / 2];
+  } else if (suite) {
+    // A chair that turns into a bed: a shell behind the back, a footrest, a table beside.
+    const wide = Math.min(across * 0.6, 28);
+    const y0 = close === 'start' ? 2.5 : across - 2.5 - wide;
     const y1 = y0 + wide;
-    const table = close === 'start' ? [y1 + 2.5, across - wall - 2] : [wall + 2, y0 - 2.5];
-    const back = along - 3.6;
-    const seat = first ? along * 0.42 : along * 0.3;
-    art += part('seat-shell', wall, along - wall, wall, across - wall, 5);
-    art += part('seat-rest', wall + 2.4, first ? along * 0.3 : along * 0.22, y0 + 3, y1 - 3, 2);
-    art += part('seat-table', first ? along * 0.36 : along * 0.42, back, table[0], table[1], 2.5);
-    if (first) {
-      art += part('seat-screen', wall + 1.2, wall + 3.4, table[0], table[1], 1);
-      art += part(
-        'seat-lamp',
-        back - 7,
-        back - 3,
-        (table[0] + table[1]) / 2 - 2,
-        (table[0] + table[1]) / 2 + 2,
-        2,
-      );
-      // The door of the suite is on the side of the aisle.
-      const door = consoleAtEnd ? across - wall : wall;
-      art += part('seat-door', along * 0.1, along * 0.36, door - 1.4, door + 1.4, 1.4);
-    }
-    art += chair(seat, back, y0, y1, 3);
-    middle = [(seat + back) / 2 - 2, (y0 + y1) / 2];
+    const table = close === 'start' ? [y1 + 1.5, across - 3] : [3, y0 - 1.5];
+    const back = along - 3.4;
+    art += part('seat-rest', 2, along * 0.27, y0 + 4, y1 - 4, 3);
+    art += part('seat-table', along * 0.5, back, table[0], table[1], 3);
+    art += part(
+      'seat-dark',
+      back - 1.5,
+      along - 0.6,
+      Math.min(y0, table[0]),
+      Math.max(y1, table[1]),
+      1.6,
+    );
+    art += chair(along * 0.3, back, y0, y1, 3.4);
+    middle = [(along * 0.3 + back) / 2 - 2, (y0 + y1) / 2];
   } else if (cabin === 'business') {
     art += part('seat-rest', 2, along * 0.26, 5, across - 5, 2);
     art += chair(along * 0.3, along - 2.5, 2, across - 2, 4.4);

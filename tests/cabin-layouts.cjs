@@ -5,14 +5,20 @@ const assert = require('node:assert/strict');
   const { observeNetwork, OWNER_CID } = await import('../src/live-flight/state.js');
   // Seats of each class and toilets as in docs/CABIN_LAYOUTS_DESIGN.md (DA-FR-169, DA-FR-170, TCS-BOOK-13).
   const cases = [
-    ['E190', 'E170 E75S E75L E190 E195 E290 E295 BCS1 BCS3 CRJ1 CRJ2 CRJ7 CRJ9 CRJX', [100], 2],
-    ['B737', 'B731 B732 B733 B734 B735 B736 B737 B738 B739 B37M B38M B39M B3XM', [189], 3],
-    ['B777-200', 'B772 B77L', [24, 278], 9],
+    [
+      'E190',
+      'E170 E75S E75L E190 E195 E290 E295 BCS1 BCS3 CRJ1 CRJ2 CRJ7 CRJ9 CRJX C172 C208 C25C C68A C700',
+      [100],
+      2,
+    ],
+    ['B737', 'B731 B732 B733 B734 B735 B736 B737 B738 B37M B38M', [189], 3],
+    ['B737-900', 'B739 B39M B3XM', [16, 162], 4],
+    ['B777-200', 'B772 B77L', [12, 56, 252], 10],
     ['B777-300', 'B773 B77W', [8, 48, 24, 156], 10],
     ['B787', 'B788 B789 B78X', [28, 21, 207], 8],
     ['A320', 'A318 A319 A320 A19N A20N', [180], 3],
     ['A321', 'A321 A21N', [16, 164], 4],
-    ['A330', 'A332 A333 A338 A339', [29, 28, 224], 8],
+    ['A330', 'A332 A333 A338 A339', [28, 28, 224], 8],
     ['A350', 'A359 A35K', [8, 44, 32, 228], 9],
     ['B747', 'B741 B742 B743 B744 B748 B74S', [8, 64, 40, 254], 13],
     ['A380', 'A388', [14, 76, 56, 341], 17],
@@ -22,7 +28,7 @@ const assert = require('node:assert/strict');
     const [first, ...aliases] = codes.split(' ');
     const layout = resolveCabinLayout(first);
     assert.equal(layout.family, family);
-    assert.equal(layout.version, 3);
+    assert.equal(layout.version, 4);
     for (const alias of aliases) assert.equal(resolveCabinLayout(alias.toLowerCase()), layout);
     assert.deepEqual(
       layout.sections.map(({ cabin }) => cabin),
@@ -108,8 +114,14 @@ const assert = require('node:assert/strict');
     for (const name of ['front', 'quiet', 'last', 'solo', 'pair'])
       assert(!seatOf(code, id).includes(name), `${code} ${id}: not ${name}`);
 
+  // TCS-BOOK-15: no lone seat behind Business of the A330.
+  const a330 = resolveCabinLayout('A339').sections.flatMap(({ rows }) => rows);
+  assert(!a330.some(({ number }) => number === 8));
+
   for (const code of [
     'B74F',
+    'B752',
+    'A37',
     'B77F',
     'A337',
     'B779',
@@ -150,7 +162,7 @@ const assert = require('node:assert/strict');
   const firstRow = resolveCabinLayout('A388').sections[0].rows[0].blocks[0][0];
   assert.deepEqual(firstRow.attributes, ['window', 'aisle']);
   console.log(
-    'PASS: eleven cabins with their toilets and decks, special seats, type aliases, seat attributes and no fallback for unsupported aircraft',
+    'PASS: twelve cabins with their toilets and decks, special seats, type aliases, seat attributes and no fallback for unsupported aircraft',
   );
 })().catch((error) => {
   console.error(error);

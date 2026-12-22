@@ -37,13 +37,12 @@
   var layouts = [
     {
       family: "E190",
-      codes: "E170 E75S E75L E190 E195 E290 E295 BCS1 BCS3 CRJ1 CRJ2 CRJ7 CRJ9 CRJX",
+      codes: "E170 E75S E75L E190 E195 E290 E295 BCS1 BCS3 CRJ1 CRJ2 CRJ7 CRJ9 CRJX C120 C140 C150 C152 C162 C170 C172 C72R C175 C177 C77R C180 C182 C82R C82S C82T C185 C195 C205 C206 T206 C207 C210 P210 T210 C240 COL3 COL4 C303 C310 C320 C335 C336 C337 P337 C340 C402 C404 C411 C414 C421 C425 C441 C208 F406 C02T C04T C06T C07T C10T C14T C21T C500 C501 C510 C525 C25A C25B C25C C25M C526 C550 C551 C55B C560 C56X C650 C680 C68A C700 C750",
       exits: [11],
       quiet: [6, 7],
       decks: [
         {
           deck: "main",
-          wing: [9, 15],
           plan: [
             room("wc", null, "galley", true),
             part("economy", 1, 25, "AC/DF"),
@@ -54,17 +53,34 @@
     },
     {
       family: "B737",
-      codes: "B731 B732 B733 B734 B735 B736 B737 B738 B739 B37M B38M B39M B3XM",
+      codes: "B731 B732 B733 B734 B735 B736 B737 B738 B37M B38M",
       exits: [16, 17],
       quiet: [9, 10],
       decks: [
         {
           deck: "main",
-          wing: [14, 21],
           plan: [
             room("wc", null, "galley", true),
             part("economy", 1, 33, "ABC/DEF", { 1: "ABC/", 13: null }),
             room("wc", null, "wc", true)
+          ]
+        }
+      ]
+    },
+    {
+      family: "B737-900",
+      codes: "B739 B39M B3XM",
+      exits: [16, 17],
+      quiet: [11, 12],
+      decks: [
+        {
+          deck: "main",
+          plan: [
+            room("wc", null, "galley", true),
+            part("business", 1, 4, "AB/EF"),
+            wall,
+            part("economy", 6, 33, "ABC/DEF", { 13: null }),
+            room("wc2", null, "wc", true)
           ]
         }
       ]
@@ -77,7 +93,6 @@
       decks: [
         {
           deck: "main",
-          wing: [10, 17],
           plan: [
             room("wc", null, "galley", true),
             part("economy", 1, 30, "ABC/DEF"),
@@ -94,7 +109,6 @@
       decks: [
         {
           deck: "main",
-          wing: [12, 20],
           plan: [
             room("wc", null, "galley", true),
             part("business", 1, 4, "AB/EF"),
@@ -113,10 +127,9 @@
       decks: [
         {
           deck: "main",
-          wing: [30, 42],
           plan: [
             room("wc", "galley", null, true),
-            part("business", 1, 8, "A/DG/K", { 8: "A//" }),
+            part("business", 1, 7, "A/DG/K"),
             room("wc", "galley", null, true),
             part("comfort", 20, 23, "AC/DEG/HK"),
             wall,
@@ -136,7 +149,6 @@
       decks: [
         {
           deck: "main",
-          wing: [20, 34],
           plan: [
             room("wc", "galley", null, true),
             part("first", 1, 2, "A/DG/K"),
@@ -163,7 +175,6 @@
       decks: [
         {
           deck: "main",
-          wing: [15, 26],
           plan: [
             room("wc", "galley", null, true),
             part("business", 1, 5, "A/DG/K"),
@@ -183,23 +194,23 @@
     {
       family: "B777-200",
       codes: "B772 B77L",
-      exits: [28, 47],
-      quiet: [37, 38, 52, 53],
+      exits: [32],
+      quiet: [25, 26, 38, 39],
       decks: [
         {
           deck: "main",
-          wing: [29, 43],
           plan: [
             room("wc", "galley", "wc", true),
-            part("business", 7, 12, "A/DG/K"),
-            room(null, "wc", null, true),
-            part("economy", 28, 46, "ABC/DFG/HJK", { 28: "ABC//HJK" }),
+            part("business", 1, 3, "A/DG/K"),
+            room("wc", "galley", "wc", true),
+            part("comfort", 10, 16, "AC/DEFG/HK"),
+            wall,
+            part("economy", 20, 31, "ABC/DEFG/HJK"),
             room("wc", "wc", "wc", true),
-            part("economy", 47, 60, "ABC/DFG/HJK", {
-              47: "ABC//HJK",
-              58: "AC/DFG/HJK",
-              59: "/DFG/",
-              60: "/DFG/"
+            part("economy", 32, 45, "ABC/DEFG/HJK", {
+              32: "ABC//HJK",
+              44: "AC/DEFG/HK",
+              45: "AC/DEFG/HK"
             }),
             room("wc", "wc", "wc", true),
             room(null, "galley", null)
@@ -215,7 +226,6 @@
       decks: [
         {
           deck: "main",
-          wing: [14, 32],
           plan: [
             room("wc", "galley", "wc", true),
             part("first", 1, 2, "A/DG/K"),
@@ -245,7 +255,6 @@
       decks: [
         {
           deck: "main",
-          wing: [17, 30],
           plan: [
             part("first", 1, 3, "A/DG/K", { 1: "A//K", 2: "A//K" }),
             room("wc", null, "wc", true),
@@ -272,7 +281,7 @@
         },
         {
           deck: "upper",
-          wing: null,
+          wing: false,
           plan: [
             room("wc", null, "wc", true),
             part("business", 81, 87, "AC/HK"),
@@ -289,7 +298,6 @@
       decks: [
         {
           deck: "main",
-          wing: [52, 66],
           plan: [
             room("wc", "galley", "wc", true),
             part("comfort", 33, 40, "AC/DEFG/HK", { 33: "/DEFG/", 40: "/DEFG/" }),
@@ -304,7 +312,6 @@
         },
         {
           deck: "upper",
-          wing: [11, 19],
           plan: [
             room("wc", "galley", "wc", true),
             part("first", 1, 4, "A/DG/K", { 1: "A//K" }),
@@ -359,7 +366,7 @@
   }
   function expandLayout({ family, exits, quiet, decks }) {
     const sections = /* @__PURE__ */ new Map();
-    const drawn = decks.map(({ deck, wing, plan }) => ({
+    const drawn = decks.map(({ deck, wing = true, plan }) => ({
       deck,
       wing,
       plan: plan.map((item, index) => {
@@ -381,7 +388,7 @@
     const order = ["first", "business", "comfort", "economy"].filter((cabin) => sections.has(cabin));
     return {
       family,
-      version: 3,
+      version: 4,
       // The service looks for a seat in the only section of its class.
       sections: order.map((cabin) => ({ cabin, rows: sections.get(cabin) })),
       decks: drawn
@@ -1259,33 +1266,39 @@
     const chair = (x0, x1, y0, y1, arms) => (arms ? part2("seat-dark", x0 + 5, x1 - 3, y0, y0 + arms, arms / 2) + part2("seat-dark", x0 + 5, x1 - 3, y1 - arms, y1, arms / 2) : "") + part2("seat-body", x0, x1 - 2, y0 + (arms ? arms * 0.8 : 0), y1 - (arms ? arms * 0.8 : 0), 4) + part2("seat-dark", x1 - 6, x1, y0 + 0.8, y1 - 0.8, 2.8);
     let middle = [along / 2 - 2.5, across / 2];
     let art = "";
-    if (suite) {
-      const first = cabin === "first";
-      const wide2 = Math.min(across * (first ? 0.6 : 0.58), first ? 34 : 28);
-      const wall2 = 1.4;
-      const y0 = close === "start" ? wall2 + 2 : across - wall2 - 2 - wide2;
+    if (suite && cabin === "first") {
+      const bed = Math.max(9, Math.min(20, across - 32));
+      const start2 = close === "start";
+      const lane = (from, to) => start2 ? [from, to] : [across - to, across - from];
+      const back = along - 5;
+      art += part2("seat-shell", 1.4, along - 1.4, 1.4, across - 1.4, 7);
+      art += part2("seat-bed", 6, back, ...lane(across - 4.5 - bed, across - 4.5), 4);
+      art += part2("seat-pillow", back - 9, back - 2, ...lane(across - 2.5 - bed, across - 6.5), 2.5);
+      const chairWide = across - bed - 11;
+      art += part2("seat-table", 6, along * 0.32, ...lane(5, 4 + chairWide), 6);
+      art += chair(along * 0.42, back, ...lane(4.5, 4.5 + chairWide), 4);
+      const door = consoleAtEnd ? across - 1.4 : 1.4;
+      art += part2("seat-door", along * 0.36, along * 0.64, door - 1.6, door + 1.6, 1.6);
+      const [y0, y1] = lane(4.5, 4.5 + chairWide);
+      middle = [(along * 0.42 + back) / 2 - 2, (y0 + y1) / 2];
+    } else if (suite) {
+      const wide2 = Math.min(across * 0.6, 28);
+      const y0 = close === "start" ? 2.5 : across - 2.5 - wide2;
       const y1 = y0 + wide2;
-      const table = close === "start" ? [y1 + 2.5, across - wall2 - 2] : [wall2 + 2, y0 - 2.5];
-      const back = along - 3.6;
-      const seat2 = first ? along * 0.42 : along * 0.3;
-      art += part2("seat-shell", wall2, along - wall2, wall2, across - wall2, 5);
-      art += part2("seat-rest", wall2 + 2.4, first ? along * 0.3 : along * 0.22, y0 + 3, y1 - 3, 2);
-      art += part2("seat-table", first ? along * 0.36 : along * 0.42, back, table[0], table[1], 2.5);
-      if (first) {
-        art += part2("seat-screen", wall2 + 1.2, wall2 + 3.4, table[0], table[1], 1);
-        art += part2(
-          "seat-lamp",
-          back - 7,
-          back - 3,
-          (table[0] + table[1]) / 2 - 2,
-          (table[0] + table[1]) / 2 + 2,
-          2
-        );
-        const door = consoleAtEnd ? across - wall2 : wall2;
-        art += part2("seat-door", along * 0.1, along * 0.36, door - 1.4, door + 1.4, 1.4);
-      }
-      art += chair(seat2, back, y0, y1, 3);
-      middle = [(seat2 + back) / 2 - 2, (y0 + y1) / 2];
+      const table = close === "start" ? [y1 + 1.5, across - 3] : [3, y0 - 1.5];
+      const back = along - 3.4;
+      art += part2("seat-rest", 2, along * 0.27, y0 + 4, y1 - 4, 3);
+      art += part2("seat-table", along * 0.5, back, table[0], table[1], 3);
+      art += part2(
+        "seat-dark",
+        back - 1.5,
+        along - 0.6,
+        Math.min(y0, table[0]),
+        Math.max(y1, table[1]),
+        1.6
+      );
+      art += chair(along * 0.3, back, y0, y1, 3.4);
+      middle = [(along * 0.3 + back) / 2 - 2, (y0 + y1) / 2];
     } else if (cabin === "business") {
       art += part2("seat-rest", 2, along * 0.26, 5, across - 5, 2);
       art += chair(along * 0.3, along - 2.5, 2, across - 2, 4.4);
@@ -1306,7 +1319,7 @@
   // src/booking/aircraft-drawing.js
   var AISLE = 27;
   var LENGTH = {
-    wide: { first: 52, business: 33, comfort: 27, economy: 25 },
+    wide: { first: 62, business: 35, comfort: 30, economy: 27 },
     narrow: { business: 46, comfort: 31, economy: 28 }
   };
   var ROOM = 31;
@@ -1332,8 +1345,8 @@
     const seat2 = tall2 ? range((width - 44 - aisles * aisle) / across, 24, 32) : 26;
     const cabin = across * seat2 + aisles * aisle;
     const half = cabin / 2 + 12;
-    const nose = tall2 ? 112 : 66;
-    const tail = wing ? tall2 ? 170 : 96 : 70;
+    const nose = tall2 ? 118 : Math.max(88, half * 0.78);
+    const tail = wing ? tall2 ? 200 : Math.max(150, half * 1.12) : 84;
     const sizes = LENGTH[wide2 ? "wide" : "narrow"];
     const size = (item) => {
       if (item.room) return item.room[1] === "bar" ? BAR : ROOM;
@@ -1344,10 +1357,10 @@
     const stretch = tall2 || !wing ? 1 : range((width - nose - tail - 20) / cabins, 0.96, 1.35);
     const end = nose + cabins * stretch;
     const length = end + tail;
-    const engines = ["B747", "A380"].includes(source.family) ? [66, 156] : [wide2 ? 92 : 70];
+    const engines = ["B747", "A380"].includes(source.family) ? [72, 176] : [wide2 ? 96 : 72];
     let depth = cabin + 90;
     if (tall2) depth = width;
-    else if (wing) depth = 2 * (half + engines.at(-1) + (wide2 ? 60 : 78));
+    else if (wing) depth = 2 * (half + engines.at(-1) + (wide2 ? 66 : 74));
     const point = (l2, a) => tall2 ? [width / 2 - a, l2 + 10] : [l2 + 8, depth / 2 + a];
     const at = (l2, a) => point(l2, a).map((value) => value.toFixed(1)).join(" ");
     const frame = (l0, l1, a0, a1) => {
@@ -1361,8 +1374,8 @@
       };
     };
     const box = (name, radius, ...place) => {
-      const { x, y, width: w2, height: h } = frame(...place);
-      return `<rect class="${name}" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w2.toFixed(1)}" height="${h.toFixed(1)}" rx="${radius}"/>`;
+      const { x, y, width: w, height: h } = frame(...place);
+      return `<rect class="${name}" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="${radius}"/>`;
     };
     let edge = cabin / 2;
     const sides = lanes.map((seats2) => {
@@ -1381,22 +1394,21 @@
     let windows = "";
     let signs = "";
     const doors = [];
-    const starts = /* @__PURE__ */ new Map();
     const cell = (kind, l0, l1, [a0, a1]) => box("aircraft-room", 4, l0 + 3, l1 - 3, a0, a1) + icon(kind, (l0 + l1) / 2, (a0 + a1) / 2);
     const drawBar = (l0, l1) => {
       const middle = (l0 + l1) / 2;
       const r = (l1 - l0) * 0.3;
-      const reach = half * 0.42;
-      let bar = `<path class="aircraft-bar" d="M${at(middle - r, reach)}L${at(middle, reach)}C${at(middle + r * 1.3, reach)} ${at(middle + r * 1.3, -reach)} ${at(middle, -reach)}L${at(middle - r, -reach)}"/>`;
+      const reach2 = half * 0.42;
+      let bar = `<path class="aircraft-bar" d="M${at(middle - r, reach2)}L${at(middle, reach2)}C${at(middle + r * 1.3, reach2)} ${at(middle + r * 1.3, -reach2)} ${at(middle, -reach2)}L${at(middle - r, -reach2)}"/>`;
       for (const side of [1, -1])
         bar += box("aircraft-sofa", 5, l0 + 8, l1 - 8, side * (half - 10), side * (half - 24));
       for (const [x, a] of [
-        [middle - r * 0.4, reach + 11],
-        [middle + r * 0.5, reach + 5],
-        [middle + r * 1.35, reach * 0.36],
-        [middle + r * 1.35, -reach * 0.36],
-        [middle + r * 0.5, -reach - 5],
-        [middle - r * 0.4, -reach - 11]
+        [middle - r * 0.4, reach2 + 11],
+        [middle + r * 0.5, reach2 + 5],
+        [middle + r * 1.35, reach2 * 0.36],
+        [middle + r * 1.35, -reach2 * 0.36],
+        [middle + r * 0.5, -reach2 - 5],
+        [middle - r * 0.4, -reach2 - 11]
       ]) {
         const [cx, cy] = point(x, a);
         bar += `<circle class="aircraft-stool" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="4"/>`;
@@ -1432,7 +1444,6 @@
         item.rows.forEach((row, index) => {
           const l0 = l + index * pitch;
           const l1 = l0 + pitch;
-          starts.set(row.number, l0);
           if (row.exit && !wide2) doors.push([l0 + pitch * 0.4, 7]);
           row.blocks.forEach((block, lane) => {
             const [a0, a1] = sides[lane];
@@ -1487,72 +1498,104 @@
       }
       l = next2;
     }
-    const front = tall2 ? 14 : 8;
-    const hull = `M${at(front, 0)}C${at(front, half * 0.42)} ${at(front + nose * 0.36, half * 0.86)} ${at(nose + 22, half)}L${at(end - 20, half)}C${at(end + tail * 0.45, half)} ${at(length - 26, half * 0.34)} ${at(length - 6, 7)}Q${at(length, 0)} ${at(length - 6, -7)}C${at(length - 26, -half * 0.34)} ${at(end + tail * 0.45, -half)} ${at(end - 20, -half)}L${at(nose + 22, -half)}C${at(front + nose * 0.36, -half * 0.86)} ${at(front, -half * 0.42)} ${at(front, 0)}Z`;
+    const front = 8;
+    const from = nose + 8;
+    const reach = from - front;
+    const hull = `M${at(front, 0)}C${at(front, half * 0.34)} ${at(front + reach * 0.42, half)} ${at(from, half)}L${at(end - 8, half)}C${at(end + tail * 0.34, half)} ${at(length - 40, half * 0.3)} ${at(length - 7, 8)}Q${at(length - 2, 0)} ${at(length - 7, -8)}C${at(length - 40, -half * 0.3)} ${at(end + tail * 0.34, -half)} ${at(end - 8, -half)}L${at(from, -half)}C${at(front + reach * 0.42, -half)} ${at(front, -half * 0.34)} ${at(front, 0)}Z`;
     const shape = (fill, points) => `<path class="aircraft-wing" fill="${fill}" d="M${points.map(([x, a]) => at(x, a)).join("L")}Z"/>`;
     let wings2 = "";
+    let fin = "";
     if (wing) {
-      const root2 = starts.get(wing[0]);
-      const chord = starts.get(wing[1]) - root2 + 30;
+      const root2 = length * 0.345;
+      const chord = length * 0.225;
       const tip = half + (tall2 ? 420 : 340);
       const span = tip - half;
       const kink = half + span * 0.36;
       const lead2 = (a) => root2 + (a - half) * 0.62;
-      const trail = (a) => a < kink ? root2 + chord + (a - half) * 0.06 : root2 + chord + (kink - half) * 0.06 + (a - kink) * 0.42;
+      const trail = (a) => a < kink ? root2 + chord + (a - half) * 0.04 : root2 + chord + (kink - half) * 0.04 + (a - kink) * 0.42;
+      const r = wide2 ? 31 : 24;
       for (const side of [1, -1]) {
         const line = (edgeAt, from2, to) => `<path class="aircraft-line" d="M${at(edgeAt(half + from2), side * (half + from2))}L${at(edgeAt(half + to), side * (half + to))}"/>`;
-        wings2 += shape(`url(#aircraft-metal-${side > 0 ? "a" : "k"})`, [
-          [lead2(half), side * (half - 6)],
+        const metal2 = `url(#aircraft-metal-${side > 0 ? "a" : "k"})`;
+        const mounts = engines.map((from2) => {
+          const a = half + from2;
+          const e = lead2(a) - r * 1.95;
+          return { e, p: (x, y) => at(e + x * r, side * a + r * y) };
+        });
+        for (const { p } of mounts)
+          wings2 += `<path class="aircraft-core" d="M${p(2.6, -0.62)}L${p(3.9, -0.3)}Q${p(4.05, 0)} ${p(3.9, 0.3)}L${p(2.6, 0.62)}Z"/><path class="aircraft-engine" fill="url(#aircraft-nacelle)" d="M${p(0.16, -0.86)}C${p(0.9, -1.08)} ${p(2, -1.06)} ${p(3, -0.72)}L${p(3, 0.72)}C${p(2, 1.06)} ${p(0.9, 1.08)} ${p(0.16, 0.86)}Z"/><path class="aircraft-lip" d="M${p(0.16, -0.86)}Q${p(-0.1, 0)} ${p(0.16, 0.86)}L${p(0.42, 0.95)}Q${p(0.16, 0)} ${p(0.42, -0.95)}Z"/><path class="aircraft-line" d="M${p(1.5, -1.05)}Q${p(1.3, 0)} ${p(1.5, 1.05)}"/>`;
+        wings2 += shape(metal2, [
+          [lead2(half) - 16, side * (half - 6)],
+          [lead2(half + 26), side * (half + 26)],
           [lead2(tip), side * tip],
           [trail(tip), side * tip],
           [trail(kink), side * kink],
-          [trail(half), side * (half - 6)]
+          [trail(half) + 10, side * (half - 6)]
         ]);
-        wings2 += line((a) => lead2(a) + 13, 0, span);
+        for (const { p } of mounts)
+          wings2 += `<path class="aircraft-pylon" d="M${p(1.1, 0)}Q${p(1.6, -0.1)} ${p(2, -0.1)}L${p(2.7, 0)}L${p(2, 0.1)}Q${p(1.6, 0.1)} ${p(1.1, 0)}Z"/>`;
+        wings2 += line((a) => lead2(a) + 11, 30, span);
         wings2 += line((a) => trail(a) - chord * 0.17, 4, span * 0.36);
         wings2 += line((a) => trail(a) - chord * 0.15, span * 0.36, span * 0.78);
-        for (const share of [0.09, 0.22, 0.36, 0.52, 0.66]) {
+        for (const share of [0.12, 0.3, 0.5, 0.66]) {
           const a = half + span * share;
-          wings2 += `<path class="aircraft-flap" d="M${at(trail(a) - chord * 0.17, side * a)}L${at(trail(a) + 7, side * a)}"/>`;
+          wings2 += `<path class="aircraft-flap" d="M${at(trail(a) - chord * 0.14, side * a)}L${at(trail(a) + 8, side * a)}"/>`;
         }
-        for (const from2 of engines) {
-          const a = half + from2;
-          const e = lead2(a) - 52;
-          const r = wide2 ? 25 : 18;
-          const p = (x, y) => at(e + x, side * (a + r * y));
-          wings2 += `<path class="aircraft-engine" d="M${p(0, -0.86)}Q${p(-5, 0)} ${p(0, 0.86)}C${p(22, 1.12)} ${p(48, 1)} ${p(80, 0.5)}L${p(80, -0.5)}C${p(48, -1)} ${p(22, -1.12)} ${p(0, -0.86)}Z"/><path class="aircraft-line" d="M${p(11, -0.99)}Q${p(6, 0)} ${p(11, 0.99)}"/>`;
-        }
-        const fin = end + tail * (tall2 ? 0.34 : 0.16);
-        const from = half * 0.62;
-        const scale = tall2 ? 1 : 0.8;
-        wings2 += shape("#a9b8cb", [
-          [fin, side * from * 0.8],
-          [fin + 66 * scale, side * (half + 70)],
-          [fin + 92 * scale, side * (half + 70)],
-          [fin + 78 * scale, side * from * 0.45]
-        ]);
+        const base = end + tail * 0.34;
+        const deep = tail * 0.4;
+        const inner = half * 0.3;
+        const reachOut = half + (wide2 ? 92 : 78);
+        const edge2 = (a) => base + (a - inner) * 0.46;
+        const outer = edge2(reachOut) + deep * 0.42;
+        wings2 += `<path class="aircraft-wing" fill="${metal2}" d="M${at(base, side * inner)}L${at(edge2(reachOut - 8), side * (reachOut - 8))}Q${at(edge2(reachOut), side * reachOut)} ${at(edge2(reachOut) + 9, side * reachOut)}L${at(outer, side * reachOut)}L${at(base + deep * 1.12, side * inner)}Z"/>`;
+        wings2 += `<path class="aircraft-line" d="M${at(outer - deep * 0.14, side * reachOut)}L${at(base + deep * 0.8, side * inner)}"/>`;
       }
+      const blade = end + tail * 0.22;
+      const last = length + 2;
+      fin = `<path class="aircraft-fin" d="M${at(blade, 0)}Q${at(blade + tail * 0.3, 4.5)} ${at(blade + tail * 0.45, 4.5)}L${at(last, 1.4)}L${at(last, -1.4)}L${at(blade + tail * 0.45, -4.5)}Q${at(blade + tail * 0.3, -4.5)} ${at(blade, 0)}Z"/>`;
     }
     let exits = "";
-    for (const [middle, reach] of doors)
+    for (const [middle, reach2] of doors)
       for (const side of [1, -1]) {
         exits += box(
           "aircraft-door",
           2,
-          middle - reach,
-          middle + reach,
+          middle - reach2,
+          middle + reach2,
           side * (half + 2.5),
           side * (half - 2.5)
         );
         exits += `<path class="aircraft-arrow" d="M${at(middle - 5, side * (half + 8))}L${at(middle, side * (half + 14))}L${at(middle + 5, side * (half + 8))}"/>`;
       }
-    const c = tall2 ? 44 : 30;
-    const w = tall2 ? 16 : 11;
-    const cockpit = `<path class="aircraft-cockpit" d="M${at(c, half * 0.5)}C${at(c - 14, half * 0.36)} ${at(c - 18, half * 0.14)} ${at(c - 18, 0)}C${at(c - 18, -half * 0.14)} ${at(c - 14, -half * 0.36)} ${at(c, -half * 0.5)}L${at(c + w, -half * 0.44)}C${at(c - 2, -half * 0.2)} ${at(c - 2, half * 0.2)} ${at(c + w, half * 0.44)}Z"/><path class="aircraft-pane" d="M${at(c - 18, 0)}L${at(c - 1, 0)}M${at(c - 15, half * 0.24)}L${at(c + 1, half * 0.21)}M${at(c - 15, -half * 0.24)}L${at(c + 1, -half * 0.21)}"/>`;
+    const c = front + reach * 0.3;
+    const deepPane = reach * 0.14;
+    const band = (share) => {
+      const a = half * share;
+      const bend = reach * 0.62 * share * share * 1.5;
+      return [c + bend, a];
+    };
+    let cockpit = "";
+    for (const side of [1, -1])
+      for (const [near, far] of [
+        [0.015, 0.2],
+        [0.225, 0.385],
+        [0.41, 0.53]
+      ]) {
+        const [x0, a0] = band(near);
+        const [x1, a1] = band(far);
+        const thin = far > 0.5 ? 0.55 : 1;
+        cockpit += `<path class="aircraft-cockpit" d="M${at(x0, side * a0)}L${at(x1, side * a1)}L${at(x1 + deepPane * thin, side * a1 * 0.93)}L${at(x0 + deepPane, side * a0 * 0.95)}Z"/>`;
+      }
+    cockpit += `<path class="aircraft-line" d="M${at(front + reach * 0.13, half * 0.33)}Q${at(front + reach * 0.2, 0)} ${at(front + reach * 0.13, -half * 0.33)}"/>`;
     const lit = (id, stops, back) => `<linearGradient id="${id}" ${tall2 ? `x1="${back ? 1 : 0}" x2="${back ? 0 : 1}"` : `x2="0" y1="${back ? 1 : 0}" y2="${back ? 0 : 1}"`}>${stops.map(([offset, name]) => `<stop offset="${offset}" class="${name}"/>`).join("")}</linearGradient>`;
     const metal = [
       [0, "aircraft-shade"],
       [0.25, "aircraft-light"],
+      [1, "aircraft-shade"]
+    ];
+    const nacelle = [
+      [0, "aircraft-shade"],
+      [0.4, "aircraft-top"],
       [1, "aircraft-shade"]
     ];
     const paint = [
@@ -1561,8 +1604,8 @@
       [0.78, "aircraft-top"],
       [1, "aircraft-side"]
     ];
-    const sheet = [tall2 ? width : length + 16, tall2 ? length + 20 : depth].map(Math.round);
-    const svg = `<svg class="aircraft-drawing" viewBox="0 0 ${sheet.join(" ")}" width="${sheet[0]}" height="${sheet[1]}" aria-hidden="true"><defs>` + lit("aircraft-paint", paint) + lit("aircraft-metal-a", metal, tall2) + lit("aircraft-metal-k", metal, !tall2) + `</defs><g class="aircraft-shell">${wings2}<path class="aircraft-hull" fill="url(#aircraft-paint)" d="${hull}"/></g>${cockpit}${windows}${signs}${exits}${rooms}<g class="aircraft-numbers">${numbers}</g></svg>`;
+    const sheet = [tall2 ? width : length + 40, tall2 ? length + 44 : depth].map(Math.round);
+    const svg = `<svg class="aircraft-drawing" viewBox="0 0 ${sheet.join(" ")}" width="${sheet[0]}" height="${sheet[1]}" aria-hidden="true"><defs>` + lit("aircraft-paint", paint) + lit("aircraft-metal-a", metal, tall2) + lit("aircraft-metal-k", metal, !tall2) + lit("aircraft-nacelle", nacelle) + `</defs><g class="aircraft-shell">${wings2}<path class="aircraft-hull" fill="url(#aircraft-paint)" d="${hull}"/></g>${cockpit}${fin}${windows}${signs}${exits}${rooms}<g class="aircraft-numbers">${numbers}</g></svg>`;
     return { svg, seats, width: sheet[0], height: sheet[1] };
   }
 
@@ -1614,7 +1657,12 @@
       solo: "вплотную к окну",
       pair: "рядом для двоих",
       bar: "Бар",
-      marks: { front: "Первый ряд", quiet: "Тихий ряд", last: "Последний ряд" }
+      marks: {
+        exit: "Место у выхода",
+        front: "Первый ряд",
+        quiet: "Тихий ряд",
+        last: "Последний ряд"
+      }
     },
     en: {
       scheme: "Aircraft scheme",
@@ -1645,7 +1693,7 @@
       solo: "right by the window",
       pair: "side by side for two",
       bar: "Bar",
-      marks: { front: "First row", quiet: "Quiet row", last: "Last row" }
+      marks: { exit: "Exit seat", front: "First row", quiet: "Quiet row", last: "Last row" }
     },
     it: {
       scheme: "Schema dell’aereo",
@@ -1676,7 +1724,12 @@
       solo: "accanto al finestrino",
       pair: "affiancati, per due",
       bar: "Bar",
-      marks: { front: "Prima fila", quiet: "Fila tranquilla", last: "Ultima fila" }
+      marks: {
+        exit: "Posto all’uscita",
+        front: "Prima fila",
+        quiet: "Fila tranquilla",
+        last: "Ultima fila"
+      }
     }
   };
   var seatsOf = (layout2) => layout2.sections.flatMap(({ rows }) => rows.flatMap(({ blocks }) => blocks.flat()));
@@ -1776,13 +1829,16 @@
       item.append(swatch(kind), node("span", "", name));
       list.append(item);
     }
-    for (const id of ["front", "quiet", "last"]) {
+    for (const id of ["exit", "front", "quiet", "last"]) {
       const own = seats.filter(({ attributes }) => attributes.includes(id));
       if (!own.length) continue;
       const item = node("li");
-      const badge = node("span", "seat-sign");
-      badge.setAttribute("aria-hidden", "true");
-      badge.innerHTML = `<svg viewBox="0 0 9.4 9.6">${seatMark(id)}</svg>`;
+      let badge = swatch("exitSeat");
+      if (id !== "exit") {
+        badge = node("span", "seat-sign");
+        badge.setAttribute("aria-hidden", "true");
+        badge.innerHTML = `<svg viewBox="0 0 9.4 9.6">${seatMark(id)}</svg>`;
+      }
       const factor = Math.min(...own.map(fareFactor));
       item.append(badge, node("span", "", text.marks[id] + " " + price([factor], locale2)));
       list.append(item);
@@ -1817,7 +1873,7 @@
         button.type = "button";
         button.value = seat2.id;
         button.dataset.kind = seat2.cabin;
-        const special = ["front", "quiet", "last"].find((id) => seat2.attributes.includes(id));
+        const special = ["exit", "front", "quiet", "last"].find((id) => seat2.attributes.includes(id));
         if (special) button.dataset.row = special;
         button.innerHTML = art.svg;
         const letter = node("span", "", seat2.id.replace(/\d+/, ""));

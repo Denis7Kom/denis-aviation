@@ -11,13 +11,18 @@ const wall = { wall: true };
 const layouts = [
   {
     family: 'E190',
-    codes: 'E170 E75S E75L E190 E195 E290 E295 BCS1 BCS3 CRJ1 CRJ2 CRJ7 CRJ9 CRJX',
+    codes:
+      'E170 E75S E75L E190 E195 E290 E295 BCS1 BCS3 CRJ1 CRJ2 CRJ7 CRJ9 CRJX ' +
+      // Every civil Cessna for passengers: pistons, turboprops, Citation jets.
+      'C120 C140 C150 C152 C162 C170 C172 C72R C175 C177 C77R C180 C182 C82R C82S C82T C185 C195 ' +
+      'C205 C206 T206 C207 C210 P210 T210 C240 COL3 COL4 C303 C310 C320 C335 C336 C337 P337 C340 ' +
+      'C402 C404 C411 C414 C421 C425 C441 C208 F406 C02T C04T C06T C07T C10T C14T C21T ' +
+      'C500 C501 C510 C525 C25A C25B C25C C25M C526 C550 C551 C55B C560 C56X C650 C680 C68A C700 C750',
     exits: [11],
     quiet: [6, 7],
     decks: [
       {
         deck: 'main',
-        wing: [9, 15],
         plan: [
           room('wc', null, 'galley', true),
           part('economy', 1, 25, 'AC/DF'),
@@ -28,17 +33,34 @@ const layouts = [
   },
   {
     family: 'B737',
-    codes: 'B731 B732 B733 B734 B735 B736 B737 B738 B739 B37M B38M B39M B3XM',
+    codes: 'B731 B732 B733 B734 B735 B736 B737 B738 B37M B38M',
     exits: [16, 17],
     quiet: [9, 10],
     decks: [
       {
         deck: 'main',
-        wing: [14, 21],
         plan: [
           room('wc', null, 'galley', true),
           part('economy', 1, 33, 'ABC/DEF', { 1: 'ABC/', 13: null }),
           room('wc', null, 'wc', true),
+        ],
+      },
+    ],
+  },
+  {
+    family: 'B737-900',
+    codes: 'B739 B39M B3XM',
+    exits: [16, 17],
+    quiet: [11, 12],
+    decks: [
+      {
+        deck: 'main',
+        plan: [
+          room('wc', null, 'galley', true),
+          part('business', 1, 4, 'AB/EF'),
+          wall,
+          part('economy', 6, 33, 'ABC/DEF', { 13: null }),
+          room('wc2', null, 'wc', true),
         ],
       },
     ],
@@ -51,7 +73,6 @@ const layouts = [
     decks: [
       {
         deck: 'main',
-        wing: [10, 17],
         plan: [
           room('wc', null, 'galley', true),
           part('economy', 1, 30, 'ABC/DEF'),
@@ -68,7 +89,6 @@ const layouts = [
     decks: [
       {
         deck: 'main',
-        wing: [12, 20],
         plan: [
           room('wc', null, 'galley', true),
           part('business', 1, 4, 'AB/EF'),
@@ -87,10 +107,9 @@ const layouts = [
     decks: [
       {
         deck: 'main',
-        wing: [30, 42],
         plan: [
           room('wc', 'galley', null, true),
-          part('business', 1, 8, 'A/DG/K', { 8: 'A//' }),
+          part('business', 1, 7, 'A/DG/K'),
           room('wc', 'galley', null, true),
           part('comfort', 20, 23, 'AC/DEG/HK'),
           wall,
@@ -110,7 +129,6 @@ const layouts = [
     decks: [
       {
         deck: 'main',
-        wing: [20, 34],
         plan: [
           room('wc', 'galley', null, true),
           part('first', 1, 2, 'A/DG/K'),
@@ -137,7 +155,6 @@ const layouts = [
     decks: [
       {
         deck: 'main',
-        wing: [15, 26],
         plan: [
           room('wc', 'galley', null, true),
           part('business', 1, 5, 'A/DG/K'),
@@ -157,23 +174,23 @@ const layouts = [
   {
     family: 'B777-200',
     codes: 'B772 B77L',
-    exits: [28, 47],
-    quiet: [37, 38, 52, 53],
+    exits: [32],
+    quiet: [25, 26, 38, 39],
     decks: [
       {
         deck: 'main',
-        wing: [29, 43],
         plan: [
           room('wc', 'galley', 'wc', true),
-          part('business', 7, 12, 'A/DG/K'),
-          room(null, 'wc', null, true),
-          part('economy', 28, 46, 'ABC/DFG/HJK', { 28: 'ABC//HJK' }),
+          part('business', 1, 3, 'A/DG/K'),
+          room('wc', 'galley', 'wc', true),
+          part('comfort', 10, 16, 'AC/DEFG/HK'),
+          wall,
+          part('economy', 20, 31, 'ABC/DEFG/HJK'),
           room('wc', 'wc', 'wc', true),
-          part('economy', 47, 60, 'ABC/DFG/HJK', {
-            47: 'ABC//HJK',
-            58: 'AC/DFG/HJK',
-            59: '/DFG/',
-            60: '/DFG/',
+          part('economy', 32, 45, 'ABC/DEFG/HJK', {
+            32: 'ABC//HJK',
+            44: 'AC/DEFG/HK',
+            45: 'AC/DEFG/HK',
           }),
           room('wc', 'wc', 'wc', true),
           room(null, 'galley', null),
@@ -189,7 +206,6 @@ const layouts = [
     decks: [
       {
         deck: 'main',
-        wing: [14, 32],
         plan: [
           room('wc', 'galley', 'wc', true),
           part('first', 1, 2, 'A/DG/K'),
@@ -219,7 +235,6 @@ const layouts = [
     decks: [
       {
         deck: 'main',
-        wing: [17, 30],
         plan: [
           part('first', 1, 3, 'A/DG/K', { 1: 'A//K', 2: 'A//K' }),
           room('wc', null, 'wc', true),
@@ -246,7 +261,7 @@ const layouts = [
       },
       {
         deck: 'upper',
-        wing: null,
+        wing: false,
         plan: [
           room('wc', null, 'wc', true),
           part('business', 81, 87, 'AC/HK'),
@@ -263,7 +278,6 @@ const layouts = [
     decks: [
       {
         deck: 'main',
-        wing: [52, 66],
         plan: [
           room('wc', 'galley', 'wc', true),
           part('comfort', 33, 40, 'AC/DEFG/HK', { 33: '/DEFG/', 40: '/DEFG/' }),
@@ -278,7 +292,6 @@ const layouts = [
       },
       {
         deck: 'upper',
-        wing: [11, 19],
         plan: [
           room('wc', 'galley', 'wc', true),
           part('first', 1, 4, 'A/DG/K', { 1: 'A//K' }),
@@ -339,7 +352,7 @@ function markEnds(rows, before, behind) {
 
 function expandLayout({ family, exits, quiet, decks }) {
   const sections = new Map();
-  const drawn = decks.map(({ deck, wing, plan }) => ({
+  const drawn = decks.map(({ deck, wing = true, plan }) => ({
     deck,
     wing,
     plan: plan.map((item, index) => {
@@ -361,7 +374,7 @@ function expandLayout({ family, exits, quiet, decks }) {
   const order = ['first', 'business', 'comfort', 'economy'].filter((cabin) => sections.has(cabin));
   return {
     family,
-    version: 3,
+    version: 4,
     // The service looks for a seat in the only section of its class.
     sections: order.map((cabin) => ({ cabin, rows: sections.get(cabin) })),
     decks: drawn,
