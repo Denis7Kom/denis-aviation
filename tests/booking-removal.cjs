@@ -22,6 +22,13 @@ const assert = require('node:assert/strict');
         { name: path, fields: {}, updateTime: 'initial' },
       ]),
     );
+    rows.get(ticket).fields = { id: { stringValue: 'flight' }, seat: { stringValue: '1A' } };
+    rows.get(seat).fields = Object.fromEntries(
+      Object.entries({ seat: '1A', uid: 'alice', name: 'Alice' }).map(([key, stringValue]) => [
+        key,
+        { stringValue },
+      ]),
+    );
     const commits = [];
     let version = 0;
     const error = (code, status) => Response.json({ error: { status: code } }, { status });
@@ -61,9 +68,12 @@ const assert = require('node:assert/strict');
         }
         const name = write.update.name;
         const updateTime = `2026-01-01T00:00:${String(++version).padStart(2, '0')}Z`;
+        const fields = { ...rows.get(name)?.fields, ...write.update.fields };
+        for (const key of write.updateMask?.fieldPaths ?? [])
+          if (!write.update.fields[key]) delete fields[key];
         rows.set(name, {
           name,
-          fields: { ...rows.get(name)?.fields, ...write.update.fields },
+          fields,
           updateTime,
         });
         return { updateTime };
@@ -74,7 +84,7 @@ const assert = require('node:assert/strict');
   }
   function assertRemoved({ rows, commits }) {
     for (const path of [owner, ticket, contact, booking, operation]) assert(!rows.has(path));
-    assert(rows.has(seat), 'anonymous occupied-seat record must remain');
+    assert.deepEqual(Object.keys(rows.get(seat).fields), ['seat'], 'the seat stays without a name');
     assert(commits.every((writes) => writes[0].currentDocument));
     assert.equal(commits.at(-1)[0].delete, owner);
     assert(

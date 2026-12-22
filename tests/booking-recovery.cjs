@@ -66,10 +66,6 @@ const assert = require('node:assert/strict');
   let queue = Promise.resolve();
   const store = {
     get: async (path) => rows.get(path) ?? null,
-    list: async (prefix) =>
-      [...rows.keys()]
-        .filter((path) => path.startsWith(prefix + '/'))
-        .map((path) => path.slice(prefix.length + 1)),
     listDocuments: async (path) =>
       [...rows]
         .filter(([key]) => key.startsWith(path + '/') && !key.slice(path.length + 1).includes('/'))

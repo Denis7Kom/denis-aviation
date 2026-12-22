@@ -197,7 +197,8 @@ async function reserve(store, uid, input, now, filedMinutes) {
       tx.create(userPath + '/tickets/' + reference, ticket),
       tx.create(operationPath, { hash, reference }),
       tx.create(accountLock, { reference }),
-      tx.create(seatPath, { seat: seat.id }),
+      // The name is public on the scheme (DA-FR-178), the uid never leaves the service.
+      tx.create(seatPath, { seat: seat.id, uid, name: details.display }),
       tx.create('reservationBookings/' + reference, { uid, flight: itinerary.id }),
     ];
     if (!bound) writes.push(tx.create(flightPath, itinerary));
@@ -258,13 +259,21 @@ export function bookingApi({
         const itinerary = currentItinerary(await store.get(currentPath), now());
         await filedMinutes(itinerary);
         const flightPath = 'reservationFlights/' + itinerary.id;
-        const [bound, taken, settings] = await Promise.all([
+        const [bound, seats, settings, hidden] = await Promise.all([
           store.get(flightPath),
-          store.list(flightPath + '/seats', 400),
+          store.listDocuments(flightPath + '/seats'),
           store.get(settingsPath),
+          store.listDocuments('topHidden'),
         ]);
         checkLayout(itinerary, bound);
-        const value = { itinerary, taken, discountPercent: discountOf(settings) };
+        const hiddenIds = new Set(hidden.map(({ id }) => id));
+        const named = seats.filter(({ name, uid }) => name && !hiddenIds.has(uid));
+        const value = {
+          itinerary,
+          taken: seats.map(({ id }) => id),
+          passengers: Object.fromEntries(named.map(({ id, name }) => [id, name])),
+          discountPercent: discountOf(settings),
+        };
         availability = { value, at: now() };
         return response(value);
       }

@@ -94,7 +94,7 @@ const labels = {
 };
 
 // Version of docs/PRIVACY_POLICY.md accepted by signing in (DA-FR-133).
-const POLICY_VERSION = '2.0';
+const POLICY_VERSION = '2.1';
 
 const root = document.querySelector('[data-booking-root]');
 const status = root.querySelector('[data-booking-status]');
@@ -122,7 +122,7 @@ let message = 'loading';
 let busy = false;
 let seat = null;
 let itinerary = null;
-let taken = new Set();
+let taken = new Map(); // seat → name of the passenger, empty when it is not public
 let fare = null;
 let discount = 100;
 let pending = null;
@@ -384,7 +384,7 @@ async function loadFlight() {
     throw new Error('unsupported');
   if (itinerary?.id !== data.itinerary.id) seat = null;
   itinerary = data.itinerary;
-  taken = new Set(data.taken);
+  taken = new Map(data.taken.map((id) => [id, data.passengers?.[id] ?? '']));
   discount = data.discountPercent ?? 100;
   if (seat && taken.has(seat.id)) seat = null;
 }

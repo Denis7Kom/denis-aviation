@@ -9,6 +9,7 @@ const labels = {
     seat: 'Место',
     taken: 'занято',
     free: 'Свободно',
+    pressToSee: 'Занято, нажмите и увидите кто',
     exit: 'Выход',
     ordinary: 'обычная цена',
     against: 'к обычной цене',
@@ -46,6 +47,7 @@ const labels = {
     seat: 'Seat',
     taken: 'taken',
     free: 'Free',
+    pressToSee: 'Taken, press to see who',
     exit: 'Exit',
     ordinary: 'ordinary price',
     against: 'against the ordinary price',
@@ -78,6 +80,7 @@ const labels = {
     seat: 'Posto',
     taken: 'occupato',
     free: 'Libero',
+    pressToSee: 'Occupato, premi per vedere chi',
     exit: 'Uscita',
     ordinary: 'prezzo normale',
     against: 'sul prezzo normale',
@@ -208,6 +211,15 @@ function drawLegend(layout, locale) {
   return list;
 }
 
+// Two letters fit on a seat: of the first two words or of the only one.
+export function initials(name) {
+  const words = name.trim().split(/\s+/);
+  const letters = words[1]
+    ? words.slice(0, 2).map((word) => Array.from(word)[0])
+    : Array.from(name);
+  return letters.slice(0, 2).join('').toUpperCase();
+}
+
 function drawKey(layout, locale, manifest) {
   const text = labels[locale];
   const rooms = new Set(layout.decks.flatMap(({ plan }) => plan.flatMap(({ room }) => room ?? [])));
@@ -222,6 +234,7 @@ function drawKey(layout, locale, manifest) {
       : [
           ['chosen', text.chosen],
           ['taken', text.occupied],
+          ['named', text.pressToSee],
         ]),
     ['exit', text.exit],
     ['wc', text.wc],
@@ -253,7 +266,8 @@ function drawKey(layout, locale, manifest) {
 
 // Draws into `root`; `choose` gets the pressed seat. Returns the functions that change the scheme.
 // The manifest of the administrator (DA-FR-177) turns the choice around: `taken` is a map from the
-// seat to the passenger, a taken seat can be pressed and a free one cannot.
+// seat to the passenger, a taken seat can be pressed and a free one cannot. In the booking the map
+// holds the public names (DA-FR-178): a named seat shows who sits there and is never chosen.
 export function createSeatMap(root, choose, { manifest = false } = {}) {
   let buttons = [];
   let layout = null;
@@ -262,6 +276,7 @@ export function createSeatMap(root, choose, { manifest = false } = {}) {
   let chosen = '';
 
   let deck = '';
+  let bubble = null;
   let viewport = null;
   let drawnWidth = 0;
   const tallPage = matchMedia('(max-width: 899px)');
@@ -305,7 +320,10 @@ export function createSeatMap(root, choose, { manifest = false } = {}) {
       ].join(', ');
       return button;
     });
-    aircraft.append(...buttons);
+    bubble = node('span', 'seat-name');
+    bubble.hidden = true;
+    bubble.setAttribute('aria-hidden', 'true');
+    aircraft.append(...buttons, bubble);
     viewport.replaceChildren(aircraft);
   }
 
@@ -356,6 +374,21 @@ export function createSeatMap(root, choose, { manifest = false } = {}) {
     for (const other of buttons) other.tabIndex = other === button ? 0 : -1;
   }
 
+  // The full name over the seat, inside the edges of the aircraft.
+  function showName(button) {
+    if (!bubble) return;
+    const name = !manifest && button ? taken.get(button.value) : '';
+    bubble.hidden = !name;
+    if (!name) return;
+    bubble.textContent = button.value + ', ' + name;
+    const half = bubble.offsetWidth / 2 + 6;
+    const middle = button.offsetLeft + button.offsetWidth / 2;
+    const above = button.offsetTop - bubble.offsetHeight - 6;
+    bubble.style.left =
+      Math.max(half, Math.min(middle, bubble.parentElement.offsetWidth - half)) + 'px';
+    bubble.style.top = (above > 4 ? above : button.offsetTop + button.offsetHeight + 6) + 'px';
+  }
+
   function mark() {
     if (manifest)
       for (const button of root.querySelectorAll('.deck-switch button')) {
@@ -365,26 +398,53 @@ export function createSeatMap(root, choose, { manifest = false } = {}) {
       }
     for (const button of buttons) {
       const occupied = taken.has(button.value);
-      button.disabled = occupied !== manifest;
+      const name = occupied && !manifest ? taken.get(button.value) : '';
+      button.disabled = occupied !== manifest && !name;
+      button.toggleAttribute('data-named', Boolean(name));
+      if (name) button.setAttribute('aria-disabled', 'true');
+      else button.removeAttribute('aria-disabled');
+      button.lastElementChild.textContent = name ? initials(name) : button.value.replace(/\d+/, '');
       button.setAttribute('aria-pressed', String(button.value === chosen));
       button.setAttribute(
         'aria-label',
         button.dataset.about +
-          (occupied ? ', ' + (manifest ? taken.get(button.value) : labels[locale].taken) : ''),
+          (occupied
+            ? ', ' +
+              (manifest
+                ? taken.get(button.value)
+                : labels[locale].taken + (name ? ': ' + name : ''))
+            : ''),
       );
       if (manifest) button.title = taken.get(button.value) ?? '';
     }
-    const free = buttons.filter((button) => !button.disabled);
+    const key = root.querySelector('.seat-swatch[data-kind="named"]')?.parentElement;
+    if (key) key.hidden = !Array.from(taken.values()).some(Boolean);
+    const free = buttons.filter((button) => !button.disabled && !button.hasAttribute('data-named'));
     const start = free.find((button) => button.value === chosen) ?? free[0];
     if (start) startAt(start);
   }
 
   root.addEventListener('click', (event) => {
     const button = event.target.closest('.seat');
-    if (button && !button.disabled) choose(button.value);
+    if (!button || button.disabled) return showName(null);
+    if (button.hasAttribute('data-named')) return showName(button);
+    showName(null);
+    choose(button.value);
   });
+  for (const [event, shown] of [
+    ['pointerover', true],
+    ['pointerout', false],
+    ['focusin', true],
+    ['focusout', false],
+  ])
+    root.addEventListener(event, ({ target, pointerType }) => {
+      // A finger has no hover: its press is the click above.
+      if (pointerType === 'touch') return;
+      const button = target.closest('.seat');
+      if (button) showName(shown ? button : null);
+    });
 
-  // Arrows go to the nearest free seat on that side, whichever way the aircraft lies.
+  // Arrows go to the nearest seat on that side that is free or has a name, whichever way the aircraft lies.
   root.addEventListener('keydown', (event) => {
     const side = {
       ArrowLeft: [-1, 0],

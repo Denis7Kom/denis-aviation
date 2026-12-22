@@ -140,7 +140,7 @@ const assert = require('node:assert/strict');
   const documents = new Map([['liveFlight/current', flight]]);
   const connect = async () => ({
     get: async (path) => documents.get(path) ?? null,
-    list: async () => [],
+    listDocuments: async () => [],
     transaction: async (run) => {
       const tx = {
         get: async (...paths) => paths.map((path) => documents.get(path) ?? null),

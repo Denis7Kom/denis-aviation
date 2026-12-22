@@ -19,10 +19,10 @@ const assert = require('node:assert/strict');
   let chain = Promise.resolve();
   const connect = async () => ({
     get: async (path) => documents.get(path) ?? null,
-    list: async (prefix) =>
-      [...documents.keys()]
-        .filter((path) => path.startsWith(prefix + '/'))
-        .map((path) => path.slice(prefix.length + 1)),
+    listDocuments: async (prefix) =>
+      [...documents]
+        .filter(([path]) => path.startsWith(prefix + '/'))
+        .map(([path, data]) => ({ id: path.slice(prefix.length + 1), ...data })),
     transaction: (run) => {
       const job = chain.then(async () => {
         const tx = {
@@ -108,6 +108,22 @@ const assert = require('node:assert/strict');
   const [champion, championInput] = attempts[first];
   const [other] = attempts[1 - first];
   assert.equal(loser.data.error, 'taken');
+  // TCS-BOOK-18: everybody sees the name of a taken seat, never the account; a passenger hidden by
+  // the owner and a seat taken before the rule have no name.
+  const seatsNow = async () => {
+    // A new service has no answer kept for three seconds.
+    const fresh = bookingApi({ connect, now: () => now, plan: async () => filed });
+    const reply = await (await fresh(request('/availability'), env)).json();
+    return [reply.taken, reply.passengers, JSON.stringify(reply).includes(champion)];
+  };
+  assert.deepEqual(await seatsNow(), [['25A'], { '25A': 'Test passenger' }, false]);
+  documents.set('topHidden/' + champion, { id: champion });
+  assert.deepEqual(await seatsNow(), [['25A'], {}, false]);
+  documents.delete('topHidden/' + champion);
+  const oldSeat = 'reservationFlights/' + flight.id + '/seats/25C';
+  documents.set(oldSeat, { seat: '25C' });
+  assert.deepEqual((await seatsNow())[1], { '25A': 'Test passenger' });
+  documents.delete(oldSeat);
   assert.equal((await call('/tickets/' + winner.data.reference, other)).status, 404);
   assert.equal((await call('/tickets/' + winner.data.reference, champion)).status, 200);
   assert.equal(
