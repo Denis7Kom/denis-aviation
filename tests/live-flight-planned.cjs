@@ -2,7 +2,7 @@ const assert = require('node:assert/strict');
 
 // TCS-LIVE-08 / DA-TF-LIVE-08-A: the nearest planned flight from the owner's pre-filed plan.
 (async () => {
-  const { OWNER_CID, observePrefile } = await import('../src/live-flight/state.js');
+  const { OWNER_CID, bookingState, observePrefile } = await import('../src/live-flight/state.js');
   const now = Date.parse('2026-12-22T20:05:00Z');
   const stamp = (value) => new Date(value).toISOString();
   const plan = (overrides = {}) => ({
@@ -62,6 +62,14 @@ const assert = require('node:assert/strict');
   );
   assert.equal(observePrefile({ general: feed([]).general, pilots: [] }, OWNER_CID, now), null);
   assert.equal(observePrefile(null, OWNER_CID, now), null);
+
+  // TCS-HUB-01: the booking part appears only with a flight (#218).
+  assert.equal(bookingState('unavailable', false, false, undefined), undefined, 'first load');
+  assert.equal(bookingState('offline', false, false, 'live'), 'none');
+  assert.equal(bookingState('offline', true, false, 'none'), 'planned');
+  assert.equal(bookingState('live', false, true, 'planned'), 'open');
+  assert.equal(bookingState('live', false, false, 'open'), 'live');
+  assert.equal(bookingState('stale', false, false, 'open'), 'open', 'a short break keeps the form');
   console.log('PASS: nearest planned flight from the pre-filed plan');
 })().catch((error) => {
   console.error(error);

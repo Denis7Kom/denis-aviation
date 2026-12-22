@@ -109,38 +109,15 @@
     </div>
   </form>
   <section data-booking-ticket class="booking-ticket" tabindex="-1" hidden></section>
-  <section data-booking-tickets class="booking-ticket" aria-live="polite" hidden></section>
+  <div class="actions booking-mine" data-booking-mine hidden>
+    <span data-booking-tickets aria-live="polite" hidden></span>
+    <a
+      class="button"
+      href="{{root}}account/#tickets"
+      data-en="My tickets"
+      data-it="I miei biglietti"
+      >Мои билеты</a
+    >
+  </div>
   <!--top-passengers-->
-  <form data-ticket-lookup class="booking-lookup" hidden>
-    <label
-      ><span data-en="Your ticket reference" data-it="Riferimento del tuo biglietto"
-        >Номер вашего билета</span
-      ><input name="reference" type="text" required maxlength="36" autocomplete="off"
-    /></label>
-    <button
-      type="submit"
-      class="button primary"
-      data-en="Open my ticket"
-      data-it="Apri il mio biglietto"
-    >
-      Открыть мой билет
-    </button>
-  </form>
-  <form data-booking-removal class="booking-removal" hidden>
-    <label
-      ><input type="checkbox" required /><span
-        data-en="Delete all my tickets and reservation contact data permanently"
-        data-it="Elimina definitivamente tutti i miei biglietti e recapiti delle prenotazioni"
-        >Навсегда удалить все мои билеты и контактные данные бронирований</span
-      ></label
-    >
-    <button
-      type="submit"
-      class="button danger"
-      data-en="Delete my reservation data"
-      data-it="Elimina i miei dati di prenotazione"
-    >
-      Удалить мои данные бронирования
-    </button>
-  </form>
 </article>

@@ -5,6 +5,7 @@ import {
   distanceTo,
   observeNetwork,
   observePrefile,
+  bookingState,
   weatherContext,
 } from './state.js';
 import { airportCity } from './city.js';
@@ -39,7 +40,7 @@ const tilesNode = root.querySelector('[data-flight-tiles]');
 const fromCity = root.querySelector('[data-route-from-city]');
 const toCity = root.querySelector('[data-route-to-city]');
 const statusNode = root.querySelector('[data-flight-status]');
-const timeNode = root.querySelector('[data-flight-time]');
+const bookingBlock = document.querySelector('#booking-block');
 const details = root.querySelector('[data-flight-details]');
 const radioNode = root.querySelector('[data-flight-radio]');
 const hoursStat = document.querySelector('[data-vatsim-hours]');
@@ -60,7 +61,7 @@ const copy = {
   ru: {
     remaining: 'Осталось',
     checking: 'Проверяем сеть VATSIM…',
-    idle: 'Денис сейчас на земле. Когда начнётся рейс в сети VATSIM, здесь появятся маршрут, высота, скорость и погода.',
+    idle: 'Все борта сейчас в ангаре. Когда начнётся рейс в сети VATSIM, здесь появится актуальная информация.',
     interrupted: 'Связь с VATSIM прервалась. Данные вернутся сами, обновлять страницу не нужно.',
     stages: [
       'Неизвестно',
@@ -117,7 +118,6 @@ const copy = {
     arrival: 'Погода прилёта',
     observed: 'Наблюдение',
     weatherPending: 'Загрузка наблюдения',
-    networkTime: 'Обновление VATSIM',
     condition: [
       'Ясно',
       'Переменная облачность',
@@ -133,7 +133,7 @@ const copy = {
   en: {
     remaining: 'Remaining',
     checking: 'Checking VATSIM…',
-    idle: 'Denis is on the ground. When a flight starts on VATSIM, its route, altitude, speed and weather appear here.',
+    idle: 'All aircraft are in the hangar. When a flight starts on VATSIM, live information appears here.',
     interrupted:
       'The VATSIM connection was interrupted. Data returns by itself, no need to reload.',
     stages: [
@@ -191,7 +191,6 @@ const copy = {
     arrival: 'Arrival weather',
     observed: 'Observation',
     weatherPending: 'Loading observation',
-    networkTime: 'VATSIM update',
     condition: [
       'Clear',
       'Partly cloudy',
@@ -207,7 +206,7 @@ const copy = {
   it: {
     remaining: 'Rimanenti',
     checking: 'Verifica di VATSIM…',
-    idle: 'Denis è a terra. Quando inizia un volo su VATSIM, qui compaiono rotta, quota, velocità e meteo.',
+    idle: 'Tutti gli aerei sono nell’hangar. Quando inizia un volo su VATSIM, qui compaiono le informazioni aggiornate.',
     interrupted:
       'La connessione a VATSIM si è interrotta. I dati tornano da soli, non serve ricaricare.',
     stages: [
@@ -265,7 +264,6 @@ const copy = {
     arrival: 'Meteo all’arrivo',
     observed: 'Osservazione',
     weatherPending: 'Caricamento osservazione',
-    networkTime: 'Aggiornamento VATSIM',
     condition: [
       'Sereno',
       'Parzialmente nuvoloso',
@@ -446,6 +444,16 @@ function renderManual(labels) {
   }
 }
 
+// The booking part under the status follows the flight (DA-FR-153).
+function announceFlight() {
+  if (!bookingBlock) return;
+  const last = bookingBlock.dataset.flight;
+  const value = bookingState(observation.status, Boolean(scheduled), !reserveLink.hidden, last);
+  if (!value || value === last) return;
+  bookingBlock.dataset.flight = value;
+  document.dispatchEvent(new CustomEvent('aviation:flight'));
+}
+
 function render() {
   const locale = Object.hasOwn(copy, document.documentElement.lang)
     ? document.documentElement.lang
@@ -467,12 +475,6 @@ function render() {
   statusNode.dataset.state = shown;
   const state = checked ? labels[shown] : labels.checking;
   if (statusNode.textContent !== state) statusNode.textContent = state;
-  timeNode.hidden = !Number.isFinite(observation.time);
-  if (!timeNode.hidden) {
-    timeNode.textContent = labels.networkTime + ' · ' + timestamp(observation.time, locale);
-    timeNode.dateTime = new Date(observation.time).toISOString();
-  }
-
   details.hidden = observation.status !== 'live';
   moreNode.hidden = details.hidden;
   routeNode.hidden = details.hidden && !scheduled;
@@ -535,6 +537,7 @@ function render() {
       stationaryArrival(flight, observation));
   const display = phaseKnown ? { phase: flight.phase, estimated: false } : estimated;
   reserveLink.hidden = !phaseKnown || !phasePermitsBooking(flight, Date.now());
+  announceFlight();
   const phaseIndex = PHASES.indexOf(display?.phase);
   phaseNode.hidden = observation.status !== 'live' || phaseIndex < 1;
   const progress =

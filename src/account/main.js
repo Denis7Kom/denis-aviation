@@ -16,6 +16,10 @@ const review = root.querySelector('[data-account-review]');
 const ticketNode = root.querySelector('[data-account-ticket]');
 const showTicket = ticketView(ticketNode);
 let opened = '';
+const lookup = root.querySelector('[data-ticket-lookup]');
+const removal = root.querySelector('[data-booking-removal]');
+const dataStatus = root.querySelector('[data-account-data-status]');
+let looked = null;
 const reviewTimes = root.querySelector('[data-review-times]');
 // DA-FR-133: version of docs/PRIVACY_POLICY.md accepted by signing in.
 const POLICY_VERSION = '2.0';
@@ -26,6 +30,8 @@ let lastData = null;
 
 const copy = {
   ru: {
+    removed: 'Билеты, контакты и прогресс удалены.',
+    badReference: 'Проверьте номер билета.',
     openTicket: 'Открыть билет',
     tgOn: 'Подключён',
     tgOff: 'Не подключён',
@@ -57,6 +63,8 @@ const copy = {
     notFound: 'Билет не найден.',
   },
   en: {
+    removed: 'Tickets, contacts and progress deleted.',
+    badReference: 'Check the ticket reference.',
     openTicket: 'Open ticket',
     tgOn: 'Connected',
     tgOff: 'Not connected',
@@ -88,6 +96,8 @@ const copy = {
     notFound: 'Ticket not found.',
   },
   it: {
+    removed: 'Biglietti, contatti e progressi eliminati.',
+    badReference: 'Controlla il riferimento del biglietto.',
     openTicket: 'Apri il biglietto',
     tgOn: 'Collegato',
     tgOff: 'Non collegato',
@@ -279,7 +289,9 @@ function render(data) {
 }
 
 function renderTicket() {
-  const ticket = lastData?.tickets.find((item) => item.reference === opened);
+  const ticket =
+    lastData?.tickets.find((item) => item.reference === opened) ??
+    (looked?.reference === opened ? looked : null);
   showTicket(ticket ?? null, language(), lastData?.journeys);
 }
 
@@ -289,6 +301,81 @@ root.querySelector('[data-account-tickets]').addEventListener('click', (event) =
   opened = reference;
   renderTicket();
   ticketNode.focus();
+});
+
+// Ticket by reference and removal of the reservation data (DA-FR-154, #218).
+function setDataStatus(key) {
+  dataStatus.dataset.code = key;
+  dataStatus.textContent = key ? t(key) : '';
+}
+lookup.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  if (!user) return;
+  const reference = lookup.elements.reference.value.trim().toLowerCase();
+  if (!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(reference))
+    return setDataStatus('badReference');
+  const id = generation;
+  const button = lookup.querySelector('button');
+  button.disabled = true;
+  try {
+    const receipt = await api('/tickets/' + reference);
+    if (id !== generation) return;
+    looked = receipt;
+    opened = receipt.reference;
+    setDataStatus('');
+    renderTicket();
+    ticketNode.focus();
+  } catch (error) {
+    if (id === generation) setDataStatus(error.message);
+  } finally {
+    button.disabled = false;
+  }
+});
+
+const removalButton = removal.querySelector('button');
+const syncRemoval = () => {
+  removalButton.disabled = !removal.querySelector('input').checked;
+};
+const emptySummary = {
+  completedFlights: 0,
+  durationMs: 0,
+  distanceKm: 0,
+  longestFlightMs: 0,
+  tier: 'Explorer',
+  nextTier: 'Bronze',
+  nextTierAtMs: 3600_000,
+  airports: [],
+  countries: 0,
+};
+syncRemoval();
+removal.addEventListener('change', syncRemoval);
+removal.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  if (!user || !lastData || !removal.reportValidity()) return;
+  const id = generation;
+  removalButton.disabled = true;
+  try {
+    // Addresses, chats and devices go too. If one half fails, the same button repeats both.
+    const [channel, data] = await Promise.allSettled([
+      notifier(user, '/account/forget', {}),
+      api('/data-removal', { confirm: true }),
+    ]);
+    if (id !== generation) return;
+    if (data.status === 'rejected') throw data.reason;
+    if (channel.status === 'rejected') throw channel.reason;
+    opened = '';
+    looked = null;
+    lookup.reset();
+    removal.reset();
+    render({ ...lastData, nickname: '', tickets: [], journeys: [], summary: emptySummary });
+    telegramRefresh();
+    channels.refresh();
+    setDataStatus('removed');
+  } catch (error) {
+    if (id === generation) setDataStatus(error.message);
+  } finally {
+    syncRemoval();
+  }
 });
 
 let firebase = null;
@@ -460,6 +547,11 @@ async function start() {
     root.querySelector('[data-account-journeys]').replaceChildren();
     root.querySelector('[data-account-tickets]').replaceChildren();
     opened = '';
+    looked = null;
+    lookup.reset();
+    removal.reset();
+    syncRemoval();
+    setDataStatus('');
     renderTicket();
     login.hidden = Boolean(current);
     setStatus(current ? 'loading' : 'auth');
@@ -485,4 +577,5 @@ new MutationObserver(() => {
     channels.draw();
   }
   if (status.dataset.code) setStatus(status.dataset.code);
+  if (dataStatus.dataset.code) setDataStatus(dataStatus.dataset.code);
 }).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });

@@ -14,7 +14,12 @@ assert.match(rule('.button.primary'), /background: #8cc4ff/);
 assert.match(rule('.button.danger'), /color: #ff9b92/);
 assert.ok(css.includes('.button:disabled'), 'disabled kind exists');
 
-const booking = fs.readFileSync('tickets/index.html', 'utf8');
+// The ticket lookup and the data removal live in the cabinet (#218).
+const booking = fs.readFileSync('account/index.html', 'utf8');
+assert.doesNotMatch(
+  fs.readFileSync('tickets/index.html', 'utf8') + fs.readFileSync('index.html', 'utf8'),
+  /data-ticket-lookup|data-booking-removal/,
+);
 assert.match(
   booking,
   /<form[^>]*data-ticket-lookup[^>]*class="booking-lookup"|class="booking-lookup"[^>]*data-ticket-lookup/,
@@ -22,8 +27,8 @@ assert.match(
 const removal = booking.slice(booking.indexOf('data-booking-removal'));
 assert.match(removal, /class="button danger"/, 'removal button is the danger kind');
 assert.match(
-  fs.readFileSync('src/booking/main.js', 'utf8'),
-  /busy \|\| !removal\.querySelector\('input'\)\.checked/,
+  fs.readFileSync('src/account/main.js', 'utf8'),
+  /removalButton\.disabled = !removal\.querySelector\('input'\)\.checked/,
   'removal button waits for the box',
 );
 for (const page of ['account/index.html', 'admin/index.html']) {
