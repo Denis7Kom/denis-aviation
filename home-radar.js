@@ -9,8 +9,9 @@
   var CLEAR = 18;
   var HORIZON = 8;
   var SPEED = 6;
-  var TURN = 40;
-  var TURN_RATE = 40;
+  var TURN = 50;
+  var TURN_RATE = 70;
+  var CALM = 2;
   var DEMO_AFTER = 30;
   var CALLSIGNS = "AFL246 BAW315 DLH430 UAE208 SWR17K ITY611 AFR82 QTR274 KLM905 THY1TA".split(" ");
   var radians = (degrees) => degrees * Math.PI / 180;
@@ -27,7 +28,7 @@
     return { distance: Math.hypot(x + vx * time, y + vy * time), time };
   }
   function createGame(random = Math.random) {
-    const game2 = { planes: [], alerts: [], score: 0, idle: Infinity, random };
+    const game2 = { planes: [], alerts: [], score: 0, idle: Infinity, quiet: 0, random };
     for (let slot = 0; slot < PLANES; slot++) game2.planes.push(arrive(game2, slot));
     return game2;
   }
@@ -35,7 +36,7 @@
   var speedOf = (game2) => SPEED * (1 + Math.min(game2.score, 12) * 0.05);
   function arrive(game2, slot) {
     const others = game2.planes.filter((plane) => plane && plane.slot !== slot);
-    const used = others.map(({ callsign }) => callsign);
+    const used = game2.planes.map(({ callsign }) => callsign);
     const free = CALLSIGNS.filter((callsign) => !used.includes(callsign));
     const candidate = () => {
       const edge = game2.random() * 360;
@@ -50,7 +51,7 @@
     const danger = (option) => Math.min(RADIUS, ...others.map((other) => closest(option, other, SPEED, 25).distance));
     const roomy = options.filter((option) => room(option) > 45);
     const pool = roomy.length ? roomy : options.sort((a, b) => room(b) - room(a)).slice(0, 1);
-    if (game2.random() < 0.66) pool.sort((a, b) => danger(a) - danger(b));
+    pool.sort((a, b) => danger(b) - danger(a));
     return {
       ...pool[0],
       slot,
@@ -59,11 +60,30 @@
       pressed: false
     };
   }
+  function meet(game2, speed) {
+    const options = [];
+    for (const plane2 of game2.planes)
+      for (const turn2 of [-90, -70, -50, -35, -20, 20, 35, 50, 70, 90]) {
+        const turned = { ...plane2, heading: plane2.heading + turn2 };
+        for (const other of game2.planes) {
+          if (other === plane2) continue;
+          const { distance, time } = closest(turned, other, speed, 16);
+          const x = other.x + velocity(other, speed)[0] * time;
+          const y = other.y + velocity(other, speed)[1] * time;
+          if (distance < 10 && time > 4 && Math.hypot(x, y) < RADIUS * 0.85)
+            options.push({ plane: plane2, turn: turn2 });
+        }
+      }
+    if (!options.length) return;
+    const { plane, turn } = options[Math.floor(game2.random() * options.length)];
+    plane.turn = turn;
+    game2.quiet = 0;
+  }
   function press(game2, slot) {
     const plane = game2.planes[slot];
     if (!playing(game2)) game2.score = 0;
     game2.idle = 0;
-    plane.turn += TURN;
+    plane.turn = Math.max(plane.turn, 0) + TURN;
     plane.pressed = true;
     return plane;
   }
@@ -72,9 +92,9 @@
     const speed = speedOf(game2);
     game2.idle += seconds;
     for (const plane of game2.planes) {
-      const turn = Math.min(plane.turn, TURN_RATE * seconds);
+      const turn = Math.sign(plane.turn) * Math.min(Math.abs(plane.turn), TURN_RATE * seconds);
       plane.turn -= turn;
-      plane.heading = (plane.heading + turn) % 360;
+      plane.heading = (plane.heading + turn + 360) % 360;
       const [vx, vy] = velocity(plane, speed);
       plane.x += vx * seconds;
       plane.y += vy * seconds;
@@ -95,15 +115,18 @@
             events.push({ type: "alert", a: a.callsign, b: b.callsign });
           } else if (!playing(game2) && near.time < 4 && !a.turn && !b.turn) {
             a.turn = b.turn = TURN;
-            events.push({ type: "auto", a: a.callsign, b: b.callsign });
+            if (!before.auto) events.push({ type: "auto", a: a.callsign, b: b.callsign });
+            before.auto = true;
           }
-          alerts.push({ a: a.callsign, b: b.callsign, slots: [i, j] });
+          alerts.push({ a: a.callsign, b: b.callsign, slots: [i, j], auto: before?.auto });
         } else if (before && playing(game2) && (a.pressed || b.pressed)) {
           game2.score++;
           events.push({ type: "solved", a: a.callsign, b: b.callsign });
         }
       }
     game2.alerts = alerts;
+    game2.quiet = alerts.length ? 0 : game2.quiet + seconds;
+    if (game2.quiet > CALM) meet(game2, speed);
     game2.planes.forEach((plane, slot) => {
       if (plane.gone || Math.hypot(plane.x, plane.y) > RADIUS + 1) {
         game2.alerts = game2.alerts.filter(({ slots }) => !slots.includes(slot));
@@ -161,6 +184,7 @@
   };
   var game = createGame();
   var message = ["watch"];
+  var heldUntil = 0;
   var angle = 40;
   var motion = window.DKAviation?.motion ?? true;
   var visible = false;
@@ -242,7 +266,7 @@
   }
   function tick(now) {
     frame = requestAnimationFrame(tick);
-    const seconds = Math.min((now - last) / 1e3, 0.05);
+    const seconds = Math.min((now - last) / 1e3, 0.25);
     last = now;
     const wasPlaying = playing(game);
     const events = step(game, seconds);
@@ -262,8 +286,14 @@
       });
     }
     draw();
-    for (const { type, a, b } of events) message = [type, a, b];
-    if (events.length || wasPlaying !== playing(game)) write();
+    const result = events.findLast(({ type }) => type !== "alert");
+    if (result) heldUntil = now + 2e3;
+    const [alert] = game.alerts;
+    const next = result ? [result.type, result.a, result.b] : now < heldUntil ? message : alert ? ["alert", alert.a, alert.b] : message[0] === "alert" ? ["watch"] : message;
+    if (next.join() !== message.join() || result || wasPlaying !== playing(game)) {
+      message = next;
+      write();
+    }
   }
   function run() {
     const on = motion && visible && !document.hidden;

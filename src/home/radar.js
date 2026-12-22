@@ -51,6 +51,8 @@ const svg = (name, attributes, parent) => {
 
 const game = createGame();
 let message = ['watch'];
+// A result stays on the line for two seconds, then the line follows the picture again.
+let heldUntil = 0;
 let angle = 40;
 let motion = window.DKAviation?.motion ?? true;
 let visible = false;
@@ -138,8 +140,8 @@ function write() {
 
 function tick(now) {
   frame = requestAnimationFrame(tick);
-  // A returning tab must not jump over a whole minute.
-  const seconds = Math.min((now - last) / 1000, 0.05);
+  // A slow computer keeps the pace, a returning tab does not jump over a whole minute.
+  const seconds = Math.min((now - last) / 1000, 0.25);
   last = now;
   const wasPlaying = playing(game);
   const events = step(game, seconds);
@@ -159,8 +161,22 @@ function tick(now) {
     });
   }
   draw();
-  for (const { type, a, b } of events) message = [type, a, b];
-  if (events.length || wasPlaying !== playing(game)) write();
+  const result = events.findLast(({ type }) => type !== 'alert');
+  if (result) heldUntil = now + 2000;
+  const [alert] = game.alerts;
+  const next = result
+    ? [result.type, result.a, result.b]
+    : now < heldUntil
+      ? message
+      : alert
+        ? ['alert', alert.a, alert.b]
+        : message[0] === 'alert'
+          ? ['watch']
+          : message;
+  if (next.join() !== message.join() || result || wasPlaying !== playing(game)) {
+    message = next;
+    write();
+  }
 }
 
 function run() {
