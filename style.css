@@ -5915,6 +5915,65 @@ html:not(.navigation-ready) #menu {
   margin: 0;
   color: #c0cfe2;
 }
+/* No flight: the apron at sunset fills the card, the words stand on it (DA-FR-168). */
+.flight-hub .flight-card[data-idle] {
+  align-content: end;
+  gap: 10px;
+  min-height: 430px;
+  background:
+    linear-gradient(90deg, #050a14eb, #050a14a6 36%, #050a1400 64%),
+    linear-gradient(0deg, #050a14b3, #050a1400 40%),
+    #0a1424 url('assets/apron-at-sunset.webp') 50% 52% / cover;
+}
+[data-idle] .flight-top {
+  gap: 0;
+  justify-content: flex-start;
+  height: auto;
+  padding: 0;
+}
+[data-idle] [data-flight-status] {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #e0e8f4;
+}
+[data-idle] .flight-idle {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+[data-idle] .flight-idle > svg {
+  display: none;
+}
+[data-idle] .flight-idle p {
+  max-width: 30rem;
+  color: #e0e8f4;
+}
+[data-idle] .flight-idle .flight-idle-title {
+  max-width: none;
+  color: #fff;
+  font-size: clamp(2rem, 4.4vw, 2.9rem);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 1.08;
+}
+[data-idle] .flight-idle .actions {
+  margin-top: 10px;
+}
+@media (max-width: 640px) {
+  .flight-hub .flight-card[data-idle] {
+    min-height: 540px;
+    background:
+      linear-gradient(0deg, #0a1424 42%, #0a142400 82%),
+      #0a1424 url('assets/apron-at-sunset.webp') 84% 0 / auto 390px no-repeat;
+  }
+  [data-idle] .flight-idle .actions {
+    display: grid;
+  }
+  [data-idle] .flight-idle .actions > * {
+    justify-content: center;
+    text-align: center;
+  }
+}
 .live-route {
   display: grid;
   grid-template-columns: minmax(8.5rem, auto) minmax(0, 1fr) minmax(8.5rem, auto);

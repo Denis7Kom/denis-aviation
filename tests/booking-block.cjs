@@ -30,7 +30,7 @@ assert.doesNotMatch(hub, /Статус полёта|Летите вместе/);
 assert.match(hub, /Купите билет на наш рейс/);
 assert.doesNotMatch(home, /Рейс прямо сейчас|data-flight-time/);
 const live = readFileSync('src/live-flight/main.js', 'utf8');
-assert.match(live, /Все борта сейчас в ангаре\./);
+assert.match(live, /Все борта на стоянке/);
 assert.doesNotMatch(live, /Обновление VATSIM/);
 assert.match(home, /href="#booking-block"\s+data-live-reserve/);
 assert.equal(count(pages.booking, 'id="live-flight"'), 0);
