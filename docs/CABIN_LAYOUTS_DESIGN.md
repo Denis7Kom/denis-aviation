@@ -4,28 +4,28 @@ Decided by the owner on 22.12.2026 (#244): the cabins belong to Denis Aviation, 
 
 ## Cabins
 
-| Template | Starting point                                                                                     | First         | Business                | Comfort   | Economy           | Total | Toilets |
-| -------- | -------------------------------------------------------------------------------------------------- | ------------- | ----------------------- | --------- | ----------------- | ----: | ------: |
-| E190     | [Finnair Embraer 190](https://www.aerolopa.com/ay-e90)                                             | —             | —                       | —         | 1–25, 100         |   100 |       2 |
-| B737     | [Ryanair 737-800](https://www.aerolopa.com/fr-738)                                                 | —             | —                       | —         | 1–33, 189         |   189 |       3 |
-| B737-900 | [Alaska Airlines 737-900ER](https://www.alaskaair.com/content/travel-info/our-aircraft/737-900-er) | —             | 1–4, 16                 | —         | 6–33, 162         |   178 |       4 |
-| A320     | [easyJet A320](https://www.aerolopa.com/u2-320-2)                                                  | —             | —                       | —         | 1–30, 180         |   180 |       3 |
-| A321     | [Turkish Airlines A321](https://www.aerolopa.com/tk-32r-2)                                         | —             | 1–4, 16                 | —         | 6–33, 164         |   180 |       4 |
-| A330     | [Delta A330-900](https://www.aerolopa.com/dl-339)                                                  | —             | 1–7, 28                 | 20–23, 28 | 30–58, 224        |   280 |       8 |
-| A350     | [British Airways A350-1000](https://www.aerolopa.com/ba-type-351)                                  | 1–2, 8        | 5–12, 14–16, 44         | 20–23, 32 | 30–35, 40–60, 228 |   312 |       9 |
-| B787     | [ANA 787-9](https://www.aerolopa.com/nh-789-2)                                                     | —             | 1–7, 28                 | 15–17, 21 | 20–43, 207        |   256 |       8 |
-| B777-200 | [British Airways 777-200ER, Gatwick](https://www.aerolopa.com/ba-77s)                              | —             | 1–3, 12                 | 10–16, 56 | 20–45, 252        |   320 |      10 |
-| B777-300 | [ANA 777-300ER](https://www.aerolopa.com/nh-77w-1)                                                 | 1–2, 8        | 5–16, 48                | 25–27, 24 | 30–46, 156        |   236 |      10 |
-| B747     | [Lufthansa 747-8](https://www.aerolopa.com/lh-74h)                                                 | 1–3, 8        | 4–9 and upper 81–87, 64 | 21–25, 40 | 16–20, 27–49, 254 |   366 |      13 |
-| A380     | [Emirates A380](https://www.aerolopa.com/ek-388m-m)                                                | upper 1–4, 14 | upper 6–26, 76          | 33–40, 56 | 52–88, 341        |   487 |      17 |
+| Template | Starting point                                                        | First         | Business                | Comfort   | Economy           | Total | Toilets |
+| -------- | --------------------------------------------------------------------- | ------------- | ----------------------- | --------- | ----------------- | ----: | ------: |
+| E190     | [Finnair Embraer 190](https://www.aerolopa.com/ay-e90)                | —             | —                       | —         | 1–25, 100         |   100 |       2 |
+| B737     | [Ryanair 737-800](https://www.aerolopa.com/fr-738)                    | —             | —                       | —         | 1–33, 189         |   189 |       3 |
+| B737-900 | [Smartwings 737-900ER](https://www.aerolopa.com/qs-739)               | —             | —                       | —         | 1–36, 212         |   212 |       3 |
+| A320     | [easyJet A320](https://www.aerolopa.com/u2-320-2)                     | —             | —                       | —         | 1–30, 180         |   180 |       3 |
+| A321     | [Turkish Airlines A321](https://www.aerolopa.com/tk-32r-2)            | —             | 1–4, 16                 | —         | 6–33, 164         |   180 |       4 |
+| A330     | [Delta A330-900](https://www.aerolopa.com/dl-339)                     | —             | 1–7, 28                 | 20–23, 28 | 30–58, 224        |   280 |       8 |
+| A350     | [British Airways A350-1000](https://www.aerolopa.com/ba-type-351)     | 1–2, 8        | 5–12, 14–16, 44         | 20–23, 32 | 30–35, 40–60, 228 |   312 |       9 |
+| B787     | [ANA 787-9](https://www.aerolopa.com/nh-789-2)                        | —             | 1–7, 28                 | 15–17, 21 | 20–43, 207        |   256 |       8 |
+| B777-200 | [British Airways 777-200ER, Gatwick](https://www.aerolopa.com/ba-77s) | —             | 1–3, 12                 | 10–16, 56 | 20–45, 252        |   320 |      10 |
+| B777-300 | [ANA 777-300ER](https://www.aerolopa.com/nh-77w-1)                    | 1–2, 8        | 5–16, 48                | 25–27, 24 | 30–46, 156        |   236 |      10 |
+| B747     | [Lufthansa 747-8](https://www.aerolopa.com/lh-74h)                    | 1–3, 8        | 4–9 and upper 81–87, 64 | 21–25, 40 | 16–20, 27–49, 254 |   366 |      13 |
+| A380     | [Emirates A380](https://www.aerolopa.com/ek-388m-m)                   | upper 1–4, 14 | upper 6–26, 76          | 33–40, 56 | 52–88, 341        |   487 |      17 |
 
-E190, B737, A320, A321 and A380 keep the rows, the seats of each class and the toilets of the airline. The A330 is the airline's cabin without the lone seat 8A. The B737-900 keeps the classes, the numbers of seats, the exits 16 and 17 and the toilets of Alaska Airlines. The number of seats of the A350, B787, B777-200, B777-300 and B747 is the project's own; the 777-200 keeps the 252 Economy seats of British Airways.
+E190, B737, A320, A321 and A380 keep the rows, the seats of each class and the toilets of the airline. The A330 is the airline's cabin without the lone seat 8A. The B737-900 keeps the rows, the number of seats, the exits 17 and 18 and the toilets of Smartwings. The number of seats of the A350, B787, B777-200, B777-300 and B747 is the project's own; the 777-200 keeps the 252 Economy seats of British Airways.
 
 The small cabin E190 serves every aircraft below the B737, whatever its real size: E-Jets, A220, CRJ and every civil Cessna. All of them are drawn as the Embraer 190, with the engines under the wing.
 
 Chosen by the project, because the source text does not give it:
 
-- which rows are shorter than the others, so that the number of seats is exactly the one above; in the B737 there is no row 13 and row 1 has only ABC; in the B737-900 there are no rows 5 and 13;
+- which rows are shorter than the others, so that the number of seats is exactly the one above; in the B737 there is no row 13 and row 1 has only ABC; in the B737-900 rows 27, at the door behind the wing, and 36 have no A and F;
 - the letters of seats: 2-2 is AC/DF, 1-2-1 is A/DG/K, 2-4-2 is AC/DEFG/HK, 2-3-2 is AC/DEG/HK, 3-3-3 is ABC/DFG/HJK, 3-4-3 is ABC/DEFG/HJK in every type;
 - most kitchens and doors, the second exit row of the A321 (21), the bar behind Business on the upper deck of the A380 with its place;
 - in a wide cabin the first Economy row behind a pair of doors is an exit row and has extra legroom.

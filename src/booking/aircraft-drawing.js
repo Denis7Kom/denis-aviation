@@ -46,7 +46,7 @@ export function drawDeck(source, { tall, width }) {
   const cabins = plan.reduce((sum, item) => sum + size(item), 0);
   // A short cabin is stretched to the width of the page; a long one scrolls: a cell of a seat is
   // never narrower than 24 px.
-  const stretch = tall || !wing ? 1 : range((width - nose - tail - 42) / cabins, 0.93, 1.35);
+  const stretch = tall || !wing ? 1 : range((width - nose - tail - 42) / cabins, 0.9, 1.35);
   const end = nose + cabins * stretch;
   const length = end + tail;
   const engines = ['B747', 'A380'].includes(source.family) ? [72, 176] : [wide ? 96 : 72];

@@ -70,17 +70,15 @@
     {
       family: "B737-900",
       codes: "B739 B39M B3XM",
-      exits: [16, 17],
+      exits: [17, 18, 27],
       quiet: [11, 12],
       decks: [
         {
           deck: "main",
           plan: [
             room("wc", null, "galley", true),
-            part("business", 1, 4, "AB/EF"),
-            wall,
-            part("economy", 6, 33, "ABC/DEF", { 13: null }),
-            room("wc2", null, "wc", true)
+            part("economy", 1, 36, "ABC/DEF", { 27: "BC/DE", 36: "BC/DE" }),
+            room("wc", null, "wc", true)
           ]
         }
       ]
@@ -1354,7 +1352,7 @@
       return item.rows.length * sizes[item.cabin];
     };
     const cabins = plan.reduce((sum, item) => sum + size(item), 0);
-    const stretch = tall2 || !wing ? 1 : range((width - nose - tail - 42) / cabins, 0.93, 1.35);
+    const stretch = tall2 || !wing ? 1 : range((width - nose - tail - 42) / cabins, 0.9, 1.35);
     const end = nose + cabins * stretch;
     const length = end + tail;
     const engines = ["B747", "A380"].includes(source.family) ? [72, 176] : [wide2 ? 96 : 72];

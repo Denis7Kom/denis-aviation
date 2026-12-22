@@ -70,8 +70,8 @@ const { readFileSync } = require('node:fs');
         // TCS-BOOK-15: the exits over the wing of a narrow aircraft lie between its edges.
         if (!view.tall && ['E190', 'B738', 'B739', 'A320'].includes(code)) {
           const long = picture.width - 40;
-          for (const { seat, x, width } of places.filter(({ seat }) =>
-            seat.attributes.includes('exit'),
+          for (const { seat, x, width } of places.filter(
+            ({ seat }) => seat.attributes.includes('exit') && parseInt(seat.id, 10) < 20,
           ))
             assert(
               x > long * 0.345 && x + width < long * 0.58,
