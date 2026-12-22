@@ -1630,6 +1630,7 @@ ${table}
       airports: "Аэропорты",
       countries: "Страны",
       longest: "Самый длинный рейс",
+      toTier: "До уровня",
       next: "До следующего уровня",
       elite: "Высший уровень достигнут",
       saved: "Изменения сохранены.",
@@ -1663,6 +1664,7 @@ ${table}
       airports: "Airports",
       countries: "Countries",
       longest: "Longest journey",
+      toTier: "To reach",
       next: "Until next tier",
       elite: "Highest tier reached",
       saved: "Changes saved.",
@@ -1696,6 +1698,7 @@ ${table}
       airports: "Aeroporti",
       countries: "Paesi",
       longest: "Viaggio più lungo",
+      toTier: "Per il livello",
       next: "Al prossimo livello",
       elite: "Livello massimo raggiunto",
       saved: "Modifiche salvate.",
@@ -1786,7 +1789,7 @@ ${table}
     line.hidden = !summary;
     if (!summary) return;
     const hours2 = new Intl.NumberFormat(language(), { maximumFractionDigits: 1 });
-    line.textContent = summary.nextTier ? `${label("next")} (${summary.nextTier}): ${hours2.format(
+    line.textContent = summary.nextTier ? `${label("toTier")} ${summary.nextTier}: ${hours2.format(
       (summary.nextTierAtMs - summary.durationMs) / 36e5
     )} ${label("hour")}` : label("elite");
   }

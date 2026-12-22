@@ -108,7 +108,7 @@ console.log(
 // DA-FR-142 / TCS-NAV-03 (#179): «Билеты» in the menu; the club podium is the first block of «Кабинет».
 const account = readFileSync('account/index.html', 'utf8');
 const club = account.slice(account.indexOf('id="club"'), account.indexOf('id="overview"'));
-assert.equal((club.match(/<li style="--step: \d"/g) || []).length, 7, 'seven tiers on the podium');
+assert.equal((club.match(/<li style="--x: /g) || []).length, 7, 'seven tiers on the podium');
 for (const tier of ['Explorer', 'Bronze', 'Silver', 'Gold', 'Platinum', 'Diamond', 'Elite'])
   assert.match(club, new RegExp(`<b>${tier}\\s*</b`), `${tier} on the podium`);
 assert.ok(club.includes('Летайте чаще — поднимайтесь по уровням'), 'club headline');
