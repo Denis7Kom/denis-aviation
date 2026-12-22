@@ -43,7 +43,7 @@
 /><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin /><link
   href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap"
   rel="stylesheet"
-/><link rel="stylesheet" href="../style.css?v=live-206" /><link
+/><link rel="stylesheet" href="../style.css?v=live-211" /><link
   rel="stylesheet"
   href="../site-guide.css?v=20"
 /></head>
@@ -190,9 +190,10 @@
         Сайт размещён на GitHub Pages. Серверную часть выполняет Cloudflare Workers с базой D1.
         Аккаунты, билеты и заявки хранит Google Firebase (Authentication и Firestore). Push
         доставляет Firebase Cloud Messaging, сообщения Telegram доставляет Telegram, письма
-        доставляет Brevo (Франция): он получает адрес, тему и текст письма. Файл билета создаётся в
-        вашем браузере и никуда не отправляется. Эти сервисы могут обрабатывать данные за пределами
-        вашей страны. Владелец получает доступ к данным только для работы сайта.
+        доставляет Brevo (Франция): он получает адрес, тему и текст письма. Brevo считает открытия
+        писем и переходы по ссылкам только обезличенно, без привязки к получателю. Файл билета
+        создаётся в вашем браузере и никуда не отправляется. Эти сервисы могут обрабатывать данные
+        за пределами вашей страны. Владелец получает доступ к данным только для работы сайта.
       </p>
       <h3>7. Ваши права и как ими воспользоваться</h3>
       <ul>

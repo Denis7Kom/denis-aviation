@@ -6683,9 +6683,17 @@ html:not(.navigation-ready) #menu {
 
 .account-statistics {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
-  gap: 0.75rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
   margin: 0;
+}
+
+.account-statistics > div {
+  display: grid;
+  gap: 4px;
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: #12243f;
 }
 
 .account-statistics dt,
@@ -6694,13 +6702,14 @@ html:not(.navigation-ready) #menu {
 }
 
 .account-statistics dt {
-  color: #a9bed1;
-  font-size: 0.8rem;
+  color: #9bacc4;
+  font-size: 14px;
 }
 
 .account-statistics dd {
-  font-size: 1.2rem;
+  font-size: 24px;
   font-weight: 700;
+  line-height: 1.2;
 }
 
 .account-map {
@@ -6732,18 +6741,42 @@ html:not(.navigation-ready) #menu {
 .account-airports,
 .account-journeys {
   margin: 0;
-  padding-left: 1.4rem;
+  padding: 0;
+  list-style: none;
 }
 
 .account-airports {
   display: flex;
   flex-wrap: wrap;
-  column-gap: 1.5rem;
+  gap: 8px;
+}
+
+.account-airports li {
+  padding: 6px 12px;
+  border-radius: 8px;
+  background: #17304f;
+  color: #cfe6ff;
+  font-size: 14px;
+}
+
+.account-journeys {
+  display: grid;
+  gap: 10px;
 }
 
 .account-journeys li {
-  margin-block: 0.35rem;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 20px;
+  padding: 14px 18px;
+  border-radius: 16px;
+  background: #12243f;
   overflow-wrap: anywhere;
+}
+
+.account-journeys span {
+  color: #9bacc4;
 }
 
 /* Five-section navigation (#132): the last group is the personal «Кабинет» menu. */
@@ -6992,19 +7025,57 @@ html:not(.navigation-ready) #menu {
 }
 
 /* Consent note and policy page (#153) */
-.passenger-account form[data-account-profile] {
+/* One rhythm for every «Кабинет» card (#212). */
+.account-part h3,
+.account-part p,
+.account-part .eyebrow {
+  margin: 0;
+}
+.account-part [data-account-status]:empty {
+  position: absolute;
+}
+.account-part .button {
+  justify-self: start;
+}
+#overview [data-account-private],
+.account-block {
+  display: grid;
+  gap: 24px;
+}
+.account-block {
+  gap: 14px;
+}
+.account-member {
   display: flex;
   flex-wrap: wrap;
-  align-items: end;
-  gap: 12px;
+  align-items: center;
+  gap: 8px 12px;
 }
-.passenger-account form[data-account-profile] label {
-  display: grid;
-  flex: 1 1 240px;
+.account-member h3 {
+  font-size: 22px;
+  overflow-wrap: anywhere;
+}
+.account-tier {
+  padding: 4px 12px;
+  border-radius: 8px;
+  background: #17304f;
+  color: #cfe6ff;
+  font-size: 14px;
+  font-weight: 700;
+}
+.account-member p {
+  flex-basis: 100%;
+  color: #9bacc4;
+}
+.account-empty {
+  padding: 18px;
+  border-radius: 16px;
+  background: #12243f;
+}
+.passenger-account form label {
   gap: 8px;
-  max-width: 420px;
 }
-.passenger-account form[data-account-profile] input {
+.passenger-account form :is(input, select, textarea) {
   box-sizing: border-box;
   width: 100%;
   min-height: 48px;
@@ -7013,7 +7084,54 @@ html:not(.navigation-ready) #menu {
   border-radius: 12px;
   background: #050b16;
   color: var(--ink);
+  color-scheme: dark;
   font: inherit;
+}
+.passenger-account form textarea {
+  padding-block: 12px;
+  resize: vertical;
+}
+.passenger-account form[data-account-profile] label {
+  flex: 1 1 240px;
+  max-width: 420px;
+}
+#profile .consent-note {
+  margin-top: 16px;
+}
+.passenger-account .account-review {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 16px;
+  margin-top: 28px;
+  padding-top: 28px;
+  border-top: 1px solid #1c3150;
+}
+.account-review > h3,
+.account-review > .account-wide {
+  grid-column: 1 / -1;
+}
+.passenger-account .account-review label {
+  min-width: 0;
+}
+.account-review [data-review-times] {
+  display: grid;
+  grid-template-columns: inherit;
+  gap: 16px;
+}
+@media (max-width: 640px) {
+  .account-statistics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .passenger-account .account-review,
+  .account-review [data-review-times] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .passenger-account form .button,
+  .account-actions .button,
+  .channel > .button {
+    width: 100%;
+  }
 }
 .channels {
   display: grid;
@@ -7120,7 +7238,7 @@ html:not(.navigation-ready) #menu {
     700 11px Manrope,
     sans-serif;
 }
-.nav-cabinet[data-signed] summary > .nav-icon {
+#navigation .nav-cabinet[data-signed] summary > .nav-icon {
   display: none;
 }
 .nav-cabinet .cabinet-signout {
@@ -7517,6 +7635,9 @@ html:not(.navigation-ready) #menu {
 }
 
 /* SkyClub at the top of the cabinet: tiers as a podium (DA-FR-142, #179). */
+.skyclub-top .club-note {
+  margin-bottom: 20px;
+}
 .club-podium {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));

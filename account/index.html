@@ -43,7 +43,7 @@
 /><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin /><link
   href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap"
   rel="stylesheet"
-/><link rel="stylesheet" href="../style.css?v=account-206" /><link
+/><link rel="stylesheet" href="../style.css?v=account-211" /><link
   rel="stylesheet"
   href="../site-guide.css?v=20"
 /></head>
@@ -131,6 +131,8 @@
       <p class="eyebrow">DENIS AVIATION / ACCOUNT</p>
       <h2 data-en="My journeys" data-it="I miei viaggi">Мои рейсы</h2>
       <p
+        data-account-guest
+        hidden
         data-en="Tickets and SkyClub progress are visible only to you. Sign in with the account used to book."
         data-it="I biglietti e i progressi SkyClub sono visibili solo a te. Accedi con l'account usato per prenotare."
       >
@@ -149,6 +151,8 @@
       </button>
       <p
         class="consent-note"
+        data-account-guest
+        hidden
         data-en="By creating an account you accept the &lt;a href='../privacy/'&gt;Privacy and notification policy&lt;/a&gt;."
         data-it="Creando un account accetti l'&lt;a href='../privacy/'&gt;informativa sulla privacy e sulle notifiche&lt;/a&gt;."
       >
@@ -156,23 +160,33 @@
         <a href="../privacy/">Политикой конфиденциальности и уведомлений</a>.
       </p>
       <div data-account-private hidden>
-        <h3 data-account-nickname></h3>
-        <p data-account-tier></p>
-        <p data-account-progress></p>
+        <div class="account-member">
+          <h3 data-account-nickname></h3>
+          <span class="account-tier" data-account-tier></span>
+          <p data-account-progress></p>
+        </div>
         <dl class="account-statistics" data-account-statistics></dl>
-        <h3 data-en="Airports visited together" data-it="Aeroporti visitati insieme">
-          Аэропорты, посещённые вместе
-        </h3>
         <p
-          data-en="Only completed booked journeys appear here."
-          data-it="Qui compaiono solo i viaggi prenotati e completati."
+          class="account-empty"
+          data-account-empty
+          hidden
+          data-en="No completed journeys yet. After your first flight the map of airports and the history appear here."
+          data-it="Ancora nessun viaggio completato. Dopo il primo volo qui compaiono la mappa degli aeroporti e la cronologia."
         >
-          Здесь показаны только завершённые забронированные рейсы.
+          Пока нет завершённых рейсов. После первого полёта здесь появятся карта аэропортов и
+          история.
         </p>
-        <div data-account-map class="account-map"></div>
-        <ul data-account-airports class="account-airports"></ul>
-        <h3 data-en="Journey history" data-it="Cronologia dei viaggi">История рейсов</h3>
-        <ul data-account-journeys class="account-journeys"></ul>
+        <section class="account-block" data-account-visited>
+          <h3 data-en="Airports visited together" data-it="Aeroporti visitati insieme">
+            Аэропорты, посещённые вместе
+          </h3>
+          <div data-account-map class="account-map"></div>
+          <ul data-account-airports class="account-airports"></ul>
+        </section>
+        <section class="account-block" data-account-history>
+          <h3 data-en="Journey history" data-it="Cronologia dei viaggi">История рейсов</h3>
+          <ul data-account-journeys class="account-journeys"></ul>
+        </section>
       </div>
     </article>
   </div>
@@ -210,6 +224,7 @@
       <h2 data-en="My tickets" data-it="I miei biglietti">Мои билеты</h2>
       <p
         data-account-guest
+        hidden
         data-en="Sign in to see your tickets."
         data-it="Accedi per vedere i tuoi biglietti."
       >
@@ -229,6 +244,7 @@
       </h2>
       <p
         data-account-guest
+        hidden
         data-en="Sign in to change your nickname and notifications."
         data-it="Accedi per cambiare soprannome e notifiche."
       >
@@ -309,7 +325,7 @@
             >Политика конфиденциальности и уведомлений</a
           >
         </p>
-        <form data-account-review hidden>
+        <form class="account-review" data-account-review hidden>
           <h3
             data-en="Owner journey review"
             data-it="Verifica del viaggio da parte del proprietario"
@@ -335,11 +351,11 @@
               </option>
             </select></label
           >
-          <label
+          <label class="account-wide"
             ><span data-en="Evidence and reason" data-it="Prova e motivo">Основание и причина</span
-            ><textarea name="reason" required minlength="10" maxlength="500"></textarea>
+            ><textarea name="reason" rows="3" required minlength="10" maxlength="500"></textarea>
           </label>
-          <div data-review-times hidden>
+          <div class="account-wide" data-review-times hidden>
             <label
               ><span data-en="Block off (local time)" data-it="Inizio movimento (ora locale)"
                 >Начало движения (местное время)</span
@@ -402,4 +418,4 @@
     ><button type="button" data-guide-skip>Пропустить</button>
   </div>
 </dialog>
-<script defer src="../page-shell.js?v=67"></script><script defer src="../site-guide.js?v=67"></script><script defer src="../earth-data.js?v=67"></script><script defer src="../account-page.js?v=206"></script><script defer src="../pwa.js?v=67"></script><script type="module" src="../request-status.js?v=196"></script></body></html>
+<script defer src="../page-shell.js?v=67"></script><script defer src="../site-guide.js?v=67"></script><script defer src="../earth-data.js?v=67"></script><script defer src="../account-page.js?v=211"></script><script defer src="../pwa.js?v=67"></script><script type="module" src="../request-status.js?v=196"></script></body></html>
