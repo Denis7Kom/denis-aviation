@@ -18,7 +18,7 @@ const { readFileSync } = require('node:fs');
     const [low, high = low] = price.slice(1).split('–').map(Number);
     return [low, high];
   };
-  for (const code of 'B738 B772 B77W B789 A320 A321 A339 A359 B748 A388'.split(' ')) {
+  for (const code of 'E190 B738 B772 B77W B789 A320 A321 A339 A359 B748 A388'.split(' ')) {
     const layout = resolveCabinLayout(code);
     const legend = new Map(seatLegend(layout, 'en').map((line) => [line.kind, line]));
     const seats = layout.sections.flatMap(({ rows }) =>
@@ -33,11 +33,27 @@ const { readFileSync } = require('node:fs');
       const ratio = fare(seat) / ordinary;
       const line = legend.get(seat.cabin);
       const [low, high] = range(line.price);
-      // The dearer seats of Economy are named beside the number of seats.
-      const extra = Math.round((ratio - 1) * 100);
-      if (seat.cabin === 'economy' && extra)
-        assert(line.about.includes(` +${extra}\u00a0%`), `${code} ${seat.id}: +${extra}\u00a0%`);
-      else assert(ratio > low - 0.006 && ratio < high + 0.006, `${code} ${seat.id}: ${ratio}`);
+      if (seat.cabin !== 'economy')
+        assert(ratio > low - 0.006 && ratio < high + 0.006, `${code} ${seat.id}: ${ratio}`);
+      else {
+        // The highest premium applies; the last row takes ten per cent off it.
+        const has = (id) => seat.attributes.includes(id);
+        const premium = has('exit')
+          ? 1.2
+          : has('front')
+            ? 1.1
+            : has('window')
+              ? 1.05
+              : has('quiet')
+                ? 1.03
+                : 1;
+        assert(
+          Math.abs(ratio - premium * (has('last') ? 0.9 : 1)) < 0.006,
+          `${code} ${seat.id}: ${ratio}`,
+        );
+        if (!has('last') && (has('exit') || (has('window') && !has('front'))))
+          assert(line.about.includes(` +${Math.round((premium - 1) * 100)}\u00a0%`));
+      }
       assert.equal(findSeat(layout, seat.id), seat);
     }
 
@@ -71,7 +87,7 @@ const { readFileSync } = require('node:fs');
   }
 
   const a321 = resolveCabinLayout('A321');
-  assert.deepEqual(seatFacts(findSeat(a321, '23A'), 'ru'), {
+  assert.deepEqual(seatFacts(findSeat(a321, '8B'), 'ru'), {
     cabin: 'Эконом',
     place: 'у окна, у аварийного выхода, больше места для ног',
     price: '+20\u00a0% к обычной цене',
@@ -79,6 +95,14 @@ const { readFileSync } = require('node:fs');
   assert.equal(seatFacts(findSeat(a321, '22A'), 'ru').price, '+5\u00a0% к обычной цене');
   assert.equal(seatFacts(findSeat(a321, '22B'), 'ru').price, 'обычная цена');
   assert.equal(seatFacts(findSeat(a321, '1B'), 'en').price, '×3 against the ordinary price');
+  // TCS-BOOK-14: the special rows.
+  assert.deepEqual(seatFacts(findSeat(a321, '33B'), 'ru'), {
+    cabin: 'Эконом',
+    place: 'посередине, последний ряд, спинка не откидывается',
+    price: '−10\u00a0% к обычной цене',
+  });
+  assert.equal(seatFacts(findSeat(a321, '13B'), 'ru').place, 'посередине, тихий ряд');
+  assert.equal(seatFacts(findSeat(a321, '6B'), 'ru').price, '+10\u00a0% к обычной цене');
   assert.equal(findSeat(a321, '99Z'), null);
   assert.equal(findSeat(null, '1A'), null);
 

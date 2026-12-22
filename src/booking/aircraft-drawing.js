@@ -1,13 +1,17 @@
 // Draws one deck of an aircraft (DA-FR-158, DA-FR-169). Everything is measured along the aircraft
 // from the nose (`l`) and across it from the centre line (`a`, seat A on the positive side);
 // `point` turns that into the page: nose to the left on a wide page, nose up on a phone.
+import { drawSeat, seatMark } from './seat-art.js';
+
 const AISLE = 27;
 const LENGTH = {
-  wide: { first: 48, business: 26, comfort: 27, economy: 25 },
-  narrow: { business: 40, comfort: 30, economy: 28 },
+  wide: { first: 52, business: 33, comfort: 27, economy: 25 },
+  narrow: { business: 46, comfort: 31, economy: 28 },
 };
 const ROOM = 31;
+const BAR = 84;
 const GAP = 14;
+const ROWS = ['front', 'quiet', 'last'];
 
 const range = (value, low, high) => Math.min(high, Math.max(low, value));
 
@@ -35,7 +39,7 @@ export function drawDeck(source, { tall, width }) {
 
   const sizes = LENGTH[wide ? 'wide' : 'narrow'];
   const size = (item) => {
-    if (item.room) return ROOM;
+    if (item.room) return item.room[1] === 'bar' ? BAR : ROOM;
     if (item.wall) return GAP;
     return item.rows.length * sizes[item.cabin];
   };
@@ -81,9 +85,11 @@ export function drawDeck(source, { tall, width }) {
   const icon = (kind, l, a) => {
     const [x, y] = point(l, a);
     const path =
-      kind === 'galley'
-        ? '<path class="aircraft-cup" d="M2 5h9v5a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3zM11 6.3h1.6a2 2 0 0 1 0 4H11M5 .6v1.8M8 .6v1.8"/>'
-        : '<circle cx="5" cy="2.6" r="2"/><path d="M2.4 5.6h5.2l.6 5H7V16H3v-5.4H1.8z"/><circle cx="13.4" cy="2.6" r="2"/><path d="M11.6 5.6h3.6l2 6h-2V16h-3.6v-4.4h-2z"/>';
+      kind === 'bar'
+        ? '<path class="aircraft-cup" d="M2.5 1.5h13L9 8.5zM9 8.5V15M5.5 15h7"/>'
+        : kind === 'galley'
+          ? '<path class="aircraft-cup" d="M2 5h9v5a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3zM11 6.3h1.6a2 2 0 0 1 0 4H11M5 .6v1.8M8 .6v1.8"/>'
+          : '<circle cx="5" cy="2.6" r="2"/><path d="M2.4 5.6h5.2l.6 5H7V16H3v-5.4H1.8z"/><circle cx="13.4" cy="2.6" r="2"/><path d="M11.6 5.6h3.6l2 6h-2V16h-3.6v-4.4h-2z"/>';
     return `<g class="aircraft-icon" transform="translate(${(x - 9).toFixed(1)} ${(y - 8).toFixed(1)})">${path}</g>`;
   };
 
@@ -91,10 +97,33 @@ export function drawDeck(source, { tall, width }) {
   let rooms = '';
   let numbers = '';
   let windows = '';
+  let signs = '';
   const doors = [];
   const starts = new Map();
   const cell = (kind, l0, l1, [a0, a1]) =>
     box('aircraft-room', 4, l0 + 3, l1 - 3, a0, a1) + icon(kind, (l0 + l1) / 2, (a0 + a1) / 2);
+
+  // A counter in the shape of a horseshoe, sofas along the walls.
+  const drawBar = (l0, l1) => {
+    const middle = (l0 + l1) / 2;
+    const r = (l1 - l0) * 0.3;
+    const reach = half * 0.42;
+    let bar = `<path class="aircraft-bar" d="M${at(middle - r, reach)}L${at(middle, reach)}C${at(middle + r * 1.3, reach)} ${at(middle + r * 1.3, -reach)} ${at(middle, -reach)}L${at(middle - r, -reach)}"/>`;
+    for (const side of [1, -1])
+      bar += box('aircraft-sofa', 5, l0 + 8, l1 - 8, side * (half - 10), side * (half - 24));
+    for (const [x, a] of [
+      [middle - r * 0.4, reach + 11],
+      [middle + r * 0.5, reach + 5],
+      [middle + r * 1.35, reach * 0.36],
+      [middle + r * 1.35, -reach * 0.36],
+      [middle + r * 0.5, -reach - 5],
+      [middle - r * 0.4, -reach - 11],
+    ]) {
+      const [cx, cy] = point(x, a);
+      bar += `<circle class="aircraft-stool" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="4"/>`;
+    }
+    return bar + icon('bar', middle - r * 0.2, 0);
+  };
 
   let l = nose;
   for (const item of plan) {
@@ -106,9 +135,15 @@ export function drawDeck(source, { tall, width }) {
       const [left, centre, right] = item.room;
       const outer = item.door ? seat * 0.6 : 0;
       const last = sides.at(-1);
-      if (left) rooms += cell(left, l, next, [sides[0][0] - outer, sides[0][1]]);
+      if (left === 'wc2') {
+        const middle = (sides[0][0] - outer + sides[0][1]) / 2;
+        rooms +=
+          cell('wc', l, next, [sides[0][0] - outer, middle + 1.5]) +
+          cell('wc', l, next, [middle - 1.5, sides[0][1]]);
+      } else if (left) rooms += cell(left, l, next, [sides[0][0] - outer, sides[0][1]]);
       if (right) rooms += cell(right, l, next, [last[0], last[1] + outer]);
-      if (centre && wide) {
+      if (centre === 'bar') rooms += drawBar(l, next);
+      else if (centre && wide) {
         const [a0, a1] = sides[1];
         const middle = (a0 + a1) / 2;
         if (centre === 'wc2')
@@ -137,12 +172,36 @@ export function drawDeck(source, { tall, width }) {
           if (lane === sides.length - 1) start = a1 + own * block.length;
           block.forEach((data, column) => {
             const place = frame(l0, l1, start - column * own, start - (column + 1) * own);
-            seats.push({ seat: data, suite, ...place });
+            // Where the chair stands in its cabin: by the window or by the aisle.
+            const centre = wide && lanes.length === 3 && lane === 1;
+            const windowAtA = centre ? column === 0 : lane === 0;
+            const byWindow = centre ? !data.attributes.includes('pair') : row.number % 2 === 1;
+            const towardA = windowAtA === byWindow;
+            const art = drawSeat({
+              cabin: item.cabin,
+              suite,
+              // The positive side is the end of the page on a wide page and its start on a phone.
+              close: towardA === tall ? 'start' : 'end',
+              console: (centre ? column === 0 : lane > 0) !== tall,
+              tall,
+              along: tall ? place.height : place.width,
+              across: tall ? place.width : place.height,
+            });
+            seats.push({ seat: data, suite, art, ...place });
           });
         });
         const [x, y] = point((l0 + l1) / 2, (sides[0][1] + sides[1][0]) / 2);
         numbers += `<text x="${x.toFixed(1)}" y="${(y + 4).toFixed(1)}">${row.number}</text>`;
-        for (const side of [1, -1])
+        // A special row has its sign on the hull in place of the window.
+        const special = ROWS.find((id) =>
+          row.blocks.flat().some(({ attributes }) => attributes.includes(id)),
+        );
+        for (const side of [1, -1]) {
+          if (special) {
+            const [cx, cy] = point((l0 + l1) / 2, side * (half - 0.5));
+            signs += `<g transform="translate(${(cx - 6.6).toFixed(1)} ${(cy - 6.8).toFixed(1)}) scale(1.4)"><circle class="seat-badge" cx="4.7" cy="4.8" r="5"/>${seatMark(special)}</g>`;
+            continue;
+          }
           windows += box(
             'aircraft-window',
             1.4,
@@ -151,6 +210,7 @@ export function drawDeck(source, { tall, width }) {
             side * (half - 2.6),
             side * (half - 5.4),
           );
+        }
       });
     }
     l = next;
@@ -250,6 +310,6 @@ export function drawDeck(source, { tall, width }) {
     lit('aircraft-metal-a', metal, tall) +
     lit('aircraft-metal-k', metal, !tall) +
     `</defs><g class="aircraft-shell">${wings}<path class="aircraft-hull" fill="url(#aircraft-paint)" d="${hull}"/></g>` +
-    `${cockpit}${windows}${exits}${rooms}<g class="aircraft-numbers">${numbers}</g></svg>`;
+    `${cockpit}${windows}${signs}${exits}${rooms}<g class="aircraft-numbers">${numbers}</g></svg>`;
   return { svg, seats, width: sheet[0], height: sheet[1] };
 }
