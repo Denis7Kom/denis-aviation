@@ -1456,6 +1456,55 @@
     return Number.isSafeInteger(minutes) && minutes >= 0 ? Math.floor(minutes / 60) : null;
   }
 
+  // src/live-flight/stations.js
+  var POSITIONS = ["DEL", "GND", "TWR", "DEP", "APP"];
+  var FACILITIES = { DEL: 2, GND: 3, TWR: 4, DEP: 5, APP: 5 };
+  var ATIS_LIMIT = 1500;
+  function prefixes(airport) {
+    if (/^[KC]/.test(airport)) return [airport, airport.slice(1)];
+    if (airport.startsWith("Y")) return [airport, airport.slice(2)];
+    return [airport];
+  }
+  function ofAirport(entry, names) {
+    return typeof entry?.callsign === "string" && names.includes(entry.callsign.split("_")[0]);
+  }
+  function serves(frequency) {
+    return /^1[1-3]\d\.\d{3}$/.test(frequency ?? "");
+  }
+  function airportControllers(feed, airport) {
+    if (!airport || !Array.isArray(feed?.controllers)) return [];
+    const names = prefixes(airport);
+    const found = feed.controllers.filter((entry) => ofAirport(entry, names) && serves(entry.frequency)).map(({ callsign, frequency, facility }) => ({
+      position: callsign.split("_").at(-1),
+      frequency,
+      facility
+    })).filter(({ position, facility }) => FACILITIES[position] === facility).map(({ position, frequency }) => ({ position, frequency }));
+    return found.filter(
+      (one, index) => found.findIndex(
+        (other) => other.position === one.position && other.frequency === one.frequency
+      ) === index
+    ).sort(
+      (a, b) => POSITIONS.indexOf(a.position) - POSITIONS.indexOf(b.position) || a.frequency.localeCompare(b.frequency)
+    );
+  }
+  function airportAtis(feed, airport, arriving) {
+    if (!airport || !Array.isArray(feed?.atis)) return null;
+    const names = prefixes(airport);
+    const rank = ({ callsign }) => {
+      const middle = callsign.split("_").slice(1, -1).join("_");
+      return middle === (arriving ? "A" : "D") ? 0 : middle ? 2 : 1;
+    };
+    const [entry] = feed.atis.filter(
+      (one) => ofAirport(one, names) && serves(one.frequency) && Array.isArray(one.text_atis) && one.text_atis.some((line) => typeof line === "string" && line.trim())
+    ).sort((a, b) => rank(a) - rank(b));
+    if (!entry) return null;
+    return {
+      code: /^[A-Z]$/.test(entry.atis_code ?? "") ? entry.atis_code : "",
+      frequency: entry.frequency,
+      text: entry.text_atis.filter((line) => typeof line === "string").join(" ").replace(/\s+/g, " ").trim().slice(0, ATIS_LIMIT)
+    };
+  }
+
   // src/live-flight/eta.js
   var MINUTE3 = 6e4;
   var DAY = 24 * 60 * MINUTE3;
@@ -1539,6 +1588,9 @@
   var topNode = root.querySelector(".flight-top");
   var trackNode = root.querySelector(".live-route-track");
   var weatherNodes = ["from", "to"].map((end) => root.querySelector(`[data-weather="${end}"]`));
+  var infoNodes = ["from", "to"].map((end) => root.querySelector(`[data-airport-info="${end}"]`));
+  var divertedNode = root.querySelector("[data-route-diverted]");
+  var network = null;
   var reserveLink = root.querySelector("[data-live-reserve]");
   var copy = {
     ru: {
@@ -1573,6 +1625,16 @@
       stale: "Данные устарели",
       from: "Вылет",
       to: "Прилёт",
+      divertedTo: "Новый аэропорт прилёта",
+      divertedFrom: "По плану был",
+      controllers: "Диспетчеры VATSIM в эфире",
+      positions: {
+        DEL: "Разрешение",
+        GND: "Руление",
+        TWR: "Вышка",
+        DEP: "Вылет",
+        APP: "Подход"
+      },
       unavailable: "Данные недоступны",
       planned: "Рейс запланирован",
       plannedNote: "Регистрация на рейс уже началась. Гейт ещё закрыт — ожидаем прибытия борта.",
@@ -1630,6 +1692,10 @@
       stale: "Stale data",
       from: "Departure",
       to: "Arrival",
+      divertedTo: "New arrival airport",
+      divertedFrom: "Planned before",
+      controllers: "VATSIM controllers on air",
+      positions: { DEL: "Delivery", GND: "Ground", TWR: "Tower", DEP: "Departure", APP: "Approach" },
       unavailable: "Data unavailable",
       planned: "Flight planned",
       plannedNote: "Registration for the flight has opened. The gate is still closed — waiting for the aircraft.",
@@ -1687,6 +1753,16 @@
       stale: "Dati obsoleti",
       from: "Partenza",
       to: "Arrivo",
+      divertedTo: "Nuovo aeroporto di arrivo",
+      divertedFrom: "Prima previsto",
+      controllers: "Controllori VATSIM in frequenza",
+      positions: {
+        DEL: "Delivery",
+        GND: "Ground",
+        TWR: "Torre",
+        DEP: "Partenze",
+        APP: "Avvicinamento"
+      },
       unavailable: "Dati non disponibili",
       planned: "Volo pianificato",
       plannedNote: "La registrazione per il volo è aperta. Il gate è ancora chiuso: aspettiamo l’aereo.",
@@ -1869,7 +1945,8 @@
         sign.dataset.sky = weather.icon ?? "";
         sign.innerHTML = weatherIcon(weather.icon);
       }
-      node.querySelector("[data-weather-place]").textContent = weather.title + " · " + (airportCity(airport, locale) || airport);
+      node.querySelector("[data-weather-title]").textContent = weather.title + ": ";
+      node.querySelector("[data-weather-place]").textContent = airportCity(airport, locale) || airport;
       node.querySelector("[data-weather-brief]").textContent = weather.brief;
       node.querySelector("dl").replaceChildren(
         ...weather.rows.map(([name, value]) => {
@@ -1882,6 +1959,39 @@
           return row;
         })
       );
+    }
+  }
+  function renderStations(labels, shownFlight) {
+    for (const [index, info] of infoNodes.entries()) {
+      const airport = index ? shownFlight?.arrival : shownFlight?.departure;
+      const controllers = airportControllers(network, airport);
+      const atis = airportAtis(network, airport, index === 1);
+      const node = info.querySelector("[data-stations]");
+      node.hidden = !controllers.length && !atis;
+      info.hidden = node.hidden && weatherNodes[index].hidden;
+      node.querySelector("[data-stations-airport]").textContent = airport ?? "";
+      const list = node.querySelector("[data-controllers]");
+      list.hidden = !controllers.length;
+      list.setAttribute("aria-label", labels.controllers);
+      list.replaceChildren(
+        ...controllers.map(({ position, frequency }) => {
+          const item = document.createElement("li");
+          const value2 = document.createElement("b");
+          value2.textContent = frequency;
+          item.append(labels.positions[position] + " ", value2);
+          return item;
+        })
+      );
+      const report = node.querySelector("[data-atis]");
+      report.hidden = !atis;
+      if (!atis) continue;
+      const value = document.createElement("b");
+      value.textContent = atis.frequency;
+      report.querySelector("summary").replaceChildren(
+        ["ATIS", atis.code, ""].filter((part, i) => part || i === 2).join(" "),
+        value
+      );
+      report.querySelector("p").textContent = atis.text;
     }
   }
   function render() {
@@ -1923,7 +2033,17 @@
         element.hidden = !element.textContent;
       }
       routeNode.querySelector("[data-route-from-label]").textContent = labels.from;
-      routeNode.querySelector("[data-route-to-label]").textContent = labels.to;
+      const diverted = !scheduled && flight?.arrival === arrival && icao(flight?.divertedFrom) ? flight.divertedFrom : null;
+      routeNode.querySelector("[data-route-to-label]").textContent = diverted ? labels.divertedTo : labels.to;
+      divertedNode.hidden = !diverted;
+      divertedNode.replaceChildren();
+      if (diverted) {
+        const spoken = document.createElement("span");
+        spoken.className = "sr-only";
+        spoken.textContent = labels.divertedFrom + " ";
+        const city = airportCity(diverted, locale);
+        divertedNode.append(spoken, diverted + (city ? " · " + city : ""));
+      }
     }
     if (!details.hidden) {
       const data = observation.data;
@@ -1969,6 +2089,7 @@
       radioNode.textContent = labels.radio + " · " + list + " MHz";
     }
     renderWeather(locale, shownFlight);
+    renderStations(labels, shownFlight);
   }
   function schedule(delay) {
     clearTimeout(timer);
@@ -1999,6 +2120,7 @@
       const now = Date.now();
       const next = observeNetwork(source, OWNER_CID, now);
       scheduled = next.status === "offline" ? observePrefile(source, OWNER_CID, now) : null;
+      network = source ?? null;
       const placeFlight = next.status === "live" ? next.data : scheduled;
       if (placeFlight)
         await fetchPlaces([placeFlight.departure, placeFlight.arrival], signal).catch(() => {

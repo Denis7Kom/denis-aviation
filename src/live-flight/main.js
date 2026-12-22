@@ -3,6 +3,7 @@ import {
   LIVE_MAX_AGE,
   POLL_INTERVAL,
   distanceTo,
+  icao,
   observeNetwork,
   observePrefile,
   bookingState,
@@ -31,6 +32,7 @@ import {
 import { readPublicFlight, readPublicGates } from '../flight-lifecycle/store.js';
 import pilotHours from './pilot-hours.json';
 import { flightProgress, recordedHours } from './summary.js';
+import { airportAtis, airportControllers } from './stations.js';
 import { trackPlan, estimatedArrival, actualArrival, delayMinutes } from './eta.js';
 
 const root = document.querySelector('#live-flight');
@@ -59,6 +61,9 @@ const metricsNode = root.querySelector('[data-route-metrics]');
 const topNode = root.querySelector('.flight-top');
 const trackNode = root.querySelector('.live-route-track');
 const weatherNodes = ['from', 'to'].map((end) => root.querySelector(`[data-weather="${end}"]`));
+const infoNodes = ['from', 'to'].map((end) => root.querySelector(`[data-airport-info="${end}"]`));
+const divertedNode = root.querySelector('[data-route-diverted]');
+let network = null;
 const reserveLink = root.querySelector('[data-live-reserve]');
 const copy = {
   ru: {
@@ -93,6 +98,16 @@ const copy = {
     stale: 'Данные устарели',
     from: 'Вылет',
     to: 'Прилёт',
+    divertedTo: 'Новый аэропорт прилёта',
+    divertedFrom: 'По плану был',
+    controllers: 'Диспетчеры VATSIM в эфире',
+    positions: {
+      DEL: 'Разрешение',
+      GND: 'Руление',
+      TWR: 'Вышка',
+      DEP: 'Вылет',
+      APP: 'Подход',
+    },
     unavailable: 'Данные недоступны',
     planned: 'Рейс запланирован',
     plannedNote: 'Регистрация на рейс уже началась. Гейт ещё закрыт — ожидаем прибытия борта.',
@@ -150,6 +165,10 @@ const copy = {
     stale: 'Stale data',
     from: 'Departure',
     to: 'Arrival',
+    divertedTo: 'New arrival airport',
+    divertedFrom: 'Planned before',
+    controllers: 'VATSIM controllers on air',
+    positions: { DEL: 'Delivery', GND: 'Ground', TWR: 'Tower', DEP: 'Departure', APP: 'Approach' },
     unavailable: 'Data unavailable',
     planned: 'Flight planned',
     plannedNote:
@@ -208,6 +227,16 @@ const copy = {
     stale: 'Dati obsoleti',
     from: 'Partenza',
     to: 'Arrivo',
+    divertedTo: 'Nuovo aeroporto di arrivo',
+    divertedFrom: 'Prima previsto',
+    controllers: 'Controllori VATSIM in frequenza',
+    positions: {
+      DEL: 'Delivery',
+      GND: 'Ground',
+      TWR: 'Torre',
+      DEP: 'Partenze',
+      APP: 'Avvicinamento',
+    },
     unavailable: 'Dati non disponibili',
     planned: 'Volo pianificato',
     plannedNote:
@@ -437,8 +466,9 @@ function renderWeather(locale, shownFlight) {
       sign.dataset.sky = weather.icon ?? '';
       sign.innerHTML = weatherIcon(weather.icon);
     }
+    node.querySelector('[data-weather-title]').textContent = weather.title + ': ';
     node.querySelector('[data-weather-place]').textContent =
-      weather.title + ' · ' + (airportCity(airport, locale) || airport);
+      airportCity(airport, locale) || airport;
     node.querySelector('[data-weather-brief]').textContent = weather.brief;
     node.querySelector('dl').replaceChildren(
       ...weather.rows.map(([name, value]) => {
@@ -451,6 +481,43 @@ function renderWeather(locale, shownFlight) {
         return row;
       }),
     );
+  }
+}
+
+// Who serves each airport now: small fields with a frequency, and the ATIS on demand.
+function renderStations(labels, shownFlight) {
+  for (const [index, info] of infoNodes.entries()) {
+    const airport = index ? shownFlight?.arrival : shownFlight?.departure;
+    const controllers = airportControllers(network, airport);
+    const atis = airportAtis(network, airport, index === 1);
+    const node = info.querySelector('[data-stations]');
+    node.hidden = !controllers.length && !atis;
+    info.hidden = node.hidden && weatherNodes[index].hidden;
+    node.querySelector('[data-stations-airport]').textContent = airport ?? '';
+    const list = node.querySelector('[data-controllers]');
+    list.hidden = !controllers.length;
+    list.setAttribute('aria-label', labels.controllers);
+    list.replaceChildren(
+      ...controllers.map(({ position, frequency }) => {
+        const item = document.createElement('li');
+        const value = document.createElement('b');
+        value.textContent = frequency;
+        item.append(labels.positions[position] + ' ', value);
+        return item;
+      }),
+    );
+    const report = node.querySelector('[data-atis]');
+    report.hidden = !atis;
+    if (!atis) continue;
+    const value = document.createElement('b');
+    value.textContent = atis.frequency;
+    report
+      .querySelector('summary')
+      .replaceChildren(
+        ['ATIS', atis.code, ''].filter((part, i) => part || i === 2).join(' '),
+        value,
+      );
+    report.querySelector('p').textContent = atis.text;
   }
 }
 
@@ -509,7 +576,23 @@ function render() {
       element.hidden = !element.textContent;
     }
     routeNode.querySelector('[data-route-from-label]').textContent = labels.from;
-    routeNode.querySelector('[data-route-to-label]').textContent = labels.to;
+    // The service that follows the flight keeps the airport planned before the change.
+    const diverted =
+      !scheduled && flight?.arrival === arrival && icao(flight?.divertedFrom)
+        ? flight.divertedFrom
+        : null;
+    routeNode.querySelector('[data-route-to-label]').textContent = diverted
+      ? labels.divertedTo
+      : labels.to;
+    divertedNode.hidden = !diverted;
+    divertedNode.replaceChildren();
+    if (diverted) {
+      const spoken = document.createElement('span');
+      spoken.className = 'sr-only';
+      spoken.textContent = labels.divertedFrom + ' ';
+      const city = airportCity(diverted, locale);
+      divertedNode.append(spoken, diverted + (city ? ' · ' + city : ''));
+    }
   }
   if (!details.hidden) {
     const data = observation.data;
@@ -573,6 +656,7 @@ function render() {
     radioNode.textContent = labels.radio + ' · ' + list + ' MHz';
   }
   renderWeather(locale, shownFlight);
+  renderStations(labels, shownFlight);
 }
 
 function schedule(delay) {
@@ -607,6 +691,7 @@ async function update() {
     const now = Date.now();
     const next = observeNetwork(source, OWNER_CID, now);
     scheduled = next.status === 'offline' ? observePrefile(source, OWNER_CID, now) : null;
+    network = source ?? null;
     const placeFlight = next.status === 'live' ? next.data : scheduled;
     if (placeFlight)
       await fetchPlaces([placeFlight.departure, placeFlight.arrival], signal).catch(() => {});

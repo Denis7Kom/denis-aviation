@@ -154,6 +154,12 @@ export function stepPlan(flight, plan, now, allocateId) {
   };
 }
 
+// The arrival airport planned before a diversion, while the plan names another one (DA-FR-172).
+function diversion(flight, arrival) {
+  const planned = flight.divertedFrom || flight.arrival;
+  return planned === arrival ? {} : { divertedFrom: planned };
+}
+
 // Is the observed connection the flight already being followed?
 function continues(flight, observation) {
   const { data, time } = observation;
@@ -196,8 +202,10 @@ export function stepNetwork(flight, state, observation, now, allocateId) {
     const stationary = phase === 'taxiIn' && data.speed <= 1;
     const stationarySince = stationary ? known.stationarySince || time : 0;
     const moved = !['gate', 'unknown'].includes(phase);
+    const { divertedFrom, ...kept } = flight;
     const next = {
-      ...flight,
+      ...kept,
+      ...diversion(flight, data.arrival),
       status: 'active',
       phase,
       logon: data.logon,

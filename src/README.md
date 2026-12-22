@@ -7,6 +7,7 @@ Source of the browser code and of every page. The root `*.js` bundles and `*.htm
 | [main.js](main.js)                              | Shared site behavior (flights, fleet, map, language, requests UI); bundled as `app.js` |
 | [pages/](pages/README.md)                       | Page templates, shared header, footer and route table                                  |
 | [live-flight/](live-flight/README.md)           | VATSIM live flight card, weather, phase, arrival times; bundled as `live-flight.js`    |
+| events/                                         | Calendar of VATSIM events on «Полёты»; bundled as `events-page.js`                     |
 | [booking/](booking/README.md)                   | Reservation flow in the browser; bundled as `booking-page.js`                          |
 | [account/](account/README.md)                   | Passenger account page; bundled as `account-page.js`                                   |
 | [flight-lifecycle/](flight-lifecycle/README.md) | Flight phase rules and public flight store                                             |
