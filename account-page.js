@@ -1792,7 +1792,7 @@ ${table}
   var ticketsMore = root.querySelector("[data-tickets-more]");
   var ROWS2 = 4;
   var allTickets = false;
-  var POLICY_VERSION = "2.0";
+  var POLICY_VERSION = "2.1";
   var endpoint = "";
   var user = null;
   var generation = 0;

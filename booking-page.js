@@ -1634,6 +1634,7 @@
       seat: "Место",
       taken: "занято",
       free: "Свободно",
+      pressToSee: "Занято, нажмите и увидите кто",
       exit: "Выход",
       ordinary: "обычная цена",
       against: "к обычной цене",
@@ -1671,6 +1672,7 @@
       seat: "Seat",
       taken: "taken",
       free: "Free",
+      pressToSee: "Taken, press to see who",
       exit: "Exit",
       ordinary: "ordinary price",
       against: "against the ordinary price",
@@ -1703,6 +1705,7 @@
       seat: "Posto",
       taken: "occupato",
       free: "Libero",
+      pressToSee: "Occupato, premi per vedere chi",
       exit: "Uscita",
       ordinary: "prezzo normale",
       against: "sul prezzo normale",
@@ -1816,6 +1819,11 @@
     }
     return list;
   }
+  function initials(name) {
+    const words = name.trim().split(/\s+/);
+    const letters = words[1] ? words.slice(0, 2).map((word) => Array.from(word)[0]) : Array.from(name);
+    return letters.slice(0, 2).join("").toUpperCase();
+  }
   function drawKey(layout2, locale2, manifest) {
     const text = labels[locale2];
     const rooms = new Set(layout2.decks.flatMap(({ plan }) => plan.flatMap(({ room: room2 }) => room2 ?? [])));
@@ -1827,7 +1835,8 @@
         ["free", text.free]
       ] : [
         ["chosen", text.chosen],
-        ["taken", text.occupied]
+        ["taken", text.occupied],
+        ["named", text.pressToSee]
       ],
       ["exit", text.exit],
       ["wc", text.wc],
@@ -1862,6 +1871,7 @@
     let taken2 = /* @__PURE__ */ new Set();
     let chosen = "";
     let deck = "";
+    let bubble = null;
     let viewport = null;
     let drawnWidth = 0;
     const tallPage = matchMedia("(max-width: 899px)");
@@ -1904,7 +1914,10 @@
         ].join(", ");
         return button;
       });
-      aircraft.append(...buttons);
+      bubble = node("span", "seat-name");
+      bubble.hidden = true;
+      bubble.setAttribute("aria-hidden", "true");
+      aircraft.append(...buttons, bubble);
       viewport.replaceChildren(aircraft);
     }
     function drawDecks() {
@@ -1948,6 +1961,18 @@
     function startAt(button) {
       for (const other of buttons) other.tabIndex = other === button ? 0 : -1;
     }
+    function showName(button) {
+      if (!bubble) return;
+      const name = !manifest && button ? taken2.get(button.value) : "";
+      bubble.hidden = !name;
+      if (!name) return;
+      bubble.textContent = button.value + ", " + name;
+      const half = bubble.offsetWidth / 2 + 6;
+      const middle = button.offsetLeft + button.offsetWidth / 2;
+      const above = button.offsetTop - bubble.offsetHeight - 6;
+      bubble.style.left = Math.max(half, Math.min(middle, bubble.parentElement.offsetWidth - half)) + "px";
+      bubble.style.top = (above > 4 ? above : button.offsetTop + button.offsetHeight + 6) + "px";
+    }
     function mark() {
       if (manifest)
         for (const button of root2.querySelectorAll(".deck-switch button")) {
@@ -1956,22 +1981,43 @@
         }
       for (const button of buttons) {
         const occupied = taken2.has(button.value);
-        button.disabled = occupied !== manifest;
+        const name = occupied && !manifest ? taken2.get(button.value) : "";
+        button.disabled = occupied !== manifest && !name;
+        button.toggleAttribute("data-named", Boolean(name));
+        if (name) button.setAttribute("aria-disabled", "true");
+        else button.removeAttribute("aria-disabled");
+        button.lastElementChild.textContent = name ? initials(name) : button.value.replace(/\d+/, "");
         button.setAttribute("aria-pressed", String(button.value === chosen));
         button.setAttribute(
           "aria-label",
-          button.dataset.about + (occupied ? ", " + (manifest ? taken2.get(button.value) : labels[locale2].taken) : "")
+          button.dataset.about + (occupied ? ", " + (manifest ? taken2.get(button.value) : labels[locale2].taken + (name ? ": " + name : "")) : "")
         );
         if (manifest) button.title = taken2.get(button.value) ?? "";
       }
-      const free = buttons.filter((button) => !button.disabled);
+      const key = root2.querySelector('.seat-swatch[data-kind="named"]')?.parentElement;
+      if (key) key.hidden = !Array.from(taken2.values()).some(Boolean);
+      const free = buttons.filter((button) => !button.disabled && !button.hasAttribute("data-named"));
       const start2 = free.find((button) => button.value === chosen) ?? free[0];
       if (start2) startAt(start2);
     }
     root2.addEventListener("click", (event) => {
       const button = event.target.closest(".seat");
-      if (button && !button.disabled) choose(button.value);
+      if (!button || button.disabled) return showName(null);
+      if (button.hasAttribute("data-named")) return showName(button);
+      showName(null);
+      choose(button.value);
     });
+    for (const [event, shown] of [
+      ["pointerover", true],
+      ["pointerout", false],
+      ["focusin", true],
+      ["focusout", false]
+    ])
+      root2.addEventListener(event, ({ target, pointerType }) => {
+        if (pointerType === "touch") return;
+        const button = target.closest(".seat");
+        if (button) showName(shown ? button : null);
+      });
     root2.addEventListener("keydown", (event) => {
       const side = {
         ArrowLeft: [-1, 0],
@@ -2773,7 +2819,7 @@ ${table}
       uncertain: "Risposta non ricevuta. Riprova per verificare la stessa prenotazione."
     }
   };
-  var POLICY_VERSION = "2.0";
+  var POLICY_VERSION = "2.1";
   var root = document.querySelector("[data-booking-root]");
   var status = root.querySelector("[data-booking-status]");
   var login = root.querySelector("[data-booking-login]");
@@ -2799,7 +2845,7 @@ ${table}
   var busy = false;
   var seat = null;
   var itinerary = null;
-  var taken = /* @__PURE__ */ new Set();
+  var taken = /* @__PURE__ */ new Map();
   var fare = null;
   var discount = 100;
   var pending = null;
@@ -3019,7 +3065,7 @@ ${table}
       throw new Error("unsupported");
     if (itinerary?.id !== data.itinerary.id) seat = null;
     itinerary = data.itinerary;
-    taken = new Set(data.taken);
+    taken = new Map(data.taken.map((id) => [id, data.passengers?.[id] ?? ""]));
     discount = data.discountPercent ?? 100;
     if (seat && taken.has(seat.id)) seat = null;
   }

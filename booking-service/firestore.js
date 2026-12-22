@@ -63,11 +63,6 @@ export function firestore({ project, token, endpoint = 'https://firestore.google
       const result = await request('/' + path);
       return result ? decode(result.fields) : null;
     },
-    async list(path, limit) {
-      const result = await request('/' + path + '?pageSize=' + limit);
-      if (result?.nextPageToken) throw new FirestoreError(503, 'RESULT_LIMIT');
-      return (result?.documents ?? []).map((document) => document.name.split('/').at(-1));
-    },
     async listDocuments(path) {
       const documents = [];
       let pageToken = '';
@@ -214,6 +209,17 @@ export function firestore({ project, token, endpoint = 'https://firestore.google
               ...documents.map((document) => ({
                 delete: name + '/reservationBookings/' + document.name.split('/').at(-1),
               })),
+              // The seat stays taken, without the name of the passenger.
+              ...documents
+                .map((document) => decode(document.fields))
+                .filter((ticket) => ticket.id && ticket.seat)
+                .map((ticket) => ({
+                  update: {
+                    name: `${name}/reservationFlights/${ticket.id}/seats/${ticket.seat}`,
+                    fields: {},
+                  },
+                  updateMask: { fieldPaths: ['name', 'uid'] },
+                })),
             );
           }
           await commitRemoval(writes);

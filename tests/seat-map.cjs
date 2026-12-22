@@ -5,9 +5,19 @@ const { readFileSync } = require('node:fs');
 (async () => {
   const { resolveCabinLayout } = await import('../src/data/cabin-layouts.js');
   const { drawDeck } = await import('../src/booking/aircraft-drawing.js');
-  const { findSeat, seatFacts, seatLegend } = await import('../src/booking/seat-map.js');
+  const { findSeat, initials, seatFacts, seatLegend } = await import('../src/booking/seat-map.js');
   const { quoteFare } = await import('../booking-service/fare.js');
   const { skyclubPoints } = await import('../src/data/skyclub-points.js');
+
+  // DA-FR-178: the letters on a named seat.
+  for (const [name, letters] of [
+    ['Anna Rossi', 'AR'],
+    [' анна  мария росси ', 'АМ'],
+    ['denis7', 'DE'],
+    ['Я', 'Я'],
+    ['😀cat', '😀C'],
+  ])
+    assert.equal(initials(name), letters);
 
   const fare = (seat) => quoteFare('UMMS', 'UUDD', seat, 90).fareCents;
   const ordinary = fare({ cabin: 'economy', attributes: ['standard'] });

@@ -25,7 +25,7 @@ const ticketsMore = root.querySelector('[data-tickets-more]');
 const ROWS = 4;
 let allTickets = false;
 // DA-FR-133: version of docs/PRIVACY_POLICY.md accepted by signing in.
-const POLICY_VERSION = '2.0';
+const POLICY_VERSION = '2.1';
 let endpoint = '';
 let user = null;
 let generation = 0;
