@@ -17,9 +17,7 @@
     "dffe668dbbf62514728574c32ebc29506b1d9ce7e3ab5f7092b4d7fae7d6e164",
     "f71f7b3017b260ff2d75bdf797e6aee4787ba8ae2eb317dcd5ce4e9fe05cd801"
   ],
-  "static": {
-    "index.html": "b79b43e42ce5bb04357de848478eaa228816ad8cf12bd2ae12af4e5316e3841a"
-  },
+  "static": { "index.html": "8c4e48b6e12a2c6efe3fadfc12d027b069ac92addbd7f943526d34b8449c2625" },
   "renderer": "9b5054080a9bd04374c321fb9dcf3abd7d0e48489a64dff9c076ab42f87a4245",
   "stylesheet": "1eac557f113d6d41513f1be7df622e313cac0fb1634bb48d2dce3c5be0b80d63",
   "gallery": "5dfe94faa660912a70a26a1d4f45d43e7b3687f731fffbd75da925bfdfd07e86",
