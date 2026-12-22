@@ -295,7 +295,7 @@ Approve provider, indexes, migration compatibility, backup/restore test, retenti
 
 ### 4.5 Booking refinements (2026-12-20)
 
-Resolve the externally reported aircraft type through a centralized alias-to-family mapping; eight initial templates in FLEET, independent of airline and existing renderer indices. A layout version binds a flight and its confirmed reservation to the correct numbered seats. Keep the actual aircraft type separately. Unsupported or ambiguous type is not silently mapped.
+Resolve the externally reported aircraft type through a centralized alias-to-family mapping; ten templates in CABIN_LAYOUTS_DESIGN, independent of the callsign and existing renderer indices. A layout version binds a flight and its confirmed reservation to the correct numbered seats. Keep the actual aircraft type separately. Unsupported or ambiguous type is not silently mapped.
 
 Calculate eligibility in trusted logic (boarding/departure through pushback when other conditions are met, no manual early closure; automatic close at start of taxi-out). Enforce one active seat per account per flight in addition to seat uniqueness. A retry of the same operation returns the original result, whereas a second distinct booking for the same flight/account is rejected. No passenger self-service seat/class change or cancellation in the first release.
 

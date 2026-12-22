@@ -4,7 +4,8 @@ const { readFileSync } = require('node:fs');
 // TCS-BOOK-11: kinds, prices and facts of the seats on the scheme (DA-FR-158).
 (async () => {
   const { resolveCabinLayout } = await import('../src/data/cabin-layouts.js');
-  const { findSeat, seatFacts, seatKind, seatLegend } = await import('../src/booking/seat-map.js');
+  const { drawDeck } = await import('../src/booking/aircraft-drawing.js');
+  const { findSeat, seatFacts, seatLegend } = await import('../src/booking/seat-map.js');
   const { quoteFare } = await import('../booking-service/fare.js');
   const { skyclubPoints } = await import('../src/data/skyclub-points.js');
 
@@ -23,25 +24,59 @@ const { readFileSync } = require('node:fs');
     const seats = layout.sections.flatMap(({ rows }) =>
       rows.flatMap(({ blocks }) => blocks.flat()),
     );
-    const used = new Set();
+    assert.deepEqual(
+      [...legend.keys()],
+      layout.sections.map(({ cabin }) => cabin),
+      code + ': only its own classes',
+    );
     for (const seat of seats) {
-      const kind = seatKind(seat);
-      used.add(kind);
-      const [low, high] = range(legend.get(kind).price);
       const ratio = fare(seat) / ordinary;
-      assert(ratio > low - 0.006 && ratio < high + 0.006, `${code} ${seat.id}: ${ratio} ${kind}`);
+      const line = legend.get(seat.cabin);
+      const [low, high] = range(line.price);
+      // The dearer seats of Economy are named beside the number of seats.
+      const extra = Math.round((ratio - 1) * 100);
+      if (seat.cabin === 'economy' && extra)
+        assert(line.about.includes(` +${extra}\u00a0%`), `${code} ${seat.id}: +${extra}\u00a0%`);
+      else assert(ratio > low - 0.006 && ratio < high + 0.006, `${code} ${seat.id}: ${ratio}`);
       assert.equal(findSeat(layout, seat.id), seat);
     }
-    assert.deepEqual([...legend.keys()].sort(), [...used].sort(), code + ': only its own kinds');
+
+    // TCS-BOOK-13: every seat is drawn once, inside the page, over no other seat.
+    for (const view of [
+      { tall: false, width: 1252 },
+      { tall: true, width: 390 },
+      { tall: true, width: 320 },
+    ]) {
+      const drawn = layout.decks.flatMap((deck) => {
+        const picture = drawDeck({ ...deck, family: layout.family }, view);
+        assert.doesNotMatch(picture.svg, /NaN|undefined/, code);
+        const places = picture.seats;
+        for (const [index, a] of places.entries()) {
+          assert(Math.min(a.width, a.height) > 23.9, `${code} ${a.seat.id}: at least 24 px`);
+          assert(a.x >= 0 && a.x + a.width <= picture.width, `${code} ${a.seat.id}: inside`);
+          assert(a.y >= 0 && a.y + a.height <= picture.height, `${code} ${a.seat.id}: inside`);
+          for (const b of places.slice(index + 1))
+            assert(
+              a.x + a.width < b.x + 0.1 ||
+                b.x + b.width < a.x + 0.1 ||
+                a.y + a.height < b.y + 0.1 ||
+                b.y + b.height < a.y + 0.1,
+              `${code}: ${a.seat.id} over ${b.seat.id}`,
+            );
+        }
+        return places.map(({ seat }) => seat.id);
+      });
+      assert.deepEqual(drawn.sort(), seats.map(({ id }) => id).sort(), code);
+    }
   }
 
   const a321 = resolveCabinLayout('A321');
-  assert.deepEqual(seatFacts(findSeat(a321, '21A'), 'ru'), {
+  assert.deepEqual(seatFacts(findSeat(a321, '23A'), 'ru'), {
     cabin: 'Эконом',
     place: 'у окна, у аварийного выхода, больше места для ног',
-    price: '+20 % к обычной цене',
+    price: '+20\u00a0% к обычной цене',
   });
-  assert.equal(seatKind(findSeat(a321, '22A')), 'economyWindow');
+  assert.equal(seatFacts(findSeat(a321, '22A'), 'ru').price, '+5\u00a0% к обычной цене');
   assert.equal(seatFacts(findSeat(a321, '22B'), 'ru').price, 'обычная цена');
   assert.equal(seatFacts(findSeat(a321, '1B'), 'en').price, '×3 against the ordinary price');
   assert.equal(findSeat(a321, '99Z'), null);

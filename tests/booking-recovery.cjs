@@ -22,7 +22,7 @@ const assert = require('node:assert/strict');
   const row = (reference, id, confirmedAt, extra = {}) => ({
     reference,
     id,
-    seat: '11A',
+    seat: '25A',
     confirmedAt,
     ...extra,
   });
@@ -105,7 +105,7 @@ const assert = require('node:assert/strict');
     ...available.data.itinerary,
     flight: flight.id,
     cabin: 'comfort',
-    seat: '11A',
+    seat: '25A',
     operation: '910b6ce9-ae5d-4c8b-97a9-dfbca428d027',
     nickname: 'Anna',
   };

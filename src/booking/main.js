@@ -280,15 +280,20 @@ async function loadTickets(id) {
 
 function renderDraft() {
   const text = copy();
-  const money = new Intl.NumberFormat(locale(), { style: 'currency', currency: 'EUR' });
+  const money = new Intl.NumberFormat(locale(), {
+    style: 'currency',
+    currency: 'EUR',
+    trailingZeroDisplay: 'stripIfInteger',
+  });
   const facts = seatFacts(seat, locale());
   root.querySelector('[data-booking-route]').replaceChildren(routeStrip(itinerary));
   turnLetters(field('seat'), seat.id);
   turnLetters(field('cabin'), facts.cabin);
-  field('callsign').textContent = itinerary.callsign;
+  for (const callsign of form.querySelectorAll('[data-ticket-field="callsign"]'))
+    callsign.textContent = itinerary.callsign;
+  field('number').textContent = seat.id;
   field('aircraft').textContent = itinerary.aircraft;
   field('place').textContent = facts.place;
-  field('price').textContent = facts.price;
   field('fare').hidden = !fare;
   field('fare').textContent = fare ? money.format(fare.fareCents / 100) : '';
   field('total').textContent = fare

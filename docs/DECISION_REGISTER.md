@@ -28,13 +28,13 @@ See [RAD](RAD.md), [owner refinements](FUTURE_VATSIM_PASSENGER_EXPERIENCE.md) an
 
 ### ADR-08 refinement — accepted and pending
 
-| Accepted scope                                                                                                     | Pending decision                                                                                          |
-| ------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------- |
-| Ten [approved airline-neutral layouts](CABIN_LAYOUTS_DESIGN.md) mapped from reported type; A380/B747 added in #116 | —                                                                                                         |
-| Distance-based fictional fare: EUR 0.07/km, class/seat factors in RAD, no stacking; 100% discount                  | Airport coordinate data source and rounding validation; numbers approved in RAD                           |
-| Eligible through pushback, no manual early closure, automatic close before takeoff                                 | Approved: close automatically at start of taxi-out                                                        |
-| One active booking per account/flight; private ticket viewing; passenger edits/cancellation deferred               | Deferred: aircraft substitution after booking; no approved expiry, automatic reassignment or cancellation |
-| Full name or nickname, optional private email, required class/seat                                                 | Retention and deletion under ADR-11                                                                       |
+| Accepted scope                                                                                                                                      | Pending decision                                                                                          |
+| --------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| Ten [layouts](CABIN_LAYOUTS_DESIGN.md) mapped from reported type; since #242 each is the cabin of one real airline, the callsign does not change it | —                                                                                                         |
+| Distance-based fictional fare: EUR 0.07/km, class/seat factors in RAD, no stacking; 100% discount                                                   | Airport coordinate data source and rounding validation; numbers approved in RAD                           |
+| Eligible through pushback, no manual early closure, automatic close before takeoff                                                                  | Approved: close automatically at start of taxi-out                                                        |
+| One active booking per account/flight; private ticket viewing; passenger edits/cancellation deferred                                                | Deferred: aircraft substitution after booking; no approved expiry, automatic reassignment or cancellation |
+| Full name or nickname, optional private email, required class/seat                                                                                  | Retention and deletion under ADR-11                                                                       |
 
 A protective hold on affected new reservations is a proposed design safeguard while the aircraft substitution policy is unresolved; existing confirmed records must not be silently overwritten. Owner authorizes issue-based development and review/merge workflow; deployment and billing changes remain separately controlled.
 

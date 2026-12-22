@@ -176,7 +176,7 @@ const assert = require('node:assert/strict');
     ...available.data.itinerary,
     flight: flight.id,
     cabin: 'comfort',
-    seat: '11A',
+    seat: '25A',
     duration: 1,
     fareCents: 1,
   };
@@ -204,7 +204,7 @@ const assert = require('node:assert/strict');
   });
   const early = await callWith(create(async () => 120))('/reservations', 'boris', {
     ...select,
-    seat: '11C',
+    seat: '25C',
     operation: '910b6ce9-ae5d-4c8b-97a9-dfbca428d029',
     nickname: 'Boris',
   });
