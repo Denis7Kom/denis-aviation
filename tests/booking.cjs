@@ -67,7 +67,7 @@ const assert = require('node:assert/strict');
     ...available.data.itinerary,
     flight: flight.id,
     cabin: 'comfort',
-    seat: '11A',
+    seat: '25A',
   };
   const quote = await call('/quote', 'alice', select);
   assert.equal(quote.status, 200);
@@ -115,7 +115,7 @@ const assert = require('node:assert/strict');
     winner.data.reference,
   );
   assert.equal(
-    (await call('/reservations', champion, { ...championInput, seat: '11C' })).data.error,
+    (await call('/reservations', champion, { ...championInput, seat: '25C' })).data.error,
     'operation',
   );
   assert.equal(
@@ -123,7 +123,7 @@ const assert = require('node:assert/strict');
       await call('/reservations', champion, {
         ...championInput,
         operation: '710b6ce9-ae5d-4c8b-97a9-dfbca428d027',
-        seat: '11C',
+        seat: '25C',
       })
     ).data.error,
     'alreadyBooked',
@@ -139,7 +139,7 @@ const assert = require('node:assert/strict');
       await call('/reservations', 'charlie', {
         ...input,
         operation: '610b6ce9-ae5d-4c8b-97a9-dfbca428d027',
-        seat: '11C',
+        seat: '25C',
       })
     ).data.error,
     'closed',

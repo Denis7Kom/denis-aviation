@@ -31,198 +31,319 @@
   ));
 
   // src/data/cabin-layouts.js
+  var room = (left, centre, right, door) => ({ room: [left, centre, right], door: Boolean(door) });
+  var part = (cabin, from, to, letters, cut = {}) => ({ cabin, from, to, letters, cut });
+  var wall = { wall: true };
   var layouts = [
     {
       family: "B737",
       codes: "B731 B732 B733 B734 B735 B736 B737 B738 B739 B37M B38M B39M B3XM",
-      classes: [
-        ["business", 3, "AB/EF"],
-        ["comfort", 6, "ABC/DEF"],
-        ["economy", 25, "ABC/DEF"]
-      ],
-      wings: [9, 16],
-      exits: [11],
-      wc: [
-        [1, "left"],
-        [26, "both"]
-      ]
-    },
-    {
-      family: "B777-200",
-      codes: "B772 B77L",
-      classes: [
-        ["business", 7, "A/DG/K"],
-        ["comfort", 11, "AC/DEFG/HK"],
-        ["economy", 34, "ABC/DEFG/HJK"]
-      ],
-      wings: [12, 24],
-      exits: [8, 24],
-      wc: [
-        [1, "left"],
-        [24, "both"],
-        [35, "both"]
-      ]
-    },
-    {
-      family: "B777-300",
-      codes: "B773 B77W",
-      classes: [
-        ["first", 2, "A/DG/K"],
-        ["business", 10, "A/DG/K"],
-        ["comfort", 14, "AC/DEFG/HK"],
-        ["economy", 43, "ABC/DEFG/HJK"]
-      ],
-      wings: [15, 29],
-      exits: [11, 29],
-      wc: [
-        [1, "left"],
-        [29, "both"],
-        [44, "both"]
-      ]
-    },
-    {
-      family: "B787",
-      codes: "B788 B789 B78X",
-      classes: [
-        ["business", 7, "A/DG/K"],
-        ["comfort", 11, "AC/DFG/HK"],
-        ["economy", 35, "ABC/DFG/HJK"]
-      ],
-      wings: [13, 25],
-      exits: [8, 25],
-      wc: [
-        [1, "left"],
-        [25, "both"],
-        [36, "both"]
+      exits: [17, 18],
+      decks: [
+        {
+          deck: "main",
+          wing: [14, 21],
+          plan: [
+            room("wc", null, "galley", true),
+            part("business", 1, 4, "AB/EF"),
+            wall,
+            part("comfort", 10, 18, "ABC/DEF"),
+            part("economy", 19, 33, "ABC/DEF"),
+            room("wc", null, "wc", true)
+          ]
+        }
       ]
     },
     {
       family: "A320",
       codes: "A318 A319 A320 A19N A20N",
-      classes: [
-        ["business", 3, "AB/EF"],
-        ["comfort", 6, "ABC/DEF"],
-        ["economy", 23, "ABC/DEF"]
-      ],
-      wings: [8, 15],
-      exits: [10],
-      wc: [
-        [1, "left"],
-        [24, "both"]
+      exits: [15, 16],
+      decks: [
+        {
+          deck: "main",
+          wing: [13, 20],
+          plan: [
+            room("wc", null, "galley", true),
+            part("business", 1, 4, "AB/EF"),
+            wall,
+            part("comfort", 10, 12, "ABC/DEF"),
+            part("economy", 13, 33, "ABC/DEF", { 33: "ABC/" }),
+            room("wc", null, "wc", true)
+          ]
+        }
       ]
     },
     {
       family: "A321",
       codes: "A321 A21N",
-      classes: [
-        ["business", 4, "AB/EF"],
-        ["comfort", 8, "ABC/DEF"],
-        ["economy", 33, "ABC/DEF"]
-      ],
-      wings: [11, 22],
-      exits: [12, 21],
-      wc: [
-        [1, "left"],
-        [34, "both"]
+      exits: [23, 24],
+      decks: [
+        {
+          deck: "main",
+          wing: [20, 28],
+          plan: [
+            room("wc", null, "galley", true),
+            part("business", 1, 5, "AB/EF"),
+            wall,
+            part("comfort", 10, 20, "ABC/DEF", { 10: "ABC/*" }),
+            part("economy", 21, 39, "ABC/DEF", { 39: "ABC/" }),
+            room("wc", null, "wc", true)
+          ]
+        }
       ]
     },
     {
       family: "A330",
       codes: "A332 A333 A338 A339",
-      classes: [
-        ["business", 7, "A/DG/K"],
-        ["comfort", 11, "AC/DEFG/HK"],
-        ["economy", 36, "AC/DEFG/HK"]
-      ],
-      wings: [13, 25],
-      exits: [8, 25],
-      wc: [
-        [1, "left"],
-        [25, "both"],
-        [37, "both"]
+      exits: [42],
+      decks: [
+        {
+          deck: "main",
+          wing: [30, 42],
+          plan: [
+            room("wc", "galley", null, true),
+            part("business", 1, 8, "A/DG/K", { 8: "A//" }),
+            room("wc", "galley", null, true),
+            part("comfort", 20, 23, "AC/DEG/HK"),
+            wall,
+            part("economy", 30, 41, "AC/DEFG/HK"),
+            room("wc", "wc2", "wc", true),
+            part("economy", 42, 58, "AC/DEFG/HK", { 57: "/DEFG/", 58: "/DEFG/" }),
+            room("wc", "galley", "wc", true)
+          ]
+        }
       ]
     },
     {
       family: "A350",
       codes: "A359 A35K",
-      classes: [
-        ["first", 2, "A/DG/K"],
-        ["business", 10, "A/DG/K"],
-        ["comfort", 14, "AC/DEFG/HK"],
-        ["economy", 44, "ABC/DFG/HJK"]
-      ],
-      wings: [15, 30],
-      exits: [11, 30],
-      wc: [
-        [1, "left"],
-        [30, "both"],
-        [45, "both"]
+      exits: [40],
+      decks: [
+        {
+          deck: "main",
+          wing: [20, 34],
+          plan: [
+            room("wc", "galley", null, true),
+            part("business", 1, 11, "A/DG/K"),
+            room("wc", "galley", "wc", true),
+            part("business", 15, 17, "A/DG/K"),
+            wall,
+            part("comfort", 20, 26, "AC/DEFG/HK"),
+            wall,
+            part("economy", 30, 35, "ABC/DFG/HJK"),
+            room("wc", "wc2", "wc", true),
+            part("economy", 40, 59, "ABC/DFG/HJK", { 40: "ABC//HJK", 58: "/DFG/", 59: "/DFG/" }),
+            room("wc", "galley", "wc", true)
+          ]
+        }
+      ]
+    },
+    {
+      family: "B787",
+      codes: "B788 B789 B78X",
+      exits: [28],
+      decks: [
+        {
+          deck: "main",
+          wing: [15, 26],
+          plan: [
+            room("wc", "galley", null, true),
+            part("business", 1, 8, "A/DG/K", { 1: "A//K" }),
+            room("wc", "galley", "wc", true),
+            part("business", 9, 11, "A/DG/K", { 11: "A//K" }),
+            wall,
+            part("comfort", 15, 16, "AC/DEG/HK"),
+            wall,
+            part("economy", 20, 27, "ABC/DFG/HJK"),
+            room("wc", "wc", "wc", true),
+            part("economy", 28, 42, "ABC/DFG/HJK", { 28: "ABC//HJK", 41: "*/DFG/*", 42: "/DFG/" }),
+            room(null, "galley", null, true)
+          ]
+        }
+      ]
+    },
+    {
+      family: "B777-200",
+      codes: "B772 B77L",
+      exits: [30],
+      decks: [
+        {
+          deck: "main",
+          wing: [15, 29],
+          plan: [
+            room("wc", "galley", "wc", true),
+            part("business", 1, 9, "A/DG/K", { 1: "A//K" }),
+            room("wc", "galley", null, true),
+            part("business", 10, 14, "A/DG/K", { 13: null, 14: "A//K" }),
+            wall,
+            part("comfort", 15, 19, "AC/DEFG/HK"),
+            wall,
+            part("economy", 25, 29, "ABC/DEFG/HJK"),
+            room("wc", "wc", "wc", true),
+            part("economy", 30, 44, "ABC/DEFG/HJK", { 30: "ABC//HJK", 43: "/DEFG/", 44: "/DEFG/" }),
+            room("wc", "galley", "wc", true)
+          ]
+        }
+      ]
+    },
+    {
+      family: "B777-300",
+      codes: "B773 B77W",
+      exits: [30],
+      decks: [
+        {
+          deck: "main",
+          wing: [17, 30],
+          plan: [
+            room("wc", "galley", "wc", true),
+            part("first", 1, 2, "A/DG/K"),
+            room(null, "galley", null),
+            part("business", 5, 6, "A/DG/K"),
+            room("wc", "galley", "wc", true),
+            part("business", 7, 16, "A/DG/K"),
+            room("wc", "galley", "wc", true),
+            part("business", 17, 20, "A/DG/K"),
+            wall,
+            part("comfort", 25, 27, "AC/DEFG/HK"),
+            room(null, "wc", null, true),
+            part("economy", 30, 42, "ABC/DEFG/HJK", {
+              30: "ABC//HJK",
+              40: "AC/DEFG/HK",
+              41: "AC/DEFG/HK",
+              42: "/DEFG/"
+            }),
+            room("wc", "wc", "wc", true)
+          ]
+        }
       ]
     },
     {
       family: "B747",
       codes: "B741 B742 B743 B744 B748 B74S",
-      classes: [
-        ["first", 2, "A/DG/K"],
-        ["business", 10, "AC/DG/HK"],
-        ["comfort", 20, "AC/DEFG/HK"],
-        ["economy", 52, "ABC/DEFG/HJK"]
-      ],
-      wings: [20, 34],
-      exits: [12, 34],
-      wc: [
-        [1, "left"],
-        [34, "both"],
-        [53, "both"]
+      exits: [36],
+      decks: [
+        {
+          deck: "main",
+          wing: [17, 30],
+          plan: [
+            part("first", 1, 3, "A/DG/K", { 1: "A//K", 2: "A//K" }),
+            room("wc", null, "wc", true),
+            part("business", 4, 9, "AC/DG/HK"),
+            room("wc", "galley", "wc", true),
+            part("business", 10, 11, "AC/DG/HK"),
+            wall,
+            part("economy", 16, 20, "ABC/DEFG/HJK", { 16: "/DEFG/" }),
+            wall,
+            part("comfort", 21, 21, "AC/DEFG/HK", { 21: "/DEFG/" }),
+            room("wc", "galley", "wc", true),
+            part("comfort", 22, 25, "AC/DEFG/HK", { 25: "/DEFG/" }),
+            wall,
+            part("economy", 27, 35, "ABC/DEFG/HJK", { 27: "/DEFG/" }),
+            room(null, "galley", null, true),
+            part("economy", 36, 49, "ABC/DEFG/HJK", {
+              44: "AC/DEFG/HK",
+              45: "AC/DEFG/HK",
+              46: "AC/DEFG/HK",
+              47: "/DEFG/",
+              48: "/DEFG/",
+              49: "/DEFG/"
+            }),
+            room("wc", "wc2", "wc", true)
+          ]
+        },
+        {
+          deck: "upper",
+          wing: null,
+          plan: [
+            room("wc", null, "wc", true),
+            part("business", 81, 88, "AC/HK"),
+            room("wc", null, "galley")
+          ]
+        }
       ]
     },
     {
       family: "A380",
       codes: "A388",
-      classes: [
-        ["first", 3, "A/DG/K"],
-        ["business", 14, "AC/DG/HK"],
-        ["comfort", 26, "AC/DEFG/HK"],
-        ["economy", 60, "ABC/DEFG/HJK"]
-      ],
-      wings: [22, 36],
-      exits: [14, 36],
-      wc: [
-        [1, "left"],
-        [36, "both"],
-        [61, "both"]
+      exits: [52, 67, 78],
+      decks: [
+        {
+          deck: "main",
+          wing: [52, 66],
+          plan: [
+            room("wc", "galley", "wc", true),
+            part("comfort", 33, 40, "AC/DEFG/HK", { 33: "/DEFG/", 40: "/DEFG/" }),
+            room("wc", "galley", null, true),
+            part("economy", 52, 66, "ABC/DEFG/HJK", { 52: "ABC//HJK", 66: "/DEFG/HJK" }),
+            room("wc", "wc", "wc", true),
+            part("economy", 67, 77, "ABC/DEFG/HJK", { 67: "ABC//HJK" }),
+            room(null, "galley", null, true),
+            part("economy", 78, 88, "ABC/DEFG/HJK", { 86: "/DEFG/", 87: "/DEFG/", 88: "/DEFG/" }),
+            room("wc", "wc2", "wc", true)
+          ]
+        },
+        {
+          deck: "upper",
+          wing: [11, 19],
+          plan: [
+            room("wc", "galley", "wc", true),
+            part("first", 1, 4, "A/DG/K", { 1: "A//K" }),
+            room("wc", "galley", null),
+            part("business", 6, 15, "A/DG/K", { 6: "A//K" }),
+            room(null, "galley", null, true),
+            part("business", 16, 26, "A/DG/K", { 16: "A//K", 17: "A//K", 26: "A//K" }),
+            room("wc", "wc2", "wc", true)
+          ]
+        }
       ]
     }
   ];
-  function expandLayout({ family, classes, wings: wings2, exits, wc }) {
-    let number = 0;
-    const [wingStart, wingEnd] = wings2;
-    const sections = classes.map(([cabin, last, pattern]) => {
-      const groups = pattern.split("/");
-      const rows = [];
-      while (number < last) {
-        number++;
-        const exit = exits.includes(number);
-        const blocks = groups.map(
-          (group, block) => Array.from(group, (letter, column) => {
-            const lastBlock = block === groups.length - 1;
-            const lastColumn = column === group.length - 1;
-            const window = block === 0 && column === 0 || lastBlock && lastColumn;
-            const aisle = block > 0 && column === 0 || !lastBlock && lastColumn;
-            const attributes = [];
-            if (window) attributes.push("window");
-            if (aisle) attributes.push("aisle");
-            if (!window && !aisle) attributes.push("standard");
-            if (exit) attributes.push("exit");
-            if (exit || cabin === "comfort") attributes.push("extraLegroom");
-            return { id: number + letter, cabin, attributes };
-          })
-        );
-        rows.push({ number, exit, wing: number >= wingStart && number <= wingEnd, blocks });
-      }
-      return { cabin, rows };
+  function expandRow(number, cabin, letters, exit) {
+    const groups = letters.split("/");
+    const blocks = groups.map((group, block) => {
+      const seats = [...group.replace("*", "")];
+      return seats.map((letter, column) => {
+        const lastBlock = block === groups.length - 1;
+        const lastColumn = column === seats.length - 1;
+        const window = block === 0 && column === 0 || lastBlock && lastColumn;
+        const aisle = block > 0 && column === 0 || !lastBlock && lastColumn;
+        const attributes = [];
+        if (window) attributes.push("window");
+        if (aisle) attributes.push("aisle");
+        if (!window && !aisle) attributes.push("standard");
+        if (exit) attributes.push("exit");
+        if (exit || cabin === "comfort") attributes.push("extraLegroom");
+        return { id: number + letter, cabin, attributes };
+      });
     });
-    return { family, version: 1, sections, wings: wings2, wc, lastRow: number };
+    return { number, exit, blocks, wc: groups.map((group) => group === "*") };
+  }
+  function expandLayout({ family, exits, decks }) {
+    const sections = /* @__PURE__ */ new Map();
+    const drawn = decks.map(({ deck, wing, plan }) => ({
+      deck,
+      wing,
+      plan: plan.map((item) => {
+        if (!item.cabin) return item;
+        const { cabin, from, to, letters, cut } = item;
+        const rows = [];
+        for (let number = from; number <= to; number++) {
+          const own = Object.hasOwn(cut, number) ? cut[number] : letters;
+          if (own !== null) rows.push(expandRow(number, cabin, own, exits.includes(number)));
+        }
+        if (!sections.has(cabin)) sections.set(cabin, []);
+        sections.get(cabin).push(...rows);
+        return { cabin, letters, rows };
+      })
+    }));
+    const order = ["first", "business", "comfort", "economy"].filter((cabin) => sections.has(cabin));
+    return {
+      family,
+      version: 2,
+      // The service looks for a seat in the only section of its class.
+      sections: order.map((cabin) => ({ cabin, rows: sections.get(cabin) })),
+      decks: drawn
+    };
   }
   var cabinByCode = new Map(
     layouts.flatMap((source) => {
@@ -1079,6 +1200,219 @@
     return tickets2.find((item) => item.id === flight) ?? null;
   }
 
+  // src/booking/aircraft-drawing.js
+  var AISLE = 27;
+  var LENGTH = {
+    wide: { first: 48, business: 26, comfort: 27, economy: 25 },
+    narrow: { business: 40, comfort: 30, economy: 28 }
+  };
+  var ROOM = 31;
+  var GAP = 14;
+  var range = (value, low, high) => Math.min(high, Math.max(low, value));
+  function drawDeck(source, { tall: tall2, width }) {
+    const { plan, wing } = source;
+    const parts = plan.filter(({ cabin: cabin2 }) => cabin2);
+    const wide2 = parts.some(({ letters }) => letters.split("/").length === 3);
+    const isSuite = (cabin2) => cabin2 === "first" || wide2 && cabin2 === "business";
+    const lanes = (wide2 ? [0, 1, 2] : [0, 1]).map(
+      (lane) => Math.max(
+        ...parts.map(
+          ({ cabin: cabin2, letters }) => letters.split("/")[lane].length * (isSuite(cabin2) ? 1.6 : 1)
+        )
+      )
+    );
+    const across = lanes.reduce((sum, seats2) => sum + seats2, 0);
+    const aisles = lanes.length - 1;
+    const aisle = tall2 && wide2 ? 24 : AISLE;
+    const seat2 = tall2 ? range((width - 44 - aisles * aisle) / across, 24, 32) : 26;
+    const cabin = across * seat2 + aisles * aisle;
+    const half = cabin / 2 + 12;
+    const nose = tall2 ? 112 : 66;
+    const tail = wing ? tall2 ? 170 : 96 : 70;
+    const sizes = LENGTH[wide2 ? "wide" : "narrow"];
+    const size = (item) => {
+      if (item.room) return ROOM;
+      if (item.wall) return GAP;
+      return item.rows.length * sizes[item.cabin];
+    };
+    const cabins = plan.reduce((sum, item) => sum + size(item), 0);
+    const stretch = tall2 || !wing ? 1 : range((width - nose - tail - 20) / cabins, 0.96, 1.35);
+    const end = nose + cabins * stretch;
+    const length = end + tail;
+    const engines = ["B747", "A380"].includes(source.family) ? [66, 156] : [wide2 ? 92 : 70];
+    let depth = cabin + 90;
+    if (tall2) depth = width;
+    else if (wing) depth = 2 * (half + engines.at(-1) + (wide2 ? 60 : 78));
+    const point = (l2, a) => tall2 ? [width / 2 - a, l2 + 10] : [l2 + 8, depth / 2 + a];
+    const at = (l2, a) => point(l2, a).map((value) => value.toFixed(1)).join(" ");
+    const frame = (l0, l1, a0, a1) => {
+      const [x0, y0] = point(l0, a0);
+      const [x1, y1] = point(l1, a1);
+      return {
+        x: Math.min(x0, x1),
+        y: Math.min(y0, y1),
+        width: Math.abs(x1 - x0),
+        height: Math.abs(y1 - y0)
+      };
+    };
+    const box = (name, radius, ...place) => {
+      const { x, y, width: w2, height: h } = frame(...place);
+      return `<rect class="${name}" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w2.toFixed(1)}" height="${h.toFixed(1)}" rx="${radius}"/>`;
+    };
+    let edge = cabin / 2;
+    const sides = lanes.map((seats2) => {
+      const lane = [edge, edge - seats2 * seat2];
+      edge = lane[1] - aisle;
+      return lane;
+    });
+    const icon = (kind, l2, a) => {
+      const [x, y] = point(l2, a);
+      const path = kind === "galley" ? '<path class="aircraft-cup" d="M2 5h9v5a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3zM11 6.3h1.6a2 2 0 0 1 0 4H11M5 .6v1.8M8 .6v1.8"/>' : '<circle cx="5" cy="2.6" r="2"/><path d="M2.4 5.6h5.2l.6 5H7V16H3v-5.4H1.8z"/><circle cx="13.4" cy="2.6" r="2"/><path d="M11.6 5.6h3.6l2 6h-2V16h-3.6v-4.4h-2z"/>';
+      return `<g class="aircraft-icon" transform="translate(${(x - 9).toFixed(1)} ${(y - 8).toFixed(1)})">${path}</g>`;
+    };
+    const seats = [];
+    let rooms = "";
+    let numbers = "";
+    let windows = "";
+    const doors = [];
+    const starts = /* @__PURE__ */ new Map();
+    const cell = (kind, l0, l1, [a0, a1]) => box("aircraft-room", 4, l0 + 3, l1 - 3, a0, a1) + icon(kind, (l0 + l1) / 2, (a0 + a1) / 2);
+    let l = nose;
+    for (const item of plan) {
+      const next2 = l + size(item) * stretch;
+      if (item.wall) {
+        const middle = (l + next2) / 2;
+        rooms += box("aircraft-wall", 1, middle - 1, middle + 1, half - 4, 4 - half);
+      } else if (item.room) {
+        const [left, centre, right] = item.room;
+        const outer = item.door ? seat2 * 0.6 : 0;
+        const last = sides.at(-1);
+        if (left) rooms += cell(left, l, next2, [sides[0][0] - outer, sides[0][1]]);
+        if (right) rooms += cell(right, l, next2, [last[0], last[1] + outer]);
+        if (centre && wide2) {
+          const [a0, a1] = sides[1];
+          const middle = (a0 + a1) / 2;
+          if (centre === "wc2")
+            rooms += cell("wc", l, next2, [a0, middle + 1.5]) + cell("wc", l, next2, [middle - 1.5, a1]);
+          else rooms += cell(centre, l, next2, [a0, a1]);
+        }
+        if (item.door) doors.push([(l + next2) / 2, 10]);
+      } else {
+        const pitch = (next2 - l) / item.rows.length;
+        item.rows.forEach((row, index) => {
+          const l0 = l + index * pitch;
+          const l1 = l0 + pitch;
+          starts.set(row.number, l0);
+          if (row.exit && !wide2) doors.push([l0 + pitch * 0.4, 7]);
+          row.blocks.forEach((block, lane) => {
+            const [a0, a1] = sides[lane];
+            if (row.wc[lane]) rooms += cell("wc", l0 - 2, l1 + 2, [a0, a1]);
+            if (!block.length) return;
+            const suite = isSuite(item.cabin);
+            const room2 = (a0 - a1) / block.length;
+            const own = Math.min(room2, seat2 * (suite ? 1.9 : 1.32));
+            let start2 = (a0 + a1) / 2 + own * block.length / 2;
+            if (lane === 0) start2 = a0;
+            if (lane === sides.length - 1) start2 = a1 + own * block.length;
+            block.forEach((data, column) => {
+              const place = frame(l0, l1, start2 - column * own, start2 - (column + 1) * own);
+              seats.push({ seat: data, suite, ...place });
+            });
+          });
+          const [x, y] = point((l0 + l1) / 2, (sides[0][1] + sides[1][0]) / 2);
+          numbers += `<text x="${x.toFixed(1)}" y="${(y + 4).toFixed(1)}">${row.number}</text>`;
+          for (const side of [1, -1])
+            windows += box(
+              "aircraft-window",
+              1.4,
+              (l0 + l1) / 2 - 3,
+              (l0 + l1) / 2 + 3,
+              side * (half - 2.6),
+              side * (half - 5.4)
+            );
+        });
+      }
+      l = next2;
+    }
+    const front = tall2 ? 14 : 8;
+    const hull = `M${at(front, 0)}C${at(front, half * 0.42)} ${at(front + nose * 0.36, half * 0.86)} ${at(nose + 22, half)}L${at(end - 20, half)}C${at(end + tail * 0.45, half)} ${at(length - 26, half * 0.34)} ${at(length - 6, 7)}Q${at(length, 0)} ${at(length - 6, -7)}C${at(length - 26, -half * 0.34)} ${at(end + tail * 0.45, -half)} ${at(end - 20, -half)}L${at(nose + 22, -half)}C${at(front + nose * 0.36, -half * 0.86)} ${at(front, -half * 0.42)} ${at(front, 0)}Z`;
+    const shape = (fill, points) => `<path class="aircraft-wing" fill="${fill}" d="M${points.map(([x, a]) => at(x, a)).join("L")}Z"/>`;
+    let wings2 = "";
+    if (wing) {
+      const root2 = starts.get(wing[0]);
+      const chord = starts.get(wing[1]) - root2 + 30;
+      const tip = half + (tall2 ? 420 : 340);
+      const span = tip - half;
+      const kink = half + span * 0.36;
+      const lead2 = (a) => root2 + (a - half) * 0.62;
+      const trail = (a) => a < kink ? root2 + chord + (a - half) * 0.06 : root2 + chord + (kink - half) * 0.06 + (a - kink) * 0.42;
+      for (const side of [1, -1]) {
+        const line = (edgeAt, from2, to) => `<path class="aircraft-line" d="M${at(edgeAt(half + from2), side * (half + from2))}L${at(edgeAt(half + to), side * (half + to))}"/>`;
+        wings2 += shape(`url(#aircraft-metal-${side > 0 ? "a" : "k"})`, [
+          [lead2(half), side * (half - 6)],
+          [lead2(tip), side * tip],
+          [trail(tip), side * tip],
+          [trail(kink), side * kink],
+          [trail(half), side * (half - 6)]
+        ]);
+        wings2 += line((a) => lead2(a) + 13, 0, span);
+        wings2 += line((a) => trail(a) - chord * 0.17, 4, span * 0.36);
+        wings2 += line((a) => trail(a) - chord * 0.15, span * 0.36, span * 0.78);
+        for (const share of [0.09, 0.22, 0.36, 0.52, 0.66]) {
+          const a = half + span * share;
+          wings2 += `<path class="aircraft-flap" d="M${at(trail(a) - chord * 0.17, side * a)}L${at(trail(a) + 7, side * a)}"/>`;
+        }
+        for (const from2 of engines) {
+          const a = half + from2;
+          const e = lead2(a) - 52;
+          const r = wide2 ? 25 : 18;
+          const p = (x, y) => at(e + x, side * (a + r * y));
+          wings2 += `<path class="aircraft-engine" d="M${p(0, -0.86)}Q${p(-5, 0)} ${p(0, 0.86)}C${p(22, 1.12)} ${p(48, 1)} ${p(80, 0.5)}L${p(80, -0.5)}C${p(48, -1)} ${p(22, -1.12)} ${p(0, -0.86)}Z"/><path class="aircraft-line" d="M${p(11, -0.99)}Q${p(6, 0)} ${p(11, 0.99)}"/>`;
+        }
+        const fin = end + tail * (tall2 ? 0.34 : 0.16);
+        const from = half * 0.62;
+        const scale = tall2 ? 1 : 0.8;
+        wings2 += shape("#a9b8cb", [
+          [fin, side * from * 0.8],
+          [fin + 66 * scale, side * (half + 70)],
+          [fin + 92 * scale, side * (half + 70)],
+          [fin + 78 * scale, side * from * 0.45]
+        ]);
+      }
+    }
+    let exits = "";
+    for (const [middle, reach] of doors)
+      for (const side of [1, -1]) {
+        exits += box(
+          "aircraft-door",
+          2,
+          middle - reach,
+          middle + reach,
+          side * (half + 2.5),
+          side * (half - 2.5)
+        );
+        exits += `<path class="aircraft-arrow" d="M${at(middle - 5, side * (half + 8))}L${at(middle, side * (half + 14))}L${at(middle + 5, side * (half + 8))}"/>`;
+      }
+    const c = tall2 ? 44 : 30;
+    const w = tall2 ? 16 : 11;
+    const cockpit = `<path class="aircraft-cockpit" d="M${at(c, half * 0.5)}C${at(c - 14, half * 0.36)} ${at(c - 18, half * 0.14)} ${at(c - 18, 0)}C${at(c - 18, -half * 0.14)} ${at(c - 14, -half * 0.36)} ${at(c, -half * 0.5)}L${at(c + w, -half * 0.44)}C${at(c - 2, -half * 0.2)} ${at(c - 2, half * 0.2)} ${at(c + w, half * 0.44)}Z"/><path class="aircraft-pane" d="M${at(c - 18, 0)}L${at(c - 1, 0)}M${at(c - 15, half * 0.24)}L${at(c + 1, half * 0.21)}M${at(c - 15, -half * 0.24)}L${at(c + 1, -half * 0.21)}"/>`;
+    const lit = (id, stops, back) => `<linearGradient id="${id}" ${tall2 ? `x1="${back ? 1 : 0}" x2="${back ? 0 : 1}"` : `x2="0" y1="${back ? 1 : 0}" y2="${back ? 0 : 1}"`}>${stops.map(([offset, name]) => `<stop offset="${offset}" class="${name}"/>`).join("")}</linearGradient>`;
+    const metal = [
+      [0, "aircraft-shade"],
+      [0.25, "aircraft-light"],
+      [1, "aircraft-shade"]
+    ];
+    const paint = [
+      [0, "aircraft-side"],
+      [0.22, "aircraft-top"],
+      [0.78, "aircraft-top"],
+      [1, "aircraft-side"]
+    ];
+    const sheet = [tall2 ? width : length + 16, tall2 ? length + 20 : depth].map(Math.round);
+    const svg = `<svg class="aircraft-drawing" viewBox="0 0 ${sheet.join(" ")}" width="${sheet[0]}" height="${sheet[1]}" aria-hidden="true"><defs>` + lit("aircraft-paint", paint) + lit("aircraft-metal-a", metal, tall2) + lit("aircraft-metal-k", metal, !tall2) + `</defs><g class="aircraft-shell">${wings2}<path class="aircraft-hull" fill="url(#aircraft-paint)" d="${hull}"/></g>${cockpit}${windows}${exits}${rooms}<g class="aircraft-numbers">${numbers}</g></svg>`;
+    return { svg, seats, width: sheet[0], height: sheet[1] };
+  }
+
   // src/data/fare-factors.js
   var classFactors = { economy: 1, comfort: 1.5, business: 3, first: 6 };
   var seatFactors = { standard: 1, aisle: 1, window: 1.05, exit: 1.1, extraLegroom: 1.2 };
@@ -1101,16 +1435,16 @@
       nearExit: "у аварийного выхода",
       extraLegroom: "больше места для ног",
       names: { first: "Первый", business: "Бизнес", comfort: "Комфорт", economy: "Эконом" },
-      kinds: {
-        first: ["Первый класс", "Отдельные кресла в носу самолёта"],
-        business: ["Бизнес-класс", "Широкие кресла в передней части"],
-        comfort: ["Комфорт", "Больше места для ног в каждом ряду"],
-        economy: ["Эконом", "Кресла у прохода и посередине"],
-        economyWindow: ["Эконом у окна", "Вид из окна весь полёт"],
-        economyLegroom: ["Эконом у аварийного выхода", "Больше места для ног"],
-        chosen: ["Ваше место", ""],
-        taken: ["Занято", ""]
-      }
+      chosen: "Ваше место",
+      occupied: "Занято",
+      wc: "Туалет",
+      galley: "Кухня",
+      main: "Нижний этаж",
+      upper: "Верхний этаж",
+      decks: "Этаж самолёта",
+      seats: { one: "место", few: "места", other: "мест" },
+      byWindow: "у окна",
+      byExit: "у выхода"
     },
     en: {
       scheme: "Aircraft scheme",
@@ -1125,16 +1459,16 @@
       nearExit: "by the emergency exit",
       extraLegroom: "extra legroom",
       names: { first: "First", business: "Business", comfort: "Comfort", economy: "Economy" },
-      kinds: {
-        first: ["First class", "Separate seats in the nose of the aircraft"],
-        business: ["Business class", "Wide seats in the front part"],
-        comfort: ["Comfort", "Extra legroom in every row"],
-        economy: ["Economy", "Aisle and middle seats"],
-        economyWindow: ["Economy by the window", "A view for the whole flight"],
-        economyLegroom: ["Economy by the emergency exit", "Extra legroom"],
-        chosen: ["Your seat", ""],
-        taken: ["Taken", ""]
-      }
+      chosen: "Your seat",
+      occupied: "Taken",
+      wc: "Toilet",
+      galley: "Galley",
+      main: "Lower deck",
+      upper: "Upper deck",
+      decks: "Deck of the aircraft",
+      seats: { one: "seat", other: "seats" },
+      byWindow: "window",
+      byExit: "exit row"
     },
     it: {
       scheme: "Schema dell’aereo",
@@ -1149,48 +1483,54 @@
       nearExit: "accanto all’uscita di emergenza",
       extraLegroom: "più spazio per le gambe",
       names: { first: "Prima", business: "Business", comfort: "Comfort", economy: "Economy" },
-      kinds: {
-        first: ["Prima classe", "Poltrone singole nel muso dell’aereo"],
-        business: ["Business class", "Poltrone larghe nella parte anteriore"],
-        comfort: ["Comfort", "Più spazio per le gambe in ogni fila"],
-        economy: ["Economy", "Posti sul corridoio e centrali"],
-        economyWindow: ["Economy al finestrino", "La vista per tutto il volo"],
-        economyLegroom: ["Economy all’uscita di emergenza", "Più spazio per le gambe"],
-        chosen: ["Il tuo posto", ""],
-        taken: ["Occupato", ""]
-      }
+      chosen: "Il tuo posto",
+      occupied: "Occupato",
+      wc: "Toilette",
+      galley: "Cucina",
+      main: "Ponte inferiore",
+      upper: "Ponte superiore",
+      decks: "Ponte dell’aereo",
+      seats: { one: "posto", other: "posti" },
+      byWindow: "finestrino",
+      byExit: "uscita"
     }
   };
-  var kinds = ["first", "business", "comfort", "economy", "economyWindow", "economyLegroom"];
   var seatsOf = (layout2) => layout2.sections.flatMap(({ rows }) => rows.flatMap(({ blocks }) => blocks.flat()));
   function findSeat(layout2, id) {
     return (layout2 && seatsOf(layout2).find((seat2) => seat2.id === id)) ?? null;
   }
-  function seatKind({ cabin, attributes }) {
-    if (cabin !== "economy") return cabin;
-    if (attributes.includes("extraLegroom")) return "economyLegroom";
-    return attributes.includes("window") ? "economyWindow" : "economy";
-  }
+  var findIn = (blocks, id) => blocks.flat().some((seat2) => seat2.id === id);
   function price(factors, locale2) {
     const low = Math.min(...factors);
     const high = Math.max(...factors);
     if (high === 1) return labels[locale2].ordinary;
-    if (high < 1.5) return "+" + Math.round((high - 1) * 100) + " %";
+    if (high < 1.5) return "+" + Math.round((high - 1) * 100) + " %";
     const format = new Intl.NumberFormat(locale2, { maximumFractionDigits: 2 });
     return "×" + format.format(low) + (high > low ? "–" + format.format(high) : "");
   }
   function seatLegend(layout2, locale2) {
-    const factors = /* @__PURE__ */ new Map();
-    for (const seat2 of seatsOf(layout2)) {
-      const kind = seatKind(seat2);
-      factors.set(kind, [...factors.get(kind) ?? [], fareFactor(seat2)]);
-    }
-    return kinds.filter((kind) => factors.has(kind)).map((kind) => ({
-      kind,
-      name: labels[locale2].kinds[kind][0],
-      about: labels[locale2].kinds[kind][1],
-      price: price(factors.get(kind), locale2)
-    }));
+    const text = labels[locale2];
+    const plural = new Intl.PluralRules(locale2);
+    return layout2.sections.map((section) => {
+      const seats = seatsOf({ sections: [section] });
+      const factors = seats.map(fareFactor);
+      const count2 = seats.length + " " + (text.seats[plural.select(seats.length)] ?? text.seats.other);
+      const dearer = (id, words) => {
+        const own = seats.filter(({ attributes }) => attributes.includes(id));
+        const factor = Math.min(...own.map(fareFactor));
+        return own.length ? [words + " " + price([factor], locale2)] : [];
+      };
+      const economy = section.cabin === "economy";
+      return {
+        kind: section.cabin,
+        name: text.names[section.cabin],
+        about: [
+          count2,
+          ...economy ? [...dearer("window", text.byWindow), ...dearer("exit", text.byExit)] : []
+        ].join(", "),
+        price: economy ? text.ordinary : price(factors, locale2)
+      };
+    });
   }
   function seatFacts(seat2, locale2) {
     const text = labels[locale2];
@@ -1212,20 +1552,38 @@
     element.textContent = text;
     return element;
   }
+  function swatch(kind) {
+    const element = node("span", "seat-swatch");
+    element.dataset.kind = kind;
+    element.setAttribute("aria-hidden", "true");
+    return element;
+  }
   function drawLegend(layout2, locale2) {
     const list = node("ul", "seat-legend");
-    const { kinds: names } = labels[locale2];
-    const extra = ["chosen", "taken"].map((kind) => ({ kind, name: names[kind][0] }));
-    for (const { kind, name, about, price: cost } of [...seatLegend(layout2, locale2), ...extra]) {
+    for (const { kind, name, about, price: cost } of seatLegend(layout2, locale2)) {
       const item = node("li");
-      item.dataset.kind = kind;
-      const swatch = node("span", "seat-swatch");
-      swatch.setAttribute("aria-hidden", "true");
-      const words = node("div");
-      words.append(node("b", "", name));
-      if (about) words.append(node("small", "", about));
-      item.append(swatch, words);
-      if (cost) item.append(node("strong", "", cost));
+      item.append(
+        swatch(kind),
+        node("b", "", name),
+        node("strong", "", cost),
+        node("small", "", about)
+      );
+      list.append(item);
+    }
+    return list;
+  }
+  function drawKey(locale2) {
+    const text = labels[locale2];
+    const list = node("ul", "seat-key");
+    for (const [kind, name] of [
+      ["chosen", text.chosen],
+      ["taken", text.occupied],
+      ["exit", text.exit],
+      ["wc", text.wc],
+      ["galley", text.galley]
+    ]) {
+      const item = node("li");
+      item.append(swatch(kind), node("span", "", name));
       list.append(item);
     }
     return list;
@@ -1236,82 +1594,84 @@
     let locale2 = "ru";
     let taken2 = /* @__PURE__ */ new Set();
     let chosen = "";
+    let deck = "";
+    let viewport = null;
+    let drawnWidth = 0;
+    const tallPage = matchMedia("(max-width: 899px)");
     function drawAircraft() {
       const text = labels[locale2];
-      const aircraft = node("div", "aircraft");
-      const body = node("div", "aircraft-body");
-      aircraft.append(body);
-      const wide2 = layout2.sections.at(-1).rows[0].blocks.map((block) => block.length);
-      const wc = new Map(layout2.wc);
-      let track = 1;
-      const place = (element, size = 1) => {
-        element.style.setProperty("--at", track);
-        aircraft.append(element);
-        track += size;
-        return element;
-      };
-      const addWc = (row) => {
-        if (!wc.has(row)) return;
-        const line = place(node("div", "aircraft-wc"));
-        line.append(node("span", "", "WC"));
-        if (wc.get(row) === "both") line.append(node("span", "", "WC"));
-      };
-      buttons = [];
-      const rows = /* @__PURE__ */ new Map();
-      for (const section of layout2.sections) {
-        const name = place(node("p", "aircraft-cabin", text.names[section.cabin]));
-        name.dataset.kind = section.cabin;
-        for (const row of section.rows) {
-          addWc(row.number);
-          if (row.exit) {
-            const exit = place(node("div", "aircraft-exit"));
-            exit.append(node("span", "", text.exit), node("span", "", text.exit));
-            exit.setAttribute("aria-hidden", "true");
-          }
-          rows.set(row.number, track);
-          const line = place(node("div", "aircraft-row"));
-          for (const [index, block] of row.blocks.entries()) {
-            if (index) {
-              const aisle = node("span", "aircraft-aisle", index === 1 ? String(row.number) : "");
-              aisle.setAttribute("aria-hidden", "true");
-              line.append(aisle);
-            }
-            const group = node("div", "aircraft-seats");
-            group.style.flexGrow = wide2[index];
-            for (const seat2 of block) {
-              const button = node("button", "seat", seat2.id.replace(/\d+/, ""));
-              button.type = "button";
-              button.value = seat2.id;
-              button.dataset.kind = seatKind(seat2);
-              button.tabIndex = -1;
-              const facts = seatFacts(seat2, locale2);
-              button.dataset.about = [
-                text.seat + " " + seat2.id,
-                facts.cabin,
-                facts.place,
-                facts.price
-              ].join(", ");
-              buttons.push(button);
-              group.append(button);
-            }
-            line.append(group);
-          }
-        }
-      }
-      addWc(layout2.lastRow + 1);
-      body.style.setProperty("--end", track);
-      const wings2 = node("div", "aircraft-wings");
-      wings2.style.setProperty("--at", rows.get(layout2.wings[0]));
-      wings2.style.setProperty("--end", rows.get(layout2.wings[1]) + 1);
-      body.after(wings2);
-      aircraft.style.setProperty("--rows", layout2.lastRow);
-      aircraft.style.setProperty(
-        "--across",
-        wide2.reduce((sum, seats) => sum + seats, 0)
+      const source = layout2.decks.find((item) => item.deck === deck);
+      drawnWidth = viewport.clientWidth;
+      const { svg, seats, width, height } = drawDeck(
+        { ...source, family: layout2.family },
+        { tall: tallPage.matches, width: drawnWidth || 1200 }
       );
-      aircraft.style.setProperty("--aisles", wide2.length - 1);
-      return aircraft;
+      const aircraft = node("div", "aircraft");
+      aircraft.dataset.view = tallPage.matches ? "tall" : "wide";
+      aircraft.style.width = width + "px";
+      aircraft.style.height = height + "px";
+      aircraft.innerHTML = svg;
+      buttons = seats.map(({ seat: seat2, suite, x, y, width: w, height: h }) => {
+        const button = node("button", suite ? "seat seat-suite" : "seat", seat2.id.replace(/\d+/, ""));
+        button.type = "button";
+        button.value = seat2.id;
+        button.dataset.kind = seat2.cabin;
+        Object.assign(button.style, {
+          left: x + "px",
+          top: y + "px",
+          width: w + "px",
+          height: h + "px"
+        });
+        const facts = seatFacts(seat2, locale2);
+        button.dataset.about = [
+          text.seat + " " + seat2.id,
+          facts.cabin,
+          facts.place,
+          facts.price
+        ].join(", ");
+        return button;
+      });
+      aircraft.append(...buttons);
+      viewport.replaceChildren(aircraft);
     }
+    function drawDecks() {
+      const text = labels[locale2];
+      const group = node("div", "deck-switch");
+      group.setAttribute("role", "group");
+      group.setAttribute("aria-label", text.decks);
+      for (const item of layout2.decks) {
+        const button = node("button", "", text[item.deck]);
+        button.type = "button";
+        button.value = item.deck;
+        const cabins = new Set(item.plan.flatMap(({ cabin }) => cabin ?? []));
+        button.append(node("small", "", Array.from(cabins, (cabin) => text.names[cabin]).join(", ")));
+        group.append(button);
+      }
+      group.addEventListener("click", (event) => {
+        const button = event.target.closest("button");
+        if (!button || button.value === deck) return;
+        showDeck(button.value);
+      });
+      return group;
+    }
+    function showDeck(name) {
+      deck = name;
+      for (const button of root2.querySelectorAll(".deck-switch button"))
+        button.setAttribute("aria-pressed", String(button.value === deck));
+      drawAircraft();
+      mark();
+    }
+    function redraw() {
+      if (!layout2 || !viewport?.isConnected) return;
+      const focused = document.activeElement?.closest?.(".seat")?.value;
+      drawAircraft();
+      mark();
+      if (focused) buttons.find(({ value }) => value === focused)?.focus({ preventScroll: true });
+    }
+    tallPage.addEventListener("change", redraw);
+    new ResizeObserver(() => {
+      if (viewport?.clientWidth && viewport.clientWidth !== drawnWidth) redraw();
+    }).observe(root2);
     function startAt(button) {
       for (const other of buttons) other.tabIndex = other === button ? 0 : -1;
     }
@@ -1326,20 +1686,8 @@
         );
       }
       const free = buttons.filter((button) => !button.disabled);
-      startAt(free.find((button) => button.value === chosen) ?? free[0]);
-    }
-    function wave(aircraft) {
-      if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-      aircraft.dataset.wave = "wait";
-      const watcher = new IntersectionObserver(
-        ([entry]) => {
-          if (!entry.isIntersecting) return;
-          watcher.disconnect();
-          aircraft.dataset.wave = "run";
-        },
-        { threshold: 0.2 }
-      );
-      watcher.observe(aircraft);
+      const start2 = free.find((button) => button.value === chosen) ?? free[0];
+      if (start2) startAt(start2);
     }
     root2.addEventListener("click", (event) => {
       const button = event.target.closest(".seat");
@@ -1385,18 +1733,20 @@
         taken2 = nextTaken;
         chosen = nextChosen;
         if (state !== drawn) {
-          const first = !drawn;
           drawn = state;
           root2.replaceChildren();
           buttons = [];
           if (!layout2) return;
-          const viewport = node("div", "aircraft-viewport");
+          viewport = node("div", "aircraft-viewport");
           viewport.setAttribute("role", "region");
           viewport.setAttribute("aria-label", labels[locale2].scheme);
-          const aircraft = drawAircraft();
-          viewport.append(aircraft);
-          root2.append(drawLegend(layout2, locale2), viewport);
-          if (first) wave(aircraft);
+          root2.append(drawLegend(layout2, locale2));
+          if (layout2.decks.length > 1) root2.append(drawDecks());
+          root2.append(viewport, drawKey(locale2));
+          const own = layout2.decks.find(
+            ({ plan }) => plan.some(({ rows }) => rows?.some(({ blocks }) => findIn(blocks, chosen)))
+          );
+          showDeck((own ?? layout2.decks[0]).deck);
         }
         mark();
       }
@@ -1485,7 +1835,7 @@
       );
     } finally {
       stamp2.hidden = true;
-      for (const part of [stub, stamp2]) part.getAnimations().forEach((run) => run.cancel());
+      for (const part2 of [stub, stamp2]) part2.getAnimations().forEach((run) => run.cancel());
     }
   }
 
@@ -1627,8 +1977,8 @@
     const wanted = width / (letters.length * ratio);
     if (wanted >= size) return { value: letters.join(""), size };
     if (wanted >= smallest) return { value: letters.join(""), size: Math.floor(wanted * 10) / 10 };
-    const room = Math.floor(width / (smallest * ratio)) - 1;
-    return { value: letters.slice(0, room).join("").trimEnd() + "…", size: smallest };
+    const room2 = Math.floor(width / (smallest * ratio)) - 1;
+    return { value: letters.slice(0, room2).join("").trimEnd() + "…", size: smallest };
   }
   function write(x, y, value, options = {}) {
     const { size = 13, color, font = MONO, width, end, middle, spacing, bold, italic } = options;
@@ -1875,8 +2225,8 @@ endstream`]
     const encoder = new TextEncoder();
     const parts = [];
     let length = 0;
-    const add = (part) => {
-      const bytes = typeof part === "string" ? encoder.encode(part) : part;
+    const add = (part2) => {
+      const bytes = typeof part2 === "string" ? encoder.encode(part2) : part2;
       parts.push(bytes);
       length += bytes.length;
     };
@@ -2297,15 +2647,20 @@ ${table}
   }
   function renderDraft() {
     const text = copy();
-    const money = new Intl.NumberFormat(locale(), { style: "currency", currency: "EUR" });
+    const money = new Intl.NumberFormat(locale(), {
+      style: "currency",
+      currency: "EUR",
+      trailingZeroDisplay: "stripIfInteger"
+    });
     const facts = seatFacts(seat, locale());
     root.querySelector("[data-booking-route]").replaceChildren(routeStrip(itinerary));
     turnLetters(field2("seat"), seat.id);
     turnLetters(field2("cabin"), facts.cabin);
-    field2("callsign").textContent = itinerary.callsign;
+    for (const callsign of form.querySelectorAll('[data-ticket-field="callsign"]'))
+      callsign.textContent = itinerary.callsign;
+    field2("number").textContent = seat.id;
     field2("aircraft").textContent = itinerary.aircraft;
     field2("place").textContent = facts.place;
-    field2("price").textContent = facts.price;
     field2("fare").hidden = !fare;
     field2("fare").textContent = fare ? money.format(fare.fareCents / 100) : "";
     field2("total").textContent = fare ? money.format(fare.totalCents / 100) : discount === 100 ? "0 €" : "—";

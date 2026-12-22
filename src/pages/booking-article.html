@@ -15,6 +15,16 @@
   <p data-booking-status role="status"></p>
   <form class="air-ticket" data-booking-form novalidate hidden>
     <div class="air-ticket-body">
+      <p class="air-ticket-band">
+        <span
+          ><svg viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z"
+            /></svg
+          >Denis Aviation</span
+        >
+        <span data-ticket-field="callsign"></span>
+      </p>
       <div data-booking-route></div>
       <dl class="air-ticket-facts" aria-live="polite">
         <div class="air-ticket-seat">
@@ -26,15 +36,14 @@
           <dd data-ticket-field="cabin"></dd>
         </div>
         <div>
-          <dt data-en="Flight" data-it="Volo">Рейс</dt>
-          <dd data-ticket-field="callsign"></dd>
+          <dt data-en="Position" data-it="Posizione">Кресло</dt>
+          <dd data-ticket-field="place"></dd>
         </div>
         <div>
           <dt data-en="Aircraft" data-it="Aereo">Самолёт</dt>
           <dd data-ticket-field="aircraft"></dd>
         </div>
       </dl>
-      <p class="air-ticket-place" data-ticket-field="place"></p>
       <div class="air-ticket-person" data-booking-person hidden>
         <label
           ><span data-en="Name or nickname" data-it="Nome o soprannome">Имя или ник</span
@@ -68,9 +77,32 @@
       </p>
     </div>
     <div class="air-ticket-stub">
-      <span data-ticket-field="price"></span>
-      <s data-ticket-field="fare" hidden></s>
-      <b data-ticket-field="total"></b>
+      <p class="air-ticket-band">
+        <span data-en="Boarding pass" data-it="Carta d’imbarco">Посадочный талон</span>
+        <span data-ticket-field="callsign" aria-hidden="true"></span>
+      </p>
+      <div class="air-ticket-sum">
+        <p aria-hidden="true">
+          <span data-en="Seat" data-it="Posto">Место</span>
+          <b data-ticket-field="number"></b>
+        </p>
+        <p>
+          <s data-ticket-field="fare" hidden></s>
+          <b data-ticket-field="total"></b>
+        </p>
+      </div>
+      <svg
+        class="air-ticket-bars"
+        viewBox="0 0 200 46"
+        preserveAspectRatio="none"
+        aria-hidden="true"
+      >
+        <path
+          d="M0 23h200"
+          stroke-width="46"
+          stroke-dasharray="2 2 2 1 1 1 2 1 3 2 1 1 2 3 1 2 1 3 1 1 1 1 3 3 1 2 1 2 2 3 1 1 3 2 3 2 1 2 2 1 3 1 3 1 3 2 2 3 2 3 3 3 2 2 1 2 4 2 1 2 3 3 2 3 2 1 1 3 1 2 1 3 2 1 4 1 3 2 2 2 3 3 3 3 1 1 2 3 4 1 1 2 4 3 2 3"
+        />
+      </svg>
       <button
         class="button"
         type="button"

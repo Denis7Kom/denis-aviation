@@ -34,7 +34,7 @@ Booking templates are independent of the existing 3D renderer catalog and its pe
 | A380           | Airbus A380 (A388)                                                       | Added in #116 |
 | B747           | Boeing 747 passenger variants (B741–B744, B748, B74S)                    | Added in #116 |
 
-The [version 1 cabin layouts](CABIN_LAYOUTS_DESIGN.md) record the supported VATSIM designators, class and seat counts, row plans and fixtures. The live preview resolves recognized designators centrally and keeps the original reported type on the flight panel. Unsupported aircraft do not have a default layout.
+The [version 2 cabin layouts](CABIN_LAYOUTS_DESIGN.md), each the cabin of one real airline, record the supported VATSIM designators, class and seat counts, row plans and fixtures. The live preview resolves recognized designators centrally and keeps the original reported type on the flight panel. Unsupported aircraft do not have a default layout.
 
 ### Cabin plan and assets
 

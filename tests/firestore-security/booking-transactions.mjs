@@ -29,11 +29,11 @@ export async function assertBookingTransactions(environment, project, host) {
     operation: '910b6ce9-ae5d-4c8b-97a9-dfbca428d027',
     flight: flight.id,
     family: 'B777-300',
-    version: 1,
+    version: 2,
     departure: 'UUEE',
     arrival: 'LIRF',
     cabin: 'comfort',
-    seat: '11A',
+    seat: '25A',
     nickname: 'Fixture passenger',
     email: 'fixture@example.invalid',
   };
@@ -94,8 +94,8 @@ export async function assertBookingTransactions(environment, project, host) {
   assert.equal(await store.get('reservationBookings/' + receipt.reference), null);
   assert.deepEqual(await store.listDocuments('reservationUsers/' + uid + '/ledger'), []);
   assert.equal(await store.get('publicPassengers/' + uid), null);
-  assert.deepEqual(await store.get('reservationFlights/' + flight.id + '/seats/11A'), {
-    seat: '11A',
+  assert.deepEqual(await store.get('reservationFlights/' + flight.id + '/seats/25A'), {
+    seat: '25A',
   });
   console.log('PASS: real Firestore transaction race, retry, private ticket and data removal');
 }

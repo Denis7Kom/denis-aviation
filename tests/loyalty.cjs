@@ -30,7 +30,7 @@ const assert = require('node:assert/strict');
     arrival: 'LIRF',
     aircraft: 'B77W',
     callsign: 'TEST71',
-    seat: '11A',
+    seat: '25A',
     confirmedAt: start + 30_000,
     distanceKm: 2300,
   });
