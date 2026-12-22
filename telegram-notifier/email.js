@@ -2,8 +2,11 @@
 // switched the channel on, through Brevo. Without its two secrets the channel is not offered.
 import { accountFor, json, ORIGIN } from './browser-push.js';
 import { noticeContent, SITE } from './notice-text.js';
+import { ensureNoticeTable } from './notices.js';
 
 const SEND_LIMIT = 8;
+// Brevo switches a key off after 90 idle days and deletes a free account after 4 months.
+const IDLE_MS = 60 * 24 * 60 * 60 * 1000;
 const LANGUAGES = ['ru', 'en', 'it'];
 const TABLES = [
   `CREATE TABLE IF NOT EXISTS email_links (
@@ -123,10 +126,56 @@ export function letter(kind, detail, language) {
   };
 }
 
-export async function sendPendingEmail(env, fetcher = fetch) {
+const sendLetter = (env, email, content, fetcher) =>
+  fetcher('https://api.brevo.com/v3/smtp/email', {
+    method: 'POST',
+    headers: { 'api-key': env.BREVO_API_KEY.trim(), 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      sender: { name: 'Denis Aviation', email: env.MAIL_SENDER.trim() },
+      to: [{ email }],
+      ...content,
+    }),
+    signal: AbortSignal.timeout(15000),
+  }).catch(() => null);
+
+const markActivity = (db, now) =>
+  db
+    .prepare(
+      `INSERT INTO sent_notices (id, at) VALUES ('email-activity', ?)
+       ON CONFLICT(id) DO UPDATE SET at = excluded.at`,
+    )
+    .bind(now)
+    .run();
+
+// One letter to the owner when nothing was sent for 60 days (DA-FR-151). The first one, right
+// after the key is added, shows that the channel works.
+async function keepActive(env, fetcher, now) {
+  const last = await env.DB.prepare(
+    "SELECT at FROM sent_notices WHERE id = 'email-activity'",
+  ).first();
+  if (last && now - last.at < IDLE_MS) return;
+  const text =
+    'Почта сайта Denis Aviation работает. Это служебное письмо приходит, если 60 дней не было других писем: оно не даёт сервису Brevo отключить ключ и аккаунт. Делать ничего не нужно.';
+  const response = await sendLetter(
+    env,
+    env.MAIL_SENDER.trim(),
+    {
+      subject: 'Почта Denis Aviation работает',
+      textContent: text,
+      htmlContent: `<!doctype html><html lang="ru"><body><p>${text}</p></body></html>`,
+    },
+    fetcher,
+  );
+  if (!response?.ok)
+    throw new Error(`Service letter was not accepted (${response?.status || 'network'})`);
+  await markActivity(env.DB, now);
+}
+
+export async function sendPendingEmail(env, fetcher = fetch, now = Date.now()) {
   if (!emailReady(env)) return;
   const db = env.DB;
   await ensureEmailTables(db);
+  await ensureNoticeTable(db);
   const { results } = await db
     .prepare(
       `SELECT email_delivery.*, email_links.email, email_links.language
@@ -135,17 +184,14 @@ export async function sendPendingEmail(env, fetcher = fetch) {
     .bind(SEND_LIMIT)
     .all();
   let failure;
+  let accepted = false;
   for (const item of results) {
-    const response = await fetcher('https://api.brevo.com/v3/smtp/email', {
-      method: 'POST',
-      headers: { 'api-key': env.BREVO_API_KEY.trim(), 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        sender: { name: 'Denis Aviation', email: env.MAIL_SENDER.trim() },
-        to: [{ email: item.email }],
-        ...letter(item.kind, item.detail, item.language),
-      }),
-      signal: AbortSignal.timeout(15000),
-    }).catch(() => null);
+    const response = await sendLetter(
+      env,
+      item.email,
+      letter(item.kind, item.detail, item.language),
+      fetcher,
+    );
     const status = response?.status ?? 0;
     // A rejected key, an unknown sender or the daily limit concerns every letter: keep the queue.
     if ([401, 402, 403, 429].includes(status)) throw new Error(`Email sending failed (${status})`);
@@ -159,7 +205,10 @@ export async function sendPendingEmail(env, fetcher = fetch) {
         )
         .bind(item.id)
         .run();
-    if (!response?.ok) failure = status;
+    if (response?.ok) accepted = true;
+    else failure = status;
   }
+  if (accepted) await markActivity(db, now);
+  else if (failure === undefined) await keepActive(env, fetcher, now);
   if (failure !== undefined) throw new Error(`Email was not accepted (${failure || 'network'})`);
 }

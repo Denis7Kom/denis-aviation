@@ -1,6 +1,6 @@
 # Test Case Specification (TCS) and acceptance scenarios
 
-Reference: DA-TCS · Version: 0.2.25 · Status: Draft · Baseline: 3.11.1 / 60456ea5
+Reference: DA-TCS · Version: 0.2.26 · Status: Draft · Baseline: 3.11.1 / 60456ea5
 
 This document specifies tests; it is not a test execution report. All future scenarios are **not executed**. Existing implementation claims in [RAD](RAD.md) are based on code inspection, not proof of deployed behavior. Source and precedence for future requirements: [owner refinements](FUTURE_VATSIM_PASSENGER_EXPERIENCE.md). Record environment, commit, configuration, date, operator, result and sanitized evidence for every run. Do not record credentials, tokens or real passenger data.
 
@@ -61,6 +61,7 @@ This document specifies tests; it is not a test execution report. All future sce
 | TCS-NOT-09   | Run the schedule with closed and open registration, repeat it, correct the plan.                                                                                   | One notice per channel for the open flight; none for a closed one, a repetition or a corrected plan.                                                                                                                                                                                     | DA-FR-148; DA-UC-36        |
 | TCS-NOT-10   | Book a seat, repeat the schedule; send letters with a refused key, then with an accepted one.                                                                      | The passenger gets the ticket once per channel; nobody else does; the name is escaped and is only in the letter; a refused key keeps the queue.                                                                                                                                          | DA-FR-149; DA-UC-36        |
 | TCS-NOT-11   | Switch a channel off with a waiting notice; remove the account data.                                                                                               | Waiting notices and the address, chat and devices of that account are gone; other accounts are unchanged.                                                                                                                                                                                | DA-FR-147, 150; DA-UC-35   |
+| TCS-NOT-12   | Run the schedule without waiting letters 59, 61 and 62 days after the last letter, once with a refused key.                                                        | No letter on day 59; one service letter to the owner on day 61, repeated after the refusal; none on day 62.                                                                                                                                                                              | DA-FR-151; DA-UC-37        |
 
 ## Regression and authorization
 
