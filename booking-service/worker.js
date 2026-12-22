@@ -11,6 +11,7 @@ import { flightManual, manifest, passengers, saveFlightManual, setHidden } from 
 import {
   accountData,
   acceptPolicy,
+  creditNextTickets,
   reconcileAccount,
   reviewJourney,
   setNickname,
@@ -393,6 +394,9 @@ export default {
   async scheduled(event, env) {
     const store = await connectFirestore(env);
     if (event.cron === PURGE_CRON) await store.purgeContacts(Date.now());
-    else await trackFlight({ store, feed: readFeed, now: Date.now() });
+    else {
+      await trackFlight({ store, feed: readFeed, now: Date.now() });
+      await creditNextTickets(store);
+    }
   },
 };

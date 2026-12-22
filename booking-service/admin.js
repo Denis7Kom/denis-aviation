@@ -1,5 +1,3 @@
-import { compareEntries } from './ranking.js';
-
 const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
 
 // Read-only manifest of the current flight for the owner. Eligibility and
@@ -48,7 +46,12 @@ export async function passengers(store) {
   return {
     passengers: entries
       .filter((entry) => typeof entry.nickname === 'string' && entry.nickname)
-      .sort(compareEntries)
+      .sort(
+        (a, b) =>
+          b.durationMs - a.durationMs ||
+          (a.reachedAt ?? Infinity) - (b.reachedAt ?? Infinity) ||
+          String(a.id).localeCompare(String(b.id)),
+      )
       .map((entry) => ({
         id: entry.id,
         nickname: entry.nickname,

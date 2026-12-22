@@ -2,7 +2,7 @@ const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
 
 (async () => {
-  const { NETWORK_OBSERVER, STATE_PATH, stepNetwork, trackFlight } =
+  const { CREDITS_PATH, NETWORK_OBSERVER, STATE_PATH, stepNetwork, trackFlight } =
     await import('../booking-service/tracker.js');
   const { pilotFeed } = await import('../booking-service/vatsim.js');
   const { default: worker, PURGE_CRON } = await import('../booking-service/worker.js');
@@ -45,6 +45,12 @@ const { readFileSync } = require('node:fs');
       commits,
       purged,
       get: async (path) => documents.get(path) ?? null,
+      listDocuments: async (path) =>
+        [...documents]
+          .filter(
+            ([key]) => key.startsWith(path + '/') && !key.slice(path.length + 1).includes('/'),
+          )
+          .map(([key, value]) => ({ id: key.slice(path.length + 1), ...value })),
       purgeContacts: async (now) => purged.push(now),
       transaction: async (run) => {
         const { result, writes } = await run({
@@ -153,6 +159,41 @@ const { readFileSync } = require('node:fs');
   const second = await refiled.at(1, [[UUEE, 0, 620, { arrival: 'UUDD' }]]);
   assert.notEqual(second.id, first.id, 'another plan at the gate is another flight');
   assert.equal(refiled.store.documents.get('flightHistory/' + first.id).status, 'uncertain');
+
+  // TCS-TRACK-04: every passenger is credited after the landing without opening the cabinet.
+  const { creditNextTickets } = await import('../booking-service/account.js');
+  const cabin = whole.store;
+  for (const n of [1, 2, 3, 4]) {
+    const reference = 'r' + n;
+    cabin.documents.set('reservationBookings/' + reference, { uid: 'u' + n, flight: parked.id });
+    cabin.documents.set(`reservationUsers/u${n}/tickets/${reference}`, { ...ticket, reference });
+    cabin.documents.set(`reservationUsers/u${n}/profile/current`, { nickname: 'P' + n });
+  }
+  cabin.documents.set('reservationBookings/r9', { uid: 'u9', flight: 'another' });
+  const credited = () =>
+    [1, 2, 3, 4].filter((n) => cabin.documents.has(`reservationUsers/u${n}/journeys/${parked.id}`));
+  assert.equal(cabin.documents.get(CREDITS_PATH).flight, parked.id, 'queued with the landing');
+  const broken = {
+    ...cabin,
+    get: async (path) => {
+      if (path.includes('/tickets/r2')) throw new Error('down');
+      return cabin.get(path);
+    },
+  };
+  await creditNextTickets(broken);
+  assert.deepEqual(credited(), [1], 'a failure stops the run');
+  assert.equal(cabin.documents.get(CREDITS_PATH).attempts, 1);
+  assert.equal(await creditNextTickets(cabin), 3);
+  assert.deepEqual(credited(), [1, 2, 3], 'a few tickets per minute');
+  assert.equal(await creditNextTickets(cabin), 1);
+  assert.deepEqual(credited(), [1, 2, 3, 4]);
+  assert.equal(await creditNextTickets(cabin), 0, 'the queue is empty');
+  assert.equal(cabin.documents.get('publicPassengers/u4').nickname, 'P4', 'in the ranking at once');
+  assert.equal(
+    cabin.documents.get('publicPassengers/u4').durationMs,
+    parked.blockOnAt - parked.blockOffAt,
+  );
+  assert(!cabin.documents.has('reservationUsers/u9/journeys/' + parked.id));
 
   const back = await whole.at(30, [[ULLI, 0, 80, { departure: 'ULLI', arrival: 'UUEE' }]]);
   assert.notEqual(back.id, parked.id, 'the return flight on the same connection');

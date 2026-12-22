@@ -1,6 +1,7 @@
 import { accountSummary, eligibleFlight } from './loyalty.js';
 import { routeKm } from './fare.js';
 import { refreshPublicEntry } from './ranking.js';
+import { CREDITS_PATH } from './tracker.js';
 
 const referencePattern = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
 
@@ -128,6 +129,33 @@ export async function reconcileAccount(store, uid) {
     if (!recorded.has(ticket.id) && (await reconcileTicket(store, uid, ticket.reference)))
       credits++;
   return { credits };
+}
+
+// Credits the passengers of a completed flight without waiting for them to open the cabinet
+// (DA-FR-155). A few tickets per run keep one scheduled call small; a failed run is repeated,
+// and opening the cabinet stays the fallback after the last attempt.
+export async function creditNextTickets(store, limit = 3) {
+  const queue = await store.get(CREDITS_PATH);
+  if (!queue?.flight) return 0;
+  const waiting = (await store.listDocuments('reservationBookings'))
+    .filter(({ id, flight }) => flight === queue.flight && id > queue.after)
+    .sort((a, b) => (a.id < b.id ? -1 : 1));
+  const batch = waiting.slice(0, limit);
+  let next = { flight: '', after: '', attempts: 0 };
+  try {
+    for (const { id, uid } of batch) await reconcileTicket(store, uid, id);
+    if (waiting.length > batch.length)
+      next = { flight: queue.flight, after: batch.at(-1).id, attempts: 0 };
+  } catch {
+    if (queue.attempts < 9) next = { ...queue, attempts: queue.attempts + 1 };
+  }
+  await store.transaction(async (tx) => {
+    const [current] = await tx.get(CREDITS_PATH);
+    // Another flight may have been completed meanwhile.
+    const same = current?.flight === queue.flight && current.after === queue.after;
+    return { result: null, writes: same ? [tx.update(CREDITS_PATH, next)] : [] };
+  });
+  return batch.length;
 }
 
 export async function setNickname(store, uid, nickname) {
