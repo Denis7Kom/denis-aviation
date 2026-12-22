@@ -150,3 +150,32 @@ export async function saveFlightManual(
   });
   return { saved: !(reset || empty), flightId: flight.id };
 }
+
+export const settingsPath = 'bookingSettings/current';
+const percent = (value) => Number.isInteger(value) && value >= 0 && value <= 100;
+
+// DA-FR-166: the owner's ticket discount; a ticket is free until another value is saved.
+export function discountOf(settings) {
+  return percent(settings?.discountPercent) ? settings.discountPercent : 100;
+}
+
+export async function saveSettings(store, owner, input, now) {
+  if (!percent(input?.discountPercent)) return null;
+  const value = { discountPercent: input.discountPercent, updatedAt: now };
+  await store.transaction(async (tx) => {
+    const [previous] = await tx.get(settingsPath);
+    return {
+      result: true,
+      writes: [
+        previous ? tx.update(settingsPath, value) : tx.create(settingsPath, value),
+        tx.create('adminLog/' + crypto.randomUUID(), {
+          action: 'discount-save',
+          target: String(value.discountPercent),
+          by: owner,
+          at: now,
+        }),
+      ],
+    };
+  });
+  return { discountPercent: value.discountPercent };
+}

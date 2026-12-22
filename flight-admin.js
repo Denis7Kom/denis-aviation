@@ -16,7 +16,8 @@ export function createFlightAdmin(shell, db, firestore, isAdmin) {
   let unsubscribeGates = null;
   let displayedId = null;
 
-  function message(ru, en, it) {
+  function message(ru, en, it, failed = false) {
+    status.dataset.tone = failed ? 'error' : '';
     status.textContent = { ru, en, it }[document.documentElement.lang] || en;
   }
 
@@ -28,7 +29,7 @@ export function createFlightAdmin(shell, db, firestore, isAdmin) {
     target.textContent = next ? next.callsign + ' · ' + next.departure + ' → ' + next.arrival : '';
     gateForm.hidden = !next || next.status === 'closed';
     actual.disabled = next?.phase !== 'parked' && !next?.arrivalStationary;
-    close.hidden = next?.status !== 'uncertain';
+    if (close) close.hidden = next?.status !== 'uncertain';
     if (!targetChanged) return;
     if (unsubscribeGates) unsubscribeGates();
     unsubscribeGates = null;
@@ -44,7 +45,12 @@ export function createFlightAdmin(shell, db, firestore, isAdmin) {
         actual.value = data?.arrivalAirport === flight.arrival ? data.actualArrivalGate : '';
       },
       () =>
-        message('Гейты недоступны', 'Gate records unavailable', 'Dati dei gate non disponibili'),
+        message(
+          'Гейты недоступны',
+          'Gate records unavailable',
+          'Dati dei gate non disponibili',
+          true,
+        ),
     );
   }
 
@@ -66,6 +72,7 @@ export function createFlightAdmin(shell, db, firestore, isAdmin) {
             'Статус недоступен',
             'Flight status unavailable',
             'Stato del volo non disponibile',
+            true,
           ),
       );
     }
@@ -83,6 +90,7 @@ export function createFlightAdmin(shell, db, firestore, isAdmin) {
         'Допустимы буквы A–Z, цифры, пробел и дефис.',
         'Use A–Z, digits, spaces or hyphens.',
         'Usa A–Z, cifre, spazi o trattini.',
+        true,
       );
       return;
     }
@@ -151,11 +159,12 @@ export function createFlightAdmin(shell, db, firestore, isAdmin) {
         'Не удалось сохранить гейты',
         'Could not save gate assignments',
         'Impossibile salvare i gate',
+        true,
       );
     }
   });
 
-  close.addEventListener('click', async () => {
+  close?.addEventListener('click', async () => {
     if (!user || flight?.status !== 'uncertain') return;
     const operator = user;
     const expectedId = flight.id;
@@ -197,11 +206,12 @@ export function createFlightAdmin(shell, db, firestore, isAdmin) {
         'Не удалось закрыть полёт',
         'Could not close the flight',
         'Impossibile chiudere il volo',
+        true,
       );
     }
   });
 
-  collectorForm.addEventListener('submit', async (event) => {
+  collectorForm?.addEventListener('submit', async (event) => {
     event.preventDefault();
     if (!user) return;
     const operator = user;
@@ -224,6 +234,7 @@ export function createFlightAdmin(shell, db, firestore, isAdmin) {
         'Не удалось подключить коннектор',
         'Could not pair the collector',
         'Impossibile associare il connettore',
+        true,
       );
     }
   });

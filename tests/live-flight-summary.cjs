@@ -49,7 +49,7 @@ const assert = require('node:assert/strict');
   assert(Math.abs(distanceTo('LPPR', lisbon) - 149) < 3, 'Lisbon to Porto');
   const home = require('node:fs').readFileSync('index.html', 'utf8');
   const tiles = home.slice(home.indexOf('data-flight-tiles'), home.indexOf('data-flight-manual'));
-  assert.equal(tiles.split('data-telemetry=').length - 1, 4);
+  assert.equal(tiles.split('data-telemetry=').length - 1, 3, 'the model stands under the callsign');
   const idle = home.slice(home.indexOf('data-flight-idle'), home.indexOf('data-flight-route'));
   assert.match(idle, /requests\.html#new-request/);
   assert.match(idle, /flights\/#logbook/);

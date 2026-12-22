@@ -34,17 +34,18 @@ export function routeKm(departure, arrival) {
 
 // Fare in cents: (km x EUR 0.07 + filed minutes x EUR 0.50) x class x highest seat factor,
 // rounded once. Returns null without a supported route or a valid filed duration.
-export function quoteFare(departure, arrival, seat, minutes) {
+export function quoteFare(departure, arrival, seat, minutes, discountPercent = 100) {
   const distance = routeDistance(departure, arrival);
   if (distance === null || !Number.isInteger(minutes) || minutes < 1 || minutes > maxMinutes)
     return null;
   const fareCents = Math.round((distance * 7 + minutes * 50) * fareFactor(seat));
+  const discountCents = Math.round((fareCents * discountPercent) / 100);
   return {
     distanceKm: Math.round(distance),
     filedMinutes: minutes,
     fareCents,
-    discountCents: fareCents,
-    totalCents: 0,
+    discountCents,
+    totalCents: fareCents - discountCents,
     airportSource: snapshot.source,
   };
 }

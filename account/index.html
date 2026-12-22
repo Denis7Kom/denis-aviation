@@ -43,7 +43,7 @@
 /><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin /><link
   href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap"
   rel="stylesheet"
-/><link rel="stylesheet" href="../style.css?v=account-227" /><link
+/><link rel="stylesheet" href="../style.css?v=account-232" /><link
   rel="stylesheet"
   href="../site-guide.css?v=20"
 /></head>
@@ -67,48 +67,56 @@
         Летайте чаще — поднимайтесь по уровням
       </h2>
       <p
-        data-en="SkyClub is the free club of passengers of this simulator airline. Book a seat on a flight, fly it with Denis and the verified flight time is added to your account. Seven tiers open as the hours grow; the best passengers appear in the public top three if they agreed to it."
-        data-it="SkyClub è il club gratuito dei passeggeri di questa compagnia simulata. Prenota un posto, vola con Denis e il tempo verificato viene aggiunto al tuo account. Sette livelli si aprono con le ore; i migliori passeggeri compaiono nella top tre pubblica se hanno acconsentito."
+        data-en="A free passenger club. Book a seat, fly with Denis, and your hours in the sky lift you up the tiers."
+        data-it="Un club gratuito per i passeggeri. Prenota un posto, vola con Denis e le ore in cielo ti fanno salire di livello."
       >
-        SkyClub — бесплатный клуб пассажиров этой симуляторной авиакомпании. Забронируйте место на
-        рейс, пролетите его вместе с Денисом, и подтверждённое время полёта попадёт в ваш аккаунт.
-        Семь уровней открываются по мере роста часов, а лучшие пассажиры попадают в общий топ-3,
-        если согласились на это.
+        Бесплатный клуб пассажиров. Бронируйте место, летите с Денисом, и часы в небе поднимают вас
+        по уровням.
       </p>
-      <ol class="club-podium" aria-label="SkyClub tiers">
-        <li style="--step: 1">
-          <b>Explorer</b
-          ><span data-en="from the first ticket" data-it="dal primo biglietto"
-            >с первого билета</span
-          >
-        </li>
-        <li style="--step: 2">
-          <b>Bronze</b><span data-en="from 1 h" data-it="da 1 h">от 1 ч</span>
-        </li>
-        <li style="--step: 3">
-          <b>Silver</b><span data-en="from 4 h" data-it="da 4 h">от 4 ч</span>
-        </li>
-        <li style="--step: 4">
-          <b>Gold</b><span data-en="from 10 h" data-it="da 10 h">от 10 ч</span>
-        </li>
-        <li style="--step: 5">
-          <b>Platinum</b><span data-en="from 20 h" data-it="da 20 h">от 20 ч</span>
-        </li>
-        <li style="--step: 6">
-          <b>Diamond</b><span data-en="from 40 h" data-it="da 40 h">от 40 ч</span>
-        </li>
-        <li style="--step: 7">
-          <b>Elite</b><span data-en="from 80 h" data-it="da 80 h">от 80 ч</span>
-        </li>
-      </ol>
+      <p class="club-next" data-club-next hidden></p>
+      <div class="club-climb">
+        <svg viewBox="0 0 700 220" preserveAspectRatio="none" aria-hidden="true">
+          <polyline points="50,190 150,161 250,132 350,103 450,74 550,45 650,16" />
+        </svg>
+        <ol class="club-podium" aria-label="SkyClub tiers">
+          <li style="--step: 1">
+            <b>Explorer</b
+            ><span data-en="from the first ticket" data-it="dal primo biglietto"
+              >с первого билета</span
+            ><small>0 points</small>
+          </li>
+          <li style="--step: 2">
+            <b>Bronze</b><span data-en="from 1 h" data-it="da 1 h">от 1 ч</span
+            ><small>100 points</small>
+          </li>
+          <li style="--step: 3">
+            <b>Silver</b><span data-en="from 4 h" data-it="da 4 h">от 4 ч</span
+            ><small>400 points</small>
+          </li>
+          <li style="--step: 4">
+            <b>Gold</b><span data-en="from 10 h" data-it="da 10 h">от 10 ч</span
+            ><small>1000 points</small>
+          </li>
+          <li style="--step: 5">
+            <b>Platinum</b><span data-en="from 20 h" data-it="da 20 h">от 20 ч</span
+            ><small>2000 points</small>
+          </li>
+          <li style="--step: 6">
+            <b>Diamond</b><span data-en="from 40 h" data-it="da 40 h">от 40 ч</span
+            ><small>4000 points</small>
+          </li>
+          <li style="--step: 7">
+            <b>Elite</b><span data-en="from 80 h" data-it="da 80 h">от 80 ч</span
+            ><small>8000 points</small>
+          </li>
+        </ol>
+      </div>
       <p
         class="club-note"
-        data-en="Every hour in the sky brings 100 SkyClub Points. One completed booked journey is counted once; the time includes pushback, taxi and flight until parked arrival. Uncertain flights wait for review."
-        data-it="Ogni ora in cielo vale 100 SkyClub Points. Ogni viaggio prenotato e completato conta una sola volta; il tempo include pushback, rullaggio e volo fino al parcheggio. I voli incerti attendono una verifica."
+        data-en="Every hour in the sky brings 100 SkyClub Points."
+        data-it="Ogni ora in cielo vale 100 SkyClub Points."
       >
-        Каждый час в небе приносит 100 SkyClub Points. Каждый завершённый забронированный рейс
-        считается один раз: время включает буксировку, руление и полёт до стоянки прибытия. Неясные
-        рейсы ждут проверки.
+        Каждый час в небе приносит 100 SkyClub Points.
       </p>
       <div class="account-actions">
         <a
@@ -455,4 +463,4 @@
     ><button type="button" data-guide-skip>Пропустить</button>
   </div>
 </dialog>
-<script defer src="../page-shell.js?v=67"></script><script defer src="../site-guide.js?v=67"></script><script defer src="../earth-data.js?v=67"></script><script defer src="../account-page.js?v=229"></script><script defer src="../pwa.js?v=67"></script><script type="module" src="../request-status.js?v=196"></script></body></html>
+<script defer src="../page-shell.js?v=67"></script><script defer src="../site-guide.js?v=67"></script><script defer src="../earth-data.js?v=67"></script><script defer src="../account-page.js?v=232"></script><script defer src="../pwa.js?v=67"></script><script type="module" src="../request-status.js?v=196"></script></body></html>

@@ -31,6 +31,7 @@ const assert = require('node:assert/strict');
         if (!nodes.has(id)) {
           nodes.set(id, {
             value: '',
+            dataset: {},
             addEventListener(name, callback) {
               this[name] = callback;
             },

@@ -1108,6 +1108,34 @@
     };
   }
 
+  // src/live-flight/weather-icon.js
+  var sun = '<circle cx="12" cy="12" r="4.5" class="wx-sun"/><path class="wx-sun-rays" d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9 17 7M7 17l-2.1 2.1"/>';
+  var cloud = (y = 0) => `<path class="wx-cloud" transform="translate(0 ${y})" d="M7 18a4 4 0 0 1-.4-8A5.5 5.5 0 0 1 17.2 9 4.5 4.5 0 0 1 17 18z"/>`;
+  var signs = {
+    clear: sun,
+    partlyCloudy: `<g transform="translate(-3 -4) scale(.8)">${sun}</g>${cloud(2)}`,
+    cloudy: cloud(),
+    fog: `${cloud(-4)}<path class="wx-mist" d="M4 17h16M6 21h12"/>`,
+    rain: `${cloud(-3)}<path class="wx-rain" d="m8 17-1.5 4M13 17l-1.5 4M18 17l-1.5 4"/>`,
+    snow: `${cloud(-3)}<path class="wx-snow" d="M8 18h.01M12 21h.01M16 18h.01"/>`,
+    hail: `${cloud(-3)}<path class="wx-snow" d="M8 19h.01M12 17.5h.01M16 19h.01M10 22h.01M14 22h.01"/>`,
+    storm: `${cloud(-3)}<path class="wx-bolt" d="m13 14-3 5h3l-1.5 4 4.5-6h-3l1.5-3z"/>`,
+    precipitation: `${cloud(-3)}<path class="wx-rain" d="M8 18v2M12 19v2M16 18v2"/>`
+  };
+  function weatherIcon(condition) {
+    return signs[condition] ? `<svg class="weather-icon" data-sky="${condition}" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">${signs[condition]}</svg>` : "";
+  }
+
+  // src/data/aircraft.js
+  var fleet = [
+    { code: "B77W", name: "Boeing 777-300ER", len: 73.9, span: 64.8, r: 3.1, winglet: 0 },
+    { code: "A339", name: "Airbus A330-900", len: 63.7, span: 64, r: 2.82, winglet: 3 },
+    { code: "A333", name: "Airbus A330-300", len: 63.7, span: 60.3, r: 2.82, winglet: 1.4 },
+    { code: "A35K", name: "Airbus A350-1000", len: 73.8, span: 64.75, r: 2.98, winglet: 3.4 },
+    { code: "B737", name: "Boeing 737-700", len: 33.63, span: 35.8, r: 1.88, winglet: 2.4 },
+    { code: "A321", name: "Airbus A321-200", len: 44.51, span: 34.1, r: 1.975, winglet: 0.75 }
+  ];
+
   // src/live-flight/weather-words.js
   var words = {
     ru: {
@@ -1267,7 +1295,8 @@
       [text2.pressure, pressure],
       [text2.observed, time.format(weather.time) + " UTC"]
     ].filter(([, value]) => value);
-    return { title: text2.title, brief: [sky, temperature].filter(Boolean).join(", "), rows };
+    const icon = weather.condition ?? weather.precipitation;
+    return { icon, title: text2.title, brief: [sky, temperature].filter(Boolean).join(", "), rows };
   }
 
   // src/flight-lifecycle/phase.js
@@ -1543,7 +1572,7 @@
       to: "Прилёт",
       unavailable: "Данные недоступны",
       planned: "Рейс запланирован",
-      plannedNote: "Рейс подан в сеть VATSIM. Ожидаем прибытия борта. Гейт закрыт.",
+      plannedNote: "Регистрация на рейс уже началась. Гейт ещё закрыт — ожидаем прибытия борта.",
       departsIn: "Вылет через",
       departsNow: "Время вылета подошло",
       hour: "ч",
@@ -1598,7 +1627,7 @@
       to: "Arrival",
       unavailable: "Data unavailable",
       planned: "Flight planned",
-      plannedNote: "The flight is filed on VATSIM. Waiting for the aircraft to arrive. The gate is closed.",
+      plannedNote: "Registration for the flight has opened. The gate is still closed — waiting for the aircraft.",
       departsIn: "Departs in",
       departsNow: "Departure time has come",
       hour: "h",
@@ -1653,7 +1682,7 @@
       to: "Arrivo",
       unavailable: "Dati non disponibili",
       planned: "Volo pianificato",
-      plannedNote: "Il volo è depositato su VATSIM. In attesa dell’arrivo dell’aereo. Il gate è chiuso.",
+      plannedNote: "La registrazione per il volo è aperta. Il gate è ancora chiuso: aspettiamo l’aereo.",
       departsIn: "Partenza tra",
       departsNow: "L'ora di partenza è arrivata",
       hour: "h",
@@ -1796,10 +1825,11 @@
     bookingBlock.dataset.flight = value;
     document.dispatchEvent(new CustomEvent("aviation:flight"));
   }
-  function renderCallsign(callsign) {
+  function renderCallsign(callsign, type) {
     callsignNode.hidden = !callsign;
-    if (callsignNode.dataset.callsign === callsign) return;
-    callsignNode.dataset.callsign = callsign;
+    const drawn = callsign + " " + (type ?? "");
+    if (callsignNode.dataset.callsign === drawn) return;
+    callsignNode.dataset.callsign = drawn;
     const spoken = document.createElement("span");
     spoken.className = "sr-only";
     spoken.textContent = callsign;
@@ -1815,7 +1845,10 @@
       }
       board.append(word);
     }
-    callsignNode.replaceChildren(spoken, board);
+    const model = document.createElement("span");
+    model.className = "flight-model";
+    model.textContent = fleet.find(({ code }) => code === type)?.name ?? type ?? "";
+    callsignNode.replaceChildren(spoken, board, model);
   }
   function renderWeather(locale, shownFlight) {
     for (const [index, node] of weatherNodes.entries()) {
@@ -1824,6 +1857,11 @@
       const weather = report ? weatherWords(decodeMetar(report, airport, Date.now()), locale) : null;
       node.hidden = !weather;
       if (!weather) continue;
+      const sign = node.querySelector("[data-weather-icon]");
+      if (sign.dataset.sky !== weather.icon) {
+        sign.dataset.sky = weather.icon ?? "";
+        sign.innerHTML = weatherIcon(weather.icon);
+      }
       node.querySelector("[data-weather-place]").textContent = weather.title + " · " + (airportCity(airport, locale) || airport);
       node.querySelector("[data-weather-brief]").textContent = weather.brief;
       node.querySelector("dl").replaceChildren(
@@ -1859,7 +1897,7 @@
     idleText.textContent = scheduled ? labels.plannedNote : observation.status === "offline" ? labels.idle : labels.interrupted;
     card.dataset.state = shown;
     const shownFlight = scheduled ?? (observation.status === "live" ? observation.data : null);
-    renderCallsign(shownFlight?.callsign ?? "");
+    renderCallsign(shownFlight?.callsign ?? "", shownFlight?.aircraft);
     const place = routeNode.hidden ? topNode : trackNode;
     if (statusNode.parentElement !== place) place.prepend(statusNode);
     if (!routeNode.hidden) {
@@ -1879,7 +1917,6 @@
     if (!details.hidden) {
       const data = observation.data;
       const fields = {
-        aircraft: data.aircraft,
         altitude: number(data.altitude, " ft"),
         speed: number(data.speed, " kt"),
         heading: number(data.heading, "°"),

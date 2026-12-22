@@ -81,6 +81,13 @@ const assert = require('node:assert/strict');
       120,
     ).fareCents,
   );
+  // TCS-BOOK-12: the owner's discount changes the amount due, never the fare.
+  documents.set('bookingSettings/current', { discountPercent: 50 });
+  const half = await call('/quote', 'alice', select);
+  assert.equal(half.data.fareCents, quote.data.fareCents);
+  assert.equal(half.data.totalCents, half.data.fareCents - half.data.discountCents);
+  assert.equal(half.data.discountCents, Math.round(half.data.fareCents / 2));
+  documents.delete('bookingSettings/current');
   const input = {
     ...select,
     operation: '910b6ce9-ae5d-4c8b-97a9-dfbca428d027',

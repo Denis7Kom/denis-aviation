@@ -99,6 +99,7 @@ const assert = require('node:assert/strict');
   });
   // TCS-WX-01: the visitor reads words, never codes.
   assert.deepEqual(weatherWords(current, 'ru'), {
+    icon: 'storm',
     title: 'Погода',
     brief: 'Гроза, дождь, −2 °C',
     rows: [

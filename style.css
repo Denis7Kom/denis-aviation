@@ -6019,7 +6019,7 @@ html:not(.navigation-ready) #menu {
 }
 .flight-tiles {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
   margin: 0;
 }
@@ -8142,67 +8142,142 @@ html:not(.navigation-ready) #menu {
 .skyclub-top .club-note {
   margin-bottom: 20px;
 }
+/* SkyClub tiers as a climb: every step is a point higher on the profile (DA-FR-167). */
+.club-climb {
+  position: relative;
+  margin-block: 28px 20px;
+}
+.club-climb svg {
+  position: absolute;
+  inset: 0 0 auto;
+  width: 100%;
+  height: 220px;
+  overflow: visible;
+}
+.club-climb polyline {
+  fill: none;
+  stroke: #5d86b8;
+  stroke-width: 2;
+  stroke-dasharray: 6 6;
+  vector-effect: non-scaling-stroke;
+}
 .club-podium {
+  position: relative;
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: 8px;
-  align-items: end;
-  margin: 32px 0 24px;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
 .club-podium li {
+  --metal: #86a3c7;
+  --alt: calc(30px + (var(--step) - 1) * 29px);
+  position: relative;
   display: flex;
   flex-direction: column;
-  justify-content: flex-start;
+  align-items: center;
   gap: 4px;
-  min-height: calc(64px + var(--step) * 28px);
-  padding: 14px 12px;
-  border: 1px solid #1c3150;
-  border-bottom: 0;
-  border-radius: 12px 12px 0 0;
-  background: linear-gradient(#0f2140, #0a1424);
+  padding: 236px 4px 14px;
+  border-radius: 16px;
+  text-align: center;
 }
-.club-podium li:nth-child(n + 4) {
-  border-color: #3a5780;
+.club-podium li::before {
+  content: '';
+  position: absolute;
+  top: calc(220px - var(--alt) - 9px);
+  left: calc(50% - 9px);
+  width: 18px;
+  height: 18px;
+  border: 3px solid var(--metal);
+  border-radius: 50%;
+  background: #0b1526;
 }
-.club-podium li:last-child {
-  border-color: #ffb25c;
-  background: linear-gradient(#2a1d0d, #0a1424);
+.club-podium li::after {
+  content: '';
+  position: absolute;
+  top: calc(220px - var(--alt) + 9px);
+  left: 50%;
+  height: calc(var(--alt) - 9px);
+  border-left: 1px solid color-mix(in srgb, var(--metal) 45%, transparent);
+}
+.club-podium li:nth-child(2) {
+  --metal: #d69a6c;
+}
+.club-podium li:nth-child(3) {
+  --metal: #c9d4e2;
+}
+.club-podium li:nth-child(4) {
+  --metal: #f1c766;
+}
+.club-podium li:nth-child(5) {
+  --metal: #7fe0cf;
+}
+.club-podium li:nth-child(6) {
+  --metal: #8cc4ff;
+}
+.club-podium li:nth-child(7) {
+  --metal: #c6a4ff;
 }
 .club-podium b {
-  font-size: 15px;
+  color: var(--metal);
+  font-size: 16px;
 }
 .club-podium span {
-  color: #9bacc4;
-  font-size: 13px;
+  color: #d5e2f3;
+  font-size: 14px;
+}
+.club-podium small {
+  color: #8496af;
+  font-size: 12px;
+}
+.club-podium li[aria-current='step'] {
+  background: color-mix(in srgb, var(--metal) 14%, transparent);
+}
+.club-podium li[aria-current='step']::before {
+  background: var(--metal);
+  box-shadow: 0 0 0 7px color-mix(in srgb, var(--metal) 30%, transparent);
+}
+.club-next {
+  color: #eef4ff;
+  font-weight: 700;
 }
 .club-note {
   max-width: 46rem;
   color: #9bacc4;
 }
 @media (max-width: 760px) {
+  .club-climb svg,
+  .club-podium li::after {
+    display: none;
+  }
   .club-podium {
     grid-template-columns: minmax(0, 1fr);
-    gap: 8px;
+    gap: 4px;
   }
   .club-podium li {
-    min-height: 0;
-    width: calc(52% + var(--step) * 6%);
-    flex-direction: row;
-    justify-content: space-between;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 2px 12px;
     align-items: center;
-    border-bottom: 1px solid #1c3150;
-    border-radius: 12px;
+    padding: 12px 12px 12px 46px;
+    text-align: start;
   }
-}
-.club-podium li[aria-current='step'] {
-  border-color: #8cc4ff;
-  box-shadow: 0 0 0 2px #8cc4ff55;
-}
-.club-podium li[aria-current='step'] b::after {
-  content: ' ●';
-  color: #8cc4ff;
+  .club-podium li::before {
+    top: calc(50% - 9px);
+    left: 14px;
+  }
+  .club-podium li:not(:last-child)::after {
+    display: block;
+    top: calc(50% + 9px);
+    left: 22px;
+    height: calc(100% - 14px);
+  }
+  .club-podium span {
+    grid-column: 1;
+  }
+  .club-podium small {
+    grid-area: 1 / 2 / span 2;
+  }
 }
 
 /* The guide button is a small round one, so that it does not cover text and buttons (#186). */
@@ -8423,4 +8498,78 @@ body .guide-launch > :not(i) {
     padding: 10px 4px;
     font-size: 12px;
   }
+}
+
+/* Messages about a failure or a refused action are red (DA-FR-162). */
+[data-tone='error'] {
+  color: #ff8f8f !important;
+}
+.ticket-problem,
+.chat-feedback {
+  color: #ff8f8f;
+}
+[data-flight-status][data-state='unavailable'] {
+  border-color: #7c3b45;
+  color: #ff8f8f;
+}
+.flight-model {
+  display: block;
+  margin-top: 10px;
+  color: #9bacc4;
+  font: 600 14px / 1.3 var(--sans);
+  text-align: center;
+}
+[data-weather-icon] {
+  display: inline-flex;
+}
+[data-weather-icon]:empty {
+  display: none;
+}
+.weather-icon {
+  fill: none;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.weather-icon .wx-sun {
+  fill: #ffd45a;
+}
+.weather-icon .wx-sun-rays {
+  stroke: #ffd45a;
+}
+.weather-icon .wx-cloud {
+  fill: #31496b;
+  stroke: #b9cbe2;
+}
+.weather-icon .wx-mist {
+  stroke: #b9cbe2;
+}
+.weather-icon .wx-rain {
+  stroke: #73baff;
+}
+.weather-icon .wx-snow {
+  stroke: #eef4ff;
+  stroke-width: 2.6;
+}
+.weather-icon .wx-bolt {
+  fill: #ffd45a;
+}
+
+/* Admin cards stand apart; a button keeps its own height beside a field. */
+.admin-panel > .wrap + .wrap {
+  margin-top: 16px;
+}
+.admin-panel .request-form > button {
+  align-self: end;
+  justify-self: start;
+}
+.admin-panel input[type='search'] {
+  min-height: 48px;
+  margin-left: 12px;
+  padding: 0 14px;
+  border: 1px solid #2a4366;
+  border-radius: 8px;
+  background: #0a1422;
+  color: var(--ink);
+  font: inherit;
 }

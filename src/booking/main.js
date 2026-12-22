@@ -16,8 +16,7 @@ const labels = {
       'Регистрация закрыта. Она открывается, когда рейс запланирован, и закрывается, когда самолёт начинает движение.',
     currentTicket: 'Открыть билет на этот рейс',
     topPassengers: 'Топ пассажиров',
-    topLead:
-      'Летайте с нами и зарабатывайте SkyClub Points: каждый час в небе приносит 100 баллов.',
+    topLead: 'Летайте с нами и зарабатывайте SkyClub Points.',
     topFree: 'Место свободно',
     opening: 'Открываем регистрацию на этот рейс. Обычно это занимает меньше минуты.',
     hoursUnit: 'ч',
@@ -45,7 +44,7 @@ const labels = {
       'Registration is closed. It opens when a flight is planned and closes when the aircraft starts moving.',
     currentTicket: 'Open the ticket for this flight',
     topPassengers: 'Top passengers',
-    topLead: 'Fly with us and earn SkyClub Points: every hour in the sky brings 100 points.',
+    topLead: 'Fly with us and earn SkyClub Points.',
     topFree: 'Place available',
     opening: 'Opening registration for this flight. It usually takes less than a minute.',
     hoursUnit: 'h',
@@ -73,7 +72,7 @@ const labels = {
       'Registrazione chiusa. Si apre quando il volo è pianificato e si chiude quando l’aereo inizia a muoversi.',
     currentTicket: 'Apri il biglietto di questo volo',
     topPassengers: 'Migliori passeggeri',
-    topLead: 'Vola con noi e guadagna SkyClub Points: ogni ora in cielo vale 100 punti.',
+    topLead: 'Vola con noi e guadagna SkyClub Points.',
     topFree: 'Posto libero',
     opening: 'Stiamo aprendo la registrazione per questo volo. Di solito serve meno di un minuto.',
     hoursUnit: 'h',
@@ -125,6 +124,7 @@ let seat = null;
 let itinerary = null;
 let taken = new Set();
 let fare = null;
+let discount = 100;
 let pending = null;
 let uncertain = false;
 let ticket = null;
@@ -148,10 +148,12 @@ function node(tag, text = '', className = '') {
 // The service reads a new plan once a minute: until then registration is opening, not closed.
 const PLAN_RETRY = 20_000;
 const beforeOpening = ['closed', 'noPlan'];
+const quietStates = ['', 'opening', 'loading', 'pending', 'closed', 'noPlan'];
 function statusText(id) {
   message = id;
   const shown = docked?.dataset.flight === 'planned' && beforeOpening.includes(id) ? 'opening' : id;
   status.textContent = shown ? (copy()[shown] ?? copy().unavailable) : '';
+  status.dataset.tone = quietStates.includes(shown) ? '' : 'error';
 }
 
 function routeStrip(flight) {
@@ -289,7 +291,11 @@ function renderDraft() {
   field('price').textContent = facts.price;
   field('fare').hidden = !fare;
   field('fare').textContent = fare ? money.format(fare.fareCents / 100) : '';
-  field('total').textContent = '0 €';
+  field('total').textContent = fare
+    ? money.format(fare.totalCents / 100)
+    : discount === 100
+      ? '0 €'
+      : '—';
   person.hidden = !account;
   login.hidden = Boolean(account);
   consent.hidden = login.hidden;
@@ -370,6 +376,7 @@ async function loadFlight() {
   if (itinerary?.id !== data.itinerary.id) seat = null;
   itinerary = data.itinerary;
   taken = new Set(data.taken);
+  discount = data.discountPercent ?? 100;
   if (seat && taken.has(seat.id)) seat = null;
 }
 
@@ -482,6 +489,17 @@ listNode.addEventListener('click', (event) => {
 });
 
 document.addEventListener('aviation:language', render);
+
+// DA-FR-164: an open scheme learns about seats taken by others without a reload.
+const SEAT_REFRESH = 15_000;
+async function refreshSeats() {
+  if (mapNode.hidden || busy || uncertain || !itinerary || globalThis.document.hidden) return;
+  const chosen = seat?.id;
+  await loadFlight().catch(() => {});
+  if (chosen && !seat) statusText('taken');
+  render();
+}
+globalThis.setInterval?.(refreshSeats, SEAT_REFRESH);
 
 // DA-FR-153: the block follows the flight status. A finished flight leaves no form behind, and
 // registration that opens while the page is open is read without a reload.
