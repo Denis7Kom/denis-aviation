@@ -8,6 +8,7 @@ const HORIZON = 8;
 const SPEED = 6;
 const TURN = 40;
 const TURN_RATE = 40;
+const CALM = 2;
 // Seconds without a press after which the aircraft separate themselves again.
 const DEMO_AFTER = 30;
 const CALLSIGNS = 'AFL246 BAW315 DLH430 UAE208 SWR17K ITY611 AFR82 QTR274 KLM905 THY1TA'.split(' ');
@@ -29,7 +30,7 @@ export function closest(a, b, speed = SPEED, horizon = HORIZON) {
 }
 
 export function createGame(random = Math.random) {
-  const game = { planes: [], alerts: [], score: 0, idle: Infinity, random };
+  const game = { planes: [], alerts: [], score: 0, idle: Infinity, quiet: 0, random };
   for (let slot = 0; slot < PLANES; slot++) game.planes.push(arrive(game, slot));
   return game;
 }
@@ -39,7 +40,8 @@ const speedOf = (game) => SPEED * (1 + Math.min(game.score, 12) * 0.05);
 
 function arrive(game, slot) {
   const others = game.planes.filter((plane) => plane && plane.slot !== slot);
-  const used = others.map(({ callsign }) => callsign);
+  // The callsign that has just left does not come back at once.
+  const used = game.planes.map(({ callsign }) => callsign);
   const free = CALLSIGNS.filter((callsign) => !used.includes(callsign));
   const candidate = () => {
     const edge = game.random() * 360;
@@ -56,8 +58,8 @@ function arrive(game, slot) {
     Math.min(RADIUS, ...others.map((other) => closest(option, other, SPEED, 25).distance));
   const roomy = options.filter((option) => room(option) > 45);
   const pool = roomy.length ? roomy : options.sort((a, b) => room(b) - room(a)).slice(0, 1);
-  // Two arrivals of three are on a crossing track, otherwise there is nothing to separate.
-  if (game.random() < 0.66) pool.sort((a, b) => danger(a) - danger(b));
+  // An arrival keeps clear of the others: meetings are made one at a time in `meet`.
+  pool.sort((a, b) => danger(b) - danger(a));
   return {
     ...pool[0],
     slot,
@@ -67,12 +69,33 @@ function arrive(game, slot) {
   };
 }
 
+/** After a calm spell one aircraft changes course, so that its track crosses another one. */
+function meet(game, speed) {
+  const options = [];
+  for (const plane of game.planes)
+    for (const turn of [-90, -70, -50, -35, -20, 20, 35, 50, 70, 90]) {
+      const turned = { ...plane, heading: plane.heading + turn };
+      for (const other of game.planes) {
+        if (other === plane) continue;
+        const { distance, time } = closest(turned, other, speed, 16);
+        const x = other.x + velocity(other, speed)[0] * time;
+        const y = other.y + velocity(other, speed)[1] * time;
+        if (distance < 10 && time > 4 && Math.hypot(x, y) < RADIUS * 0.85)
+          options.push({ plane, turn });
+      }
+    }
+  if (!options.length) return;
+  const { plane, turn } = options[Math.floor(game.random() * options.length)];
+  plane.turn = turn;
+  game.quiet = 0;
+}
+
 /** The visitor presses an aircraft: it turns right. */
 export function press(game, slot) {
   const plane = game.planes[slot];
   if (!playing(game)) game.score = 0;
   game.idle = 0;
-  plane.turn += TURN;
+  plane.turn = Math.max(plane.turn, 0) + TURN;
   plane.pressed = true;
   return plane;
 }
@@ -83,9 +106,9 @@ export function step(game, seconds) {
   const speed = speedOf(game);
   game.idle += seconds;
   for (const plane of game.planes) {
-    const turn = Math.min(plane.turn, TURN_RATE * seconds);
+    const turn = Math.sign(plane.turn) * Math.min(Math.abs(plane.turn), TURN_RATE * seconds);
     plane.turn -= turn;
-    plane.heading = (plane.heading + turn) % 360;
+    plane.heading = (plane.heading + turn + 360) % 360;
     const [vx, vy] = velocity(plane, speed);
     plane.x += vx * seconds;
     plane.y += vy * seconds;
@@ -107,15 +130,18 @@ export function step(game, seconds) {
         } else if (!playing(game) && near.time < 4 && !a.turn && !b.turn) {
           // Nobody plays: the aircraft avoid each other, the picture never fails by itself.
           a.turn = b.turn = TURN;
-          events.push({ type: 'auto', a: a.callsign, b: b.callsign });
+          if (!before.auto) events.push({ type: 'auto', a: a.callsign, b: b.callsign });
+          before.auto = true;
         }
-        alerts.push({ a: a.callsign, b: b.callsign, slots: [i, j] });
+        alerts.push({ a: a.callsign, b: b.callsign, slots: [i, j], auto: before?.auto });
       } else if (before && playing(game) && (a.pressed || b.pressed)) {
         game.score++;
         events.push({ type: 'solved', a: a.callsign, b: b.callsign });
       }
     }
   game.alerts = alerts;
+  game.quiet = alerts.length ? 0 : game.quiet + seconds;
+  if (game.quiet > CALM) meet(game, speed);
   game.planes.forEach((plane, slot) => {
     if (plane.gone || Math.hypot(plane.x, plane.y) > RADIUS + 1) {
       game.alerts = game.alerts.filter(({ slots }) => !slots.includes(slot));
