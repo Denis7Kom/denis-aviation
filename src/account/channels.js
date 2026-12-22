@@ -1,12 +1,8 @@
 import { NOTIFIER, notifier } from './notifier.js';
 
-// The switches of «Профиль и уведомления» for push on this device and email (DA-FR-147).
+// The switches of «Настройки» for push on this device and email (DA-FR-147).
 const labels = {
   ru: {
-    on: 'Включено',
-    off: 'Выключено',
-    turnOn: 'Включить',
-    turnOff: 'Выключить',
     checking: 'Проверяем…',
     blocked: 'Уведомления запрещены в настройках браузера. Разрешите их для этого сайта.',
     unsupported: 'Этот браузер не поддерживает push-уведомления.',
@@ -14,10 +10,6 @@ const labels = {
     down: 'Сервис уведомлений недоступен. Попробуйте позже.',
   },
   en: {
-    on: 'On',
-    off: 'Off',
-    turnOn: 'Turn on',
-    turnOff: 'Turn off',
     checking: 'Checking…',
     blocked: 'Notifications are blocked in the browser settings. Allow them for this site.',
     unsupported: 'This browser does not support push notifications.',
@@ -25,10 +17,6 @@ const labels = {
     down: 'The notification service is unavailable. Try again later.',
   },
   it: {
-    on: 'Attivo',
-    off: 'Disattivato',
-    turnOn: 'Attiva',
-    turnOff: 'Disattiva',
     checking: 'Verifica…',
     blocked:
       'Le notifiche sono bloccate nelle impostazioni del browser. Consentile per questo sito.',
@@ -108,7 +96,7 @@ const email = {
     emailState(await notifier(user, '/email/channel', { action: on ? 'on' : 'off', language })),
 };
 
-// Connects one row: a state line and one button. Returns the function that redraws it.
+// Connects one row: the switch and a line for a problem or the address.
 function row(node, channel, session) {
   const state = node.querySelector('[data-channel-state]');
   const button = node.querySelector('button');
@@ -116,23 +104,21 @@ function row(node, channel, session) {
   let turn = 0;
 
   function draw() {
-    const text = labels[session.language()];
-    const { on, note, problem } = current ?? { problem: 'checking' };
+    const { on = false, note = '', problem } = current ?? { problem: 'checking' };
     state.dataset.tone = problem && problem !== 'checking' ? 'error' : '';
-    state.textContent = problem
-      ? text[problem]
-      : [on ? text.on : text.off, note].filter(Boolean).join(' · ');
-    button.textContent = on ? text.turnOff : text.turnOn;
-    button.hidden = Boolean(problem);
+    state.textContent = problem ? labels[session.language()][problem] : note;
+    button.setAttribute('aria-checked', String(on));
+    // After a failed request the passenger may try again.
+    button.disabled = Boolean(problem) && problem !== 'down';
   }
 
   async function ask(work) {
     const id = ++turn;
+    const on = current?.on;
     button.disabled = true;
-    const result = await work().catch(() => ({ problem: 'down' }));
+    const result = await work().catch(() => ({ on, problem: 'down' }));
     if (id !== turn) return;
     current = result;
-    button.disabled = false;
     draw();
   }
 

@@ -19,7 +19,7 @@ const text = {
   cabinet: ['Кабинет', 'Cabinet', 'Area personale'],
   overview: ['Обзор', 'Overview', 'Panoramica'],
   tickets: ['Мои билеты', 'My tickets', 'I miei biglietti'],
-  profile: ['Профиль и настройки', 'Profile and settings', 'Profilo e impostazioni'],
+  profile: ['Настройки', 'Settings', 'Impostazioni'],
   language: ['Язык', 'Language', 'Lingua'],
   animation: ['Анимация', 'Animation', 'Animazione'],
 };
@@ -118,6 +118,8 @@ export async function buildPages({ version, check = false }) {
         .replace('<!--top-passengers-->', page === 'home' ? topPassengers : ''),
     ]),
   );
+  // The tiers continue «Мои рейсы» inside the cabinet (DA-FR-175).
+  fragments.account = fragments.account.replace('<!--skyclub-->', fragments.skyclub.trim());
   const { DK_LAND: land } = runInNewContext(`${await read('earth-data.js')};window`, {
     window: {},
   });
@@ -254,10 +256,10 @@ ${navigation(page, root)}
       .replace(
         'style.css?v=cmel-links-96',
         page === 'account'
-          ? 'style.css?v=account-269'
+          ? 'style.css?v=account-272'
           : page === 'home' || page === 'booking' || page === 'tickets'
-            ? 'style.css?v=booking-269'
-            : 'style.css?v=live-269',
+            ? 'style.css?v=booking-272'
+            : 'style.css?v=live-272',
       );
     const parts = partsOf(page);
     if (!parts.includes('resources'))

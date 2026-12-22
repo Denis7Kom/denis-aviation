@@ -14,16 +14,13 @@ assert.match(rule('.button.primary'), /background: #8cc4ff/);
 assert.match(rule('.button.danger'), /color: #ff9b92/);
 assert.ok(css.includes('.button:disabled'), 'disabled kind exists');
 
-// The ticket lookup and the data removal live in the cabinet (#218).
+// The data removal lives in the cabinet (#218).
 const booking = fs.readFileSync('account/index.html', 'utf8');
 assert.doesNotMatch(
   fs.readFileSync('tickets/index.html', 'utf8') + fs.readFileSync('index.html', 'utf8'),
   /data-ticket-lookup|data-booking-removal/,
 );
-assert.match(
-  booking,
-  /<form[^>]*data-ticket-lookup[^>]*class="booking-lookup"|class="booking-lookup"[^>]*data-ticket-lookup/,
-);
+assert.doesNotMatch(booking, /data-ticket-lookup/, 'every ticket is in the list (#272)');
 const removal = booking.slice(booking.indexOf('data-booking-removal'));
 assert.match(removal, /class="button danger"/, 'removal button is the danger kind');
 assert.match(

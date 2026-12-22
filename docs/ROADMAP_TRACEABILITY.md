@@ -114,3 +114,4 @@ Accessibility requirements DA-A11Y-01–10 and cases A11Y-01–10 extend DA-NFR-
 - #261: DA-SC-51, DA-SC-52 → DA-UC-24, DA-UC-25 → TCS-HOME-01, TCS-HOME-02, TCS-NOT-04, DA-FR-134, 140.
 - #266: tower picture, withdrawn by #269.
 - #269: DA-SC-51 → DA-UC-24 → TCS-HOME-02, DA-FR-140 (the small radar game as in #261).
+- #272: DA-SC-53 → DA-UC-46 → TCS-NAV-05, DA-FR-175, 127, 139, 141, 142, 147, 154.

@@ -1,6 +1,7 @@
 import { skyclubPoints } from '../data/skyclub-points.js';
 import { notificationChannels } from './channels.js';
 import { notifier } from './notifier.js';
+import { requestList } from './requests.js';
 import { ticketView } from '../booking/ticket-view.js';
 
 const root = document.querySelector('.passenger-account');
@@ -17,10 +18,14 @@ const review = root.querySelector('[data-account-review]');
 const ticketNode = root.querySelector('[data-account-ticket]');
 const showTicket = ticketView(ticketNode);
 let opened = '';
-const lookup = root.querySelector('[data-ticket-lookup]');
 const removal = root.querySelector('[data-booking-removal]');
 const dataStatus = root.querySelector('[data-account-data-status]');
-let looked = null;
+const profileStatus = root.querySelector('[data-account-profile-status]');
+const waits = [...root.querySelectorAll('[data-account-wait]')];
+const ticketsMore = root.querySelector('[data-tickets-more]');
+// The first rows of a list; the rest open on request (DA-FR-175).
+const ROWS = 4;
+let allTickets = false;
 const reviewTimes = root.querySelector('[data-review-times]');
 // DA-FR-133: version of docs/PRIVACY_POLICY.md accepted by signing in.
 const POLICY_VERSION = '2.0';
@@ -32,12 +37,7 @@ let lastData = null;
 const copy = {
   ru: {
     removed: 'Билеты, контакты и прогресс удалены.',
-    badReference: 'Проверьте номер билета.',
-    openTicket: 'Открыть билет',
-    tgOn: 'Подключён',
-    tgOff: 'Не подключён',
-    tgGet: 'Подключить',
-    tgUnlink: 'Отключить',
+    openTicket: 'Открыть',
     tgWait: 'Нажмите Start в Telegram. Подключение подтверждается в течение 5 минут.',
     tgDown: 'Сервис уведомлений недоступен. Попробуйте позже.',
     loading: 'Загружаем ваш аккаунт…',
@@ -45,6 +45,11 @@ const copy = {
     unavailable: 'Личный кабинет сейчас недоступен. Попробуйте позже.',
     hour: 'ч',
     noTickets: 'Пока нет билетов.',
+    seat: 'Место',
+    booked: 'оформлен',
+    ticketActive: 'Подтверждён',
+    ticketFlown: 'Рейс завершён',
+    allTickets: 'Показать все билеты',
     pending: 'Ожидает подтверждения',
     credited: 'Подтверждён',
     reversed: 'Начисление отменено',
@@ -62,16 +67,10 @@ const copy = {
     invalid: 'Проверьте данные и повторите.',
     details: 'Проверьте ник или основание проверки.',
     removing: 'Данные аккаунта удаляются.',
-    notFound: 'Билет не найден.',
   },
   en: {
     removed: 'Tickets, contacts and progress deleted.',
-    badReference: 'Check the ticket reference.',
-    openTicket: 'Open ticket',
-    tgOn: 'Connected',
-    tgOff: 'Not connected',
-    tgGet: 'Connect',
-    tgUnlink: 'Disconnect',
+    openTicket: 'Open',
     tgWait: 'Press Start in Telegram. The connection is confirmed within 5 minutes.',
     tgDown: 'The notification service is unavailable. Try again later.',
     loading: 'Loading your account…',
@@ -79,6 +78,11 @@ const copy = {
     unavailable: 'The account is unavailable. Try again later.',
     hour: 'h',
     noTickets: 'No tickets yet.',
+    seat: 'Seat',
+    booked: 'booked',
+    ticketActive: 'Confirmed',
+    ticketFlown: 'Flight completed',
+    allTickets: 'Show all tickets',
     pending: 'Awaiting verification',
     credited: 'Verified',
     reversed: 'Credit reversed',
@@ -96,16 +100,10 @@ const copy = {
     invalid: 'Check the details and try again.',
     details: 'Check the nickname or review reason.',
     removing: 'Account data removal is in progress.',
-    notFound: 'Ticket not found.',
   },
   it: {
     removed: 'Biglietti, contatti e progressi eliminati.',
-    badReference: 'Controlla il riferimento del biglietto.',
-    openTicket: 'Apri il biglietto',
-    tgOn: 'Collegato',
-    tgOff: 'Non collegato',
-    tgGet: 'Collega',
-    tgUnlink: 'Scollega',
+    openTicket: 'Apri',
     tgWait: 'Premi Start in Telegram. Il collegamento viene confermato entro 5 minuti.',
     tgDown: 'Il servizio di notifica non è disponibile. Riprova più tardi.',
     loading: 'Caricamento del tuo account…',
@@ -113,6 +111,11 @@ const copy = {
     unavailable: 'L’account non è disponibile. Riprova più tardi.',
     hour: 'h',
     noTickets: 'Non ci sono ancora biglietti.',
+    seat: 'Posto',
+    booked: 'emesso',
+    ticketActive: 'Confermato',
+    ticketFlown: 'Volo completato',
+    allTickets: 'Mostra tutti i biglietti',
     pending: 'In attesa di verifica',
     credited: 'Verificato',
     reversed: 'Accredito annullato',
@@ -130,7 +133,6 @@ const copy = {
     invalid: 'Controlla i dati e riprova.',
     details: 'Controlla il soprannome o il motivo.',
     removing: 'Eliminazione dei dati dell’account in corso.',
-    notFound: 'Biglietto non trovato.',
   },
 };
 
@@ -141,6 +143,12 @@ function setStatus(key) {
   status.dataset.code = key;
   status.textContent = key ? t(key) : '';
   status.dataset.tone = ['', 'loading', 'saved', 'auth'].includes(key) ? '' : 'error';
+  // Without data the cards of tickets and settings say why they are empty.
+  for (const wait of waits) {
+    wait.hidden = Boolean(lastData) || ['', 'auth'].includes(key);
+    wait.textContent = wait.hidden ? '' : t(key);
+    wait.dataset.tone = status.dataset.tone;
+  }
 }
 const node = (tag, value = '') => {
   const element = document.createElement(tag);
@@ -271,7 +279,6 @@ function render(data) {
   }
   const visited = data.summary.airports.length > 0;
   const flown = data.journeys.length > 0;
-  root.querySelector('[data-account-empty]').hidden = visited || flown;
   root.querySelector('[data-account-visited]').hidden = !visited;
   root.querySelector('[data-account-history]').hidden = !flown;
   renderMap(data.summary.airports);
@@ -290,32 +297,47 @@ function render(data) {
   }
   const tickets = root.querySelector('[data-account-tickets]');
   tickets.replaceChildren();
-  if (!data.tickets.length) tickets.append(node('li', t('noTickets')));
-  for (const ticket of data.tickets) {
+  if (!data.tickets.length) {
+    const none = node('li', t('noTickets'));
+    none.className = 'cabinet-none';
+    tickets.append(none);
+  }
+  const shown = allTickets ? data.tickets : data.tickets.slice(0, ROWS);
+  ticketsMore.hidden = shown.length === data.tickets.length;
+  ticketsMore.textContent = `${t('allTickets')} (${data.tickets.length})`;
+  const day = new Intl.DateTimeFormat(language(), { day: 'numeric', month: 'short' });
+  for (const ticket of shown) {
     const journey = data.journeys.find((item) => item.reference === ticket.reference);
+    const route = `${ticket.departure} → ${ticket.arrival}`;
     const item = node('li');
-    const line = node('span');
+    const line = node('div');
     line.append(
-      node('strong', `${ticket.departure} → ${ticket.arrival} · ${ticket.seat}`),
+      node('strong', route),
       node(
         'span',
-        ` · ${ticket.reference.slice(0, 8)} · ${t(ticket.status === 'cancelled' ? 'cancelled' : (journey?.status ?? 'pending'))}`,
+        `${t('seat')} ${ticket.seat} · ${t('booked')} ${day.format(ticket.confirmedAt)}`,
       ),
     );
+    const state = ticket.status === 'cancelled' ? 'cancelled' : (journey?.status ?? 'pending');
+    const chip = node(
+      'span',
+      t({ pending: 'ticketActive', credited: 'ticketFlown' }[state] ?? state),
+    );
+    chip.className = 'chip';
+    chip.dataset.tone = state === 'pending' ? 'good' : '';
     const open = node('button', t('openTicket'));
     open.type = 'button';
     open.className = 'button';
+    open.setAttribute('aria-label', `${t('openTicket')}: ${route}, ${ticket.seat}`);
     open.dataset.ticketReference = ticket.reference;
-    item.append(line, open);
+    item.append(line, chip, open);
     tickets.append(item);
   }
   renderTicket();
 }
 
 function renderTicket() {
-  const ticket =
-    lastData?.tickets.find((item) => item.reference === opened) ??
-    (looked?.reference === opened ? looked : null);
+  const ticket = lastData?.tickets.find((item) => item.reference === opened);
   showTicket(ticket ?? null, language(), lastData?.journeys);
 }
 
@@ -327,36 +349,24 @@ root.querySelector('[data-account-tickets]').addEventListener('click', (event) =
   ticketNode.focus();
 });
 
-// Ticket by reference and removal of the reservation data (DA-FR-154, #218).
+ticketsMore.addEventListener('click', () => {
+  allTickets = true;
+  render(lastData);
+  root.querySelectorAll('[data-ticket-reference]')[ROWS]?.focus();
+});
+
+// Removal of the reservation data (DA-FR-154, #218, #272).
 function setDataStatus(key) {
   dataStatus.dataset.code = key;
   dataStatus.textContent = key ? t(key) : '';
   dataStatus.dataset.tone = ['', 'loading', 'removed'].includes(key) ? '' : 'error';
 }
-lookup.addEventListener('submit', async (event) => {
-  event.preventDefault();
-  if (!user) return;
-  const reference = lookup.elements.reference.value.trim().toLowerCase();
-  if (!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(reference))
-    return setDataStatus('badReference');
-  const id = generation;
-  const button = lookup.querySelector('button');
-  button.disabled = true;
-  try {
-    const receipt = await api('/tickets/' + reference);
-    if (id !== generation) return;
-    looked = receipt;
-    opened = receipt.reference;
-    setDataStatus('');
-    renderTicket();
-    ticketNode.focus();
-  } catch (error) {
-    if (id === generation) setDataStatus(error.message);
-  } finally {
-    button.disabled = false;
-  }
-});
-
+// The answer to «Сохранить» stands next to the nickname, not at the top of the page.
+function setProfileStatus(key) {
+  profileStatus.dataset.code = key;
+  profileStatus.textContent = key ? t(key) : '';
+  profileStatus.dataset.tone = key === 'saved' ? '' : 'error';
+}
 const removalButton = removal.querySelector('button');
 const syncRemoval = () => {
   removalButton.disabled = !removal.querySelector('input').checked;
@@ -389,9 +399,8 @@ removal.addEventListener('submit', async (event) => {
     if (data.status === 'rejected') throw data.reason;
     if (channel.status === 'rejected') throw channel.reason;
     opened = '';
-    looked = null;
-    lookup.reset();
     removal.reset();
+    removal.closest('details').open = false;
     render({ ...lastData, nickname: '', tickets: [], journeys: [], summary: emptySummary });
     telegramRefresh();
     channels.refresh();
@@ -411,19 +420,17 @@ const channels = notificationChannels(root, {
 
 // Telegram channel (DA-FR-135).
 const telegram = root.querySelector('[data-telegram]');
-const telegramState = telegram.querySelector('[data-telegram-state]');
-const telegramConnect = telegram.querySelector('[data-telegram-connect]');
+const telegramState = telegram.querySelector('[data-channel-state]');
+const telegramSwitch = telegram.querySelector('button');
 const telegramOpen = telegram.querySelector('[data-telegram-open]');
-const telegramUnlink = telegram.querySelector('[data-telegram-unlink]');
 let telegramTimer = 0;
+let telegramLinked = false;
 const telegramLink = (action) => notifier(user, '/telegram/link', { action });
 function telegramView(linked, waiting = false) {
   telegramState.dataset.tone = '';
-  telegramState.textContent = waiting ? t('tgWait') : linked ? t('tgOn') : t('tgOff');
-  telegramConnect.textContent = t('tgGet');
-  telegramUnlink.textContent = t('tgUnlink');
-  telegramConnect.hidden = linked;
-  telegramUnlink.hidden = !linked;
+  telegramState.textContent = waiting ? t('tgWait') : '';
+  telegramLinked = linked;
+  telegramSwitch.setAttribute('aria-checked', String(linked));
   if (linked || !waiting) telegramOpen.hidden = true;
 }
 async function telegramRefresh() {
@@ -437,34 +444,36 @@ async function telegramRefresh() {
     telegramState.dataset.tone = 'error';
   }
 }
-telegramConnect.addEventListener('click', async () => {
-  telegramConnect.disabled = true;
+// Switching on gives a link to the bot; a second press before «Start» takes the wish back.
+telegramSwitch.addEventListener('click', async () => {
+  clearTimeout(telegramTimer);
+  if (!telegramLinked && !telegramOpen.hidden) return telegramView(false);
+  telegramSwitch.disabled = true;
   try {
-    const { url } = await telegramLink('code');
-    telegramOpen.href = url;
-    telegramOpen.hidden = false;
-    telegramView(false, true);
-    telegramTimer = setTimeout(telegramRefresh, 8000);
+    if (telegramLinked) {
+      await telegramLink('unlink');
+      telegramView(false);
+    } else {
+      const { url } = await telegramLink('code');
+      telegramOpen.href = url;
+      telegramOpen.hidden = false;
+      telegramView(false, true);
+      telegramTimer = setTimeout(telegramRefresh, 8000);
+    }
   } catch {
     telegramState.textContent = t('tgDown');
     telegramState.dataset.tone = 'error';
   } finally {
-    telegramConnect.disabled = false;
-  }
-});
-telegramUnlink.addEventListener('click', async () => {
-  try {
-    await telegramLink('unlink');
-    telegramView(false);
-  } catch {
-    telegramState.textContent = t('tgDown');
-    telegramState.dataset.tone = 'error';
+    telegramSwitch.disabled = false;
   }
 });
 
-async function refresh() {
+const requests = requestList(root, () => language());
+
+// A quiet refresh leaves the top of the page in place.
+async function refresh(quiet = false) {
   const id = generation;
-  setStatus('loading');
+  if (!quiet) setStatus('loading');
   await api('/account/reconcile', {});
   const data = await api('/account');
   if (data.consentVersion !== POLICY_VERSION)
@@ -486,10 +495,10 @@ profile.addEventListener('submit', async (event) => {
   try {
     await api('/account/profile', { nickname: profile.elements.nickname.value }, requester);
     if (id !== generation) return;
-    await refresh();
-    setStatus('saved');
+    await refresh(true);
+    setProfileStatus('saved');
   } catch (error) {
-    if (id === generation) setStatus(error.message);
+    if (id === generation) setProfileStatus(error.message);
   } finally {
     button.disabled = false;
   }
@@ -554,6 +563,9 @@ async function start() {
         messagingSenderId: '700960122590',
       });
   const auth = sdk.getAuth(firebase);
+  // A reply read on the requests page is no longer new here.
+  window.addEventListener('pageshow', () => requests.draw());
+  window.addEventListener('storage', () => requests.draw());
   login.addEventListener('click', () => {
     const provider = new sdk.GoogleAuthProvider();
     provider.setCustomParameters({ prompt: 'select_account' });
@@ -578,11 +590,13 @@ async function start() {
     root.querySelector('[data-account-journeys]').replaceChildren();
     root.querySelector('[data-account-tickets]').replaceChildren();
     opened = '';
-    looked = null;
-    lookup.reset();
     removal.reset();
+    removal.closest('details').open = false;
     syncRemoval();
     setDataStatus('');
+    setProfileStatus('');
+    allTickets = false;
+    requests.show(current, firebase);
     renderTicket();
     login.hidden = Boolean(current);
     setStatus(current ? 'loading' : 'auth');
@@ -598,6 +612,7 @@ async function start() {
 
 start().catch(() => {
   setStatus('unavailable');
+  requests.unavailable();
 });
 
 new MutationObserver(() => {
@@ -608,5 +623,7 @@ new MutationObserver(() => {
     channels.draw();
   }
   if (status.dataset.code) setStatus(status.dataset.code);
+  if (profileStatus.dataset.code) setProfileStatus(profileStatus.dataset.code);
+  requests.draw();
   if (dataStatus.dataset.code) setDataStatus(dataStatus.dataset.code);
 }).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
