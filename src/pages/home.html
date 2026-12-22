@@ -311,53 +311,153 @@
         >
       </article>
       <article class="explore-tile explore-game" id="mini-radar" aria-labelledby="mini-radar-title">
-        <p class="eyebrow" data-en="GAME" data-it="GIOCO">ИГРА</p>
-        <h3
-          id="mini-radar-title"
-          data-en="Separate the aircraft on the radar"
-          data-it="Separa gli aerei sul radar"
+        <svg
+          class="tower-scene"
+          viewBox="0 0 400 658"
+          preserveAspectRatio="xMidYMax meet"
+          aria-hidden="true"
+          focusable="false"
         >
-          Разведи самолёты на радаре
-        </h3>
-        <p
-          data-en="Two turned red? Press one of them and it will turn away."
-          data-it="Due sono diventati rossi? Premi uno dei due e virerà."
-        >
-          Двое покраснели? Нажми на одного из них, и он отвернёт.
-        </p>
-        <div class="mini-radar-stage">
-          <div class="mini-radar-sweep" aria-hidden="true"></div>
-          <svg
-            class="mini-radar-scope"
-            viewBox="-120 -120 240 240"
-            role="group"
-            aria-labelledby="mini-radar-title"
-          >
-            <circle r="104" />
-            <circle r="69" />
-            <circle r="35" />
-            <path d="M0-104V104M-104 0H104" />
-            <path class="radar-ticks" d="{{radar-ticks}}" />
-            <g class="radar-compass" aria-hidden="true">
-              <text y="-109">N</text>
-              <text x="112" y="3">E</text>
-              <text y="117">S</text>
-              <text x="-112" y="3">W</text>
+          <defs>
+            <linearGradient
+              id="tower-sky"
+              gradientUnits="userSpaceOnUse"
+              x1="0"
+              y1="0"
+              x2="0"
+              y2="658"
+            >
+              <stop stop-color="#1b1009" />
+              <stop offset=".3" stop-color="#4a240d" />
+              <stop offset=".6" stop-color="#b4581a" />
+              <stop offset=".8" stop-color="#ffab52" />
+            </linearGradient>
+            <linearGradient id="tower-ground" x2="0" y2="1">
+              <stop stop-color="#1c0f07" />
+              <stop offset="1" stop-color="#0d0704" />
+            </linearGradient>
+            <radialGradient id="tower-sun">
+              <stop stop-color="#fff0c9" />
+              <stop offset=".25" stop-color="#ffd58a" stop-opacity=".9" />
+              <stop offset="1" stop-color="#ffb25c" stop-opacity="0" />
+            </radialGradient>
+            <radialGradient id="tower-glow">
+              <stop stop-color="#ffe0b0" stop-opacity=".5" />
+              <stop offset="1" stop-color="#ffb25c" stop-opacity="0" />
+            </radialGradient>
+            <linearGradient id="tower-trail">
+              <stop stop-color="#ffe0b0" stop-opacity="0" />
+              <stop offset="1" stop-color="#ffe0b0" stop-opacity=".85" />
+            </linearGradient>
+            <linearGradient id="tower-trail-west">
+              <stop stop-color="#ffe0b0" stop-opacity=".85" />
+              <stop offset="1" stop-color="#ffe0b0" stop-opacity="0" />
+            </linearGradient>
+          </defs>
+          <rect x="-800" y="-400" width="2000" height="1058" fill="url(#tower-sky)" />
+          <circle cx="104" cy="520" r="150" fill="url(#tower-sun)" />
+          <g class="tower-waves" transform="translate(290 392)">
+            <circle r="440" style="--ring: 1" />
+            <circle r="440" style="--ring: 2" />
+            <circle r="440" style="--ring: 3" />
+            <circle r="440" style="--ring: 4" />
+            <circle r="440" style="--ring: 5" />
+            <circle r="440" style="--ring: 6" />
+            <circle r="440" style="--ring: 7" />
+            <circle r="440" style="--ring: 8" />
+          </g>
+          <g transform="translate(320 1960)">
+            <path class="tower-route" d="M-745.2 -1527.9A1700 1700 0 0 1 745.2 -1527.9" />
+            <g class="tower-flight" style="--still: -6.2deg; --start: -10s">
+              <path
+                d="M-100.8 -1697.0A1700 1700 0 0 1 0.0 -1700.0"
+                stroke="url(#tower-trail)"
+                stroke-width="2.6"
+                fill="none"
+              />
+              <circle cy="-1700" r="26" fill="url(#tower-glow)" />
+              <path
+                d="M0-9C1-9 1.4-7.5 1.4-5.5L1.4-2.5 9 2.5 9 4.4 1.4 2 1 6 3.4 8 3.4 9.2 0 8.2-3.4 9.2-3.4 8-1 6-1.4 2-9 4.4-9 2.5-1.4-2.5-1.4-5.5C-1.4-7.5-1-9 0-9Z"
+                transform="translate(0 -1700) rotate(90) scale(1.7)"
+                fill="#fff6e8"
+              />
             </g>
-            <path class="radar-link" data-radar-link d="" />
-            <g data-radar-planes></g>
-          </svg>
-        </div>
-        <div class="mini-radar-foot">
-          <p data-radar-status></p>
-          <b data-radar-score hidden></b>
-        </div>
+            <g class="tower-flight" style="--still: 9deg; --start: -34s">
+              <path
+                d="M-100.8 -1697.0A1700 1700 0 0 1 0.0 -1700.0"
+                stroke="url(#tower-trail)"
+                stroke-width="2.6"
+                fill="none"
+              />
+              <circle cy="-1700" r="26" fill="url(#tower-glow)" />
+              <path
+                d="M0-9C1-9 1.4-7.5 1.4-5.5L1.4-2.5 9 2.5 9 4.4 1.4 2 1 6 3.4 8 3.4 9.2 0 8.2-3.4 9.2-3.4 8-1 6-1.4 2-9 4.4-9 2.5-1.4-2.5-1.4-5.5C-1.4-7.5-1-9 0-9Z"
+                transform="translate(0 -1700) rotate(90) scale(1.7)"
+                fill="#fff6e8"
+              />
+            </g>
+          </g>
+          <g transform="translate(80 1850)">
+            <path class="tower-route" d="M-745.2 -1527.9A1700 1700 0 0 1 745.2 -1527.9" />
+            <g class="tower-flight is-west" style="--still: 5.2deg; --start: -14s">
+              <path
+                d="M0.0 -1700.0A1700 1700 0 0 1 100.8 -1697.0"
+                stroke="url(#tower-trail-west)"
+                stroke-width="2.6"
+                fill="none"
+              />
+              <circle cy="-1700" r="26" fill="url(#tower-glow)" />
+              <path
+                d="M0-9C1-9 1.4-7.5 1.4-5.5L1.4-2.5 9 2.5 9 4.4 1.4 2 1 6 3.4 8 3.4 9.2 0 8.2-3.4 9.2-3.4 8-1 6-1.4 2-9 4.4-9 2.5-1.4-2.5-1.4-5.5C-1.4-7.5-1-9 0-9Z"
+                transform="translate(0 -1700) rotate(-90) scale(1.35)"
+                fill="#fff6e8"
+              />
+            </g>
+            <g class="tower-flight is-west" style="--still: -11deg; --start: -41s">
+              <path
+                d="M0.0 -1700.0A1700 1700 0 0 1 100.8 -1697.0"
+                stroke="url(#tower-trail-west)"
+                stroke-width="2.6"
+                fill="none"
+              />
+              <circle cy="-1700" r="26" fill="url(#tower-glow)" />
+              <path
+                d="M0-9C1-9 1.4-7.5 1.4-5.5L1.4-2.5 9 2.5 9 4.4 1.4 2 1 6 3.4 8 3.4 9.2 0 8.2-3.4 9.2-3.4 8-1 6-1.4 2-9 4.4-9 2.5-1.4-2.5-1.4-5.5C-1.4-7.5-1-9 0-9Z"
+                transform="translate(0 -1700) rotate(-90) scale(1.35)"
+                fill="#fff6e8"
+              />
+            </g>
+          </g>
+          <path
+            d="M-800 538C-300 530 60 541 400 535S900 530 1200 536V660H-800Z"
+            fill="url(#tower-ground)"
+          />
+          <g fill="#160b05">
+            <path
+              d="M280 470h20l5 70h-30ZM262 446h56l-9 26h-38ZM266 424h48l5 20h-58ZM270 417h40v6h-40ZM289 392h2v26h-2ZM300 400h1.6v18H300Z"
+            />
+            <path d="M-120 522H46l8 18h-174ZM340 520h230v20H334Z" />
+          </g>
+          <path d="M268 427h44l3.4 15h-51Z" fill="#ffd58a" />
+          <path d="M278 427l-2 15M290 427v15M302 427l2 15" stroke="#160b05" stroke-width="1.6" />
+          <path
+            d="M-108 527h5v3h-5zM-96 527h5v3h-5zM-84 527h5v3h-5zM-72 527h5v3h-5zM-60 527h5v3h-5zM-48 527h5v3h-5zM-36 527h5v3h-5zM-24 527h5v3h-5zM-12 527h5v3h-5zM8 527h5v3h-5zM20 527h5v3h-5zM32 527h5v3h-5zM350 527h5v3h-5zM362 527h5v3h-5zM374 527h5v3h-5zM386 527h5v3h-5zM398 527h5v3h-5zM410 527h5v3h-5zM422 527h5v3h-5zM434 527h5v3h-5zM446 527h5v3h-5zM458 527h5v3h-5zM470 527h5v3h-5zM482 527h5v3h-5zM494 527h5v3h-5zM506 527h5v3h-5zM518 527h5v3h-5zM530 527h5v3h-5zM542 527h5v3h-5zM554 527h5v3h-5z"
+            fill="#ffcf87"
+            opacity=".8"
+          />
+          <g class="tower-beacon" fill="#ff5a45">
+            <circle cx="290" cy="391" r="2.4" />
+            <circle cx="290" cy="391" r="12" opacity=".3" />
+          </g>
+        </svg>
+        <p class="eyebrow" data-en="GAME" data-it="GIOCO">ИГРА</p>
+        <h3 id="mini-radar-title" data-en="Radar" data-it="Radar">Радар</h3>
         <a
           class="button primary game-play"
           href="flights/#simulation"
-          data-en="Play the full game"
-          data-it="Gioco completo"
-          >Большая игра</a
+          data-en="Play"
+          data-it="Gioca"
+          >Играть</a
         >
       </article>
     </div>

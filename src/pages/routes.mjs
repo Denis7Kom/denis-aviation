@@ -8,7 +8,6 @@ export const routes = {
       'home-sky.js?v=67',
       'live-flight.js?v=248',
       'booking-page.js?v=256',
-      'home-radar.js?v=262',
     ],
   },
   booking: {

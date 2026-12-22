@@ -7570,109 +7570,81 @@ html:not(.navigation-ready) #menu {
   color: #dbe5f3;
 }
 
-/* Small radar of the home page (#137, #261): four aircraft, a press turns one of them. */
-.mini-radar-stage {
-  position: relative;
-  width: 100%;
-  max-width: 340px;
-  margin: auto;
-  aspect-ratio: 1;
-}
-.mini-radar-sweep {
+/* The game tile of the home page (#266): a tower at sunset, radar waves and aircraft. */
+.tower-scene {
   position: absolute;
-  inset: 6.67%;
-  border-radius: 50%;
-  background: conic-gradient(#ffb25c00 0 76%, #ffb25c4d);
-}
-.mini-radar-stage.is-still .mini-radar-sweep {
-  background: none;
-}
-.mini-radar-scope {
-  position: relative;
-  display: block;
+  inset: 0;
   width: 100%;
+  height: 100%;
   overflow: visible;
+}
+.tower-waves {
   fill: none;
-  stroke: #ffb25c59;
-  stroke-width: 0.8;
+  stroke: #ffe3bd;
+  stroke-width: 1.1;
 }
-.radar-ticks {
-  stroke: #ffb25ca6;
+.tower-waves circle {
+  transform: scale(calc(var(--ring) / 8));
+  opacity: calc(0.62 - var(--ring) * 0.065);
+  vector-effect: non-scaling-stroke;
+  animation: tower-wave 20s linear calc(var(--ring) * -2.5s) infinite;
 }
-.radar-compass text,
-.radar-label {
-  stroke: none;
-  font: 500 10px var(--mono);
-}
-.radar-compass text {
-  fill: #d9a566;
-  text-anchor: middle;
-}
-.radar-label {
-  fill: #ffe3bf;
-  paint-order: stroke;
-  stroke: #150f09;
-  stroke-width: 2.5;
-  pointer-events: none;
-}
-.radar-plane {
-  cursor: pointer;
-  outline: none;
-}
-.radar-hit {
-  fill: transparent;
-  stroke: none;
-}
-.radar-halo {
-  stroke: none;
-}
-.radar-icon {
-  fill: #ffb25c;
-  stroke: none;
-}
-.radar-trail {
-  fill: #ffb25c;
-  stroke: none;
-}
-.radar-plane:hover .radar-halo {
-  stroke: #ffe3bf;
-}
-.radar-plane:focus-visible .radar-halo {
-  stroke: #fff;
+.tower-route {
+  fill: none;
+  stroke: #ffd9a3;
   stroke-width: 1.6;
+  stroke-opacity: 0.24;
+  stroke-dasharray: 2 7;
+  stroke-linecap: round;
 }
-.radar-plane.is-alert .radar-halo {
-  fill: #ff6b5e2e;
-  stroke: #ff6b5e;
+.tower-flight {
+  transform: rotate(var(--still));
+  animation: tower-east 48s linear var(--start) infinite;
 }
-.radar-plane.is-alert .radar-icon,
-.radar-plane.is-alert .radar-label {
-  fill: #ff9185;
+.tower-flight.is-west {
+  animation: tower-west 54s linear var(--start) infinite;
 }
-.radar-link {
-  stroke: #ff6b5e;
-  stroke-width: 1.2;
-  stroke-dasharray: 3 3;
+.tower-beacon {
+  animation: tower-blink 2.4s ease-in-out infinite;
 }
-.mini-radar-stage.is-still .radar-plane {
-  pointer-events: none;
+@keyframes tower-wave {
+  from {
+    transform: scale(0.02);
+    opacity: 0;
+  }
+  10% {
+    opacity: 0.6;
+  }
+  to {
+    transform: scale(1);
+    opacity: 0;
+  }
 }
-.mini-radar-foot {
-  display: grid;
-  gap: 4px;
-  min-height: 66px;
-  align-content: start;
-  font-size: 14px;
-  line-height: 1.45;
+@keyframes tower-east {
+  from {
+    transform: rotate(-19deg);
+  }
+  to {
+    transform: rotate(23deg);
+  }
 }
-.mini-radar-foot b {
-  color: #ffb25c;
+@keyframes tower-west {
+  from {
+    transform: rotate(19deg);
+  }
+  to {
+    transform: rotate(-23deg);
+  }
 }
-.mini-radar-foot [data-kind='alert'] {
-  color: #ff9b92;
+@keyframes tower-blink {
+  50% {
+    opacity: 0.25;
+  }
 }
-.mini-radar-foot [data-kind='solved'] {
-  color: #bbf98c;
+@media (prefers-reduced-motion: reduce) {
+  .tower-scene * {
+    animation: none;
+  }
 }
 
 /* Admin panel (#139) */
@@ -8170,13 +8142,19 @@ html:not(.navigation-ready) #menu {
 .explore-game {
   grid-column: 3;
   grid-row: 1 / 3;
+  position: relative;
+  overflow: hidden;
   border-color: #6b4a1e;
-  background: linear-gradient(180deg, #1e160d, #120d08);
+  background: #1b1009;
+}
+.explore-game > :not(.tower-scene) {
+  position: relative;
 }
 .explore-game .eyebrow {
   color: #ffb25c;
 }
 .explore-game .game-play {
+  margin-top: auto;
   align-self: flex-start;
   border-color: #ffb25c;
   background: #ffb25c;
@@ -8306,6 +8284,7 @@ html:not(.navigation-ready) #menu {
   .explore-game {
     grid-column: 1 / -1;
     grid-row: auto;
+    min-height: 480px;
   }
   .explore-photos {
     grid-template-columns: repeat(3, 1fr);
