@@ -16,6 +16,7 @@ const result = await build({
     'account-page': 'src/account/main.js',
     'admin-page': 'src/admin/main.js',
     'events-page': 'src/events/main.js',
+    'home-radar': 'src/home/radar.js',
   },
   outdir: '.',
   bundle: true,

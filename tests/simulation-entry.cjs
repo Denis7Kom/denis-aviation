@@ -27,17 +27,15 @@ assert.ok(
   'home links to flights/#simulation',
 );
 assert.equal(home.match(/id="mini-radar"/g)?.length, 1);
+assert.ok(home.includes('data-en="Play the full game"'));
 
-// TCS-HOME-02: the tile is a still picture for a screen reader and with animation off (#266).
-const tile = home.match(/<article class="explore-tile explore-game"[\s\S]*?<\/article>/)[0];
-assert.match(tile, /<svg\s+class="tower-scene"[^>]*aria-hidden="true"/);
-assert.equal(tile.match(/class="tower-flight/g).length, 4, 'four aircraft');
-assert.ok(!/role="button"|tabindex/.test(tile), 'nothing to press but the link');
-assert.equal(tile.match(/<a\s/g).length, 1);
-assert.match(style, /prefers-reduced-motion: reduce\) \{\s*\.tower-scene \* \{\s*animation: none;/);
-assert.match(style, /\.motion-off \.scene \*,/);
+// Reduced motion and the animation switch stop the small radar.
+assert.match(
+  fs.readFileSync('src/home/radar.js', 'utf8'),
+  /const on = motion && visible && !document\.hidden;/,
+);
 
 // Narrow screens: the Game card comes before the playing field (#173).
 assert.match(style, /\.game-side > \.game-card:first-child \{\s*order: -1;/);
 
-console.log('PASS: Game first on Flights, old addresses, home radar tile and reduced motion');
+console.log('PASS: Game first on Flights, old addresses, home mini radar and reduced motion');

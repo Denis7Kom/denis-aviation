@@ -80,6 +80,12 @@ function homeExplore(fragment, gallery, land) {
       `${airports.length} aeroporti, ${countries} paesi e territori`,
     ],
   )}</p>`;
+  // Thirty-six ticks around the scope, every third one is longer.
+  const ticks = Array.from({ length: 36 }, (_, i) => {
+    const [sin, cos] = [Math.sin((i * Math.PI) / 18), Math.cos((i * Math.PI) / 18)];
+    const inner = i % 3 ? 100 : 96;
+    return `M${(sin * 104).toFixed(1)} ${(cos * 104).toFixed(1)}L${(sin * inner).toFixed(1)} ${(cos * inner).toFixed(1)}`;
+  }).join('');
   const photos = `<ul class="explore-photos">${gallery
     .slice(0, 6)
     .map((src) => `<li><img src="${src}" alt="" loading="lazy" decoding="async" /></li>`)
@@ -88,6 +94,7 @@ function homeExplore(fragment, gallery, land) {
     .replace('<!--home-log-->', log)
     .replace('<!--home-fleet-->', fleetTile)
     .replace('<!--home-map-->', map)
+    .replace('{{radar-ticks}}', ticks)
     .replace('<!--home-gallery-->', photos);
 }
 const ids = (markup) => [...markup.matchAll(/\sid="([^"]+)"/g)].map(([, id]) => id);
@@ -247,10 +254,10 @@ ${navigation(page, root)}
       .replace(
         'style.css?v=cmel-links-96',
         page === 'account'
-          ? 'style.css?v=account-266'
+          ? 'style.css?v=account-269'
           : page === 'home' || page === 'booking' || page === 'tickets'
-            ? 'style.css?v=booking-266'
-            : 'style.css?v=live-266',
+            ? 'style.css?v=booking-269'
+            : 'style.css?v=live-269',
       );
     const parts = partsOf(page);
     if (!parts.includes('resources'))
