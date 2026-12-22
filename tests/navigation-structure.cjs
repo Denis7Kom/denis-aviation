@@ -35,9 +35,8 @@ const inOrder = (page, list) => {
 };
 inOrder('flights/index.html', ['simulation', 'logbook', 'flying', 'airports', 'gallery']);
 inOrder('tickets/index.html', ['sim-reservations']);
-inOrder('account/index.html', ['club', 'overview']);
 inOrder('about/index.html', ['about', 'resources', 'contact']);
-inOrder('account/index.html', ['overview', 'requests', 'tickets', 'profile']);
+inOrder('account/index.html', ['overview', 'club', 'tickets', 'requests', 'profile']);
 const navigation = (html) => html.match(/<nav id="navigation"[\s\S]*?<\/nav>/)[0];
 let first;
 for (const page of pages) {
@@ -105,9 +104,9 @@ console.log(
   'PASS: four-link navigation with the Cabinet menu; sections are long pages; old addresses redirect',
 );
 
-// DA-FR-142 / TCS-NAV-03 (#179): «Билеты» in the menu; the club podium is the first block of «Кабинет».
+// DA-FR-142 / TCS-NAV-03 (#179): «Билеты» in the menu; the club podium continues «Мои рейсы».
 const account = readFileSync('account/index.html', 'utf8');
-const club = account.slice(account.indexOf('id="club"'), account.indexOf('id="overview"'));
+const club = account.slice(account.indexOf('id="club"'), account.indexOf('id="tickets"'));
 assert.equal((club.match(/<li style="--x: /g) || []).length, 7, 'seven tiers on the podium');
 for (const tier of ['Explorer', 'Bronze', 'Silver', 'Gold', 'Platinum', 'Diamond', 'Elite'])
   assert.match(club, new RegExp(`<b>${tier}\\s*</b`), `${tier} on the podium`);

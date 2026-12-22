@@ -29,15 +29,13 @@ export const routes = {
     path: 'skyclub/',
     redirect: 'account/#club',
     label: ['SkyClub', 'SkyClub', 'SkyClub'],
-    description: 'SkyClub tiers and progress, shown at the top of the cabinet.',
+    description: 'SkyClub tiers and progress, shown in the cabinet.',
   },
   account: {
     path: 'account/',
     label: ['Аккаунт', 'Account', 'Account'],
     description: 'SkyClub tiers, private simulator tickets and completed journeys.',
-    // SkyClub first (#179), then the cabinet cards.
-    parts: ['skyclub', 'account'],
-    scripts: ['earth-data.js?v=67', 'account-page.js?v=240'],
+    scripts: ['earth-data.js?v=67', 'account-page.js?v=272'],
   },
   admin: {
     path: 'admin/',

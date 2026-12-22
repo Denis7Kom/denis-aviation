@@ -39,16 +39,6 @@
           <p data-account-progress></p>
         </div>
         <dl class="account-statistics" data-account-statistics></dl>
-        <p
-          class="account-empty"
-          data-account-empty
-          hidden
-          data-en="No completed journeys yet. After your first flight the map of airports and the history appear here."
-          data-it="Ancora nessun viaggio completato. Dopo il primo volo qui compaiono la mappa degli aeroporti e la cronologia."
-        >
-          Пока нет завершённых рейсов. После первого полёта здесь появятся карта аэропортов и
-          история.
-        </p>
         <section class="account-block" data-account-visited>
           <h3 data-en="Airports visited together" data-it="Aeroporti visitati insieme">
             Аэропорты, посещённые вместе
@@ -63,38 +53,12 @@
       </div>
     </article>
   </div>
-  <div class="wrap">
-    <article class="live-flight-card account-part" id="requests">
-      <p class="eyebrow">CABINET / REQUESTS</p>
-      <h2 data-en="My requests" data-it="Le mie richieste">Мои заявки</h2>
-      <p
-        data-en="Joint flights and ATC sessions you proposed, with their status and replies."
-        data-it="Voli insieme e sessioni ATC che hai proposto, con stato e risposte."
-      >
-        Совместные полёты и сессии ATC, которые вы предложили, с их статусом и ответами.
-      </p>
-      <p class="account-actions">
-        <a
-          class="button"
-          href="{{root}}requests.html#list-panel"
-          data-en="Open my requests"
-          data-it="Apri le mie richieste"
-          >Открыть мои заявки</a
-        >
-        <a
-          class="button primary"
-          href="{{root}}requests.html#new-request"
-          data-en="Send a request"
-          data-it="Invia una richiesta"
-          >Подать заявку</a
-        >
-      </p>
-    </article>
-  </div>
-  <div class="wrap">
+  <!--skyclub-->
+  <div class="wrap cabinet-grid">
     <article class="live-flight-card account-part" id="tickets">
-      <p class="eyebrow">CABINET / TICKETS</p>
-      <h2 data-en="My tickets" data-it="I miei biglietti">Мои билеты</h2>
+      <div class="cabinet-head-row">
+        <h2 data-en="My tickets" data-it="I miei biglietti">Мои билеты</h2>
+      </div>
       <p
         data-account-guest
         hidden
@@ -103,18 +67,48 @@
       >
         Войдите, чтобы увидеть билеты.
       </p>
+      <p data-account-wait hidden></p>
       <div data-account-private hidden>
-        <ul data-account-tickets class="booking-list"></ul>
+        <ul data-account-tickets class="cabinet-rows"></ul>
+        <button type="button" class="button cabinet-more" data-tickets-more hidden></button>
         <section data-account-ticket class="booking-ticket" tabindex="-1" hidden></section>
       </div>
     </article>
-  </div>
-  <div class="wrap">
+    <article class="live-flight-card account-part" id="requests">
+      <div class="cabinet-head-row">
+        <h2 data-en="My requests" data-it="Le mie richieste">Мои заявки</h2>
+        <a
+          class="button primary"
+          href="{{root}}requests.html#new-request"
+          data-en="Send a request"
+          data-it="Invia una richiesta"
+          >Подать заявку</a
+        >
+      </div>
+      <p
+        data-account-guest
+        hidden
+        data-en="Sign in to see your joint flights and ATC sessions with their status and replies."
+        data-it="Accedi per vedere i tuoi voli insieme e le sessioni ATC, con stato e risposte."
+      >
+        Войдите, чтобы увидеть свои совместные полёты и сессии ATC с их статусом и ответами.
+      </p>
+      <p data-requests-status role="status"></p>
+      <ul data-account-requests class="cabinet-rows"></ul>
+      <a
+        class="button cabinet-more"
+        href="{{root}}requests.html#list-panel"
+        data-requests-more
+        hidden
+        data-en="All my requests"
+        data-it="Tutte le mie richieste"
+        >Все мои заявки</a
+      >
+    </article>
     <article class="live-flight-card account-part" id="profile">
-      <p class="eyebrow">CABINET / PROFILE</p>
-      <h2 data-en="Profile and notifications" data-it="Profilo e notifiche">
-        Профиль и уведомления
-      </h2>
+      <div class="cabinet-head-row">
+        <h2 data-en="Settings" data-it="Impostazioni">Настройки</h2>
+      </div>
       <p
         data-account-guest
         hidden
@@ -123,171 +117,168 @@
       >
         Войдите, чтобы изменить ник и уведомления.
       </p>
+      <p data-account-wait hidden></p>
       <div data-account-private hidden>
         <form data-account-profile>
-          <label
-            ><span data-en="SkyClub nickname" data-it="Soprannome SkyClub">Ник SkyClub</span
-            ><input name="nickname" autocomplete="nickname" required maxlength="60"
-          /></label>
-          <button type="submit" class="button" data-en="Save nickname" data-it="Salva soprannome">
-            Сохранить ник
-          </button>
-        </form>
-        <section id="notifications" class="channels">
-          <h3 data-en="Notifications" data-it="Notifiche">Уведомления</h3>
-          <p
-            data-en="Every notice goes to each channel that is on: replies to requests, tickets, gate changes and the opening of registration."
-            data-it="Ogni avviso arriva su tutti i canali attivi: risposte alle richieste, biglietti, cambi di gate e apertura della registrazione."
+          <label for="account-nickname" data-en="SkyClub nickname" data-it="Soprannome SkyClub"
+            >Ник в SkyClub</label
           >
-            Все уведомления приходят в каждый включённый канал: ответы по заявкам, билеты, смена
-            гейта и открытие регистрации.
+          <div>
+            <input
+              id="account-nickname"
+              name="nickname"
+              autocomplete="nickname"
+              required
+              maxlength="60"
+            />
+            <button type="submit" class="button" data-en="Save" data-it="Salva">Сохранить</button>
+          </div>
+          <p data-account-profile-status role="status"></p>
+        </form>
+        <section id="notifications">
+          <h3 data-en="Where to send notices" data-it="Dove inviare gli avvisi">
+            Куда присылать уведомления
+          </h3>
+          <p
+            data-en="Replies to requests, tickets, gate changes and the opening of registration."
+            data-it="Risposte alle richieste, biglietti, cambi di gate e apertura della registrazione."
+          >
+            Ответы по заявкам, билеты, смена гейта и открытие регистрации.
           </p>
-          <div class="channel" data-channel="push">
-            <h4 data-en="Push on this device" data-it="Push su questo dispositivo">
-              Push на этом устройстве
-            </h4>
-            <p
-              data-en="A message from the browser, even when the site is closed."
-              data-it="Un messaggio dal browser, anche a sito chiuso."
-            >
-              Сообщение от браузера, даже если сайт закрыт.
-            </p>
-            <p data-channel-state role="status"></p>
-            <button type="button" class="button"></button>
-          </div>
-          <div class="channel" data-channel="email">
-            <h4 data-en="Email" data-it="Email">Почта</h4>
-            <p
-              data-en="Letters to the address of your Google account. The ticket comes as a letter."
-              data-it="Lettere all’indirizzo del tuo account Google. Il biglietto arriva per email."
-            >
-              Письма на адрес вашего аккаунта Google. Билет приходит письмом.
-            </p>
-            <p data-channel-state role="status"></p>
-            <button type="button" class="button"></button>
-          </div>
-          <div class="channel" data-telegram>
-            <h4>Telegram</h4>
-            <p
-              data-en="Messages from the site’s bot. One chat per account."
-              data-it="Messaggi dal bot del sito. Una chat per account."
-            >
-              Сообщения от бота сайта. Один чат на аккаунт.
-            </p>
-            <p data-telegram-state role="status"></p>
-            <button type="button" class="button" data-telegram-connect>Подключить</button>
-            <a
-              class="button primary"
-              data-telegram-open
-              target="_blank"
-              rel="noopener"
-              hidden
-              data-en="Open Telegram"
-              data-it="Apri Telegram"
-            >
-              Открыть Telegram
-            </a>
-            <button type="button" class="button" data-telegram-unlink hidden>Отключить</button>
-          </div>
+          <ul class="channels">
+            <li class="channel" data-channel="push">
+              <div>
+                <h4 id="channel-push-name">Push</h4>
+                <p data-en="On this device" data-it="Su questo dispositivo">На этом устройстве</p>
+                <p data-channel-state role="status"></p>
+              </div>
+              <button
+                type="button"
+                class="switch"
+                role="switch"
+                aria-checked="false"
+                aria-labelledby="channel-push-name"
+              ></button>
+            </li>
+            <li class="channel" data-channel="email">
+              <div>
+                <h4 id="channel-email-name"><span data-en="Email" data-it="Email">Почта</span></h4>
+                <p data-en="To your Google address" data-it="Al tuo indirizzo Google">
+                  На адрес аккаунта Google
+                </p>
+                <p data-channel-state role="status"></p>
+              </div>
+              <button
+                type="button"
+                class="switch"
+                role="switch"
+                aria-checked="false"
+                aria-labelledby="channel-email-name"
+              ></button>
+            </li>
+            <li class="channel" data-telegram>
+              <div>
+                <h4 id="channel-telegram-name">Telegram</h4>
+                <p data-en="From the bot of the site" data-it="Dal bot del sito">От бота сайта</p>
+                <p data-channel-state role="status"></p>
+              </div>
+              <button
+                type="button"
+                class="switch"
+                role="switch"
+                aria-checked="false"
+                aria-labelledby="channel-telegram-name"
+              ></button>
+              <a
+                class="button primary"
+                data-telegram-open
+                target="_blank"
+                rel="noopener"
+                hidden
+                data-en="Open Telegram"
+                data-it="Apri Telegram"
+                >Открыть Telegram</a
+              >
+            </li>
+          </ul>
         </section>
-        <p class="consent-note">
+        <footer class="cabinet-quiet">
           <a
             href="{{root}}privacy/"
             data-en="Privacy and notification policy"
             data-it="Informativa sulla privacy e sulle notifiche"
             >Политика конфиденциальности и уведомлений</a
           >
-        </p>
-        <section id="booking-data" class="channels">
-          <h3 data-en="Tickets and data" data-it="Biglietti e dati">Билеты и данные</h3>
           <p data-account-data-status role="status"></p>
-          <form data-ticket-lookup class="booking-lookup">
-            <label
-              ><span data-en="Your ticket reference" data-it="Riferimento del tuo biglietto"
-                >Номер вашего билета</span
-              ><input name="reference" type="text" required maxlength="36" autocomplete="off"
-            /></label>
-            <button
-              type="submit"
-              class="button primary"
-              data-en="Open my ticket"
-              data-it="Apri il mio biglietto"
+          <details id="booking-data">
+            <summary
+              data-en="Delete my tickets and data"
+              data-it="Elimina i miei biglietti e i miei dati"
             >
-              Открыть мой билет
-            </button>
-          </form>
-          <form data-booking-removal class="booking-removal">
-            <label
-              ><input type="checkbox" required /><span
-                data-en="Delete all my tickets and reservation contact data permanently"
-                data-it="Elimina definitivamente tutti i miei biglietti e recapiti delle prenotazioni"
-                >Навсегда удалить все мои билеты и контактные данные бронирований</span
-              ></label
-            >
-            <button
-              type="submit"
-              class="button danger"
-              data-en="Delete my reservation data"
-              data-it="Elimina i miei dati di prenotazione"
-            >
-              Удалить мои данные бронирования
-            </button>
-          </form>
-        </section>
-        <form class="account-review" data-account-review hidden>
-          <h3
-            data-en="Owner journey review"
-            data-it="Verifica del viaggio da parte del proprietario"
-          >
-            Проверка рейса владельцем
-          </h3>
-          <label
-            ><span data-en="Ticket reference" data-it="Riferimento del biglietto">Номер билета</span
-            ><input name="reference" required maxlength="36"
-          /></label>
-          <label
-            ><span data-en="Action" data-it="Azione">Действие</span
-            ><select name="action">
-              <option value="reverse" data-en="Reverse credit" data-it="Annulla accredito">
-                Отменить начисление
-              </option>
-              <option
-                value="correct"
-                data-en="Correct flight time"
-                data-it="Correggi il tempo di volo"
+              Удалить мои билеты и данные
+            </summary>
+            <form data-booking-removal class="booking-removal">
+              <p
+                data-en="Your tickets, contacts, channels and SkyClub progress will be deleted. They cannot be brought back."
+                data-it="Biglietti, contatti, canali e progressi SkyClub saranno eliminati. Non si possono recuperare."
               >
-                Исправить время рейса
-              </option>
-            </select></label
-          >
-          <label class="account-wide"
-            ><span data-en="Evidence and reason" data-it="Prova e motivo">Основание и причина</span
-            ><textarea name="reason" rows="3" required minlength="10" maxlength="500"></textarea>
-          </label>
-          <div class="account-wide" data-review-times hidden>
-            <label
-              ><span data-en="Block off (local time)" data-it="Inizio movimento (ora locale)"
-                >Начало движения (местное время)</span
-              ><input name="blockOffAt" type="datetime-local"
-            /></label>
-            <label
-              ><span
-                data-en="Parked arrival (local time)"
-                data-it="Arrivo al parcheggio (ora locale)"
-                >Прибытие на стоянку (местное время)</span
-              ><input name="blockOnAt" type="datetime-local"
-            /></label>
-          </div>
-          <button
-            type="submit"
-            class="button"
-            data-en="Record review"
-            data-it="Registra la verifica"
-          >
-            Сохранить проверку
-          </button>
-        </form>
+                Удалятся билеты, контакты, каналы уведомлений и прогресс SkyClub. Вернуть их нельзя.
+              </p>
+              <label
+                ><input type="checkbox" required /><span
+                  data-en="Yes, delete permanently"
+                  data-it="Sì, elimina definitivamente"
+                  >Да, удалить навсегда</span
+                ></label
+              >
+              <button type="submit" class="button danger" data-en="Delete" data-it="Elimina">
+                Удалить
+              </button>
+            </form>
+          </details>
+        </footer>
       </div>
     </article>
+  </div>
+  <div class="wrap">
+    <form class="live-flight-card account-part account-review" data-account-review hidden>
+      <h3 data-en="Owner journey review" data-it="Verifica del viaggio da parte del proprietario">
+        Проверка рейса владельцем
+      </h3>
+      <label
+        ><span data-en="Ticket reference" data-it="Riferimento del biglietto">Номер билета</span
+        ><input name="reference" required maxlength="36"
+      /></label>
+      <label
+        ><span data-en="Action" data-it="Azione">Действие</span
+        ><select name="action">
+          <option value="reverse" data-en="Reverse credit" data-it="Annulla accredito">
+            Отменить начисление
+          </option>
+          <option value="correct" data-en="Correct flight time" data-it="Correggi il tempo di volo">
+            Исправить время рейса
+          </option>
+        </select></label
+      >
+      <label class="account-wide"
+        ><span data-en="Evidence and reason" data-it="Prova e motivo">Основание и причина</span
+        ><textarea name="reason" rows="3" required minlength="10" maxlength="500"></textarea>
+      </label>
+      <div class="account-wide" data-review-times hidden>
+        <label
+          ><span data-en="Block off (local time)" data-it="Inizio movimento (ora locale)"
+            >Начало движения (местное время)</span
+          ><input name="blockOffAt" type="datetime-local"
+        /></label>
+        <label
+          ><span data-en="Parked arrival (local time)" data-it="Arrivo al parcheggio (ora locale)"
+            >Прибытие на стоянку (местное время)</span
+          ><input name="blockOnAt" type="datetime-local"
+        /></label>
+      </div>
+      <button type="submit" class="button" data-en="Record review" data-it="Registra la verifica">
+        Сохранить проверку
+      </button>
+    </form>
   </div>
 </section>

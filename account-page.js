@@ -56,10 +56,6 @@
   // src/account/channels.js
   var labels = {
     ru: {
-      on: "Включено",
-      off: "Выключено",
-      turnOn: "Включить",
-      turnOff: "Выключить",
       checking: "Проверяем…",
       blocked: "Уведомления запрещены в настройках браузера. Разрешите их для этого сайта.",
       unsupported: "Этот браузер не поддерживает push-уведомления.",
@@ -67,10 +63,6 @@
       down: "Сервис уведомлений недоступен. Попробуйте позже."
     },
     en: {
-      on: "On",
-      off: "Off",
-      turnOn: "Turn on",
-      turnOff: "Turn off",
       checking: "Checking…",
       blocked: "Notifications are blocked in the browser settings. Allow them for this site.",
       unsupported: "This browser does not support push notifications.",
@@ -78,10 +70,6 @@
       down: "The notification service is unavailable. Try again later."
     },
     it: {
-      on: "Attivo",
-      off: "Disattivato",
-      turnOn: "Attiva",
-      turnOff: "Disattiva",
       checking: "Verifica…",
       blocked: "Le notifiche sono bloccate nelle impostazioni del browser. Consentile per questo sito.",
       unsupported: "Questo browser non supporta le notifiche push.",
@@ -144,26 +132,25 @@
     read: async ({ user: user2 }) => emailState(await notifier(user2, "/email/channel", { action: "status" })),
     turn: async ({ user: user2, language: language2 }, on) => emailState(await notifier(user2, "/email/channel", { action: on ? "on" : "off", language: language2 }))
   };
-  function row(node3, channel, session) {
-    const state = node3.querySelector("[data-channel-state]");
-    const button = node3.querySelector("button");
+  function row(node4, channel, session) {
+    const state = node4.querySelector("[data-channel-state]");
+    const button = node4.querySelector("button");
     let current = null;
     let turn = 0;
     function draw() {
-      const text = labels[session.language()];
-      const { on, note, problem } = current ?? { problem: "checking" };
+      const { on = false, note = "", problem } = current ?? { problem: "checking" };
       state.dataset.tone = problem && problem !== "checking" ? "error" : "";
-      state.textContent = problem ? text[problem] : [on ? text.on : text.off, note].filter(Boolean).join(" · ");
-      button.textContent = on ? text.turnOff : text.turnOn;
-      button.hidden = Boolean(problem);
+      state.textContent = problem ? labels[session.language()][problem] : note;
+      button.setAttribute("aria-checked", String(on));
+      button.disabled = Boolean(problem) && problem !== "down";
     }
     async function ask(work) {
       const id = ++turn;
+      const on = current?.on;
       button.disabled = true;
-      const result = await work().catch(() => ({ problem: "down" }));
+      const result = await work().catch(() => ({ on, problem: "down" }));
       if (id !== turn) return;
       current = result;
-      button.disabled = false;
       draw();
     }
     button.addEventListener("click", () => ask(() => channel.turn(session.context(), !current?.on)));
@@ -185,6 +172,198 @@
       draw: () => rows.forEach((item) => item.draw()),
       refresh: () => rows.forEach((item) => item.refresh())
     };
+  }
+
+  // src/account/requests.js
+  var SDK2 = "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
+  var ROWS = 4;
+  var labels2 = {
+    ru: {
+      flight: "Совместный полёт",
+      atc: "Сессия ATC",
+      new: "Новая",
+      review: "Рассматривается",
+      confirmed: "Подтверждена",
+      declined: "Отклонена",
+      completed: "Завершена",
+      cancelled: "Отменена",
+      reply: "Новый ответ",
+      open: "Открыть",
+      loading: "Загружаем заявки…",
+      empty: "Пока нет заявок. Предложите совместный полёт или сессию с диспетчером.",
+      down: "Не удалось загрузить заявки. Обновите страницу."
+    },
+    en: {
+      flight: "Joint flight",
+      atc: "ATC session",
+      new: "New",
+      review: "In review",
+      confirmed: "Confirmed",
+      declined: "Declined",
+      completed: "Completed",
+      cancelled: "Cancelled",
+      reply: "New reply",
+      open: "Open",
+      loading: "Loading requests…",
+      empty: "No requests yet. Propose a joint flight or an ATC session.",
+      down: "Could not load the requests. Refresh the page."
+    },
+    it: {
+      flight: "Volo insieme",
+      atc: "Sessione ATC",
+      new: "Nuova",
+      review: "In esame",
+      confirmed: "Confermata",
+      declined: "Rifiutata",
+      completed: "Completata",
+      cancelled: "Annullata",
+      reply: "Nuova risposta",
+      open: "Apri",
+      loading: "Caricamento delle richieste…",
+      empty: "Ancora nessuna richiesta. Proponi un volo insieme o una sessione ATC.",
+      down: "Impossibile caricare le richieste. Aggiorna la pagina."
+    }
+  };
+  var tones = { confirmed: "good", review: "wait", declined: "bad" };
+  function readMark(uid, id) {
+    try {
+      return localStorage.getItem(`dk-message-read-v1:${uid}:${id}`);
+    } catch {
+      return null;
+    }
+  }
+  function requestTime({ date: date2, time, timezone }, language2) {
+    const day = /^\d{4}-\d{2}-\d{2}$/.test(date2) ? /* @__PURE__ */ new Date(date2 + "T00:00:00Z") : null;
+    const shown = day && !Number.isNaN(day.getTime()) ? new Intl.DateTimeFormat(language2, {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+      timeZone: "UTC"
+    }).format(day) : String(date2 ?? "");
+    const zone = timezone === "Zulu" ? "UTC" : String(timezone ?? "").replaceAll("_", " ");
+    return `${shown}, ${time ?? ""}${zone ? ` (${zone})` : ""}`;
+  }
+  var newestFirst = (items) => [...items].sort(
+    (a, b) => (b.createdAt?.seconds ?? Infinity) - (a.createdAt?.seconds ?? Infinity)
+  );
+  function node(tag, text = "", className = "") {
+    const element = document.createElement(tag);
+    element.textContent = text;
+    if (className) element.className = className;
+    return element;
+  }
+  function requestList(root2, language2) {
+    const list = root2.querySelector("[data-account-requests]");
+    const status2 = root2.querySelector("[data-requests-status]");
+    const more = root2.querySelector("[data-requests-more]");
+    const replies = /* @__PURE__ */ new Map();
+    let watchers = /* @__PURE__ */ new Map();
+    let stop = null;
+    let uid = "";
+    let items = [];
+    let code = "";
+    function draw() {
+      const text = labels2[language2()];
+      status2.textContent = code ? text[code] : "";
+      status2.dataset.tone = code === "down" ? "error" : "";
+      more.hidden = items.length <= ROWS;
+      list.replaceChildren(
+        ...items.slice(0, ROWS).map((request) => {
+          const row2 = node("li");
+          const title = `${text[request.type] ?? text.flight} · ${request.route}`;
+          const line = node("div");
+          line.append(node("strong", title), node("span", requestTime(request, language2())));
+          const last = replies.get(request.id);
+          const chips = node("div", "", "row-chips");
+          if (last && last.authorUid !== uid && last.id !== readMark(uid, request.id)) {
+            const reply = node("span", text.reply, "chip");
+            reply.dataset.tone = "reply";
+            chips.append(reply);
+          }
+          const chip = node("span", text[request.status] ?? request.status, "chip");
+          chip.dataset.tone = tones[request.status] ?? "";
+          chips.append(chip);
+          const open = node("a", text.open, "button");
+          open.href = `../requests.html?request=${encodeURIComponent(request.id)}`;
+          open.setAttribute("aria-label", `${text.open}: ${title}`);
+          row2.append(line, chips, open);
+          return row2;
+        })
+      );
+    }
+    function clear() {
+      stop?.();
+      stop = null;
+      for (const end of watchers.values()) end();
+      watchers = /* @__PURE__ */ new Map();
+      replies.clear();
+      items = [];
+      code = "";
+    }
+    function watchReplies(sdk, db, owner) {
+      const shown = new Set(items.slice(0, ROWS).map(({ id }) => id));
+      for (const [id, end] of watchers)
+        if (!shown.has(id)) {
+          end();
+          watchers.delete(id);
+        }
+      for (const id of shown) {
+        if (watchers.has(id)) continue;
+        const messages = sdk.query(
+          sdk.collection(db, "flightRequests", id, "messages"),
+          sdk.orderBy("createdAt"),
+          sdk.limitToLast(1)
+        );
+        const end = sdk.onSnapshot(
+          messages,
+          (snapshot) => {
+            if (owner !== uid) return;
+            const last = snapshot.docs.at(-1);
+            if (last) replies.set(id, { id: last.id, authorUid: last.data().authorUid });
+            else replies.delete(id);
+            draw();
+          },
+          // Without the messages the request is still shown with its status.
+          () => {
+          }
+        );
+        watchers.set(id, end);
+      }
+    }
+    function unavailable() {
+      clear();
+      code = "down";
+      draw();
+    }
+    async function show(user2, app) {
+      clear();
+      uid = user2?.uid ?? "";
+      const owner = uid;
+      code = owner ? "loading" : "";
+      draw();
+      if (!owner) return;
+      try {
+        const sdk = await import(SDK2);
+        if (owner !== uid) return;
+        const db = sdk.getFirestore(app);
+        stop = sdk.onSnapshot(
+          sdk.query(sdk.collection(db, "flightRequests"), sdk.where("owner", "==", owner)),
+          (snapshot) => {
+            if (owner !== uid) return;
+            items = newestFirst(snapshot.docs.map((item) => ({ ...item.data(), id: item.id })));
+            code = items.length ? "" : "empty";
+            draw();
+            watchReplies(sdk, db, owner);
+          },
+          () => {
+            if (owner === uid) unavailable();
+          }
+        );
+      } catch {
+        if (owner === uid) unavailable();
+      }
+    }
+    return { show, draw, unavailable };
   }
 
   // src/flight-lifecycle/gate.js
@@ -1055,7 +1234,7 @@
   }
 
   // src/booking/boarding-pass.js
-  var labels2 = {
+  var labels3 = {
     ru: {
       title: "ПОСАДОЧНЫЙ ТАЛОН",
       flight: "РЕЙС",
@@ -1207,8 +1386,8 @@
     return (hours2 ? `${hours2} ${text.hour} ` : "") + `${minutes % 60} ${text.minute}`;
   }
   function passFacts(ticket, language2, { gate = "", arrived = false } = {}) {
-    const text = labels2[language2] ?? labels2.ru;
-    const locale = labels2[language2] ? language2 : "ru";
+    const text = labels3[language2] ?? labels3.ru;
+    const locale = labels3[language2] ? language2 : "ru";
     const money = new Intl.NumberFormat(locale, {
       style: "currency",
       currency: "EUR",
@@ -1460,7 +1639,7 @@ ${table}
   }
 
   // src/booking/ticket-view.js
-  var labels3 = {
+  var labels4 = {
     ru: {
       heading: "Ваш билет",
       distance: "Расстояние",
@@ -1492,14 +1671,14 @@ ${table}
       failed: "Impossibile salvare il file. Riprova."
     }
   };
-  function node(tag, text = "", className = "") {
+  function node2(tag, text = "", className = "") {
     const element = document.createElement(tag);
     element.className = className;
     element.textContent = text;
     return element;
   }
   function fareRows(pricing, language2) {
-    const text = labels3[language2];
+    const text = labels4[language2];
     const money = new Intl.NumberFormat(language2, { style: "currency", currency: "EUR" });
     return [
       [
@@ -1550,19 +1729,19 @@ ${table}
       const state = JSON.stringify([ticket.reference, language2, facts]);
       if (state === drawn) return;
       drawn = state;
-      const text = labels3[language2];
-      const rows = node("dl", "", "ticket-details");
+      const text = labels4[language2];
+      const rows = node2("dl", "", "ticket-details");
       for (const [label2, value] of [
         ...fareRows(ticket, language2),
         [text.reference, ticket.reference]
       ]) {
-        const row2 = node("div");
-        row2.append(node("dt", label2), node("dd", value));
+        const row2 = node2("div");
+        row2.append(node2("dt", label2), node2("dd", value));
         rows.append(row2);
       }
-      const button = node("button", text.download, "button ticket-download");
+      const button = node2("button", text.download, "button ticket-download");
       button.type = "button";
-      const problem = node("p", "", "ticket-problem");
+      const problem = node2("p", "", "ticket-problem");
       problem.setAttribute("role", "status");
       button.addEventListener("click", async () => {
         button.disabled = true;
@@ -1575,9 +1754,9 @@ ${table}
           button.disabled = false;
         }
       });
-      const foot = node("div", "", "ticket-foot");
+      const foot = node2("div", "", "ticket-foot");
       foot.append(rows, button);
-      container.replaceChildren(node("h3", text.heading), passElement(facts), foot, problem);
+      container.replaceChildren(node2("h3", text.heading), passElement(facts), foot, problem);
     }
     return show;
   }
@@ -1597,10 +1776,13 @@ ${table}
   var ticketNode = root.querySelector("[data-account-ticket]");
   var showTicket = ticketView(ticketNode);
   var opened = "";
-  var lookup = root.querySelector("[data-ticket-lookup]");
   var removal = root.querySelector("[data-booking-removal]");
   var dataStatus = root.querySelector("[data-account-data-status]");
-  var looked = null;
+  var profileStatus = root.querySelector("[data-account-profile-status]");
+  var waits = [...root.querySelectorAll("[data-account-wait]")];
+  var ticketsMore = root.querySelector("[data-tickets-more]");
+  var ROWS2 = 4;
+  var allTickets = false;
   var reviewTimes = root.querySelector("[data-review-times]");
   var POLICY_VERSION = "2.0";
   var endpoint = "";
@@ -1610,12 +1792,7 @@ ${table}
   var copy = {
     ru: {
       removed: "Билеты, контакты и прогресс удалены.",
-      badReference: "Проверьте номер билета.",
-      openTicket: "Открыть билет",
-      tgOn: "Подключён",
-      tgOff: "Не подключён",
-      tgGet: "Подключить",
-      tgUnlink: "Отключить",
+      openTicket: "Открыть",
       tgWait: "Нажмите Start в Telegram. Подключение подтверждается в течение 5 минут.",
       tgDown: "Сервис уведомлений недоступен. Попробуйте позже.",
       loading: "Загружаем ваш аккаунт…",
@@ -1623,6 +1800,11 @@ ${table}
       unavailable: "Личный кабинет сейчас недоступен. Попробуйте позже.",
       hour: "ч",
       noTickets: "Пока нет билетов.",
+      seat: "Место",
+      booked: "оформлен",
+      ticketActive: "Подтверждён",
+      ticketFlown: "Рейс завершён",
+      allTickets: "Показать все билеты",
       pending: "Ожидает подтверждения",
       credited: "Подтверждён",
       reversed: "Начисление отменено",
@@ -1639,17 +1821,11 @@ ${table}
       saved: "Изменения сохранены.",
       invalid: "Проверьте данные и повторите.",
       details: "Проверьте ник или основание проверки.",
-      removing: "Данные аккаунта удаляются.",
-      notFound: "Билет не найден."
+      removing: "Данные аккаунта удаляются."
     },
     en: {
       removed: "Tickets, contacts and progress deleted.",
-      badReference: "Check the ticket reference.",
-      openTicket: "Open ticket",
-      tgOn: "Connected",
-      tgOff: "Not connected",
-      tgGet: "Connect",
-      tgUnlink: "Disconnect",
+      openTicket: "Open",
       tgWait: "Press Start in Telegram. The connection is confirmed within 5 minutes.",
       tgDown: "The notification service is unavailable. Try again later.",
       loading: "Loading your account…",
@@ -1657,6 +1833,11 @@ ${table}
       unavailable: "The account is unavailable. Try again later.",
       hour: "h",
       noTickets: "No tickets yet.",
+      seat: "Seat",
+      booked: "booked",
+      ticketActive: "Confirmed",
+      ticketFlown: "Flight completed",
+      allTickets: "Show all tickets",
       pending: "Awaiting verification",
       credited: "Verified",
       reversed: "Credit reversed",
@@ -1673,17 +1854,11 @@ ${table}
       saved: "Changes saved.",
       invalid: "Check the details and try again.",
       details: "Check the nickname or review reason.",
-      removing: "Account data removal is in progress.",
-      notFound: "Ticket not found."
+      removing: "Account data removal is in progress."
     },
     it: {
       removed: "Biglietti, contatti e progressi eliminati.",
-      badReference: "Controlla il riferimento del biglietto.",
-      openTicket: "Apri il biglietto",
-      tgOn: "Collegato",
-      tgOff: "Non collegato",
-      tgGet: "Collega",
-      tgUnlink: "Scollega",
+      openTicket: "Apri",
       tgWait: "Premi Start in Telegram. Il collegamento viene confermato entro 5 minuti.",
       tgDown: "Il servizio di notifica non è disponibile. Riprova più tardi.",
       loading: "Caricamento del tuo account…",
@@ -1691,6 +1866,11 @@ ${table}
       unavailable: "L’account non è disponibile. Riprova più tardi.",
       hour: "h",
       noTickets: "Non ci sono ancora biglietti.",
+      seat: "Posto",
+      booked: "emesso",
+      ticketActive: "Confermato",
+      ticketFlown: "Volo completato",
+      allTickets: "Mostra tutti i biglietti",
       pending: "In attesa di verifica",
       credited: "Verificato",
       reversed: "Accredito annullato",
@@ -1707,8 +1887,7 @@ ${table}
       saved: "Modifiche salvate.",
       invalid: "Controlla i dati e riprova.",
       details: "Controlla il soprannome o il motivo.",
-      removing: "Eliminazione dei dati dell’account in corso.",
-      notFound: "Biglietto non trovato."
+      removing: "Eliminazione dei dati dell’account in corso."
     }
   };
   var language = () => copy[document.documentElement.lang] ? document.documentElement.lang : "ru";
@@ -1718,8 +1897,13 @@ ${table}
     status.dataset.code = key;
     status.textContent = key ? t(key) : "";
     status.dataset.tone = ["", "loading", "saved", "auth"].includes(key) ? "" : "error";
+    for (const wait of waits) {
+      wait.hidden = Boolean(lastData) || ["", "auth"].includes(key);
+      wait.textContent = wait.hidden ? "" : t(key);
+      wait.dataset.tone = status.dataset.tone;
+    }
   }
-  var node2 = (tag, value = "") => {
+  var node3 = (tag, value = "") => {
     const element = document.createElement(tag);
     element.textContent = value;
     return element;
@@ -1782,7 +1966,7 @@ ${table}
       title.textContent = `${airport.code}${airport.country ? ` · ${airport.country}` : ""}`;
       pin.append(title);
       svg.append(pin);
-      list.append(node2("li", title.textContent));
+      list.append(node3("li", title.textContent));
     }
     holder.append(svg);
   }
@@ -1827,23 +2011,22 @@ ${table}
       [t("countries"), String(data.summary.countries)],
       [t("longest"), `${hours(data.summary.longestFlightMs)} ${t("hour")}`]
     ]) {
-      const tile = node2("div");
-      tile.append(node2("dt", title), node2("dd", value));
+      const tile = node3("div");
+      tile.append(node3("dt", title), node3("dd", value));
       statistics.append(tile);
     }
     const visited = data.summary.airports.length > 0;
     const flown = data.journeys.length > 0;
-    root.querySelector("[data-account-empty]").hidden = visited || flown;
     root.querySelector("[data-account-visited]").hidden = !visited;
     root.querySelector("[data-account-history]").hidden = !flown;
     renderMap(data.summary.airports);
     const history = root.querySelector("[data-account-journeys]");
     history.replaceChildren();
     for (const journey of data.journeys) {
-      const item = node2("li");
-      item.append(node2("strong", `${journey.departure} → ${journey.arrival}`));
+      const item = node3("li");
+      item.append(node3("strong", `${journey.departure} → ${journey.arrival}`));
       item.append(
-        node2(
+        node3(
           "span",
           `${date(journey.blockOnAt)} · ${hours(journey.durationMs)} ${t("hour")} · ${t(journey.status)}`
         )
@@ -1852,29 +2035,46 @@ ${table}
     }
     const tickets = root.querySelector("[data-account-tickets]");
     tickets.replaceChildren();
-    if (!data.tickets.length) tickets.append(node2("li", t("noTickets")));
-    for (const ticket of data.tickets) {
+    if (!data.tickets.length) {
+      const none = node3("li", t("noTickets"));
+      none.className = "cabinet-none";
+      tickets.append(none);
+    }
+    const shown = allTickets ? data.tickets : data.tickets.slice(0, ROWS2);
+    ticketsMore.hidden = shown.length === data.tickets.length;
+    ticketsMore.textContent = `${t("allTickets")} (${data.tickets.length})`;
+    const day = new Intl.DateTimeFormat(language(), { day: "numeric", month: "short" });
+    for (const ticket of shown) {
       const journey = data.journeys.find((item2) => item2.reference === ticket.reference);
-      const item = node2("li");
-      const line = node2("span");
+      const route2 = `${ticket.departure} → ${ticket.arrival}`;
+      const item = node3("li");
+      const line = node3("div");
       line.append(
-        node2("strong", `${ticket.departure} → ${ticket.arrival} · ${ticket.seat}`),
-        node2(
+        node3("strong", route2),
+        node3(
           "span",
-          ` · ${ticket.reference.slice(0, 8)} · ${t(ticket.status === "cancelled" ? "cancelled" : journey?.status ?? "pending")}`
+          `${t("seat")} ${ticket.seat} · ${t("booked")} ${day.format(ticket.confirmedAt)}`
         )
       );
-      const open = node2("button", t("openTicket"));
+      const state = ticket.status === "cancelled" ? "cancelled" : journey?.status ?? "pending";
+      const chip = node3(
+        "span",
+        t({ pending: "ticketActive", credited: "ticketFlown" }[state] ?? state)
+      );
+      chip.className = "chip";
+      chip.dataset.tone = state === "pending" ? "good" : "";
+      const open = node3("button", t("openTicket"));
       open.type = "button";
       open.className = "button";
+      open.setAttribute("aria-label", `${t("openTicket")}: ${route2}, ${ticket.seat}`);
       open.dataset.ticketReference = ticket.reference;
-      item.append(line, open);
+      item.append(line, chip, open);
       tickets.append(item);
     }
     renderTicket();
   }
   function renderTicket() {
-    const ticket = lastData?.tickets.find((item) => item.reference === opened) ?? (looked?.reference === opened ? looked : null);
+    const ticket = lastData?.tickets.find((item) => item.reference === opened);
     showTicket(ticket ?? null, language(), lastData?.journeys);
   }
   root.querySelector("[data-account-tickets]").addEventListener("click", (event) => {
@@ -1884,34 +2084,21 @@ ${table}
     renderTicket();
     ticketNode.focus();
   });
+  ticketsMore.addEventListener("click", () => {
+    allTickets = true;
+    render(lastData);
+    root.querySelectorAll("[data-ticket-reference]")[ROWS2]?.focus();
+  });
   function setDataStatus(key) {
     dataStatus.dataset.code = key;
     dataStatus.textContent = key ? t(key) : "";
     dataStatus.dataset.tone = ["", "loading", "removed"].includes(key) ? "" : "error";
   }
-  lookup.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    if (!user) return;
-    const reference = lookup.elements.reference.value.trim().toLowerCase();
-    if (!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(reference))
-      return setDataStatus("badReference");
-    const id = generation;
-    const button = lookup.querySelector("button");
-    button.disabled = true;
-    try {
-      const receipt = await api("/tickets/" + reference);
-      if (id !== generation) return;
-      looked = receipt;
-      opened = receipt.reference;
-      setDataStatus("");
-      renderTicket();
-      ticketNode.focus();
-    } catch (error) {
-      if (id === generation) setDataStatus(error.message);
-    } finally {
-      button.disabled = false;
-    }
-  });
+  function setProfileStatus(key) {
+    profileStatus.dataset.code = key;
+    profileStatus.textContent = key ? t(key) : "";
+    profileStatus.dataset.tone = key === "saved" ? "" : "error";
+  }
   var removalButton = removal.querySelector("button");
   var syncRemoval = () => {
     removalButton.disabled = !removal.querySelector("input").checked;
@@ -1943,9 +2130,8 @@ ${table}
       if (data.status === "rejected") throw data.reason;
       if (channel.status === "rejected") throw channel.reason;
       opened = "";
-      looked = null;
-      lookup.reset();
       removal.reset();
+      removal.closest("details").open = false;
       render({ ...lastData, nickname: "", tickets: [], journeys: [], summary: emptySummary });
       telegramRefresh();
       channels.refresh();
@@ -1962,19 +2148,17 @@ ${table}
     context: () => ({ user, app: firebase, language: language() })
   });
   var telegram = root.querySelector("[data-telegram]");
-  var telegramState = telegram.querySelector("[data-telegram-state]");
-  var telegramConnect = telegram.querySelector("[data-telegram-connect]");
+  var telegramState = telegram.querySelector("[data-channel-state]");
+  var telegramSwitch = telegram.querySelector("button");
   var telegramOpen = telegram.querySelector("[data-telegram-open]");
-  var telegramUnlink = telegram.querySelector("[data-telegram-unlink]");
   var telegramTimer = 0;
+  var telegramLinked = false;
   var telegramLink = (action) => notifier(user, "/telegram/link", { action });
   function telegramView(linked, waiting = false) {
     telegramState.dataset.tone = "";
-    telegramState.textContent = waiting ? t("tgWait") : linked ? t("tgOn") : t("tgOff");
-    telegramConnect.textContent = t("tgGet");
-    telegramUnlink.textContent = t("tgUnlink");
-    telegramConnect.hidden = linked;
-    telegramUnlink.hidden = !linked;
+    telegramState.textContent = waiting ? t("tgWait") : "";
+    telegramLinked = linked;
+    telegramSwitch.setAttribute("aria-checked", String(linked));
     if (linked || !waiting) telegramOpen.hidden = true;
   }
   async function telegramRefresh() {
@@ -1988,33 +2172,32 @@ ${table}
       telegramState.dataset.tone = "error";
     }
   }
-  telegramConnect.addEventListener("click", async () => {
-    telegramConnect.disabled = true;
+  telegramSwitch.addEventListener("click", async () => {
+    clearTimeout(telegramTimer);
+    if (!telegramLinked && !telegramOpen.hidden) return telegramView(false);
+    telegramSwitch.disabled = true;
     try {
-      const { url } = await telegramLink("code");
-      telegramOpen.href = url;
-      telegramOpen.hidden = false;
-      telegramView(false, true);
-      telegramTimer = setTimeout(telegramRefresh, 8e3);
+      if (telegramLinked) {
+        await telegramLink("unlink");
+        telegramView(false);
+      } else {
+        const { url } = await telegramLink("code");
+        telegramOpen.href = url;
+        telegramOpen.hidden = false;
+        telegramView(false, true);
+        telegramTimer = setTimeout(telegramRefresh, 8e3);
+      }
     } catch {
       telegramState.textContent = t("tgDown");
       telegramState.dataset.tone = "error";
     } finally {
-      telegramConnect.disabled = false;
+      telegramSwitch.disabled = false;
     }
   });
-  telegramUnlink.addEventListener("click", async () => {
-    try {
-      await telegramLink("unlink");
-      telegramView(false);
-    } catch {
-      telegramState.textContent = t("tgDown");
-      telegramState.dataset.tone = "error";
-    }
-  });
-  async function refresh() {
+  var requests = requestList(root, () => language());
+  async function refresh(quiet = false) {
     const id = generation;
-    setStatus("loading");
+    if (!quiet) setStatus("loading");
     await api("/account/reconcile", {});
     const data = await api("/account");
     if (data.consentVersion !== POLICY_VERSION)
@@ -2036,10 +2219,10 @@ ${table}
     try {
       await api("/account/profile", { nickname: profile.elements.nickname.value }, requester);
       if (id !== generation) return;
-      await refresh();
-      setStatus("saved");
+      await refresh(true);
+      setProfileStatus("saved");
     } catch (error) {
-      if (id === generation) setStatus(error.message);
+      if (id === generation) setProfileStatus(error.message);
     } finally {
       button.disabled = false;
     }
@@ -2100,6 +2283,8 @@ ${table}
       messagingSenderId: "700960122590"
     });
     const auth = sdk.getAuth(firebase);
+    window.addEventListener("pageshow", () => requests.draw());
+    window.addEventListener("storage", () => requests.draw());
     login.addEventListener("click", () => {
       const provider = new sdk.GoogleAuthProvider();
       provider.setCustomParameters({ prompt: "select_account" });
@@ -2123,11 +2308,13 @@ ${table}
       root.querySelector("[data-account-journeys]").replaceChildren();
       root.querySelector("[data-account-tickets]").replaceChildren();
       opened = "";
-      looked = null;
-      lookup.reset();
       removal.reset();
+      removal.closest("details").open = false;
       syncRemoval();
       setDataStatus("");
+      setProfileStatus("");
+      allTickets = false;
+      requests.show(current, firebase);
       renderTicket();
       login.hidden = Boolean(current);
       setStatus(current ? "loading" : "auth");
@@ -2142,6 +2329,7 @@ ${table}
   }
   start().catch(() => {
     setStatus("unavailable");
+    requests.unavailable();
   });
   new MutationObserver(() => {
     if (lastData) {
@@ -2151,6 +2339,8 @@ ${table}
       channels.draw();
     }
     if (status.dataset.code) setStatus(status.dataset.code);
+    if (profileStatus.dataset.code) setProfileStatus(profileStatus.dataset.code);
+    requests.draw();
     if (dataStatus.dataset.code) setDataStatus(dataStatus.dataset.code);
   }).observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
 })();

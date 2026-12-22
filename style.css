@@ -7915,11 +7915,6 @@ html:not(.navigation-ready) #menu {
   flex-basis: 100%;
   color: #9bacc4;
 }
-.account-empty {
-  padding: 18px;
-  border-radius: 16px;
-  background: #12243f;
-}
 .passenger-account form label {
   gap: 8px;
 }
@@ -7939,21 +7934,11 @@ html:not(.navigation-ready) #menu {
   padding-block: 12px;
   resize: vertical;
 }
-.passenger-account form[data-account-profile] label {
-  flex: 1 1 240px;
-  max-width: 420px;
-}
-#profile .consent-note {
-  margin-top: 16px;
-}
 .passenger-account .account-review {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: start;
   gap: 16px;
-  margin-top: 28px;
-  padding-top: 28px;
-  border-top: 1px solid #1c3150;
 }
 .account-review > h3,
 .account-review > .account-wide {
@@ -7976,58 +7961,8 @@ html:not(.navigation-ready) #menu {
     grid-template-columns: minmax(0, 1fr);
   }
   .passenger-account form .button,
-  .account-actions .button,
-  .channel > .button {
+  .account-actions .button {
     width: 100%;
-  }
-}
-.channels {
-  display: grid;
-  gap: 12px;
-  margin-top: 24px;
-}
-.channels > h3,
-.channels > p,
-.channel > * {
-  margin: 0;
-}
-.channel {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 4px 20px;
-  padding: 16px 18px;
-  border-radius: 16px;
-  background: #12243f;
-}
-.channel > h4 {
-  font-size: 17px;
-}
-.channel > p {
-  grid-column: 1;
-  color: #9bacc4;
-  font-size: 14px;
-}
-.channel > [role='status'] {
-  color: var(--ink);
-  overflow-wrap: anywhere;
-}
-.channel > .button {
-  grid-column: 2;
-  grid-row: 1 / span 3;
-}
-.channel > .button.primary ~ .button:not([hidden]) {
-  margin-top: 8px;
-  grid-row: 4;
-}
-@media (max-width: 640px) {
-  .channel {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .channel > .button {
-    grid-column: 1;
-    grid-row: auto;
-    margin-top: 10px;
   }
 }
 .consent-note {
@@ -8404,46 +8339,15 @@ html:not(.navigation-ready) #menu {
 }
 
 /* One button system and the booking forms (DA-FR-141, #177). */
-.passenger-account .booking-lookup {
-  max-width: none;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 12px;
-  align-items: end;
-  margin-top: 24px;
-}
-.passenger-account .booking-lookup label {
-  display: grid;
-  gap: 8px;
-  max-width: none;
-  margin-block: 0;
-  font-size: 14px;
-  font-weight: 600;
-}
-.passenger-account .booking-lookup input {
-  min-height: 48px;
-  box-sizing: border-box;
-  padding: 0 16px;
-  border: 1px solid #3a5780;
-  border-radius: 12px;
-  background: #070d17;
-  color: var(--ink);
-  font-size: 16px;
-}
 [data-account-data-status]:empty {
   display: none;
 }
-#booking-data .booking-lookup {
-  margin-top: 0;
-}
 .passenger-account .booking-removal {
-  max-width: none;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 16px 24px;
-  align-items: center;
-  margin-top: 24px;
-  padding: 24px;
+  gap: 12px;
+  justify-items: start;
+  margin-top: 8px;
+  padding: 18px;
   border: 1px solid #5a2a30;
   border-radius: 16px;
   background: #12090c;
@@ -8465,14 +8369,316 @@ html:not(.navigation-ready) #menu {
   flex: none;
   accent-color: #ff8a80;
 }
-@media (max-width: 640px) {
-  .passenger-account .booking-lookup,
-  .passenger-account .booking-removal {
-    grid-template-columns: minmax(0, 1fr);
+/* «Кабинет»: journeys with the tiers joined to them, then tickets and requests beside the
+   settings (DA-FR-175, #272). */
+.passenger-account #overview {
+  border-bottom: 0;
+  border-radius: 24px 24px 0 0;
+}
+.passenger-account .skyclub-top.wrap {
+  margin-top: 0;
+}
+.passenger-account .club-sky {
+  border-top: 0;
+  border-radius: 0 0 24px 24px;
+}
+.cabinet-grid {
+  display: grid;
+  grid-template: auto auto / minmax(0, 1.75fr) minmax(0, 1fr);
+  gap: 20px;
+}
+.cabinet-grid #profile {
+  grid-area: 1 / 2 / span 2;
+}
+.passenger-account .cabinet-grid .live-flight-card {
+  align-content: start;
+  gap: 20px;
+  padding: 32px;
+  border-radius: 24px;
+}
+.cabinet-head-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 16px;
+  min-height: 48px;
+}
+.cabinet-head-row h2 {
+  margin: 0;
+  font-size: 28px;
+  line-height: 1.2;
+}
+.cabinet-grid p {
+  color: #9bacc4;
+  font-size: 15px;
+}
+.cabinet-grid p:empty,
+.cabinet-rows:empty {
+  display: none;
+}
+.passenger-account .cabinet-grid [data-tone='error'] {
+  color: #ffb4b4;
+}
+.cabinet-rows,
+.channels {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cabinet-rows li {
+  display: flex;
+  align-items: center;
+  gap: 12px 16px;
+  min-height: 76px;
+  box-sizing: border-box;
+  padding: 14px 16px 14px 20px;
+  border-radius: 16px;
+  background: #12243f;
+}
+.cabinet-rows li.cabinet-none {
+  min-height: 0;
+  padding: 0;
+  background: none;
+  color: #9bacc4;
+  font-size: 15px;
+}
+.cabinet-rows li > div:first-child {
+  display: grid;
+  flex: 1;
+  gap: 4px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.cabinet-rows strong {
+  font-size: 17px;
+}
+.cabinet-rows li > div:first-child > span {
+  color: #9bacc4;
+  font-size: 14px;
+}
+.cabinet-rows .button {
+  flex: none;
+  margin: 0;
+}
+.cabinet-rows .row-chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.chip {
+  flex: none;
+  padding: 6px 12px;
+  border-radius: 99px;
+  background: #22344f;
+  color: #cfe0f5;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.chip[data-tone='good'] {
+  background: #1c4433;
+  color: #a9f0c4;
+}
+.chip[data-tone='wait'] {
+  background: #4a3a1a;
+  color: #ffd58a;
+}
+.chip[data-tone='bad'] {
+  background: #4a2228;
+  color: #ffc2bc;
+}
+.chip[data-tone='reply'] {
+  background: #8cc4ff;
+  color: #061220;
+  font-weight: 700;
+}
+#tickets .cabinet-more {
+  margin-top: 10px;
+}
+.cabinet-grid .booking-ticket h3 {
+  margin-bottom: 14px;
+}
+#profile > [data-account-private] {
+  display: grid;
+  gap: 28px;
+}
+.passenger-account form[data-account-profile] {
+  display: grid;
+  gap: 8px;
+}
+[data-account-profile] > label {
+  color: #9bacc4;
+  font-size: 14px;
+}
+[data-account-profile] > div {
+  display: flex;
+  gap: 8px;
+}
+.passenger-account form[data-account-profile] input {
+  flex: 1;
+  width: 0;
+  min-width: 0;
+}
+.passenger-account form[data-account-profile] .button {
+  width: auto;
+  margin: 0;
+  padding-inline: 16px;
+}
+#notifications {
+  display: grid;
+  gap: 8px;
+  scroll-margin-top: 110px;
+}
+#notifications h3 {
+  font-size: 17px;
+}
+#notifications .channels {
+  margin-top: 8px;
+}
+.channel {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px 16px;
+  padding: 14px 16px 14px 20px;
+  border-radius: 16px;
+  background: #12243f;
+}
+.channel > div {
+  display: grid;
+  gap: 4px;
+}
+.channel h4 {
+  margin: 0;
+  font-size: 17px;
+}
+.channel p {
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.channel > .button {
+  grid-column: 1 / -1;
+  justify-self: stretch;
+  margin: 0;
+}
+/* The knob is 30 px high, the touch area 44 px. */
+.switch {
+  position: relative;
+  width: 52px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  cursor: pointer;
+}
+.switch::before {
+  content: '';
+  position: absolute;
+  inset: 7px 0;
+  border: 1px solid #6d86a8;
+  border-radius: 99px;
+  background: #2b3f5e;
+}
+.switch::after {
+  content: '';
+  position: absolute;
+  top: 11px;
+  left: 4px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #dbe6f5;
+  transition: transform 0.18s;
+}
+.switch[aria-checked='true']::before {
+  border-color: #8cc4ff;
+  background: #8cc4ff;
+}
+.switch[aria-checked='true']::after {
+  background: #061220;
+  transform: translateX(22px);
+}
+.switch:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+@media (prefers-reduced-motion: reduce) {
+  .switch::after {
+    transition: none;
   }
-  .passenger-account .booking-lookup .button,
-  .passenger-account .booking-removal .button {
-    width: 100%;
+}
+@media (forced-colors: active) {
+  .switch::after {
+    background: ButtonText;
+  }
+  .switch[aria-checked='true']::before {
+    background: Highlight;
+  }
+}
+.cabinet-quiet {
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 14px;
+}
+.cabinet-quiet > a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: #9bacc4;
+  text-underline-offset: 4px;
+}
+#booking-data {
+  width: 100%;
+}
+#booking-data summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: #ff9b92;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+  list-style: none;
+}
+#booking-data summary::-webkit-details-marker {
+  display: none;
+}
+@media (max-width: 900px) {
+  .cabinet-grid {
+    grid-template: none / minmax(0, 1fr);
+  }
+  .cabinet-grid #profile {
+    grid-area: auto;
+  }
+}
+@media (max-width: 640px) {
+  .passenger-account .cabinet-grid .live-flight-card {
+    padding: 22px 18px;
+  }
+  .cabinet-head-row h2 {
+    font-size: 24px;
+  }
+  .cabinet-rows li {
+    flex-wrap: wrap;
+    padding: 16px;
+  }
+  .cabinet-rows li > div:first-child {
+    flex: 1 1 100%;
+  }
+  .cabinet-rows li > .chip {
+    margin-right: auto;
+  }
+  .cabinet-rows .row-chips {
+    flex: 1;
+    justify-content: flex-start;
   }
 }
 
