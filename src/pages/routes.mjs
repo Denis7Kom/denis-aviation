@@ -7,7 +7,7 @@ export const routes = {
       'photo-slideshow.js?v=67',
       'home-sky.js?v=67',
       'live-flight.js?v=246',
-      'booking-page.js?v=253',
+      'booking-page.js?v=256',
     ],
   },
   booking: {
@@ -15,14 +15,14 @@ export const routes = {
     redirect: 'tickets/#sim-reservations',
     label: ['Бронирование', 'Booking', 'Prenotazione'],
     description: 'Reserve a simulator flight seat and view your private ticket.',
-    scripts: ['booking-page.js?v=253'],
+    scripts: ['booking-page.js?v=256'],
   },
   tickets: {
     path: 'tickets/',
     label: ['Билеты', 'Tickets', 'Biglietti'],
     description: 'Book a seat on the current simulator flight and open your private ticket.',
     parts: ['booking'],
-    scripts: ['booking-page.js?v=253'],
+    scripts: ['booking-page.js?v=256'],
   },
   skyclub: {
     path: 'skyclub/',
@@ -59,7 +59,7 @@ export const routes = {
     scripts: [
       'earth-data.js?v=67',
       'aircraft-renderer.js?v=bank-59',
-      'app.js?v=multipage-162',
+      'app.js?v=multipage-256',
       'events-page.js?v=246',
     ],
   },
@@ -68,14 +68,14 @@ export const routes = {
     redirect: 'flights/#flying',
     label: ['Ангар', 'Fleet', 'Flotta'],
     description: 'Explore the aircraft and their controls in the interactive virtual hangar.',
-    scripts: ['aircraft-renderer.js?v=bank-59', 'app.js?v=multipage-162'],
+    scripts: ['aircraft-renderer.js?v=bank-59', 'app.js?v=multipage-256'],
   },
   destinations: {
     path: 'destinations/',
     redirect: 'flights/#airports',
     label: ['География', 'Destinations', 'Destinazioni'],
     description: 'Explore flight bases and destinations on the interactive airport map.',
-    scripts: ['earth-data.js?v=67', 'app.js?v=multipage-162'],
+    scripts: ['earth-data.js?v=67', 'app.js?v=multipage-256'],
   },
   gallery: {
     path: 'gallery/',

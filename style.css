@@ -66,7 +66,7 @@ img {
   margin: auto;
 }
 .eyebrow {
-  font: 9px/1.7 var(--mono);
+  font: 10px/1.7 var(--mono);
   letter-spacing: 2.2px;
   text-transform: uppercase;
   color: var(--blue);
@@ -90,7 +90,7 @@ img {
   color: var(--blue);
 }
 .tiny {
-  font: 9px var(--mono);
+  font: 10px var(--mono);
   letter-spacing: 1px;
   color: var(--muted);
 }
@@ -145,7 +145,7 @@ header {
   line-height: 1.3;
 }
 .brand small {
-  font: 8px/1.8 var(--mono);
+  font: 10px/1.8 var(--mono);
   color: var(--muted);
   letter-spacing: 3px;
 }
@@ -247,7 +247,7 @@ nav a:hover:after {
   border: 1px solid var(--line);
   border-radius: 100px;
   background: #080f1c99;
-  font: 8px var(--mono);
+  font: 10px var(--mono);
   padding: 10px 12px;
   white-space: nowrap;
 }
@@ -429,7 +429,7 @@ nav a:hover:after {
   right: 56px;
   bottom: 145px;
   color: #bacce1;
-  font: 8px var(--mono);
+  font: 10px var(--mono);
   letter-spacing: 1.3px;
 }
 .reticle {
@@ -464,7 +464,7 @@ nav a:hover:after {
   position: absolute;
   right: 6.5%;
   top: 30%;
-  font: 9px/1.8 var(--mono);
+  font: 10px/1.8 var(--mono);
   color: #b7cce0;
   letter-spacing: 1px;
 }
@@ -499,7 +499,7 @@ nav a:hover:after {
 }
 .signature small {
   display: block;
-  font: 8px var(--mono);
+  font: 10px var(--mono);
   letter-spacing: 1.6px;
   color: var(--muted);
   margin-top: 7px;
@@ -508,7 +508,7 @@ nav a:hover:after {
   display: flex;
   align-items: center;
   gap: 18px;
-  font: 8px var(--mono);
+  font: 10px var(--mono);
   color: var(--muted);
   letter-spacing: 1.2px;
 }
@@ -569,7 +569,7 @@ nav a:hover:after {
 }
 .stat small {
   display: block;
-  font: 8px/1.7 var(--mono);
+  font: 10px/1.7 var(--mono);
   color: var(--muted);
   margin-top: 7px;
 }
@@ -596,7 +596,7 @@ nav a:hover:after {
   margin: 0 0 4px;
 }
 .num {
-  color: #5b718e;
+  color: #7389a6;
   margin-right: 12px;
 }
 .section h2 {
@@ -651,7 +651,7 @@ nav a:hover:after {
   align-items: center;
 }
 .credential .eyebrow {
-  font-size: 8px;
+  font-size: 10px;
   letter-spacing: 1.3px;
 }
 .credential h3 {
@@ -677,7 +677,7 @@ nav a:hover:after {
 .status {
   margin-top: 20px;
   color: var(--lime);
-  font: 9px var(--mono);
+  font: 10px var(--mono);
   letter-spacing: 1px;
 }
 .badge {
@@ -686,7 +686,7 @@ nav a:hover:after {
 }
 .credential small {
   grid-column: 1/-1;
-  font: 8px/1.7 var(--mono);
+  font: 10px/1.7 var(--mono);
   color: #7f94b1;
   border-top: 1px solid var(--line);
   padding-top: 17px;
@@ -724,13 +724,13 @@ nav a:hover:after {
     border-color 0.25s;
 }
 .fleet-btn > span {
-  font: 9px var(--mono);
-  color: #627a9a;
+  font: 10px var(--mono);
+  color: #7389a6;
   align-self: flex-start;
   margin-top: 5px;
 }
 .fleet-btn small {
-  font: 8px var(--mono);
+  font: 10px var(--mono);
   letter-spacing: 1.5px;
   color: #8a9fbb;
   display: block;
@@ -787,7 +787,7 @@ nav a:hover:after {
   padding: 7px 10px;
   border: 1px solid var(--line);
   border-radius: 3px;
-  font: 8px var(--mono);
+  font: 10px var(--mono);
   color: var(--muted);
 }
 .mode-group button[aria-pressed='true'] {
@@ -815,7 +815,7 @@ nav a:hover:after {
   position: absolute;
   left: 27px;
   top: 0;
-  font: 9px var(--mono);
+  font: 10px var(--mono);
   color: #5a769b;
   pointer-events: none;
 }
@@ -823,7 +823,7 @@ nav a:hover:after {
   position: absolute;
   left: 27px;
   bottom: 5px;
-  font: 7px var(--mono);
+  font: 10px var(--mono);
   letter-spacing: 0.8px;
   color: #7893b8;
   pointer-events: none;
@@ -862,7 +862,7 @@ nav a:hover:after {
   display: flex;
   align-items: center;
   gap: 10px;
-  font: 8px var(--mono);
+  font: 10px var(--mono);
   color: #93aac8;
 }
 .rotate-control input {
@@ -890,7 +890,7 @@ nav a:hover:after {
   border: 1px solid var(--line);
   padding: 6px 11px;
   border-radius: 3px;
-  font: 9px var(--mono);
+  font: 10px var(--mono);
   color: #bdcee4;
 }
 .chips.learning > span {
@@ -919,7 +919,7 @@ nav a:hover:after {
   position: absolute;
   top: 15px;
   left: 10px;
-  font: 8px var(--mono);
+  font: 10px var(--mono);
   letter-spacing: 1.5px;
   color: #829dc3;
 }
@@ -932,7 +932,7 @@ nav a:hover:after {
   justify-content: space-between;
   border-top: 1px solid var(--line);
   padding: 18px 0;
-  font: 8px var(--mono);
+  font: 10px var(--mono);
   letter-spacing: 1px;
   color: #8199b9;
 }
@@ -940,7 +940,7 @@ nav a:hover:after {
   position: absolute;
   bottom: 55px;
   left: 10px;
-  font: 8px/1.8 var(--mono);
+  font: 10px/1.8 var(--mono);
   color: #7e96b4;
   max-width: 240px;
 }
@@ -955,7 +955,7 @@ nav a:hover:after {
 .airport-detail > div {
   display: flex;
   justify-content: space-between;
-  font: 8px var(--mono);
+  font: 10px var(--mono);
   color: var(--blue);
   letter-spacing: 1px;
 }
@@ -971,7 +971,7 @@ nav a:hover:after {
   color: var(--muted);
 }
 .group-label {
-  font: 8px var(--mono);
+  font: 10px var(--mono);
   color: #7793b8;
   letter-spacing: 1.7px;
   margin: 15px 0 7px;
@@ -999,7 +999,7 @@ nav a:hover:after {
   min-width: 30px;
 }
 .airport-btn span {
-  font-size: 9px;
+  font-size: 10px;
   line-height: 1.4;
 }
 .airport-btn[aria-pressed='true'] {
@@ -1013,7 +1013,7 @@ nav a:hover:after {
   background: #122039;
 }
 .footnote {
-  font: 8px/1.8 var(--mono);
+  font: 10px/1.8 var(--mono);
   color: #7c91ad;
   margin: 15px 0 0;
 }
@@ -1041,7 +1041,7 @@ nav a:hover:after {
   border-left: 1px solid var(--line);
 }
 .display-head {
-  font: 8px var(--mono);
+  font: 10px var(--mono);
   color: #7695b9;
   padding: 16px;
   border-bottom: 1px solid var(--line);
@@ -1065,7 +1065,7 @@ nav a:hover:after {
   border: 1px solid var(--line);
   border-top: 0;
   padding: 13px 15px;
-  font: 9px var(--mono);
+  font: 10px var(--mono);
   color: var(--blue);
 }
 .atc-copy h3,
@@ -1085,7 +1085,7 @@ nav a:hover:after {
   margin-top: 23px;
   padding-top: 20px;
   border-top: 1px solid var(--line);
-  font: 8px var(--mono);
+  font: 10px var(--mono);
   letter-spacing: 1px;
   color: var(--lime);
 }
@@ -1098,7 +1098,7 @@ nav a:hover:after {
   flex: 1;
   padding: 14px 6px;
   text-align: left;
-  font: 9px var(--mono);
+  font: 10px var(--mono);
   background: none;
   color: #8ca1bd;
   border-bottom: 1px solid transparent;
@@ -1128,7 +1128,7 @@ nav a:hover:after {
   overflow: hidden;
 }
 .code-bar {
-  font: 9px var(--mono);
+  font: 10px var(--mono);
   color: #365578;
   margin-bottom: 35px;
 }
@@ -1207,7 +1207,7 @@ nav a:hover:after {
 .back-top {
   margin-top: 45px;
   display: inline-block;
-  font: 9px var(--mono);
+  font: 10px var(--mono);
   color: #85a0c4;
 }
 footer {
@@ -1218,7 +1218,7 @@ footer {
   display: flex;
   justify-content: space-between;
   gap: 20px;
-  font: 8px/1.8 var(--mono);
+  font: 10px/1.8 var(--mono);
   color: #8195b1;
   letter-spacing: 1px;
   flex-wrap: wrap;
@@ -1377,7 +1377,7 @@ footer {
     font-size: 10px;
   }
   .brand small {
-    font-size: 7px;
+    font-size: 10px;
     letter-spacing: 2px;
   }
   #motion-text {
@@ -1556,7 +1556,7 @@ footer {
     letter-spacing: -2px;
   }
   .hero .eyebrow {
-    font-size: 7px;
+    font-size: 10px;
     letter-spacing: 1.4px;
     gap: 10px;
   }
@@ -1590,7 +1590,7 @@ footer {
     top: auto;
     bottom: 215px;
     right: 25px;
-    font-size: 8px;
+    font-size: 10px;
   }
   .reticle {
     top: auto;
@@ -1607,7 +1607,7 @@ footer {
   }
   .hero-note {
     bottom: 130px;
-    font-size: 7px;
+    font-size: 10px;
     right: 20px;
   }
   .hero-bottom {
@@ -1617,15 +1617,15 @@ footer {
     padding-top: 20px;
   }
   .signature {
-    font-size: 9px;
+    font-size: 10px;
     letter-spacing: 1px;
   }
   .signature small {
-    font-size: 6px;
+    font-size: 10px;
     letter-spacing: 1px;
   }
   #utc {
-    font-size: 8px;
+    font-size: 10px;
   }
   .scroll-cue {
     display: none;
@@ -1645,12 +1645,12 @@ footer {
     font-size: 22px;
   }
   .stat b {
-    font-size: 9px;
+    font-size: 10px;
     letter-spacing: 0;
     margin-top: 11px;
   }
   .stat small {
-    font-size: 7px;
+    font-size: 10px;
     margin-top: 4px;
     max-width: none;
   }
@@ -1667,7 +1667,7 @@ footer {
     margin-top: 17px;
   }
   .section .eyebrow {
-    font-size: 8px;
+    font-size: 10px;
     letter-spacing: 1.4px;
   }
   .desc {
@@ -1717,10 +1717,10 @@ footer {
     gap: 10px;
   }
   .fleet-btn > span {
-    font-size: 8px;
+    font-size: 10px;
   }
   .fleet-btn small {
-    font-size: 7px;
+    font-size: 10px;
     letter-spacing: 1px;
   }
   .fleet-btn strong {
@@ -1736,10 +1736,10 @@ footer {
     padding: 18px 16px;
   }
   .hangar-top .tiny {
-    font-size: 8px;
+    font-size: 10px;
   }
   .mode-group button {
-    font-size: 7px;
+    font-size: 10px;
     padding: 7px;
   }
   .model-wrap {
@@ -1750,7 +1750,7 @@ footer {
     left: 16px;
   }
   .model-note {
-    font-size: 6px;
+    font-size: 10px;
   }
   .hangar-bottom {
     padding: 16px;
@@ -1762,7 +1762,7 @@ footer {
     max-width: 190px;
   }
   .rotate-control {
-    font-size: 7px;
+    font-size: 10px;
     gap: 5px;
   }
   .rotate-control input {
@@ -1787,17 +1787,17 @@ footer {
   }
   .globe-label {
     top: 5px;
-    font-size: 7px;
+    font-size: 10px;
   }
   .globe-bottom {
     bottom: -5px;
     padding: 14px 0;
-    font-size: 6px;
+    font-size: 10px;
   }
   .globe-note {
     bottom: 40px;
     max-width: 180px;
-    font-size: 7px;
+    font-size: 10px;
   }
   .airport-detail {
     min-height: 135px;
@@ -1818,7 +1818,7 @@ footer {
     min-width: auto;
   }
   .airport-btn span {
-    font-size: 8px;
+    font-size: 10px;
   }
   .deck-grid {
     grid-template-columns: 1fr;
@@ -1835,7 +1835,7 @@ footer {
     border-top: 0;
   }
   .display-head {
-    font-size: 7px;
+    font-size: 10px;
     padding: 13px 11px;
   }
   .atc-copy h3 {
@@ -1877,10 +1877,10 @@ footer {
     font-size: 12px;
   }
   .contact .eyebrow {
-    font-size: 8px;
+    font-size: 10px;
   }
   .footer-inner {
-    font-size: 7px;
+    font-size: 10px;
     gap: 12px;
   }
   .network-logos {
@@ -1919,7 +1919,7 @@ footer {
     font-size: 19px;
   }
   .stat b {
-    font-size: 8px;
+    font-size: 10px;
   }
   .section h2 {
     font-size: 32px;
@@ -1987,7 +1987,7 @@ footer {
   border-left: 1px solid var(--line);
 }
 .log-metric > .tiny {
-  font-size: 8px;
+  font-size: 10px;
   letter-spacing: 1.2px;
   display: block;
   color: #91a8c8;
@@ -2017,7 +2017,7 @@ footer {
   color: inherit;
 }
 .log-metric small {
-  font: 8px/1.8 var(--mono);
+  font: 10px/1.8 var(--mono);
   color: #8298b7;
   letter-spacing: 0.6px;
 }
@@ -2036,7 +2036,7 @@ footer {
   border-bottom: 1px solid var(--line);
 }
 .log-routes-heading .tiny {
-  font-size: 8px;
+  font-size: 10px;
 }
 .log-flight {
   display: grid;
@@ -2103,7 +2103,7 @@ footer {
 }
 .log-route-name small {
   display: block;
-  font: 8px var(--mono);
+  font: 10px var(--mono);
   color: #8ca1bd;
   margin-top: 6px;
   letter-spacing: 1px;
@@ -2119,7 +2119,7 @@ footer {
 }
 .log-duration small {
   display: block;
-  font: 6px var(--mono);
+  font: 10px var(--mono);
   letter-spacing: 0.6px;
   color: #859bb8;
   margin-top: 6px;
@@ -2132,7 +2132,7 @@ footer {
 }
 .log-source p {
   margin: 0;
-  font: 8px/1.9 var(--mono);
+  font: 10px/1.9 var(--mono);
   color: #8095b3;
   max-width: 490px;
 }
@@ -2158,7 +2158,7 @@ footer {
     padding: 28px 25px;
   }
   .log-metric > .tiny {
-    font-size: 7px;
+    font-size: 10px;
   }
   .log-route-name > span {
     font-size: 11px;
@@ -2171,7 +2171,7 @@ footer {
   .log-aircraft {
     grid-column: 2;
     grid-row: auto;
-    font-size: 9px;
+    font-size: 10px;
   }
   .log-duration {
     grid-column: 3;
@@ -2282,7 +2282,7 @@ nav {
   display: flex;
   align-items: center;
   gap: 12px;
-  font: 9px var(--mono);
+  font: 10px var(--mono);
   color: var(--muted);
 }
 input[type='range'] {
@@ -2293,7 +2293,7 @@ input[type='range'] {
 .hangar-tools .button {
   min-height: 32px;
   padding: 8px 15px;
-  font: 9px var(--mono);
+  font: 10px var(--mono);
 }
 .hangar-tools button[aria-pressed='true'] {
   color: var(--lime);
@@ -2355,7 +2355,7 @@ input[type='range'] {
   right: 25px;
   display: flex;
   justify-content: space-between;
-  font: 8px var(--mono);
+  font: 10px var(--mono);
   letter-spacing: 1px;
   color: var(--blue);
 }
@@ -2390,7 +2390,7 @@ input[type='range'] {
   min-width: 0;
 }
 .route-panel .eyebrow {
-  font-size: 8px;
+  font-size: 10px;
 }
 .route-panel h3 {
   font-size: clamp(23px, 2.3vw, 34px);
@@ -2411,7 +2411,7 @@ input[type='range'] {
 }
 .route-telemetry small {
   display: block;
-  font: 7px/1.8 var(--mono);
+  font: 10px/1.8 var(--mono);
   letter-spacing: 1px;
   color: var(--muted);
 }
@@ -2426,7 +2426,7 @@ input[type='range'] {
 }
 .scrub-label {
   display: block;
-  font: 8px var(--mono);
+  font: 10px var(--mono);
   color: var(--muted);
 }
 #route-scrub {
@@ -2439,16 +2439,16 @@ input[type='range'] {
   flex-wrap: wrap;
 }
 .route-actions .button {
-  font-size: 8px;
+  font-size: 10px;
   padding: 13px 15px;
   gap: 10px;
 }
 .route-panel .route-note {
-  font: 8px/1.8 var(--mono);
+  font: 10px/1.8 var(--mono);
   margin: 18px 0;
 }
 .route-hangar {
-  font: 9px var(--mono);
+  font: 10px var(--mono);
   display: inline-block;
   padding: 10px 0;
   color: var(--blue);
@@ -2463,7 +2463,7 @@ input[type='range'] {
   left: 25px;
   background: none;
   color: var(--blue);
-  font: 8px var(--mono);
+  font: 10px var(--mono);
   letter-spacing: 0.7px;
   padding: 7px 0;
 }
@@ -2489,7 +2489,7 @@ input[type='range'] {
   grid-template-columns: 1fr auto;
   align-items: center;
   column-gap: 12px;
-  font: 8px var(--mono);
+  font: 10px var(--mono);
   color: var(--muted);
   flex: 1;
   min-width: 130px;
@@ -2505,14 +2505,14 @@ input[type='range'] {
 .hud-inputs .button {
   min-height: 35px;
   padding: 8px 12px;
-  font-size: 8px;
+  font-size: 10px;
 }
 .hud-telemetry {
   display: flex;
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 12px;
-  font: 9px var(--mono);
+  font: 10px var(--mono);
   color: var(--lime);
   padding: 16px 18px;
   border: 1px solid var(--line);
@@ -2729,7 +2729,7 @@ canvas {
     margin: 20px 0;
   }
   .route-kicker {
-    font-size: 7px;
+    font-size: 10px;
   }
   .route-airports strong {
     font-size: 19px;
@@ -2771,7 +2771,7 @@ canvas {
     justify-content: space-between;
   }
   .hangar-tools label {
-    font-size: 8px;
+    font-size: 10px;
   }
   .fleet-log {
     grid-template-columns: 1fr;
@@ -2786,14 +2786,14 @@ canvas {
   }
   .route-select {
     left: 17px;
-    font-size: 7px;
+    font-size: 10px;
   }
   .hud-inputs {
     gap: 15px;
     padding: 15px;
   }
   .hud-telemetry {
-    font-size: 8px;
+    font-size: 10px;
     padding: 14px;
   }
   .gallery-grid {
@@ -2916,7 +2916,7 @@ canvas {
   background: #73baff0b;
 }
 .console-hint {
-  font: 8px/1.8 var(--mono);
+  font: 10px/1.8 var(--mono);
   color: #8da4c1;
   margin: 12px 0;
 }
@@ -2926,7 +2926,7 @@ canvas {
   gap: 8px;
 }
 .console-shortcuts button {
-  font: 9px var(--mono);
+  font: 10px var(--mono);
   padding: 9px 11px;
   border: 1px solid var(--line);
   background: #08131f;
@@ -2946,7 +2946,7 @@ canvas {
   border: 1px solid var(--line);
   border-top: 0;
   background: #09131c;
-  font: 8px/1.8 var(--mono);
+  font: 10px/1.8 var(--mono);
   color: var(--muted);
 }
 .sim-controls select {
@@ -2959,14 +2959,14 @@ canvas {
 }
 .sim-controls > span {
   flex-basis: 100%;
-  font-size: 8px;
+  font-size: 10px;
 }
 .ownship-readout {
   padding: 12px 18px;
   border: 1px solid var(--line);
   border-top: 0;
   color: #86d9f9;
-  font: 8px/1.8 var(--mono);
+  font: 10px/1.8 var(--mono);
   overflow-wrap: anywhere;
   background: #07121d;
 }
@@ -2986,7 +2986,7 @@ canvas {
     font-size: 16px;
   }
   .console-hint {
-    font-size: 7px;
+    font-size: 10px;
   }
   .console-shortcuts button {
     min-height: 38px;
@@ -2994,7 +2994,7 @@ canvas {
   .sim-controls,
   .ownship-readout {
     padding: 12px 15px;
-    font-size: 7px;
+    font-size: 10px;
   }
 }
 
@@ -3018,7 +3018,7 @@ canvas {
   border-color: #88caff;
 }
 .aircraft-actions output {
-  font: 8px var(--mono);
+  font: 10px var(--mono);
   color: #8eacc7;
   min-width: 2ch;
 }
@@ -3057,7 +3057,7 @@ canvas {
 @media (max-width: 650px) {
   .airframe-signature {
     padding: 14px 16px;
-    font-size: 9px;
+    font-size: 10px;
   }
 }
 
@@ -3070,7 +3070,7 @@ canvas {
   }
   .hangar-tools .mode-group button {
     min-height: 44px;
-    font-size: 9px;
+    font-size: 10px;
     padding: 10px 8px;
     white-space: normal;
   }
@@ -3083,18 +3083,18 @@ canvas {
     min-width: 0;
     min-height: 46px;
     padding: 10px 8px;
-    font-size: 9px;
+    font-size: 10px;
     gap: 7px;
     flex-wrap: wrap;
   }
   .aircraft-actions output {
-    font-size: 8px;
+    font-size: 10px;
   }
   .hangar-tools > label {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
     width: 100%;
-    font-size: 9px;
+    font-size: 10px;
   }
   .hangar-tools input[type='range'] {
     width: 100%;
@@ -3113,7 +3113,7 @@ canvas {
   }
   .rotate-control {
     width: 100%;
-    font-size: 9px;
+    font-size: 10px;
     gap: 12px;
   }
   .rotate-control input {
@@ -3125,14 +3125,14 @@ canvas {
   .hangar-top .mode-group button {
     min-height: 40px;
     padding: 10px;
-    font-size: 8px;
+    font-size: 10px;
   }
   .model-wrap {
     min-height: 280px;
   }
   .model-note {
     right: 12px;
-    font-size: 7px;
+    font-size: 10px;
     line-height: 1.5;
   }
   .airport-list {
@@ -3163,7 +3163,7 @@ canvas {
     overflow-wrap: anywhere;
   }
   .globe-bottom {
-    font-size: 7px;
+    font-size: 10px;
     letter-spacing: 0.3px;
     gap: 12px;
     flex-wrap: wrap;
@@ -3257,7 +3257,7 @@ canvas {
   display: flex;
   flex-wrap: wrap;
   gap: 12px;
-  font: 8px/1.5 var(--mono);
+  font: 10px/1.5 var(--mono);
   color: #93caff;
   pointer-events: none;
 }
@@ -3292,15 +3292,15 @@ canvas {
     gap: 7px;
   }
   .airport-list--main .airport-btn span {
-    font-size: 9px;
+    font-size: 10px;
   }
   .globe-legend {
     top: 24px;
-    font-size: 7px;
+    font-size: 10px;
     gap: 10px;
   }
   #airport-role {
-    font-size: 7px;
+    font-size: 10px;
   }
 }
 
@@ -3355,7 +3355,7 @@ canvas {
     row-gap: 5px;
   }
   .globe-bottom #network-totals {
-    font-size: 6px;
+    font-size: 10px;
     letter-spacing: 0;
   }
 }
@@ -3400,7 +3400,7 @@ canvas {
   border-right: 0;
 }
 .network-tabs small {
-  font-size: 9px;
+  font-size: 10px;
   opacity: 0.7;
 }
 .network-tabs [aria-selected='true'] {
@@ -3456,7 +3456,7 @@ canvas {
   gap: 12px;
   margin: 20px 0 12px;
   color: #85a1bc;
-  font: 8px/1.6 var(--mono);
+  font: 10px/1.6 var(--mono);
   letter-spacing: 0.7px;
 }
 .network-summary #network-count {
@@ -3573,12 +3573,12 @@ canvas {
   }
   .network-tabs button {
     min-height: 50px;
-    font-size: 9px;
+    font-size: 10px;
     gap: 5px;
     padding: 10px 5px;
   }
   .network-tabs small {
-    font-size: 8px;
+    font-size: 10px;
   }
   .network-filters {
     grid-template-columns: minmax(0, 1fr);
@@ -3601,10 +3601,10 @@ canvas {
     font-size: 11px;
   }
   .network-list .airport-btn small {
-    font-size: 9px;
+    font-size: 10px;
   }
   .network-summary {
-    font-size: 7px;
+    font-size: 10px;
     margin-top: 16px;
     letter-spacing: 0.3px;
   }
@@ -3659,7 +3659,7 @@ canvas {
   padding: 23px 22px 12px;
 }
 .atc-invitation-heading > .tiny {
-  font-size: 8px;
+  font-size: 10px;
   letter-spacing: 1px;
   color: #89b6df;
 }
@@ -3687,14 +3687,14 @@ canvas {
   padding: 9px 0;
   background: transparent;
   color: #91b4d5;
-  font: 9px var(--mono);
+  font: 10px var(--mono);
   text-decoration: underline;
   text-underline-offset: 4px;
 }
 .atc-copy-status {
   display: block;
   min-height: 18px;
-  font: 9px/1.5 var(--mono);
+  font: 10px/1.5 var(--mono);
   color: var(--lime);
 }
 .atc-invitation .procedure-tabs {
@@ -3709,7 +3709,7 @@ canvas {
   padding: 13px 6px;
   white-space: normal;
   overflow-wrap: anywhere;
-  font: 9px/1.5 var(--mono);
+  font: 10px/1.5 var(--mono);
   letter-spacing: 0.2px;
   text-align: center;
 }
@@ -3737,12 +3737,12 @@ canvas {
   justify-content: space-between;
   gap: 10px;
   flex-wrap: wrap;
-  font: 8px/1.7 var(--mono);
+  font: 10px/1.7 var(--mono);
   letter-spacing: 0.7px;
   color: #9acaff;
 }
 .atc-status-label small {
-  font-size: 7px;
+  font-size: 10px;
   color: #879eb7;
 }
 .atc-invitation .button {
@@ -3754,7 +3754,7 @@ canvas {
   padding: 11px 12px;
   text-align: center;
   white-space: normal;
-  font: 9px/1.6 var(--mono);
+  font: 10px/1.6 var(--mono);
   letter-spacing: 0.4px;
   border-color: #73baff60;
   color: #bbdfff;
@@ -3765,7 +3765,7 @@ canvas {
   border-color: #9acaff;
 }
 .atc-invitation .procedure-panel .atc-source-note {
-  font: 9px/1.8 var(--mono);
+  font: 10px/1.8 var(--mono);
   color: #8096ae;
   margin: 14px 0 0;
 }
@@ -3793,7 +3793,7 @@ canvas {
   margin-top: 4px;
 }
 .atc-qualification > .tiny {
-  font-size: 8px;
+  font-size: 10px;
   color: #a7d8f9;
   letter-spacing: 1px;
 }
@@ -3808,7 +3808,7 @@ canvas {
   background: #73baff0a;
   color: #b5dfff;
   padding: 6px 9px;
-  font: 9px/1.5 var(--mono);
+  font: 10px/1.5 var(--mono);
 }
 .atc-qualification--training {
   border-top: 1px solid var(--line);
@@ -3837,7 +3837,7 @@ canvas {
     font-size: 27px;
   }
   .atc-invitation .procedure-tabs button {
-    font-size: 8px;
+    font-size: 10px;
     min-height: 54px;
     padding: 11px 5px;
   }
@@ -3890,11 +3890,11 @@ canvas {
   flex-wrap: wrap;
 }
 .challenge-top > .tiny {
-  font-size: 8px;
+  font-size: 10px;
   color: #86b9e6;
 }
 .challenge-top #game-status {
-  font: 8px/1.7 var(--mono);
+  font: 10px/1.7 var(--mono);
   color: var(--lime);
 }
 #game-hint {
@@ -3917,7 +3917,7 @@ canvas {
 .game-targets span,
 .game-targets small {
   display: block;
-  font: 7px/1.7 var(--mono);
+  font: 10px/1.7 var(--mono);
   color: #b9a3ce;
 }
 .game-targets strong {
@@ -3944,7 +3944,7 @@ canvas {
   align-items: center;
 }
 .game-hold-row label {
-  font: 8px var(--mono);
+  font: 10px var(--mono);
   color: #9fc0dd;
 }
 .game-hold-row progress {
@@ -3957,7 +3957,7 @@ canvas {
   gap: 14px;
   flex-wrap: wrap;
   margin: 15px 0;
-  font: 7px/1.8 var(--mono);
+  font: 10px/1.8 var(--mono);
   color: #7695b3;
 }
 .game-results b {
@@ -3972,7 +3972,7 @@ canvas {
 }
 .challenge-actions .button {
   min-height: 44px;
-  font-size: 9px;
+  font-size: 10px;
   padding: 10px 12px;
   background: transparent;
 }
@@ -3983,7 +3983,7 @@ canvas {
 .pilot-keyboard-help {
   padding: 12px 18px;
   margin: 0;
-  font: 8px/1.8 var(--mono);
+  font: 10px/1.8 var(--mono);
   color: #879fb8;
   border: 1px solid var(--line);
   border-top: 0;
@@ -3994,7 +3994,7 @@ canvas {
   min-height: 44px;
 }
 .hud-inputs input[type='range'] {
-  min-height: 30px;
+  min-height: 40px;
 }
 .deck-screens:focus-visible {
   outline: 2px solid #73baff;
@@ -4015,11 +4015,11 @@ canvas {
   }
   .game-targets span,
   .game-targets small {
-    font-size: 6px;
+    font-size: 10px;
   }
   .challenge-actions .button {
     flex: 1;
-    font-size: 8px;
+    font-size: 10px;
   }
   .hud-inputs label {
     min-width: 100%;
@@ -4037,7 +4037,7 @@ canvas {
   }
   .pilot-keyboard-help {
     padding: 12px 15px;
-    font-size: 8px;
+    font-size: 10px;
   }
 }
 
@@ -4052,7 +4052,7 @@ canvas {
   color-scheme: dark;
 }
 .sim-controls label[for='radar-range'] {
-  font: 8px var(--mono);
+  font: 10px var(--mono);
   color: #8daac7;
 }
 
@@ -4106,13 +4106,13 @@ canvas {
   background: #08121c;
 }
 .radar-tools > label {
-  font: 8px var(--mono);
+  font: 10px var(--mono);
   color: #8daac7;
 }
 .radar-tools .button {
   min-height: 44px;
   padding: 10px 12px;
-  font-size: 8px;
+  font-size: 10px;
   background: transparent;
 }
 .radar-tools .button[aria-pressed='true'] {
@@ -4122,12 +4122,12 @@ canvas {
 .radar-tools output {
   display: block;
   flex-basis: 100%;
-  font: 9px/1.8 var(--mono);
+  font: 10px/1.8 var(--mono);
   color: #b4d8ef;
   overflow-wrap: anywhere;
 }
 .radar-help {
-  font: 8px/1.8 var(--mono);
+  font: 10px/1.8 var(--mono);
   color: #7e9ab4;
 }
 .display #radar {
@@ -4142,7 +4142,7 @@ canvas {
     flex: 1;
   }
   .radar-tools output {
-    font-size: 8px;
+    font-size: 10px;
   }
   .sim-controls {
     gap: 10px;
@@ -4151,7 +4151,7 @@ canvas {
     min-width: 88px;
   }
   .radar-help {
-    font-size: 8px;
+    font-size: 10px;
   }
 }
 @media (forced-colors: active) {
@@ -4187,7 +4187,7 @@ canvas {
   color: #e0effb;
 }
 .radar-panel-heading > span {
-  font: 9px var(--mono);
+  font: 10px var(--mono);
   letter-spacing: 0.08em;
   color: #91cfaa;
 }
@@ -4559,7 +4559,7 @@ body.motion-off .radar-switch:after {
 }
 .contact .eyebrow {
   justify-content: flex-start;
-  font-size: 9px;
+  font-size: 10px;
   letter-spacing: 1.5px;
   gap: 9px;
 }
@@ -4617,7 +4617,7 @@ body.motion-off .radar-switch:after {
   min-width: 0;
 }
 .contact-elsewhere h3 {
-  font: 9px/1.6 var(--mono);
+  font: 10px/1.6 var(--mono);
   letter-spacing: 1.6px;
   color: #829ab4;
   margin: 0 0 14px;
@@ -4639,7 +4639,7 @@ body.motion-off .radar-switch:after {
 }
 .contact-destination small {
   display: block;
-  font: 9px/1.6 var(--mono);
+  font: 10px/1.6 var(--mono);
   color: #7e9bb7;
   letter-spacing: 0.6px;
   margin-bottom: 7px;
@@ -4677,7 +4677,7 @@ body.motion-off .radar-switch:after {
   min-height: 44px;
   margin: 0;
   color: #8daaca;
-  font: 9px var(--mono);
+  font: 10px var(--mono);
 }
 .contact a:focus-visible {
   outline: 2px solid #b5ddff;
@@ -4732,7 +4732,7 @@ body.motion-off .radar-switch:after {
     font-size: 15px;
   }
   .contact .eyebrow {
-    font-size: 8px;
+    font-size: 10px;
   }
   .contact-bottom {
     padding-top: 8px;
@@ -4832,7 +4832,7 @@ body.motion-off .radar-switch:after {
     font-size: 21px;
   }
   .stats-grid .stat b {
-    font-size: 9px;
+    font-size: 10px;
   }
 }
 
@@ -4853,7 +4853,7 @@ body.motion-off .radar-switch:after {
   border-top: 1px solid #73baff10;
 }
 .sim-setup dt {
-  font: 9px/1.8 var(--mono);
+  font: 10px/1.8 var(--mono);
   color: var(--muted);
 }
 .sim-setup dd {
@@ -4882,7 +4882,7 @@ body.motion-off .radar-switch:after {
     gap: 6px 13px;
   }
   .sim-setup dt {
-    font-size: 8px;
+    font-size: 10px;
   }
 }
 
@@ -4913,7 +4913,7 @@ body.motion-off .radar-switch:after {
   overflow-wrap: anywhere;
 }
 .flight-safety > small {
-  font-size: 9px;
+  font-size: 10px;
   white-space: nowrap;
 }
 .flight-safety > small:empty {
@@ -4942,7 +4942,7 @@ body.motion-off .radar-switch:after {
 
 .fleet-variants {
   position: relative;
-  font: 9px var(--mono);
+  font: 10px var(--mono);
   color: #bdcee4;
 }
 .fleet-variants summary {
@@ -4994,7 +4994,7 @@ body.motion-off .radar-switch:after {
   grid-column: 1/-1;
   justify-self: start;
   gap: 14px;
-  font-size: 9px;
+  font-size: 10px;
   max-width: 100%;
   margin-top: 2px;
 }
@@ -5070,7 +5070,7 @@ body.motion-off .radar-switch:after {
 }
 .surface-label {
   color: #a7bbd0;
-  font: 9px var(--mono);
+  font: 10px var(--mono);
   letter-spacing: 0.08em;
 }
 .surface-choices {
@@ -5116,6 +5116,8 @@ body.motion-off .radar-switch:after {
 }
 .example-flights summary {
   cursor: pointer;
+  min-height: 44px;
+  align-content: center;
   color: #b7dcff;
   font-size: 0.76rem;
   letter-spacing: 0.1em;
@@ -5261,6 +5263,8 @@ body.motion-off .radar-switch:after {
 }
 .booking-email summary {
   width: fit-content;
+  min-height: 44px;
+  align-content: center;
   color: #a8bfd3;
   font-size: 0.78rem;
   line-height: 1.5;
@@ -5757,7 +5761,7 @@ html:not(.navigation-ready) #menu {
     flex: none;
   }
   .header-inner .brand strong {
-    font-size: 9px;
+    font-size: 10px;
     letter-spacing: 1px;
   }
   .header-inner .controls {
@@ -9017,5 +9021,69 @@ body .guide-launch > :not(i) {
   .event-name,
   .event-places {
     grid-column: 1 / -1;
+  }
+}
+
+/* Full site check (#256): the guide button never covers the clock, the footer stays at the bottom. */
+@media (max-width: 1480px) {
+  .bottom-inner {
+    padding-right: 52px;
+  }
+}
+main {
+  min-height: calc(100dvh - 200px);
+}
+.explore-tile > .button {
+  justify-self: start;
+  align-self: start;
+}
+footer .project-version {
+  font-size: 10px;
+}
+input[type='range'] {
+  min-height: 40px;
+}
+/* Labels of buttons are read at arm's length: 13 px, never the 10 px of small captions. */
+.route-actions .button,
+.challenge-actions .button,
+.hud-inputs .button,
+.network-footer .button,
+.credential-documents .credential-document span,
+.console-shortcuts button,
+.contact .contact-telegram span,
+.atc-invitation .button,
+.booking-link span {
+  font-size: 13px;
+}
+.atc-invitation [data-atc-panel] > .button {
+  max-width: 420px;
+}
+@media (max-width: 760px) {
+  /* The text of the globe stands above and below it, not on it. */
+  .globe-panel {
+    display: grid;
+    gap: 12px;
+    aspect-ratio: auto;
+  }
+  .globe-panel > :is(.globe-label, .globe-legend, .globe-note, .globe-bottom, canvas) {
+    position: relative;
+    inset: auto;
+  }
+  .globe-panel > canvas {
+    height: auto;
+    aspect-ratio: 1;
+  }
+  .globe-panel > .globe-note {
+    max-width: none;
+    margin: 0;
+  }
+}
+.atc-invitation [data-atc-panel] > .atc-primary-link {
+  margin-right: 12px;
+}
+@media (max-width: 650px) {
+  .atc-invitation [data-atc-panel] > .button {
+    max-width: none;
+    margin-right: 0;
   }
 }

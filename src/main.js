@@ -369,15 +369,21 @@ import {
         : 'ЧАСТОЕ НАПРАВЛЕНИЕ',
     }[role];
     $('#airport-role').dataset.role = role;
+    const countries = new Set(airports.map((a) => a[8])).size;
+    const countriesRu = {
+      one: ' СТРАНА И ТЕРРИТОРИЯ',
+      few: ' СТРАНЫ И ТЕРРИТОРИИ',
+      many: ' СТРАН И ТЕРРИТОРИЙ',
+    };
     $('#network-totals').textContent =
       airports.length +
       (en ? (lang === 'it' ? ' AEROPORTI / ' : ' AIRPORTS / ') : ' АЭРОПОРТОВ / ') +
-      new Set(airports.map((a) => a[8])).size +
+      countries +
       (en
         ? lang === 'it'
           ? ' PAESI E TERRITORI'
           : ' COUNTRIES & TERRITORIES'
-        : ' СТРАН И ТЕРРИТОРИЙ');
+        : countriesRu[new Intl.PluralRules('ru').select(countries)]);
     $('#airport-code').textContent = a[0] + ' / ' + a[1];
     $('#airport-city').textContent = airportCity(a, lang);
     $('#airport-name').textContent = airportName(a, lang);

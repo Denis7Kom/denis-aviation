@@ -5567,7 +5567,13 @@
         frequent: en ? lang === "it" ? "DESTINAZIONE FREQUENTE" : "FREQUENT DESTINATION" : "ЧАСТОЕ НАПРАВЛЕНИЕ"
       }[role];
       $("#airport-role").dataset.role = role;
-      $("#network-totals").textContent = airports.length + (en ? lang === "it" ? " AEROPORTI / " : " AIRPORTS / " : " АЭРОПОРТОВ / ") + new Set(airports.map((a2) => a2[8])).size + (en ? lang === "it" ? " PAESI E TERRITORI" : " COUNTRIES & TERRITORIES" : " СТРАН И ТЕРРИТОРИЙ");
+      const countries = new Set(airports.map((a2) => a2[8])).size;
+      const countriesRu = {
+        one: " СТРАНА И ТЕРРИТОРИЯ",
+        few: " СТРАНЫ И ТЕРРИТОРИИ",
+        many: " СТРАН И ТЕРРИТОРИЙ"
+      };
+      $("#network-totals").textContent = airports.length + (en ? lang === "it" ? " AEROPORTI / " : " AIRPORTS / " : " АЭРОПОРТОВ / ") + countries + (en ? lang === "it" ? " PAESI E TERRITORI" : " COUNTRIES & TERRITORIES" : countriesRu[new Intl.PluralRules("ru").select(countries)]);
       $("#airport-code").textContent = a[0] + " / " + a[1];
       $("#airport-city").textContent = airportCity(a, lang);
       $("#airport-name").textContent = airportName(a, lang);

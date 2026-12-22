@@ -174,7 +174,7 @@ export async function buildPages({ version, check = false }) {
     page,
     root,
   ) => `<div class="progress" aria-hidden="true"></div><a class="skip" href="#main" data-en="Skip to content" data-it="Vai al contenuto">К содержанию</a>
-<header><div class="wrap header-inner"><a class="brand" href="${root}" aria-label="Денис Комаров — на главную" data-aria-ru="Денис Комаров — на главную" data-aria-en="Denis Komarov home" data-aria-it="Pagina iniziale di Denis Komarov"><img src="${root}favicon.svg" width="38" height="38" alt=""><div><strong>DENIS KOMAROV</strong><small>VIRTUAL AVIATION</small></div></a>
+<header><div class="wrap header-inner"><a class="brand" href="${root}" aria-label="Denis Komarov Virtual Aviation — на главную" data-aria-ru="Denis Komarov Virtual Aviation — на главную" data-aria-en="Denis Komarov Virtual Aviation home" data-aria-it="Denis Komarov Virtual Aviation, pagina iniziale"><img src="${root}favicon.svg" width="38" height="38" alt=""><div><strong>DENIS KOMAROV</strong> <small>VIRTUAL AVIATION</small></div></a>
 ${navigation(page, root)}
 <div class="controls"><button id="menu" aria-controls="navigation" aria-expanded="false" aria-label="Меню" data-aria-ru="Меню" data-aria-en="Menu" data-aria-it="Menu">☰</button></div>
 </div></header>`;
@@ -220,10 +220,10 @@ ${navigation(page, root)}
       .replace(
         'style.css?v=cmel-links-96',
         page === 'account'
-          ? 'style.css?v=account-253'
+          ? 'style.css?v=account-256'
           : page === 'home' || page === 'booking' || page === 'tickets'
-            ? 'style.css?v=booking-253'
-            : 'style.css?v=live-253',
+            ? 'style.css?v=booking-256'
+            : 'style.css?v=live-256',
       );
     const parts = partsOf(page);
     if (!parts.includes('resources'))
