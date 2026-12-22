@@ -6832,16 +6832,17 @@ html:not(.navigation-ready) #menu {
   }
 }
 
-/* The paper ticket that drops in when a seat is chosen (DA-FR-159, #242). */
+/* The ticket to fill in: the same white boarding pass as the issued one (DA-FR-159, #284). */
 .air-ticket {
   --ink-on-paper: #0d1c36;
   --quiet: #52627c;
-  --navy: #123a7c;
-  --notch: 13px;
+  --blue: #1b5fc4;
+  --code: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
+  --print: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, 'Times New Roman', serif;
   position: relative;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(260px, 29%);
-  max-width: 1040px;
+  grid-template-columns: minmax(0, 1fr) minmax(250px, 25.4%);
+  max-width: 1180px;
   margin: 32px auto 0;
   color: var(--ink-on-paper);
   filter: drop-shadow(0 18px 26px #0007);
@@ -6853,111 +6854,106 @@ html:not(.navigation-ready) #menu {
 }
 .air-ticket-body,
 .air-ticket-stub {
-  --pad: clamp(18px, 2.4vw, 30px);
+  --pad: clamp(20px, 3.4vw, 46px);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-content: start;
   gap: clamp(18px, 2vw, 24px);
   min-width: 0;
-  padding: 0 var(--pad) var(--pad);
-  background: #fff;
+  padding: 26px var(--pad) clamp(20px, 2.4vw, 32px);
+  border-top: 7px solid var(--blue);
 }
-/* The paper is cut out at both ends of the line where the stub tears off. */
 .air-ticket-body {
   border-radius: 20px 0 0 20px;
-  mask:
-    radial-gradient(circle var(--notch) at 100% 0, #0000 97%, #000) top / 100% 51% no-repeat,
-    radial-gradient(circle var(--notch) at 100% 100%, #0000 97%, #000) bottom / 100% 51% no-repeat;
+  background: #fff;
 }
 .air-ticket-stub {
+  --pad: clamp(20px, 2vw, 28px);
   position: relative;
-  grid-template-rows: auto auto 1fr auto;
+  grid-template-rows: auto auto auto 1fr auto;
+  gap: 16px;
   border-radius: 0 20px 20px 0;
-  mask:
-    radial-gradient(circle var(--notch) at 0 0, #0000 97%, #000) top / 100% 51% no-repeat,
-    radial-gradient(circle var(--notch) at 0 100%, #0000 97%, #000) bottom / 100% 51% no-repeat;
+  background: #eef4fc;
   transform-origin: 0 100%;
 }
 .air-ticket-stub::before {
   content: '';
   position: absolute;
   z-index: 1;
-  inset: 20px auto 20px -1px;
-  border-left: 2px dashed #b9c6d8;
+  inset: 0 auto 0 -1px;
+  border-left: 2px dashed #8fa0b8;
 }
 .air-ticket-band {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  min-height: 54px;
-  margin: 0 calc(-1 * var(--pad));
-  padding-inline: var(--pad);
-  background: var(--navy);
-  color: #fff;
-  font-size: 15px;
-  font-weight: 700;
-}
-.air-ticket-body > .air-ticket-band {
-  border-radius: 20px 0 0;
-}
-.air-ticket-stub > .air-ticket-band {
-  border-radius: 0 20px 0 0;
-}
-.air-ticket-band span {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.air-ticket-band svg {
-  width: 22px;
-  fill: currentColor;
-  transform: rotate(45deg);
-}
-.air-ticket .pass-route {
-  --pass: #fff;
-  align-items: start;
-}
-.air-ticket .pass-route b {
-  font-size: clamp(2.1rem, 4.4vw, 2.9rem);
-  font-weight: 800;
-  letter-spacing: -0.03em;
-  line-height: 1;
-}
-.air-ticket .pass-route span {
-  display: block;
-  margin-top: 6px;
-  color: var(--quiet);
-  font-size: 15px;
-}
-.air-ticket .pass-route i {
-  margin-top: clamp(16px, 2.2vw, 22px);
-  background: #c3d0e2;
-}
-.air-ticket .pass-route i::after {
-  color: #1b5fc4;
-}
-.air-ticket-facts {
-  display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
-  gap: 14px 24px;
-}
-:is(#sim-reservations, #booking-block) .air-ticket-facts dt {
+  gap: 6px 20px;
+  margin: 0;
   color: var(--quiet);
-  font-size: 14px;
+  font: 15px/1.4 var(--code);
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+.air-ticket-band b {
+  color: var(--blue);
+  font-weight: 400;
+}
+.air-ticket-route {
+  display: grid;
+  grid-template-columns: auto minmax(36px, 1fr) auto;
+  gap: 0 clamp(8px, 2vw, 28px);
+  align-items: end;
+}
+.air-ticket-route b {
+  display: block;
+  font: 700 clamp(2rem, 6.4vw, 5.2rem) / 1 var(--code);
+  letter-spacing: -0.04em;
+}
+.air-ticket-route span {
+  display: block;
+  margin-top: 8px;
+  color: var(--blue);
+  font: 15px/24px var(--code);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.air-ticket-route > div:last-child {
+  text-align: end;
+}
+.air-ticket-route > div:last-child span {
+  font: italic 19px/24px var(--print);
+  letter-spacing: 0;
+  text-transform: none;
+}
+.air-ticket-arc {
+  width: 100%;
+  max-width: 340px;
+  height: auto;
+  margin: 0 auto 34px;
+  overflow: visible;
+}
+.air-ticket-facts {
+  display: grid;
+  grid-template-columns: repeat(4, auto);
+  justify-content: space-between;
+  gap: 14px 24px;
+  padding-top: clamp(16px, 1.8vw, 22px);
+  border-top: 1px solid #dbe3ee;
+}
+:is(#sim-reservations, #booking-block) .air-ticket-facts dt,
+.air-ticket-person label,
+.air-ticket-sum p {
+  color: var(--quiet);
+  font: 14px/1.4 var(--code);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
 }
 :is(#sim-reservations, #booking-block) .air-ticket-facts dd {
-  font-size: 19px;
-  font-weight: 800;
-  line-height: 1.3;
+  font: 400 20px/1.4 var(--code);
   perspective: 300px;
 }
-.air-ticket-facts > div {
-  max-width: 260px;
-}
 :is(#sim-reservations, #booking-block) .air-ticket-seat dd {
-  color: #1467d6;
+  color: var(--blue);
 }
 .air-ticket-facts dd i {
   display: inline-block;
@@ -6966,17 +6962,12 @@ html:not(.navigation-ready) #menu {
 }
 .air-ticket-person {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(max(180px, 40%), 1fr));
   gap: 14px 22px;
-  padding-top: clamp(18px, 2vw, 22px);
-  border-top: 1px solid #dbe3ee;
 }
 .air-ticket-person label {
   display: grid;
   gap: 6px;
-  color: #33435e;
-  font-size: 14px;
-  font-weight: 600;
 }
 .air-ticket-person input {
   width: 100%;
@@ -6988,8 +6979,7 @@ html:not(.navigation-ready) #menu {
   border-radius: 10px;
   background: #f7f9fc;
   color: var(--ink-on-paper);
-  font-size: 17px;
-  font-weight: 600;
+  font: 700 17px var(--code);
 }
 .air-ticket-person small,
 .air-ticket [data-ranking-notice] {
@@ -7004,110 +6994,134 @@ html:not(.navigation-ready) #menu {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+.air-ticket-carta {
+  margin: 0;
+  color: var(--blue);
+  font: italic 20px/1.2 var(--print);
+}
+.air-ticket-plate {
+  display: block;
+  width: 100%;
+  height: auto;
+}
 .air-ticket-sum {
-  display: flex;
-  align-items: end;
-  justify-content: space-between;
-  gap: 12px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px 16px;
 }
 .air-ticket-sum p {
-  display: grid;
   margin: 0;
-  color: var(--quiet);
-  font-size: 14px;
 }
 .air-ticket-sum p:last-child {
-  justify-items: end;
-}
-.air-ticket-sum s {
-  font-size: 16px;
+  grid-column: 1 / -1;
 }
 .air-ticket-sum b {
+  display: block;
   color: var(--ink-on-paper);
-  font-size: clamp(1.9rem, 3vw, 2.2rem);
-  font-weight: 800;
-  line-height: 1.05;
+  font: 28px/1.2 var(--print);
+  letter-spacing: 0;
+  text-transform: none;
 }
-.air-ticket-sum p:first-child b {
-  color: #1467d6;
-  font-size: clamp(2.8rem, 4.4vw, 3.3rem);
-  letter-spacing: -0.03em;
-  line-height: 1;
+.air-ticket-sum s {
+  margin-left: 6px;
+  color: var(--quiet);
+  font-size: 19px;
+}
+.air-ticket-code {
+  position: relative;
+  align-self: end;
 }
 .air-ticket-bars {
-  align-self: center;
+  display: block;
   width: 100%;
-  height: 48px;
-  stroke: var(--ink-on-paper);
+  height: auto;
+  overflow: visible;
+}
+.air-ticket-light {
+  position: absolute;
+  inset: -6px auto -6px 0;
+  width: 3px;
+  border-radius: 2px;
+  background: #e5203a;
+  box-shadow: 0 0 14px 5px #e5203a73;
 }
 .air-ticket-stub .button {
   width: 100%;
   min-height: 52px;
   margin: 0;
   padding-inline: 12px;
-  border-color: var(--navy);
-  background: var(--navy);
+  border-color: var(--blue);
+  background: var(--blue);
   color: #fff;
   font-size: 17px;
   white-space: nowrap;
 }
 .air-ticket-stub .button:hover {
-  background: #0d2c60;
+  background: #154c9e;
 }
 .air-ticket :is(input, .button):focus-visible {
-  outline: 3px solid #1d63b8;
+  outline: 3px solid #0d1c36;
   outline-offset: 2px;
 }
 .air-ticket-stamp {
   position: absolute;
-  top: 34%;
-  left: 38%;
-  padding: 10px 18px;
-  border: 4px double #c0202b;
+  top: 24%;
+  left: 27%;
+  padding: 12px 20px;
+  border: 5px double #c8102e;
   border-radius: 8px;
-  color: #c0202b;
-  font: 700 clamp(1.2rem, 3vw, 2rem) / 1 var(--mono);
+  color: #c8102e;
+  font: 700 clamp(1.3rem, 3vw, 2.1rem) / 1 var(--code);
   text-transform: uppercase;
-  transform: rotate(-8deg);
+  rotate: -8deg;
+  pointer-events: none;
+}
+.air-ticket-crumb {
+  position: absolute;
+  width: 7px;
+  height: 5px;
+  background: #fff;
+  box-shadow: 0 1px 2px #0005;
   pointer-events: none;
 }
 @media (max-width: 700px) {
   .air-ticket {
-    --notch: 11px;
     grid-template-columns: minmax(0, 1fr);
   }
-  .air-ticket .pass-route i::after {
-    padding: 0 6px;
+  .air-ticket-band {
+    font-size: 12px;
+    letter-spacing: 0.08em;
   }
   .air-ticket-facts {
-    display: grid;
     grid-template-columns: 1fr 1fr;
+    justify-content: stretch;
+  }
+  :is(#sim-reservations, #booking-block) .air-ticket-facts dd {
+    font-size: clamp(14px, 4.4vw, 17px);
   }
   .air-ticket-body {
     border-radius: 20px 20px 0 0;
-    mask:
-      radial-gradient(circle var(--notch) at 0 100%, #0000 97%, #000) left / 51% 100% no-repeat,
-      radial-gradient(circle var(--notch) at 100% 100%, #0000 97%, #000) right / 51% 100% no-repeat;
   }
   .air-ticket-stub {
+    border-top: 0;
     border-radius: 0 0 20px 20px;
-    mask:
-      radial-gradient(circle var(--notch) at 0 0, #0000 97%, #000) left / 51% 100% no-repeat,
-      radial-gradient(circle var(--notch) at 100% 0, #0000 97%, #000) right / 51% 100% no-repeat;
+    transform-origin: 0 0;
   }
   .air-ticket-stub::before {
-    inset: -1px 18px auto;
-    border-top: 2px dashed #b9c6d8;
+    inset: -1px 0 auto;
+    border-top: 2px dashed #8fa0b8;
     border-left: 0;
   }
-  .air-ticket-body > .air-ticket-band {
-    border-radius: 20px 20px 0 0;
-  }
-  .air-ticket-stub > .air-ticket-band {
-    border-radius: 0;
-  }
   .air-ticket-stamp {
-    left: 18%;
+    top: 34%;
+    left: 14%;
+  }
+  .air-ticket-arc .pass-arc {
+    stroke-width: 5px;
+    stroke-dasharray: 9 14;
+  }
+  .air-ticket-arc .pass-plane {
+    transform: scale(2.4);
   }
 }
 
@@ -7121,41 +7135,6 @@ html:not(.navigation-ready) #menu {
 }
 :is(#sim-reservations, #booking-block) [data-booking-status]:empty {
   display: none;
-}
-.pass-route {
-  display: grid;
-  grid-template-columns: auto minmax(40px, 1fr) auto;
-  align-items: center;
-  gap: 16px;
-}
-.pass-route > div:last-child {
-  text-align: end;
-}
-.pass-route b {
-  display: block;
-  font-size: clamp(1.7rem, 4vw, 2.6rem);
-  line-height: 1.1;
-}
-.pass-route span {
-  color: #9bacc4;
-  font-size: 14px;
-}
-.pass-route i {
-  position: relative;
-  height: 2px;
-  background: repeating-linear-gradient(90deg, #3a5780 0 6px, transparent 6px 12px);
-}
-.pass-route i::after {
-  content: '✈';
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  padding: 0 10px;
-  background: var(--pass, #0d1a2e);
-  color: #8cc4ff;
-  font-size: 22px;
-  font-style: normal;
-  transform: translate(-50%, -50%);
 }
 :is(#sim-reservations, #booking-block) dl {
   margin: 0;
@@ -7405,6 +7384,10 @@ html:not(.navigation-ready) #menu {
   }
 }
 @media (prefers-reduced-motion: no-preference) {
+  /* The wave over the barcode, as on the owner's GitHub card (DA-FR-179). */
+  .pass-bar {
+    animation: pass-bar 4s steps(1, end) var(--wait) infinite;
+  }
   .pass-stamp {
     animation: pass-stamp 420ms cubic-bezier(0.5, 0, 1, 1) backwards;
     animation-delay: calc(500ms + var(--order) * 260ms);
@@ -7413,6 +7396,30 @@ html:not(.navigation-ready) #menu {
   }
   .pass-plane {
     animation: pass-plane 700ms ease-out backwards;
+  }
+}
+/* A redrawn ticket has no entrance; while GSAP moves a ticket the style sheet does not. */
+.pass-card[data-settled] :is(.pass-stamp, .pass-plane),
+.pass-card[data-moving] :is(.pass-stamp, .pass-plane, .pass-bar),
+.air-ticket .pass-plane,
+.air-ticket[data-moving] .pass-bar,
+.motion-off .pass-bar {
+  animation: none;
+}
+.pass-stamp {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+@keyframes pass-bar {
+  0%,
+  5.5% {
+    transform: none;
+  }
+  1.5% {
+    transform: translateX(var(--shift));
+  }
+  3.5% {
+    transform: translateX(calc(var(--shift) * -0.5));
   }
 }
 @keyframes pass-stamp {

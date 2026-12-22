@@ -1,8 +1,16 @@
 import { resolveCabinLayout } from '../data/cabin-layouts.js';
 import { airportCity } from '../live-flight/city.js';
 import { ownTickets, ticketForFlight, passengerName } from './recovery.js';
+import { formArc, formBars, formPlate } from './boarding-pass.js';
 import { createSeatMap, findSeat, seatFacts } from './seat-map.js';
-import { dropTicket, tearTicket, turnLetters } from './ticket-motion.js';
+import {
+  dropTicket,
+  loadMotion,
+  printPass,
+  scanTicket,
+  tearTicket,
+  turnLetters,
+} from './ticket-motion.js';
 import { ticketView } from './ticket-view.js';
 import { skyclubPoints } from '../data/skyclub-points.js';
 
@@ -10,6 +18,7 @@ const labels = {
   ru: {
     removing: 'Данные аккаунта удаляются. Повторите запрос удаления.',
     confirm: 'Получить билет',
+    issuing: 'Оформляем…',
     retry: 'Проверить бронь повторно',
     taken: 'Место уже занято',
     closed:
@@ -38,6 +47,7 @@ const labels = {
   en: {
     removing: 'Account data removal is in progress. Retry the removal request.',
     confirm: 'Get the ticket',
+    issuing: 'Issuing…',
     retry: 'Check the same reservation',
     taken: 'Seat already taken',
     closed:
@@ -66,6 +76,7 @@ const labels = {
   it: {
     removing: 'Eliminazione dei dati in corso. Ripeti la richiesta di eliminazione.',
     confirm: 'Ottieni il biglietto',
+    issuing: 'Emissione…',
     retry: 'Verifica la stessa prenotazione',
     taken: 'Posto già occupato',
     closed:
@@ -154,20 +165,32 @@ function statusText(id) {
   message = id;
   const shown = docked?.dataset.flight === 'planned' && beforeOpening.includes(id) ? 'opening' : id;
   status.textContent = shown ? (copy()[shown] ?? copy().unavailable) : '';
+  // The button shows the wait; the words are for a screen reader and do not move the ticket.
+  status.classList.toggle('sr-only', shown === 'pending');
   status.dataset.tone = quietStates.includes(shown) ? '' : 'error';
 }
 
-function routeStrip(flight) {
-  const strip = node('div', '', 'pass-route');
+// The route is drawn again only when it changes, so the flying aircraft is not cut short.
+function renderRoute({ departure, arrival, callsign }) {
+  const strip = root.querySelector('[data-booking-route]');
+  const drawn = [departure, arrival, callsign, locale()].join();
+  if (strip.dataset.drawn === drawn) return;
+  strip.dataset.drawn = drawn;
   const end = (code) => {
     const box = node('div');
     box.append(node('b', code), node('span', airportCity(code, locale())));
     return box;
   };
-  const line = node('i');
-  line.setAttribute('aria-hidden', 'true');
-  strip.append(end(flight.departure), line, end(flight.arrival));
-  return strip;
+  strip.replaceChildren(end(departure), formArc(), end(arrival));
+  field('plate').replaceChildren(formPlate(callsign));
+}
+
+// The bars of the form hold the flight and the seat; the issued ticket has its own number.
+function renderBars() {
+  const value = `${itinerary.callsign} ${seat.id}`;
+  if (field('bars').dataset.value === value) return;
+  field('bars').dataset.value = value;
+  field('bars').replaceChildren(formBars(value));
 }
 
 function renderTicket() {
@@ -290,14 +313,15 @@ function renderDraft() {
     trailingZeroDisplay: 'stripIfInteger',
   });
   const facts = seatFacts(seat, locale());
-  root.querySelector('[data-booking-route]').replaceChildren(routeStrip(itinerary));
+  renderRoute(itinerary);
+  renderBars();
   turnLetters(field('seat'), seat.id);
   turnLetters(field('cabin'), facts.cabin);
-  for (const callsign of form.querySelectorAll('[data-ticket-field="callsign"]'))
-    callsign.textContent = itinerary.callsign;
+  field('callsign').textContent = itinerary.callsign;
   field('number').textContent = seat.id;
   field('aircraft').textContent = itinerary.aircraft;
   field('place').textContent = facts.place;
+  field('stub-cabin').textContent = facts.cabin;
   field('fare').hidden = !fare;
   field('fare').textContent = fare ? money.format(fare.fareCents / 100) : '';
   field('total').textContent = fare
@@ -311,7 +335,7 @@ function renderDraft() {
   login.disabled = busy;
   next.hidden = !account;
   next.disabled = busy;
-  next.textContent = uncertain ? text.retry : text.confirm;
+  next.textContent = busy ? text.issuing : uncertain ? text.retry : text.confirm;
   for (const input of [inputs.passenger, inputs.email]) input.readOnly = busy || uncertain;
 }
 
@@ -394,7 +418,10 @@ let opening = null;
 function openFlight() {
   opening ??= loadFlight()
     .then(
-      () => statusText(''),
+      () => {
+        statusText('');
+        loadMotion();
+      },
       (error) => statusText(displayMessage(error)),
     )
     .finally(() => {
@@ -449,8 +476,9 @@ form.addEventListener('submit', async (event) => {
   busy = true;
   statusText('pending');
   render();
+  const stopLight = scanTicket(form);
   try {
-    const receipt = await api('/reservations', pending);
+    const receipt = await api('/reservations', pending).finally(stopLight);
     if (id !== generation) return;
     statusText('');
     next.textContent = copy().confirm;
@@ -464,6 +492,7 @@ form.addEventListener('submit', async (event) => {
     recoverable = false;
     render();
     ticketNode.focus();
+    showTicket.print(printPass);
     await rememberName(name);
     if (id === generation) loadTickets(id);
   } catch (error) {

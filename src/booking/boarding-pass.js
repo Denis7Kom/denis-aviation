@@ -1,7 +1,7 @@
 import { airportCity } from '../live-flight/city.js';
 
-// The ticket drawn as the owner's boarding pass (DA-FR-146). One builder gives the wide pass,
-// the phone pass and the light one for the PDF file, so the three never disagree.
+// The ticket drawn as the owner's boarding pass (DA-FR-146). One builder gives the wide pass, the
+// phone pass and the one for the PDF file, and the ticket form takes its parts from here too.
 const labels = {
   ru: {
     title: 'ПОСАДОЧНЫЙ ТАЛОН',
@@ -70,29 +70,16 @@ const labels = {
     minute: 'min',
   },
 };
-const themes = {
-  dark: {
-    paper: '#0E0B0C',
-    ink: '#F4ECE2',
-    muted: '#A99D93',
-    red: '#E5203A',
-    teal: '#2FE6D6',
-    clay: '#E07A50',
-    line: '#2A2224',
-    stub: '#ECE6DC',
-  },
-  light: {
-    paper: '#FBF7F1',
-    ink: '#1B1416',
-    muted: '#5E534C',
-    red: '#C8102E',
-    teal: '#0A6F69',
-    clay: '#A84A26',
-    line: '#E2D6C6',
-    stub: '#EFE3D3',
-  },
+const colors = {
+  paper: '#FFFFFF',
+  stub: '#EEF4FC',
+  ink: '#0D1C36',
+  muted: '#52627C',
+  blue: '#1B5FC4',
+  red: '#C8102E',
+  green: '#0A6F69',
+  line: '#DBE3EE',
 };
-const stubInk = { ink: '#1B1416', muted: '#5E534C', clay: '#A84A26' };
 const MONO =
   "ui-monospace,SFMono-Regular,'JetBrains Mono',Menlo,Consolas,'Liberation Mono',monospace";
 const SERIF = "'Iowan Old Style','Palatino Linotype',Palatino,Georgia,'Times New Roman',serif";
@@ -145,16 +132,15 @@ export function code128(value) {
   return { bars, length: at };
 }
 
+// Every bar is its own shape, so the page can move them one after another (DA-FR-179).
 function barcode(value, x, y, width, height) {
   const { bars, length } = code128(value);
   const unit = width / length;
-  const path = bars
-    .map(
-      ([at, size]) =>
-        `M${(x + at * unit).toFixed(2)} ${y}h${(size * unit).toFixed(2)}v${height}h-${(size * unit).toFixed(2)}z`,
-    )
-    .join('');
-  return `<path d="${path}" fill="${stubInk.ink}" shape-rendering="crispEdges"/>`;
+  const shapes = bars.map(
+    ([at, size], index) =>
+      `<rect class="pass-bar" x="${(x + at * unit).toFixed(2)}" y="${y}" width="${(size * unit).toFixed(2)}" height="${height}" style="--shift:${index % 2 ? 3 : -3}px;--wait:${(0.4 + index * 0.07).toFixed(2)}s"/>`,
+  );
+  return `<g fill="${colors.ink}" shape-rendering="crispEdges">${shapes.join('')}</g>`;
 }
 
 // The fine engraved waves behind the flight number, as on a banknote.
@@ -168,7 +154,7 @@ function waves(x, y, width, height) {
         (x + step) +
         ' ' +
         (y + 4 + (row * height) / 12 + 3 * Math.sin(step / 8.3 + row * 0.9)).toFixed(1);
-    result += `<path d="${path}" fill="none" stroke="#A84A26" stroke-width=".6" stroke-opacity=".24"/>`;
+    result += `<path d="${path}" fill="none" stroke="${colors.blue}" stroke-width=".6" stroke-opacity=".3"/>`;
   }
   return result;
 }
@@ -244,30 +230,30 @@ function caption(facts) {
   ].join('. ');
 }
 
-function route(facts, colors, box) {
+function route(facts, box) {
   const { left, right, base, size, city, arc, plane } = box;
   return (
     write(left, base, facts.departure, { size, color: colors.ink, bold: true }) +
     write(right, base, facts.arrival, { size, color: colors.ink, bold: true, end: true }) +
     write(left + 1, base + 26, facts.from.toUpperCase(), {
-      color: colors.teal,
+      color: colors.blue,
       spacing: 2,
       width: city,
     }) +
     write(right, base + 26, facts.to, {
       size: 16,
-      color: colors.clay,
+      color: colors.blue,
       font: SERIF,
       italic: true,
       end: true,
       width: city,
     }) +
-    `<path d="${arc}" fill="none" stroke="${colors.muted}" stroke-width="2" stroke-dasharray="4 7"/>` +
-    `<g transform="translate(${plane})"><path class="pass-plane" d="${PLANE}" fill="${colors.red}"/></g>`
+    `<path class="pass-arc" d="${arc}" fill="none" stroke="${colors.muted}" stroke-width="2" stroke-dasharray="4 7"/>` +
+    `<g class="pass-fly" transform="translate(${plane})"><path class="pass-plane" d="${PLANE}" fill="${colors.blue}"/></g>`
   );
 }
 
-function field(x, y, label, value, width, colors, accent) {
+function field(x, y, label, value, width, accent) {
   return (
     write(x, y, label, { color: colors.muted, spacing: 2, width }) +
     write(x, y + 22, value, { size: 16, color: accent ?? colors.ink, width })
@@ -277,23 +263,23 @@ function field(x, y, label, value, width, colors, accent) {
 function flightPlate(facts, x, y, width, id) {
   const { value, size } = fit(facts.callsign, width - 16, 34, 16, 0.68);
   return (
-    `<defs><linearGradient id="${id}foil" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#8A6A00"/><stop offset=".5" stop-color="#0E7C74"/><stop offset="1" stop-color="#1B1416"/></linearGradient>` +
+    `<defs><linearGradient id="${id}foil" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="${colors.blue}"/><stop offset=".5" stop-color="${colors.green}"/><stop offset="1" stop-color="${colors.ink}"/></linearGradient>` +
     `<clipPath id="${id}plate"><rect x="${x}" y="${y}" width="${width}" height="46" rx="4"/></clipPath></defs>` +
-    `<g clip-path="url(#${id}plate)"><rect x="${x}" y="${y}" width="${width}" height="46" fill="#A84A26" fill-opacity=".08"/>${waves(x, y, width, 46)}</g>` +
+    `<g clip-path="url(#${id}plate)"><rect x="${x}" y="${y}" width="${width}" height="46" fill="${colors.blue}" fill-opacity=".08"/>${waves(x, y, width, 46)}</g>` +
     `<text x="${x + 8}" y="${y + 35}" font-family="${SERIF}" font-size="${size}" fill="url(#${id}foil)">${escape(value)}</text>`
   );
 }
 
 const stubField = (x, y, label, value, width) =>
-  write(x, y, label, { color: stubInk.muted, spacing: 2, width }) +
-  write(x, y + 26, value, { size: 22, color: stubInk.ink, font: SERIF, width });
+  write(x, y, label, { color: colors.muted, spacing: 2, width }) +
+  write(x, y + 26, value, { size: 22, color: colors.ink, font: SERIF, width });
 
-function wide(facts, colors, id) {
+function wide(facts, id) {
   const { text } = facts;
   const rows = [
     [36, 'passenger', 204],
     [256, 'cabin', 112],
-    [384, 'gate', 104, colors.teal],
+    [384, 'gate', 104, colors.blue],
     [504, 'seat', 130],
   ];
   const more = [
@@ -306,7 +292,7 @@ function wide(facts, colors, id) {
     width: 900,
     height: 348,
     body:
-      `<rect width="900" height="348" fill="${colors.paper}"/><rect width="672" height="6" fill="${colors.red}"/>` +
+      `<rect width="672" height="348" fill="${colors.paper}"/><rect width="672" height="6" fill="${colors.blue}"/>` +
       write(36, 44, `${text.title} · DENIS AVIATION`, {
         color: colors.muted,
         spacing: 3,
@@ -314,12 +300,12 @@ function wide(facts, colors, id) {
       }) +
       write(636, 44, `${text.flight} ${facts.callsign}`, {
         size: 14,
-        color: colors.teal,
+        color: colors.blue,
         spacing: 2,
         end: true,
         width: 190,
       }) +
-      route(facts, colors, {
+      route(facts, {
         left: 36,
         right: 636,
         base: 166,
@@ -330,20 +316,19 @@ function wide(facts, colors, id) {
       }) +
       (facts.arrived
         ? stamp(276, 168, -8, colors.red, [facts.departure, facts.callsign, text.confirmed], 0) +
-          stamp(398, 172, 6, colors.teal, [facts.arrival, facts.callsign, text.arrived], 1)
+          stamp(398, 172, 6, colors.green, [facts.arrival, facts.callsign, text.arrived], 1)
         : stamp(336, 166, -8, colors.red, [facts.departure, facts.callsign, text.confirmed], 0)) +
       `<path d="M36 218H636" stroke="${colors.line}"/>` +
       rows
-        .map(([x, key, width, accent]) =>
-          field(x, 244, text[key], facts[key], width, colors, accent),
-        )
+        .map(([x, key, width, accent]) => field(x, 244, text[key], facts[key], width, accent))
         .join('') +
-      more.map(([x, key, width]) => field(x, 298, text[key], facts[key], width, colors)).join('') +
-      `<path d="M668 0V348" stroke="${colors.muted}" stroke-dasharray="3 6"/>` +
-      `<rect x="672" width="228" height="348" fill="${colors.stub}"/><rect x="672" width="228" height="6" fill="${stubInk.clay}"/>` +
+      more.map(([x, key, width]) => field(x, 298, text[key], facts[key], width)).join('') +
+      `<path d="M671 6V348" stroke="${colors.muted}" stroke-dasharray="3 6"/>`,
+    stub:
+      `<rect x="672" width="228" height="348" fill="${colors.stub}"/><rect x="672" width="228" height="6" fill="${colors.blue}"/>` +
       write(694, 42, 'Carta d’imbarco', {
         size: 16,
-        color: stubInk.clay,
+        color: colors.blue,
         font: SERIF,
         italic: true,
       }) +
@@ -354,14 +339,14 @@ function wide(facts, colors, id) {
       stubField(800, 180, text.cabin, facts.cabin, 80) +
       barcode(facts.number, 694, 226, 180, 58) +
       write(694, 306, `${text.ticket} ${facts.number}`, {
-        color: stubInk.ink,
+        color: colors.ink,
         width: 184,
       }) +
-      write(694, 326, 'denis7kom.github.io', { size: 12, color: stubInk.muted }),
+      write(694, 326, 'denis7kom.github.io', { size: 12, color: colors.muted }),
   };
 }
 
-function tall(facts, colors, id) {
+function tall(facts, id) {
   const { text } = facts;
   // The name takes a whole line; the rest goes in two columns.
   const cell = (index) => [index % 2 ? 20 : 210, 206 + Math.ceil(index / 2) * 54];
@@ -370,22 +355,22 @@ function tall(facts, colors, id) {
     width: 380,
     height: 672,
     body:
-      `<rect width="380" height="672" fill="${colors.paper}"/><rect width="380" height="6" fill="${colors.red}"/>` +
+      `<rect width="380" height="512" fill="${colors.paper}"/><rect width="380" height="6" fill="${colors.blue}"/>` +
       write(20, 38, text.title, { color: colors.muted, spacing: 2, width: 190 }) +
       write(360, 38, `${text.flight} ${facts.callsign}`, {
-        color: colors.teal,
+        color: colors.blue,
         spacing: 1,
         end: true,
         width: 148,
       }) +
-      route(facts, colors, {
+      route(facts, {
         left: 20,
         right: 360,
         base: 126,
         size: 50,
         city: 160,
-        arc: 'M146 96 Q194 44 236 88',
-        plane: '236 88) rotate(46',
+        arc: 'M146 96 Q188 44 226 84',
+        plane: '226 84) rotate(46',
       }) +
       `<path d="M20 176H360" stroke="${colors.line}"/>` +
       keys
@@ -397,20 +382,20 @@ function tall(facts, colors, id) {
             text[key],
             facts[key],
             index ? 150 : 340,
-            colors,
-            key === 'gate' ? colors.teal : undefined,
+            key === 'gate' ? colors.blue : undefined,
           );
         })
         .join('') +
       (facts.arrived
         ? stamp(104, 458, -8, colors.red, [facts.departure, facts.callsign, text.confirmed], 0) +
-          stamp(268, 460, 6, colors.teal, [facts.arrival, facts.callsign, text.arrived], 1)
+          stamp(268, 460, 6, colors.green, [facts.arrival, facts.callsign, text.arrived], 1)
         : stamp(190, 458, -8, colors.red, [facts.departure, facts.callsign, text.confirmed], 0)) +
-      `<path d="M0 508H380" stroke="${colors.muted}" stroke-dasharray="3 6"/>` +
+      `<path d="M0 511H380" stroke="${colors.muted}" stroke-dasharray="3 6"/>`,
+    stub:
       `<rect y="512" width="380" height="160" fill="${colors.stub}"/>` +
       write(20, 540, 'Carta d’imbarco', {
         size: 16,
-        color: stubInk.clay,
+        color: colors.blue,
         font: SERIF,
         italic: true,
       }) +
@@ -418,31 +403,58 @@ function tall(facts, colors, id) {
       stubField(20, 624, text.to, facts.arrival, 80) +
       stubField(116, 624, text.seat, facts.seat, 60) +
       barcode(facts.number, 200, 536, 162, 76) +
-      write(200, 634, `${text.ticket} ${facts.number}`, { color: stubInk.ink, width: 162 }) +
-      write(200, 654, 'denis7kom.github.io', { size: 12, color: stubInk.muted }),
+      write(200, 634, `${text.ticket} ${facts.number}`, { color: colors.ink, width: 162 }) +
+      write(200, 654, 'denis7kom.github.io', { size: 12, color: colors.muted }),
   };
 }
 
 let count = 0;
 
-export function passSvg(facts, { layout = 'wide', theme = 'dark', scale = 1 } = {}) {
+export function passSvg(facts, { layout = 'wide', scale = 1, outline = false } = {}) {
   const id = 'pass' + ++count;
-  const { width, height, body } = (layout === 'tall' ? tall : wide)(facts, themes[theme], id);
+  const { width, height, body, stub } = (layout === 'tall' ? tall : wide)(facts, id);
+  // The stub lies under the ticket, so it can come out from behind it.
   return (
     `<svg xmlns="http://www.w3.org/2000/svg" class="pass-${layout}" viewBox="0 0 ${width} ${height}" width="${width * scale}" height="${height * scale}" role="img" aria-label="${escape(caption(facts))}">` +
     `<defs><clipPath id="${id}card"><rect width="${width}" height="${height}" rx="16"/></clipPath></defs>` +
-    `<g clip-path="url(#${id}card)">${body}</g></svg>`
+    `<g clip-path="url(#${id}card)"><g class="pass-stub">${stub}</g><g class="pass-body">${body}</g></g>` +
+    // White paper on a white sheet needs an edge.
+    (outline
+      ? `<rect x=".5" y=".5" width="${width - 1}" height="${height - 1}" rx="16" fill="none" stroke="${colors.muted}" stroke-opacity=".5"/>`
+      : '') +
+    `</svg>`
   );
 }
+
+function svgElement(markup) {
+  const parsed = new DOMParser().parseFromString(markup, 'image/svg+xml');
+  return document.importNode(parsed.documentElement, true);
+}
+
+const picture = (name, width, height, body) =>
+  svgElement(
+    `<svg xmlns="http://www.w3.org/2000/svg" class="${name}" viewBox="0 0 ${width} ${height}" aria-hidden="true">${body}</svg>`,
+  );
+
+// Parts of the pass for the ticket that is still being filled in (DA-FR-159).
+export const formArc = () =>
+  picture(
+    'air-ticket-arc',
+    272,
+    110,
+    `<path class="pass-arc" d="M4 98 Q134 2 254 92" fill="none" stroke="${colors.muted}" stroke-width="2" stroke-dasharray="4 7"/>` +
+      `<g class="pass-fly" transform="translate(254 92) rotate(37)"><path class="pass-plane" d="${PLANE}" fill="${colors.blue}"/></g>`,
+  );
+export const formPlate = (callsign) =>
+  picture('air-ticket-plate', 192, 46, flightPlate({ callsign }, 0, 0, 192, 'pass' + ++count));
+export const formBars = (value) =>
+  picture('air-ticket-bars', 180, 52, barcode(value, 0, 0, 180, 52));
 
 // Both layouts are in the page; the style sheet shows the one that fits.
 export function passElement(facts) {
   const box = document.createElement('div');
   box.className = 'pass-card';
-  for (const layout of ['wide', 'tall']) {
-    const parsed = new DOMParser().parseFromString(passSvg(facts, { layout }), 'image/svg+xml');
-    box.append(document.importNode(parsed.documentElement, true));
-  }
+  for (const layout of ['wide', 'tall']) box.append(svgElement(passSvg(facts, { layout })));
   return box;
 }
 
@@ -494,7 +506,7 @@ async function jpegOf(facts) {
   const image = new Image();
   image.src =
     'data:image/svg+xml;charset=utf-8,' +
-    encodeURIComponent(passSvg(facts, { theme: 'light', scale: 3 }));
+    encodeURIComponent(passSvg(facts, { scale: 3, outline: true }));
   await image.decode();
   const canvas = document.createElement('canvas');
   canvas.width = image.naturalWidth;

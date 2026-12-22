@@ -59,6 +59,7 @@ if (!checking && process.env.WORKERS_CI === '1') {
       /\.(?:html|css|js|svg|webmanifest)$/.test(file) ||
       file === 'assets' ||
       file === 'docs' ||
+      file === 'vendor' ||
       file === 'booking-config.json' ||
       pageDirectories.has(file)
     ) {
