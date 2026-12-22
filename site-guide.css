@@ -53,7 +53,7 @@
 .gallery-folder img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; transition:transform .45s ease; }
 .gallery-folder-shade { position:absolute; inset:0; background:linear-gradient(180deg,#07111a22 5%,#07111a55 48%,#050d16ed 100%); }
 .gallery-folder-body { position:absolute; left:22px; bottom:22px; right:50px; display:grid; gap:7px; }
-.gallery-folder-body small { color:#a9d5f3; font:600 9px/1.4 'IBM Plex Mono',monospace; letter-spacing:.13em; }
+.gallery-folder-body small { color:#a9d5f3; font:600 10px/1.4 'IBM Plex Mono',monospace; letter-spacing:.13em; }
 .gallery-folder-body strong { font-size:clamp(18px,2.1vw,25px); line-height:1.2; }
 .gallery-folder-count { font:500 12px/1.4 'IBM Plex Mono',monospace; color:#bdd2e1; }
 .gallery-folder-arrow { position:absolute; right:22px; bottom:23px; font-size:22px; color:#e6f4ff; }

@@ -1502,7 +1502,10 @@ ${table}
     const text = labels3[language2];
     const money = new Intl.NumberFormat(language2, { style: "currency", currency: "EUR" });
     return [
-      [text.distance, new Intl.NumberFormat(language2).format(pricing.distanceKm) + " km"],
+      [
+        text.distance,
+        new Intl.NumberFormat(language2).format(pricing.distanceKm) + (language2 === "ru" ? " км" : " km")
+      ],
       [text.price, money.format(pricing.fareCents / 100)],
       [
         text.discount(
