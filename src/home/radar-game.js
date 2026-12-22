@@ -6,8 +6,8 @@ const ALERT = 13;
 const CLEAR = 18;
 const HORIZON = 8;
 const SPEED = 6;
-const TURN = 40;
-const TURN_RATE = 40;
+const TURN = 50;
+const TURN_RATE = 70;
 const CALM = 2;
 // Seconds without a press after which the aircraft separate themselves again.
 const DEMO_AFTER = 30;

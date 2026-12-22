@@ -9,8 +9,8 @@
   var CLEAR = 18;
   var HORIZON = 8;
   var SPEED = 6;
-  var TURN = 40;
-  var TURN_RATE = 40;
+  var TURN = 50;
+  var TURN_RATE = 70;
   var CALM = 2;
   var DEMO_AFTER = 30;
   var CALLSIGNS = "AFL246 BAW315 DLH430 UAE208 SWR17K ITY611 AFR82 QTR274 KLM905 THY1TA".split(" ");
