@@ -1354,7 +1354,7 @@
       return item.rows.length * sizes[item.cabin];
     };
     const cabins = plan.reduce((sum, item) => sum + size(item), 0);
-    const stretch = tall2 || !wing ? 1 : range((width - nose - tail - 20) / cabins, 0.96, 1.35);
+    const stretch = tall2 || !wing ? 1 : range((width - nose - tail - 42) / cabins, 0.93, 1.35);
     const end = nose + cabins * stretch;
     const length = end + tail;
     const engines = ["B747", "A380"].includes(source.family) ? [72, 176] : [wide2 ? 96 : 72];
