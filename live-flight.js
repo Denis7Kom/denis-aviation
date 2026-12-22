@@ -748,6 +748,9 @@
   var POLL_INTERVAL = 3e4;
   var LIVE_MAX_AGE = 9e4;
   var MINUTE = 6e4;
+  var HOUR = 60 * MINUTE;
+  var PLANNED_PAST = 2 * HOUR;
+  var PLANNED_AHEAD = 24 * HOUR;
   var airportCoordinates = new Map(airports.map((airport) => [airport[0], airport.slice(6, 8)]));
   var radians = Math.PI / 180;
   function icao(value) {
@@ -804,6 +807,44 @@
         heading: inRange(pilot.heading, 0, 359),
         logon: Number.isFinite(logon) && logon <= time ? logon : null
       }
+    };
+  }
+  function plannedDeparture(plan2, now) {
+    const match = typeof plan2?.deptime === "string" && /^([01]\d|2[0-3])([0-5]\d)$/.exec(plan2.deptime);
+    if (!match) return null;
+    const offset = (Number(match[1]) * 60 + Number(match[2])) * MINUTE;
+    const date = typeof plan2.remarks === "string" && /(?:^|\s)DOF\/(\d{2})(\d{2})(\d{2})(?=\s|$)/.exec(plan2.remarks);
+    if (date) {
+      const [year, month, day] = [2e3 + Number(date[1]), Number(date[2]), Number(date[3])];
+      const start = Date.UTC(year, month - 1, day);
+      const valid = new Date(start);
+      return valid.getUTCMonth() === month - 1 && valid.getUTCDate() === day ? start + offset : null;
+    }
+    const today = Math.floor(now / (24 * HOUR)) * 24 * HOUR;
+    return [today - 24 * HOUR, today, today + 24 * HOUR].map((start) => start + offset).reduce((best, time) => Math.abs(time - now) < Math.abs(best - now) ? time : best);
+  }
+  function observePrefile(feed, cid, now) {
+    const snapshot = stamp(feed?.general?.update_timestamp);
+    if (!Number.isSafeInteger(cid) || !Array.isArray(feed?.prefiles) || !Array.isArray(feed?.pilots) || !recent(snapshot, now) || feed.pilots.some((pilot) => pilot?.cid === cid)) {
+      return null;
+    }
+    const matching = feed.prefiles.filter((entry) => entry?.cid === cid && entry.flight_plan);
+    if (matching.length !== 1) return null;
+    const plan2 = matching[0].flight_plan;
+    const departure = icao(plan2.departure);
+    const arrival = icao(plan2.arrival);
+    const departsAt = plannedDeparture(plan2, now);
+    if (!departure || !arrival || departure === arrival || departsAt === null) return null;
+    if (departsAt < now - PLANNED_PAST || departsAt > now + PLANNED_AHEAD) return null;
+    const duration = typeof plan2.enroute_time === "string" && /^(\d{2})([0-5]\d)$/.exec(plan2.enroute_time);
+    const filedDuration = duration ? Number(duration[1]) * 60 + Number(duration[2]) : null;
+    return {
+      callsign: text(matching[0].callsign, 12),
+      aircraft: text(plan2.aircraft_short || plan2.aircraft_faa, 16),
+      departure,
+      arrival,
+      departsAt,
+      arrivesAt: filedDuration ? departsAt + filedDuration * MINUTE : null
     };
   }
   function milesBetween(coordinates, data) {
@@ -1581,7 +1622,7 @@
   var DAY = 24 * 60 * MINUTE3;
   var AIRBORNE = ["climb", "cruise", "descent", "approach"];
   var MIN_ESTIMATE_SPEED = 100;
-  function plannedDeparture(minuteOfDay, reference) {
+  function plannedDeparture2(minuteOfDay, reference) {
     if (!Number.isInteger(minuteOfDay) || !Number.isFinite(reference)) return null;
     const midnight = Math.floor(reference / DAY) * DAY;
     const candidates = [-1, 0, 1].map((offset) => midnight + offset * DAY + minuteOfDay * MINUTE3);
@@ -1593,7 +1634,7 @@
   }
   function resolvePlan(data, reference) {
     if (!Number.isInteger(data?.filedDuration) || data.filedDuration <= 0) return null;
-    const departure = plannedDeparture(data.filedDeparture, reference);
+    const departure = plannedDeparture2(data.filedDeparture, reference);
     if (departure === null) return null;
     return { departure, arrival: departure + data.filedDuration * MINUTE3 };
   }
@@ -1690,6 +1731,10 @@
       from: "Вылет",
       to: "Прилёт",
       unavailable: "Данные недоступны",
+      planned: "Рейс запланирован",
+      plannedNote: "Рейс подан в сеть VATSIM. Когда Денис подключится, здесь появятся высота, скорость и погода.",
+      departsIn: "Вылет через",
+      departsNow: "Время вылета подошло",
       hour: "ч",
       minute: "мин",
       phaseEstimate: "Этап полёта оценочный",
@@ -1758,6 +1803,10 @@
       from: "Departure",
       to: "Arrival",
       unavailable: "Data unavailable",
+      planned: "Flight planned",
+      plannedNote: "The flight is filed on VATSIM. When Denis connects, altitude, speed and weather appear here.",
+      departsIn: "Departs in",
+      departsNow: "Departure time has come",
       hour: "h",
       minute: "min",
       phaseEstimate: "Estimated flight phase",
@@ -1826,6 +1875,10 @@
       from: "Partenza",
       to: "Arrivo",
       unavailable: "Dati non disponibili",
+      planned: "Volo pianificato",
+      plannedNote: "Il volo è depositato su VATSIM. Quando Denis si connette, qui compaiono quota, velocità e meteo.",
+      departsIn: "Partenza tra",
+      departsNow: "L'ora di partenza è arrivata",
       hour: "h",
       minute: "min",
       phaseEstimate: "Fase di volo stimata",
@@ -1893,6 +1946,7 @@
   var plan = null;
   var gates = null;
   var expirePhase = 0;
+  var scheduled = null;
   function timestamp(time, locale) {
     return new Intl.DateTimeFormat(locale, {
       dateStyle: "medium",
@@ -1927,10 +1981,24 @@
   function clock(time, locale) {
     return new Intl.DateTimeFormat(locale, { timeStyle: "short", timeZone: "UTC" }).format(time) + " UTC";
   }
+  function plannedClock(time, locale) {
+    const day = new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", timeZone: "UTC" });
+    const utcDay = (value) => Math.floor(value / 864e5);
+    return (utcDay(time) === utcDay(Date.now()) ? "" : day.format(time) + ", ") + clock(time, locale);
+  }
   function renderRouteMeta(locale, labels, visible, number) {
     if (!fromMeta || !toMeta || !metricsNode) return;
     const live = observation.status === "live" && !routeNode.hidden;
     const lines = { from: [], to: [] };
+    if (scheduled) {
+      const left = Math.max(0, Math.ceil((scheduled.departsAt - Date.now()) / 6e4));
+      lines.from.push(labels.departsAt + " · " + plannedClock(scheduled.departsAt, locale));
+      lines.from.push(
+        left === 0 ? labels.departsNow : labels.departsIn + " " + (left >= 60 ? Math.floor(left / 60) + " " + labels.hour + " " : "") + left % 60 + " " + labels.minute
+      );
+      if (scheduled.arrivesAt)
+        lines.to.push(labels.arrivesPlanned + " · " + plannedClock(scheduled.arrivesAt, locale));
+    }
     if (live) {
       const gateLine = () => labels.gateShort + " " + visible.gate;
       if (visible?.kind === "departure") lines.from.push(gateLine());
@@ -1982,8 +2050,9 @@
     const hours = recordedHours(pilot_hours_default.pilotMinutes);
     if (hoursStat && hours !== null) hoursStat.textContent = format.format(hours);
     const number = (value, units) => value === null ? "" : format.format(value) + units;
-    statusNode.dataset.state = observation.status;
-    const state = checked ? labels[observation.status] : labels.checking;
+    const shown = scheduled ? "planned" : observation.status;
+    statusNode.dataset.state = shown;
+    const state = checked ? labels[shown] : labels.checking;
     if (statusNode.textContent !== state) statusNode.textContent = state;
     timeNode.hidden = !Number.isFinite(observation.time);
     if (!timeNode.hidden) {
@@ -1992,15 +2061,16 @@
     }
     details.hidden = observation.status !== "live";
     moreNode.hidden = details.hidden;
-    routeNode.hidden = details.hidden;
+    routeNode.hidden = details.hidden && !scheduled;
     tilesNode.hidden = details.hidden;
     idleNode.hidden = !checked || observation.status === "live";
-    idleText.textContent = observation.status === "offline" ? labels.idle : labels.interrupted;
-    card.dataset.state = observation.status;
-    callsignNode.hidden = details.hidden || !observation.data.callsign;
-    if (!callsignNode.hidden) callsignNode.textContent = observation.data.callsign;
+    idleText.textContent = scheduled ? labels.plannedNote : observation.status === "offline" ? labels.idle : labels.interrupted;
+    card.dataset.state = shown;
+    const shownFlight = scheduled ?? (observation.status === "live" ? observation.data : null);
+    callsignNode.hidden = !shownFlight?.callsign;
+    if (!callsignNode.hidden) callsignNode.textContent = shownFlight.callsign;
     if (!routeNode.hidden) {
-      const { departure, arrival } = observation.data;
+      const { departure, arrival } = shownFlight;
       routeNode.querySelector("[data-route-from]").textContent = departure || "—";
       routeNode.querySelector("[data-route-to]").textContent = arrival || "—";
       for (const [element2, code] of [
@@ -2042,7 +2112,7 @@
       display?.phase,
       distanceTo(observation.data.departure, observation.data),
       distanceTo(observation.data.arrival, observation.data)
-    ) : null;
+    ) : scheduled ? 0 : null;
     routeNode.style.setProperty("--route-progress", String(progress ?? 0));
     routeNode.dataset.known = progress === null ? "false" : "true";
     if (!phaseNode.hidden) {
@@ -2115,8 +2185,10 @@
       }
       const now = Date.now();
       const next = observeNetwork(source, OWNER_CID, now);
-      if (next.status === "live")
-        await fetchPlaces([next.data.departure, next.data.arrival], signal).catch(() => {
+      scheduled = next.status === "offline" ? observePrefile(source, OWNER_CID, now) : null;
+      const placeFlight = next.status === "live" ? next.data : scheduled;
+      if (placeFlight)
+        await fetchPlaces([placeFlight.departure, placeFlight.arrival], signal).catch(() => {
         });
       if (signal.reason === "hidden") return;
       checked = true;

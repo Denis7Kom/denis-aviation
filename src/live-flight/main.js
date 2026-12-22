@@ -4,6 +4,7 @@ import {
   POLL_INTERVAL,
   distanceTo,
   observeNetwork,
+  observePrefile,
   weatherContext,
 } from './state.js';
 import { airportCity } from './city.js';
@@ -87,6 +88,11 @@ const copy = {
     from: 'Вылет',
     to: 'Прилёт',
     unavailable: 'Данные недоступны',
+    planned: 'Рейс запланирован',
+    plannedNote:
+      'Рейс подан в сеть VATSIM. Когда Денис подключится, здесь появятся высота, скорость и погода.',
+    departsIn: 'Вылет через',
+    departsNow: 'Время вылета подошло',
     hour: 'ч',
     minute: 'мин',
     phaseEstimate: 'Этап полёта оценочный',
@@ -156,6 +162,11 @@ const copy = {
     from: 'Departure',
     to: 'Arrival',
     unavailable: 'Data unavailable',
+    planned: 'Flight planned',
+    plannedNote:
+      'The flight is filed on VATSIM. When Denis connects, altitude, speed and weather appear here.',
+    departsIn: 'Departs in',
+    departsNow: 'Departure time has come',
     hour: 'h',
     minute: 'min',
     phaseEstimate: 'Estimated flight phase',
@@ -225,6 +236,11 @@ const copy = {
     from: 'Partenza',
     to: 'Arrivo',
     unavailable: 'Dati non disponibili',
+    planned: 'Volo pianificato',
+    plannedNote:
+      'Il volo è depositato su VATSIM. Quando Denis si connette, qui compaiono quota, velocità e meteo.',
+    departsIn: 'Partenza tra',
+    departsNow: "L'ora di partenza è arrivata",
     hour: 'h',
     minute: 'min',
     phaseEstimate: 'Fase di volo stimata',
@@ -293,6 +309,7 @@ let flight = null;
 let plan = null;
 let gates = null;
 let expirePhase = 0;
+let scheduled = null;
 
 function timestamp(time, locale) {
   return (
@@ -345,11 +362,33 @@ function clock(time, locale) {
   );
 }
 
+function plannedClock(time, locale) {
+  const day = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', timeZone: 'UTC' });
+  const utcDay = (value) => Math.floor(value / 86_400_000);
+  return (utcDay(time) === utcDay(Date.now()) ? '' : day.format(time) + ', ') + clock(time, locale);
+}
+
 // City, gate and times under each airport, status above the line, distance left below it.
 function renderRouteMeta(locale, labels, visible, number) {
   if (!fromMeta || !toMeta || !metricsNode) return;
   const live = observation.status === 'live' && !routeNode.hidden;
   const lines = { from: [], to: [] };
+  if (scheduled) {
+    const left = Math.max(0, Math.ceil((scheduled.departsAt - Date.now()) / 60_000));
+    lines.from.push(labels.departsAt + ' · ' + plannedClock(scheduled.departsAt, locale));
+    lines.from.push(
+      left === 0
+        ? labels.departsNow
+        : labels.departsIn +
+            ' ' +
+            (left >= 60 ? Math.floor(left / 60) + ' ' + labels.hour + ' ' : '') +
+            (left % 60) +
+            ' ' +
+            labels.minute,
+    );
+    if (scheduled.arrivesAt)
+      lines.to.push(labels.arrivesPlanned + ' · ' + plannedClock(scheduled.arrivesAt, locale));
+  }
   if (live) {
     const gateLine = () => labels.gateShort + ' ' + visible.gate;
     if (visible?.kind === 'departure') lines.from.push(gateLine());
@@ -424,8 +463,9 @@ function render() {
   const hours = recordedHours(pilotHours.pilotMinutes);
   if (hoursStat && hours !== null) hoursStat.textContent = format.format(hours);
   const number = (value, units) => (value === null ? '' : format.format(value) + units);
-  statusNode.dataset.state = observation.status;
-  const state = checked ? labels[observation.status] : labels.checking;
+  const shown = scheduled ? 'planned' : observation.status;
+  statusNode.dataset.state = shown;
+  const state = checked ? labels[shown] : labels.checking;
   if (statusNode.textContent !== state) statusNode.textContent = state;
   timeNode.hidden = !Number.isFinite(observation.time);
   if (!timeNode.hidden) {
@@ -435,15 +475,20 @@ function render() {
 
   details.hidden = observation.status !== 'live';
   moreNode.hidden = details.hidden;
-  routeNode.hidden = details.hidden;
+  routeNode.hidden = details.hidden && !scheduled;
   tilesNode.hidden = details.hidden;
   idleNode.hidden = !checked || observation.status === 'live';
-  idleText.textContent = observation.status === 'offline' ? labels.idle : labels.interrupted;
-  card.dataset.state = observation.status;
-  callsignNode.hidden = details.hidden || !observation.data.callsign;
-  if (!callsignNode.hidden) callsignNode.textContent = observation.data.callsign;
+  idleText.textContent = scheduled
+    ? labels.plannedNote
+    : observation.status === 'offline'
+      ? labels.idle
+      : labels.interrupted;
+  card.dataset.state = shown;
+  const shownFlight = scheduled ?? (observation.status === 'live' ? observation.data : null);
+  callsignNode.hidden = !shownFlight?.callsign;
+  if (!callsignNode.hidden) callsignNode.textContent = shownFlight.callsign;
   if (!routeNode.hidden) {
-    const { departure, arrival } = observation.data;
+    const { departure, arrival } = shownFlight;
     routeNode.querySelector('[data-route-from]').textContent = departure || '—';
     routeNode.querySelector('[data-route-to]').textContent = arrival || '—';
     for (const [element, code] of [
@@ -499,7 +544,9 @@ function render() {
           distanceTo(observation.data.departure, observation.data),
           distanceTo(observation.data.arrival, observation.data),
         )
-      : null;
+      : scheduled
+        ? 0
+        : null;
   routeNode.style.setProperty('--route-progress', String(progress ?? 0));
   routeNode.dataset.known = progress === null ? 'false' : 'true';
   if (!phaseNode.hidden) {
@@ -582,8 +629,10 @@ async function update() {
     }
     const now = Date.now();
     const next = observeNetwork(source, OWNER_CID, now);
-    if (next.status === 'live')
-      await fetchPlaces([next.data.departure, next.data.arrival], signal).catch(() => {});
+    scheduled = next.status === 'offline' ? observePrefile(source, OWNER_CID, now) : null;
+    const placeFlight = next.status === 'live' ? next.data : scheduled;
+    if (placeFlight)
+      await fetchPlaces([placeFlight.departure, placeFlight.arrival], signal).catch(() => {});
     if (signal.reason === 'hidden') return;
     checked = true;
     if (source) failures = next.status === 'unavailable' ? failures + 1 : 0;

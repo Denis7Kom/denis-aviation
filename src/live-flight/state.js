@@ -4,6 +4,9 @@ export const OWNER_CID = 1942713;
 export const POLL_INTERVAL = 30_000;
 export const LIVE_MAX_AGE = 90_000;
 const MINUTE = 60_000;
+const HOUR = 60 * MINUTE;
+export const PLANNED_PAST = 2 * HOUR;
+export const PLANNED_AHEAD = 24 * HOUR;
 const airportCoordinates = new Map(airports.map((airport) => [airport[0], airport.slice(6, 8)]));
 const radians = Math.PI / 180;
 
@@ -84,6 +87,61 @@ export function observeNetwork(feed, cid, now) {
       heading: inRange(pilot.heading, 0, 359),
       logon: Number.isFinite(logon) && logon <= time ? logon : null,
     },
+  };
+}
+
+// Planned departure in UTC milliseconds from the plan's `deptime` (HHMM) and the date `DOF/YYMMDD`
+// in the remarks. Without a date the day nearest to now is taken.
+function plannedDeparture(plan, now) {
+  const match =
+    typeof plan?.deptime === 'string' && /^([01]\d|2[0-3])([0-5]\d)$/.exec(plan.deptime);
+  if (!match) return null;
+  const offset = (Number(match[1]) * 60 + Number(match[2])) * MINUTE;
+  const date =
+    typeof plan.remarks === 'string' &&
+    /(?:^|\s)DOF\/(\d{2})(\d{2})(\d{2})(?=\s|$)/.exec(plan.remarks);
+  if (date) {
+    const [year, month, day] = [2000 + Number(date[1]), Number(date[2]), Number(date[3])];
+    const start = Date.UTC(year, month - 1, day);
+    const valid = new Date(start);
+    return valid.getUTCMonth() === month - 1 && valid.getUTCDate() === day ? start + offset : null;
+  }
+  const today = Math.floor(now / (24 * HOUR)) * 24 * HOUR;
+  return [today - 24 * HOUR, today, today + 24 * HOUR]
+    .map((start) => start + offset)
+    .reduce((best, time) => (Math.abs(time - now) < Math.abs(best - now) ? time : best));
+}
+
+// The owner's pre-filed plan (SimBrief or myVATSIM) while the owner is not connected.
+export function observePrefile(feed, cid, now) {
+  const snapshot = stamp(feed?.general?.update_timestamp);
+  if (
+    !Number.isSafeInteger(cid) ||
+    !Array.isArray(feed?.prefiles) ||
+    !Array.isArray(feed?.pilots) ||
+    !recent(snapshot, now) ||
+    feed.pilots.some((pilot) => pilot?.cid === cid)
+  ) {
+    return null;
+  }
+  const matching = feed.prefiles.filter((entry) => entry?.cid === cid && entry.flight_plan);
+  if (matching.length !== 1) return null;
+  const plan = matching[0].flight_plan;
+  const departure = icao(plan.departure);
+  const arrival = icao(plan.arrival);
+  const departsAt = plannedDeparture(plan, now);
+  if (!departure || !arrival || departure === arrival || departsAt === null) return null;
+  if (departsAt < now - PLANNED_PAST || departsAt > now + PLANNED_AHEAD) return null;
+  const duration =
+    typeof plan.enroute_time === 'string' && /^(\d{2})([0-5]\d)$/.exec(plan.enroute_time);
+  const filedDuration = duration ? Number(duration[1]) * 60 + Number(duration[2]) : null;
+  return {
+    callsign: text(matching[0].callsign, 12),
+    aircraft: text(plan.aircraft_short || plan.aircraft_faa, 16),
+    departure,
+    arrival,
+    departsAt,
+    arrivesAt: filedDuration ? departsAt + filedDuration * MINUTE : null,
   };
 }
 
