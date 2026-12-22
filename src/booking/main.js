@@ -1,6 +1,6 @@
 import { resolveCabinLayout } from '../data/cabin-layouts.js';
 import { airportCity } from '../live-flight/city.js';
-import { ownTickets, ticketForFlight } from './recovery.js';
+import { ownTickets, ticketForFlight, passengerName } from './recovery.js';
 import { createSeatMap, findSeat, seatFacts } from './seat-map.js';
 import { dropTicket, tearTicket, turnLetters } from './ticket-motion.js';
 import { ticketView } from './ticket-view.js';
@@ -132,6 +132,7 @@ let tickets = [];
 let journeys = [];
 let top = null;
 let recoverable = false;
+let savedName = '';
 
 const locale = () =>
   Object.hasOwn(labels, document.documentElement.lang) ? document.documentElement.lang : 'ru';
@@ -268,6 +269,9 @@ async function loadTickets(id) {
     if (data.consentVersion !== POLICY_VERSION)
       await api('/account/consent', { version: POLICY_VERSION }).catch(() => {});
     if (id !== generation) return;
+    // The name of the last ticket is already in the form (DA-FR-176); a typed one stays.
+    inputs.passenger.defaultValue = passengerName(data);
+    savedName = data.nickname ?? '';
     tickets = ownTickets(data);
     journeys = Array.isArray(data.journeys) ? data.journeys : [];
   } catch {
@@ -418,6 +422,13 @@ function selectInput() {
   };
 }
 
+// The name on the ticket is the passenger's name in SkyClub too. The ticket is already issued, so
+// a failure here is silent and the next booking repeats it.
+async function rememberName(name) {
+  if (name === savedName) return;
+  await api('/account/profile', { nickname: name }).catch(() => {});
+}
+
 form.addEventListener('submit', async (event) => {
   event.preventDefault();
   if (busy || !account || !itinerary || !seat) return;
@@ -453,7 +464,8 @@ form.addEventListener('submit', async (event) => {
     recoverable = false;
     render();
     ticketNode.focus();
-    loadTickets(id);
+    await rememberName(name);
+    if (id === generation) loadTickets(id);
   } catch (error) {
     if (id !== generation) return;
     uncertain = !error.known;
@@ -582,6 +594,8 @@ async function start() {
     pending = null;
     uncertain = false;
     // The chosen seat stays through the sign-in; the name belongs to the account before.
+    inputs.passenger.defaultValue = '';
+    savedName = '';
     form.reset();
     readFare();
     render();

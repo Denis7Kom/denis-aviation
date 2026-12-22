@@ -8505,28 +8505,6 @@ html:not(.navigation-ready) #menu {
   display: grid;
   gap: 28px;
 }
-.passenger-account form[data-account-profile] {
-  display: grid;
-  gap: 8px;
-}
-[data-account-profile] > label {
-  color: #9bacc4;
-  font-size: 14px;
-}
-[data-account-profile] > div {
-  display: flex;
-  gap: 8px;
-}
-.passenger-account form[data-account-profile] input {
-  flex: 1;
-  width: 0;
-  min-width: 0;
-}
-.passenger-account form[data-account-profile] .button {
-  width: auto;
-  margin: 0;
-  padding-inline: 16px;
-}
 #notifications {
   display: grid;
   gap: 8px;
