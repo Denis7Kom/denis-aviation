@@ -2,6 +2,7 @@ import { skyclubPoints } from '../data/skyclub-points.js';
 import { notificationChannels } from './channels.js';
 import { notifier } from './notifier.js';
 import { requestList } from './requests.js';
+import { passengerName } from '../booking/recovery.js';
 import { ticketView } from '../booking/ticket-view.js';
 
 const root = document.querySelector('.passenger-account');
@@ -13,14 +14,12 @@ const showPrivate = (visible) => {
   for (const area of privateAreas) area.hidden = !visible;
   for (const hint of guestHints) hint.hidden = visible;
 };
-const profile = root.querySelector('[data-account-profile]');
 const review = root.querySelector('[data-account-review]');
 const ticketNode = root.querySelector('[data-account-ticket]');
 const showTicket = ticketView(ticketNode);
 let opened = '';
 const removal = root.querySelector('[data-booking-removal]');
 const dataStatus = root.querySelector('[data-account-data-status]');
-const profileStatus = root.querySelector('[data-account-profile-status]');
 const waits = [...root.querySelectorAll('[data-account-wait]')];
 const ticketsMore = root.querySelector('[data-tickets-more]');
 // The first rows of a list; the rest open on request (DA-FR-175).
@@ -65,7 +64,7 @@ const copy = {
     elite: 'Высший уровень достигнут',
     saved: 'Изменения сохранены.',
     invalid: 'Проверьте данные и повторите.',
-    details: 'Проверьте ник или основание проверки.',
+    details: 'Проверьте основание проверки.',
     removing: 'Данные аккаунта удаляются.',
   },
   en: {
@@ -98,7 +97,7 @@ const copy = {
     elite: 'Highest tier reached',
     saved: 'Changes saved.',
     invalid: 'Check the details and try again.',
-    details: 'Check the nickname or review reason.',
+    details: 'Check the review reason.',
     removing: 'Account data removal is in progress.',
   },
   it: {
@@ -131,7 +130,7 @@ const copy = {
     elite: 'Livello massimo raggiunto',
     saved: 'Modifiche salvate.',
     invalid: 'Controlla i dati e riprova.',
-    details: 'Controlla il soprannome o il motivo.',
+    details: 'Controlla il motivo.',
     removing: 'Eliminazione dei dati dell’account in corso.',
   },
 };
@@ -253,8 +252,7 @@ function render(data) {
   markCurrentTier(data.summary.tier);
   markNextTier(data.summary);
   review.hidden = !data.owner;
-  profile.elements.nickname.value = data.nickname;
-  root.querySelector('[data-account-nickname]').textContent = data.nickname || 'SkyClub';
+  root.querySelector('[data-account-nickname]').textContent = passengerName(data) || 'SkyClub';
   root.querySelector('[data-account-tier]').textContent = data.summary.tier;
   root.querySelector('[data-account-progress]').textContent = data.summary.nextTier
     ? `${t('next')}: ${hours(Math.max(0, data.summary.nextTierAtMs - data.summary.durationMs))} ${t('hour')} · ${data.summary.nextTier}`
@@ -361,12 +359,6 @@ function setDataStatus(key) {
   dataStatus.textContent = key ? t(key) : '';
   dataStatus.dataset.tone = ['', 'loading', 'removed'].includes(key) ? '' : 'error';
 }
-// The answer to «Сохранить» stands next to the nickname, not at the top of the page.
-function setProfileStatus(key) {
-  profileStatus.dataset.code = key;
-  profileStatus.textContent = key ? t(key) : '';
-  profileStatus.dataset.tone = key === 'saved' ? '' : 'error';
-}
 const removalButton = removal.querySelector('button');
 const syncRemoval = () => {
   removalButton.disabled = !removal.querySelector('input').checked;
@@ -470,10 +462,9 @@ telegramSwitch.addEventListener('click', async () => {
 
 const requests = requestList(root, () => language());
 
-// A quiet refresh leaves the top of the page in place.
-async function refresh(quiet = false) {
+async function refresh() {
   const id = generation;
-  if (!quiet) setStatus('loading');
+  setStatus('loading');
   await api('/account/reconcile', {});
   const data = await api('/account');
   if (data.consentVersion !== POLICY_VERSION)
@@ -484,25 +475,6 @@ async function refresh(quiet = false) {
   channels.refresh();
   setStatus('');
 }
-
-profile.addEventListener('submit', async (event) => {
-  event.preventDefault();
-  if (!user || !profile.reportValidity()) return;
-  const requester = user;
-  const id = generation;
-  const button = profile.querySelector('button');
-  button.disabled = true;
-  try {
-    await api('/account/profile', { nickname: profile.elements.nickname.value }, requester);
-    if (id !== generation) return;
-    await refresh(true);
-    setProfileStatus('saved');
-  } catch (error) {
-    if (id === generation) setProfileStatus(error.message);
-  } finally {
-    button.disabled = false;
-  }
-});
 
 function syncReviewFields() {
   reviewTimes.hidden = review.elements.action.value !== 'correct';
@@ -594,7 +566,6 @@ async function start() {
     removal.closest('details').open = false;
     syncRemoval();
     setDataStatus('');
-    setProfileStatus('');
     allTickets = false;
     requests.show(current, firebase);
     renderTicket();
@@ -617,13 +588,10 @@ start().catch(() => {
 
 new MutationObserver(() => {
   if (lastData) {
-    const draftNickname = profile.elements.nickname.value;
     render(lastData);
-    profile.elements.nickname.value = draftNickname;
     channels.draw();
   }
   if (status.dataset.code) setStatus(status.dataset.code);
-  if (profileStatus.dataset.code) setProfileStatus(profileStatus.dataset.code);
   requests.draw();
   if (dataStatus.dataset.code) setDataStatus(dataStatus.dataset.code);
 }).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });

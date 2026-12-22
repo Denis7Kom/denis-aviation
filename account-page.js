@@ -366,6 +366,18 @@
     return { show, draw, unavailable };
   }
 
+  // src/booking/recovery.js
+  var reference = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
+  function ownTickets(account) {
+    if (!Array.isArray(account?.tickets)) return [];
+    return account.tickets.filter(
+      (item) => item && typeof item.reference === "string" && reference.test(item.reference) && typeof item.seat === "string" && item.status !== "cancelled"
+    ).sort((a, b) => (Number(b.confirmedAt) || 0) - (Number(a.confirmedAt) || 0));
+  }
+  function passengerName(data) {
+    return data?.nickname || ownTickets(data)[0]?.passenger || "";
+  }
+
   // src/flight-lifecycle/gate.js
   function departureGate({ id, departure }, gates, flight) {
     if (gates?.departureAirport === departure && gates.departureGate) return gates.departureGate;
@@ -1771,14 +1783,12 @@ ${table}
     for (const area of privateAreas) area.hidden = !visible;
     for (const hint of guestHints) hint.hidden = visible;
   };
-  var profile = root.querySelector("[data-account-profile]");
   var review = root.querySelector("[data-account-review]");
   var ticketNode = root.querySelector("[data-account-ticket]");
   var showTicket = ticketView(ticketNode);
   var opened = "";
   var removal = root.querySelector("[data-booking-removal]");
   var dataStatus = root.querySelector("[data-account-data-status]");
-  var profileStatus = root.querySelector("[data-account-profile-status]");
   var waits = [...root.querySelectorAll("[data-account-wait]")];
   var ticketsMore = root.querySelector("[data-tickets-more]");
   var ROWS2 = 4;
@@ -1820,7 +1830,7 @@ ${table}
       elite: "Высший уровень достигнут",
       saved: "Изменения сохранены.",
       invalid: "Проверьте данные и повторите.",
-      details: "Проверьте ник или основание проверки.",
+      details: "Проверьте основание проверки.",
       removing: "Данные аккаунта удаляются."
     },
     en: {
@@ -1853,7 +1863,7 @@ ${table}
       elite: "Highest tier reached",
       saved: "Changes saved.",
       invalid: "Check the details and try again.",
-      details: "Check the nickname or review reason.",
+      details: "Check the review reason.",
       removing: "Account data removal is in progress."
     },
     it: {
@@ -1886,7 +1896,7 @@ ${table}
       elite: "Livello massimo raggiunto",
       saved: "Modifiche salvate.",
       invalid: "Controlla i dati e riprova.",
-      details: "Controlla il soprannome o il motivo.",
+      details: "Controlla il motivo.",
       removing: "Eliminazione dei dati dell’account in corso."
     }
   };
@@ -1993,8 +2003,7 @@ ${table}
     markCurrentTier(data.summary.tier);
     markNextTier(data.summary);
     review.hidden = !data.owner;
-    profile.elements.nickname.value = data.nickname;
-    root.querySelector("[data-account-nickname]").textContent = data.nickname || "SkyClub";
+    root.querySelector("[data-account-nickname]").textContent = passengerName(data) || "SkyClub";
     root.querySelector("[data-account-tier]").textContent = data.summary.tier;
     root.querySelector("[data-account-progress]").textContent = data.summary.nextTier ? `${t("next")}: ${hours(Math.max(0, data.summary.nextTierAtMs - data.summary.durationMs))} ${t("hour")} · ${data.summary.nextTier}` : t("elite");
     const statistics = root.querySelector("[data-account-statistics]");
@@ -2078,9 +2087,9 @@ ${table}
     showTicket(ticket ?? null, language(), lastData?.journeys);
   }
   root.querySelector("[data-account-tickets]").addEventListener("click", (event) => {
-    const reference = event.target.closest("button")?.dataset.ticketReference;
-    if (!reference) return;
-    opened = reference;
+    const reference2 = event.target.closest("button")?.dataset.ticketReference;
+    if (!reference2) return;
+    opened = reference2;
     renderTicket();
     ticketNode.focus();
   });
@@ -2093,11 +2102,6 @@ ${table}
     dataStatus.dataset.code = key;
     dataStatus.textContent = key ? t(key) : "";
     dataStatus.dataset.tone = ["", "loading", "removed"].includes(key) ? "" : "error";
-  }
-  function setProfileStatus(key) {
-    profileStatus.dataset.code = key;
-    profileStatus.textContent = key ? t(key) : "";
-    profileStatus.dataset.tone = key === "saved" ? "" : "error";
   }
   var removalButton = removal.querySelector("button");
   var syncRemoval = () => {
@@ -2195,9 +2199,9 @@ ${table}
     }
   });
   var requests = requestList(root, () => language());
-  async function refresh(quiet = false) {
+  async function refresh() {
     const id = generation;
-    if (!quiet) setStatus("loading");
+    setStatus("loading");
     await api("/account/reconcile", {});
     const data = await api("/account");
     if (data.consentVersion !== POLICY_VERSION)
@@ -2209,24 +2213,6 @@ ${table}
     channels.refresh();
     setStatus("");
   }
-  profile.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    if (!user || !profile.reportValidity()) return;
-    const requester = user;
-    const id = generation;
-    const button = profile.querySelector("button");
-    button.disabled = true;
-    try {
-      await api("/account/profile", { nickname: profile.elements.nickname.value }, requester);
-      if (id !== generation) return;
-      await refresh(true);
-      setProfileStatus("saved");
-    } catch (error) {
-      if (id === generation) setProfileStatus(error.message);
-    } finally {
-      button.disabled = false;
-    }
-  });
   function syncReviewFields() {
     reviewTimes.hidden = review.elements.action.value !== "correct";
     for (const name of ["blockOffAt", "blockOnAt"])
@@ -2312,7 +2298,6 @@ ${table}
       removal.closest("details").open = false;
       syncRemoval();
       setDataStatus("");
-      setProfileStatus("");
       allTickets = false;
       requests.show(current, firebase);
       renderTicket();
@@ -2333,13 +2318,10 @@ ${table}
   });
   new MutationObserver(() => {
     if (lastData) {
-      const draftNickname = profile.elements.nickname.value;
       render(lastData);
-      profile.elements.nickname.value = draftNickname;
       channels.draw();
     }
     if (status.dataset.code) setStatus(status.dataset.code);
-    if (profileStatus.dataset.code) setProfileStatus(profileStatus.dataset.code);
     requests.draw();
     if (dataStatus.dataset.code) setDataStatus(dataStatus.dataset.code);
   }).observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });

@@ -21,3 +21,8 @@ export function ticketForFlight(tickets, flight) {
   if (typeof flight !== 'string' || !flight) return null;
   return tickets.find((item) => item.id === flight) ?? null;
 }
+
+// The name for the next ticket and SkyClub: the remembered one, else the name on the newest ticket.
+export function passengerName(data) {
+  return data?.nickname || ownTickets(data)[0]?.passenger || '';
+}

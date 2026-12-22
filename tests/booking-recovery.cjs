@@ -2,7 +2,7 @@ const assert = require('node:assert/strict');
 
 (async () => {
   const { bookingApi } = await import('../booking-service/worker.js');
-  const { ownTickets, ticketForFlight } = await import('../src/booking/recovery.js');
+  const { ownTickets, passengerName, ticketForFlight } = await import('../src/booking/recovery.js');
   const now = Date.parse('2026-12-20T12:00:00Z');
   const flight = {
     id: 'c0b12c34-6d78-4123-a4f6-fabc123defab',
@@ -49,6 +49,17 @@ const assert = require('node:assert/strict');
   assert.deepEqual(ownTickets(null), []);
   assert.deepEqual(ownTickets({ tickets: 'x' }), []);
   assert.deepEqual(ownTickets({}), []);
+
+  // DA-FR-176: the remembered name first, then the name on the newest ticket.
+  const named = {
+    tickets: [
+      { ...ok1, passenger: 'Old' },
+      { ...ok2, passenger: 'Anna Rossi' },
+    ],
+  };
+  assert.equal(passengerName({ ...named, nickname: 'Anna R' }), 'Anna R');
+  assert.equal(passengerName({ ...named, nickname: '' }), 'Anna Rossi');
+  assert.equal(passengerName({ tickets: [] }), '');
 
   // Frame B: service-level recovery, isolation and no duplicate reservation.
   const rows = new Map([['liveFlight/current', flight]]);

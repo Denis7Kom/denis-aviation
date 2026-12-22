@@ -1246,6 +1246,9 @@
     if (typeof flight !== "string" || !flight) return null;
     return tickets2.find((item) => item.id === flight) ?? null;
   }
+  function passengerName(data) {
+    return data?.nickname || ownTickets(data)[0]?.passenger || "";
+  }
 
   // src/booking/seat-art.js
   var MARKS = {
@@ -2790,6 +2793,7 @@ ${table}
   var journeys = [];
   var top = null;
   var recoverable = false;
+  var savedName = "";
   var locale = () => Object.hasOwn(labels4, document.documentElement.lang) ? document.documentElement.lang : "ru";
   var copy = () => labels4[locale()];
   var layout = () => resolveCabinLayout(itinerary?.aircraft);
@@ -2900,6 +2904,8 @@ ${table}
         await api("/account/consent", { version: POLICY_VERSION }).catch(() => {
         });
       if (id !== generation) return;
+      inputs.passenger.defaultValue = passengerName(data);
+      savedName = data.nickname ?? "";
       tickets = ownTickets(data);
       journeys = Array.isArray(data.journeys) ? data.journeys : [];
     } catch {
@@ -3028,6 +3034,11 @@ ${table}
       seat: seat.id
     };
   }
+  async function rememberName(name) {
+    if (name === savedName) return;
+    await api("/account/profile", { nickname: name }).catch(() => {
+    });
+  }
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
     if (busy || !account || !itinerary || !seat) return;
@@ -3062,7 +3073,8 @@ ${table}
       recoverable = false;
       render();
       ticketNode.focus();
-      loadTickets(id);
+      await rememberName(name);
+      if (id === generation) loadTickets(id);
     } catch (error) {
       if (id !== generation) return;
       uncertain = !error.known;
@@ -3174,6 +3186,8 @@ ${table}
       recoverable = false;
       pending = null;
       uncertain = false;
+      inputs.passenger.defaultValue = "";
+      savedName = "";
       form.reset();
       readFare();
       render();
