@@ -5,7 +5,7 @@ import { drawSeat, seatMark } from './seat-art.js';
 
 const AISLE = 27;
 const LENGTH = {
-  wide: { first: 52, business: 33, comfort: 27, economy: 25 },
+  wide: { first: 62, business: 35, comfort: 30, economy: 27 },
   narrow: { business: 46, comfort: 31, economy: 28 },
 };
 const ROOM = 31;
@@ -34,8 +34,8 @@ export function drawDeck(source, { tall, width }) {
   const seat = tall ? range((width - 44 - aisles * aisle) / across, 24, 32) : 26;
   const cabin = across * seat + aisles * aisle;
   const half = cabin / 2 + 12;
-  const nose = tall ? 112 : 66;
-  const tail = wing ? (tall ? 170 : 96) : 70;
+  const nose = tall ? 118 : Math.max(88, half * 0.78);
+  const tail = wing ? (tall ? 200 : Math.max(150, half * 1.12)) : 84;
 
   const sizes = LENGTH[wide ? 'wide' : 'narrow'];
   const size = (item) => {
@@ -46,13 +46,13 @@ export function drawDeck(source, { tall, width }) {
   const cabins = plan.reduce((sum, item) => sum + size(item), 0);
   // A short cabin is stretched to the width of the page; a long one scrolls: a cell of a seat is
   // never narrower than 24 px.
-  const stretch = tall || !wing ? 1 : range((width - nose - tail - 20) / cabins, 0.96, 1.35);
+  const stretch = tall || !wing ? 1 : range((width - nose - tail - 42) / cabins, 0.9, 1.35);
   const end = nose + cabins * stretch;
   const length = end + tail;
-  const engines = ['B747', 'A380'].includes(source.family) ? [66, 156] : [wide ? 92 : 70];
+  const engines = ['B747', 'A380'].includes(source.family) ? [72, 176] : [wide ? 96 : 72];
   let depth = cabin + 90;
   if (tall) depth = width;
-  else if (wing) depth = 2 * (half + engines.at(-1) + (wide ? 60 : 78));
+  else if (wing) depth = 2 * (half + engines.at(-1) + (wide ? 66 : 74));
 
   const point = (l, a) => (tall ? [width / 2 - a, l + 10] : [l + 8, depth / 2 + a]);
   const at = (l, a) =>
@@ -99,7 +99,6 @@ export function drawDeck(source, { tall, width }) {
   let windows = '';
   let signs = '';
   const doors = [];
-  const starts = new Map();
   const cell = (kind, l0, l1, [a0, a1]) =>
     box('aircraft-room', 4, l0 + 3, l1 - 3, a0, a1) + icon(kind, (l0 + l1) / 2, (a0 + a1) / 2);
 
@@ -157,7 +156,6 @@ export function drawDeck(source, { tall, width }) {
       item.rows.forEach((row, index) => {
         const l0 = l + index * pitch;
         const l1 = l0 + pitch;
-        starts.set(row.number, l0);
         if (row.exit && !wide) doors.push([l0 + pitch * 0.4, 7]);
         row.blocks.forEach((block, lane) => {
           const [a0, a1] = sides[lane];
@@ -216,57 +214,77 @@ export function drawDeck(source, { tall, width }) {
     l = next;
   }
 
-  const front = tall ? 14 : 8;
-  const hull = `M${at(front, 0)}C${at(front, half * 0.42)} ${at(front + nose * 0.36, half * 0.86)} ${at(nose + 22, half)}L${at(end - 20, half)}C${at(end + tail * 0.45, half)} ${at(length - 26, half * 0.34)} ${at(length - 6, 7)}Q${at(length, 0)} ${at(length - 6, -7)}C${at(length - 26, -half * 0.34)} ${at(end + tail * 0.45, -half)} ${at(end - 20, -half)}L${at(nose + 22, -half)}C${at(front + nose * 0.36, -half * 0.86)} ${at(front, -half * 0.42)} ${at(front, 0)}Z`;
+  const front = 8;
+  const from = nose + 8;
+  const reach = from - front;
+  // The nose is an ogive, the tail narrows in a long cone to the exhaust of the auxiliary engine.
+  const hull = `M${at(front, 0)}C${at(front, half * 0.34)} ${at(front + reach * 0.42, half)} ${at(from, half)}L${at(end - 8, half)}C${at(end + tail * 0.34, half)} ${at(length - 40, half * 0.3)} ${at(length - 7, 8)}Q${at(length - 2, 0)} ${at(length - 7, -8)}C${at(length - 40, -half * 0.3)} ${at(end + tail * 0.34, -half)} ${at(end - 8, -half)}L${at(from, -half)}C${at(front + reach * 0.42, -half)} ${at(front, -half * 0.34)} ${at(front, 0)}Z`;
 
   const shape = (fill, points) =>
     `<path class="aircraft-wing" fill="${fill}" d="M${points.map(([x, a]) => at(x, a)).join('L')}Z"/>`;
   let wings = '';
+  let fin = '';
   if (wing) {
-    const root = starts.get(wing[0]);
-    const chord = starts.get(wing[1]) - root + 30;
+    // The place of the wing on a real airliner: it starts about a third of the way from the nose.
+    const root = length * 0.345;
+    const chord = length * 0.225;
     const tip = half + (tall ? 420 : 340);
     const span = tip - half;
     const kink = half + span * 0.36;
     const lead = (a) => root + (a - half) * 0.62;
     const trail = (a) =>
       a < kink
-        ? root + chord + (a - half) * 0.06
-        : root + chord + (kink - half) * 0.06 + (a - kink) * 0.42;
+        ? root + chord + (a - half) * 0.04
+        : root + chord + (kink - half) * 0.04 + (a - kink) * 0.42;
+    const r = wide ? 31 : 24;
     for (const side of [1, -1]) {
       const line = (edgeAt, from, to) =>
         `<path class="aircraft-line" d="M${at(edgeAt(half + from), side * (half + from))}L${at(edgeAt(half + to), side * (half + to))}"/>`;
-      wings += shape(`url(#aircraft-metal-${side > 0 ? 'a' : 'k'})`, [
-        [lead(half), side * (half - 6)],
+      const metal = `url(#aircraft-metal-${side > 0 ? 'a' : 'k'})`;
+      const mounts = engines.map((from) => {
+        const a = half + from;
+        const e = lead(a) - r * 1.95;
+        return { e, p: (x, y) => at(e + x * r, side * a + r * y) };
+      });
+      // The engines hang under the wing: only the pylon is seen above it.
+      for (const { p } of mounts)
+        wings +=
+          `<path class="aircraft-core" d="M${p(2.6, -0.62)}L${p(3.9, -0.3)}Q${p(4.05, 0)} ${p(3.9, 0.3)}L${p(2.6, 0.62)}Z"/>` +
+          `<path class="aircraft-engine" fill="url(#aircraft-nacelle)" d="M${p(0.16, -0.86)}C${p(0.9, -1.08)} ${p(2, -1.06)} ${p(3, -0.72)}L${p(3, 0.72)}C${p(2, 1.06)} ${p(0.9, 1.08)} ${p(0.16, 0.86)}Z"/>` +
+          `<path class="aircraft-lip" d="M${p(0.16, -0.86)}Q${p(-0.1, 0)} ${p(0.16, 0.86)}L${p(0.42, 0.95)}Q${p(0.16, 0)} ${p(0.42, -0.95)}Z"/>` +
+          `<path class="aircraft-line" d="M${p(1.5, -1.05)}Q${p(1.3, 0)} ${p(1.5, 1.05)}"/>`;
+      wings += shape(metal, [
+        [lead(half) - 16, side * (half - 6)],
+        [lead(half + 26), side * (half + 26)],
         [lead(tip), side * tip],
         [trail(tip), side * tip],
         [trail(kink), side * kink],
-        [trail(half), side * (half - 6)],
+        [trail(half) + 10, side * (half - 6)],
       ]);
-      wings += line((a) => lead(a) + 13, 0, span);
+      for (const { p } of mounts)
+        wings += `<path class="aircraft-pylon" d="M${p(1.1, 0)}Q${p(1.6, -0.1)} ${p(2, -0.1)}L${p(2.7, 0)}L${p(2, 0.1)}Q${p(1.6, 0.1)} ${p(1.1, 0)}Z"/>`;
+      // The slats in front, the flaps with the fairings of their tracks behind.
+      wings += line((a) => lead(a) + 11, 30, span);
       wings += line((a) => trail(a) - chord * 0.17, 4, span * 0.36);
       wings += line((a) => trail(a) - chord * 0.15, span * 0.36, span * 0.78);
-      for (const share of [0.09, 0.22, 0.36, 0.52, 0.66]) {
+      for (const share of [0.12, 0.3, 0.5, 0.66]) {
         const a = half + span * share;
-        wings += `<path class="aircraft-flap" d="M${at(trail(a) - chord * 0.17, side * a)}L${at(trail(a) + 7, side * a)}"/>`;
+        wings += `<path class="aircraft-flap" d="M${at(trail(a) - chord * 0.14, side * a)}L${at(trail(a) + 8, side * a)}"/>`;
       }
-      for (const from of engines) {
-        const a = half + from;
-        const e = lead(a) - 52;
-        const r = wide ? 25 : 18;
-        const p = (x, y) => at(e + x, side * (a + r * y));
-        wings += `<path class="aircraft-engine" d="M${p(0, -0.86)}Q${p(-5, 0)} ${p(0, 0.86)}C${p(22, 1.12)} ${p(48, 1)} ${p(80, 0.5)}L${p(80, -0.5)}C${p(48, -1)} ${p(22, -1.12)} ${p(0, -0.86)}Z"/><path class="aircraft-line" d="M${p(11, -0.99)}Q${p(6, 0)} ${p(11, 0.99)}"/>`;
-      }
-      const fin = end + tail * (tall ? 0.34 : 0.16);
-      const from = half * 0.62;
-      const scale = tall ? 1 : 0.8;
-      wings += shape('#a9b8cb', [
-        [fin, side * from * 0.8],
-        [fin + 66 * scale, side * (half + 70)],
-        [fin + 92 * scale, side * (half + 70)],
-        [fin + 78 * scale, side * from * 0.45],
-      ]);
+      // The tailplane: swept, with a round tip and an elevator.
+      const base = end + tail * 0.34;
+      const deep = tail * 0.4;
+      const inner = half * 0.3;
+      const reachOut = half + (wide ? 92 : 78);
+      const edge = (a) => base + (a - inner) * 0.46;
+      const outer = edge(reachOut) + deep * 0.42;
+      wings += `<path class="aircraft-wing" fill="${metal}" d="M${at(base, side * inner)}L${at(edge(reachOut - 8), side * (reachOut - 8))}Q${at(edge(reachOut), side * reachOut)} ${at(edge(reachOut) + 9, side * reachOut)}L${at(outer, side * reachOut)}L${at(base + deep * 1.12, side * inner)}Z"/>`;
+      wings += `<path class="aircraft-line" d="M${at(outer - deep * 0.14, side * reachOut)}L${at(base + deep * 0.8, side * inner)}"/>`;
     }
+    // The fin from above is a thin blade along the tail.
+    const blade = end + tail * 0.22;
+    const last = length + 2;
+    fin = `<path class="aircraft-fin" d="M${at(blade, 0)}Q${at(blade + tail * 0.3, 4.5)} ${at(blade + tail * 0.45, 4.5)}L${at(last, 1.4)}L${at(last, -1.4)}L${at(blade + tail * 0.45, -4.5)}Q${at(blade + tail * 0.3, -4.5)} ${at(blade, 0)}Z"/>`;
   }
 
   let exits = '';
@@ -283,9 +301,27 @@ export function drawDeck(source, { tall, width }) {
       exits += `<path class="aircraft-arrow" d="M${at(middle - 5, side * (half + 8))}L${at(middle, side * (half + 14))}L${at(middle + 5, side * (half + 8))}"/>`;
     }
 
-  const c = tall ? 44 : 30;
-  const w = tall ? 16 : 11;
-  const cockpit = `<path class="aircraft-cockpit" d="M${at(c, half * 0.5)}C${at(c - 14, half * 0.36)} ${at(c - 18, half * 0.14)} ${at(c - 18, 0)}C${at(c - 18, -half * 0.14)} ${at(c - 14, -half * 0.36)} ${at(c, -half * 0.5)}L${at(c + w, -half * 0.44)}C${at(c - 2, -half * 0.2)} ${at(c - 2, half * 0.2)} ${at(c + w, half * 0.44)}Z"/><path class="aircraft-pane" d="M${at(c - 18, 0)}L${at(c - 1, 0)}M${at(c - 15, half * 0.24)}L${at(c + 1, half * 0.21)}M${at(c - 15, -half * 0.24)}L${at(c + 1, -half * 0.21)}"/>`;
+  // Six panes of the cockpit in a band around the nose, narrow pillars between them.
+  const c = front + reach * 0.3;
+  const deepPane = reach * 0.14;
+  const band = (share) => {
+    const a = half * share;
+    const bend = reach * 0.62 * share * share * 1.5;
+    return [c + bend, a];
+  };
+  let cockpit = '';
+  for (const side of [1, -1])
+    for (const [near, far] of [
+      [0.015, 0.2],
+      [0.225, 0.385],
+      [0.41, 0.53],
+    ]) {
+      const [x0, a0] = band(near);
+      const [x1, a1] = band(far);
+      const thin = far > 0.5 ? 0.55 : 1;
+      cockpit += `<path class="aircraft-cockpit" d="M${at(x0, side * a0)}L${at(x1, side * a1)}L${at(x1 + deepPane * thin, side * a1 * 0.93)}L${at(x0 + deepPane, side * a0 * 0.95)}Z"/>`;
+    }
+  cockpit += `<path class="aircraft-line" d="M${at(front + reach * 0.13, half * 0.33)}Q${at(front + reach * 0.2, 0)} ${at(front + reach * 0.13, -half * 0.33)}"/>`;
 
   // The light falls on the middle of the fuselage and fades to its sides.
   const lit = (id, stops, back) =>
@@ -297,19 +333,25 @@ export function drawDeck(source, { tall, width }) {
     [0.25, 'aircraft-light'],
     [1, 'aircraft-shade'],
   ];
+  const nacelle = [
+    [0, 'aircraft-shade'],
+    [0.4, 'aircraft-top'],
+    [1, 'aircraft-shade'],
+  ];
   const paint = [
     [0, 'aircraft-side'],
     [0.22, 'aircraft-top'],
     [0.78, 'aircraft-top'],
     [1, 'aircraft-side'],
   ];
-  const sheet = [tall ? width : length + 16, tall ? length + 20 : depth].map(Math.round);
+  const sheet = [tall ? width : length + 40, tall ? length + 44 : depth].map(Math.round);
   const svg =
     `<svg class="aircraft-drawing" viewBox="0 0 ${sheet.join(' ')}" width="${sheet[0]}" height="${sheet[1]}" aria-hidden="true"><defs>` +
     lit('aircraft-paint', paint) +
     lit('aircraft-metal-a', metal, tall) +
     lit('aircraft-metal-k', metal, !tall) +
+    lit('aircraft-nacelle', nacelle) +
     `</defs><g class="aircraft-shell">${wings}<path class="aircraft-hull" fill="url(#aircraft-paint)" d="${hull}"/></g>` +
-    `${cockpit}${windows}${signs}${exits}${rooms}<g class="aircraft-numbers">${numbers}</g></svg>`;
+    `${cockpit}${fin}${windows}${signs}${exits}${rooms}<g class="aircraft-numbers">${numbers}</g></svg>`;
   return { svg, seats, width: sheet[0], height: sheet[1] };
 }

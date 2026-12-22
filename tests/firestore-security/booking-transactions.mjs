@@ -29,7 +29,7 @@ export async function assertBookingTransactions(environment, project, host) {
     operation: '910b6ce9-ae5d-4c8b-97a9-dfbca428d027',
     flight: flight.id,
     family: 'B777-300',
-    version: 3,
+    version: 4,
     departure: 'UUEE',
     arrival: 'LIRF',
     cabin: 'comfort',

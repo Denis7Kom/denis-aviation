@@ -6398,6 +6398,10 @@ html:not(.navigation-ready) #menu {
   --edge: #7f9cc3;
   --letter: #16304f;
 }
+.booking-scheme :is([data-row='exit'], [data-kind='exitSeat']) {
+  --fill: #ffb27a;
+  --edge: #d9691d;
+}
 .booking-scheme [data-row='front'] {
   --fill: #a9d3f5;
   --edge: #4d8fc4;
@@ -6414,10 +6418,6 @@ html:not(.navigation-ready) #menu {
   --fill: #1467d6;
   --edge: #0b4a9e;
   --letter: #fff;
-}
-.booking-scheme :is([data-kind='taken'], .seat:disabled) {
-  --fill: #eef2f7;
-  --edge: #cdd7e4;
 }
 .seat-legend,
 .seat-key {
@@ -6599,9 +6599,23 @@ html:not(.navigation-ready) #menu {
   stroke-width: 1.2;
 }
 .aircraft-engine {
-  fill: #dde5ee;
   stroke: #8397b1;
   stroke-width: 1.2;
+}
+.aircraft-core {
+  fill: #6d7f98;
+  stroke: #56677f;
+}
+.aircraft-lip {
+  fill: #7288a6;
+}
+.aircraft-pylon {
+  fill: #c3cedc;
+  stroke: #8397b1;
+}
+.aircraft-fin {
+  fill: #b7c4d5;
+  stroke: #8397b1;
 }
 .aircraft-line {
   fill: none;
@@ -6616,11 +6630,9 @@ html:not(.navigation-ready) #menu {
 }
 .aircraft-cockpit {
   fill: #1d2f49;
-  stroke: #c4d0df;
-}
-.aircraft-pane {
-  stroke: #c4d0df;
+  stroke: #1d2f49;
   stroke-width: 1.6;
+  stroke-linejoin: round;
 }
 .aircraft-window {
   fill: #7d93b0;
@@ -6703,11 +6715,13 @@ html:not(.navigation-ready) #menu {
 .seat-table {
   fill: color-mix(in srgb, var(--edge) 34%, #fff);
 }
-.seat-screen {
-  fill: #22324d;
+.seat-bed {
+  fill: color-mix(in srgb, var(--fill) 34%, #fff);
+  stroke: color-mix(in srgb, var(--edge) 60%, #fff);
 }
-.seat-lamp {
-  fill: #ffd98a;
+.seat-pillow {
+  fill: #fff;
+  stroke: color-mix(in srgb, var(--edge) 60%, #fff);
 }
 .seat-door {
   fill: #fff;
@@ -6762,8 +6776,20 @@ html:not(.navigation-ready) #menu {
   color: transparent;
   cursor: default;
 }
-.seat:disabled :is(.seat-lamp, .seat-screen) {
+/* A taken seat is grey and hatched, whatever its class. */
+.seat:disabled .seat-art {
   display: none;
+}
+.seat:disabled::after {
+  content: '';
+  position: absolute;
+  inset: 2px;
+}
+.seat:disabled::after,
+.seat-swatch[data-kind='taken'] {
+  border: 1.5px solid #8490a2;
+  border-radius: 5px;
+  background: repeating-linear-gradient(135deg, #8f9bad 0 1.6px, #dde2e9 1.6px 5px);
 }
 .seat:focus-visible {
   z-index: 2;
