@@ -1079,7 +1079,12 @@
     const s = Math.sin(lat) ** 2 + Math.cos(a.latitude * radians2) * Math.cos(b.latitude * radians2) * Math.sin(lon) ** 2;
     return 3440.065 * 2 * Math.asin(Math.sqrt(Math.min(1, s)));
   }
+  var PLAN_KEPT = 6 * 60 * 6e4;
+  function awaitsDeparture(flight2, now) {
+    return flight2?.status === "planned" && Number.isSafeInteger(flight2.departsAt) && now <= flight2.departsAt + PLAN_KEPT;
+  }
   function phasePermitsBooking(flight2, now) {
+    if (awaitsDeparture(flight2, now)) return true;
     return flight2?.status === "active" && !flight2.boardingClosed && recent(flight2.telemetryTime, now, TELEMETRY_MAX_AGE) && DEPARTURE_PHASES.includes(flight2.phase);
   }
   function stationaryArrival(flight2, observation2) {
@@ -1737,7 +1742,7 @@
       to: "Прилёт",
       unavailable: "Данные недоступны",
       planned: "Рейс запланирован",
-      plannedNote: "Рейс подан в сеть VATSIM. Когда Денис подключится, здесь появятся высота, скорость и погода.",
+      plannedNote: "Рейс подан в сеть VATSIM. Ожидаем прибытия борта. Гейт закрыт.",
       departsIn: "Вылет через",
       departsNow: "Время вылета подошло",
       hour: "ч",
@@ -1808,7 +1813,7 @@
       to: "Arrival",
       unavailable: "Data unavailable",
       planned: "Flight planned",
-      plannedNote: "The flight is filed on VATSIM. When Denis connects, altitude, speed and weather appear here.",
+      plannedNote: "The flight is filed on VATSIM. Waiting for the aircraft to arrive. The gate is closed.",
       departsIn: "Departs in",
       departsNow: "Departure time has come",
       hour: "h",
@@ -1879,7 +1884,7 @@
       to: "Arrivo",
       unavailable: "Dati non disponibili",
       planned: "Volo pianificato",
-      plannedNote: "Il volo è depositato su VATSIM. Quando Denis si connette, qui compaiono quota, velocità e meteo.",
+      plannedNote: "Il volo è depositato su VATSIM. In attesa dell’arrivo dell’aereo. Il gate è chiuso.",
       departsIn: "Partenza tra",
       departsNow: "L'ora di partenza è arrivata",
       hour: "h",

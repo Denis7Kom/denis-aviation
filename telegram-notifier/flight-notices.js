@@ -60,7 +60,7 @@ export async function scanFlight(db, token, fetcher, now = Date.now()) {
   const document = await getDocument(token, 'liveFlight/current', fetcher);
   const flight = plain(document);
   const gates = await scanGates(db, token, fetcher, document);
-  if (flight.status !== 'active' || !gates) return;
+  if (!['active', 'planned'].includes(flight.status) || !gates) return;
   await announceRegistration(db, flight, gates.departure, now);
   await announceTickets(db, token, flight, gates.departure, fetcher, now);
 }

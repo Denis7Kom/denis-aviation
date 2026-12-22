@@ -6,8 +6,8 @@ export const routes = {
     scripts: [
       'photo-slideshow.js?v=67',
       'home-sky.js?v=67',
-      'live-flight.js?v=218',
-      'booking-page.js?v=221',
+      'live-flight.js?v=224',
+      'booking-page.js?v=224',
     ],
   },
   booking: {
@@ -15,14 +15,14 @@ export const routes = {
     redirect: 'tickets/#sim-reservations',
     label: ['Бронирование', 'Booking', 'Prenotazione'],
     description: 'Reserve a simulator flight seat and view your private ticket.',
-    scripts: ['booking-page.js?v=221'],
+    scripts: ['booking-page.js?v=224'],
   },
   tickets: {
     path: 'tickets/',
     label: ['Билеты', 'Tickets', 'Biglietti'],
     description: 'Book a seat on the current simulator flight and open your private ticket.',
     parts: ['booking'],
-    scripts: ['booking-page.js?v=221'],
+    scripts: ['booking-page.js?v=224'],
   },
   skyclub: {
     path: 'skyclub/',

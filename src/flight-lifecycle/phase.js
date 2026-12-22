@@ -287,7 +287,20 @@ function airportDistanceBetween(a, b) {
   return 3440.065 * 2 * Math.asin(Math.sqrt(Math.min(1, s)));
 }
 
+// A flight announced by a filed plan waits this long after its planned departure (DA-FR-156).
+export const PLAN_KEPT = 6 * 60 * 60_000;
+
+export function awaitsDeparture(flight, now) {
+  return (
+    flight?.status === 'planned' &&
+    Number.isSafeInteger(flight.departsAt) &&
+    now <= flight.departsAt + PLAN_KEPT
+  );
+}
+
+// Registration is open from the filed plan until the aircraft starts to taxi.
 export function phasePermitsBooking(flight, now) {
+  if (awaitsDeparture(flight, now)) return true;
   return (
     flight?.status === 'active' &&
     !flight.boardingClosed &&

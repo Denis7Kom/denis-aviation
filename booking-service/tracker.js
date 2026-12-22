@@ -1,4 +1,10 @@
-import { OWNER_CID, milesBetween, observeNetwork } from '../src/live-flight/state.js';
+import {
+  OWNER_CID,
+  milesBetween,
+  observeNetwork,
+  observePrefile,
+} from '../src/live-flight/state.js';
+import { awaitsDeparture } from '../src/flight-lifecycle/phase.js';
 import coordinates from './airport-coordinates.json' with { type: 'json' };
 
 // The site knows only the airports of the pilot's log; a new route needs the full list.
@@ -111,6 +117,43 @@ function begin(observation, id) {
   };
 }
 
+const samePlan = (flight, plan) =>
+  ['callsign', 'departure', 'arrival', 'aircraft'].every((key) => flight?.[key] === plan[key]);
+
+// The flight announced by the owner's filed plan while the owner is offline (DA-FR-156).
+// Returns the same `flight` object when there is nothing new to announce.
+export function stepPlan(flight, plan, now, allocateId) {
+  if (!plan || flight?.status === 'active') return flight;
+  if (!/^[A-Z0-9]{2,12}$/.test(plan.callsign) || !/^[A-Z0-9]{2,8}$/.test(plan.aircraft))
+    return flight;
+  const same = samePlan(flight, plan);
+  const kept = same && awaitsDeparture(flight, now);
+  if (kept && flight.departsAt === plan.departsAt) return flight;
+  // The plan of a flight that has already been flown can stay in the feed after the landing.
+  if (same && !kept && flight.status !== 'planned' && plan.departsAt <= flight.telemetryTime)
+    return flight;
+  return {
+    id: kept ? flight.id : allocateId(),
+    status: 'planned',
+    phase: 'unknown',
+    callsign: plan.callsign,
+    logon: 0,
+    departure: plan.departure,
+    arrival: plan.arrival,
+    aircraft: plan.aircraft,
+    boardingClosed: false,
+    telemetryTime: now,
+    departsAt: plan.departsAt,
+    collector: NETWORK_OBSERVER,
+    autoDepartureGate: '',
+    autoArrivalGate: '',
+    arrivalStationary: false,
+    blockOffAt: 0,
+    blockOnAt: 0,
+    timingReliable: false,
+  };
+}
+
 // Is the observed connection the flight already being followed?
 function continues(flight, observation) {
   const { data, time } = observation;
@@ -184,7 +227,9 @@ export function stepNetwork(flight, state, observation, now, allocateId) {
   if (flight && !followed && flight.logon === data.logon && data.departure !== flight.arrival)
     return { flight, state };
   if (flight && data.logon < flight.logon) return { flight, state };
-  const next = begin(observation, allocateId());
+  // Tickets sold for the filed plan stay valid when the owner connects with the same plan.
+  const announced = awaitsDeparture(flight, now) && samePlan(flight, data);
+  const next = begin(observation, announced ? flight.id : allocateId());
   if (!next || (flight?.logon === data.logon && next.phase !== 'gate')) return { flight, state };
   return { flight: next, state: sample(next.id, observation, 0) };
 }
@@ -192,11 +237,14 @@ export function stepNetwork(flight, state, observation, now, allocateId) {
 // Follows the owner's flight once a minute while the collector on the owner's computer is
 // silent (DA-FR-145). The collector has better evidence, so its fresh record is never touched.
 export async function trackFlight({ store, feed, now, allocateId = () => crypto.randomUUID() }) {
-  const observation = observeNetwork(await feed(), OWNER_CID, now);
+  const source = await feed();
+  const observation = observeNetwork(source, OWNER_CID, now);
+  const plan = observePrefile(source, OWNER_CID, now);
   if (!['live', 'offline'].includes(observation.status)) return 'skipped';
   if (observation.status === 'offline') {
     const flight = await store.get(CURRENT_PATH);
-    if (flight?.status !== 'active') return 'idle';
+    if (flight?.status !== 'active' && stepPlan(flight, plan, now, allocateId) === flight)
+      return 'idle';
   }
   return store.transaction(async (tx) => {
     const [current, state, credits] = await tx.get(CURRENT_PATH, STATE_PATH, CREDITS_PATH);
@@ -208,7 +256,12 @@ export async function trackFlight({ store, feed, now, allocateId = () => crypto.
       now - flight.telemetryTime < COLLECTOR_FRESH_MS
     )
       return { result: 'collector', writes: [] };
-    const step = stepNetwork(flight, state, observation, now, allocateId);
+    const planned =
+      observation.status === 'offline' ? stepPlan(flight, plan, now, allocateId) : flight;
+    const step =
+      planned === flight
+        ? stepNetwork(flight, state, observation, now, allocateId)
+        : { flight: planned, state };
     if (step.flight === flight) return { result: 'unchanged', writes: [] };
 
     const updatedAt = new Date(now);
@@ -226,7 +279,7 @@ export async function trackFlight({ store, feed, now, allocateId = () => crypto.
       writes.push(set(CREDITS_PATH, credits, queue));
     }
     // A flight left behind by a new one ends without a completion.
-    if (!same && archive?.status === 'active')
+    if (!same && ['active', 'planned'].includes(archive?.status))
       writes.push(tx.update(historyPath(flight.id), { ...uncertain(archive), updatedAt }));
     return { result: step.flight.status + ' ' + step.flight.phase, writes };
   });

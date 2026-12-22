@@ -1,4 +1,4 @@
-import { OWNER_CID, observeNetwork } from '../src/live-flight/state.js';
+import { OWNER_CID, observeNetwork, observePrefile } from '../src/live-flight/state.js';
 
 const FEED = 'https://data.vatsim.net/v3/vatsim-data.json';
 const CACHE_MS = 15_000;
@@ -9,6 +9,15 @@ const MAX_MINUTES = 1_440;
 // or belongs to another flight than the one offered for booking.
 export function filedMinutes(feed, flight, now) {
   const observation = observeNetwork(feed, OWNER_CID, now);
+  // Before the owner connects, the filed plan of the announced flight is the source (DA-FR-156).
+  if (observation.status === 'offline') {
+    const plan = observePrefile(feed, OWNER_CID, now);
+    const same =
+      plan?.arrivesAt &&
+      ['callsign', 'departure', 'arrival', 'aircraft'].every((key) => plan[key] === flight[key]);
+    const minutes = same ? (plan.arrivesAt - plan.departsAt) / 60_000 : 0;
+    return minutes >= 1 && minutes <= MAX_MINUTES ? minutes : null;
+  }
   if (observation.status !== 'live') return null;
   const { callsign, departure, arrival, filedDuration } = observation.data;
   if (
@@ -30,14 +39,25 @@ export function pilotFeed(text, cid) {
   const end = text.indexOf('"controllers":[', start);
   const header = /"update_timestamp":"([^"]{1,40})"/.exec(text.slice(0, start));
   if (start < 0 || end < 0 || !header) throw new Error('VATSIM feed format');
-  const pilots = [];
   const mark = '{"cid":' + cid + ',';
-  for (let at = text.indexOf(mark, start); at >= 0 && at < end; at = text.indexOf(mark, at + 1)) {
-    const next = text.indexOf('{"cid":', at + 1);
-    const stop = next < 0 || next > end ? text.lastIndexOf(']', end) : text.lastIndexOf(',', next);
-    pilots.push(JSON.parse(text.slice(at, stop)));
-  }
-  return { general: { update_timestamp: header[1] }, pilots };
+  const entries = (from, to) => {
+    const found = [];
+    for (let at = text.indexOf(mark, from); at >= 0 && at < to; at = text.indexOf(mark, at + 1)) {
+      const next = text.indexOf('{"cid":', at + 1);
+      const last = next < 0 || next > to;
+      const stop = last ? text.lastIndexOf(']', to) : text.lastIndexOf(',', next);
+      found.push(JSON.parse(text.slice(at, stop)));
+    }
+    return found;
+  };
+  const planned = text.indexOf('"prefiles":[', end);
+  const plannedEnd = text.indexOf('"facilities":[', planned);
+  return {
+    general: { update_timestamp: header[1] },
+    pilots: entries(start, end),
+    // Without this section only planned flights are unknown; a live flight is still followed.
+    prefiles: planned < 0 || plannedEnd < 0 ? [] : entries(planned, plannedEnd),
+  };
 }
 
 export async function readFeed() {
