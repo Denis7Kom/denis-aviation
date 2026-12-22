@@ -1,5 +1,5 @@
-// Cabins of real airlines, one for each type (docs/CABIN_LAYOUTS_DESIGN.md). Publish a new version
-// when any seat or cabin position changes.
+// The cabins of Denis Aviation, one for each family (docs/CABIN_LAYOUTS_DESIGN.md). Publish a new
+// version when any seat or cabin position changes.
 //
 // A deck is read from the nose to the tail. A room is what stands across the cabin between two
 // rows: left, centre, right and a pair of doors. A cabin part has its rows and the letters of
@@ -10,19 +10,34 @@ const wall = { wall: true };
 
 const layouts = [
   {
+    family: 'E190',
+    codes: 'E170 E75S E75L E190 E195 E290 E295 BCS1 BCS3 CRJ1 CRJ2 CRJ7 CRJ9 CRJX',
+    exits: [11],
+    quiet: [6, 7],
+    decks: [
+      {
+        deck: 'main',
+        wing: [9, 15],
+        plan: [
+          room('wc', null, 'galley', true),
+          part('economy', 1, 25, 'AC/DF'),
+          room('galley', null, 'wc', true),
+        ],
+      },
+    ],
+  },
+  {
     family: 'B737',
     codes: 'B731 B732 B733 B734 B735 B736 B737 B738 B739 B37M B38M B39M B3XM',
-    exits: [17, 18],
+    exits: [16, 17],
+    quiet: [9, 10],
     decks: [
       {
         deck: 'main',
         wing: [14, 21],
         plan: [
           room('wc', null, 'galley', true),
-          part('business', 1, 4, 'AB/EF'),
-          wall,
-          part('comfort', 10, 18, 'ABC/DEF'),
-          part('economy', 19, 33, 'ABC/DEF'),
+          part('economy', 1, 33, 'ABC/DEF', { 1: 'ABC/', 13: null }),
           room('wc', null, 'wc', true),
         ],
       },
@@ -31,17 +46,15 @@ const layouts = [
   {
     family: 'A320',
     codes: 'A318 A319 A320 A19N A20N',
-    exits: [15, 16],
+    exits: [12, 13],
+    quiet: [7, 8],
     decks: [
       {
         deck: 'main',
-        wing: [13, 20],
+        wing: [10, 17],
         plan: [
           room('wc', null, 'galley', true),
-          part('business', 1, 4, 'AB/EF'),
-          wall,
-          part('comfort', 10, 12, 'ABC/DEF'),
-          part('economy', 13, 33, 'ABC/DEF', { 33: 'ABC/' }),
+          part('economy', 1, 30, 'ABC/DEF'),
           room('wc', null, 'wc', true),
         ],
       },
@@ -50,18 +63,18 @@ const layouts = [
   {
     family: 'A321',
     codes: 'A321 A21N',
-    exits: [23, 24],
+    exits: [8, 21],
+    quiet: [13, 14],
     decks: [
       {
         deck: 'main',
-        wing: [20, 28],
+        wing: [12, 20],
         plan: [
           room('wc', null, 'galley', true),
-          part('business', 1, 5, 'AB/EF'),
+          part('business', 1, 4, 'AB/EF'),
           wall,
-          part('comfort', 10, 20, 'ABC/DEF', { 10: 'ABC/*' }),
-          part('economy', 21, 39, 'ABC/DEF', { 39: 'ABC/' }),
-          room('wc', null, 'wc', true),
+          part('economy', 6, 33, 'ABC/DEF', { 8: 'BC/DE', 21: 'BC/DE' }),
+          room('wc2', null, 'wc', true),
         ],
       },
     ],
@@ -70,6 +83,7 @@ const layouts = [
     family: 'A330',
     codes: 'A332 A333 A338 A339',
     exits: [42],
+    quiet: [35, 36, 49, 50],
     decks: [
       {
         deck: 'main',
@@ -92,21 +106,24 @@ const layouts = [
     family: 'A350',
     codes: 'A359 A35K',
     exits: [40],
+    quiet: [49, 50],
     decks: [
       {
         deck: 'main',
         wing: [20, 34],
         plan: [
           room('wc', 'galley', null, true),
-          part('business', 1, 11, 'A/DG/K'),
+          part('first', 1, 2, 'A/DG/K'),
+          room(null, 'galley', null),
+          part('business', 5, 12, 'A/DG/K'),
           room('wc', 'galley', 'wc', true),
-          part('business', 15, 17, 'A/DG/K'),
+          part('business', 14, 16, 'A/DG/K'),
           wall,
-          part('comfort', 20, 26, 'AC/DEFG/HK'),
+          part('comfort', 20, 23, 'AC/DEFG/HK'),
           wall,
           part('economy', 30, 35, 'ABC/DFG/HJK'),
           room('wc', 'wc2', 'wc', true),
-          part('economy', 40, 59, 'ABC/DFG/HJK', { 40: 'ABC//HJK', 58: '/DFG/', 59: '/DFG/' }),
+          part('economy', 40, 60, 'ABC/DFG/HJK', { 40: 'ABC//HJK', 59: '/DFG/', 60: '/DFG/' }),
           room('wc', 'galley', 'wc', true),
         ],
       },
@@ -116,22 +133,23 @@ const layouts = [
     family: 'B787',
     codes: 'B788 B789 B78X',
     exits: [28],
+    quiet: [23, 24, 35, 36],
     decks: [
       {
         deck: 'main',
         wing: [15, 26],
         plan: [
           room('wc', 'galley', null, true),
-          part('business', 1, 8, 'A/DG/K', { 1: 'A//K' }),
+          part('business', 1, 5, 'A/DG/K'),
           room('wc', 'galley', 'wc', true),
-          part('business', 9, 11, 'A/DG/K', { 11: 'A//K' }),
+          part('business', 6, 7, 'A/DG/K'),
           wall,
-          part('comfort', 15, 16, 'AC/DEG/HK'),
+          part('comfort', 15, 17, 'AC/DEG/HK'),
           wall,
           part('economy', 20, 27, 'ABC/DFG/HJK'),
           room('wc', 'wc', 'wc', true),
-          part('economy', 28, 42, 'ABC/DFG/HJK', { 28: 'ABC//HJK', 41: '*/DFG/*', 42: '/DFG/' }),
-          room(null, 'galley', null, true),
+          part('economy', 28, 43, 'ABC/DFG/HJK', { 28: 'ABC//HJK', 43: '/DFG/' }),
+          room('wc', 'galley', 'wc', true),
         ],
       },
     ],
@@ -139,23 +157,26 @@ const layouts = [
   {
     family: 'B777-200',
     codes: 'B772 B77L',
-    exits: [30],
+    exits: [28, 47],
+    quiet: [37, 38, 52, 53],
     decks: [
       {
         deck: 'main',
-        wing: [15, 29],
+        wing: [29, 43],
         plan: [
           room('wc', 'galley', 'wc', true),
-          part('business', 1, 9, 'A/DG/K', { 1: 'A//K' }),
-          room('wc', 'galley', null, true),
-          part('business', 10, 14, 'A/DG/K', { 13: null, 14: 'A//K' }),
-          wall,
-          part('comfort', 15, 19, 'AC/DEFG/HK'),
-          wall,
-          part('economy', 25, 29, 'ABC/DEFG/HJK'),
+          part('business', 7, 12, 'A/DG/K'),
+          room(null, 'wc', null, true),
+          part('economy', 28, 46, 'ABC/DFG/HJK', { 28: 'ABC//HJK' }),
           room('wc', 'wc', 'wc', true),
-          part('economy', 30, 44, 'ABC/DEFG/HJK', { 30: 'ABC//HJK', 43: '/DEFG/', 44: '/DEFG/' }),
-          room('wc', 'galley', 'wc', true),
+          part('economy', 47, 60, 'ABC/DFG/HJK', {
+            47: 'ABC//HJK',
+            58: 'AC/DFG/HJK',
+            59: '/DFG/',
+            60: '/DFG/',
+          }),
+          room('wc', 'wc', 'wc', true),
+          room(null, 'galley', null),
         ],
       },
     ],
@@ -164,10 +185,11 @@ const layouts = [
     family: 'B777-300',
     codes: 'B773 B77W',
     exits: [30],
+    quiet: [37, 38],
     decks: [
       {
         deck: 'main',
-        wing: [17, 30],
+        wing: [14, 32],
         plan: [
           room('wc', 'galley', 'wc', true),
           part('first', 1, 2, 'A/DG/K'),
@@ -176,15 +198,13 @@ const layouts = [
           room('wc', 'galley', 'wc', true),
           part('business', 7, 16, 'A/DG/K'),
           room('wc', 'galley', 'wc', true),
-          part('business', 17, 20, 'A/DG/K'),
-          wall,
           part('comfort', 25, 27, 'AC/DEFG/HK'),
           room(null, 'wc', null, true),
-          part('economy', 30, 42, 'ABC/DEFG/HJK', {
+          part('economy', 30, 46, 'ABC/DEFG/HJK', {
             30: 'ABC//HJK',
-            40: 'AC/DEFG/HK',
-            41: 'AC/DEFG/HK',
-            42: '/DEFG/',
+            44: 'AC/DEFG/HK',
+            45: 'AC/DEFG/HK',
+            46: '/DEFG/',
           }),
           room('wc', 'wc', 'wc', true),
         ],
@@ -195,6 +215,7 @@ const layouts = [
     family: 'B747',
     codes: 'B741 B742 B743 B744 B748 B74S',
     exits: [36],
+    quiet: [31, 32, 41, 42],
     decks: [
       {
         deck: 'main',
@@ -204,13 +225,11 @@ const layouts = [
           room('wc', null, 'wc', true),
           part('business', 4, 9, 'AC/DG/HK'),
           room('wc', 'galley', 'wc', true),
-          part('business', 10, 11, 'AC/DG/HK'),
+          part('economy', 16, 20, 'ABC/DEFG/HJK'),
           wall,
-          part('economy', 16, 20, 'ABC/DEFG/HJK', { 16: '/DEFG/' }),
-          wall,
-          part('comfort', 21, 21, 'AC/DEFG/HK', { 21: '/DEFG/' }),
+          part('comfort', 21, 21, 'AC/DEFG/HK'),
           room('wc', 'galley', 'wc', true),
-          part('comfort', 22, 25, 'AC/DEFG/HK', { 25: '/DEFG/' }),
+          part('comfort', 22, 25, 'AC/DEFG/HK'),
           wall,
           part('economy', 27, 35, 'ABC/DEFG/HJK', { 27: '/DEFG/' }),
           room(null, 'galley', null, true),
@@ -218,7 +237,7 @@ const layouts = [
             44: 'AC/DEFG/HK',
             45: 'AC/DEFG/HK',
             46: 'AC/DEFG/HK',
-            47: '/DEFG/',
+            47: 'AC/DEFG/HK',
             48: '/DEFG/',
             49: '/DEFG/',
           }),
@@ -230,7 +249,7 @@ const layouts = [
         wing: null,
         plan: [
           room('wc', null, 'wc', true),
-          part('business', 81, 88, 'AC/HK'),
+          part('business', 81, 87, 'AC/HK'),
           room('wc', null, 'galley'),
         ],
       },
@@ -240,6 +259,7 @@ const layouts = [
     family: 'A380',
     codes: 'A388',
     exits: [52, 67, 78],
+    quiet: [59, 60, 72, 73],
     decks: [
       {
         deck: 'main',
@@ -266,6 +286,7 @@ const layouts = [
           part('business', 6, 15, 'A/DG/K', { 6: 'A//K' }),
           room(null, 'galley', null, true),
           part('business', 16, 26, 'A/DG/K', { 16: 'A//K', 17: 'A//K', 26: 'A//K' }),
+          room(null, 'bar', null),
           room('wc', 'wc2', 'wc', true),
         ],
       },
@@ -273,7 +294,7 @@ const layouts = [
   },
 ];
 
-function expandRow(number, cabin, letters, exit) {
+function expandRow(number, cabin, letters, exit, quiet) {
   const groups = letters.split('/');
   const blocks = groups.map((group, block) => {
     const seats = [...group.replaceAll('*', '')];
@@ -288,25 +309,50 @@ function expandRow(number, cabin, letters, exit) {
       if (!window && !aisle) attributes.push('standard');
       if (exit) attributes.push('exit');
       if (exit || cabin === 'comfort') attributes.push('extraLegroom');
+      if (quiet) attributes.push('quiet');
+      // A cabin of its own: in odd rows the chair is by the window, the two in the middle are
+      // apart; in even rows it is by the aisle and the two in the middle are side by side.
+      if (cabin === 'business' && letters === 'A/DG/K') {
+        if (window && number % 2) attributes.push('solo');
+        if (!window && number % 2 === 0) attributes.push('pair');
+      }
       return { id: number + letter, cabin, attributes };
     });
   });
   return { number, exit, blocks, wc: groups.map((group) => group === '*') };
 }
 
-function expandLayout({ family, exits, decks }) {
+// The first and the last row of Economy: what stands before and behind the seats of each lane.
+function markEnds(rows, before, behind) {
+  rows.forEach(({ blocks, exit }, index) => {
+    blocks.forEach((block, lane) => {
+      if (!block.length) return;
+      const first = !index || !rows[index - 1].blocks[lane].length;
+      const last = index + 1 === rows.length || !rows[index + 1].blocks[lane].length;
+      for (const { attributes } of block) {
+        if (first && before && !exit) attributes.push('front');
+        if (last && behind) attributes.push('last');
+      }
+    });
+  });
+}
+
+function expandLayout({ family, exits, quiet, decks }) {
   const sections = new Map();
   const drawn = decks.map(({ deck, wing, plan }) => ({
     deck,
     wing,
-    plan: plan.map((item) => {
+    plan: plan.map((item, index) => {
       if (!item.cabin) return item;
       const { cabin, from, to, letters, cut } = item;
       const rows = [];
       for (let number = from; number <= to; number++) {
         const own = Object.hasOwn(cut, number) ? cut[number] : letters;
-        if (own !== null) rows.push(expandRow(number, cabin, own, exits.includes(number)));
+        if (own !== null)
+          rows.push(expandRow(number, cabin, own, exits.includes(number), quiet.includes(number)));
       }
+      if (cabin === 'economy')
+        markEnds(rows, plan[index - 1]?.room || plan[index - 1]?.wall, plan[index + 1]?.room);
       if (!sections.has(cabin)) sections.set(cabin, []);
       sections.get(cabin).push(...rows);
       return { cabin, letters, rows };
@@ -315,7 +361,7 @@ function expandLayout({ family, exits, decks }) {
   const order = ['first', 'business', 'comfort', 'economy'].filter((cabin) => sections.has(cabin));
   return {
     family,
-    version: 2,
+    version: 3,
     // The service looks for a seat in the only section of its class.
     sections: order.map((cabin) => ({ cabin, rows: sections.get(cabin) })),
     decks: drawn,

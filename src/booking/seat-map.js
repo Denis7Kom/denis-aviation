@@ -1,4 +1,5 @@
 import { drawDeck } from './aircraft-drawing.js';
+import { seatMark } from './seat-art.js';
 import { fareFactor } from '../data/fare-factors.js';
 
 // The scheme of the whole aircraft where the passenger presses a seat (DA-FR-158).
@@ -26,6 +27,13 @@ const labels = {
     seats: { one: 'место', few: 'места', other: 'мест' },
     byWindow: 'у окна',
     byExit: 'у выхода',
+    front: 'первый ряд, больше места для ног',
+    quiet: 'тихий ряд',
+    last: 'последний ряд, спинка не откидывается',
+    solo: 'вплотную к окну',
+    pair: 'рядом для двоих',
+    bar: 'Бар',
+    marks: { front: 'Первый ряд', quiet: 'Тихий ряд', last: 'Последний ряд' },
   },
   en: {
     scheme: 'Aircraft scheme',
@@ -50,6 +58,13 @@ const labels = {
     seats: { one: 'seat', other: 'seats' },
     byWindow: 'window',
     byExit: 'exit row',
+    front: 'first row, more legroom',
+    quiet: 'quiet row',
+    last: 'last row, the back does not recline',
+    solo: 'right by the window',
+    pair: 'side by side for two',
+    bar: 'Bar',
+    marks: { front: 'First row', quiet: 'Quiet row', last: 'Last row' },
   },
   it: {
     scheme: 'Schema dell’aereo',
@@ -74,6 +89,13 @@ const labels = {
     seats: { one: 'posto', other: 'posti' },
     byWindow: 'finestrino',
     byExit: 'uscita',
+    front: 'prima fila, più spazio per le gambe',
+    quiet: 'fila tranquilla',
+    last: 'ultima fila, lo schienale non si reclina',
+    solo: 'accanto al finestrino',
+    pair: 'affiancati, per due',
+    bar: 'Bar',
+    marks: { front: 'Prima fila', quiet: 'Fila tranquilla', last: 'Ultima fila' },
   },
 };
 const seatsOf = (layout) =>
@@ -89,7 +111,8 @@ function price(factors, locale) {
   const low = Math.min(...factors);
   const high = Math.max(...factors);
   if (high === 1) return labels[locale].ordinary;
-  if (high < 1.5) return '+' + Math.round((high - 1) * 100) + '\u00a0%';
+  if (high < 1.5)
+    return (high < 1 ? '−' : '+') + Math.abs(Math.round((high - 1) * 100)) + '\u00a0%';
   const format = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 });
   return '×' + format.format(low) + (high > low ? '–' + format.format(high) : '');
 }
@@ -104,8 +127,10 @@ export function seatLegend(layout, locale) {
     const count =
       seats.length + ' ' + (text.seats[plural.select(seats.length)] ?? text.seats.other);
     const dearer = (id, words) => {
-      const own = seats.filter(({ attributes }) => attributes.includes(id));
-      // A window by an exit costs as an exit.
+      // A window by an exit costs as an exit; the last row is cheaper.
+      const own = seats.filter(
+        ({ attributes }) => attributes.includes(id) && !attributes.includes('last'),
+      );
       const factor = Math.min(...own.map(fareFactor));
       return own.length ? [words + ' ' + price([factor], locale)] : [];
     };
@@ -132,7 +157,9 @@ export function seatFacts(seat, locale) {
     place: [
       ...places.map((id) => text[id]),
       ...(seat.attributes.includes('exit') ? [text.nearExit] : []),
-      ...(seat.attributes.includes('extraLegroom') ? [text.extraLegroom] : []),
+      ...['extraLegroom', 'front', 'quiet', 'last', 'solo', 'pair']
+        .filter((id) => seat.attributes.includes(id))
+        .map((id) => text[id]),
     ].join(', '),
     price: factor === 1 ? text.ordinary : price([factor], locale) + ' ' + text.against,
   };
@@ -167,8 +194,10 @@ function drawLegend(layout, locale) {
   return list;
 }
 
-function drawKey(locale) {
+function drawKey(layout, locale) {
   const text = labels[locale];
+  const rooms = new Set(layout.decks.flatMap(({ plan }) => plan.flatMap(({ room }) => room ?? [])));
+  const seats = seatsOf(layout);
   const list = node('ul', 'seat-key');
   for (const [kind, name] of [
     ['chosen', text.chosen],
@@ -176,9 +205,22 @@ function drawKey(locale) {
     ['exit', text.exit],
     ['wc', text.wc],
     ['galley', text.galley],
+    ...(rooms.has('bar') ? [['bar', text.bar]] : []),
   ]) {
     const item = node('li');
     item.append(swatch(kind), node('span', '', name));
+    list.append(item);
+  }
+  // The special rows of Economy with what they cost.
+  for (const id of ['front', 'quiet', 'last']) {
+    const own = seats.filter(({ attributes }) => attributes.includes(id));
+    if (!own.length) continue;
+    const item = node('li');
+    const badge = node('span', 'seat-sign');
+    badge.setAttribute('aria-hidden', 'true');
+    badge.innerHTML = `<svg viewBox="0 0 9.4 9.6">${seatMark(id)}</svg>`;
+    const factor = Math.min(...own.map(fareFactor));
+    item.append(badge, node('span', '', text.marks[id] + ' ' + price([factor], locale)));
     list.append(item);
   }
   return list;
@@ -210,11 +252,17 @@ export function createSeatMap(root, choose) {
     aircraft.style.width = width + 'px';
     aircraft.style.height = height + 'px';
     aircraft.innerHTML = svg;
-    buttons = seats.map(({ seat, suite, x, y, width: w, height: h }) => {
-      const button = node('button', suite ? 'seat seat-suite' : 'seat', seat.id.replace(/\d+/, ''));
+    buttons = seats.map(({ seat, art, x, y, width: w, height: h }) => {
+      const button = node('button', 'seat');
       button.type = 'button';
       button.value = seat.id;
       button.dataset.kind = seat.cabin;
+      const special = ['front', 'quiet', 'last'].find((id) => seat.attributes.includes(id));
+      if (special) button.dataset.row = special;
+      button.innerHTML = art.svg;
+      const letter = node('span', '', seat.id.replace(/\d+/, ''));
+      Object.assign(letter.style, { left: art.x + 'px', top: art.y + 'px' });
+      button.append(letter);
       Object.assign(button.style, {
         left: x + 'px',
         top: y + 'px',
@@ -352,7 +400,7 @@ export function createSeatMap(root, choose) {
         viewport.setAttribute('aria-label', labels[locale].scheme);
         root.append(drawLegend(layout, locale));
         if (layout.decks.length > 1) root.append(drawDecks());
-        root.append(viewport, drawKey(locale));
+        root.append(viewport, drawKey(layout, locale));
         const own = layout.decks.find(({ plan }) =>
           plan.some(({ rows }) => rows?.some(({ blocks }) => findIn(blocks, chosen))),
         );
