@@ -33,15 +33,15 @@ const layouts = [
   },
   {
     family: 'B737',
-    codes: 'B731 B732 B733 B734 B735 B736 B737 B738 B37M B38M',
-    exits: [16, 17],
-    quiet: [9, 10],
+    codes: 'B731 B732 B733 B734 B735 B736 B737 B37M',
+    exits: [10],
+    quiet: [6, 7],
     decks: [
       {
         deck: 'main',
         plan: [
           room('wc', null, 'galley', true),
-          part('economy', 1, 33, 'ABC/DEF', { 1: 'ABC/', 13: null }),
+          part('economy', 1, 21, 'ABC/DEF'),
           room('wc', null, 'wc', true),
         ],
       },
@@ -49,7 +49,7 @@ const layouts = [
   },
   {
     family: 'B737-900',
-    codes: 'B739 B39M B3XM',
+    codes: 'B738 B739 B38M B39M B3XM',
     exits: [17, 18, 27],
     quiet: [11, 12],
     decks: [
@@ -148,22 +148,22 @@ const layouts = [
   {
     family: 'B787',
     codes: 'B788 B789 B78X',
-    exits: [28],
-    quiet: [23, 24, 35, 36],
+    exits: [30],
+    quiet: [23, 24, 37, 38],
     decks: [
       {
         deck: 'main',
         plan: [
-          room('wc', 'galley', null, true),
-          part('business', 1, 5, 'A/DG/K'),
           room('wc', 'galley', 'wc', true),
-          part('business', 6, 7, 'A/DG/K'),
+          part('first', 1, 2, 'A/DG/K'),
+          room(null, 'galley', null),
+          part('business', 3, 9, 'A/DG/K'),
+          room(null, 'galley', null, true),
+          part('comfort', 11, 14, 'AC/DEG/HK'),
           wall,
-          part('comfort', 15, 17, 'AC/DEG/HK'),
-          wall,
-          part('economy', 20, 27, 'ABC/DFG/HJK'),
-          room('wc', 'wc', 'wc', true),
-          part('economy', 28, 43, 'ABC/DFG/HJK', { 28: 'ABC//HJK', 43: '/DFG/' }),
+          part('economy', 17, 29, 'ABC/DFG/HJK'),
+          room('wc', 'wc2', 'wc', true),
+          part('economy', 30, 45, 'ABC/DFG/HJK', { 30: 'ABC//HJK', 45: '/DFG/' }),
           room('wc', 'galley', 'wc', true),
         ],
       },
@@ -372,7 +372,7 @@ function expandLayout({ family, exits, quiet, decks }) {
   const order = ['first', 'business', 'comfort', 'economy'].filter((cabin) => sections.has(cabin));
   return {
     family,
-    version: 4,
+    version: 5,
     // The service looks for a seat in the only section of its class.
     sections: order.map((cabin) => ({ cabin, rows: sections.get(cabin) })),
     decks: drawn,
