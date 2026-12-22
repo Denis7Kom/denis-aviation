@@ -24,8 +24,11 @@ const count = (text, pattern) => text.match(pattern).length;
 for (const pattern of [/^## /gm, /^\| /gm, /^- /gm])
   assert.equal(count(english, pattern), count(doc, pattern), `same number of ${pattern}`);
 const words = (text) => text.replace(/\s+/g, '');
+// Only the text between the tags is compared.
 const shown = words(
-  page.slice(page.indexOf('class="policy-text" lang="en"')).replace(/<[^>]+>/g, ''),
+  [...page.slice(page.indexOf('class="policy-text" lang="en"')).matchAll(/>([^<]+)/g)]
+    .map(([, text]) => text)
+    .join(''),
 );
 for (const line of english.split('\n').filter((text) => text && !text.startsWith('This is the')))
   for (const part of line.split('|').map((cell) => cell.replace(/^(#+|-) /, '').trim()))
