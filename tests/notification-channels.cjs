@@ -2,7 +2,7 @@ const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
 const { DatabaseSync } = require('node:sqlite');
 
-// DA-FR-147 to DA-FR-150 / TCS-NOT-08 to TCS-NOT-11.
+// DA-FR-147 to DA-FR-151 / TCS-NOT-08 to TCS-NOT-12.
 async function main() {
   const { handleEmailChannel, letter, sendPendingEmail, ensureEmailTables } =
     await import('../telegram-notifier/email.js');
@@ -176,6 +176,18 @@ async function main() {
   for (const value of ['EGLL', 'KLAX', '12A', 'B42', 'Business', '2A9F04CD'])
     assert.ok(mail.htmlContent.includes(value) && mail.textContent.includes(value), value);
   assert.equal(count('email_delivery'), 0);
+
+  // TCS-NOT-12: one service letter to the owner after 60 days without letters.
+  const day = 24 * 60 * 60 * 1000;
+  await sendPendingEmail(env, brevo, Date.now() + 59 * day);
+  assert.equal(sent.length, 3, 'recent letters are enough');
+  status = 401;
+  await assert.rejects(sendPendingEmail(env, brevo, Date.now() + 61 * day), /Service letter.*401/);
+  status = 201;
+  await sendPendingEmail(env, brevo, Date.now() + 61 * day);
+  await sendPendingEmail(env, brevo, Date.now() + 62 * day);
+  assert.equal(sent.length, 4);
+  assert.deepEqual(sent[3].to, [{ email: 'pilot@example.com' }]);
   assert.match(letter('message', 'ж'.repeat(400), 'ru').textContent, /ж{150}…/);
   assert.ok(!noticeText('ticket', JSON.stringify(ticket)).includes('Anna'), 'no name in Telegram');
 
