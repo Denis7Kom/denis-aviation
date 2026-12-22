@@ -1320,14 +1320,14 @@
     }
   };
   var colors = {
-    paper: "#FFFFFF",
-    stub: "#EEF4FC",
-    ink: "#0D1C36",
-    muted: "#52627C",
-    blue: "#1B5FC4",
+    paper: "#F5EEE3",
+    stub: "#EADFCE",
+    ink: "#1B1416",
+    muted: "#5E534C",
+    blue: "#1A55B0",
     red: "#C8102E",
     green: "#0A6F69",
-    line: "#DBE3EE"
+    line: "#D8CAB6"
   };
   var MONO = "ui-monospace,SFMono-Regular,'JetBrains Mono',Menlo,Consolas,'Liberation Mono',monospace";
   var SERIF = "'Iowan Old Style','Palatino Linotype',Palatino,Georgia,'Times New Roman',serif";
@@ -1548,7 +1548,7 @@
   function passSvg(facts, { layout: layout2 = "wide", scale = 1, outline = false } = {}) {
     const id = "pass" + ++count;
     const { width, height, body, stub } = (layout2 === "tall" ? tall : wide)(facts, id);
-    return `<svg xmlns="http://www.w3.org/2000/svg" class="pass-${layout2}" viewBox="0 0 ${width} ${height}" width="${width * scale}" height="${height * scale}" role="img" aria-label="${escape(caption(facts))}"><defs><clipPath id="${id}card"><rect width="${width}" height="${height}" rx="16"/></clipPath></defs><g clip-path="url(#${id}card)"><g class="pass-stub">${stub}</g><g class="pass-body">${body}</g></g>` + // White paper on a white sheet needs an edge.
+    return `<svg xmlns="http://www.w3.org/2000/svg" class="pass-${layout2}" viewBox="0 0 ${width} ${height}" width="${width * scale}" height="${height * scale}" role="img" aria-label="${escape(caption(facts))}"><defs><clipPath id="${id}card"><rect width="${width}" height="${height}" rx="16"/></clipPath></defs><g clip-path="url(#${id}card)"><g class="pass-stub">${stub}</g><g class="pass-body">${body}</g></g>` + // Light paper on a white sheet needs an edge.
     (outline ? `<rect x=".5" y=".5" width="${width - 1}" height="${height - 1}" rx="16" fill="none" stroke="${colors.muted}" stroke-opacity=".5"/>` : "") + `</svg>`;
   }
   function svgElement(markup) {

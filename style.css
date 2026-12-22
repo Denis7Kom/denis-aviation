@@ -6832,11 +6832,11 @@ html:not(.navigation-ready) #menu {
   }
 }
 
-/* The ticket to fill in: the same white boarding pass as the issued one (DA-FR-159, #284). */
+/* The ticket to fill in: the same beige boarding pass as the issued one (DA-FR-159, #284). */
 .air-ticket {
-  --ink-on-paper: #0d1c36;
-  --quiet: #52627c;
-  --blue: #1b5fc4;
+  --ink-on-paper: #1b1416;
+  --quiet: #5e534c;
+  --blue: #1a55b0;
   --code: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Liberation Mono', monospace;
   --print: 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, 'Times New Roman', serif;
   position: relative;
@@ -6865,7 +6865,7 @@ html:not(.navigation-ready) #menu {
 }
 .air-ticket-body {
   border-radius: 20px 0 0 20px;
-  background: #fff;
+  background: #f5eee3;
 }
 .air-ticket-stub {
   --pad: clamp(20px, 2vw, 28px);
@@ -6873,7 +6873,7 @@ html:not(.navigation-ready) #menu {
   grid-template-rows: auto auto auto 1fr auto;
   gap: 16px;
   border-radius: 0 20px 20px 0;
-  background: #eef4fc;
+  background: #eadfce;
   transform-origin: 0 100%;
 }
 .air-ticket-stub::before {
@@ -6881,7 +6881,7 @@ html:not(.navigation-ready) #menu {
   position: absolute;
   z-index: 1;
   inset: 0 auto 0 -1px;
-  border-left: 2px dashed #8fa0b8;
+  border-left: 2px dashed #a08f7a;
 }
 .air-ticket-band {
   display: flex;
@@ -6938,7 +6938,7 @@ html:not(.navigation-ready) #menu {
   justify-content: space-between;
   gap: 14px 24px;
   padding-top: clamp(16px, 1.8vw, 22px);
-  border-top: 1px solid #dbe3ee;
+  border-top: 1px solid #d8cab6;
 }
 :is(#sim-reservations, #booking-block) .air-ticket-facts dt,
 .air-ticket-person label,
@@ -6975,9 +6975,9 @@ html:not(.navigation-ready) #menu {
   min-height: 50px;
   box-sizing: border-box;
   padding: 0 14px;
-  border: 1.5px solid #8395ae;
+  border: 1.5px solid #8f7f6c;
   border-radius: 10px;
-  background: #f7f9fc;
+  background: #fcf8f1;
   color: var(--ink-on-paper);
   font: 700 17px var(--code);
 }
@@ -6990,7 +6990,7 @@ html:not(.navigation-ready) #menu {
   line-height: 1.5;
 }
 .air-ticket [data-ranking-notice] a {
-  color: #1d55a0;
+  color: #1a55b0;
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -7057,10 +7057,10 @@ html:not(.navigation-ready) #menu {
   white-space: nowrap;
 }
 .air-ticket-stub .button:hover {
-  background: #154c9e;
+  background: #134488;
 }
 .air-ticket :is(input, .button):focus-visible {
-  outline: 3px solid #0d1c36;
+  outline: 3px solid #1b1416;
   outline-offset: 2px;
 }
 .air-ticket-stamp {
@@ -7080,7 +7080,7 @@ html:not(.navigation-ready) #menu {
   position: absolute;
   width: 7px;
   height: 5px;
-  background: #fff;
+  background: #f5eee3;
   box-shadow: 0 1px 2px #0005;
   pointer-events: none;
 }
@@ -7109,7 +7109,7 @@ html:not(.navigation-ready) #menu {
   }
   .air-ticket-stub::before {
     inset: -1px 0 auto;
-    border-top: 2px dashed #8fa0b8;
+    border-top: 2px dashed #a08f7a;
     border-left: 0;
   }
   .air-ticket-stamp {
