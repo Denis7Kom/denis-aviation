@@ -8,6 +8,7 @@ exports.bookingWorld = async () => {
   const { SCHEDULE_PATH, settleSchedule } = await import('../../booking-service/schedule.js');
   const { settleFleet } = await import('../../booking-service/fleet.js');
   const { settleLog } = await import('../../booking-service/flight-log.js');
+  const { recordTrack } = await import('../../booking-service/flight-track.js');
   const { trackFlight } = await import('../../booking-service/tracker.js');
   const { filedRoute, vatsimPlan } = await import('../../booking-service/vatsim.js');
   const { creditNextTickets } = await import('../../booking-service/account.js');
@@ -148,6 +149,7 @@ exports.bookingWorld = async () => {
         await creditNextTickets(store);
         await settleFleet({ store, source: source(), now: w.now });
         await settleLog({ store, now: w.now });
+        await recordTrack({ store, source: source(), now: w.now });
       }
     };
     w.complete = async (route = {}, to = 'EGLL', from = 'LIRN') => {

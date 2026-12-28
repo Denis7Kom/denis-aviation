@@ -135,6 +135,7 @@ try {
       ['fleet', 'current'],
       ['flightBriefings', 'pilot'],
       ['flightLog', 'current'],
+      ['flightTracks', 'index'],
       ['destinationVote', 'current'],
       ['reservationUsers', 'alice', 'votes', 'current'],
       ['reservationUsers', 'alice', 'journeys', 'flight-1'],

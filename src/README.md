@@ -12,6 +12,7 @@ Source of the browser code and of every page. The root `*.js` bundles and `*.htm
 | vote/                                           | «Куда летим дальше?», the vote for a destination on «Полёты»; bundled as `vote-page.js`            |
 | fleet/                                          | «Авиапарк», the individual aircraft of the fleet on «Полёты»; bundled as `fleet-page.js`           |
 | flight-log/                                     | «Записано сайтом», the statistics of recorded flights on «Полёты»; bundled as `flight-log-page.js` |
+| replay/                                         | «Повтор рейса», the recorded track of a flight for «Кабинет» and «Админка»                         |
 | [booking/](booking/README.md)                   | Reservation flow in the browser; bundled as `booking-page.js`                                      |
 | [account/](account/README.md)                   | Passenger account page; bundled as `account-page.js`                                               |
 | [flight-lifecycle/](flight-lifecycle/README.md) | Flight phase rules and public flight store                                                         |

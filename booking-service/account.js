@@ -2,6 +2,7 @@ import { POLICY_VERSION } from '../src/data/policy-version.js';
 import { accountSummary, eligibleFlight } from './loyalty.js';
 import { routeKm } from './fare.js';
 import { refreshPublicEntry } from './ranking.js';
+import { recorded } from './flight-track.js';
 import { withTransfers } from './connections.js';
 import { currentTicket } from './prebooking.js';
 import { SCHEDULE_PATH } from './schedule.js';
@@ -101,6 +102,7 @@ export async function accountData(store, uid) {
   const tickets = await store.listDocuments(root + '/tickets');
   const journeys = await store.listDocuments(root + '/journeys');
   const profile = await store.get(root + '/profile/current');
+  const replays = journeys.length ? await recorded(store) : new Set();
   const coming = tickets.some(({ scheduled, status }) => scheduled && status !== 'cancelled');
   const [live, schedule] = coming
     ? await Promise.all([store.get('liveFlight/current'), store.get(SCHEDULE_PATH)])
@@ -112,7 +114,9 @@ export async function accountData(store, uid) {
       tickets.map((ticket) => currentTicket(ticket, live, schedule?.flights ?? [])),
       schedule?.flights ?? [],
     ).sort((a, b) => b.confirmedAt - a.confirmedAt),
-    journeys: journeys.sort((a, b) => b.blockOnAt - a.blockOnAt),
+    journeys: journeys
+      .map((journey) => (replays.has(journey.flight) ? { ...journey, replay: true } : journey))
+      .sort((a, b) => b.blockOnAt - a.blockOnAt),
     summary: accountSummary(journeys),
   };
 }

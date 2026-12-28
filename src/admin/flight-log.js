@@ -1,5 +1,6 @@
 import { aircraftName } from '../data/aircraft-types.js';
 import { flightTime } from '../data/airframe-words.js';
+import { replayWords } from '../data/replay-words.js';
 import { language, note } from './copy.js';
 
 const PAGE = 10;
@@ -22,7 +23,7 @@ const element = (tag, className, content) => {
 };
 
 // «Журнал полётов»: the owner completes the flights that the service has logged (DA-FR-212).
-export function createFlightLog(card, load, send) {
+export function createFlightLog(card, load, send, replay) {
   const find = (name) => card.querySelector('[data-log-' + name + ']');
   const [form, list, status, back, more, title] = [
     ...['form', 'list', 'status', 'back', 'more', 'title'].map(find),
@@ -82,6 +83,15 @@ export function createFlightLog(card, load, send) {
         button.addEventListener('click', () => open(flight));
         const buttons = element('div', 'admin-buttons', '');
         buttons.append(button);
+        if (flight.replay) {
+          const again = element('button', 'button', replayWords[language()].replay);
+          again.type = 'button';
+          again.setAttribute('aria-label', `${again.textContent}: ${nameOf(flight)}`);
+          again.addEventListener('click', () =>
+            replay.open({ id: flight.id, title: nameOf(flight) }),
+          );
+          buttons.append(again);
+        }
         const day = new Intl.DateTimeFormat(language(), { dateStyle: 'medium', timeZone: 'UTC' });
         row.append(
           element('span', 'plan-time', day.format(flight.onAt)),

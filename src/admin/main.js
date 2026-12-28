@@ -5,6 +5,7 @@ import { createBriefing } from './briefing.js';
 import { copy, language, note } from './copy.js';
 import { createFleet } from './fleet.js';
 import { createFlightLog } from './flight-log.js';
+import { createReplay } from '../replay/player.js';
 import { createReview } from './review.js';
 import { createRouteFinder } from './route-finder.js';
 import { createSchedule } from './schedule.js';
@@ -53,10 +54,12 @@ const vote = createVote(root.querySelector('#admin-vote'), {
   send: (input) => api('/admin/vote', input),
   plan: schedule.plan,
 });
+const replay = createReplay((id) => api('/replay?flight=' + encodeURIComponent(id)), language);
 const flightLog = createFlightLog(
   root.querySelector('#admin-log'),
   () => api('/admin/log'),
   (input) => api('/admin/log', input),
+  replay,
 );
 const fleet = createFleet(
   root.querySelector('#admin-fleet'),
@@ -290,6 +293,7 @@ function open(user) {
   schedule.wait();
   fleet.wait();
   flightLog.wait();
+  replay.close();
   routeFinder.wait();
   vote.wait();
   briefing.close();

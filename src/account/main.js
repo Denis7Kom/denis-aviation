@@ -1,5 +1,6 @@
 import { flightTime, placeName } from '../data/airframe-words.js';
 import { POLICY_VERSION } from '../data/policy-version.js';
+import { replayWords } from '../data/replay-words.js';
 import { skyclubPoints } from '../data/skyclub-points.js';
 import { notificationChannels } from './channels.js';
 import { notifier } from './notifier.js';
@@ -7,6 +8,7 @@ import { requestList } from './requests.js';
 import { passengerName } from '../booking/recovery.js';
 import { loadMotion, replacePass } from '../booking/ticket-motion.js';
 import { ticketView } from '../booking/ticket-view.js';
+import { createReplay } from '../replay/player.js';
 import { formerTicket, seenReplacements, ticketGroups } from './tickets.js';
 
 const root = document.querySelector('.passenger-account');
@@ -140,6 +142,7 @@ const copy = {
 };
 
 const language = () => (copy[document.documentElement.lang] ? document.documentElement.lang : 'ru');
+const replay = createReplay((id) => api('/replay?flight=' + encodeURIComponent(id)), language);
 const t = (key) => copy[language()][key] ?? copy[language()].unavailable;
 const label = (key) => copy[language()][key];
 function setStatus(key) {
@@ -351,7 +354,18 @@ function render(data) {
     open.className = 'button';
     open.setAttribute('aria-label', `${t('openTicket')}: ${route}, ${ticket.seat}`);
     open.dataset.ticketReference = ticket.reference;
-    item.append(line, chip, open);
+    item.append(line, chip);
+    if (journey?.replay) {
+      const again = node('button', replayWords[language()].replay);
+      again.type = 'button';
+      again.className = 'button';
+      again.setAttribute('aria-label', `${again.textContent}: ${route}`);
+      again.addEventListener('click', () => replay.open({ id: journey.flight, title: route }));
+      const buttons = node('div');
+      buttons.className = 'row-buttons';
+      buttons.append(again, open);
+      item.append(buttons);
+    } else item.append(open);
     tickets.append(item);
   }
   renderTicket();
@@ -550,6 +564,7 @@ async function start() {
   sdk.onAuthStateChanged(auth, async (current) => {
     generation++;
     user = current;
+    replay.close();
     lastData = null;
     showPrivate(false);
     // Signed in: no guest texts, even while the data loads or the service is down.

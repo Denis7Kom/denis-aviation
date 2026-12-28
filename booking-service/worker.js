@@ -27,6 +27,7 @@ import { lastPlan } from './simbrief.js';
 import { searchAirports } from './where2fly.js';
 import { FLEET_PATH, publicFleet, removeAircraft, saveAircraft, settleFleet } from './fleet.js';
 import { readLog, saveLogged, settleLog } from './flight-log.js';
+import { readTrack, recordTrack, recorded } from './flight-track.js';
 import { departureGate } from '../src/flight-lifecycle/gate.js';
 import {
   discountOf,
@@ -493,6 +494,7 @@ export function bookingApi({
             pathname === '/admin/log' ||
             pathname === '/admin/vote' ||
             pathname === '/vote/mine' ||
+            pathname === '/replay' ||
             pathname === '/admin/passengers')
         )
       )
@@ -564,10 +566,21 @@ export function bookingApi({
       }
       if (pathname === '/admin/log') {
         if (identity.owner !== true) throw new BookingError('auth', 403);
-        if (request.method === 'GET') return response(await readLog(store));
-        const result = await saveLogged(store, uid, await body(request), now());
-        logCache = null;
-        return response(result);
+        const result =
+          request.method === 'GET'
+            ? await readLog(store)
+            : await saveLogged(store, uid, await body(request), now());
+        if (request.method === 'POST') logCache = null;
+        const replays = await recorded(store);
+        const flights = result.flights.map((flight) =>
+          replays.has(flight.id) ? { ...flight, replay: true } : flight,
+        );
+        return response({ flights });
+      }
+      if (pathname === '/replay') {
+        const track = await readTrack(store, { uid, owner: identity.owner }, wanted);
+        if (!track) throw new BookingError('notFound', 404);
+        return response(track);
       }
       if (pathname === '/vote/mine') return response(await ownChoice(store, uid));
       if (pathname === '/vote') {
@@ -690,6 +703,7 @@ export default {
         await creditNextTickets(store);
         await settleFleet({ store, source, now });
         await settleLog({ store, now });
+        await recordTrack({ store, source, now });
       }
     }
   },

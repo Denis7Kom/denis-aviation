@@ -1,6 +1,6 @@
 # Test Case Specification (TCS) and acceptance scenarios
 
-Reference: DA-TCS · Version: 0.2.66 · Status: Draft · Baseline: 3.11.1 / 60456ea5
+Reference: DA-TCS · Version: 0.2.67 · Status: Draft · Baseline: 3.11.1 / 60456ea5
 
 This document specifies tests; it is not a test execution report. All future scenarios are **not executed**. Existing implementation claims in [RAD](RAD.md) are based on code inspection, not proof of deployed behavior. Source and precedence for future requirements: [owner refinements](FUTURE_VATSIM_PASSENGER_EXPERIENCE.md). Record environment, commit, configuration, date, operator, result and sanitized evidence for every run. Do not record credentials, tokens or real passenger data.
 
@@ -206,6 +206,15 @@ The expected results come from DA-SC-67 to 71. PRE-01 to 05 and the service part
 | TCS-VOT-01 | Open a vote as a guest, a passenger and the owner; 1, 2, 6 and 7 airports, a repeated and an unknown one; yesterday, today, 90 and 91 days ahead; end and delete it.                                                                                | Only the owner writes; wrong values are refused and change nothing; one vote at a time.                                                                                                            | DA-FR-220      |
 | TCS-VOT-02 | Vote, vote for the same and for another airport, two passengers at once, as a guest, for an airport outside the list, in a former vote, after the end; delete the account; read the public answer.                                                  | Each account counts once; the numbers follow every change; the public answer has no account; the choice is removed with the data; the result is public for 14 days after the end.                  | DA-FR-221      |
 | TCS-VOT-03 | On «Полёты» and in «Админка»: vote with and without a sign-in, change it, see the result, plan the winner; without a vote; no answer; RU, EN, IT; phone and desktop; keyboard.                                                                      | Own choice, shares and the last day are clear; the part is absent without a vote; nothing overflows.                                                                                               | DA-FR-220, 221 |
+
+## Replay of a flight, DA-FOS stage 8 (#329)
+
+| Test       | Steps                                                                                                                                                                                  | Expected result                                                                                                                      | Requirement      |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | ---------------- |
+| TCS-RPL-01 | Fly a flight minute by minute: at the stand, taxi, flight, parked; the same feed twice; the feed silent for minutes; another callsign; no active flight.                               | One point a minute from the first movement on, none at the stand, none twice, none of another flight; an idle minute writes nothing. | DA-FR-222        |
+| TCS-RPL-02 | Read a record as the passenger with credited hours, as one with a cancelled ticket, as another passenger, as a guest and as the owner; a flight with 9 points; a wrong id.             | Only the passenger of the flight and the owner get it; the account and the owner's log mark the flights with a record.               | DA-FR-222, 223   |
+| TCS-RPL-03 | Compute the place, altitude, phase and distance at the start, between two points, in a gap, over the 180th meridian and at the end; the events of a full, a short and a broken record. | Values follow the points, the way over the meridian is short, events are in order and only those that happened.                      | DA-FR-224        |
+| TCS-RPL-04 | In «Кабинет» and «Админка»: open, play, pause, restart, slider, events, close; no answer; reduced motion; RU, EN, IT; phone and desktop; keyboard.                                     | The aircraft, profile and values move together; without motion only by hand; the focus returns to the button; nothing overflows.     | DA-FR-223 to 225 |
 
 ## Detailed test case sheets
 
