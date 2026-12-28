@@ -2,6 +2,10 @@ import assert from 'node:assert/strict';
 import { bookingApi } from '../../booking-service/worker.js';
 import { firestore } from '../../booking-service/firestore.js';
 import { doc, setDoc } from 'firebase/firestore';
+import { announceChanges } from '../../telegram-notifier/change-notices.js';
+import d1 from '../helpers/memory-d1.cjs';
+
+const { memoryD1 } = d1;
 
 export async function assertBookingTransactions(environment, project, host) {
   const now = Date.now();
@@ -136,6 +140,23 @@ export async function assertBookingTransactions(environment, project, host) {
     a.status === 'cancelled' ? -1 : 1,
   );
   assert.deepEqual([old.replacedBy, next.seat, next.cabin], [next.reference, '2A', 'economy']);
+  // DA-FR-197: the notifier finds both changes, one after the other, with its own queries.
+  const { db, sqlite } = await memoryD1();
+  for (const uid of ['carla', 'dario'])
+    sqlite.prepare("INSERT INTO email_links VALUES (?, ?, 'ru', 'x')").run(uid, uid + '@x.test');
+  const local = (text) =>
+    text.replaceAll('projects/denis-komarov---aviation/', `projects/${project}/`);
+  const emulator = (url, options) =>
+    fetch(local(url).replace('https://firestore.googleapis.com', 'http://' + host), {
+      ...options,
+      ...(options.body ? { body: local(options.body) } : {}),
+    });
+  for (const [minutes, found] of [
+    [2, 2],
+    [7, 0],
+  ])
+    assert.equal(await announceChanges(db, 'owner', emulator, now + minutes * 60_000), found);
+  assert.equal(sqlite.prepare('SELECT count(*) AS n FROM email_delivery').get().n, 2);
   assert.equal((await call('/data-removal', 'dario', { confirm: true })).status, 200);
   const seats = await store.listDocuments('reservationFlights/' + id + '/seats');
   assert.deepEqual(

@@ -108,9 +108,11 @@ async function main() {
     confirmedAt: now,
   };
   let bookings = [];
-  const firestore = async (url) => {
+  const firestore = async (url, options) => {
     if (url.endsWith('/liveFlight/current')) return Response.json({ fields: string(flight) });
-    if (url.endsWith(':runQuery')) return Response.json(bookings);
+    // No aircraft was changed: tests/change-notices.cjs.
+    if (url.endsWith(':runQuery'))
+      return Response.json(options.body.includes('changedAt') ? [] : bookings);
     if (url.endsWith(`/reservationUsers/anna/tickets/${reference}`))
       return Response.json({ fields: string(ticket) });
     return new Response('{}', { status: 404 });

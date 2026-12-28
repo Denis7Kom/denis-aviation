@@ -2814,6 +2814,58 @@ ${table}
     };
   }
 
+  // src/data/aircraft-types.js
+  var aircraftTypes = {
+    A318: "Airbus A318",
+    A319: "Airbus A319",
+    A320: "Airbus A320",
+    A20N: "Airbus A320neo",
+    A321: "Airbus A321",
+    A21N: "Airbus A321neo",
+    A332: "Airbus A330-200",
+    A333: "Airbus A330-300",
+    A338: "Airbus A330-800",
+    A339: "Airbus A330-900",
+    A342: "Airbus A340-200",
+    A343: "Airbus A340-300",
+    A345: "Airbus A340-500",
+    A346: "Airbus A340-600",
+    A359: "Airbus A350-900",
+    A35K: "Airbus A350-1000",
+    A388: "Airbus A380-800",
+    BCS1: "Airbus A220-100",
+    BCS3: "Airbus A220-300",
+    B736: "Boeing 737-600",
+    B737: "Boeing 737-700",
+    B738: "Boeing 737-800",
+    B739: "Boeing 737-900",
+    B37M: "Boeing 737 MAX 7",
+    B38M: "Boeing 737 MAX 8",
+    B39M: "Boeing 737 MAX 9",
+    B744: "Boeing 747-400",
+    B748: "Boeing 747-8",
+    B752: "Boeing 757-200",
+    B753: "Boeing 757-300",
+    B772: "Boeing 777-200",
+    B77L: "Boeing 777-200LR",
+    B773: "Boeing 777-300",
+    B77W: "Boeing 777-300ER",
+    B788: "Boeing 787-8",
+    B789: "Boeing 787-9",
+    B78X: "Boeing 787-10",
+    MD11: "McDonnell Douglas MD-11",
+    E170: "Embraer E170",
+    E190: "Embraer E190",
+    E195: "Embraer E195",
+    E290: "Embraer E190-E2",
+    E295: "Embraer E195-E2",
+    CRJ7: "Bombardier CRJ700",
+    CRJ9: "Bombardier CRJ900",
+    C172: "Cessna 172",
+    C208: "Cessna 208 Caravan"
+  };
+  var aircraftName = (code) => aircraftTypes[code] ?? code;
+
   // src/flight-lifecycle/gate.js
   function departureGate({ id, departure }, gates, flight) {
     if (gates?.departureAirport === departure && gates.departureGate) return gates.departureGate;
@@ -2861,12 +2913,12 @@ ${table}
       reference: "Номер билета",
       download: "Скачать билет",
       failed: "Не удалось сохранить файл. Попробуйте ещё раз.",
-      flight: "Рейс отменён, билет больше не действует.",
-      seats: "Самолёт заменён, и мест на всех не хватило. Вам не досталось места, билет отменён.",
-      aircraft: "Самолёт заменён, этот билет отменён. Вместо него выдан новый.",
-      change: (from, to) => `Самолёт заменён: вместо ${from} полетит ${to}. Доплачивать не нужно.`,
-      sameSeat: (seat2) => `Ваше место прежнее: ${seat2}.`,
-      newSeat: (from, to) => `Ваше место было ${from}, стало ${to}.`
+      flight: "Рейс отменён. Билет недействителен.",
+      seats: "Рейс выполнит другое воздушное судно, меньшей вместимости. К сожалению, свободного места для вас не осталось, билет отменён. Приносим извинения за неудобства.",
+      aircraft: "Билет отменён в связи с заменой воздушного судна. Взамен оформлен новый билет.",
+      change: (from, to) => `В связи с заменой воздушного судна (${from} на ${to}) ваш билет переоформлен без доплаты.`,
+      sameSeat: (seat2) => `Место сохранено: ${seat2}.`,
+      newSeat: (from, to) => `Новое место: ${to}, ранее ${from}.`
     },
     en: {
       heading: "Your ticket",
@@ -2877,12 +2929,12 @@ ${table}
       reference: "Ticket reference",
       download: "Download ticket",
       failed: "The file could not be saved. Try again.",
-      flight: "The flight is cancelled, this ticket is no longer valid.",
-      seats: "The aircraft was changed and has fewer seats. There was no seat left for you, the ticket is cancelled.",
-      aircraft: "The aircraft was changed and this ticket is cancelled. A new one was issued instead.",
-      change: (from, to) => `The aircraft was changed from ${from} to ${to}. There is nothing to pay.`,
-      sameSeat: (seat2) => `Your seat is the same: ${seat2}.`,
-      newSeat: (from, to) => `Your seat was ${from}, now it is ${to}.`
+      flight: "The flight has been cancelled. This ticket is not valid.",
+      seats: "The flight will be operated by a smaller aircraft. Unfortunately no seat was left for you, and the ticket has been cancelled. We apologise for the inconvenience.",
+      aircraft: "This ticket has been cancelled due to a change of aircraft. A new ticket has been issued.",
+      change: (from, to) => `Due to a change of aircraft (${from} to ${to}) your ticket has been reissued at no extra cost.`,
+      sameSeat: (seat2) => `Your seat is unchanged: ${seat2}.`,
+      newSeat: (from, to) => `New seat: ${to}, previously ${from}.`
     },
     it: {
       heading: "Il tuo biglietto",
@@ -2893,12 +2945,12 @@ ${table}
       reference: "Riferimento biglietto",
       download: "Scarica il biglietto",
       failed: "Impossibile salvare il file. Riprova.",
-      flight: "Il volo è cancellato, il biglietto non è più valido.",
-      seats: "L’aereo è cambiato e ha meno posti. Per te non è rimasto un posto, il biglietto è annullato.",
-      aircraft: "L’aereo è cambiato e questo biglietto è annullato. Al suo posto ne è stato emesso uno nuovo.",
-      change: (from, to) => `L’aereo è cambiato: ${to} al posto di ${from}. Non c’è nulla da pagare.`,
-      sameSeat: (seat2) => `Il tuo posto resta ${seat2}.`,
-      newSeat: (from, to) => `Il tuo posto era ${from}, ora è ${to}.`
+      flight: "Il volo è stato cancellato. Il biglietto non è valido.",
+      seats: "Il volo sarà operato con un aeromobile più piccolo. Purtroppo non è rimasto un posto per te e il biglietto è stato annullato. Ci scusiamo per il disagio.",
+      aircraft: "Biglietto annullato per cambio di aeromobile. È stato emesso un nuovo biglietto.",
+      change: (from, to) => `Per un cambio di aeromobile (da ${from} a ${to}) il tuo biglietto è stato riemesso senza costi aggiuntivi.`,
+      sameSeat: (seat2) => `Il posto è invariato: ${seat2}.`,
+      newSeat: (from, to) => `Nuovo posto: ${to}, prima ${from}.`
     }
   };
   function node2(tag, text = "", className = "") {
@@ -3009,7 +3061,7 @@ ${table}
         passes.append(old, card);
       }
       container.replaceChildren(node2("h3", text.heading), news, passes, foot, problem);
-      news.textContent = cancelled ? text[ticket2.cancelReason] ?? text.flight : before ? text.change(former.aircraft, ticket2.aircraft) + " " + (place(before) === place(facts) ? text.sameSeat(place(facts)) : text.newSeat(place(before), place(facts))) : "";
+      news.textContent = cancelled ? text[ticket2.cancelReason] ?? text.flight : before ? text.change(aircraftName(former.aircraft), aircraftName(ticket2.aircraft)) + " " + (place(before) === place(facts) ? text.sameSeat(place(facts)) : text.newSeat(place(before), place(facts))) : "";
       news.hidden = !news.textContent;
     }
     show.print = (play) => {
@@ -3126,7 +3178,7 @@ ${table}
       uncertain: "Risposta non ricevuta. Riprova per verificare la stessa prenotazione."
     }
   };
-  var POLICY_VERSION = "2.1";
+  var POLICY_VERSION = "2.2";
   var root = document.querySelector("[data-booking-root]");
   var status = root.querySelector("[data-booking-status]");
   var login = root.querySelector("[data-booking-login]");

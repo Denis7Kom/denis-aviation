@@ -114,7 +114,7 @@ const labels = {
 };
 
 // Version of docs/PRIVACY_POLICY.md accepted by signing in (DA-FR-133).
-const POLICY_VERSION = '2.1';
+const POLICY_VERSION = '2.2';
 
 const root = document.querySelector('[data-booking-root]');
 const status = root.querySelector('[data-booking-status]');

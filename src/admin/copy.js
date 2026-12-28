@@ -39,11 +39,6 @@ export const copy = {
       `На этот рейс продано билетов: ${tickets}. Маршрут изменить нельзя: отмените рейс и создайте новый.`,
     scheduleSold: ({ tickets }) =>
       `На этот рейс продано билетов: ${tickets}. Его нельзя снять с продажи или удалить, можно только отменить.`,
-    scheduleConfirmType: ({ tickets, moved, otherClass, cancelled }) =>
-      `Все билеты будут заменены новыми: ${tickets}. Другое место: ${moved}. Другой класс: ${otherClass}. ` +
-      `Не хватит места, билет отменится: ${cancelled}. Чтобы подтвердить, нажмите «Сохранить» ещё раз.`,
-    scheduleConfirmCancel: ({ tickets }) =>
-      `Вместе с рейсом отменятся билеты: ${tickets}. Чтобы подтвердить, нажмите «Отменить рейс» ещё раз.`,
   },
   en: {
     loading: 'Loading…',
@@ -84,11 +79,6 @@ export const copy = {
       `Tickets sold for this flight: ${tickets}. The route cannot change: cancel the flight and make a new one.`,
     scheduleSold: ({ tickets }) =>
       `Tickets sold for this flight: ${tickets}. It cannot be withdrawn or deleted, only cancelled.`,
-    scheduleConfirmType: ({ tickets, moved, otherClass, cancelled }) =>
-      `All tickets will be replaced: ${tickets}. Another seat: ${moved}. Another class: ${otherClass}. ` +
-      `No seat left, ticket cancelled: ${cancelled}. Press “Save” again to confirm.`,
-    scheduleConfirmCancel: ({ tickets }) =>
-      `Tickets cancelled with the flight: ${tickets}. Press “Cancel flight” again to confirm.`,
   },
   it: {
     loading: 'Caricamento…',
@@ -131,11 +121,6 @@ export const copy = {
       `Biglietti venduti per questo volo: ${tickets}. La rotta non può cambiare: cancella il volo e creane uno nuovo.`,
     scheduleSold: ({ tickets }) =>
       `Biglietti venduti per questo volo: ${tickets}. Non si può ritirare o eliminare, solo cancellare.`,
-    scheduleConfirmType: ({ tickets, moved, otherClass, cancelled }) =>
-      `Tutti i biglietti saranno sostituiti: ${tickets}. Altro posto: ${moved}. Altra classe: ${otherClass}. ` +
-      `Senza posto, biglietto annullato: ${cancelled}. Premi di nuovo «Salva» per confermare.`,
-    scheduleConfirmCancel: ({ tickets }) =>
-      `Biglietti annullati con il volo: ${tickets}. Premi di nuovo «Cancella volo» per confermare.`,
   },
 };
 export const language = () =>

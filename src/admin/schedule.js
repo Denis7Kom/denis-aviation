@@ -1,55 +1,6 @@
+import { aircraftName, aircraftTypes } from '../data/aircraft-types.js';
 import { language, note } from './copy.js';
 
-// Types a visitor can meet on the site; the service checks the code again (DA-FR-183).
-export const aircraftTypes = {
-  A318: 'Airbus A318',
-  A319: 'Airbus A319',
-  A320: 'Airbus A320',
-  A20N: 'Airbus A320neo',
-  A321: 'Airbus A321',
-  A21N: 'Airbus A321neo',
-  A332: 'Airbus A330-200',
-  A333: 'Airbus A330-300',
-  A338: 'Airbus A330-800',
-  A339: 'Airbus A330-900',
-  A342: 'Airbus A340-200',
-  A343: 'Airbus A340-300',
-  A345: 'Airbus A340-500',
-  A346: 'Airbus A340-600',
-  A359: 'Airbus A350-900',
-  A35K: 'Airbus A350-1000',
-  A388: 'Airbus A380-800',
-  BCS1: 'Airbus A220-100',
-  BCS3: 'Airbus A220-300',
-  B736: 'Boeing 737-600',
-  B737: 'Boeing 737-700',
-  B738: 'Boeing 737-800',
-  B739: 'Boeing 737-900',
-  B37M: 'Boeing 737 MAX 7',
-  B38M: 'Boeing 737 MAX 8',
-  B39M: 'Boeing 737 MAX 9',
-  B744: 'Boeing 747-400',
-  B748: 'Boeing 747-8',
-  B752: 'Boeing 757-200',
-  B753: 'Boeing 757-300',
-  B772: 'Boeing 777-200',
-  B77L: 'Boeing 777-200LR',
-  B773: 'Boeing 777-300',
-  B77W: 'Boeing 777-300ER',
-  B788: 'Boeing 787-8',
-  B789: 'Boeing 787-9',
-  B78X: 'Boeing 787-10',
-  MD11: 'McDonnell Douglas MD-11',
-  E170: 'Embraer E170',
-  E190: 'Embraer E190',
-  E195: 'Embraer E195',
-  E290: 'Embraer E190-E2',
-  E295: 'Embraer E195-E2',
-  CRJ7: 'Bombardier CRJ700',
-  CRJ9: 'Bombardier CRJ900',
-  C172: 'Cessna 172',
-  C208: 'Cessna 208 Caravan',
-};
 const text = {
   ru: {
     draft: 'Черновик',
@@ -66,6 +17,22 @@ const text = {
     sure: 'Точно?',
     aboard: 'Кто на борту',
     tickets: 'Билетов',
+    back: 'Вернуться',
+    save: {
+      title: 'Замена воздушного судна',
+      lead: ({ flight, from, to }) => `Рейс ${flight}. ${from} заменяется на ${to}.`,
+      rows: ['Билетов к переоформлению', 'С изменением места', 'С изменением класса обслуживания'],
+      lost: 'Билетов к отмене из-за нехватки мест',
+      end: 'Пассажирам будут оформлены новые билеты без доплаты. Уведомление о замене поступит по каналам, которые подключил пассажир: браузер, почта, Telegram.',
+      sure: 'Подтвердить замену',
+    },
+    end: {
+      title: 'Отмена рейса',
+      lead: ({ flight }) => `Рейс ${flight}.`,
+      lost: 'Билетов к отмене',
+      end: 'Все билеты на этот рейс будут отменены. Восстановить отменённый рейс нельзя.',
+      sure: 'Отменить рейс',
+    },
   },
   en: {
     draft: 'Draft',
@@ -82,6 +49,22 @@ const text = {
     sure: 'Are you sure?',
     aboard: 'Who is on board',
     tickets: 'Tickets',
+    back: 'Go back',
+    save: {
+      title: 'Change of aircraft',
+      lead: ({ flight, from, to }) => `Flight ${flight}. ${from} is replaced by ${to}.`,
+      rows: ['Tickets to be reissued', 'With a change of seat', 'With a change of travel class'],
+      lost: 'Tickets to be cancelled for lack of seats',
+      end: 'Passengers will be issued new tickets at no extra cost. They will be notified through the channels they have turned on: browser, email, Telegram.',
+      sure: 'Confirm the change',
+    },
+    end: {
+      title: 'Flight cancellation',
+      lead: ({ flight }) => `Flight ${flight}.`,
+      lost: 'Tickets to be cancelled',
+      end: 'All tickets for this flight will be cancelled. A cancelled flight cannot be restored.',
+      sure: 'Cancel the flight',
+    },
   },
   it: {
     draft: 'Bozza',
@@ -98,6 +81,22 @@ const text = {
     sure: 'Confermi?',
     aboard: 'Chi è a bordo',
     tickets: 'Biglietti',
+    back: 'Indietro',
+    save: {
+      title: 'Cambio di aeromobile',
+      lead: ({ flight, from, to }) => `Volo ${flight}. ${from} viene sostituito con ${to}.`,
+      rows: ['Biglietti da riemettere', 'Con cambio di posto', 'Con cambio di classe'],
+      lost: 'Biglietti da annullare per mancanza di posti',
+      end: 'Ai passeggeri saranno emessi nuovi biglietti senza costi aggiuntivi. L’avviso arriverà sui canali attivati dal passeggero: browser, email, Telegram.',
+      sure: 'Conferma il cambio',
+    },
+    end: {
+      title: 'Cancellazione del volo',
+      lead: ({ flight }) => `Volo ${flight}.`,
+      lost: 'Biglietti da annullare',
+      end: 'Tutti i biglietti per questo volo saranno annullati. Un volo cancellato non si può ripristinare.',
+      sure: 'Cancella il volo',
+    },
   },
 };
 const actionsOf = {
@@ -124,17 +123,15 @@ export function createSchedule(card, send, showAboard) {
   const find = (name) => card.querySelector('[data-schedule-' + name + ']');
   const [form, list, add, status, back] = ['form', 'list', 'add', 'status', 'back'].map(find);
   const field = form.elements;
+  const dialog = document.querySelector('[data-plan-dialog]');
   let flights = [];
   let editing = '';
-  // The number of tickets named to the owner for the values that are in the form now.
-  let asked = null;
   field.aircraft.append(
     ...Object.entries(aircraftTypes).map(([code, name]) => new Option(name + ' · ' + code, code)),
   );
 
   function close() {
     editing = '';
-    asked = null;
     form.hidden = true;
     add.hidden = false;
   }
@@ -157,7 +154,56 @@ export function createSchedule(card, send, showAboard) {
     field.date.focus();
   }
 
+  // An official window names what happens to the tickets (DA-FR-192, 193); true when confirmed.
+  function ask(action, input, { tickets, moved, otherClass, cancelled }) {
+    const labels = text[language()];
+    const words = labels[action];
+    const known = flights.find(({ id }) => id === input.id);
+    const time = action === 'save' ? Date.parse(`${input.date}T${input.time}Z`) : known.departsAt;
+    const when = new Intl.DateTimeFormat(language(), {
+      dateStyle: 'long',
+      timeStyle: 'short',
+      hourCycle: 'h23',
+      timeZone: 'UTC',
+    });
+    const { departure, arrival } = known;
+    const facts =
+      action === 'save'
+        ? [
+            [words.rows[0], tickets - cancelled],
+            [words.rows[1], moved],
+            [words.rows[2], otherClass],
+            [words.lost, cancelled],
+          ]
+        : [[words.lost, tickets]];
+    const part = (name) => dialog.querySelector('[data-plan-' + name + ']');
+    part('title').textContent = words.title;
+    part('lead').textContent = words.lead({
+      flight: `${departure} → ${arrival}, ${when.format(time)} UTC`,
+      from: aircraftName(known.aircraft),
+      to: aircraftName(input.aircraft),
+    });
+    part('facts').replaceChildren(
+      ...facts.map(([label, value]) => {
+        const row = element('div', '', '');
+        row.append(element('dt', '', label), element('dd', '', String(value)));
+        return row;
+      }),
+    );
+    part('end').textContent = words.end;
+    part('sure').textContent = words.sure;
+    part('back').textContent = labels.back;
+    dialog.returnValue = '';
+    dialog.showModal();
+    return new Promise((resolve) => {
+      dialog.addEventListener('close', () => resolve(dialog.returnValue === 'sure'), {
+        once: true,
+      });
+    });
+  }
+
   async function run(action, input, done) {
+    let question = null;
     card.inert = true;
     try {
       const result = await send({ action, ...input });
@@ -167,24 +213,24 @@ export function createSchedule(card, send, showAboard) {
       render();
       return true;
     } catch (error) {
-      const tickets = error.details?.tickets;
-      if (error.message === 'confirm' && action === 'save') {
-        asked = tickets;
-        note(status, 'scheduleConfirmType', error.details);
+      if (error.message !== 'confirm') {
+        note(status, scheduleErrors[error.message] ?? 'saveFailed', error.details);
         return false;
       }
-      if (error.message === 'confirm') {
-        // A ticket was bought meanwhile: the number at the flight is a new one.
-        flights = flights.map((flight) =>
-          flight.id === input.id ? { ...flight, tickets } : flight,
-        );
-        render();
-      }
-      note(status, scheduleErrors[error.message] ?? 'saveFailed', error.details);
-      return false;
+      question = error.details;
+      // The number at the flight may be an old one.
+      flights = flights.map((flight) =>
+        flight.id === input.id ? { ...flight, tickets: question.tickets } : flight,
+      );
+      render();
+      note(status, '');
     } finally {
       card.inert = false;
     }
+    if (await ask(action, input, question))
+      return run(action, { ...input, confirmed: question.tickets }, done);
+    if (action === 'save') form.querySelector('[type=submit]').focus();
+    return false;
   }
 
   const act = {
@@ -200,7 +246,8 @@ export function createSchedule(card, send, showAboard) {
         },
         'saved',
       ),
-    cancel: ({ id, tickets }) =>
+    cancel: async ({ id, tickets }) =>
+      (!tickets || (await ask('end', { id }, { tickets }))) &&
       run('end', { id, status: 'cancelled', confirmed: tickets }, 'saved'),
     complete: ({ id }) => run('end', { id, status: 'completed' }, 'saved'),
     remove: ({ id }) => run('remove', { id }, 'saved'),
@@ -213,11 +260,11 @@ export function createSchedule(card, send, showAboard) {
     node.setAttribute('aria-label', labels[name] + ': ' + route);
     node.addEventListener('click', async () => {
       if (name === 'aboard') return showAboard(flight.id);
-      // The second press confirms what cannot be taken back.
-      if (CONFIRMED.includes(name) && !node.dataset.sure) {
+      // The second press confirms what cannot be taken back; tickets are named in a window.
+      const asks = name === 'cancel' && flight.tickets;
+      if (CONFIRMED.includes(name) && !asks && !node.dataset.sure) {
         node.dataset.sure = 'true';
         node.textContent = labels.sure;
-        if (name === 'cancel' && flight.tickets) note(status, 'scheduleConfirmCancel', flight);
         node.setAttribute('aria-label', labels[name] + ': ' + route + '. ' + labels.sure);
         node.addEventListener('blur', render, { once: true });
         return;
@@ -243,7 +290,7 @@ export function createSchedule(card, send, showAboard) {
         const row = element('li', 'plan', '');
         row.dataset.state = state;
         const when = day.format(departsAt) + ' · ' + stamp(departsAt).slice(11, 16) + ' UTC';
-        const extra = [aircraftTypes[aircraft] ?? aircraft, callsign, flight.note];
+        const extra = [aircraftName(aircraft), callsign, flight.note];
         const buttons = element('div', 'admin-buttons', '');
         const names = [...actionsOf[state], ...(flight.tickets ? ['aboard'] : [])];
         buttons.append(...names.map((name) => button(name, flight, labels)));
@@ -269,14 +316,10 @@ export function createSchedule(card, send, showAboard) {
     note(status, '');
     add.focus();
   });
-  form.addEventListener('input', () => {
-    asked = null;
-  });
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     const input = Object.fromEntries(new FormData(form));
     if (editing) input.id = editing;
-    if (asked) input.confirmed = asked;
     if (await run('save', input, 'saved')) add.focus();
   });
 
@@ -309,5 +352,4 @@ const scheduleErrors = {
   full: 'scheduleFull',
   sold: 'scheduleSold',
   soldRoute: 'scheduleSoldRoute',
-  confirm: 'scheduleConfirmCancel',
 };

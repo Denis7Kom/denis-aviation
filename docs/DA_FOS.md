@@ -1,6 +1,6 @@
 # Denis Aviation Flight Operations System (DA-FOS)
 
-Reference: DA-FOS · Version: 0.2.1 · Status: Draft · Issues: #300, #307
+Reference: DA-FOS · Version: 0.2.2 · Status: Draft · Issues: #300, #307
 
 DA-FOS is the next large stage of Denis Aviation: one operating system of the airline that joins the personal flight planner, the schedule, pre-booking, the fleet, pre-flight preparation and pilot analytics. The existing Live Flight, the booking service and SkyClub become its components and are not rewritten. Requirement: DA-FR-182 in [RAD](RAD.md).
 
@@ -61,7 +61,7 @@ Code: `booking-service/schedule.js` keeps all flights in one document `flightSch
 - The published flight and the live flight are one record, so tickets need no transfer and hours are credited as today (DA-FR-191).
 - A cancelled flight cancels its tickets (DA-FR-193).
 
-Not in stage 2: cancellation of a ticket by the passenger, and notices of a cancelled or changed flight (needs a change of the privacy policy).
+Not in stage 2: cancellation of a ticket by the passenger, and notices of a cancelled flight or of a new time. A replaced ticket is announced in every channel that is on (DA-FR-197, #314).
 
 ## Decisions of the owner (28.12.2026)
 
