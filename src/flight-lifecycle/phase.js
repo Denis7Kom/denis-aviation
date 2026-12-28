@@ -18,6 +18,7 @@ const DEPARTURE_PHASES = ['gate', 'pushback'];
 const ARRIVAL_PHASES = ['climb', 'cruise', 'descent', 'approach', 'landing', 'taxiIn', 'parked'];
 const LANDED_PHASES = ['landing', 'taxiIn', 'parked'];
 const AIRBORNE_PHASES = ['climb', 'cruise', 'descent', 'approach'];
+export const isAirborne = (phase) => phase === 'takeoff' || AIRBORNE_PHASES.includes(phase);
 export const DISPLAY_PUSHBACK_AFTER = 30 * 60_000;
 const SENSOR_MAX_AGE = 20_000;
 // A published phase comes every 10 s from the collector or once a minute from the VATSIM feed.

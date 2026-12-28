@@ -1105,6 +1105,13 @@ import {
         autoTurnResume = active ? Infinity : phase + 7000;
       },
     });
+  // The page turns the aircraft while the hangar scrolls by (DA-FR-235).
+  document.addEventListener('aviation:turn', ({ detail: degrees }) => {
+    if (!model || dragging || detail !== 'all') return;
+    angle = ((angle + degrees * D + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+    $('#rotation').value = Math.round(angle / D);
+    requestPlaneDraw();
+  });
   // A geographic texture is sampled on a sphere: no backside polygon chords or dateline seams.
   let earthPixels;
   const earthCache = new Map();

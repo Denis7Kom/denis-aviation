@@ -1367,6 +1367,8 @@
   ];
   var DEPARTURE_PHASES = ["gate", "pushback"];
   var ARRIVAL_PHASES = ["climb", "cruise", "descent", "approach", "landing", "taxiIn", "parked"];
+  var AIRBORNE_PHASES = ["climb", "cruise", "descent", "approach"];
+  var isAirborne = (phase) => phase === "takeoff" || AIRBORNE_PHASES.includes(phase);
   var DISPLAY_PUSHBACK_AFTER = 30 * 6e4;
   var TELEMETRY_MAX_AGE = 15e4;
   function airportDistance(code, position) {
@@ -2161,6 +2163,7 @@
     const display = phaseKnown ? { phase: flight.phase, estimated: false } : estimated;
     reserveLink.hidden = !phaseKnown || !phasePermitsBooking(flight, Date.now());
     announceFlight();
+    card.toggleAttribute("data-airborne", isAirborne(display?.phase));
     const phaseIndex = PHASES.indexOf(display?.phase);
     phaseNode.hidden = observation.status !== "live" || phaseIndex < 1;
     const progress = observation.status === "live" ? flightProgress(

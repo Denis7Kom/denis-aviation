@@ -6081,6 +6081,12 @@
           autoTurnResume = active ? Infinity : phase + 7e3;
         }
       });
+    document.addEventListener("aviation:turn", ({ detail: degrees }) => {
+      if (!model || dragging || detail !== "all") return;
+      angle = (angle + degrees * D + Math.PI * 3) % (Math.PI * 2) - Math.PI;
+      $("#rotation").value = Math.round(angle / D);
+      requestPlaneDraw();
+    });
     let earthPixels;
     const earthCache = /* @__PURE__ */ new Map();
     function sampleEarthTexture() {

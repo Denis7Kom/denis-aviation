@@ -161,6 +161,18 @@
     if (!nav.contains(event.target) && !menu.contains(event.target)) closeMenu();
   });
 
+  // Blocks above the target of a link are filled after the page opens: the target keeps its place
+  // until the visitor moves the page (DA-FR-232).
+  const target = location.hash.length > 1 && document.getElementById(location.hash.slice(1));
+  if (target && 'ResizeObserver' in window) {
+    const hold = new ResizeObserver(() => target.scrollIntoView({ behavior: 'instant' }));
+    const release = () => hold.disconnect();
+    hold.observe($('#main'));
+    for (const name of ['wheel', 'touchstart', 'pointerdown', 'keydown'])
+      window.addEventListener(name, release, { once: true, passive: true });
+    setTimeout(release, 4000);
+  }
+
   let progressFrame = 0;
   function progress() {
     const max = root.scrollHeight - innerHeight;

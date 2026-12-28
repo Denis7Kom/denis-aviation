@@ -9,6 +9,7 @@ export const routes = {
       'live-flight.js?v=350',
       'booking-page.js?v=350',
       'home-radar.js?v=269',
+      'home-motion.js?v=350',
     ],
   },
   booking: {
@@ -64,6 +65,7 @@ export const routes = {
       'fleet-page.js?v=350',
       'flight-log-page.js?v=350',
       'events-page.js?v=246',
+      'flights-motion.js?v=350',
     ],
   },
   fleet: {

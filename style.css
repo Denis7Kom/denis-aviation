@@ -8191,7 +8191,7 @@ html:not(.navigation-ready) #menu {
 }
 .explore-game {
   grid-column: 3;
-  grid-row: 1 / 3;
+  grid-row: 1 / 4;
   border-color: #6b4a1e;
   background: linear-gradient(180deg, #1e160d, #120d08);
 }
@@ -10671,5 +10671,198 @@ html:not(.navigation-ready) #search-open {
   .header-inner > .controls {
     display: flex;
     margin-left: auto;
+  }
+}
+
+/* Movement that explains the blocks (#352, DA-FR-234 to 237). Every rule is off with «Анимация». */
+@property --edge {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+.title-word {
+  display: inline-block !important;
+  white-space: nowrap;
+}
+.title-word i {
+  display: inline-block;
+  font-style: normal;
+}
+.explore-list li {
+  padding: 0;
+}
+.explore-list a {
+  display: flex;
+  flex: 1;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  min-height: 44px;
+  color: inherit;
+  text-decoration: none;
+}
+.explore-list a:hover b {
+  color: #8cc4ff;
+}
+#route-name {
+  view-transition-name: flight-route;
+}
+.mini-map-routes path {
+  fill: none;
+  stroke: #c2ff8a;
+  stroke-width: 0.9;
+  stroke-linecap: round;
+  stroke-dasharray: 1;
+}
+.spotlight {
+  position: relative;
+}
+.spotlight::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(
+    260px circle at var(--light-x, 50%) var(--light-y, 0),
+    #8cc4ff24,
+    transparent 70%
+  );
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.25s;
+}
+.magnetic {
+  transition:
+    translate 0.18s ease-out,
+    background-color 0.2s;
+}
+.flap {
+  display: inline-block;
+  transform-origin: 50% 60%;
+}
+.log-month {
+  position: sticky;
+  z-index: 2;
+  top: 94px;
+  padding: 12px 0 10px;
+  background: #0c1a2f;
+  color: #b9cbe2;
+  font-size: 15px;
+  font-weight: 700;
+  list-style: none;
+}
+.log-month::first-letter {
+  text-transform: uppercase;
+}
+@media (min-width: 761px) {
+  .event-date {
+    position: sticky;
+    top: 110px;
+    align-self: start;
+  }
+  /* Bento: the result of the airline is the first thing to read. */
+  #admin-economy .flight-log-facts {
+    grid-template-columns: 1.6fr 1fr;
+    gap: 12px;
+  }
+  #admin-economy .flight-log-facts > div {
+    padding: 18px 20px;
+    border-radius: 16px;
+    background: #12243f;
+  }
+  #admin-economy .flight-log-facts > div:nth-child(3) {
+    grid-row: 1 / 4;
+    grid-column: 1;
+    align-content: end;
+    display: grid;
+  }
+  #admin-economy .flight-log-facts > div:nth-child(3) dd {
+    font-size: clamp(32px, 4.4vw, 52px);
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  html:not(.motion-off) .spotlight:hover::before {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.motion-off) .title-comes i {
+    animation: title-letter 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+    animation-delay: calc(var(--letter) * 32ms);
+  }
+  html:not(.motion-off) .flight-hub:has(> .flight-card[data-airborne]) {
+    border-color: transparent;
+    background:
+      linear-gradient(160deg, #0f1f38, #0a1424 60%) padding-box,
+      conic-gradient(from var(--edge), #1c3150 0 62%, #8cc4ff 88%, #c2ff8a 94%, #1c3150) border-box;
+    animation: flight-edge 9s linear infinite;
+  }
+  ::view-transition-group(flight-route) {
+    animation-duration: 320ms;
+  }
+  @supports (animation-timeline: view()) {
+    html:not(.motion-off) :is(.explore-tile, .explore-gallery, .flight-log-details > div) {
+      animation: block-comes linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 55%;
+    }
+    html:not(.motion-off) :is(.explore-photos img, .gallery-frame img) {
+      mask-image: linear-gradient(100deg, #000 45%, #0000 55%);
+      mask-size: 260% 100%;
+      mask-repeat: no-repeat;
+      animation: photo-comes linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 28%;
+    }
+    html:not(.motion-off) .mini-map-routes path {
+      animation: route-drawn linear both;
+      animation-timeline: view();
+      animation-range: entry 60% cover 50%;
+    }
+    html:not(.motion-off) .hero-art img {
+      animation: hero-goes linear both;
+      animation-timeline: scroll();
+      animation-range: 0 100svh;
+    }
+  }
+}
+@keyframes title-letter {
+  from {
+    opacity: 0;
+    font-weight: 800;
+    transform: translateY(0.35em);
+  }
+}
+@keyframes flight-edge {
+  to {
+    --edge: 360deg;
+  }
+}
+@keyframes block-comes {
+  from {
+    opacity: 0.35;
+    translate: 0 26px;
+  }
+}
+@keyframes photo-comes {
+  from {
+    mask-position: 100% 0;
+  }
+  to {
+    mask-position: 0 0;
+  }
+}
+@keyframes route-drawn {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes hero-goes {
+  to {
+    translate: 0 9%;
+    scale: 1.06;
   }
 }

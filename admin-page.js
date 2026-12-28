@@ -4298,8 +4298,13 @@
     const editButton = (id) => list.querySelector(`[data-log-edit="${CSS.escape(id)}"]`);
     function render() {
       const labels2 = text4[language()];
+      const month = new Intl.DateTimeFormat(language(), {
+        month: "long",
+        year: "numeric",
+        timeZone: "UTC"
+      });
       list.replaceChildren(
-        ...flights.slice(0, shown).map((flight2) => {
+        ...flights.slice(0, shown).flatMap((flight2, index) => {
           const row = element4("li", "plan", "");
           const facts = [
             aircraftName(flight2.aircraft),
@@ -4335,7 +4340,9 @@
             element4("span", "plan-type", facts.filter(Boolean).join(" · ")),
             buttons
           );
-          return row;
+          const name = month.format(flight2.onAt);
+          if (index && month.format(flights[index - 1].onAt) === name) return [row];
+          return [element4("li", "log-month", name), row];
         })
       );
       more.hidden = flights.length <= shown;

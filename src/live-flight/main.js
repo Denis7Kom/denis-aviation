@@ -26,6 +26,7 @@ import { fleet } from '../data/aircraft.js';
 import { weatherWords } from './weather-words.js';
 import {
   PHASES,
+  isAirborne,
   estimateDeparturePhase,
   visibleGate,
   stationaryArrival,
@@ -643,6 +644,8 @@ function render() {
   const display = phaseKnown ? { phase: flight.phase, estimated: false } : estimated;
   reserveLink.hidden = !phaseKnown || !phasePermitsBooking(flight, Date.now());
   announceFlight();
+  // The border of the card runs only while the aircraft is in the air (DA-FR-235).
+  card.toggleAttribute('data-airborne', isAirborne(display?.phase));
   const phaseIndex = PHASES.indexOf(display?.phase);
   phaseNode.hidden = observation.status !== 'live' || phaseIndex < 1;
   const progress =

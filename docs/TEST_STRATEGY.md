@@ -1,6 +1,6 @@
 # Test Case Specification (TCS) and acceptance scenarios
 
-Reference: DA-TCS · Version: 0.2.75 · Status: Draft · Baseline: 3.11.1 / 60456ea5
+Reference: DA-TCS · Version: 0.2.76 · Status: Draft · Baseline: 3.11.1 / 60456ea5
 
 This document specifies tests; it is not a test execution report. All future scenarios are **not executed**. Existing implementation claims in [RAD](RAD.md) are based on code inspection, not proof of deployed behavior. Source and precedence for future requirements: [owner refinements](FUTURE_VATSIM_PASSENGER_EXPERIENCE.md). Record environment, commit, configuration, date, operator, result and sanitized evidence for every run. Do not record credentials, tokens or real passenger data.
 
@@ -239,6 +239,15 @@ The expected results come from DA-SC-67 to 71. PRE-01 to 05 and the service part
 | TCS-CMD-01 | Search in RU, EN and IT for a page, a city, an ICAO and an IATA code, an aircraft and a flight; a query in the other layout; «ё» and «е»; a query without results.            | The expected entry is first; every address exists on the site and carries the choice; without results a sentence says so.                       | DA-FR-232                  |
 | TCS-CMD-02 | Open with Ctrl+K in the Latin and the Russian layout and with the button; move with arrows, Home, End; choose; close with Escape and with a press outside; phone and desktop. | The focus is in the field, goes back to the button after closing; the chosen row is announced; rows are at least 44 px high; nothing overflows. | DA-FR-232                  |
 | TCS-CMD-03 | Change the language and the animation in the window; open the page without opening the search; turn the animation off.                                                        | The page follows at once and stays; the file of the search is not read before the first opening; without animation the window appears at once.  | DA-FR-233, DA-NFR-002, 013 |
+
+## Movement of the blocks (#352)
+
+| Test       | Steps                                                                                                                                                                                      | Expected result                                                                                                                                          | Requirement           |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
+| TCS-MOV-01 | Open the home page and «Полёты», scroll with the wheel; read the title and the times with the accessibility tree while they move; change the language.                                     | Each block ends in its final state; the names are whole at every moment; the title is right in every language; the time equals the time of the schedule. | DA-FR-234             |
+| TCS-MOV-02 | Feed the live card with each phase of a flight; scroll past the hangar; take the aircraft by hand; choose a detail.                                                                        | The border runs from the take-off to the approach only; the aircraft turns with the page and does not fight with the hand or a detail.                   | DA-FR-235             |
+| TCS-MOV-03 | Press a flight on the home page; open a link to a block below «Расписание» while the schedule is loading; open a photograph; look at the figures of «Экономика» and the months of the log. | The pressed flight is chosen in the log; the target of the link is at the top of the window after the page is filled; months stay under the header.      | DA-FR-232, 236        |
+| TCS-MOV-04 | Repeat with «Анимация» off, with reduced motion, on a phone, without the scripts of the movement; 320, 390, 820, 1440 px.                                                                  | Nothing moves; everything is visible; no light and no attraction without a mouse; nothing overflows.                                                     | DA-FR-237, DA-NFR-002 |
 
 ## Detailed test case sheets
 
