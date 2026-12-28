@@ -55,15 +55,11 @@ Statistics by aircraft modification and add-on; simulator and network; airport, 
 
 Code: `booking-service/schedule.js` keeps all flights in one document `flightSchedule/current` (one read a minute instead of one per flight); `src/admin/schedule.js` is the block of the owner, `src/schedule/main.js` the public part.
 
-## Stage 2 in short (proposed, #307)
+## Stage 2 in short (#307)
 
 - Tickets of a published flight are sold from its publication, without a plan in VATSIM (DA-FR-188, 189).
 - The published flight and the live flight are one record, so tickets need no transfer and hours are credited as today (DA-FR-191).
 - A cancelled flight cancels its tickets (DA-FR-193).
-
-Waiting for the owner:
-
-1. The fare without a plan. The rule of #89 is «no filed plan, no sale»; proposed is the estimated block time, distance / 830 km/h + 30 minutes, only for published flights (DA-FR-190).
 
 Not in stage 2: cancellation of a ticket by the passenger, and notices of a cancelled or changed flight (needs a change of the privacy policy).
 
@@ -75,6 +71,7 @@ Not in stage 2: cancellation of a ticket by the passenger, and notices of a canc
 4. The public schedule shows date, time, route and type; the callsign and the note are for the owner only (DA-FR-184).
 5. The owner cancels a flight by hand, as an airline does; the mark «Отменён» stays in public until the planned departure (DA-FR-184).
 6. Another aircraft after the sale: the service seats the passengers again in the same class, then in the class below; a ticket is cancelled only when there are more passengers than seats (DA-FR-192).
+7. The fare without a filed plan uses the estimated block time, distance / 830 km/h + 30 minutes, for published flights only; the rule of #89 stays for every other flight (DA-FR-190).
 
 ## Still open
 
