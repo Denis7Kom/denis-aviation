@@ -64,6 +64,8 @@ async function openCollector({ gsxVariable = true, scenery = true, current = nul
     pushback: false,
     gsxFrozen: false,
     parkingBrake: true,
+    // Still there from an earlier landing; feet per second.
+    touchdown: 5,
   };
 
   function photograph() {
@@ -125,7 +127,8 @@ async function openCollector({ gsxVariable = true, scenery = true, current = nul
     if (pathname.endsWith(':commit')) {
       const [history, open] = JSON.parse(options.body).writes;
       const flight = decode(open.update.fields);
-      assert.deepEqual(Object.keys(flight).sort(), FIELDS.split(' ').sort());
+      const known = 'landingRate' in flight ? FIELDS + ' landingRate' : FIELDS;
+      assert.deepEqual(Object.keys(flight).sort(), known.split(' ').sort());
       const { collector, ...archived } = decode(history.update.fields);
       assert.match(collector, /^[a-f0-9-]{36}$/);
       assert.deepEqual(archived, flight);
@@ -280,7 +283,7 @@ async function takeOff(collector) {
   assert.equal(await collector.fly(6, { agl: 5000, speed: 250, vertical: 2000 }), 'climb');
   assert.equal(await collector.fly(6, { agl: 35_000, speed: 460, vertical: 0 }), 'cruise');
 }
-async function land(collector) {
+async function land(collector, touchdown = 3.07) {
   const { timingReliable } = collector.flight;
   await collector.flyTo(5);
   // The feed is up to 55 seconds behind: at cruise speed that is more than five miles.
@@ -292,7 +295,7 @@ async function land(collector) {
   await collector.flyTo(0.1);
   const runway = { ...collector.place(collector.plan.arrival), agl: 0, onGround: true };
   assert.equal(
-    await collector.fly(6, { ...runway, speed: 110, forward: 180, vertical: 0 }),
+    await collector.fly(6, { ...runway, speed: 110, forward: 180, vertical: 0, touchdown }),
     'landing',
   );
   assert.equal(await collector.fly(6, { speed: 14, forward: 22 }), 'taxiIn');
@@ -324,6 +327,13 @@ const stop = { speed: 0, forward: 0, parkingBrake: true, heading: 150 };
     const { flight } = collector;
     assert.equal(flight.status, 'completed');
     assert.equal(flight.autoArrivalGate, 'A12');
+    // TCS-LOG-05: 3.07 ft/s are 184 ft/min; before the landing there is no value.
+    assert.equal(flight.landingRate, 184);
+    assert(
+      collector.published.every(
+        (item) => !item.landingRate || /landing|taxiIn|parked/.test(item.phase),
+      ),
+    );
     assert.equal(flight.timingReliable, true);
     assert(flight.blockOnAt > flight.blockOffAt && flight.blockOffAt > START);
     assert.equal(new Set(collector.published.map(({ id }) => id)).size, 1, 'one flight');
@@ -331,6 +341,7 @@ const stop = { speed: 0, forward: 0, parkingBrake: true, heading: 150 };
     Object.assign(collector.plan, { departure: 'LIRN', arrival: 'LIRF' });
     assert.equal(await collector.fly(60), 'gate');
     assert.notEqual(collector.flight.id, flight.id);
+    assert(!('landingRate' in collector.flight), 'the next flight starts without it');
   });
 
   // The tug of the simulator, a scenery without stands: the owner confirms the gate by hand.
@@ -342,7 +353,10 @@ const stop = { speed: 0, forward: 0, parkingBrake: true, heading: 150 };
       'pushback',
     );
     await takeOff(collector);
-    await land(collector);
+    // A reader built before the value was added sends none.
+    delete collector.aircraft.touchdown;
+    await land(collector, null);
+    assert(!('landingRate' in collector.flight));
     assert.equal(await collector.fly(12, stop), 'taxiIn');
     assert.equal(collector.flight.status, 'active');
     assert.equal(collector.flight.arrivalStationary, true);

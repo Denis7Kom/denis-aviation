@@ -31,8 +31,10 @@ const { bookingWorld } = require('./helpers/booking-world.cjs');
         ...{ blockOffAt: at('2026-12-01T10:00'), blockOnAt: at('2026-12-01T12:50') },
         ...input,
       });
-    record('one', 'completed');
+    // TCS-LOG-05: the landing rate of the simulator, and a value that cannot be true.
+    record('one', 'completed', { landingRate: 184 });
     record('two', 'completed', {
+      landingRate: 9000,
       ...{ departure: 'EGLL', arrival: 'EHAM', timingReliable: false },
       ...{ blockOffAt: 0, blockOnAt: at('2026-12-02T12:00') },
     });
@@ -43,6 +45,7 @@ const { bookingWorld } = require('./helpers/booking-world.cjs');
     assert.deepEqual(others, []);
     assert.deepEqual([first.id, last.id], ['one', 'two']);
     assert.deepEqual([last.offAt, last.nightMs], [0, 0], 'no times without evidence');
+    assert.deepEqual([first.landingRate, last.landingRate], [184, 0]);
     assert.ok(first.distance > 860 && first.distance < 900, String(first.distance));
     assert.ok(!JSON.stringify([first, last]).includes('SECRET1'));
 

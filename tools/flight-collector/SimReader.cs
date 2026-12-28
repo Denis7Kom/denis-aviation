@@ -38,7 +38,7 @@ internal sealed class SimReader : NativeWindow, IDisposable
     private struct Frame
     {
         public double Latitude, Longitude, Agl, Speed, Forward, Heading, Vertical;
-        public double OnGround, Pushback, GsxFrozen, ParkingBrake;
+        public double OnGround, Pushback, GsxFrozen, ParkingBrake, Touchdown;
     }
 
     private SimReader()
@@ -58,6 +58,8 @@ internal sealed class SimReader : NativeWindow, IDisposable
             Add("PUSHBACK ATTACHED", "Bool");
             Add("L:FSDT_VAR_Frozen", "number");
             Add("BRAKE PARKING POSITION", "Bool");
+            // The speed along the ground normal at the last touchdown; it stays until the next one.
+            Add("PLANE TOUCHDOWN NORMAL VELOCITY", "feet per second");
             sim.RegisterDataDefineStruct<Frame>(Request.Aircraft);
             sim.OnRecvException += (sender, data) =>
             {
@@ -92,13 +94,13 @@ internal sealed class SimReader : NativeWindow, IDisposable
         if (data.dwRequestID != (uint)Request.Aircraft) return;
         var frame = (Frame)data.dwData[0];
         var values = new[] { frame.Latitude, frame.Longitude, frame.Agl, frame.Speed,
-            frame.Forward, frame.Heading, frame.Vertical, frame.OnGround, frame.Pushback, frame.GsxFrozen, frame.ParkingBrake };
+            frame.Forward, frame.Heading, frame.Vertical, frame.OnGround, frame.Pushback, frame.GsxFrozen, frame.ParkingBrake, frame.Touchdown };
         if (Array.Exists(values, value => double.IsNaN(value) || double.IsInfinity(value))) return;
         Console.WriteLine(string.Format(CultureInfo.InvariantCulture,
-            "{{\"latitude\":{0},\"longitude\":{1},\"agl\":{2},\"speed\":{3},\"forward\":{4},\"heading\":{5},\"vertical\":{6},\"onGround\":{7},\"pushback\":{8},\"parkingBrake\":{9},\"gsxFrozen\":{10}}}",
+            "{{\"latitude\":{0},\"longitude\":{1},\"agl\":{2},\"speed\":{3},\"forward\":{4},\"heading\":{5},\"vertical\":{6},\"onGround\":{7},\"pushback\":{8},\"parkingBrake\":{9},\"gsxFrozen\":{10},\"touchdown\":{11}}}",
             frame.Latitude, frame.Longitude, frame.Agl, frame.Speed, frame.Forward, frame.Heading, frame.Vertical,
             BooleanJson(frame.OnGround), BooleanJson(frame.Pushback != 0 || frame.GsxFrozen == 1 ? 1 : 0),
-            BooleanJson(frame.ParkingBrake), BooleanJson(frame.GsxFrozen == 1 ? 1 : 0)));
+            BooleanJson(frame.ParkingBrake), BooleanJson(frame.GsxFrozen == 1 ? 1 : 0), frame.Touchdown));
     }
 
     private void ConfigureFacilities()

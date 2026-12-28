@@ -35,7 +35,8 @@ function entry(flight, { flights, aircraft, bookings }) {
     nightMs: timed && from && to ? nightTime(from, to, blockOffAt, blockOnAt) : 0,
     passengers: bookings.filter((item) => !item.cancelled && [id, plan?.id].includes(item.flight))
       .length,
-    landingRate: 0,
+    // Known when the collector followed the landing in the simulator (DA-FR-231).
+    landingRate: flight.landingRate > 0 && flight.landingRate <= HARDEST ? flight.landingRate : 0,
   };
 }
 

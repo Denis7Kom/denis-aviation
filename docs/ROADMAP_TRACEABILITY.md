@@ -138,4 +138,5 @@ Accessibility requirements DA-A11Y-01–10 and cases A11Y-01–10 extend DA-NFR-
 - #339: DA-FR-156, DA-FR-218 → TCS-BOOK-20; `src/booking/main.js`, `tests/booking-start.cjs`.
 - #338: DA-FR-157 → TCS-BOOK-21; `style.css`.
 - #342: DA-SC-91 → DA-UC-65 → TCS-NOT-13, TCS-NOT-14, DA-FR-229, 230; `telegram-notifier/sale-notices.js`, `src/account/channels.js`, `tests/sale-notices.cjs`.
+- #344: DA-SC-92 → DA-UC-58 → TCS-LOG-05, DA-FR-231; `tools/flight-collector/landing.mjs`, `SimReader.cs`, `src/flight-lifecycle/phase.js`, `firestore.rules`, `booking-service/flight-log.js`.
 - #336: DA-NFR-011 → TCS-TRACK-09; `booking-service/vatsim.js`, `booking-service/firestore.js`, `tests/network-tracker.cjs`.

@@ -16,6 +16,7 @@ export const PHASES = [
 ];
 const DEPARTURE_PHASES = ['gate', 'pushback'];
 const ARRIVAL_PHASES = ['climb', 'cruise', 'descent', 'approach', 'landing', 'taxiIn', 'parked'];
+const LANDED_PHASES = ['landing', 'taxiIn', 'parked'];
 const AIRBORNE_PHASES = ['climb', 'cruise', 'descent', 'approach'];
 export const DISPLAY_PUSHBACK_AFTER = 30 * 60_000;
 const SENSOR_MAX_AGE = 20_000;
@@ -248,6 +249,10 @@ export function stepFlight(current, observation, sample, now, allocateId) {
           sample.time >= current.telemetryTime &&
           sample.time - current.telemetryTime <= LIVE_MAX_AGE))
     : true;
+  // Only the simulator knows it; a go-around forgets it (DA-FR-231).
+  const landingRate = LANDED_PHASES.includes(phase)
+    ? sample.landingRate || (matched && current.landingRate) || 0
+    : 0;
   const boardingClosed =
     (matched && current.boardingClosed) ||
     (!DEPARTURE_PHASES.includes(phase) && phase !== 'unknown');
@@ -273,6 +278,7 @@ export function stepFlight(current, observation, sample, now, allocateId) {
     blockOffAt,
     blockOnAt: parked ? sample.time : 0,
     timingReliable,
+    ...(landingRate ? { landingRate } : {}),
   };
 }
 

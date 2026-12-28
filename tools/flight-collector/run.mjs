@@ -5,6 +5,7 @@ import { createInterface } from 'node:readline';
 import { observeNetwork, OWNER_CID } from '../../src/live-flight/state.js';
 import { fetchNetwork } from '../../src/live-flight/sources.js';
 import { matchStand, samePosition } from './stands.mjs';
+import { landingWatch } from './landing.mjs';
 import { stepFlight } from '../../src/flight-lifecycle/phase.js';
 import {
   authorizeCollector,
@@ -32,6 +33,7 @@ app.on('exit', () => {
 });
 let latest = null;
 let stationary = null;
+const landingRate = landingWatch();
 const scenery = new Map();
 const requestedAirports = new Map();
 app.stdin.on('error', () => {});
@@ -48,7 +50,11 @@ input.on('line', (line) => {
       received.onGround && received.parkingBrake && received.speed <= 1 && !received.pushback;
     if (!isStationary) stationary = null;
     else if (!stationary || !samePosition(stationary, received, 3)) stationary = received;
-    latest = { ...received, stationarySince: stationary?.time };
+    latest = {
+      ...received,
+      stationarySince: stationary?.time,
+      landingRate: landingRate(received),
+    };
   } catch {
     latest = null;
   }
