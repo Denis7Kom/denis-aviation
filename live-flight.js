@@ -998,7 +998,7 @@
       return null;
     return base.href.replace(/\/$/, "");
   }
-  async function fetchSchedule(signal) {
+  async function fetchTimetable(signal) {
     const base = await serviceAddress(signal);
     if (!base) return null;
     const result = await fetch(base + "/schedule", {
@@ -1007,12 +1007,16 @@
       headers: { Accept: "application/json" }
     });
     if (!result.ok) return null;
-    const { flights } = await result.json();
+    const { flights, journeys } = await result.json();
     if (!Array.isArray(flights)) return null;
-    return flights.filter(
+    const known = flights.filter(
       (flight2) => Number.isSafeInteger(flight2?.departsAt) && icao(flight2.departure) && icao(flight2.arrival) && /^[A-Z0-9]{2,8}$/.test(flight2.aircraft)
     );
+    const ids = new Set(known.map(({ id }) => id));
+    const complete = (journey) => journey?.flights?.every((id) => ids.has(id));
+    return { flights: known, journeys: (journeys ?? []).filter(complete) };
   }
+  var fetchSchedule = async (signal) => (await fetchTimetable(signal))?.flights ?? null;
   function nextOfSchedule(flights, now) {
     const next = (flights ?? []).filter(
       ({ status, departsAt }) => status === "published" && departsAt > now - 3 * HOUR2 && departsAt <= now + 24 * HOUR2

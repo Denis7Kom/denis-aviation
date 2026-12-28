@@ -30,354 +30,6 @@
     mod
   ));
 
-  // src/data/skyclub-points.js
-  var POINTS_PER_HOUR = 100;
-  function skyclubPoints(durationMs) {
-    return Math.round(durationMs / 36e5 * POINTS_PER_HOUR);
-  }
-
-  // src/account/notifier.js
-  var NOTIFIER = "https://denis-aviation.deniska7best.workers.dev";
-  async function notifier(user2, path, data) {
-    const response = await fetch(NOTIFIER + path, {
-      method: "POST",
-      headers: {
-        authorization: "Bearer " + await user2.getIdToken(),
-        "content-type": "application/json"
-      },
-      body: JSON.stringify(data),
-      cache: "no-store",
-      signal: AbortSignal.timeout(15e3)
-    });
-    if (!response.ok) throw new Error("notifier");
-    return response.json();
-  }
-
-  // src/account/channels.js
-  var labels = {
-    ru: {
-      checking: "Проверяем…",
-      blocked: "Уведомления запрещены в настройках браузера. Разрешите их для этого сайта.",
-      unsupported: "Этот браузер не поддерживает push-уведомления.",
-      soon: "Почта подключается, скоро её можно будет включить.",
-      down: "Сервис уведомлений недоступен. Попробуйте позже."
-    },
-    en: {
-      checking: "Checking…",
-      blocked: "Notifications are blocked in the browser settings. Allow them for this site.",
-      unsupported: "This browser does not support push notifications.",
-      soon: "Email is being set up and will be available soon.",
-      down: "The notification service is unavailable. Try again later."
-    },
-    it: {
-      checking: "Verifica…",
-      blocked: "Le notifiche sono bloccate nelle impostazioni del browser. Consentile per questo sito.",
-      unsupported: "Questo browser non supporta le notifiche push.",
-      soon: "L’email è in preparazione e sarà presto disponibile.",
-      down: "Il servizio di notifica non è disponibile. Riprova più tardi."
-    }
-  };
-  var SDK = "https://www.gstatic.com/firebasejs/12.6.0/firebase-messaging.js";
-  var optInKey = (user2) => "request-push-opt-in:" + user2.uid;
-  function optedIn(user2) {
-    try {
-      return localStorage.getItem(optInKey(user2)) === "1";
-    } catch {
-      return false;
-    }
-  }
-  function remember(user2, on) {
-    try {
-      if (on) localStorage.setItem(optInKey(user2), "1");
-      else localStorage.removeItem(optInKey(user2));
-    } catch {
-    }
-  }
-  async function deviceToken(app) {
-    const response = await fetch(NOTIFIER + "/push/config", { signal: AbortSignal.timeout(8e3) });
-    const { vapidKey } = await response.json();
-    if (!response.ok || !vapidKey) throw new Error("push");
-    const sdk = await import(SDK);
-    const messaging = sdk.getMessaging(app);
-    const worker = new URL(document.body.dataset.siteRoot + "sw.js", location.href);
-    const serviceWorkerRegistration = await navigator.serviceWorker.register(worker);
-    await navigator.serviceWorker.ready;
-    const token = await sdk.getToken(messaging, { vapidKey, serviceWorkerRegistration });
-    if (!token) throw new Error("push");
-    return { token, forget: () => sdk.deleteToken(messaging) };
-  }
-  var pushSupported = () => "Notification" in window && "serviceWorker" in navigator && "PushManager" in window;
-  var push = {
-    async read({ user: user2 }) {
-      if (!pushSupported()) return { problem: "unsupported" };
-      if (Notification.permission === "denied") return { problem: "blocked" };
-      return { on: Notification.permission === "granted" && optedIn(user2) };
-    },
-    async turn({ user: user2, app, language: language2 }, on) {
-      if (on) {
-        const permission = Notification.permission === "default" ? await Notification.requestPermission() : Notification.permission;
-        if (permission === "denied") return { problem: "blocked" };
-        if (permission !== "granted") return { on: false };
-      }
-      const { token, forget } = await deviceToken(app);
-      await notifier(user2, "/push/device", on ? { token, language: language2 } : { token, remove: true });
-      remember(user2, on);
-      if (!on) await forget().catch(() => {
-      });
-      return { on };
-    }
-  };
-  var emailState = ({ available, enabled, email: email2 }) => available || enabled ? { on: enabled, note: email2 } : { problem: "soon" };
-  var email = {
-    read: async ({ user: user2 }) => emailState(await notifier(user2, "/email/channel", { action: "status" })),
-    turn: async ({ user: user2, language: language2 }, on) => emailState(await notifier(user2, "/email/channel", { action: on ? "on" : "off", language: language2 }))
-  };
-  function row(node4, channel, session) {
-    const state = node4.querySelector("[data-channel-state]");
-    const button = node4.querySelector("button");
-    let current = null;
-    let turn = 0;
-    function draw() {
-      const { on = false, note = "", problem } = current ?? { problem: "checking" };
-      state.dataset.tone = problem && problem !== "checking" ? "error" : "";
-      state.textContent = problem ? labels[session.language()][problem] : note;
-      button.setAttribute("aria-checked", String(on));
-      button.disabled = Boolean(problem) && problem !== "down";
-    }
-    async function ask(work) {
-      const id = ++turn;
-      const on = current?.on;
-      button.disabled = true;
-      const result = await work().catch(() => ({ on, problem: "down" }));
-      if (id !== turn) return;
-      current = result;
-      draw();
-    }
-    button.addEventListener("click", () => ask(() => channel.turn(session.context(), !current?.on)));
-    return {
-      draw,
-      refresh() {
-        current = null;
-        draw();
-        return ask(() => channel.read(session.context()));
-      }
-    };
-  }
-  function notificationChannels(root2, session) {
-    const rows = [
-      row(root2.querySelector('[data-channel="push"]'), push, session),
-      row(root2.querySelector('[data-channel="email"]'), email, session)
-    ];
-    return {
-      draw: () => rows.forEach((item) => item.draw()),
-      refresh: () => rows.forEach((item) => item.refresh())
-    };
-  }
-
-  // src/account/requests.js
-  var SDK2 = "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
-  var ROWS = 4;
-  var labels2 = {
-    ru: {
-      flight: "Совместный полёт",
-      atc: "Сессия ATC",
-      new: "Новая",
-      review: "Рассматривается",
-      confirmed: "Подтверждена",
-      declined: "Отклонена",
-      completed: "Завершена",
-      cancelled: "Отменена",
-      reply: "Новый ответ",
-      open: "Открыть",
-      loading: "Загружаем заявки…",
-      empty: "Пока нет заявок. Предложите совместный полёт или сессию с диспетчером.",
-      down: "Не удалось загрузить заявки. Обновите страницу."
-    },
-    en: {
-      flight: "Joint flight",
-      atc: "ATC session",
-      new: "New",
-      review: "In review",
-      confirmed: "Confirmed",
-      declined: "Declined",
-      completed: "Completed",
-      cancelled: "Cancelled",
-      reply: "New reply",
-      open: "Open",
-      loading: "Loading requests…",
-      empty: "No requests yet. Propose a joint flight or an ATC session.",
-      down: "Could not load the requests. Refresh the page."
-    },
-    it: {
-      flight: "Volo insieme",
-      atc: "Sessione ATC",
-      new: "Nuova",
-      review: "In esame",
-      confirmed: "Confermata",
-      declined: "Rifiutata",
-      completed: "Completata",
-      cancelled: "Annullata",
-      reply: "Nuova risposta",
-      open: "Apri",
-      loading: "Caricamento delle richieste…",
-      empty: "Ancora nessuna richiesta. Proponi un volo insieme o una sessione ATC.",
-      down: "Impossibile caricare le richieste. Aggiorna la pagina."
-    }
-  };
-  var tones = { confirmed: "good", review: "wait", declined: "bad" };
-  function readMark(uid, id) {
-    try {
-      return localStorage.getItem(`dk-message-read-v1:${uid}:${id}`);
-    } catch {
-      return null;
-    }
-  }
-  function requestTime({ date: date2, time, timezone }, language2) {
-    const day = /^\d{4}-\d{2}-\d{2}$/.test(date2) ? /* @__PURE__ */ new Date(date2 + "T00:00:00Z") : null;
-    const shown = day && !Number.isNaN(day.getTime()) ? new Intl.DateTimeFormat(language2, {
-      day: "numeric",
-      month: "short",
-      year: "numeric",
-      timeZone: "UTC"
-    }).format(day) : String(date2 ?? "");
-    const zone = timezone === "Zulu" ? "UTC" : String(timezone ?? "").replaceAll("_", " ");
-    return `${shown}, ${time ?? ""}${zone ? ` (${zone})` : ""}`;
-  }
-  var newestFirst = (items) => [...items].sort(
-    (a, b) => (b.createdAt?.seconds ?? Infinity) - (a.createdAt?.seconds ?? Infinity)
-  );
-  function node(tag, text = "", className = "") {
-    const element = document.createElement(tag);
-    element.textContent = text;
-    if (className) element.className = className;
-    return element;
-  }
-  function requestList(root2, language2) {
-    const list = root2.querySelector("[data-account-requests]");
-    const status2 = root2.querySelector("[data-requests-status]");
-    const more = root2.querySelector("[data-requests-more]");
-    const replies = /* @__PURE__ */ new Map();
-    let watchers = /* @__PURE__ */ new Map();
-    let stop = null;
-    let uid = "";
-    let items = [];
-    let code = "";
-    function draw() {
-      const text = labels2[language2()];
-      status2.textContent = code ? text[code] : "";
-      status2.dataset.tone = code === "down" ? "error" : "";
-      more.hidden = items.length <= ROWS;
-      list.replaceChildren(
-        ...items.slice(0, ROWS).map((request) => {
-          const row2 = node("li");
-          const title = `${text[request.type] ?? text.flight} · ${request.route}`;
-          const line = node("div");
-          line.append(node("strong", title), node("span", requestTime(request, language2())));
-          const last = replies.get(request.id);
-          const chips = node("div", "", "row-chips");
-          if (last && last.authorUid !== uid && last.id !== readMark(uid, request.id)) {
-            const reply = node("span", text.reply, "chip");
-            reply.dataset.tone = "reply";
-            chips.append(reply);
-          }
-          const chip = node("span", text[request.status] ?? request.status, "chip");
-          chip.dataset.tone = tones[request.status] ?? "";
-          chips.append(chip);
-          const open = node("a", text.open, "button");
-          open.href = `../requests.html?request=${encodeURIComponent(request.id)}`;
-          open.setAttribute("aria-label", `${text.open}: ${title}`);
-          row2.append(line, chips, open);
-          return row2;
-        })
-      );
-    }
-    function clear() {
-      stop?.();
-      stop = null;
-      for (const end of watchers.values()) end();
-      watchers = /* @__PURE__ */ new Map();
-      replies.clear();
-      items = [];
-      code = "";
-    }
-    function watchReplies(sdk, db, owner) {
-      const shown = new Set(items.slice(0, ROWS).map(({ id }) => id));
-      for (const [id, end] of watchers)
-        if (!shown.has(id)) {
-          end();
-          watchers.delete(id);
-        }
-      for (const id of shown) {
-        if (watchers.has(id)) continue;
-        const messages = sdk.query(
-          sdk.collection(db, "flightRequests", id, "messages"),
-          sdk.orderBy("createdAt"),
-          sdk.limitToLast(1)
-        );
-        const end = sdk.onSnapshot(
-          messages,
-          (snapshot) => {
-            if (owner !== uid) return;
-            const last = snapshot.docs.at(-1);
-            if (last) replies.set(id, { id: last.id, authorUid: last.data().authorUid });
-            else replies.delete(id);
-            draw();
-          },
-          // Without the messages the request is still shown with its status.
-          () => {
-          }
-        );
-        watchers.set(id, end);
-      }
-    }
-    function unavailable() {
-      clear();
-      code = "down";
-      draw();
-    }
-    async function show(user2, app) {
-      clear();
-      uid = user2?.uid ?? "";
-      const owner = uid;
-      code = owner ? "loading" : "";
-      draw();
-      if (!owner) return;
-      try {
-        const sdk = await import(SDK2);
-        if (owner !== uid) return;
-        const db = sdk.getFirestore(app);
-        stop = sdk.onSnapshot(
-          sdk.query(sdk.collection(db, "flightRequests"), sdk.where("owner", "==", owner)),
-          (snapshot) => {
-            if (owner !== uid) return;
-            items = newestFirst(snapshot.docs.map((item) => ({ ...item.data(), id: item.id })));
-            code = items.length ? "" : "empty";
-            draw();
-            watchReplies(sdk, db, owner);
-          },
-          () => {
-            if (owner === uid) unavailable();
-          }
-        );
-      } catch {
-        if (owner === uid) unavailable();
-      }
-    }
-    return { show, draw, unavailable };
-  }
-
-  // src/booking/recovery.js
-  var reference = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
-  function ownTickets(account) {
-    if (!Array.isArray(account?.tickets)) return [];
-    return account.tickets.filter(
-      (item) => item && typeof item.reference === "string" && reference.test(item.reference) && typeof item.seat === "string" && item.status !== "cancelled"
-    ).sort((a, b) => (Number(b.confirmedAt) || 0) - (Number(a.confirmedAt) || 0));
-  }
-  function passengerName(data) {
-    return data?.nickname || ownTickets(data)[0]?.passenger || "";
-  }
-
   // src/data/airport-cities.js
   var airportCities = {
     UMMS: ["Минск", "Minsk"],
@@ -1207,6 +859,386 @@
     const city = cities.get(code);
     if (!city) return "";
     return locale === "ru" ? city.ru : city.en;
+  }
+
+  // src/data/airframe-words.js
+  var airframeWords = {
+    ru: {
+      ...{ active: "В строю", flying: "В полёте", stored: "На хранении" },
+      ...{ place: "Стоит", route: "Летит", time: "Налёт", flights: "Рейсов", last: "Последний рейс" },
+      duration: (hours2, minutes) => `${hours2} ч ${minutes} мин`
+    },
+    en: {
+      ...{ active: "In service", flying: "In flight", stored: "In storage" },
+      ...{ place: "Stands at", route: "Flying", time: "Flight time", flights: "Flights" },
+      last: "Last flight",
+      duration: (hours2, minutes) => `${hours2} h ${minutes} min`
+    },
+    it: {
+      ...{ active: "In servizio", flying: "In volo", stored: "In deposito" },
+      ...{ place: "Si trova a", route: "In volo", time: "Ore di volo", flights: "Voli" },
+      last: "Ultimo volo",
+      duration: (hours2, minutes) => `${hours2} h ${minutes} min`
+    }
+  };
+  function flightTime(durationMs, locale) {
+    const minutes = Math.round(durationMs / 6e4);
+    return airframeWords[locale].duration(Math.floor(minutes / 60), minutes % 60);
+  }
+  function placeName(code, locale) {
+    const city = airportCity(code, locale);
+    return city ? `${city} (${code})` : code;
+  }
+
+  // src/data/policy-version.js
+  var POLICY_VERSION = "2.4";
+
+  // src/data/skyclub-points.js
+  var POINTS_PER_HOUR = 100;
+  function skyclubPoints(durationMs) {
+    return Math.round(durationMs / 36e5 * POINTS_PER_HOUR);
+  }
+
+  // src/account/notifier.js
+  var NOTIFIER = "https://denis-aviation.deniska7best.workers.dev";
+  async function notifier(user2, path, data) {
+    const response = await fetch(NOTIFIER + path, {
+      method: "POST",
+      headers: {
+        authorization: "Bearer " + await user2.getIdToken(),
+        "content-type": "application/json"
+      },
+      body: JSON.stringify(data),
+      cache: "no-store",
+      signal: AbortSignal.timeout(15e3)
+    });
+    if (!response.ok) throw new Error("notifier");
+    return response.json();
+  }
+
+  // src/account/channels.js
+  var labels = {
+    ru: {
+      checking: "Проверяем…",
+      blocked: "Уведомления запрещены в настройках браузера. Разрешите их для этого сайта.",
+      unsupported: "Этот браузер не поддерживает push-уведомления.",
+      soon: "Почта подключается, скоро её можно будет включить.",
+      down: "Сервис уведомлений недоступен. Попробуйте позже."
+    },
+    en: {
+      checking: "Checking…",
+      blocked: "Notifications are blocked in the browser settings. Allow them for this site.",
+      unsupported: "This browser does not support push notifications.",
+      soon: "Email is being set up and will be available soon.",
+      down: "The notification service is unavailable. Try again later."
+    },
+    it: {
+      checking: "Verifica…",
+      blocked: "Le notifiche sono bloccate nelle impostazioni del browser. Consentile per questo sito.",
+      unsupported: "Questo browser non supporta le notifiche push.",
+      soon: "L’email è in preparazione e sarà presto disponibile.",
+      down: "Il servizio di notifica non è disponibile. Riprova più tardi."
+    }
+  };
+  var SDK = "https://www.gstatic.com/firebasejs/12.6.0/firebase-messaging.js";
+  var optInKey = (user2) => "request-push-opt-in:" + user2.uid;
+  function optedIn(user2) {
+    try {
+      return localStorage.getItem(optInKey(user2)) === "1";
+    } catch {
+      return false;
+    }
+  }
+  function remember(user2, on) {
+    try {
+      if (on) localStorage.setItem(optInKey(user2), "1");
+      else localStorage.removeItem(optInKey(user2));
+    } catch {
+    }
+  }
+  async function deviceToken(app) {
+    const response = await fetch(NOTIFIER + "/push/config", { signal: AbortSignal.timeout(8e3) });
+    const { vapidKey } = await response.json();
+    if (!response.ok || !vapidKey) throw new Error("push");
+    const sdk = await import(SDK);
+    const messaging = sdk.getMessaging(app);
+    const worker = new URL(document.body.dataset.siteRoot + "sw.js", location.href);
+    const serviceWorkerRegistration = await navigator.serviceWorker.register(worker);
+    await navigator.serviceWorker.ready;
+    const token = await sdk.getToken(messaging, { vapidKey, serviceWorkerRegistration });
+    if (!token) throw new Error("push");
+    return { token, forget: () => sdk.deleteToken(messaging) };
+  }
+  var pushSupported = () => "Notification" in window && "serviceWorker" in navigator && "PushManager" in window;
+  var push = {
+    async read({ user: user2 }) {
+      if (!pushSupported()) return { problem: "unsupported" };
+      if (Notification.permission === "denied") return { problem: "blocked" };
+      return { on: Notification.permission === "granted" && optedIn(user2) };
+    },
+    async turn({ user: user2, app, language: language2 }, on) {
+      if (on) {
+        const permission = Notification.permission === "default" ? await Notification.requestPermission() : Notification.permission;
+        if (permission === "denied") return { problem: "blocked" };
+        if (permission !== "granted") return { on: false };
+      }
+      const { token, forget } = await deviceToken(app);
+      await notifier(user2, "/push/device", on ? { token, language: language2 } : { token, remove: true });
+      remember(user2, on);
+      if (!on) await forget().catch(() => {
+      });
+      return { on };
+    }
+  };
+  var emailState = ({ available, enabled, email: email2 }) => available || enabled ? { on: enabled, note: email2 } : { problem: "soon" };
+  var email = {
+    read: async ({ user: user2 }) => emailState(await notifier(user2, "/email/channel", { action: "status" })),
+    turn: async ({ user: user2, language: language2 }, on) => emailState(await notifier(user2, "/email/channel", { action: on ? "on" : "off", language: language2 }))
+  };
+  function row(node4, channel, session) {
+    const state = node4.querySelector("[data-channel-state]");
+    const button = node4.querySelector("button");
+    let current = null;
+    let turn = 0;
+    function draw() {
+      const { on = false, note = "", problem } = current ?? { problem: "checking" };
+      state.dataset.tone = problem && problem !== "checking" ? "error" : "";
+      state.textContent = problem ? labels[session.language()][problem] : note;
+      button.setAttribute("aria-checked", String(on));
+      button.disabled = Boolean(problem) && problem !== "down";
+    }
+    async function ask(work) {
+      const id = ++turn;
+      const on = current?.on;
+      button.disabled = true;
+      const result = await work().catch(() => ({ on, problem: "down" }));
+      if (id !== turn) return;
+      current = result;
+      draw();
+    }
+    button.addEventListener("click", () => ask(() => channel.turn(session.context(), !current?.on)));
+    return {
+      draw,
+      refresh() {
+        current = null;
+        draw();
+        return ask(() => channel.read(session.context()));
+      }
+    };
+  }
+  function notificationChannels(root2, session) {
+    const rows = [
+      row(root2.querySelector('[data-channel="push"]'), push, session),
+      row(root2.querySelector('[data-channel="email"]'), email, session)
+    ];
+    return {
+      draw: () => rows.forEach((item) => item.draw()),
+      refresh: () => rows.forEach((item) => item.refresh())
+    };
+  }
+
+  // src/account/requests.js
+  var SDK2 = "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
+  var ROWS = 4;
+  var labels2 = {
+    ru: {
+      flight: "Совместный полёт",
+      atc: "Сессия ATC",
+      new: "Новая",
+      review: "Рассматривается",
+      confirmed: "Подтверждена",
+      declined: "Отклонена",
+      completed: "Завершена",
+      cancelled: "Отменена",
+      reply: "Новый ответ",
+      open: "Открыть",
+      loading: "Загружаем заявки…",
+      empty: "Пока нет заявок. Предложите совместный полёт или сессию с диспетчером.",
+      down: "Не удалось загрузить заявки. Обновите страницу."
+    },
+    en: {
+      flight: "Joint flight",
+      atc: "ATC session",
+      new: "New",
+      review: "In review",
+      confirmed: "Confirmed",
+      declined: "Declined",
+      completed: "Completed",
+      cancelled: "Cancelled",
+      reply: "New reply",
+      open: "Open",
+      loading: "Loading requests…",
+      empty: "No requests yet. Propose a joint flight or an ATC session.",
+      down: "Could not load the requests. Refresh the page."
+    },
+    it: {
+      flight: "Volo insieme",
+      atc: "Sessione ATC",
+      new: "Nuova",
+      review: "In esame",
+      confirmed: "Confermata",
+      declined: "Rifiutata",
+      completed: "Completata",
+      cancelled: "Annullata",
+      reply: "Nuova risposta",
+      open: "Apri",
+      loading: "Caricamento delle richieste…",
+      empty: "Ancora nessuna richiesta. Proponi un volo insieme o una sessione ATC.",
+      down: "Impossibile caricare le richieste. Aggiorna la pagina."
+    }
+  };
+  var tones = { confirmed: "good", review: "wait", declined: "bad" };
+  function readMark(uid, id) {
+    try {
+      return localStorage.getItem(`dk-message-read-v1:${uid}:${id}`);
+    } catch {
+      return null;
+    }
+  }
+  function requestTime({ date: date2, time, timezone }, language2) {
+    const day = /^\d{4}-\d{2}-\d{2}$/.test(date2) ? /* @__PURE__ */ new Date(date2 + "T00:00:00Z") : null;
+    const shown = day && !Number.isNaN(day.getTime()) ? new Intl.DateTimeFormat(language2, {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+      timeZone: "UTC"
+    }).format(day) : String(date2 ?? "");
+    const zone = timezone === "Zulu" ? "UTC" : String(timezone ?? "").replaceAll("_", " ");
+    return `${shown}, ${time ?? ""}${zone ? ` (${zone})` : ""}`;
+  }
+  var newestFirst = (items) => [...items].sort(
+    (a, b) => (b.createdAt?.seconds ?? Infinity) - (a.createdAt?.seconds ?? Infinity)
+  );
+  function node(tag, text = "", className = "") {
+    const element = document.createElement(tag);
+    element.textContent = text;
+    if (className) element.className = className;
+    return element;
+  }
+  function requestList(root2, language2) {
+    const list = root2.querySelector("[data-account-requests]");
+    const status2 = root2.querySelector("[data-requests-status]");
+    const more = root2.querySelector("[data-requests-more]");
+    const replies = /* @__PURE__ */ new Map();
+    let watchers = /* @__PURE__ */ new Map();
+    let stop = null;
+    let uid = "";
+    let items = [];
+    let code = "";
+    function draw() {
+      const text = labels2[language2()];
+      status2.textContent = code ? text[code] : "";
+      status2.dataset.tone = code === "down" ? "error" : "";
+      more.hidden = items.length <= ROWS;
+      list.replaceChildren(
+        ...items.slice(0, ROWS).map((request) => {
+          const row2 = node("li");
+          const title = `${text[request.type] ?? text.flight} · ${request.route}`;
+          const line = node("div");
+          line.append(node("strong", title), node("span", requestTime(request, language2())));
+          const last = replies.get(request.id);
+          const chips = node("div", "", "row-chips");
+          if (last && last.authorUid !== uid && last.id !== readMark(uid, request.id)) {
+            const reply = node("span", text.reply, "chip");
+            reply.dataset.tone = "reply";
+            chips.append(reply);
+          }
+          const chip = node("span", text[request.status] ?? request.status, "chip");
+          chip.dataset.tone = tones[request.status] ?? "";
+          chips.append(chip);
+          const open = node("a", text.open, "button");
+          open.href = `../requests.html?request=${encodeURIComponent(request.id)}`;
+          open.setAttribute("aria-label", `${text.open}: ${title}`);
+          row2.append(line, chips, open);
+          return row2;
+        })
+      );
+    }
+    function clear() {
+      stop?.();
+      stop = null;
+      for (const end of watchers.values()) end();
+      watchers = /* @__PURE__ */ new Map();
+      replies.clear();
+      items = [];
+      code = "";
+    }
+    function watchReplies(sdk, db, owner) {
+      const shown = new Set(items.slice(0, ROWS).map(({ id }) => id));
+      for (const [id, end] of watchers)
+        if (!shown.has(id)) {
+          end();
+          watchers.delete(id);
+        }
+      for (const id of shown) {
+        if (watchers.has(id)) continue;
+        const messages = sdk.query(
+          sdk.collection(db, "flightRequests", id, "messages"),
+          sdk.orderBy("createdAt"),
+          sdk.limitToLast(1)
+        );
+        const end = sdk.onSnapshot(
+          messages,
+          (snapshot) => {
+            if (owner !== uid) return;
+            const last = snapshot.docs.at(-1);
+            if (last) replies.set(id, { id: last.id, authorUid: last.data().authorUid });
+            else replies.delete(id);
+            draw();
+          },
+          // Without the messages the request is still shown with its status.
+          () => {
+          }
+        );
+        watchers.set(id, end);
+      }
+    }
+    function unavailable() {
+      clear();
+      code = "down";
+      draw();
+    }
+    async function show(user2, app) {
+      clear();
+      uid = user2?.uid ?? "";
+      const owner = uid;
+      code = owner ? "loading" : "";
+      draw();
+      if (!owner) return;
+      try {
+        const sdk = await import(SDK2);
+        if (owner !== uid) return;
+        const db = sdk.getFirestore(app);
+        stop = sdk.onSnapshot(
+          sdk.query(sdk.collection(db, "flightRequests"), sdk.where("owner", "==", owner)),
+          (snapshot) => {
+            if (owner !== uid) return;
+            items = newestFirst(snapshot.docs.map((item) => ({ ...item.data(), id: item.id })));
+            code = items.length ? "" : "empty";
+            draw();
+            watchReplies(sdk, db, owner);
+          },
+          () => {
+            if (owner === uid) unavailable();
+          }
+        );
+      } catch {
+        if (owner === uid) unavailable();
+      }
+    }
+    return { show, draw, unavailable };
+  }
+
+  // src/booking/recovery.js
+  var reference = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
+  function ownTickets(account) {
+    if (!Array.isArray(account?.tickets)) return [];
+    return account.tickets.filter(
+      (item) => item && typeof item.reference === "string" && reference.test(item.reference) && typeof item.seat === "string" && item.status !== "cancelled"
+    ).sort((a, b) => (Number(b.confirmedAt) || 0) - (Number(a.confirmedAt) || 0));
+  }
+  function passengerName(data) {
+    return data?.nickname || ownTickets(data)[0]?.passenger || "";
   }
 
   // src/booking/boarding-pass.js
@@ -2163,7 +2195,6 @@ ${table}
   var ticketsMore = root.querySelector("[data-tickets-more]");
   var ROWS2 = 4;
   var allTickets = false;
-  var POLICY_VERSION = "2.3";
   var endpoint = "";
   var user = null;
   var generation = 0;
@@ -2173,6 +2204,7 @@ ${table}
     ru: {
       removed: "Билеты, контакты и прогресс удалены.",
       openTicket: "Открыть",
+      transfer: "Пересадка",
       tgWait: "Нажмите Start в Telegram. Подключение подтверждается в течение 5 минут.",
       tgDown: "Сервис уведомлений недоступен. Попробуйте позже.",
       loading: "Загружаем ваш аккаунт…",
@@ -2206,6 +2238,7 @@ ${table}
     en: {
       removed: "Tickets, contacts and progress deleted.",
       openTicket: "Open",
+      transfer: "Transfer",
       tgWait: "Press Start in Telegram. The connection is confirmed within 5 minutes.",
       tgDown: "The notification service is unavailable. Try again later.",
       loading: "Loading your account…",
@@ -2239,6 +2272,7 @@ ${table}
     it: {
       removed: "Biglietti, contatti e progressi eliminati.",
       openTicket: "Apri",
+      transfer: "Scalo",
       tgWait: "Premi Start in Telegram. Il collegamento viene confermato entro 5 minuti.",
       tgDown: "Il servizio di notifica non è disponibile. Riprova più tardi.",
       loading: "Caricamento del tuo account…",
@@ -2440,6 +2474,11 @@ ${table}
           ticket.departsAt ? `${departure.format(ticket.departsAt)}, ${new Date(ticket.departsAt).toISOString().slice(11, 16)} UTC · ${t("seat")} ${ticket.seat}` : `${t("seat")} ${ticket.seat} · ${t("booked")} ${day.format(ticket.confirmedAt)}`
         )
       );
+      if (ticket.transfer) {
+        const { airport, minutes } = ticket.transfer;
+        const time = flightTime(minutes * 6e4, language());
+        line.append(node3("small", `${t("transfer")}: ${placeName(airport, language())}, ${time}`));
+      }
       const state = ticket.status === "cancelled" ? "cancelled" : journey?.status ?? "pending";
       const chip = node3(
         "span",

@@ -1,3 +1,5 @@
+import { flightTime, placeName } from '../data/airframe-words.js';
+import { POLICY_VERSION } from '../data/policy-version.js';
 import { skyclubPoints } from '../data/skyclub-points.js';
 import { notificationChannels } from './channels.js';
 import { notifier } from './notifier.js';
@@ -26,8 +28,6 @@ const ticketsMore = root.querySelector('[data-tickets-more]');
 // The first rows of a list; the rest open on request (DA-FR-175).
 const ROWS = 4;
 let allTickets = false;
-// DA-FR-133: version of docs/PRIVACY_POLICY.md accepted by signing in.
-const POLICY_VERSION = '2.3';
 let endpoint = '';
 let user = null;
 let generation = 0;
@@ -38,6 +38,7 @@ const copy = {
   ru: {
     removed: 'Билеты, контакты и прогресс удалены.',
     openTicket: 'Открыть',
+    transfer: 'Пересадка',
     tgWait: 'Нажмите Start в Telegram. Подключение подтверждается в течение 5 минут.',
     tgDown: 'Сервис уведомлений недоступен. Попробуйте позже.',
     loading: 'Загружаем ваш аккаунт…',
@@ -71,6 +72,7 @@ const copy = {
   en: {
     removed: 'Tickets, contacts and progress deleted.',
     openTicket: 'Open',
+    transfer: 'Transfer',
     tgWait: 'Press Start in Telegram. The connection is confirmed within 5 minutes.',
     tgDown: 'The notification service is unavailable. Try again later.',
     loading: 'Loading your account…',
@@ -104,6 +106,7 @@ const copy = {
   it: {
     removed: 'Biglietti, contatti e progressi eliminati.',
     openTicket: 'Apri',
+    transfer: 'Scalo',
     tgWait: 'Premi Start in Telegram. Il collegamento viene confermato entro 5 minuti.',
     tgDown: 'Il servizio di notifica non è disponibile. Riprova più tardi.',
     loading: 'Caricamento del tuo account…',
@@ -325,6 +328,12 @@ function render(data) {
           : `${t('seat')} ${ticket.seat} · ${t('booked')} ${day.format(ticket.confirmedAt)}`,
       ),
     );
+    // The passenger flies on from another own ticket (DA-FR-219).
+    if (ticket.transfer) {
+      const { airport, minutes } = ticket.transfer;
+      const time = flightTime(minutes * 60_000, language());
+      line.append(node('small', `${t('transfer')}: ${placeName(airport, language())}, ${time}`));
+    }
     const state = ticket.status === 'cancelled' ? 'cancelled' : (journey?.status ?? 'pending');
     const chip = node(
       'span',

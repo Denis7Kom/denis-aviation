@@ -1,5 +1,5 @@
-import { airportCity } from '../live-flight/city.js';
-import { fetchSchedule } from '../live-flight/sources.js';
+import { flightTime, placeName } from '../data/airframe-words.js';
+import { fetchTimetable } from '../live-flight/sources.js';
 
 const REFRESH = 60_000;
 const DAY = 86_400_000;
@@ -10,6 +10,8 @@ const copy = {
     empty: 'Пока нет опубликованных рейсов.',
     cancelled: 'Отменён',
     buy: 'Купить билет',
+    buyAll: 'Купить билеты',
+    transfer: 'пересадка',
   },
   en: {
     loading: 'Loading the schedule…',
@@ -17,6 +19,8 @@ const copy = {
     empty: 'No published flights yet.',
     cancelled: 'Cancelled',
     buy: 'Buy a ticket',
+    buyAll: 'Buy tickets',
+    transfer: 'transfer',
   },
   it: {
     loading: 'Caricamento dell’orario…',
@@ -24,12 +28,16 @@ const copy = {
     empty: 'Ancora nessun volo pubblicato.',
     cancelled: 'Cancellato',
     buy: 'Compra il biglietto',
+    buyAll: 'Compra i biglietti',
+    transfer: 'scalo',
   },
 };
 const root = document.querySelector('[data-flight-schedule]');
 const list = root.querySelector('[data-schedule-list]');
 const note = root.querySelector('[data-schedule-note]');
+const journeyPart = root.querySelector('[data-schedule-journeys]');
 let flights = null;
+let journeys = [];
 let failed = false;
 let near = false;
 let loading = false;
@@ -45,10 +53,7 @@ function flightRow(flight, locale, labels) {
   const { id, departsAt, departure, arrival, aircraft, registration, status, bookable, arrivesAt } =
     flight;
   const row = element('li', 'event');
-  const place = (code) => {
-    const city = airportCity(code, locale);
-    return city ? `${city} (${code})` : code;
-  };
+  const place = (code) => placeName(code, locale);
   const time = element('time', 'event-time', new Date(departsAt).toISOString().slice(11, 16));
   time.dateTime = new Date(departsAt).toISOString();
   if (arrivesAt) time.append(' – ' + new Date(arrivesAt).toISOString().slice(11, 16));
@@ -72,6 +77,31 @@ function flightRow(flight, locale, labels) {
     buy.setAttribute('aria-label', `${labels.buy}: ${route.textContent}`);
     row.append(buy);
   }
+  return row;
+}
+
+// Two or three flights with transfers, booked one after another (DA-FR-217, 218).
+function journeyRow({ flights: ids, transfers }, locale, labels) {
+  const legs = ids.map((id) => flights.find((flight) => flight.id === id));
+  const row = element('li', 'event schedule-journey');
+  const [first] = legs;
+  const format = { day: 'numeric', month: 'short', timeZone: 'UTC' };
+  const day = new Intl.DateTimeFormat(locale, format).format(first.departsAt);
+  const clock = new Date(first.departsAt).toISOString().slice(11, 16);
+  const time = element('time', 'event-time', `${day}, ${clock} UTC`);
+  time.dateTime = new Date(first.departsAt).toISOString();
+  const stops = [first.departure, ...legs.map(({ arrival }) => arrival)];
+  const names = stops.map((code) => placeName(code, locale)).join(' → ');
+  const route = element('span', 'schedule-route', names);
+  const waits = transfers.map(
+    (minutes, index) => `${legs[index].arrival} ${flightTime(minutes * 60_000, locale)}`,
+  );
+  const about = element('span', 'schedule-type', `${labels.transfer}: ${waits.join(', ')}`);
+  const buy = element('a', 'button primary schedule-buy', labels.buyAll);
+  const [flight, ...onward] = ids.map(encodeURIComponent);
+  buy.href = `${document.body.dataset.siteRoot}tickets/?flight=${flight}&onward=${onward.join(',')}`;
+  buy.setAttribute('aria-label', `${labels.buyAll}: ${names}`);
+  row.append(time, route, about, buy);
   return row;
 }
 
@@ -106,15 +136,19 @@ function render() {
       return group;
     }),
   );
+  journeyPart.hidden = !journeys.length;
+  journeyPart
+    .querySelector('ul')
+    .replaceChildren(...journeys.map((journey) => journeyRow(journey, locale, labels)));
 }
 
 async function load() {
   if (!near || loading || document.hidden) return;
   loading = true;
-  const fresh = await fetchSchedule(AbortSignal.timeout(15_000)).catch(() => null);
+  const fresh = await fetchTimetable(AbortSignal.timeout(15_000)).catch(() => null);
   loading = false;
   failed = !fresh;
-  if (fresh) flights = fresh;
+  if (fresh) ({ flights, journeys } = fresh);
   render();
 }
 

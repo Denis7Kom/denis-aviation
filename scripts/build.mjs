@@ -19,6 +19,7 @@ const result = await build({
     'fleet-page': 'src/fleet/main.js',
     'flight-log-page': 'src/flight-log/main.js',
     'schedule-page': 'src/schedule/main.js',
+    'vote-page': 'src/vote/main.js',
     'home-radar': 'src/home/radar.js',
   },
   outdir: '.',

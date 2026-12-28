@@ -18,8 +18,9 @@ import {
   removeFlight,
   saveFlight,
   settleSchedule,
-  withTickets,
+  ownFlights,
 } from './schedule.js';
+import { castVote, manageVote, ownChoice, ownerVote, publicVote } from './vote.js';
 import { briefing, savePilot, takePlan } from './briefing.js';
 import { findRoutes } from './route-finder.js';
 import { lastPlan } from './simbrief.js';
@@ -345,6 +346,7 @@ export function bookingApi({
   let scheduleCache = null;
   let fleetCache = null;
   let logCache = null;
+  let voteCache = null;
   // Registration is closed unless the trusted service reads a valid filed plan.
   const filedMinutes = async (itinerary) => {
     const minutes = await plan(itinerary, now());
@@ -434,6 +436,13 @@ export function bookingApi({
         return response(value);
       }
 
+      if (request.method === 'GET' && pathname === '/vote') {
+        if (voteCache && now() - voteCache.at < 30_000) return response(voteCache.value);
+        const value = await publicVote(await connect(env), now());
+        voteCache = { value, at: now() };
+        return response(value);
+      }
+
       if (request.method === 'GET' && pathname === '/leaderboard') {
         if (board && now() - board.at < 60_000) return response(board.value);
         const store = await connect(env);
@@ -463,6 +472,8 @@ export function bookingApi({
           '/admin/briefing',
           '/admin/log',
           '/admin/routes',
+          '/admin/vote',
+          '/vote',
           '/admin/top/hide',
           '/admin/flight-data',
           '/admin/settings',
@@ -480,6 +491,8 @@ export function bookingApi({
             pathname === '/admin/fleet' ||
             pathname === '/admin/briefing' ||
             pathname === '/admin/log' ||
+            pathname === '/admin/vote' ||
+            pathname === '/vote/mine' ||
             pathname === '/admin/passengers')
         )
       )
@@ -536,7 +549,7 @@ export function bookingApi({
         const result = await run[input.action](store, uid, input, now());
         scheduleCache = null;
         availability.clear();
-        return response({ ...result, flights: await withTickets(store, result.flights) });
+        return response({ ...result, flights: await ownFlights(store, result.flights) });
       }
       if (pathname === '/admin/fleet') {
         if (identity.owner !== true) throw new BookingError('auth', 403);
@@ -554,6 +567,19 @@ export function bookingApi({
         if (request.method === 'GET') return response(await readLog(store));
         const result = await saveLogged(store, uid, await body(request), now());
         logCache = null;
+        return response(result);
+      }
+      if (pathname === '/vote/mine') return response(await ownChoice(store, uid));
+      if (pathname === '/vote') {
+        const result = await castVote(store, uid, await body(request), now());
+        voteCache = null;
+        return response(result);
+      }
+      if (pathname === '/admin/vote') {
+        if (identity.owner !== true) throw new BookingError('auth', 403);
+        if (request.method === 'GET') return response(await ownerVote(store, now()));
+        const result = await manageVote(store, uid, await body(request), now());
+        voteCache = null;
         return response(result);
       }
       if (pathname === '/admin/routes') {

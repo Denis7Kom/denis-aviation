@@ -3079,6 +3079,9 @@ ${table}
     return show;
   }
 
+  // src/data/policy-version.js
+  var POLICY_VERSION = "2.4";
+
   // src/data/skyclub-points.js
   var POINTS_PER_HOUR = 100;
   function skyclubPoints(durationMs) {
@@ -3089,6 +3092,11 @@ ${table}
   var labels4 = {
     ru: {
       choose: "Выберите рейс",
+      leg: (number, count2) => `Рейс ${number} из ${count2}`,
+      onward: "Следующий рейс вашего маршрута",
+      onwardSeat: "Выбрать место",
+      onwardOwn: "Открыть билет на следующий рейс",
+      onwardGone: "На следующий рейс билеты уже не продаются. Оформленный билет остаётся в силе.",
       estimated: "в пути около",
       gone: "На этот рейс билеты уже не продаются. Можно выбрать другой.",
       removing: "Данные аккаунта удаляются. Повторите запрос удаления.",
@@ -3120,6 +3128,11 @@ ${table}
     },
     en: {
       choose: "Choose a flight",
+      leg: (number, count2) => `Flight ${number} of ${count2}`,
+      onward: "The next flight of your journey",
+      onwardSeat: "Choose a seat",
+      onwardOwn: "Open the ticket for the next flight",
+      onwardGone: "Tickets for the next flight are no longer on sale. The issued ticket stays valid.",
       estimated: "about",
       gone: "Tickets for this flight are no longer on sale. You can choose another one.",
       removing: "Account data removal is in progress. Retry the removal request.",
@@ -3151,6 +3164,11 @@ ${table}
     },
     it: {
       choose: "Scegli un volo",
+      leg: (number, count2) => `Volo ${number} di ${count2}`,
+      onward: "Il prossimo volo del tuo viaggio",
+      onwardSeat: "Scegli il posto",
+      onwardOwn: "Apri il biglietto del prossimo volo",
+      onwardGone: "I biglietti per il prossimo volo non sono più in vendita. Il biglietto emesso resta valido.",
       estimated: "circa",
       gone: "I biglietti per questo volo non sono più in vendita. Puoi sceglierne un altro.",
       removing: "Eliminazione dei dati in corso. Ripeti la richiesta di eliminazione.",
@@ -3181,7 +3199,6 @@ ${table}
       uncertain: "Risposta non ricevuta. Riprova per verificare la stessa prenotazione."
     }
   };
-  var POLICY_VERSION = "2.3";
   var root = document.querySelector("[data-booking-root]");
   var status = root.querySelector("[data-booking-status]");
   var login = root.querySelector("[data-booking-login]");
@@ -3197,6 +3214,8 @@ ${table}
   var lead = root.querySelector("[data-booking-lead]");
   var next = root.querySelector("[data-booking-next]");
   var flightsNode = root.querySelector("[data-booking-flights]");
+  var journeyNode = root.querySelector("[data-booking-journey]");
+  var onwardNode = root.querySelector("[data-booking-onward]");
   var aboutNode = root.querySelector("[data-booking-about]");
   var mapNode = root.querySelector("[data-booking-map]");
   var scheme = createSeatMap(mapNode, chooseSeat);
@@ -3212,7 +3231,9 @@ ${table}
   var flights = [];
   var blockMinutes = 0;
   var wanted = docked ? "" : new URLSearchParams(location.search).get("flight") ?? "";
-  if (!/^[a-f0-9-]{36}$/.test(wanted)) wanted = "";
+  var isFlight = (id) => /^[a-f0-9-]{36}$/.test(id);
+  if (!isFlight(wanted)) wanted = "";
+  var journey = wanted ? [wanted, ...(new URLSearchParams(location.search).get("onward") ?? "").split(",")].filter(isFlight).slice(0, 3) : [];
   var taken = /* @__PURE__ */ new Map();
   var fare = null;
   var discount = 100;
@@ -3305,6 +3326,30 @@ ${table}
   function renderTicket() {
     showTicket(ticket, locale(), journeys);
   }
+  var ownTicket = (id) => tickets.find((item) => item.id === id && item.status !== "cancelled");
+  var knownFlight = (id) => id === itinerary?.id ? itinerary : flights.find((flight) => flight.id === id) ?? ownTicket(id);
+  function renderJourney() {
+    const text = copy();
+    const place2 = journey.length > 1 ? journey.indexOf(ticket?.id ?? itinerary?.id) : -1;
+    const legs = journey.map(knownFlight);
+    const names = legs.every(Boolean) ? [legs[0].departure, ...legs.map((leg) => leg.arrival)] : [];
+    journeyNode.hidden = place2 < 0;
+    journeyNode.textContent = place2 < 0 ? "" : [text.leg(place2 + 1, journey.length), names.join(" → ")].filter(Boolean).join(": ");
+    const id = ticket && place2 >= 0 ? journey[place2 + 1] : "";
+    onwardNode.hidden = !id;
+    if (!id) return onwardNode.replaceChildren();
+    const flight = knownFlight(id);
+    if (!flight) return onwardNode.replaceChildren(node3("p", text.onwardGone));
+    const when = `${utc(flight.departsAt, { day: "numeric", month: "long" })}, ${clockOf(flight)}`;
+    const button = node3("button", ownTicket(id) ? text.onwardOwn : text.onwardSeat, "button primary");
+    button.type = "button";
+    button.dataset.flight = id;
+    onwardNode.replaceChildren(
+      node3("h3", text.onward),
+      node3("p", `${when} · ${flight.departure} → ${flight.arrival} · ${flight.aircraft}`),
+      button
+    );
+  }
   function wings(place2) {
     const badge = node3("span", "", "podium-wings");
     badge.setAttribute("aria-hidden", "true");
@@ -3391,6 +3436,8 @@ ${table}
       tickets = [];
       journeys = [];
     }
+    const free = journey.find((flight) => !ownTicket(flight));
+    if (!ticket && !seat && free && journey.includes(wanted) && ownTicket(wanted)) openOther(free);
     render();
   }
   function renderDraft() {
@@ -3434,6 +3481,7 @@ ${table}
     if (!form.hidden) renderDraft();
     statusText(message);
     renderTicket();
+    renderJourney();
     renderTickets();
     renderTop();
   }
@@ -3615,18 +3663,39 @@ ${table}
     render();
     ticketNode.focus();
   });
-  flightsNode.addEventListener("click", async (event) => {
-    const id = event.target.closest("button")?.dataset.flight;
-    if (busy || uncertain || !id || id === itinerary?.id && !ticket) return;
+  async function openOther(id) {
     wanted = id;
     ticket = null;
     seat = null;
     pending = null;
     fare = null;
     recoverable = false;
-    if (!docked) history.replaceState(null, "", "?flight=" + id);
+    if (!docked) {
+      const rest = journey.slice(journey.indexOf(id) + 1).join(",");
+      const onward = journey.includes(id) && rest ? "&onward=" + rest : "";
+      history.replaceState(null, "", "?flight=" + id + onward);
+    }
     await opening;
     await openFlight();
+  }
+  flightsNode.addEventListener("click", (event) => {
+    const id = event.target.closest("button")?.dataset.flight;
+    if (busy || uncertain || !id || id === itinerary?.id && !ticket) return;
+    openOther(id);
+  });
+  onwardNode.addEventListener("click", async (event) => {
+    const id = event.target.closest("button")?.dataset.flight;
+    if (busy || !id) return;
+    const own = ownTicket(id);
+    if (own) {
+      ticket = own;
+      render();
+      ticketNode.focus();
+      return;
+    }
+    await openOther(id);
+    lead.scrollIntoView({ block: "start" });
+    journeyNode.focus({ preventScroll: true });
   });
   document.addEventListener("aviation:language", render);
   var SEAT_REFRESH = 15e3;

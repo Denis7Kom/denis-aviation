@@ -17,12 +17,12 @@
     "dffe668dbbf62514728574c32ebc29506b1d9ce7e3ab5f7092b4d7fae7d6e164",
     "f71f7b3017b260ff2d75bdf797e6aee4787ba8ae2eb317dcd5ce4e9fe05cd801"
   ],
-  "static": { "index.html": "64e0194aba98b0538f29ad29a951b4ba927339d0d263310d07aca2cec61cfc95" },
+  "static": { "index.html": "b1d0298651f0dadce92a91ba3f8b3bfe12646e6fb9da0e78ca10badb17ca9b83" },
   "renderer": "9b5054080a9bd04374c321fb9dcf3abd7d0e48489a64dff9c076ab42f87a4245",
-  "stylesheet": "b9e9de47029ca5cfc8e34bb9cc2c5a19cc556896a5ec4bb5c948d7f2372ef4d9",
+  "stylesheet": "35a015055100b59b4a43ad6701ce220aec47bfacbd8fbd0464c276d3e8e8b96a",
   "gallery": "5dfe94faa660912a70a26a1d4f45d43e7b3687f731fffbd75da925bfdfd07e86",
   "reviewedChange": {
     "date": "2026-12-28",
-    "scope": "Choice of a route with where2fly for Issue 325"
+    "scope": "Chains, transfers and the vote for Issue 327"
   }
 }

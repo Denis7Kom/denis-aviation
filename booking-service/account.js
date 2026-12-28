@@ -1,6 +1,8 @@
+import { POLICY_VERSION } from '../src/data/policy-version.js';
 import { accountSummary, eligibleFlight } from './loyalty.js';
 import { routeKm } from './fare.js';
 import { refreshPublicEntry } from './ranking.js';
+import { withTransfers } from './connections.js';
 import { currentTicket } from './prebooking.js';
 import { SCHEDULE_PATH } from './schedule.js';
 import { CREDITS_PATH } from './tracker.js';
@@ -106,16 +108,16 @@ export async function accountData(store, uid) {
   return {
     nickname: profile?.nickname ?? '',
     consentVersion: profile?.consent?.version ?? '',
-    tickets: tickets
-      .map((ticket) => currentTicket(ticket, live, schedule?.flights ?? []))
-      .sort((a, b) => b.confirmedAt - a.confirmedAt),
+    tickets: withTransfers(
+      tickets.map((ticket) => currentTicket(ticket, live, schedule?.flights ?? [])),
+      schedule?.flights ?? [],
+    ).sort((a, b) => b.confirmedAt - a.confirmedAt),
     journeys: journeys.sort((a, b) => b.blockOnAt - a.blockOnAt),
     summary: accountSummary(journeys),
   };
 }
 
-// DA-FR-133: the version of docs/PRIVACY_POLICY.md that the account accepted by signing in.
-export const POLICY_VERSION = '2.3';
+export { POLICY_VERSION };
 
 export async function acceptPolicy(store, uid, version, now) {
   if (version !== POLICY_VERSION) throw new Error('details');

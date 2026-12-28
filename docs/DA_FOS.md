@@ -1,6 +1,6 @@
 # Denis Aviation Flight Operations System (DA-FOS)
 
-Reference: DA-FOS · Version: 0.2.7 · Status: Draft · Issues: #300, #307, #317, #319, #321, #323, #325
+Reference: DA-FOS · Version: 0.2.8 · Status: Draft · Issues: #300, #307, #317, #319, #321, #323, #325, #327
 
 DA-FOS is the next large stage of Denis Aviation: one operating system of the airline that joins the personal flight planner, the schedule, pre-booking, the fleet, pre-flight preparation and pilot analytics. The existing Live Flight, the booking service and SkyClub become its components and are not rewritten. Requirement: DA-FR-182 in [RAD](RAD.md).
 
@@ -19,17 +19,17 @@ The online flight is extended with the stages of planning and pre-booking; its c
 
 ## Stages
 
-| Stage | Content                                                                      | Priority | Status                                                  |
-| ----- | ---------------------------------------------------------------------------- | -------- | ------------------------------------------------------- |
-| 1     | Flight planner, schedule, next flight from the schedule                      | P0       | Built in #300 (DA-SC-62 to 65, DA-UC-48 to 50, PLAN)    |
-| 2     | Pre-booking of published flights                                             | P0       | Built in #307 (DA-SC-67 to 71, DA-UC-51 to 53, TCS-PRE) |
-| 3     | Fleet with individual aircraft                                               | P1       | Built in #319 (DA-SC-74 to 76, DA-UC-55, 56, FLT)       |
-| 4     | SimBrief integration and pre-flight preparation                              | P1       | Built in #321 (DA-SC-77, 78, DA-UC-57, TCS-BRF)         |
-| 5     | Pilot analytics and the personal log (cuts below)                            | P1       | Built in #323 (DA-SC-79, 80, DA-UC-58, TCS-LOG)         |
-| 6     | Automatic choice of routes                                                   | P1       | Built in #325 (DA-SC-81, 82, DA-UC-59, TCS-RTE)         |
-| 7     | Chains of flights and transfers; vote for new destinations                   | P2       | Not started                                             |
-| 8     | Replay of flights for passengers                                             | P2       | Not started                                             |
-| 9     | Virtual economy; the view from the seat is dropped by the owner (28.12.2026) | P4       | Not started                                             |
+| Stage | Content                                                                      | Priority | Status                                                   |
+| ----- | ---------------------------------------------------------------------------- | -------- | -------------------------------------------------------- |
+| 1     | Flight planner, schedule, next flight from the schedule                      | P0       | Built in #300 (DA-SC-62 to 65, DA-UC-48 to 50, PLAN)     |
+| 2     | Pre-booking of published flights                                             | P0       | Built in #307 (DA-SC-67 to 71, DA-UC-51 to 53, TCS-PRE)  |
+| 3     | Fleet with individual aircraft                                               | P1       | Built in #319 (DA-SC-74 to 76, DA-UC-55, 56, FLT)        |
+| 4     | SimBrief integration and pre-flight preparation                              | P1       | Built in #321 (DA-SC-77, 78, DA-UC-57, TCS-BRF)          |
+| 5     | Pilot analytics and the personal log (cuts below)                            | P1       | Built in #323 (DA-SC-79, 80, DA-UC-58, TCS-LOG)          |
+| 6     | Automatic choice of routes                                                   | P1       | Built in #325 (DA-SC-81, 82, DA-UC-59, TCS-RTE)          |
+| 7     | Chains of flights and transfers; vote for new destinations                   | P2       | Built in #327 (DA-SC-83 to 86, DA-UC-60 to 62, CON, VOT) |
+| 8     | Replay of flights for passengers                                             | P2       | Not started                                              |
+| 9     | Virtual economy; the view from the seat is dropped by the owner (28.12.2026) | P4       | Not started                                              |
 
 ## What exists in the repository (checked 28.12.2026, main c09f10b)
 
@@ -39,7 +39,7 @@ The online flight is extended with the stages of planning and pre-booking; its c
 | Next flight                        | By hand in «Админка» (`/admin/flight-data`, DA-FR-130) or from the pre-filed VATSIM plan (DA-FR-152)             |
 | Own calendar of flights            | Not found                                                                                                        |
 | Individual aircraft                | Since #319: `booking-service/fleet.js`; before only types (renderer and cabin templates, [FLEET](FLEET.md))      |
-| Series of flights                  | Not found                                                                                                        |
+| Series of flights                  | Since #327: «Следующий участок» and `booking-service/connections.js`                                             |
 | Separate backend and authorisation | Not needed: the planner is a block of «Админка» and uses the owner's identity of the booking service (DA-FR-186) |
 
 ## Pilot log (stage 5, section 8.3 of the owner's analysis)
@@ -85,6 +85,13 @@ Code: `booking-service/schedule.js` keeps all flights in one document `flightSch
 - where2fly finds the airports ([API](https://where2fly.today/api)); our service only asks, filters and hands the route to the planner. Airlines and real routes are not in its API by the terms of its data provider.
 - The key is free for non-commercial use and is given by the author on Discord. Keys may be bound to an IP address; a Worker has no fixed one, so the key must be without this binding. It is entered as the Worker secret `WHERE2FLY_KEY`.
 - Code: `booking-service/where2fly.js` asks, `booking-service/route-finder.js` checks and filters, `src/admin/route-finder.js` is the block of the owner.
+
+## Stage 7 in short (#327)
+
+- A chain is not a record of its own: flights connect by their airports and times, so a moved or cancelled flight never leaves a wrong chain behind. The limits, 60 minutes and 24 hours, follow the practice of airlines for a connection.
+- A journey is booked flight by flight. Every ticket stays an ordinary ticket, so changes of aircraft, notices and hours work as before.
+- The vote is one document `destinationVote/current` with numbers only; the choice of a passenger is in the closed data of the account.
+- Code: `booking-service/connections.js`, `booking-service/vote.js`, `src/schedule/main.js`, `src/vote/main.js`, `src/admin/vote.js`.
 
 ## Decisions of the owner (28.12.2026)
 

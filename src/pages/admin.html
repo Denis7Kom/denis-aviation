@@ -263,6 +263,47 @@
         >
       </p>
     </article>
+    <article class="live-flight-card admin-wide" id="admin-vote">
+      <h2 data-en="Vote" data-it="Votazione">Голосование</h2>
+      <p
+        data-en="Ask the passengers where to fly next. The vote is shown on “Flights”; one account has one vote."
+        data-it="Chiedi ai passeggeri dove volare. La votazione appare su «Voli»; ogni account ha un voto."
+      >
+        Спросите пассажиров, куда лететь дальше. Голосование видно на странице «Полёты», у каждого
+        аккаунта один голос.
+      </p>
+      <p data-vote-state></p>
+      <ul class="plans" data-vote-list></ul>
+      <div class="admin-buttons" data-vote-buttons></div>
+      <form class="plan-form" data-vote-form novalidate autocomplete="off">
+        <label
+          ><span data-en="Airports, 2 to 6 ICAO codes" data-it="Aeroporti, da 2 a 6 codici ICAO"
+            >Аэропорты, от 2 до 6 кодов ИКАО</span
+          ><input
+            name="airports"
+            maxlength="60"
+            placeholder="LGAV, LEMG, GMMX"
+            autocapitalize="characters"
+            required
+        /></label>
+        <label
+          ><span data-en="Last day of the vote" data-it="Ultimo giorno della votazione"
+            >Последний день голосования</span
+          ><input name="day" type="date" required
+        /></label>
+        <div class="admin-buttons admin-wide">
+          <button
+            class="button primary"
+            type="submit"
+            data-en="Open the vote"
+            data-it="Apri la votazione"
+          >
+            Открыть голосование
+          </button>
+        </div>
+      </form>
+      <p data-vote-status role="status"></p>
+    </article>
     <article class="live-flight-card admin-wide" id="admin-briefing" hidden>
       <div class="admin-title">
         <h2 tabindex="-1" data-en="Flight preparation" data-it="Preparazione del volo">

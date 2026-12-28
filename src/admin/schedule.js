@@ -1,4 +1,5 @@
 import { aircraftName, aircraftTypes } from '../data/aircraft-types.js';
+import { flightTime } from '../data/airframe-words.js';
 import { confirm } from './confirm.js';
 import { language, note } from './copy.js';
 
@@ -17,6 +18,8 @@ const text = {
     remove: 'Удалить',
     sure: 'Точно?',
     prepare: 'Подготовка',
+    onward: 'Следующий участок',
+    goesOn: (route, time) => `Продолжение рейса ${route}, стоянка ${time}`,
     aboard: 'Кто на борту',
     tickets: 'Билетов',
     back: 'Вернуться',
@@ -57,6 +60,8 @@ const text = {
     remove: 'Delete',
     sure: 'Are you sure?',
     prepare: 'Prepare',
+    onward: 'Next leg',
+    goesOn: (route, time) => `Goes on from ${route}, ${time} on the ground`,
     aboard: 'Who is on board',
     tickets: 'Tickets',
     back: 'Go back',
@@ -97,6 +102,8 @@ const text = {
     remove: 'Elimina',
     sure: 'Confermi?',
     prepare: 'Prepara',
+    onward: 'Prossima tratta',
+    goesOn: (route, time) => `Prosegue da ${route}, a terra ${time}`,
     aboard: 'Chi è a bordo',
     tickets: 'Biglietti',
     back: 'Indietro',
@@ -125,16 +132,34 @@ const text = {
   },
 };
 const actionsOf = {
-  draft: ['edit', 'publish', 'prepare', 'remove'],
-  scheduled: ['edit', 'publish', 'prepare', 'cancel', 'remove'],
-  published: ['edit', 'prepare', 'cancel', 'remove'],
-  departed: ['complete', 'cancel'],
+  draft: ['edit', 'publish', 'prepare', 'onward', 'remove'],
+  scheduled: ['edit', 'publish', 'prepare', 'onward', 'cancel', 'remove'],
+  published: ['edit', 'prepare', 'onward', 'cancel', 'remove'],
+  departed: ['onward', 'complete', 'cancel'],
   completed: ['remove'],
   cancelled: ['remove'],
 };
 const CONFIRMED = ['cancel', 'complete', 'remove'];
 const finished = ({ status }) => ['completed', 'cancelled'].includes(status);
 const stamp = (time) => new Date(time).toISOString();
+const MINUTE = 60_000;
+const TURNAROUND = 60 * MINUTE;
+const STEP = 5 * MINUTE;
+
+// The flight after which the pilot goes on from the same airport within a day (DA-FR-216).
+function flightBefore(flight, flights) {
+  const [last] = flights
+    .filter(
+      (other) =>
+        other.id !== flight.id &&
+        other.status !== 'cancelled' &&
+        other.arrival === flight.departure &&
+        other.arrivesAt <= flight.departsAt &&
+        flight.departsAt - other.arrivesAt <= 24 * 60 * MINUTE,
+    )
+    .toSorted((a, b) => b.arrivesAt - a.arrivesAt);
+  return last;
+}
 
 const element = (tag, className, content) => {
   const node = document.createElement(tag);
@@ -245,7 +270,13 @@ export function createSchedule(card, send, { showAboard, prepare }) {
       if (action === 'save' || input.id === editing) close();
       note(
         status,
-        result.away ? 'scheduleAway' : result.overlap ? 'scheduleOverlap' : done,
+        result.away
+          ? 'scheduleAway'
+          : result.overlap
+            ? 'scheduleOverlap'
+            : result.lost
+              ? 'scheduleLost'
+              : done,
         result,
       );
       render();
@@ -271,8 +302,27 @@ export function createSchedule(card, send, { showAboard, prepare }) {
     return false;
   }
 
+  // A route that is ready to be planned; the owner completes the form and saves (DA-FR-214, 216).
+  function plan(route) {
+    open();
+    for (const name of ['departure', 'arrival', 'date', 'time'])
+      field[name].value = route[name] ?? '';
+    if (route.aircraft) chooseType(route.aircraft);
+    field.airframe.value = route.airframe ?? '';
+    card.scrollIntoView({ block: 'start' });
+    const empty = ['date', 'departure', 'arrival'].find((name) => !field[name].value);
+    field[empty ?? 'date'].focus({ preventScroll: true });
+  }
+
   const act = {
     edit: open,
+    onward({ arrival, aircraft, airframe, arrivesAt }) {
+      const ready = stamp(Math.ceil((arrivesAt + TURNAROUND) / STEP) * STEP);
+      plan({
+        ...{ departure: arrival, aircraft, airframe },
+        ...{ date: ready.slice(0, 10), time: ready.slice(11, 16) },
+      });
+    },
     publish: (flight) =>
       run(
         'save',
@@ -329,6 +379,7 @@ export function createSchedule(card, send, { showAboard, prepare }) {
         const row = element('li', 'plan', '');
         row.dataset.state = state;
         const when = day.format(departsAt) + ' · ' + stamp(departsAt).slice(11, 16) + ' UTC';
+        const before = flightBefore(flight, flights);
         const extra = [aircraftName(aircraft), flight.registration, callsign, flight.note];
         const buttons = element('div', 'admin-buttons', '');
         const names = [...actionsOf[state], ...(flight.tickets ? ['aboard'] : [])];
@@ -339,6 +390,18 @@ export function createSchedule(card, send, { showAboard, prepare }) {
           element('span', 'plan-state', labels[state]),
           element('strong', 'plan-route', departure + ' → ' + arrival),
           element('span', 'plan-type', extra.filter(Boolean).join(' · ')),
+          ...(before
+            ? [
+                element(
+                  'span',
+                  'plan-type',
+                  labels.goesOn(
+                    `${before.departure} → ${before.arrival}`,
+                    flightTime(departsAt - before.arrivesAt, language()),
+                  ),
+                ),
+              ]
+            : []),
           ...(sold ? [element('strong', 'plan-tickets', sold)] : []),
           buttons,
         );
@@ -364,15 +427,7 @@ export function createSchedule(card, send, { showAboard, prepare }) {
 
   return {
     render,
-    // A route that is ready to be planned; the owner adds the date and saves (DA-FR-214).
-    plan(route) {
-      open();
-      for (const name of ['departure', 'arrival']) field[name].value = route[name];
-      chooseType(route.aircraft);
-      field.airframe.value = route.airframe;
-      card.scrollIntoView({ block: 'start' });
-      field.date.focus({ preventScroll: true });
-    },
+    plan,
     wait() {
       flights = [];
       close();
