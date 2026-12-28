@@ -117,7 +117,7 @@ img {
   transform: scaleX(0);
   z-index: 60;
 }
-header {
+body > header {
   position: absolute;
   top: 0;
   left: 0;
@@ -2239,11 +2239,10 @@ footer {
 html {
   scroll-padding-top: 110px;
 }
-header {
+body > header {
   position: sticky;
   margin-bottom: -95px;
-  background: #050a12ed;
-  backdrop-filter: blur(18px);
+  background: #050a12;
 }
 nav {
   gap: 18px;
@@ -2726,7 +2725,7 @@ canvas {
   }
 }
 @media (max-width: 650px) {
-  header {
+  body > header {
     margin-bottom: -76px;
   }
   .header-inner {
@@ -7911,9 +7910,6 @@ html:not(.navigation-ready) #menu {
   #menu {
     display: none !important;
   }
-  header {
-    backdrop-filter: none;
-  }
   header #navigation {
     display: flex !important;
     position: fixed;
@@ -7923,7 +7919,7 @@ html:not(.navigation-ready) #menu {
     gap: 0;
     padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
     border-top: 1px solid #16263f;
-    background: #060d18f5;
+    background: #060d18;
     max-height: none;
     overflow: visible;
   }

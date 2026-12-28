@@ -20,3 +20,21 @@ for (const file of fs.readdirSync('src/pages').filter((name) => name.endsWith('.
     .readFileSync(`src/pages/${file}`, 'utf8')
     .matchAll(/data-(?:aria-)?(?:en|it)="[^"]*"/g))
     assert.doesNotMatch(text, /[А-Яа-яЁё]/, `${file}: ${text}`);
+
+// DA-FR-187 / TCS-NAV-06 (#303): the layer of the site header is not given to headers inside a page,
+// and nothing shows through the header or the bottom menu.
+const selectors = [...style.matchAll(/([^{}]+)\{/g)].flatMap(([, list]) =>
+  list
+    .replace(/\/\*[^]*?\*\//g, '')
+    .split(',')
+    .map((selector) => selector.trim()),
+);
+assert.ok(!selectors.includes('header'), 'a rule for every header also moves .flight-top');
+for (const selector of ['body > header', 'header #navigation']) {
+  const colours = [...style.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+    .filter(([, list]) => list.trim() === selector)
+    .flatMap(([, , body]) => [...body.matchAll(/background: (#[\da-f]+);/g)])
+    .map(([, colour]) => colour);
+  assert.ok(colours.length, `${selector} has a background`);
+  for (const colour of colours) assert.match(colour, /^#[\da-f]{6}$/, `${selector} is opaque`);
+}

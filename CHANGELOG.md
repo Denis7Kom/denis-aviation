@@ -2,6 +2,10 @@
 
 The complete list of changes of each version, with its pull requests, is in [GitHub Releases](https://github.com/Denis7Kom/denis-aviation/releases). This file tells in short what each published version brought. Versions are published automatically; a patch without a visible change is only in Releases.
 
+## 4.24.x — 2026-12-28
+
+- Fixed: the callsign and the status of the flight no longer cover the site header while the page scrolls (#303).
+
 ## 4.23.x — 2026-12-28
 
 - The silhouette of the aircraft is in sight at once, the seats light up from the nose to the tail (#288).
