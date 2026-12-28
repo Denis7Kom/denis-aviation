@@ -45,7 +45,7 @@ export function firestore({ project, token, endpoint = 'https://firestore.google
       const problem = await response.json().catch(() => null);
       throw new FirestoreError(response.status, problem?.error?.status ?? 'UNAVAILABLE');
     }
-    if (path === ':batchGet' || path === ':runQuery') {
+    if (path === ':batchGet' || path.endsWith(':runQuery')) {
       const body = await response.text();
       return body.trim().startsWith('[')
         ? JSON.parse(body)
@@ -96,6 +96,22 @@ export function firestore({ project, token, endpoint = 'https://firestore.google
               ]),
             );
             return paths.map((path) => rows.get(name + '/' + path) ?? null);
+          },
+          // All documents of a collection, read by a query: it takes the transaction in its body.
+          async list(path) {
+            const parts = path.split('/');
+            const collectionId = parts.pop();
+            const parent = parts.length ? '/' + parts.join('/') : '';
+            const rows = await request(parent + ':runQuery', {
+              structuredQuery: { from: [{ collectionId }] },
+              transaction,
+            });
+            return rows
+              .filter(({ document }) => document)
+              .map(({ document }) => ({
+                id: document.name.split('/').at(-1),
+                ...decode(document.fields),
+              }));
           },
           create(path, data) {
             return {
@@ -188,6 +204,13 @@ export function firestore({ project, token, endpoint = 'https://firestore.google
         }
       }
       await commitRemoval();
+      const schedule = decode((await request('/flightSchedule/current'))?.fields);
+      // Before the flight a removed ticket frees its seat (DA-FR-194).
+      const coming = new Set(
+        (schedule.flights ?? [])
+          .filter(({ status }) => status === 'published' || status === 'scheduled')
+          .map(({ id }) => id),
+      );
       for (const collection of [
         'tickets',
         'operations',
@@ -209,17 +232,20 @@ export function firestore({ project, token, endpoint = 'https://firestore.google
               ...documents.map((document) => ({
                 delete: name + '/reservationBookings/' + document.name.split('/').at(-1),
               })),
-              // The seat stays taken, without the name of the passenger.
+              // The seat of a flown or live-only flight stays taken, without the name of the passenger.
               ...documents
                 .map((document) => decode(document.fields))
-                .filter((ticket) => ticket.id && ticket.seat)
-                .map((ticket) => ({
-                  update: {
-                    name: `${name}/reservationFlights/${ticket.id}/seats/${ticket.seat}`,
-                    fields: {},
-                  },
-                  updateMask: { fieldPaths: ['name', 'uid'] },
-                })),
+                // The seat of a cancelled ticket may belong to another passenger now.
+                .filter((ticket) => ticket.id && ticket.seat && ticket.status !== 'cancelled')
+                .map((ticket) => {
+                  const seat = `${name}/reservationFlights/${ticket.id}/seats/${ticket.seat}`;
+                  return coming.has(ticket.id)
+                    ? { delete: seat }
+                    : {
+                        update: { name: seat, fields: {} },
+                        updateMask: { fieldPaths: ['name', 'uid', 'reference'] },
+                      };
+                }),
             );
           }
           await commitRemoval(writes);

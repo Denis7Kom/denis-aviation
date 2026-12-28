@@ -1,13 +1,19 @@
+import { SCHEDULE_PATH } from './schedule.js';
+
 const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
 
-// Read-only manifest of the current flight for the owner. Eligibility and
-// seats are never changed here (DA-FR-130).
-export async function manifest(store, currentPath = 'liveFlight/current') {
-  const flight = await store.get(currentPath);
+// Read-only manifest of the current flight, or of a flight of the schedule, for the owner.
+// Eligibility and seats are never changed here (DA-FR-130, DA-FR-194).
+export async function manifest(store, currentPath = 'liveFlight/current', id = '') {
+  const current = await store.get(currentPath);
+  const flight =
+    id && id !== current?.id
+      ? (await store.get(SCHEDULE_PATH))?.flights?.find((item) => item.id === id)
+      : current;
   if (!flight || typeof flight.id !== 'string' || !uuid.test(flight.id))
     return { flight: null, rows: [] };
   const bookings = (await store.listDocuments('reservationBookings')).filter(
-    (booking) => booking.flight === flight.id,
+    (booking) => booking.flight === flight.id && !booking.cancelled,
   );
   const rows = [];
   for (const booking of bookings) {

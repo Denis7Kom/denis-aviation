@@ -1,6 +1,6 @@
 # Test Case Specification (TCS) and acceptance scenarios
 
-Reference: DA-TCS · Version: 0.2.58 · Status: Draft · Baseline: 3.11.1 / 60456ea5
+Reference: DA-TCS · Version: 0.2.59 · Status: Draft · Baseline: 3.11.1 / 60456ea5
 
 This document specifies tests; it is not a test execution report. All future scenarios are **not executed**. Existing implementation claims in [RAD](RAD.md) are based on code inspection, not proof of deployed behavior. Source and precedence for future requirements: [owner refinements](FUTURE_VATSIM_PASSENGER_EXPERIENCE.md). Record environment, commit, configuration, date, operator, result and sanitized evidence for every run. Do not record credentials, tokens or real passenger data.
 
@@ -144,7 +144,7 @@ These are review gates, not production runtime tests.
 
 ## Pre-booking of DA-FOS, stage 2 (#307)
 
-The expected results come from DA-SC-67 to 71. Nothing here is executed before the code of stage 2 exists.
+The expected results come from DA-SC-67 to 71. PRE-01 to 05 and the service part of PRE-07 are run by `tests/prebooking.cjs`; the order of tickets, the marks and the single movement by `tests/cabinet-tickets.cjs` and `tests/boarding-pass.cjs`; replacement, cancellation and account deletion on a real Firestore by `npm run test:firestore-rules`. The pages of PRE-06 and 07 are checked in a browser by hand. A real VATSIM flight and the owner's own sign-in are not executed.
 
 | ID         | Setup and action                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | Expected result                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | Requirements        |
 | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- |
@@ -721,4 +721,4 @@ Revision 0.2.0 (BOOK-04 and BOOK-07 frames revised in 0.2.4, #89). The preceding
 | Preconditions / inputs | Flight F1 has confirmed bookings for configuration C1; reported type changes to another family C2                                                |
 | Action                 | Observe the transition and existing ticket snapshots; attempt new reservation with mismatched version                                            |
 | Oracle                 | The seats follow DA-FR-192, checked in detail by TCS-PRE-04; no two passengers hold one seat; a reservation with a mismatched version is refused |
-| Status                 | Decided by the owner on 2026-12-28; not executed, code of #307 pending                                                                           |
+| Status                 | Decided by the owner on 2026-12-28; automated in `tests/prebooking.cjs`                                                                          |

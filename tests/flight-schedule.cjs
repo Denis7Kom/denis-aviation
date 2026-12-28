@@ -1,4 +1,5 @@
 const assert = require('node:assert/strict');
+const { memoryStore } = require('./helpers/memory-store.cjs');
 
 // TCS-PLAN-01, 02, 05, 06: the owner's flight planner in the booking service (DA-FR-183 to 186).
 (async () => {
@@ -6,23 +7,8 @@ const assert = require('node:assert/strict');
   const { SCHEDULE_PATH, settleSchedule } = await import('../booking-service/schedule.js');
   const HOUR = 3600_000;
   const at = (value) => Date.parse(value + ':00Z');
-  const rows = new Map();
-  let reads = 0;
-  const store = {
-    get: async (path) => {
-      reads++;
-      return rows.get(path) ?? null;
-    },
-    transaction: async (run) => {
-      const { result, writes } = await run({
-        get: async (...paths) => paths.map((path) => rows.get(path) ?? null),
-        create: (path, data) => ({ path, data }),
-        update: (path, data) => ({ path, data }),
-      });
-      for (const { path, data } of writes) rows.set(path, structuredClone(data));
-      return result;
-    },
-  };
+  const store = memoryStore();
+  const { rows } = store;
   let now = at('2026-12-20T10:00');
   const api = bookingApi({
     connect: async () => store,
@@ -120,14 +106,16 @@ const assert = require('node:assert/strict');
   const twinId = twin.data.flights.find(({ departure }) => departure === 'LIRF').id;
   assert.equal((await send('remove', { id: twinId })).data.flights.length, 3);
 
-  // TCS-PLAN-02: only published flights are public, without the callsign, the note and the id.
+  // TCS-PLAN-02: only published flights are public, without the callsign and the note.
   assert.deepEqual(await visible(), [
     {
+      id: lirn.id,
       departsAt: lirn.departsAt,
       departure: 'LIRN',
       arrival: 'EGLL',
       aircraft: 'A320',
       status: 'published',
+      bookable: true,
     },
   ]);
   await save({ ...moved, status: 'published' });
@@ -136,9 +124,9 @@ const assert = require('node:assert/strict');
   assert.deepEqual((await visible()).map(route), ['LIRN-EGLL']);
 
   // Far from every flight the minute task reads one document and writes nothing.
-  reads = 0;
+  store.reads = 0;
   assert.equal(await settle(), 'idle');
-  assert.equal(reads, 1);
+  assert.equal(store.reads, 1);
 
   // Two hours late and on another type: the same flight, recognised at departure.
   now = at('2026-12-24T16:30');

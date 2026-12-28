@@ -16,6 +16,9 @@ import { skyclubPoints } from '../data/skyclub-points.js';
 
 const labels = {
   ru: {
+    choose: 'Выберите рейс',
+    estimated: 'в пути около',
+    gone: 'На этот рейс билеты уже не продаются. Можно выбрать другой.',
     removing: 'Данные аккаунта удаляются. Повторите запрос удаления.',
     confirm: 'Получить билет',
     issuing: 'Оформляем…',
@@ -45,6 +48,9 @@ const labels = {
     uncertain: 'Ответ не получен. Нажмите повторно, чтобы проверить ту же бронь.',
   },
   en: {
+    choose: 'Choose a flight',
+    estimated: 'about',
+    gone: 'Tickets for this flight are no longer on sale. You can choose another one.',
     removing: 'Account data removal is in progress. Retry the removal request.',
     confirm: 'Get the ticket',
     issuing: 'Issuing…',
@@ -74,6 +80,9 @@ const labels = {
     uncertain: 'No response received. Try again to check the same reservation.',
   },
   it: {
+    choose: 'Scegli un volo',
+    estimated: 'circa',
+    gone: 'I biglietti per questo volo non sono più in vendita. Puoi sceglierne un altro.',
     removing: 'Eliminazione dei dati in corso. Ripeti la richiesta di eliminazione.',
     confirm: 'Ottieni il biglietto',
     issuing: 'Emissione…',
@@ -122,6 +131,8 @@ const topNode = root.querySelector('[data-top-passengers]');
 const person = root.querySelector('[data-booking-person]');
 const lead = root.querySelector('[data-booking-lead]');
 const next = root.querySelector('[data-booking-next]');
+const flightsNode = root.querySelector('[data-booking-flights]');
+const aboutNode = root.querySelector('[data-booking-about]');
 const mapNode = root.querySelector('[data-booking-map]');
 const scheme = createSeatMap(mapNode, chooseSeat);
 const inputs = form.elements;
@@ -133,6 +144,11 @@ let message = 'loading';
 let busy = false;
 let seat = null;
 let itinerary = null;
+let flights = []; // open for tickets now, the nearest first
+let blockMinutes = 0; // estimated, until the plan is filed
+// The flight chosen in the schedule or above the scheme (DA-FR-189).
+let wanted = docked ? '' : (new URLSearchParams(location.search).get('flight') ?? '');
+if (!/^[a-f0-9-]{36}$/.test(wanted)) wanted = '';
 let taken = new Map(); // seat → name of the passenger, empty when it is not public
 let fare = null;
 let discount = 100;
@@ -160,7 +176,7 @@ function node(tag, text = '', className = '') {
 // The service reads a new plan once a minute: until then registration is opening, not closed.
 const PLAN_RETRY = 20_000;
 const beforeOpening = ['closed', 'noPlan'];
-const quietStates = ['', 'opening', 'loading', 'pending', 'closed', 'noPlan'];
+const quietStates = ['', 'opening', 'loading', 'pending', 'closed', 'gone', 'noPlan'];
 const shownMessage = () =>
   docked?.dataset.flight === 'planned' && beforeOpening.includes(message) ? 'opening' : message;
 // DA-FR-180: the silhouette of an aircraft holds the place of the scheme and the message.
@@ -187,15 +203,58 @@ function renderRoute({ departure, arrival, callsign }) {
     return box;
   };
   strip.replaceChildren(end(departure), formArc(), end(arrival));
-  field('plate').replaceChildren(formPlate(callsign));
+  field('plate').replaceChildren(formPlate(callsign || dayOf(itinerary)));
 }
 
 // The bars of the form hold the flight and the seat; the issued ticket has its own number.
 function renderBars() {
-  const value = `${itinerary.callsign} ${seat.id}`;
+  const value = `${itinerary.callsign} ${seat.id}`.trim();
   if (field('bars').dataset.value === value) return;
   field('bars').dataset.value = value;
   field('bars').replaceChildren(formBars(value));
+}
+
+const utc = (time, options) =>
+  new Intl.DateTimeFormat(locale(), { ...options, timeZone: 'UTC' }).format(time);
+const dayOf = ({ departsAt }) =>
+  departsAt ? utc(departsAt, { day: 'numeric', month: 'short' }) : '—';
+const clockOf = ({ departsAt }) => new Date(departsAt).toISOString().slice(11, 16) + ' UTC';
+
+// The flights on sale; one flight needs no choice, only its date and time.
+function renderFlights() {
+  const several = flights.length > 1 && Boolean(itinerary);
+  flightsNode.hidden = !several;
+  flightsNode.setAttribute('aria-label', copy().choose);
+  const focused = flightsNode.contains(globalThis.document.activeElement);
+  flightsNode.replaceChildren(
+    ...(several ? flights : []).map((flight) => {
+      const button = node('button', '', 'flight-option');
+      button.type = 'button';
+      button.dataset.flight = flight.id;
+      button.disabled = busy || uncertain;
+      button.setAttribute('aria-pressed', String(flight.id === itinerary.id));
+      button.append(
+        node('span', flight.departsAt ? `${dayOf(flight)}, ${clockOf(flight)}` : flight.aircraft),
+        node('strong', `${flight.departure} → ${flight.arrival}`),
+      );
+      return button;
+    }),
+  );
+  if (focused) flightsNode.querySelector('[aria-pressed="true"]')?.focus();
+  aboutNode.hidden = !itinerary?.departsAt || Boolean(ticket);
+  if (aboutNode.hidden) return;
+  const text = copy();
+  const minutes = blockMinutes % 60;
+  const hours = Math.floor(blockMinutes / 60);
+  const minute = { ru: 'мин', en: 'min', it: 'min' }[locale()];
+  const time = [hours && `${hours} ${text.hoursUnit}`, minutes && `${minutes} ${minute}`];
+  aboutNode.textContent = [
+    `${utc(itinerary.departsAt, { day: 'numeric', month: 'long' })}, ${clockOf(itinerary)}`,
+    `${itinerary.departure} → ${itinerary.arrival}`,
+    itinerary.aircraft,
+    // Marked as an estimate: there is no filed plan yet (DA-FR-190).
+    ...(blockMinutes ? [`${text.estimated} ${time.filter(Boolean).join(' ')}`] : []),
+  ].join(' · ');
 }
 
 function renderTicket() {
@@ -322,7 +381,7 @@ function renderDraft() {
   renderBars();
   turnLetters(field('seat'), seat.id);
   turnLetters(field('cabin'), facts.cabin);
-  field('callsign').textContent = itinerary.callsign;
+  field('callsign').textContent = itinerary.callsign || '—';
   field('number').textContent = seat.id;
   field('aircraft').textContent = itinerary.aircraft;
   field('place').textContent = facts.place;
@@ -351,6 +410,7 @@ function render() {
   lead.hidden = !open && !wait;
   if (wait) scheme.wait(wait, locale());
   else scheme.show(open ? layout() : null, taken, seat?.id ?? '', locale(), itinerary?.id);
+  renderFlights();
   form.hidden = !open || !seat;
   if (!form.hidden) renderDraft();
   statusText(message);
@@ -404,7 +464,8 @@ async function api(path, data, user = account) {
 }
 
 async function loadFlight() {
-  const data = await api('/availability', undefined, null);
+  const id = wanted || itinerary?.id;
+  const data = await api('/availability' + (id ? '?flight=' + id : ''), undefined, null);
   const resolved = resolveCabinLayout(data.itinerary?.aircraft);
   if (
     !resolved ||
@@ -414,21 +475,40 @@ async function loadFlight() {
     throw new Error('unsupported');
   if (itinerary?.id !== data.itinerary.id) seat = null;
   itinerary = data.itinerary;
+  flights = Array.isArray(data.flights) ? data.flights : [];
+  blockMinutes = data.estimatedMinutes ?? 0;
   taken = new Map(data.taken.map((id) => [id, data.passengers?.[id] ?? '']));
   discount = data.discountPercent ?? 100;
   if (seat && taken.has(seat.id)) seat = null;
+}
+
+// A flight that is no longer sold gives its place to the next one.
+async function loadAnother(error) {
+  if (error.message !== 'closed' || !(wanted || itinerary)) throw error;
+  const last = itinerary;
+  wanted = '';
+  itinerary = null;
+  await loadFlight().catch(() => {
+    itinerary = last;
+    throw error;
+  });
+  throw new Error('gone');
 }
 
 // Seats are public: the scheme is there before the visitor signs in.
 let opening = null;
 function openFlight() {
   opening ??= loadFlight()
+    .catch(loadAnother)
     .then(
       () => {
         statusText('');
         loadMotion();
       },
-      (error) => statusText(displayMessage(error)),
+      (error) => {
+        statusText(displayMessage(error));
+        if (itinerary) loadMotion();
+      },
     )
     .finally(() => {
       opening = null;
@@ -517,9 +597,12 @@ form.addEventListener('submit', async (event) => {
     if (['taken', 'changed', 'closed', 'noPlan'].includes(error.message)) {
       // The name stays in the form for another seat.
       seat = null;
-      await loadFlight().catch(() => {
-        itinerary = null;
-      });
+      await loadFlight()
+        .catch(loadAnother)
+        .catch((problem) => {
+          if (problem.message === 'gone') statusText('gone');
+          else itinerary = null;
+        });
     }
   } finally {
     if (id === generation) {
@@ -540,6 +623,20 @@ listNode.addEventListener('click', (event) => {
   ticketNode.focus();
 });
 
+flightsNode.addEventListener('click', async (event) => {
+  const id = event.target.closest('button')?.dataset.flight;
+  if (busy || uncertain || !id || (id === itinerary?.id && !ticket)) return;
+  wanted = id;
+  ticket = null;
+  seat = null;
+  pending = null;
+  fare = null;
+  recoverable = false;
+  if (!docked) history.replaceState(null, '', '?flight=' + id);
+  await opening;
+  await openFlight();
+});
+
 document.addEventListener('aviation:language', render);
 
 // DA-FR-164: an open scheme learns about seats taken by others without a reload.
@@ -547,8 +644,11 @@ const SEAT_REFRESH = 15_000;
 async function refreshSeats() {
   if (mapNode.hidden || busy || uncertain || !itinerary || globalThis.document.hidden) return;
   const chosen = seat?.id;
-  await loadFlight().catch(() => {});
-  if (chosen && !seat) statusText('taken');
+  const problem = await loadFlight()
+    .catch(loadAnother)
+    .catch((error) => error.message);
+  if (problem === 'gone') statusText('gone');
+  else if (chosen && !seat) statusText('taken');
   render();
 }
 globalThis.setInterval?.(refreshSeats, SEAT_REFRESH);
@@ -561,6 +661,8 @@ async function followFlight() {
   const flight = docked.dataset.flight;
   if (flight === 'none' && !busy) {
     itinerary = null;
+    flights = [];
+    wanted = '';
     ticket = null;
     pending = null;
     fare = null;

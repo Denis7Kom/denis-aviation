@@ -3,7 +3,9 @@ import { notificationChannels } from './channels.js';
 import { notifier } from './notifier.js';
 import { requestList } from './requests.js';
 import { passengerName } from '../booking/recovery.js';
+import { loadMotion, replacePass } from '../booking/ticket-motion.js';
 import { ticketView } from '../booking/ticket-view.js';
+import { formerTicket, seenReplacements, ticketGroups } from './tickets.js';
 
 const root = document.querySelector('.passenger-account');
 const status = root.querySelector('[data-account-status]');
@@ -30,6 +32,7 @@ let endpoint = '';
 let user = null;
 let generation = 0;
 let lastData = null;
+const replacements = seenReplacements();
 
 const copy = {
   ru: {
@@ -51,6 +54,7 @@ const copy = {
     credited: 'Подтверждён',
     reversed: 'Начисление отменено',
     cancelled: 'Отменён',
+    replaced: 'Замена рейса',
     flights: 'Завершённые рейсы',
     hours: 'Часы полёта',
     distance: 'Расстояние, км',
@@ -83,6 +87,7 @@ const copy = {
     credited: 'Verified',
     reversed: 'Credit reversed',
     cancelled: 'Cancelled',
+    replaced: 'Flight change',
     flights: 'Completed flights',
     hours: 'Flight hours',
     distance: 'Distance, km',
@@ -115,6 +120,7 @@ const copy = {
     credited: 'Verificato',
     reversed: 'Accredito annullato',
     cancelled: 'Annullato',
+    replaced: 'Cambio volo',
     flights: 'Voli completati',
     hours: 'Ore di volo',
     distance: 'Distanza, km',
@@ -294,10 +300,17 @@ function render(data) {
     none.className = 'cabinet-none';
     tickets.append(none);
   }
-  const shown = allTickets ? data.tickets : data.tickets.slice(0, ROWS);
+  // Coming flights first, and a replaced ticket right above the one issued instead (DA-FR-195).
+  const groups = ticketGroups(data.tickets, data.journeys, Date.now());
+  const shown = (allTickets ? groups : groups.slice(0, ROWS)).flat();
   ticketsMore.hidden = shown.length === data.tickets.length;
   ticketsMore.textContent = `${t('allTickets')} (${data.tickets.length})`;
   const day = new Intl.DateTimeFormat(language(), { day: 'numeric', month: 'short' });
+  const departure = new Intl.DateTimeFormat(language(), {
+    day: 'numeric',
+    month: 'short',
+    timeZone: 'UTC',
+  });
   for (const ticket of shown) {
     const journey = data.journeys.find((item) => item.reference === ticket.reference);
     const route = `${ticket.departure} → ${ticket.arrival}`;
@@ -307,16 +320,23 @@ function render(data) {
       node('strong', route),
       node(
         'span',
-        `${t('seat')} ${ticket.seat} · ${t('booked')} ${day.format(ticket.confirmedAt)}`,
+        ticket.departsAt
+          ? `${departure.format(ticket.departsAt)}, ${new Date(ticket.departsAt).toISOString().slice(11, 16)} UTC · ${t('seat')} ${ticket.seat}`
+          : `${t('seat')} ${ticket.seat} · ${t('booked')} ${day.format(ticket.confirmedAt)}`,
       ),
     );
     const state = ticket.status === 'cancelled' ? 'cancelled' : (journey?.status ?? 'pending');
     const chip = node(
       'span',
-      t({ pending: 'ticketActive', credited: 'ticketFlown' }[state] ?? state),
+      t(
+        state === 'pending' && ticket.replaces
+          ? 'replaced'
+          : ({ pending: 'ticketActive', credited: 'ticketFlown' }[state] ?? state),
+      ),
     );
     chip.className = 'chip';
-    chip.dataset.tone = state === 'pending' ? 'good' : '';
+    chip.dataset.tone = { pending: 'good', cancelled: 'bad' }[state] ?? '';
+    if (ticket.replacedBy) item.dataset.replaced = '';
     const open = node('button', t('openTicket'));
     open.type = 'button';
     open.className = 'button';
@@ -330,7 +350,12 @@ function render(data) {
 
 function renderTicket() {
   const ticket = lastData?.tickets.find((item) => item.reference === opened);
-  showTicket(ticket ?? null, language(), lastData?.journeys);
+  const former = formerTicket(ticket, lastData?.tickets);
+  showTicket(ticket ?? null, language(), lastData?.journeys, former);
+  if (!former || !replacements.isNew(ticket)) return;
+  // Once per replacement on this device (DA-FR-196).
+  replacements.add(ticket);
+  showTicket.replace(replacePass);
 }
 
 root.querySelector('[data-account-tickets]').addEventListener('click', (event) => {
@@ -464,6 +489,15 @@ async function refresh() {
   if (data.consentVersion !== POLICY_VERSION)
     await api('/account/consent', { version: POLICY_VERSION }).catch(() => {});
   if (id !== generation) return;
+  // A replacement the passenger has not seen yet opens by itself.
+  const news = ticketGroups(data.tickets, data.journeys, Date.now())
+    .map((group) => group.at(-1))
+    .find((ticket) => replacements.isNew(ticket));
+  if (news) {
+    opened = news.reference;
+    await loadMotion();
+    if (id !== generation) return;
+  }
   render(data);
   telegramRefresh();
   channels.refresh();

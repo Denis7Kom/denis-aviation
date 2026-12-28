@@ -1,6 +1,8 @@
 import { accountSummary, eligibleFlight } from './loyalty.js';
 import { routeKm } from './fare.js';
 import { refreshPublicEntry } from './ranking.js';
+import { currentTicket } from './prebooking.js';
+import { SCHEDULE_PATH } from './schedule.js';
 import { CREDITS_PATH } from './tracker.js';
 
 const referencePattern = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
@@ -20,11 +22,11 @@ function ledgerPath(uid, flight, revision) {
 function completed(ticket, flight, start, end, revision, source) {
   return {
     reference: ticket.reference,
-    flight: ticket.id,
+    flight: flight.id,
     departure: ticket.departure,
     arrival: flight.arrival,
     aircraft: ticket.aircraft,
-    callsign: ticket.callsign,
+    callsign: ticket.callsign || flight.callsign,
     seat: ticket.seat,
     blockOffAt: start,
     blockOnAt: end,
@@ -36,25 +38,32 @@ function completed(ticket, flight, start, end, revision, source) {
   };
 }
 
+// A departure recognised by route and time only has its own id; the schedule remembers it.
+async function flownAs(store, id) {
+  const schedule = await store.get(SCHEDULE_PATH);
+  return schedule?.flights?.find((flight) => flight.id === id)?.flight || id;
+}
+
 export async function reconcileTicket(store, uid, reference) {
   const ticketPath = `reservationUsers/${uid}/tickets/${reference}`;
   const ticket = await store.get(ticketPath);
   if (!ticket || ticket.status === 'cancelled') return false;
-  const flightPath = `flightHistory/${ticket.id}`;
+  const flown = ticket.scheduled ? await flownAs(store, ticket.id) : ticket.id;
+  const flightPath = `flightHistory/${flown}`;
   const flight = await store.get(flightPath);
-  if (!eligibleFlight(ticket, flight)) return false;
-  const path = journeyPath(uid, ticket.id);
+  if (!eligibleFlight(ticket, flight, flown)) return false;
+  const path = journeyPath(uid, flown);
   const credited = await store.transaction(async (tx) => {
-    const [existing, currentTicket, currentFlight, owner] = await tx.get(
+    const [existing, ownTicket, currentFlight, owner] = await tx.get(
       path,
       ticketPath,
       flightPath,
       `reservationUsers/${uid}`,
     );
-    if (existing || owner?.removing || !eligibleFlight(currentTicket, currentFlight))
+    if (existing || owner?.removing || !eligibleFlight(ownTicket, currentFlight, flown))
       return { result: false, writes: [] };
     const journey = completed(
-      currentTicket,
+      ownTicket,
       currentFlight,
       currentFlight.blockOffAt,
       currentFlight.blockOnAt,
@@ -65,11 +74,15 @@ export async function reconcileTicket(store, uid, reference) {
       result: true,
       writes: [
         tx.create(path, journey),
-        tx.create(ledgerPath(uid, ticket.id, 1), {
+        // The live record goes to the next flight, so the ticket keeps the callsign itself.
+        ...(ownTicket.scheduled && !ownTicket.callsign
+          ? [tx.update(ticketPath, { ...ownTicket, callsign: journey.callsign })]
+          : []),
+        tx.create(ledgerPath(uid, flown, 1), {
           action: 'credit',
           actor: 'collector',
           reference,
-          flight: ticket.id,
+          flight: flown,
           durationMs: journey.durationMs,
           recordedAt: Date.now(),
         }),
@@ -86,10 +99,16 @@ export async function accountData(store, uid) {
   const tickets = await store.listDocuments(root + '/tickets');
   const journeys = await store.listDocuments(root + '/journeys');
   const profile = await store.get(root + '/profile/current');
+  const coming = tickets.some(({ scheduled, status }) => scheduled && status !== 'cancelled');
+  const [live, schedule] = coming
+    ? await Promise.all([store.get('liveFlight/current'), store.get(SCHEDULE_PATH)])
+    : [];
   return {
     nickname: profile?.nickname ?? '',
     consentVersion: profile?.consent?.version ?? '',
-    tickets: tickets.sort((a, b) => b.confirmedAt - a.confirmedAt),
+    tickets: tickets
+      .map((ticket) => currentTicket(ticket, live, schedule?.flights ?? []))
+      .sort((a, b) => b.confirmedAt - a.confirmedAt),
     journeys: journeys.sort((a, b) => b.blockOnAt - a.blockOnAt),
     summary: accountSummary(journeys),
   };
@@ -123,10 +142,14 @@ export async function reconcileAccount(store, uid) {
   if ((await store.get(root))?.removing) throw new Error('removing');
   const tickets = await store.listDocuments(root + '/tickets');
   const journeys = await store.listDocuments(root + '/journeys');
-  const recorded = new Set(journeys.map((item) => item.flight));
+  const recorded = new Set(journeys.flatMap((item) => [item.flight, item.reference]));
   let credits = 0;
   for (const ticket of tickets)
-    if (!recorded.has(ticket.id) && (await reconcileTicket(store, uid, ticket.reference)))
+    if (
+      !recorded.has(ticket.id) &&
+      !recorded.has(ticket.reference) &&
+      (await reconcileTicket(store, uid, ticket.reference))
+    )
       credits++;
   return { credits };
 }
@@ -137,8 +160,13 @@ export async function reconcileAccount(store, uid) {
 export async function creditNextTickets(store, limit = 3) {
   const queue = await store.get(CREDITS_PATH);
   if (!queue?.flight) return 0;
+  const planned = (await store.get(SCHEDULE_PATH))?.flights ?? [];
+  const names = [
+    queue.flight,
+    ...planned.filter(({ flight }) => flight === queue.flight).map(({ id }) => id),
+  ];
   const waiting = (await store.listDocuments('reservationBookings'))
-    .filter(({ id, flight }) => flight === queue.flight && id > queue.after)
+    .filter(({ id, flight, cancelled }) => !cancelled && names.includes(flight) && id > queue.after)
     .sort((a, b) => (a.id < b.id ? -1 : 1));
   const batch = waiting.slice(0, limit);
   let next = { flight: '', queued: queue.flight, after: '', attempts: 0 };
@@ -198,8 +226,9 @@ export async function reviewJourney(store, actor, input, now) {
   if (!index?.uid || !referencePattern.test(index.flight ?? '')) throw new Error('notFound');
   const uid = index.uid;
   const ticketPath = `reservationUsers/${uid}/tickets/${input.reference}`;
-  const flightPath = `flightHistory/${index.flight}`;
-  const path = journeyPath(uid, index.flight);
+  const flown = await flownAs(store, index.flight);
+  const flightPath = `flightHistory/${flown}`;
+  const path = journeyPath(uid, flown);
   const reviewed = await store.transaction(async (tx) => {
     const [mapping, ticket, flight, prior, owner] = await tx.get(
       'reservationBookings/' + input.reference,
@@ -234,7 +263,7 @@ export async function reviewJourney(store, actor, input, now) {
       action: input.action,
       actor,
       reference: input.reference,
-      flight: index.flight,
+      flight: flown,
       reason: input.reason.trim().normalize('NFC'),
       previousDurationMs: prior?.status === 'credited' ? prior.durationMs : 0,
       durationMs: next.status === 'credited' ? next.durationMs : 0,
@@ -244,7 +273,7 @@ export async function reviewJourney(store, actor, input, now) {
       result: next,
       writes: [
         prior ? tx.update(path, next) : tx.create(path, next),
-        tx.create(ledgerPath(uid, index.flight, revision), event),
+        tx.create(ledgerPath(uid, flown, revision), event),
       ],
     };
   });

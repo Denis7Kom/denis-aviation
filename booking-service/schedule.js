@@ -1,6 +1,15 @@
 import coordinates from './airport-coordinates.json' with { type: 'json' };
 import { resolveCabinLayout } from '../src/data/cabin-layouts.js';
-import { routeKm } from './fare.js';
+import { awaitsDeparture, phasePermitsBooking } from '../src/flight-lifecycle/phase.js';
+import { estimatedMinutes } from './fare.js';
+import {
+  cancelSales,
+  changeOf,
+  forgetSales,
+  openForBooking,
+  readSales,
+  replaceSales,
+} from './prebooking.js';
 
 // The owner's flight planner (DA-FR-183 to 186). All flights are in one document: the schedule
 // is read every minute, and a document per flight would use up the free quota of reads.
@@ -14,10 +23,18 @@ const LIMIT = 200;
 const EDITABLE = ['draft', 'scheduled', 'published'];
 const AWAITING = ['scheduled', 'published'];
 
-const refuse = (code) => {
-  throw new ScheduleError(code);
+// A plan can be filed a day ahead of the flight.
+const PLAN_AHEAD = 24 * HOUR + MATCH_WINDOW;
+
+const refuse = (code, details) => {
+  throw new ScheduleError(code, details);
 };
-export class ScheduleError extends Error {}
+export class ScheduleError extends Error {
+  constructor(code, details = {}) {
+    super(code);
+    this.details = details;
+  }
+}
 
 const clean = (value) => (typeof value === 'string' ? value.trim().replace(/\s+/g, ' ') : '');
 const code = (value) => clean(value).toUpperCase();
@@ -50,7 +67,7 @@ function read(input, now) {
 
 // A rough block time, enough to see that two flights of one pilot overlap.
 const endsAt = ({ departsAt, departure, arrival }) =>
-  departsAt + ((routeKm(departure, arrival) ?? 0) / 830 + 0.5) * HOUR;
+  departsAt + estimatedMinutes(departure, arrival) * 60_000;
 
 const overlaps = (flight, flights) =>
   flights.some(
@@ -64,22 +81,45 @@ const overlaps = (flight, flights) =>
 async function change(store, owner, now, run) {
   return store.transaction(async (tx) => {
     const [current] = await tx.get(SCHEDULE_PATH);
-    const { flights, action, target, result } = run(listed(current));
+    const { flights, action, target, result, writes = [] } = await run(listed(current), tx);
     const data = { flights: flights.toSorted(byDeparture), updatedAt: now };
     return {
       result: { ...result, flights: data.flights },
       writes: [
         current ? tx.update(SCHEDULE_PATH, data) : tx.create(SCHEDULE_PATH, data),
         tx.create('adminLog/' + crypto.randomUUID(), { action, target, by: owner, at: now }),
+        ...writes,
       ],
     };
   });
 }
 
+// The owner confirms what happens to the tickets with their present number (DA-FR-192, 193).
+const confirm = (input, counts) => {
+  if (input.confirmed !== counts.tickets) refuse('confirm', counts);
+};
+
+async function changeSales(tx, previous, flight, input, now) {
+  if (!AWAITING.includes(previous?.status)) return [];
+  const sales = await readSales(tx, flight.id);
+  const tickets = sales.sold.length;
+  const forget = (reason) => {
+    if (tickets) refuse(reason, { tickets });
+    return sales.bound ? forgetSales(tx, sales) : [];
+  };
+  if (previous.departure !== flight.departure || previous.arrival !== flight.arrival)
+    return forget('soldRoute');
+  if (flight.status !== 'published' && previous.status !== flight.status) return forget('sold');
+  if (previous.aircraft === flight.aircraft) return [];
+  if (!tickets) return forget();
+  confirm(input, changeOf(sales, flight.aircraft).counts);
+  return replaceSales(tx, sales, flight, now);
+}
+
 export async function saveFlight(store, owner, input, now, allocateId = () => crypto.randomUUID()) {
   const value = read(input, now);
   const id = input.id ? clean(input.id) : allocateId();
-  return change(store, owner, now, (flights) => {
+  return change(store, owner, now, async (flights, tx) => {
     const previous = flights.find((flight) => flight.id === id);
     if (input.id && !previous) refuse('notFound');
     if (previous && !EDITABLE.includes(previous.status)) refuse('closed');
@@ -93,6 +133,7 @@ export async function saveFlight(store, owner, input, now, allocateId = () => cr
       action: 'schedule-save',
       target: id,
       result: { overlap: overlaps(flight, flights) },
+      writes: await changeSales(tx, previous, flight, input, now),
     };
   });
 }
@@ -102,12 +143,19 @@ export async function endFlight(store, owner, input, now) {
   const { status } = input;
   const from = { cancelled: [...AWAITING, 'departed'], completed: ['departed'] }[status];
   if (!from) refuse('invalid');
-  return change(store, owner, now, (flights) => {
+  return change(store, owner, now, async (flights, tx) => {
     const flight = flights.find(({ id }) => id === input.id);
     if (!flight) refuse('notFound');
     if (!from.includes(flight.status)) refuse('closed');
     const ended = { ...flight, status, wasPublic: flight.status === 'published' };
+    let writes = [];
+    if (status === 'cancelled') {
+      const sales = await readSales(tx, flight.id);
+      if (sales.sold.length) confirm(input, { tickets: sales.sold.length });
+      writes = cancelSales(tx, sales, flight, now);
+    }
     return {
+      writes,
       flights: flights.map((other) => (other === flight ? ended : other)),
       action: 'schedule-' + status,
       target: flight.id,
@@ -116,8 +164,13 @@ export async function endFlight(store, owner, input, now) {
 }
 
 export async function removeFlight(store, owner, input, now) {
-  return change(store, owner, now, (flights) => {
-    if (!flights.some(({ id }) => id === input.id)) refuse('notFound');
+  return change(store, owner, now, async (flights, tx) => {
+    const flight = flights.find(({ id }) => id === input.id);
+    if (!flight) refuse('notFound');
+    if (AWAITING.includes(flight.status)) {
+      const { sold } = await readSales(tx, flight.id);
+      if (sold.length) refuse('sold', { tickets: sold.length });
+    }
     return {
       flights: flights.filter(({ id }) => id !== input.id),
       action: 'schedule-remove',
@@ -126,29 +179,74 @@ export async function removeFlight(store, owner, input, now) {
   });
 }
 
-export const ownSchedule = async (store) => ({ flights: listed(await store.get(SCHEDULE_PATH)) });
+// The number of valid tickets stands at each flight that can have them (DA-FR-194).
+export async function withTickets(store, flights) {
+  if (!flights.some(({ status }) => [...AWAITING, 'departed'].includes(status))) return flights;
+  const sold = new Map();
+  for (const { flight, cancelled } of await store.listDocuments('reservationBookings'))
+    if (!cancelled) sold.set(flight, (sold.get(flight) ?? 0) + 1);
+  return flights.map((flight) => ({ ...flight, tickets: sold.get(flight.id) ?? 0 }));
+}
+
+export const ownSchedule = async (store) => ({
+  flights: await withTickets(store, listed(await store.get(SCHEDULE_PATH))),
+});
 
 // What a visitor may know: no draft, no scheduled flight, no callsign and no note.
 export async function publicSchedule(store, now) {
+  const live = await store.get(CURRENT_PATH);
+  // With a filed plan the tickets are sold until the taxi-out (DA-FR-188).
+  const bookable = (flight) => {
+    if (flight.id !== live?.id) return openForBooking(flight, now);
+    // A filed type without a cabin stops the sale (DA-FR-192).
+    return (
+      flight.status === 'published' &&
+      Boolean(resolveCabinLayout(live.aircraft)) &&
+      (openForBooking(flight, now) || phasePermitsBooking(live, now))
+    );
+  };
   const flights = listed(await store.get(SCHEDULE_PATH))
     .filter(
       ({ status, wasPublic, departsAt }) =>
         (status === 'published' && departsAt > now - MATCH_WINDOW) ||
         (status === 'cancelled' && wasPublic === true && departsAt > now),
     )
-    .map(({ departsAt, departure, arrival, aircraft, status }) => ({
-      departsAt,
-      departure,
-      arrival,
-      aircraft,
-      status,
-    }));
+    .map((flight) => {
+      const { id, departsAt, departure, arrival, aircraft, status } = flight;
+      return { id, departsAt, departure, arrival, aircraft, status, bookable: bookable(flight) };
+    });
   return { flights };
+}
+
+// The awaited flight of the schedule that a filed plan or a connection belongs to: the same route
+// and a time near the planned one (DA-FR-191). The live flight takes its id.
+function scheduledId(flights, { departure, arrival }, times) {
+  const distance = ({ departsAt }) => Math.min(...times.map((time) => Math.abs(time - departsAt)));
+  return flights
+    .filter(
+      (flight) =>
+        AWAITING.includes(flight.status) &&
+        flight.departure === departure &&
+        flight.arrival === arrival &&
+        distance(flight) <= MATCH_WINDOW,
+    )
+    .sort((a, b) => distance(a) - distance(b))[0]?.id;
+}
+
+// The id of the live flight that follows the feed: the flight of the schedule it belongs to, once,
+// while the aircraft has not moved and nothing is sold under the id it has.
+export function adoptedId({ flights, flight, fresh, sold, times }) {
+  const own = flights.find(({ id }) => id === flight.id);
+  if (AWAITING.includes(own?.status)) return flight.id;
+  const free = fresh || (!flight.blockOffAt && (own || !sold));
+  return (free && scheduledId(flights, flight, times)) || flight.id;
 }
 
 // The planned flight that this live flight is: the same route, off blocks near the planned time.
 function planOf(live, flights) {
   if (!live?.blockOffAt || flights.some(({ flight }) => flight === live.id)) return null;
+  const own = flights.find(({ id }) => id === live.id);
+  if (own) return AWAITING.includes(own.status) ? own : null;
   const arrival = live.divertedFrom || live.arrival;
   const distance = ({ departsAt }) => Math.abs(live.blockOffAt - departsAt);
   return (
@@ -168,12 +266,24 @@ function planOf(live, flights) {
 
 const over = (record) => ['completed', 'closed'].includes(record?.status);
 
-function advance(flights, live, records, now, observed) {
+function advance(flights, live, records, now, { observed, filed }) {
   const departing = planOf(live, flights);
+  // A flight with a filed plan or with the pilot at the gate may leave late (DA-FR-191).
+  const waits = ({ id }) =>
+    id === live?.id &&
+    (live.status === 'active' ||
+      (filed === live.departure + '-' + live.arrival &&
+        live.status === 'planned' &&
+        awaitsDeparture(live, now)));
   return flights.map((flight) => {
+    const own = flight.id === live?.id && AWAITING.includes(flight.status);
+    const changed =
+      own && ['planned', 'active'].includes(live.status) && resolveCabinLayout(live.aircraft);
+    const aircraft = changed ? live.aircraft : flight.aircraft;
     if (flight === departing)
       return {
         ...flight,
+        aircraft,
         status: over(live) ? 'completed' : 'departed',
         flight: live.id,
         departedAt: live.blockOffAt,
@@ -182,22 +292,29 @@ function advance(flights, live, records, now, observed) {
       return over(flight.flight === live?.id ? live : records.get(flight.flight))
         ? { ...flight, status: 'completed' }
         : flight;
-    if (observed && AWAITING.includes(flight.status) && now - flight.departsAt > MATCH_WINDOW)
+    if (
+      observed &&
+      AWAITING.includes(flight.status) &&
+      now - flight.departsAt > MATCH_WINDOW &&
+      !waits(flight)
+    )
       return { ...flight, status: 'cancelled' };
-    return flight;
+    return aircraft === flight.aircraft ? flight : { ...flight, aircraft };
   });
 }
 
 // Once a minute after the tracker. `observed` is false while the VATSIM feed does not answer:
-// a departure may have been missed, so nothing is cancelled then.
-export async function settleSchedule({ store, now, observed = true }) {
+// a departure may have been missed, so nothing is cancelled then. `filed` is the route of the
+// plan that is still in the feed.
+export async function settleSchedule({ store, now, observed = true, filed = '' }) {
+  const seen = { observed, filed };
   const followed = ({ status, departedAt }) =>
     status === 'departed' && departedAt > now - FOLLOWED_FOR;
   const known = listed(await store.get(SCHEDULE_PATH));
   const due = known.some(
     (flight) =>
       followed(flight) ||
-      (AWAITING.includes(flight.status) && flight.departsAt - now <= MATCH_WINDOW),
+      (AWAITING.includes(flight.status) && flight.departsAt - now <= PLAN_AHEAD),
   );
   if (!due) return 'idle';
   const live = await store.get(CURRENT_PATH);
@@ -205,15 +322,23 @@ export async function settleSchedule({ store, now, observed = true }) {
   for (const { flight } of known.filter(followed))
     if (flight !== live?.id) records.set(flight, await store.get('flightHistory/' + flight));
   const changed = (before, after) => after.some((flight, i) => flight !== before[i]);
-  if (!changed(known, advance(known, live, records, now, observed))) return 'unchanged';
+  if (!changed(known, advance(known, live, records, now, seen))) return 'unchanged';
   return store.transaction(async (tx) => {
     const [current] = await tx.get(SCHEDULE_PATH);
     const before = listed(current);
-    const after = advance(before, live, records, now, observed);
+    const after = advance(before, live, records, now, seen);
     if (!changed(before, after)) return { result: 'unchanged', writes: [] };
+    const tickets = [];
+    for (const [index, flight] of after.entries()) {
+      const { status, aircraft } = before[index];
+      const ended = flight.status === 'cancelled' && status !== 'cancelled';
+      if (!ended && flight.aircraft === aircraft) continue;
+      const sales = await readSales(tx, flight.id);
+      tickets.push(...(ended ? cancelSales : replaceSales)(tx, sales, flight, now));
+    }
     return {
       result: 'changed',
-      writes: [tx.update(SCHEDULE_PATH, { flights: after, updatedAt: now })],
+      writes: [tx.update(SCHEDULE_PATH, { flights: after, updatedAt: now }), ...tickets],
     };
   });
 }

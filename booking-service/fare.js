@@ -32,6 +32,11 @@ export function routeKm(departure, arrival) {
   return distance === null ? null : Math.round(distance);
 }
 
+// Block time of a flight without a filed plan, in minutes (DA-FR-190).
+export function estimatedMinutes(departure, arrival) {
+  return Math.round(((routeKm(departure, arrival) ?? 0) / 830 + 0.5) * 60);
+}
+
 // Fare in cents: (km x EUR 0.07 + filed minutes x EUR 0.50) x class x highest seat factor,
 // rounded once. Returns null without a supported route or a valid filed duration.
 export function quoteFare(departure, arrival, seat, minutes, discountPercent = 100) {

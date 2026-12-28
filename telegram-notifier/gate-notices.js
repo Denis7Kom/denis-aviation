@@ -63,13 +63,16 @@ export async function bookingsOf(token, flightId, fetcher) {
     signal: AbortSignal.timeout(15000),
   });
   if (!response.ok) throw new Error(`Gate notices bookings query failed (${response.status})`);
-  return (await response.json())
-    .filter((row) => row.document)
-    .map(({ document }) => ({
-      uid: text(document, 'uid'),
-      reference: document.name.split('/').at(-1),
-    }))
-    .filter(({ uid }) => /^[A-Za-z0-9_-]{1,128}$/.test(uid));
+  return (
+    (await response.json())
+      // A cancelled or replaced ticket gets nothing (DA-FR-195).
+      .filter((row) => row.document && !row.document.fields?.cancelled?.booleanValue)
+      .map(({ document }) => ({
+        uid: text(document, 'uid'),
+        reference: document.name.split('/').at(-1),
+      }))
+      .filter(({ uid }) => /^[A-Za-z0-9_-]{1,128}$/.test(uid))
+  );
 }
 
 async function passengersOf(token, flightId, fetcher) {

@@ -631,6 +631,832 @@
     return { svg, seats, width: sheet[0], height: sheet[1] };
   }
 
+  // src/data/airport-cities.js
+  var airportCities = {
+    UMMS: ["Минск", "Minsk"],
+    UMGG: ["Гомель", "Gomel"],
+    UMBB: ["Брест", "Brest"],
+    UUWW: ["Москва", "Moscow"],
+    UUBW: ["Москва", "Moscow"],
+    ULLI: ["Санкт-Петербург", "Saint Petersburg"],
+    URSS: ["Сочи", "Sochi"],
+    UMKK: ["Калининград", "Kaliningrad"],
+    UWKD: ["Казань", "Kazan"],
+    USSS: ["Екатеринбург", "Yekaterinburg"],
+    UNNT: ["Новосибирск", "Novosibirsk"],
+    UHWW: ["Владивосток", "Vladivostok"],
+    UGTB: ["Тбилиси", "Tbilisi"],
+    UDYZ: ["Ереван", "Yerevan"],
+    UBBB: ["Баку", "Baku"],
+    UAAA: ["Алматы", "Almaty"],
+    UACC: ["Астана", "Astana"],
+    UTTT: ["Ташкент", "Tashkent"],
+    EVRA: ["Рига", "Riga"],
+    EYVI: ["Вильнюс", "Vilnius"],
+    EETN: ["Таллин", "Tallinn"],
+    EFHK: ["Хельсинки", "Helsinki"],
+    ESSA: ["Стокгольм", "Stockholm"],
+    ENGM: ["Осло", "Oslo"],
+    EKCH: ["Копенгаген", "Copenhagen"],
+    EPWA: ["Варшава", "Warsaw"],
+    LKPR: ["Прага", "Prague"],
+    LOWW: ["Вена", "Vienna"],
+    LHBP: ["Будапешт", "Budapest"],
+    LROP: ["Бухарест", "Bucharest"],
+    LBSF: ["София", "Sofia"],
+    LYBE: ["Белград", "Belgrade"],
+    LGAV: ["Афины", "Athens"],
+    LTFM: ["Стамбул", "Istanbul"],
+    LTFJ: ["Стамбул", "Istanbul"],
+    LTAI: ["Анталья", "Antalya"],
+    LIMC: ["Милан", "Milan"],
+    LIMF: ["Турин", "Turin"],
+    LIPZ: ["Венеция", "Venice"],
+    LIRN: ["Неаполь", "Naples"],
+    LIRF: ["Рим", "Rome"],
+    LFPG: ["Париж", "Paris"],
+    LFPO: ["Париж", "Paris"],
+    LFMN: ["Ницца", "Nice"],
+    LEMD: ["Мадрид", "Madrid"],
+    LEBL: ["Барселона", "Barcelona"],
+    LPPT: ["Лиссабон", "Lisbon"],
+    EDDF: ["Франкфурт", "Frankfurt"],
+    EDDM: ["Мюнхен", "Munich"],
+    EDDB: ["Берлин", "Berlin"],
+    EHAM: ["Амстердам", "Amsterdam"],
+    EBBR: ["Брюссель", "Brussels"],
+    LSZH: ["Цюрих", "Zurich"],
+    LSGG: ["Женева", "Geneva"],
+    EGLL: ["Лондон", "London"],
+    EGKK: ["Лондон", "London"],
+    EIDW: ["Дублин", "Dublin"],
+    OMDB: ["Дубай", "Dubai"],
+    OTHH: ["Доха", "Doha"],
+    LLBG: ["Тель-Авив", "Tel Aviv"],
+    HECA: ["Каир", "Cairo"],
+    VTBS: ["Бангкок", "Bangkok"],
+    WSSS: ["Сингапур", "Singapore"],
+    VHHH: ["Гонконг", "Hong Kong"],
+    ZBAA: ["Пекин", "Beijing"],
+    RKSI: ["Сеул", "Seoul"],
+    RJTT: ["Токио", "Tokyo"],
+    RJAA: ["Токио", "Tokyo"],
+    KJFK: ["Нью-Йорк", "New York"],
+    KLAX: ["Лос-Анджелес", "Los Angeles"],
+    KMIA: ["Майами", "Miami"],
+    KORD: ["Чикаго", "Chicago"],
+    KSFO: ["Сан-Франциско", "San Francisco"],
+    CYYZ: ["Торонто", "Toronto"]
+  };
+
+  // src/data/airports.js
+  var airports = [
+    [
+      "UUEE",
+      "SVO",
+      "Москва",
+      "Moscow",
+      "Международный аэропорт Шереметьево",
+      "Sheremetyevo International Airport",
+      55.9736,
+      37.4125,
+      "ru"
+    ],
+    [
+      "UUDD",
+      "DME",
+      "Москва",
+      "Moscow",
+      "Международный аэропорт Домодедово",
+      "Domodedovo International Airport",
+      55.4088,
+      37.9063,
+      "ru"
+    ],
+    [
+      "UUWW",
+      "VKO",
+      "Москва",
+      "Moscow",
+      "Международный аэропорт Внуково",
+      "Vnukovo International Airport",
+      55.5915,
+      37.2615,
+      "ru"
+    ],
+    [
+      "LIRF",
+      "FCO",
+      "Рим",
+      "Rome",
+      "Аэропорт Рим — Фьюмичино имени Леонардо да Винчи",
+      "Rome Fiumicino Leonardo da Vinci Airport",
+      41.8003,
+      12.2389,
+      "it"
+    ],
+    [
+      "LIRN",
+      "NAP",
+      "Неаполь",
+      "Naples",
+      "Международный аэропорт Неаполь — Каподикино",
+      "Naples Capodichino International Airport",
+      40.886,
+      14.2908,
+      "it"
+    ],
+    [
+      "KLAX",
+      "LAX",
+      "Лос-Анджелес",
+      "Los Angeles",
+      "Международный аэропорт Лос-Анджелеса",
+      "Los Angeles International Airport",
+      33.9425,
+      -118.4081,
+      "us"
+    ],
+    [
+      "KSFO",
+      "SFO",
+      "Сан-Франциско",
+      "San Francisco",
+      "Международный аэропорт Сан-Франциско",
+      "San Francisco International Airport",
+      37.6188,
+      -122.3754,
+      "us"
+    ],
+    [
+      "KORD",
+      "ORD",
+      "Чикаго",
+      "Chicago",
+      "Международный аэропорт Чикаго — О’Хара",
+      "Chicago O’Hare International Airport",
+      41.9786,
+      -87.9048,
+      "us"
+    ],
+    [
+      "KATL",
+      "ATL",
+      "Атланта",
+      "Atlanta",
+      "Международный аэропорт Атланты Хартсфилд — Джексон",
+      "Hartsfield–Jackson Atlanta International Airport",
+      33.6367,
+      -84.4281,
+      "us"
+    ],
+    [
+      "KDCA",
+      "DCA",
+      "Вашингтон",
+      "Washington, D.C.",
+      "Национальный аэропорт Вашингтона имени Рональда Рейгана",
+      "Ronald Reagan Washington National Airport",
+      38.8521,
+      -77.0377,
+      "us"
+    ],
+    [
+      "KEWR",
+      "EWR",
+      "Ньюарк",
+      "Newark",
+      "Международный аэропорт Ньюарк — Либерти",
+      "Newark Liberty International Airport",
+      40.6895,
+      -74.1745,
+      "us"
+    ],
+    [
+      "ULLI",
+      "LED",
+      "Санкт-Петербург",
+      "Saint Petersburg",
+      "Международный аэропорт Пулково",
+      "Pulkovo International Airport",
+      59.800301,
+      30.262501,
+      "ru"
+    ],
+    [
+      "LIPZ",
+      "VCE",
+      "Венеция",
+      "Venice",
+      "Аэропорт Венеции имени Марко Поло",
+      "Venice Marco Polo Airport",
+      45.505299,
+      12.3519,
+      "it"
+    ],
+    [
+      "LIMJ",
+      "GOA",
+      "Генуя",
+      "Genoa",
+      "Аэропорт Генуи имени Христофора Колумба",
+      "Genoa Cristoforo Colombo Airport",
+      44.412039,
+      8.840732,
+      "it"
+    ],
+    [
+      "LEMD",
+      "MAD",
+      "Мадрид",
+      "Madrid",
+      "Аэропорт Мадрид — Барахас имени Адольфо Суареса",
+      "Adolfo Suárez Madrid–Barajas Airport",
+      40.493407,
+      -3.572249,
+      "es"
+    ],
+    [
+      "UWKD",
+      "KZN",
+      "Казань",
+      "Kazan",
+      "Международный аэропорт Казани",
+      "Kazan International Airport",
+      55.606201,
+      49.278702,
+      "ru"
+    ],
+    [
+      "PHNL",
+      "HNL",
+      "Гонолулу",
+      "Honolulu",
+      "Международный аэропорт Гонолулу имени Дэниела Иноуэ",
+      "Daniel K. Inouye International Airport",
+      21.318387,
+      -157.92567,
+      "us"
+    ],
+    [
+      "YSSY",
+      "SYD",
+      "Сидней",
+      "Sydney",
+      "Аэропорт Сиднея имени Кингсфорда Смита",
+      "Sydney Kingsford Smith Airport",
+      -33.946098,
+      151.177002,
+      "au"
+    ],
+    [
+      "LMML",
+      "MLA",
+      "Мальта",
+      "Malta",
+      "Международный аэропорт Мальты",
+      "Malta International Airport",
+      35.857542,
+      14.477439,
+      "mt"
+    ],
+    [
+      "LOWI",
+      "INN",
+      "Инсбрук",
+      "Innsbruck",
+      "Аэропорт Инсбрук — Кранебиттен",
+      "Innsbruck Airport",
+      47.260201,
+      11.344,
+      "at"
+    ],
+    [
+      "LEBL",
+      "BCN",
+      "Барселона",
+      "Barcelona",
+      "Аэропорт Барселона — Эль-Прат имени Жозепа Таррадельяса",
+      "Josep Tarradellas Barcelona–El Prat Airport",
+      41.2971,
+      2.07846,
+      "es"
+    ],
+    [
+      "YSCB",
+      "CBR",
+      "Канберра",
+      "Canberra",
+      "Аэропорт Канберры",
+      "Canberra Airport",
+      -35.3069,
+      149.195007,
+      "au"
+    ],
+    [
+      "LICC",
+      "CTA",
+      "Катания",
+      "Catania",
+      "Аэропорт Катания — Фонтанаросса",
+      "Catania Fontanarossa Airport",
+      37.466801,
+      15.0664,
+      "it"
+    ],
+    [
+      "LEPA",
+      "PMI",
+      "Пальма",
+      "Palma",
+      "Аэропорт Пальма-де-Мальорки",
+      "Palma de Mallorca Airport",
+      39.551701,
+      2.73881,
+      "es"
+    ],
+    [
+      "LXGB",
+      "GIB",
+      "Гибралтар",
+      "Gibraltar",
+      "Международный аэропорт Гибралтара",
+      "Gibraltar International Airport",
+      36.151679,
+      -5.34978,
+      "gi"
+    ],
+    [
+      "MMMX",
+      "MEX",
+      "Мехико",
+      "Mexico City",
+      "Международный аэропорт Мехико имени Бенито Хуареса",
+      "Mexico City Benito Juárez International Airport",
+      19.435822,
+      -99.07033,
+      "mx"
+    ],
+    [
+      "KMIA",
+      "MIA",
+      "Майами",
+      "Miami",
+      "Международный аэропорт Майами",
+      "Miami International Airport",
+      25.796011,
+      -80.289751,
+      "us"
+    ],
+    [
+      "MMUN",
+      "CUN",
+      "Канкун",
+      "Cancún",
+      "Международный аэропорт Канкуна",
+      "Cancún International Airport",
+      21.040817,
+      -86.87347,
+      "mx"
+    ],
+    [
+      "KDEN",
+      "DEN",
+      "Денвер",
+      "Denver",
+      "Международный аэропорт Денвера",
+      "Denver International Airport",
+      39.860027,
+      -104.673792,
+      "us"
+    ],
+    [
+      "KIAH",
+      "IAH",
+      "Хьюстон",
+      "Houston",
+      "Межконтинентальный аэропорт Хьюстона имени Джорджа Буша",
+      "George Bush Intercontinental Airport",
+      29.9844,
+      -95.3414,
+      "us"
+    ],
+    [
+      "CYVR",
+      "YVR",
+      "Ванкувер",
+      "Vancouver",
+      "Международный аэропорт Ванкувера",
+      "Vancouver International Airport",
+      49.193901,
+      -123.183998,
+      "ca"
+    ],
+    [
+      "PANC",
+      "ANC",
+      "Анкоридж",
+      "Anchorage",
+      "Международный аэропорт Анкориджа имени Теда Стивенса",
+      "Ted Stevens Anchorage International Airport",
+      61.179004,
+      -149.992561,
+      "us"
+    ],
+    [
+      "RJTT",
+      "HND",
+      "Токио",
+      "Tokyo",
+      "Международный аэропорт Токио — Ханэда",
+      "Tokyo Haneda International Airport",
+      35.549678,
+      139.786958,
+      "jp"
+    ],
+    [
+      "VHHH",
+      "HKG",
+      "Гонконг",
+      "Hong Kong",
+      "Международный аэропорт Гонконга — Чхеклапкок",
+      "Hong Kong International Airport",
+      22.31184,
+      113.914862,
+      "hk"
+    ],
+    [
+      "WSSS",
+      "SIN",
+      "Сингапур",
+      "Singapore",
+      "Аэропорт Сингапур — Чанги",
+      "Singapore Changi Airport",
+      1.35019,
+      103.994003,
+      "sg"
+    ],
+    [
+      "KJFK",
+      "JFK",
+      "Нью-Йорк",
+      "New York",
+      "Международный аэропорт имени Джона Кеннеди",
+      "John F. Kennedy International Airport",
+      40.6398,
+      -73.7789,
+      "us"
+    ],
+    [
+      "SBGL",
+      "GIG",
+      "Рио-де-Жанейро",
+      "Rio de Janeiro",
+      "Международный аэропорт Рио-де-Жанейро — Галеан",
+      "Rio de Janeiro–Galeão International Airport",
+      -22.81,
+      -43.2506,
+      "br"
+    ],
+    [
+      "RJAA",
+      "NRT",
+      "Токио",
+      "Tokyo",
+      "Международный аэропорт Нарита",
+      "Narita International Airport",
+      35.7647,
+      140.3864,
+      "jp"
+    ],
+    [
+      "LIRA",
+      "CIA",
+      "Рим",
+      "Rome",
+      "Аэропорт Рим — Чампино",
+      "Rome Ciampino Airport",
+      41.7994,
+      12.5949,
+      "it"
+    ],
+    [
+      "LFMN",
+      "NCE",
+      "Ницца",
+      "Nice",
+      "Аэропорт Ницца — Лазурный Берег",
+      "Nice Côte d’Azur Airport",
+      43.6584,
+      7.2159,
+      "fr"
+    ],
+    [
+      "LFML",
+      "MRS",
+      "Марсель",
+      "Marseille",
+      "Аэропорт Марсель — Прованс",
+      "Marseille Provence Airport",
+      43.4393,
+      5.2214,
+      "fr"
+    ],
+    [
+      "LPPT",
+      "LIS",
+      "Лиссабон",
+      "Lisbon",
+      "Аэропорт Лиссабона имени Умберту Делгаду",
+      "Humberto Delgado Airport",
+      38.7742,
+      -9.1342,
+      "pt"
+    ],
+    [
+      "LEVC",
+      "VLC",
+      "Валенсия",
+      "Valencia",
+      "Аэропорт Валенсии",
+      "Valencia Airport",
+      39.4893,
+      -0.4816,
+      "es"
+    ],
+    [
+      "LEZL",
+      "SVQ",
+      "Севилья",
+      "Seville",
+      "Аэропорт Севильи",
+      "Seville Airport",
+      37.418,
+      -5.8931,
+      "es"
+    ],
+    [
+      "LGAV",
+      "ATH",
+      "Афины",
+      "Athens",
+      "Международный аэропорт Афин имени Элефтериоса Венизелоса",
+      "Athens International Airport",
+      37.9364,
+      23.9445,
+      "gr"
+    ],
+    [
+      "GCXO",
+      "TFN",
+      "Санта-Крус-де-Тенерифе",
+      "Santa Cruz de Tenerife",
+      "Аэропорт Тенерифе-Северный — Сьюдад-де-ла-Лагуна",
+      "Tenerife North–Ciudad de La Laguna Airport",
+      28.4827,
+      -16.3415,
+      "es"
+    ],
+    [
+      "SCEL",
+      "SCL",
+      "Сантьяго",
+      "Santiago",
+      "Международный аэропорт имени Артуро Мерино Бенитеса",
+      "Arturo Merino Benítez International Airport",
+      -33.393,
+      -70.7858,
+      "cl"
+    ],
+    [
+      "SAEZ",
+      "EZE",
+      "Буэнос-Айрес",
+      "Buenos Aires",
+      "Международный аэропорт Эсейса имени Министро Пистарини",
+      "Ministro Pistarini International Airport",
+      -34.8222,
+      -58.5358,
+      "ar"
+    ],
+    [
+      "SACO",
+      "COR",
+      "Кордова",
+      "Córdoba",
+      "Международный аэропорт имени Амбросио Таравельи",
+      "Ingeniero Aeronáutico Ambrosio L. V. Taravella International Airport",
+      -31.3236,
+      -64.208,
+      "ar"
+    ],
+    [
+      "SLET",
+      "SRZ",
+      "Санта-Крус-де-ла-Сьерра",
+      "Santa Cruz de la Sierra",
+      "Аэропорт Эль-Тромпильо",
+      "El Trompillo Airport",
+      -17.8116,
+      -63.1715,
+      "bo"
+    ],
+    [
+      "SLLP",
+      "LPB",
+      "Эль-Альто",
+      "El Alto",
+      "Международный аэропорт Эль-Альто",
+      "El Alto International Airport",
+      -16.5133,
+      -68.1923,
+      "bo"
+    ],
+    [
+      "SBGR",
+      "GRU",
+      "Сан-Паулу",
+      "São Paulo",
+      "Международный аэропорт Сан-Паулу — Гуарульюс",
+      "São Paulo–Guarulhos International Airport",
+      -23.4356,
+      -46.4731,
+      "br"
+    ],
+    [
+      "SBSV",
+      "SSA",
+      "Салвадор",
+      "Salvador",
+      "Международный аэропорт Салвадора",
+      "Salvador Bahia Airport",
+      -12.9086,
+      -38.3225,
+      "br"
+    ],
+    [
+      "SBRF",
+      "REC",
+      "Ресифи",
+      "Recife",
+      "Международный аэропорт Ресифи — Гуарарапис",
+      "Recife/Guararapes–Gilberto Freyre International Airport",
+      -8.1265,
+      -34.9236,
+      "br"
+    ],
+    [
+      "MDSD",
+      "SDQ",
+      "Санто-Доминго",
+      "Santo Domingo",
+      "Международный аэропорт Лас-Америкас",
+      "Las Américas International Airport",
+      18.4297,
+      -69.6689,
+      "do"
+    ],
+    [
+      "KLAS",
+      "LAS",
+      "Лас-Вегас",
+      "Las Vegas",
+      "Международный аэропорт имени Гарри Рида",
+      "Harry Reid International Airport",
+      36.0801,
+      -115.1522,
+      "us"
+    ],
+    [
+      "KSEA",
+      "SEA",
+      "Сиэтл",
+      "Seattle",
+      "Международный аэропорт Сиэтл — Такома",
+      "Seattle–Tacoma International Airport",
+      47.449,
+      -122.3093,
+      "us"
+    ],
+    [
+      "CYOW",
+      "YOW",
+      "Оттава",
+      "Ottawa",
+      "Международный аэропорт Оттавы имени Макдональда — Картье",
+      "Ottawa Macdonald–Cartier International Airport",
+      45.3225,
+      -75.6692,
+      "ca"
+    ],
+    [
+      "KBOS",
+      "BOS",
+      "Бостон",
+      "Boston",
+      "Международный аэропорт Бостон — Логан",
+      "Boston Logan International Airport",
+      42.3656,
+      -71.0096,
+      "us"
+    ],
+    ["EIDW", "DUB", "Дублин", "Dublin", "Аэропорт Дублина", "Dublin Airport", 53.4213, -6.2701, "ie"],
+    [
+      "EGCC",
+      "MAN",
+      "Манчестер",
+      "Manchester",
+      "Аэропорт Манчестера",
+      "Manchester Airport",
+      53.3537,
+      -2.275,
+      "gb"
+    ],
+    [
+      "EGPF",
+      "GLA",
+      "Глазго",
+      "Glasgow",
+      "Аэропорт Глазго",
+      "Glasgow Airport",
+      55.8719,
+      -4.4331,
+      "gb"
+    ],
+    [
+      "EGGP",
+      "LPL",
+      "Ливерпуль",
+      "Liverpool",
+      "Аэропорт Ливерпуля имени Джона Леннона",
+      "Liverpool John Lennon Airport",
+      53.3336,
+      -2.8497,
+      "gb"
+    ],
+    [
+      "EGBB",
+      "BHX",
+      "Бирмингем",
+      "Birmingham",
+      "Аэропорт Бирмингема",
+      "Birmingham Airport",
+      52.4539,
+      -1.748,
+      "gb"
+    ],
+    [
+      "EGLL",
+      "LHR",
+      "Лондон",
+      "London",
+      "Аэропорт Лондон — Хитроу",
+      "London Heathrow Airport",
+      51.47,
+      -0.4543,
+      "gb"
+    ],
+    [
+      "EGKK",
+      "LGW",
+      "Лондон",
+      "London",
+      "Аэропорт Лондон — Гатвик",
+      "London Gatwick Airport",
+      51.1481,
+      -0.1903,
+      "gb"
+    ],
+    [
+      "EGSS",
+      "STN",
+      "Лондон",
+      "London",
+      "Аэропорт Лондон — Станстед",
+      "London Stansted Airport",
+      51.885,
+      0.235,
+      "gb"
+    ],
+    [
+      "EGLC",
+      "LCY",
+      "Лондон",
+      "London",
+      "Аэропорт Лондон-Сити",
+      "London City Airport",
+      51.5053,
+      0.0553,
+      "gb"
+    ]
+  ];
+
+  // src/live-flight/city.js
+  var cities = new Map([
+    ...Object.entries(airportCities).map(([code, [ru, en]]) => [code, { ru, en }]),
+    ...airports.map(([code, , ru, en]) => [code, { ru, en }])
+  ]);
+
   // src/booking/ticket-motion.js
   var still = () => matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.classList.contains("motion-off");
 
@@ -1600,7 +2426,11 @@
       scheduleCallsign: "Позывной: от 2 до 12 латинских букв и цифр.",
       schedulePast: "Это время уже прошло. Укажите будущее время или сохраните как черновик.",
       scheduleClosed: "Этот рейс уже изменился. Обновите страницу.",
-      scheduleFull: "В списке 200 рейсов. Удалите старые."
+      scheduleFull: "В списке 200 рейсов. Удалите старые.",
+      scheduleSoldRoute: ({ tickets }) => `На этот рейс продано билетов: ${tickets}. Маршрут изменить нельзя: отмените рейс и создайте новый.`,
+      scheduleSold: ({ tickets }) => `На этот рейс продано билетов: ${tickets}. Его нельзя снять с продажи или удалить, можно только отменить.`,
+      scheduleConfirmType: ({ tickets, moved, otherClass, cancelled }) => `Все билеты будут заменены новыми: ${tickets}. Другое место: ${moved}. Другой класс: ${otherClass}. Не хватит места, билет отменится: ${cancelled}. Чтобы подтвердить, нажмите «Сохранить» ещё раз.`,
+      scheduleConfirmCancel: ({ tickets }) => `Вместе с рейсом отменятся билеты: ${tickets}. Чтобы подтвердить, нажмите «Отменить рейс» ещё раз.`
     },
     en: {
       loading: "Loading…",
@@ -1636,7 +2466,11 @@
       scheduleCallsign: "Callsign: 2 to 12 Latin letters and digits.",
       schedulePast: "This time has passed. Choose a later time or save a draft.",
       scheduleClosed: "This flight has changed already. Reload the page.",
-      scheduleFull: "The list holds 200 flights. Delete old ones."
+      scheduleFull: "The list holds 200 flights. Delete old ones.",
+      scheduleSoldRoute: ({ tickets }) => `Tickets sold for this flight: ${tickets}. The route cannot change: cancel the flight and make a new one.`,
+      scheduleSold: ({ tickets }) => `Tickets sold for this flight: ${tickets}. It cannot be withdrawn or deleted, only cancelled.`,
+      scheduleConfirmType: ({ tickets, moved, otherClass, cancelled }) => `All tickets will be replaced: ${tickets}. Another seat: ${moved}. Another class: ${otherClass}. No seat left, ticket cancelled: ${cancelled}. Press “Save” again to confirm.`,
+      scheduleConfirmCancel: ({ tickets }) => `Tickets cancelled with the flight: ${tickets}. Press “Cancel flight” again to confirm.`
     },
     it: {
       loading: "Caricamento…",
@@ -1672,7 +2506,11 @@
       scheduleCallsign: "Nominativo: da 2 a 12 lettere latine e cifre.",
       schedulePast: "Questo orario è passato. Scegli un orario futuro o salva una bozza.",
       scheduleClosed: "Questo volo è già cambiato. Ricarica la pagina.",
-      scheduleFull: "L’elenco contiene 200 voli. Elimina quelli vecchi."
+      scheduleFull: "L’elenco contiene 200 voli. Elimina quelli vecchi.",
+      scheduleSoldRoute: ({ tickets }) => `Biglietti venduti per questo volo: ${tickets}. La rotta non può cambiare: cancella il volo e creane uno nuovo.`,
+      scheduleSold: ({ tickets }) => `Biglietti venduti per questo volo: ${tickets}. Non si può ritirare o eliminare, solo cancellare.`,
+      scheduleConfirmType: ({ tickets, moved, otherClass, cancelled }) => `Tutti i biglietti saranno sostituiti: ${tickets}. Altro posto: ${moved}. Altra classe: ${otherClass}. Senza posto, biglietto annullato: ${cancelled}. Premi di nuovo «Salva» per confermare.`,
+      scheduleConfirmCancel: ({ tickets }) => `Biglietti annullati con il volo: ${tickets}. Premi di nuovo «Cancella volo» per confermare.`
     }
   };
   var language = () => copy[document.documentElement.lang] ? document.documentElement.lang : "ru";
@@ -1688,9 +2526,12 @@
     "scheduleEmpty"
   ];
   var done = ["saved", "resetDone", "discountSaved"];
-  function note(node2, code) {
+  var details = /* @__PURE__ */ new WeakMap();
+  function note(node2, code, data = details.get(node2)) {
+    if (data) details.set(node2, data);
     node2.dataset.note = code;
-    node2.textContent = code ? copy[language()][code] : "";
+    const words = code ? copy[language()][code] : "";
+    node2.textContent = typeof words === "function" ? words(data) : words;
     node2.dataset.tone = calm.includes(code) || done.includes(code) ? "" : "error";
   }
 
@@ -1727,7 +2568,7 @@
       const rows = data?.rows ?? [];
       const layout = flight ? resolveCabinLayout(flight.aircraft) : null;
       const date = new Intl.DateTimeFormat(language(), { dateStyle: "medium", timeStyle: "short" });
-      line.textContent = flight ? `${flight.callsign}, ${flight.departure} → ${flight.arrival}, ${flight.aircraft}` : "";
+      line.textContent = flight ? [flight.callsign, `${flight.departure} → ${flight.arrival}`, flight.aircraft].filter(Boolean).join(", ") : "";
       const seats = layout?.sections.flatMap(
         ({ rows: lines }) => lines.flatMap(({ blocks }) => blocks.flat())
       );
@@ -1886,7 +2727,9 @@
       cancel: "Отменить рейс",
       complete: "Завершить",
       remove: "Удалить",
-      sure: "Точно?"
+      sure: "Точно?",
+      aboard: "Кто на борту",
+      tickets: "Билетов"
     },
     en: {
       draft: "Draft",
@@ -1900,7 +2743,9 @@
       cancel: "Cancel flight",
       complete: "Complete",
       remove: "Delete",
-      sure: "Are you sure?"
+      sure: "Are you sure?",
+      aboard: "Who is on board",
+      tickets: "Tickets"
     },
     it: {
       draft: "Bozza",
@@ -1914,7 +2759,9 @@
       cancel: "Cancella volo",
       complete: "Completa",
       remove: "Elimina",
-      sure: "Confermi?"
+      sure: "Confermi?",
+      aboard: "Chi è a bordo",
+      tickets: "Biglietti"
     }
   };
   var actionsOf = {
@@ -1934,17 +2781,19 @@
     node2.textContent = content;
     return node2;
   };
-  function createSchedule(card, send) {
+  function createSchedule(card, send, showAboard) {
     const find2 = (name) => card.querySelector("[data-schedule-" + name + "]");
     const [form, list, add, status2, back] = ["form", "list", "add", "status", "back"].map(find2);
     const field = form.elements;
     let flights = [];
     let editing = "";
+    let asked = null;
     field.aircraft.append(
       ...Object.entries(aircraftTypes).map(([code, name]) => new Option(name + " · " + code, code))
     );
     function close() {
       editing = "";
+      asked = null;
       form.hidden = true;
       add.hidden = false;
     }
@@ -1974,7 +2823,19 @@
         render();
         return true;
       } catch (error) {
-        note(status2, scheduleErrors[error.message] ?? "saveFailed");
+        const tickets = error.details?.tickets;
+        if (error.message === "confirm" && action === "save") {
+          asked = tickets;
+          note(status2, "scheduleConfirmType", error.details);
+          return false;
+        }
+        if (error.message === "confirm") {
+          flights = flights.map(
+            (flight) => flight.id === input.id ? { ...flight, tickets } : flight
+          );
+          render();
+        }
+        note(status2, scheduleErrors[error.message] ?? "saveFailed", error.details);
         return false;
       } finally {
         card.inert = false;
@@ -1992,7 +2853,7 @@
         },
         "saved"
       ),
-      cancel: ({ id }) => run("end", { id, status: "cancelled" }, "saved"),
+      cancel: ({ id, tickets }) => run("end", { id, status: "cancelled", confirmed: tickets }, "saved"),
       complete: ({ id }) => run("end", { id, status: "completed" }, "saved"),
       remove: ({ id }) => run("remove", { id }, "saved")
     };
@@ -2002,9 +2863,11 @@
       const route = flight.departure + " → " + flight.arrival;
       node2.setAttribute("aria-label", labels2[name] + ": " + route);
       node2.addEventListener("click", async () => {
+        if (name === "aboard") return showAboard(flight.id);
         if (CONFIRMED.includes(name) && !node2.dataset.sure) {
           node2.dataset.sure = "true";
           node2.textContent = labels2.sure;
+          if (name === "cancel" && flight.tickets) note(status2, "scheduleConfirmCancel", flight);
           node2.setAttribute("aria-label", labels2[name] + ": " + route + ". " + labels2.sure);
           node2.addEventListener("blur", render, { once: true });
           return;
@@ -2031,12 +2894,15 @@
           const when = day.format(departsAt) + " · " + stamp(departsAt).slice(11, 16) + " UTC";
           const extra = [aircraftTypes[aircraft] ?? aircraft, callsign, flight.note];
           const buttons = element("div", "admin-buttons", "");
-          buttons.append(...actionsOf[state].map((name) => button(name, flight, labels2)));
+          const names = [...actionsOf[state], ...flight.tickets ? ["aboard"] : []];
+          buttons.append(...names.map((name) => button(name, flight, labels2)));
+          const sold = flight.tickets ? `${labels2.tickets}: ${flight.tickets}` : "";
           row.append(
             element("span", "plan-time", when),
             element("span", "plan-state", labels2[state]),
             element("strong", "plan-route", departure + " → " + arrival),
             element("span", "plan-type", extra.filter(Boolean).join(" · ")),
+            ...sold ? [element("strong", "plan-tickets", sold)] : [],
             buttons
           );
           return row;
@@ -2051,10 +2917,14 @@
       note(status2, "");
       add.focus();
     });
+    form.addEventListener("input", () => {
+      asked = null;
+    });
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
       const input = Object.fromEntries(new FormData(form));
       if (editing) input.id = editing;
+      if (asked) input.confirmed = asked;
       if (await run("save", input, "saved")) add.focus();
     });
     return {
@@ -2082,7 +2952,10 @@
     past: "schedulePast",
     closed: "scheduleClosed",
     notFound: "scheduleClosed",
-    full: "scheduleFull"
+    full: "scheduleFull",
+    sold: "scheduleSold",
+    soldRoute: "scheduleSoldRoute",
+    confirm: "scheduleConfirmCancel"
   };
 
   // src/admin/main.js
@@ -2101,9 +2974,20 @@
   var search = find("search");
   var reviewStatus = find("review-status");
   var aboard = createAboard(root.querySelector("#admin-manifest"));
+  var nowButton = root.querySelector("[data-admin-now]");
+  var watched = "";
+  function watch(id) {
+    watched = id;
+    nowButton.hidden = !id;
+    aboard.wait();
+    loadAboard(generation);
+    root.querySelector("#admin-manifest").scrollIntoView({ block: "start" });
+  }
+  nowButton.addEventListener("click", () => watch(""));
   var schedule = createSchedule(
     root.querySelector("#admin-schedule"),
-    (input) => api("/admin/schedule", input)
+    (input) => api("/admin/schedule", input),
+    watch
   );
   var gates = null;
   var endpoint = "";
@@ -2123,16 +3007,22 @@
       signal: AbortSignal.timeout(2e4)
     });
     const result = await response.json().catch(() => ({}));
-    if (!response.ok) throw new Error(response.status === 403 ? "denied" : result.error);
+    if (!response.ok) {
+      const error = new Error(response.status === 403 ? "denied" : result.error);
+      error.details = result;
+      throw error;
+    }
     return result;
   }
   async function loadAboard(id) {
+    const flightId = watched;
     try {
       const [manifest, flight] = await Promise.all([
-        api("/admin/manifest"),
+        api("/admin/manifest" + (flightId ? "?flight=" + flightId : "")),
         readPublicFlight(AbortSignal.timeout(2e4)).catch(() => null)
       ]);
-      if (id === generation) aboard.show(manifest, flight?.status);
+      if (id !== generation || flightId !== watched) return;
+      aboard.show(manifest, flightId ? "published" : flight?.status);
     } catch (error) {
       if (id !== generation) return;
       aboard.fail();
@@ -2278,6 +3168,8 @@
     note(status, "");
     tools.hidden = false;
     gates?.(user);
+    watched = "";
+    nowButton.hidden = true;
     aboard.wait();
     schedule.wait();
     loadAboard(id);

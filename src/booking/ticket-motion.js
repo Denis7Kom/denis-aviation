@@ -1,3 +1,5 @@
+import { TORN, tornAt } from './boarding-pass.js';
+
 // Movement of the ticket (DA-FR-159, DA-FR-179) with GSAP, the library TaxiLux uses for its ticket.
 // Without the library, with reduced motion or with the animation of the site off nothing moves and
 // every function leaves the final state.
@@ -242,5 +244,196 @@ export async function printPass(card) {
     // The entrance of the style sheet must not follow this one.
     card.dataset.settled = '';
     delete card.dataset.moving;
+  }
+}
+
+const CHANGE = {
+  look: 0.25,
+  strike: 0.22,
+  recoil: 0.55,
+  tear: 0.75,
+  fade: 0.45,
+  print: 1.15,
+  flap: 0.075,
+};
+const shownPicture = (card) =>
+  [...card.children].find((item) => item.getBoundingClientRect().width > 0);
+
+// A rubber stamp comes down with its weight: the ink lands, the ticket jumps and settles.
+function hit(gsap, card, mark, turn) {
+  return gsap
+    .timeline()
+    .fromTo(
+      mark,
+      { scale: 2.6, rotation: turn, opacity: 0 },
+      { scale: 0.94, rotation: 0, opacity: 1, duration: CHANGE.strike, ease: 'power4.in' },
+    )
+    .to(card, { y: 9, rotation: turn / 12, duration: 0.045, ease: 'power2.out' })
+    .to(mark, { scale: 1, duration: 0.12, ease: 'power1.out' }, '<')
+    .to(card, { y: 0, rotation: 0, duration: CHANGE.recoil, ease: 'elastic.out(1.1, .35)' });
+}
+
+// The stub gives way fibre by fibre, hangs on the last one and drops beside the ticket.
+function tearOff(gsap, picture, bits) {
+  const layout = picture.classList.contains('pass-tall') ? 'tall' : 'wide';
+  const rest = TORN[layout];
+  const stub = picture.querySelector('.pass-stub');
+  const at = { x: 0, y: 0, turn: 0, pivot: rest.pivot };
+  const draw = () => stub.setAttribute('transform', tornAt(at));
+  const side = layout === 'wide' ? 1 : -1;
+  draw();
+  return gsap
+    .timeline({ onUpdate: draw, onComplete: draw })
+    .to(picture, { x: 2.5, duration: 0.04, repeat: 5, yoyo: true, ease: 'none' })
+    .to(at, { turn: 2.2 * side, duration: CHANGE.tear * 0.22, ease: 'power3.out' })
+    .set(bits, { opacity: 1 }, '<')
+    .to(at, { turn: 3.1 * side, duration: CHANGE.tear * 0.18, ease: 'steps(3)' })
+    .to(at, { turn: 6.5 * side, x: 10, y: 4, duration: CHANGE.tear * 0.25, ease: 'power2.in' })
+    .to(at, { x: rest.x, y: rest.y, turn: rest.turn, duration: 0.5, ease: 'bounce.out' })
+    .to(
+      bits,
+      {
+        x: () => gsap.utils.random(-34, 54),
+        y: () => gsap.utils.random(40, 150),
+        rotation: () => gsap.utils.random(-260, 260),
+        opacity: 0,
+        duration: 0.95,
+        stagger: 0.012,
+        ease: 'power1.in',
+      },
+      0.24,
+    );
+}
+
+function paperBits(pair, picture) {
+  const frame = pair.getBoundingClientRect();
+  const box = picture.getBoundingClientRect();
+  const wide = !picture.classList.contains('pass-tall');
+  return Array.from({ length: 22 }, (_, index) => {
+    const share = (index + 0.5) / 22;
+    const bit = document.createElement('i');
+    bit.className = 'pass-bit';
+    bit.style.left = box.left - frame.left + box.width * (wide ? 672 / 900 : share) + 'px';
+    bit.style.top = box.top - frame.top + box.height * (wide ? share : 512 / 672) + 'px';
+    pair.append(bit);
+    return bit;
+  });
+}
+
+// The value turns over from the former one like the leaves of a flight board.
+function flap(gsap, field, from) {
+  const last = field.textContent;
+  const signs = 'ABCDEFGHJK0123456789';
+  const noise = () => [...last].map(() => signs[Math.floor(Math.random() * signs.length)]).join('');
+  const run = gsap.timeline();
+  field.textContent = from;
+  for (const value of [noise, noise, noise, () => last])
+    run
+      .to(field, {
+        scaleY: 0,
+        transformOrigin: '50% 50%',
+        duration: CHANGE.flap,
+        ease: 'power1.in',
+      })
+      .call(() => {
+        field.textContent = value();
+      })
+      .to(field, { scaleY: 1, duration: CHANGE.flap, ease: 'power1.out' });
+  // A skipped movement passes over the calls.
+  return run.eventCallback('onComplete', () => {
+    field.textContent = last;
+  });
+}
+
+// DA-FR-196: the old ticket is cancelled, torn and fades; the new one is printed under it line by
+// line, its seat turns over and it gets its own stamp. A press or a key leaves the end state.
+export async function replacePass(pair) {
+  const gsap = engine();
+  const [old, fresh] = pair.querySelectorAll('.pass-card');
+  const [before, after] = [old, fresh].map(shownPicture);
+  if (!gsap || !before || !after) return;
+  const cards = [old, fresh];
+  for (const card of cards) card.dataset.moving = '';
+  const bits = paperBits(pair, before);
+  const paper = before.querySelectorAll('.pass-stub, .pass-body');
+  const head = document.createElement('i');
+  head.className = 'pass-printer';
+  fresh.append(head);
+  const swap = after.querySelector('.pass-swap .pass-stamp');
+  const changed = [...after.querySelectorAll('[data-fact]')].flatMap((field) => {
+    const { fact } = field.dataset;
+    if (!['seat', 'cabin', 'aircraft'].includes(fact)) return [];
+    const from = before.querySelector(`[data-fact="${fact}"]`)?.textContent ?? '';
+    return from === field.textContent ? [] : [[field, from]];
+  });
+  const flaps = gsap.timeline();
+  changed.forEach(([field, from], index) => flaps.add(flap(gsap, field, from), index * 0.07));
+  const run = gsap
+    .timeline({ paused: true })
+    .set([...bits, head], { opacity: 0 })
+    .add(hit(gsap, old, before.querySelector('.pass-void'), -14), CHANGE.look)
+    .add(tearOff(gsap, before, bits), '-=0.3')
+    .fromTo(
+      paper,
+      { opacity: 1, filter: 'grayscale(0)' },
+      { opacity: 0.55, filter: 'grayscale(.75)', duration: CHANGE.fade, ease: 'power1.inOut' },
+      '-=0.75',
+    )
+    .addLabel('print', '-=0.35')
+    .fromTo(
+      after,
+      { clipPath: 'inset(0% 0% 100% 0%)', y: -34 },
+      { clipPath: 'inset(0% 0% 0% 0%)', y: 0, duration: CHANGE.print, ease: 'steps(26)' },
+      'print',
+    )
+    .fromTo(
+      head,
+      { top: '0%', opacity: 1 },
+      { top: '100%', duration: CHANGE.print, ease: 'steps(26)' },
+      'print',
+    )
+    .to(head, { opacity: 0, duration: 0.12 })
+    .add(fly(gsap, after), 'print+=0.3')
+    .add(growBars(gsap, after), 'print+=0.75')
+    .add(flaps, '-=0.25')
+    .add(hit(gsap, fresh, swap, 12), '-=0.1');
+  // The initial frame is drawn at once: the old ticket is still valid, the new one is not there.
+  run.progress(0.0001).progress(0);
+  const skip = () => run.progress(1);
+  const key = ({ key: name }) => ['Escape', 'Enter', ' '].includes(name) && skip();
+  pair.addEventListener('pointerdown', skip);
+  document.addEventListener('keydown', key);
+  const seen = new IntersectionObserver(
+    (entries) => {
+      if (entries.some(({ isIntersecting }) => isIntersecting)) run.play();
+    },
+    { threshold: 0.25 },
+  );
+  seen.observe(old);
+  // On a phone the new ticket is below the screen while the old one is torn.
+  run.call(
+    () => {
+      const box = fresh.getBoundingClientRect();
+      if (run.progress() < 1 && box.top > innerHeight * 0.55)
+        fresh.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    },
+    null,
+    'print',
+  );
+  try {
+    await run.then();
+  } finally {
+    seen.disconnect();
+    pair.removeEventListener('pointerdown', skip);
+    document.removeEventListener('keydown', key);
+    for (const item of [...bits, head]) item.remove();
+    gsap.set([...cards, before, after, ...paper], { clearProps: 'all' });
+    before
+      .querySelector('.pass-stub')
+      .setAttribute(
+        'transform',
+        tornAt(TORN[before.classList.contains('pass-tall') ? 'tall' : 'wide']),
+      );
+    for (const card of cards) delete card.dataset.moving;
   }
 }
