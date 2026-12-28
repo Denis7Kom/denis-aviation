@@ -1273,6 +1273,8 @@
       ticket: "БИЛЕТ",
       confirmed: "ПОДТВЕРЖДЁН",
       arrived: "ПРИБЫЛ",
+      cancelled: "ОТМЕНЁН",
+      replaced: "ЗАМЕНА РЕЙСА",
       economy: "Эконом",
       comfort: "Комфорт",
       business: "Бизнес",
@@ -1295,6 +1297,8 @@
       ticket: "TICKET",
       confirmed: "CONFIRMED",
       arrived: "ARRIVED",
+      cancelled: "CANCELLED",
+      replaced: "FLIGHT CHANGE",
       economy: "Economy",
       comfort: "Comfort",
       business: "Business",
@@ -1317,6 +1321,8 @@
       ticket: "BIGLIETTO",
       confirmed: "CONFERMATO",
       arrived: "ARRIVATO",
+      cancelled: "ANNULLATO",
+      replaced: "CAMBIO VOLO",
       economy: "Economy",
       comfort: "Comfort",
       business: "Business",
@@ -1342,17 +1348,18 @@
   var escape = (value) => String(value ?? "").replace(/[&<>"']/g, (sign) => entities[sign]);
   function fit(value, width, size, smallest, ratio) {
     const letters = [...String(value ?? "")];
-    const wanted = width / (letters.length * ratio);
-    if (wanted >= size) return { value: letters.join(""), size };
-    if (wanted >= smallest) return { value: letters.join(""), size: Math.floor(wanted * 10) / 10 };
+    const wanted2 = width / (letters.length * ratio);
+    if (wanted2 >= size) return { value: letters.join(""), size };
+    if (wanted2 >= smallest) return { value: letters.join(""), size: Math.floor(wanted2 * 10) / 10 };
     const room2 = Math.floor(width / (smallest * ratio)) - 1;
     return { value: letters.slice(0, room2).join("").trimEnd() + "…", size: smallest };
   }
   function write(x, y, value, options = {}) {
     const { size = 13, color, font = MONO, width, end, middle, spacing, bold, italic } = options;
+    const { fact } = options;
     const ratio = font === MONO ? 0.602 : 0.66;
     const fitted = width ? fit(value, width, size, options.smallest ?? 10, ratio + (spacing ?? 0) / size) : { value, size };
-    return `<text x="${x}" y="${y}" font-family="${font}" font-size="${fitted.size}" fill="${color}"` + (end ? ' text-anchor="end"' : middle ? ' text-anchor="middle"' : "") + (spacing ? ` letter-spacing="${spacing}"` : "") + (bold ? ' font-weight="700"' : "") + (italic ? ' font-style="italic"' : "") + `>${escape(fitted.value)}</text>`;
+    return `<text x="${x}" y="${y}" font-family="${font}" font-size="${fitted.size}" fill="${color}"` + (end ? ' text-anchor="end"' : middle ? ' text-anchor="middle"' : "") + (spacing ? ` letter-spacing="${spacing}"` : "") + (bold ? ' font-weight="700"' : "") + (italic ? ' font-style="italic"' : "") + (fact ? ` data-fact="${fact}"` : "") + `>${escape(fitted.value)}</text>`;
   }
   var CODE128 = "212222222122222221121223121322131222122213122312132212221213221312231212112232122132122231113222123122123221223211221132221231213212223112312131311222321122321221312212322112322211212123212321232121111323131123131321112313132113132311211313231113231311112133112331132131113123113321133121313121211331231131213113213311213131311123311321331121312113312311332111314111221411431111111224111422121124121421141122141221112214112412122114122411142112142211241211221114413111241112134111111242121142121241114212124112124211411212421112421211212141214121412121111143111341131141114113114311411113411311113141114131311141411131211412211214211232";
   var STOP = "2331112";
@@ -1395,6 +1402,7 @@
     const hours = Math.floor(minutes / 60);
     return (hours ? `${hours} ${text.hour} ` : "") + `${minutes % 60} ${text.minute}`;
   }
+  var calendar = (locale2, time, options) => new Intl.DateTimeFormat(locale2, { ...options, timeZone: "UTC" }).format(time).replace(/\s*г\.$/, "");
   function passFacts(ticket2, language, { gate = "", arrived = false } = {}) {
     const text = labels[language] ?? labels.ru;
     const locale2 = labels[language] ? language : "ru";
@@ -1403,27 +1411,30 @@
       currency: "EUR",
       maximumFractionDigits: 0
     });
+    const { departsAt } = ticket2;
+    const clock = departsAt ? new Date(departsAt).toISOString().slice(11, 16) + " UTC" : "";
+    const day = departsAt || ticket2.confirmedAt;
+    const date = day ? calendar(locale2, day, { day: "2-digit", month: "short", year: "numeric" }) : "—";
     return {
       text,
       arrived,
+      cancelled: ticket2.status === "cancelled",
+      replaced: Boolean(ticket2.replaces),
       departure: ticket2.departure,
       arrival: ticket2.arrival,
       from: airportCity(ticket2.departure, locale2),
       to: airportCity(ticket2.arrival, locale2),
-      callsign: ticket2.callsign,
+      // Known when the plan is filed; until then the plate shows the day of the flight.
+      callsign: ticket2.callsign || "—",
+      plate: ticket2.callsign || calendar(locale2, day, { day: "numeric", month: "short" }),
       passenger: ticket2.passenger,
       cabin: text[ticket2.cabin] ?? ticket2.cabin,
       seat: ticket2.seat,
       gate: gate || "—",
-      // Registration is open only at the gate before departure, so this is the day of the flight.
-      date: ticket2.confirmedAt ? new Intl.DateTimeFormat(locale2, {
-        day: "2-digit",
-        month: "short",
-        year: "numeric",
-        timeZone: "UTC"
-      }).format(ticket2.confirmedAt).replace(/\s*г\.$/, "") : "—",
+      date: clock ? `${date}, ${clock}` : date,
+      shortDate: clock ? `${calendar(locale2, day, { day: "numeric", month: "short" })} ${clock}` : date,
       aircraft: ticket2.aircraft,
-      time: duration(ticket2.filedMinutes, text),
+      time: (ticket2.estimated ? "≈ " : "") + duration(ticket2.filedMinutes, text),
       fare: money.format((ticket2.totalCents ?? 0) / 100),
       number: ticket2.reference.slice(0, 8).toUpperCase()
     };
@@ -1438,7 +1449,8 @@
         (key) => `${text[key]}: ${facts[key]}`
       ),
       `${text.ticket} ${facts.number}`,
-      facts.arrived ? text.arrived : text.confirmed
+      facts.cancelled ? text.cancelled : facts.arrived ? text.arrived : text.confirmed,
+      ...facts.replaced ? [text.replaced] : []
     ].join(". ");
   }
   function route(facts, box) {
@@ -1456,14 +1468,31 @@
       width: city
     }) + `<path class="pass-arc" d="${arc}" fill="none" stroke="${colors.muted}" stroke-width="2" stroke-dasharray="4 7"/><g class="pass-fly" transform="translate(${plane})"><path class="pass-plane" d="${PLANE}" fill="${colors.blue}"/></g>`;
   }
-  function field(x, y, label, value, width, accent) {
-    return write(x, y, label, { color: colors.muted, spacing: 2, width }) + write(x, y + 22, value, { size: 16, color: accent ?? colors.ink, width });
+  function field(x, y, label, value, width, accent, fact) {
+    return write(x, y, label, { color: colors.muted, spacing: 2, width }) + write(x, y + 22, value, { size: 16, color: accent ?? colors.ink, width, fact });
   }
   function flightPlate(facts, x, y, width, id) {
-    const { value, size } = fit(facts.callsign, width - 16, 34, 16, 0.68);
+    const { value, size } = fit(facts.plate, width - 16, 34, 16, 0.68);
     return `<defs><linearGradient id="${id}foil" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="${colors.blue}"/><stop offset=".5" stop-color="${colors.green}"/><stop offset="1" stop-color="${colors.ink}"/></linearGradient><clipPath id="${id}plate"><rect x="${x}" y="${y}" width="${width}" height="46" rx="4"/></clipPath></defs><g clip-path="url(#${id}plate)"><rect x="${x}" y="${y}" width="${width}" height="46" fill="${colors.blue}" fill-opacity=".08"/>${waves(x, y, width, 46)}</g><text x="${x + 8}" y="${y + 35}" font-family="${SERIF}" font-size="${size}" fill="url(#${id}foil)">${escape(value)}</text>`;
   }
-  var stubField = (x, y, label, value, width) => write(x, y, label, { color: colors.muted, spacing: 2, width }) + write(x, y + 26, value, { size: 22, color: colors.ink, font: SERIF, width });
+  var stubField = (x, y, label, value, width, fact) => write(x, y, label, { color: colors.muted, spacing: 2, width }) + write(x, y + 26, value, { size: 22, color: colors.ink, font: SERIF, width, fact });
+  function stamps(facts, one, left, right) {
+    const { text } = facts;
+    const mark = facts.callsign === "—" ? facts.arrival : facts.callsign;
+    const print = ([x, y, turn], color, airport, word, order) => stamp(x, y, turn, color, [airport, mark, word], order);
+    const first = (place) => print(place, colors.red, facts.departure, text.confirmed, 0);
+    if (facts.arrived)
+      return first(left) + print(right, colors.green, facts.arrival, text.arrived, 1);
+    if (facts.replaced)
+      return first(left) + `<g class="pass-swap">${print(right, colors.blue, facts.departure, text.replaced, 1)}</g>`;
+    return first(one);
+  }
+  var voidStamp = (x, y, turn, word) => `<g transform="translate(${x} ${y}) rotate(${turn})"><g class="pass-stamp pass-void"><rect x="-150" y="-40" width="300" height="80" rx="8" fill="${colors.paper}" fill-opacity=".72" stroke="${colors.red}" stroke-width="6"/><rect x="-141" y="-31" width="282" height="62" rx="4" fill="none" stroke="${colors.red}" stroke-width="1.5"/>` + write(0, 14, word, { size: 42, color: colors.red, middle: true, bold: true, width: 262 }) + "</g></g>";
+  var TORN = {
+    wide: { x: 7, y: 5, turn: 1.6, pivot: [672, 348] },
+    tall: { x: 0, y: 10, turn: 1.4, pivot: [0, 512] }
+  };
+  var tornAt = ({ x, y, turn, pivot }) => `translate(${x} ${y}) rotate(${turn} ${pivot.join(" ")})`;
   function wide(facts, id) {
     const { text } = facts;
     const rows = [
@@ -1499,13 +1528,13 @@
         city: 190,
         arc: "M206 126 Q336 30 456 120",
         plane: "456 120) rotate(37"
-      }) + (facts.arrived ? stamp(276, 168, -8, colors.red, [facts.departure, facts.callsign, text.confirmed], 0) + stamp(398, 172, 6, colors.green, [facts.arrival, facts.callsign, text.arrived], 1) : stamp(336, 166, -8, colors.red, [facts.departure, facts.callsign, text.confirmed], 0)) + `<path d="M36 218H636" stroke="${colors.line}"/>` + rows.map(([x, key, width, accent]) => field(x, 244, text[key], facts[key], width, accent)).join("") + more.map(([x, key, width]) => field(x, 298, text[key], facts[key], width)).join("") + `<path d="M671 6V348" stroke="${colors.muted}" stroke-dasharray="3 6"/>`,
+      }) + stamps(facts, [336, 166, -8], [276, 168, -8], [398, 172, 6]) + `<path d="M36 218H636" stroke="${colors.line}"/>` + rows.map(([x, key, width, accent]) => field(x, 244, text[key], facts[key], width, accent, key)).join("") + more.map(([x, key, width]) => field(x, 298, text[key], facts[key], width, void 0, key)).join("") + `<path d="M671 6V348" stroke="${colors.muted}" stroke-dasharray="3 6"/>`,
       stub: `<rect x="672" width="228" height="348" fill="${colors.stub}"/><rect x="672" width="228" height="6" fill="${colors.blue}"/>` + write(694, 42, "Carta d’imbarco", {
         size: 16,
         color: colors.blue,
         font: SERIF,
         italic: true
-      }) + flightPlate(facts, 686, 54, 192, id) + stubField(694, 124, text.to, facts.arrival, 90) + stubField(800, 124, text.seat, facts.seat, 80) + stubField(694, 180, text.gate, facts.gate, 90) + stubField(800, 180, text.cabin, facts.cabin, 80) + barcode(facts.number, 694, 226, 180, 58) + write(694, 306, `${text.ticket} ${facts.number}`, {
+      }) + flightPlate(facts, 686, 54, 192, id) + stubField(694, 124, text.to, facts.arrival, 90) + stubField(800, 124, text.seat, facts.seat, 80, "seat") + stubField(694, 180, text.gate, facts.gate, 90) + stubField(800, 180, text.cabin, facts.cabin, 80, "cabin") + barcode(facts.number, 694, 226, 180, 58) + write(694, 306, `${text.ticket} ${facts.number}`, {
         color: colors.ink,
         width: 184
       }) + write(694, 326, "denis7kom.github.io", { size: 12, color: colors.muted })
@@ -1537,24 +1566,28 @@
           x,
           y,
           text[key],
-          facts[key],
+          key === "date" ? facts.shortDate : facts[key],
           index ? 150 : 340,
-          key === "gate" ? colors.blue : void 0
+          key === "gate" ? colors.blue : void 0,
+          key
         );
-      }).join("") + (facts.arrived ? stamp(104, 458, -8, colors.red, [facts.departure, facts.callsign, text.confirmed], 0) + stamp(268, 460, 6, colors.green, [facts.arrival, facts.callsign, text.arrived], 1) : stamp(190, 458, -8, colors.red, [facts.departure, facts.callsign, text.confirmed], 0)) + `<path d="M0 511H380" stroke="${colors.muted}" stroke-dasharray="3 6"/>`,
+      }).join("") + stamps(facts, [190, 458, -8], [104, 458, -8], [268, 460, 6]) + `<path d="M0 511H380" stroke="${colors.muted}" stroke-dasharray="3 6"/>`,
       stub: `<rect y="512" width="380" height="160" fill="${colors.stub}"/>` + write(20, 540, "Carta d’imbarco", {
         size: 16,
         color: colors.blue,
         font: SERIF,
         italic: true
-      }) + flightPlate(facts, 12, 552, 168, id) + stubField(20, 624, text.to, facts.arrival, 80) + stubField(116, 624, text.seat, facts.seat, 60) + barcode(facts.number, 200, 536, 162, 76) + write(200, 634, `${text.ticket} ${facts.number}`, { color: colors.ink, width: 162 }) + write(200, 654, "denis7kom.github.io", { size: 12, color: colors.muted })
+      }) + flightPlate(facts, 12, 552, 168, id) + stubField(20, 624, text.to, facts.arrival, 80) + stubField(116, 624, text.seat, facts.seat, 60, "seat") + barcode(facts.number, 200, 536, 162, 76) + write(200, 634, `${text.ticket} ${facts.number}`, { color: colors.ink, width: 162 }) + write(200, 654, "denis7kom.github.io", { size: 12, color: colors.muted })
     };
   }
   var count = 0;
   function passSvg(facts, { layout: layout2 = "wide", scale = 1, outline = false } = {}) {
     const id = "pass" + ++count;
     const { width, height, body, stub } = (layout2 === "tall" ? tall : wide)(facts, id);
-    return `<svg xmlns="http://www.w3.org/2000/svg" class="pass-${layout2}" viewBox="0 0 ${width} ${height}" width="${width * scale}" height="${height * scale}" role="img" aria-label="${escape(caption(facts))}"><defs><clipPath id="${id}card"><rect width="${width}" height="${height}" rx="16"/></clipPath></defs><g clip-path="url(#${id}card)"><g class="pass-stub">${stub}</g><g class="pass-body">${body}</g></g>` + // Light paper on a white sheet needs an edge.
+    const clip = `clip-path="url(#${id}card)"`;
+    const torn = facts.cancelled ? ` transform="${tornAt(TORN[layout2])}"` : "";
+    const mark = facts.cancelled ? voidStamp(...layout2 === "tall" ? [190, 290, -14] : [420, 196, -9], facts.text.cancelled) : "";
+    return `<svg xmlns="http://www.w3.org/2000/svg" class="pass-${layout2}${facts.cancelled ? " pass-cancelled" : ""}" viewBox="0 0 ${width} ${height}" width="${width * scale}" height="${height * scale}" role="img" aria-label="${escape(caption(facts))}"><defs><clipPath id="${id}card"><rect width="${width}" height="${height}" rx="16"/></clipPath></defs><g ${facts.cancelled ? "" : clip}><g class="pass-stub"${torn}><g ${clip}>${stub}</g></g><g class="pass-body"><g ${clip}>${body}</g></g>${mark}</g>` + // Light paper on a white sheet needs an edge.
     (outline ? `<rect x=".5" y=".5" width="${width - 1}" height="${height - 1}" rx="16" fill="none" stroke="${colors.muted}" stroke-opacity=".5"/>` : "") + `</svg>`;
   }
   function svgElement(markup) {
@@ -1570,7 +1603,12 @@
     110,
     `<path class="pass-arc" d="M4 98 Q134 2 254 92" fill="none" stroke="${colors.muted}" stroke-width="2" stroke-dasharray="4 7"/><g class="pass-fly" transform="translate(254 92) rotate(37)"><path class="pass-plane" d="${PLANE}" fill="${colors.blue}"/></g>`
   );
-  var formPlate = (callsign) => picture("air-ticket-plate", 192, 46, flightPlate({ callsign }, 0, 0, 192, "pass" + ++count));
+  var formPlate = (callsign) => picture(
+    "air-ticket-plate",
+    192,
+    46,
+    flightPlate({ plate: callsign }, 0, 0, 192, "pass" + ++count)
+  );
   var formBars = (value) => picture("air-ticket-bars", 180, 52, barcode(value, 0, 0, 180, 52));
   function passElement(facts) {
     const box = document.createElement("div");
@@ -1655,7 +1693,10 @@ ${table}
     const { bytes, width, height } = await jpegOf(facts);
     const link = document.createElement("a");
     link.href = URL.createObjectURL(pdfWithPicture(bytes, width, height));
-    link.download = `Denis-Aviation-${facts.callsign}-${facts.seat}.pdf`.replace(/[^\w.-]+/g, "-");
+    link.download = `Denis-Aviation-${facts.departure}-${facts.arrival}-${facts.seat}.pdf`.replace(
+      /[^\w.-]+/g,
+      "-"
+    );
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 6e4);
   }
@@ -2819,7 +2860,11 @@ ${table}
       total: "К оплате",
       reference: "Номер билета",
       download: "Скачать билет",
-      failed: "Не удалось сохранить файл. Попробуйте ещё раз."
+      failed: "Не удалось сохранить файл. Попробуйте ещё раз.",
+      flight: "Рейс отменён, билет больше не действует.",
+      seats: "Самолёт заменён, и мест на всех не хватило. Вам не досталось места, билет отменён.",
+      aircraft: "Самолёт заменён, этот билет отменён. Вместо него выдан новый.",
+      change: (from, to, seat2, cabin) => `Самолёт заменён: вместо ${from} полетит ${to}. Ваше место ${seat2}, ${cabin}. Доплачивать не нужно.`
     },
     en: {
       heading: "Your ticket",
@@ -2829,7 +2874,11 @@ ${table}
       total: "Total due",
       reference: "Ticket reference",
       download: "Download ticket",
-      failed: "The file could not be saved. Try again."
+      failed: "The file could not be saved. Try again.",
+      flight: "The flight is cancelled, this ticket is no longer valid.",
+      seats: "The aircraft was changed and has fewer seats. There was no seat left for you, the ticket is cancelled.",
+      aircraft: "The aircraft was changed and this ticket is cancelled. A new one was issued instead.",
+      change: (from, to, seat2, cabin) => `The aircraft was changed from ${from} to ${to}. Your seat is ${seat2}, ${cabin}. There is nothing to pay.`
     },
     it: {
       heading: "Il tuo biglietto",
@@ -2839,7 +2888,11 @@ ${table}
       total: "Totale da pagare",
       reference: "Riferimento biglietto",
       download: "Scarica il biglietto",
-      failed: "Impossibile salvare il file. Riprova."
+      failed: "Impossibile salvare il file. Riprova.",
+      flight: "Il volo è cancellato, il biglietto non è più valido.",
+      seats: "L’aereo è cambiato e ha meno posti. Per te non è rimasto un posto, il biglietto è annullato.",
+      aircraft: "L’aereo è cambiato e questo biglietto è annullato. Al suo posto ne è stato emesso uno nuovo.",
+      change: (from, to, seat2, cabin) => `L’aereo è cambiato: ${to} al posto di ${from}. Il tuo posto è ${seat2}, ${cabin}. Non c’è nulla da pagare.`
     }
   };
   function node2(tag, text = "", className = "") {
@@ -2880,16 +2933,17 @@ ${table}
     let shown = null;
     let movement = Promise.resolve();
     let settled = "";
-    function show(ticket2, language, journeys2 = []) {
+    function show(ticket2, language, journeys2 = [], former = null) {
       container.hidden = !ticket2;
-      shown = ticket2 ? [ticket2, language, journeys2] : null;
+      shown = ticket2 ? [ticket2, language, journeys2, former] : null;
       if (!ticket2) {
         container.replaceChildren();
         drawn = "";
         settled = "";
         return;
       }
-      if (!gates.has(ticket2.id)) {
+      const cancelled = ticket2.status === "cancelled";
+      if (!cancelled && !gates.has(ticket2.id)) {
         gates.set(ticket2.id, ticket2.gate ?? "");
         readGate(ticket2).then(async (gate) => {
           await movement;
@@ -2899,9 +2953,12 @@ ${table}
       }
       const facts = passFacts(ticket2, language, {
         gate: gates.get(ticket2.id),
-        arrived: journeys2.some((item) => item.flight === ticket2.id && item.status === "credited")
+        arrived: journeys2.some(
+          (item) => (item.flight === ticket2.id || item.reference === ticket2.reference) && item.status === "credited" && !cancelled
+        )
       });
-      const state = JSON.stringify([ticket2.reference, language, facts]);
+      const before = former && passFacts(former, language, { gate: former.gate });
+      const state = JSON.stringify([ticket2.reference, language, facts, before]);
       if (state === drawn) return;
       drawn = state;
       const text = labels3[language];
@@ -2934,10 +2991,27 @@ ${table}
       const card = passElement(facts);
       if (settled === ticket2.reference) card.dataset.settled = "";
       settled = ticket2.reference;
-      container.replaceChildren(node2("h3", text.heading), card, foot, problem);
+      const news = node2("p", "", "ticket-news");
+      news.setAttribute("role", "status");
+      if (cancelled) foot.hidden = true;
+      let passes = card;
+      if (before) {
+        passes = node2("div", "", "pass-pair");
+        const old = passElement(before);
+        for (const item of [old, card]) item.dataset.settled = "";
+        passes.append(old, card);
+      }
+      container.replaceChildren(node2("h3", text.heading), news, passes, foot, problem);
+      news.textContent = cancelled ? text[ticket2.cancelReason] ?? text.flight : before ? text.change(former.aircraft, ticket2.aircraft, facts.seat, facts.cabin) : "";
+      news.hidden = !news.textContent;
     }
     show.print = (play) => {
       movement = play(container.querySelector(".pass-card")).catch(() => {
+      });
+    };
+    show.replace = (play) => {
+      const pair = container.querySelector(".pass-pair");
+      if (pair) movement = play(pair).catch(() => {
       });
     };
     return show;
@@ -2952,6 +3026,9 @@ ${table}
   // src/booking/main.js
   var labels4 = {
     ru: {
+      choose: "Выберите рейс",
+      estimated: "в пути около",
+      gone: "На этот рейс билеты уже не продаются. Можно выбрать другой.",
       removing: "Данные аккаунта удаляются. Повторите запрос удаления.",
       confirm: "Получить билет",
       issuing: "Оформляем…",
@@ -2980,6 +3057,9 @@ ${table}
       uncertain: "Ответ не получен. Нажмите повторно, чтобы проверить ту же бронь."
     },
     en: {
+      choose: "Choose a flight",
+      estimated: "about",
+      gone: "Tickets for this flight are no longer on sale. You can choose another one.",
       removing: "Account data removal is in progress. Retry the removal request.",
       confirm: "Get the ticket",
       issuing: "Issuing…",
@@ -3008,6 +3088,9 @@ ${table}
       uncertain: "No response received. Try again to check the same reservation."
     },
     it: {
+      choose: "Scegli un volo",
+      estimated: "circa",
+      gone: "I biglietti per questo volo non sono più in vendita. Puoi sceglierne un altro.",
       removing: "Eliminazione dei dati in corso. Ripeti la richiesta di eliminazione.",
       confirm: "Ottieni il biglietto",
       issuing: "Emissione…",
@@ -3051,6 +3134,8 @@ ${table}
   var person = root.querySelector("[data-booking-person]");
   var lead = root.querySelector("[data-booking-lead]");
   var next = root.querySelector("[data-booking-next]");
+  var flightsNode = root.querySelector("[data-booking-flights]");
+  var aboutNode = root.querySelector("[data-booking-about]");
   var mapNode = root.querySelector("[data-booking-map]");
   var scheme = createSeatMap(mapNode, chooseSeat);
   var inputs = form.elements;
@@ -3062,6 +3147,10 @@ ${table}
   var busy = false;
   var seat = null;
   var itinerary = null;
+  var flights = [];
+  var blockMinutes = 0;
+  var wanted = docked ? "" : new URLSearchParams(location.search).get("flight") ?? "";
+  if (!/^[a-f0-9-]{36}$/.test(wanted)) wanted = "";
   var taken = /* @__PURE__ */ new Map();
   var fare = null;
   var discount = 100;
@@ -3084,7 +3173,7 @@ ${table}
   }
   var PLAN_RETRY = 2e4;
   var beforeOpening = ["closed", "noPlan"];
-  var quietStates = ["", "opening", "loading", "pending", "closed", "noPlan"];
+  var quietStates = ["", "opening", "loading", "pending", "closed", "gone", "noPlan"];
   var shownMessage = () => docked?.dataset.flight === "planned" && beforeOpening.includes(message) ? "opening" : message;
   var waiting = () => !itinerary && !ticket && ["loading", "opening"].includes(shownMessage()) && !docked?.hidden;
   function statusText(id) {
@@ -3105,13 +3194,51 @@ ${table}
       return box;
     };
     strip.replaceChildren(end(departure), formArc(), end(arrival));
-    field2("plate").replaceChildren(formPlate(callsign));
+    field2("plate").replaceChildren(formPlate(callsign || dayOf(itinerary)));
   }
   function renderBars() {
-    const value = `${itinerary.callsign} ${seat.id}`;
+    const value = `${itinerary.callsign} ${seat.id}`.trim();
     if (field2("bars").dataset.value === value) return;
     field2("bars").dataset.value = value;
     field2("bars").replaceChildren(formBars(value));
+  }
+  var utc = (time, options) => new Intl.DateTimeFormat(locale(), { ...options, timeZone: "UTC" }).format(time);
+  var dayOf = ({ departsAt }) => departsAt ? utc(departsAt, { day: "numeric", month: "short" }) : "—";
+  var clockOf = ({ departsAt }) => new Date(departsAt).toISOString().slice(11, 16) + " UTC";
+  function renderFlights() {
+    const several = flights.length > 1 && Boolean(itinerary);
+    flightsNode.hidden = !several;
+    flightsNode.setAttribute("aria-label", copy().choose);
+    const focused = flightsNode.contains(globalThis.document.activeElement);
+    flightsNode.replaceChildren(
+      ...(several ? flights : []).map((flight) => {
+        const button = node3("button", "", "flight-option");
+        button.type = "button";
+        button.dataset.flight = flight.id;
+        button.disabled = busy || uncertain;
+        button.setAttribute("aria-pressed", String(flight.id === itinerary.id));
+        button.append(
+          node3("span", flight.departsAt ? `${dayOf(flight)}, ${clockOf(flight)}` : flight.aircraft),
+          node3("strong", `${flight.departure} → ${flight.arrival}`)
+        );
+        return button;
+      })
+    );
+    if (focused) flightsNode.querySelector('[aria-pressed="true"]')?.focus();
+    aboutNode.hidden = !itinerary?.departsAt || Boolean(ticket);
+    if (aboutNode.hidden) return;
+    const text = copy();
+    const minutes = blockMinutes % 60;
+    const hours = Math.floor(blockMinutes / 60);
+    const minute = { ru: "мин", en: "min", it: "min" }[locale()];
+    const time = [hours && `${hours} ${text.hoursUnit}`, minutes && `${minutes} ${minute}`];
+    aboutNode.textContent = [
+      `${utc(itinerary.departsAt, { day: "numeric", month: "long" })}, ${clockOf(itinerary)}`,
+      `${itinerary.departure} → ${itinerary.arrival}`,
+      itinerary.aircraft,
+      // Marked as an estimate: there is no filed plan yet (DA-FR-190).
+      ...blockMinutes ? [`${text.estimated} ${time.filter(Boolean).join(" ")}`] : []
+    ].join(" · ");
   }
   function renderTicket() {
     showTicket(ticket, locale(), journeys);
@@ -3216,7 +3343,7 @@ ${table}
     renderBars();
     turnLetters(field2("seat"), seat.id);
     turnLetters(field2("cabin"), facts.cabin);
-    field2("callsign").textContent = itinerary.callsign;
+    field2("callsign").textContent = itinerary.callsign || "—";
     field2("number").textContent = seat.id;
     field2("aircraft").textContent = itinerary.aircraft;
     field2("place").textContent = facts.place;
@@ -3240,6 +3367,7 @@ ${table}
     lead.hidden = !open && !wait;
     if (wait) scheme.wait(wait, locale());
     else scheme.show(open ? layout() : null, taken, seat?.id ?? "", locale(), itinerary?.id);
+    renderFlights();
     form.hidden = !open || !seat;
     if (!form.hidden) renderDraft();
     statusText(message);
@@ -3288,24 +3416,41 @@ ${table}
     return result;
   }
   async function loadFlight() {
-    const data = await api("/availability", void 0, null);
+    const id = wanted || itinerary?.id;
+    const data = await api("/availability" + (id ? "?flight=" + id : ""), void 0, null);
     const resolved = resolveCabinLayout(data.itinerary?.aircraft);
     if (!resolved || resolved.family !== data.itinerary.family || resolved.version !== data.itinerary.version)
       throw new Error("unsupported");
     if (itinerary?.id !== data.itinerary.id) seat = null;
     itinerary = data.itinerary;
-    taken = new Map(data.taken.map((id) => [id, data.passengers?.[id] ?? ""]));
+    flights = Array.isArray(data.flights) ? data.flights : [];
+    blockMinutes = data.estimatedMinutes ?? 0;
+    taken = new Map(data.taken.map((id2) => [id2, data.passengers?.[id2] ?? ""]));
     discount = data.discountPercent ?? 100;
     if (seat && taken.has(seat.id)) seat = null;
   }
+  async function loadAnother(error) {
+    if (error.message !== "closed" || !(wanted || itinerary)) throw error;
+    const last = itinerary;
+    wanted = "";
+    itinerary = null;
+    await loadFlight().catch(() => {
+      itinerary = last;
+      throw error;
+    });
+    throw new Error("gone");
+  }
   var opening = null;
   function openFlight() {
-    opening ??= loadFlight().then(
+    opening ??= loadFlight().catch(loadAnother).then(
       () => {
         statusText("");
         loadMotion();
       },
-      (error) => statusText(displayMessage(error))
+      (error) => {
+        statusText(displayMessage(error));
+        if (itinerary) loadMotion();
+      }
     ).finally(() => {
       opening = null;
       render();
@@ -3386,8 +3531,9 @@ ${table}
       }
       if (["taken", "changed", "closed", "noPlan"].includes(error.message)) {
         seat = null;
-        await loadFlight().catch(() => {
-          itinerary = null;
+        await loadFlight().catch(loadAnother).catch((problem) => {
+          if (problem.message === "gone") statusText("gone");
+          else itinerary = null;
         });
       }
     } finally {
@@ -3407,14 +3553,27 @@ ${table}
     render();
     ticketNode.focus();
   });
+  flightsNode.addEventListener("click", async (event) => {
+    const id = event.target.closest("button")?.dataset.flight;
+    if (busy || uncertain || !id || id === itinerary?.id && !ticket) return;
+    wanted = id;
+    ticket = null;
+    seat = null;
+    pending = null;
+    fare = null;
+    recoverable = false;
+    if (!docked) history.replaceState(null, "", "?flight=" + id);
+    await opening;
+    await openFlight();
+  });
   document.addEventListener("aviation:language", render);
   var SEAT_REFRESH = 15e3;
   async function refreshSeats() {
     if (mapNode.hidden || busy || uncertain || !itinerary || globalThis.document.hidden) return;
     const chosen = seat?.id;
-    await loadFlight().catch(() => {
-    });
-    if (chosen && !seat) statusText("taken");
+    const problem = await loadFlight().catch(loadAnother).catch((error) => error.message);
+    if (problem === "gone") statusText("gone");
+    else if (chosen && !seat) statusText("taken");
     render();
   }
   globalThis.setInterval?.(refreshSeats, SEAT_REFRESH);
@@ -3424,6 +3583,8 @@ ${table}
     const flight = docked.dataset.flight;
     if (flight === "none" && !busy) {
       itinerary = null;
+      flights = [];
+      wanted = "";
       ticket = null;
       pending = null;
       fare = null;

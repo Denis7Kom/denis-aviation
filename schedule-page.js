@@ -877,19 +877,22 @@
       loading: "Загружаем расписание…",
       failed: "Не удалось загрузить расписание. Попробуйте позже.",
       empty: "Пока нет опубликованных рейсов.",
-      cancelled: "Отменён"
+      cancelled: "Отменён",
+      buy: "Купить билет"
     },
     en: {
       loading: "Loading the schedule…",
       failed: "Could not load the schedule. Try again later.",
       empty: "No published flights yet.",
-      cancelled: "Cancelled"
+      cancelled: "Cancelled",
+      buy: "Buy a ticket"
     },
     it: {
       loading: "Caricamento dell’orario…",
       failed: "Impossibile caricare l’orario. Riprova più tardi.",
       empty: "Ancora nessun volo pubblicato.",
-      cancelled: "Cancellato"
+      cancelled: "Cancellato",
+      buy: "Compra il biglietto"
     }
   };
   var root = document.querySelector("[data-flight-schedule]");
@@ -905,7 +908,8 @@
     if (content) node.textContent = content;
     return node;
   }
-  function flightRow({ departsAt, departure, arrival, aircraft, status }, locale, labels) {
+  function flightRow(flight, locale, labels) {
+    const { id, departsAt, departure, arrival, aircraft, status, bookable } = flight;
     const row = element("li", "event");
     const place = (code) => {
       const city = airportCity(code, locale);
@@ -920,6 +924,12 @@
       row.classList.add("schedule-cancelled");
       row.append(element("span", "schedule-mark", labels.cancelled));
     } else row.append(element("span", "schedule-type", aircraft));
+    if (bookable) {
+      const buy = element("a", "button primary schedule-buy", labels.buy);
+      buy.href = document.body.dataset.siteRoot + "tickets/?flight=" + encodeURIComponent(id);
+      buy.setAttribute("aria-label", `${labels.buy}: ${route.textContent}`);
+      row.append(buy);
+    }
     return row;
   }
   function render() {

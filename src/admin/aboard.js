@@ -41,7 +41,9 @@ export function createAboard(card) {
     const layout = flight ? resolveCabinLayout(flight.aircraft) : null;
     const date = new Intl.DateTimeFormat(language(), { dateStyle: 'medium', timeStyle: 'short' });
     line.textContent = flight
-      ? `${flight.callsign}, ${flight.departure} → ${flight.arrival}, ${flight.aircraft}`
+      ? [flight.callsign, `${flight.departure} → ${flight.arrival}`, flight.aircraft]
+          .filter(Boolean)
+          .join(', ')
       : '';
     const seats = layout?.sections.flatMap(({ rows: lines }) =>
       lines.flatMap(({ blocks }) => blocks.flat()),

@@ -114,7 +114,8 @@ const copy = {
     },
     unavailable: 'Данные недоступны',
     planned: 'Рейс запланирован',
-    unfiledNote: 'Рейс из расписания. Билеты откроются, когда будет подан план полёта.',
+    unfiledNote: 'Рейс из расписания. Билеты уже можно купить: выберите место ниже.',
+    lateNote: 'Рейс из расписания. Продажа билетов закончилась, ждём вылета.',
     plannedNote: 'Регистрация на рейс уже началась. Гейт ещё закрыт — ожидаем прибытия борта.',
     departsIn: 'Вылет через',
     departsNow: 'Время вылета подошло',
@@ -176,7 +177,8 @@ const copy = {
     positions: { DEL: 'Delivery', GND: 'Ground', TWR: 'Tower', DEP: 'Departure', APP: 'Approach' },
     unavailable: 'Data unavailable',
     planned: 'Flight planned',
-    unfiledNote: 'A flight of the schedule. Tickets open when the flight plan is filed.',
+    unfiledNote: 'A flight of the schedule. Tickets are on sale: choose a seat below.',
+    lateNote: 'A flight of the schedule. Ticket sales are over, waiting for the departure.',
     plannedNote:
       'Registration for the flight has opened. The gate is still closed — waiting for the aircraft.',
     departsIn: 'Departs in',
@@ -245,7 +247,8 @@ const copy = {
     },
     unavailable: 'Dati non disponibili',
     planned: 'Volo pianificato',
-    unfiledNote: 'Un volo dell’orario. I biglietti si aprono quando il piano di volo è presentato.',
+    unfiledNote: 'Un volo dell’orario. I biglietti sono in vendita: scegli un posto qui sotto.',
+    lateNote: 'Un volo dell’orario. La vendita dei biglietti è finita, in attesa della partenza.',
     plannedNote:
       'La registrazione per il volo è aperta. Il gate è ancora chiuso: aspettiamo l’aereo.',
     departsIn: 'Partenza tra',
@@ -427,8 +430,8 @@ function renderManual(labels) {
 function announceFlight() {
   if (!bookingBlock) return;
   const last = bookingBlock.dataset.flight;
-  // A flight of the schedule has no tickets until its plan is filed (DA-FR-185).
-  const filed = Boolean(scheduled && !scheduled.unfiled);
+  // A flight of the schedule sells tickets before its plan is filed (DA-FR-188).
+  const filed = Boolean(scheduled && (!scheduled.unfiled || scheduled.bookable));
   const value = bookingState(observation.status, filed, !reserveLink.hidden, last);
   if (!value || value === last) return;
   bookingBlock.dataset.flight = value;
@@ -558,7 +561,9 @@ function render() {
   idleNode.hidden = !checked || observation.status === 'live';
   idleText.textContent = scheduled
     ? scheduled.unfiled
-      ? labels.unfiledNote
+      ? scheduled.bookable
+        ? labels.unfiledNote
+        : labels.lateNote
       : labels.plannedNote
     : observation.status === 'offline'
       ? labels.idle

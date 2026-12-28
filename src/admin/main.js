@@ -20,8 +20,21 @@ const clubStatus = find('club-status');
 const search = find('search');
 const reviewStatus = find('review-status');
 const aboard = createAboard(root.querySelector('#admin-manifest'));
-const schedule = createSchedule(root.querySelector('#admin-schedule'), (input) =>
-  api('/admin/schedule', input),
+const nowButton = root.querySelector('[data-admin-now]');
+// A flight of the schedule opened in «Кто на борту»; empty means the current flight.
+let watched = '';
+function watch(id) {
+  watched = id;
+  nowButton.hidden = !id;
+  aboard.wait();
+  loadAboard(generation);
+  root.querySelector('#admin-manifest').scrollIntoView({ block: 'start' });
+}
+nowButton.addEventListener('click', () => watch(''));
+const schedule = createSchedule(
+  root.querySelector('#admin-schedule'),
+  (input) => api('/admin/schedule', input),
+  watch,
 );
 let gates = null;
 let endpoint = '';
@@ -47,17 +60,23 @@ async function api(path, payload) {
     signal: AbortSignal.timeout(20000),
   });
   const result = await response.json().catch(() => ({}));
-  if (!response.ok) throw new Error(response.status === 403 ? 'denied' : result.error);
+  if (!response.ok) {
+    const error = new Error(response.status === 403 ? 'denied' : result.error);
+    error.details = result;
+    throw error;
+  }
   return result;
 }
 
 async function loadAboard(id) {
+  const flightId = watched;
   try {
     const [manifest, flight] = await Promise.all([
-      api('/admin/manifest'),
+      api('/admin/manifest' + (flightId ? '?flight=' + flightId : '')),
       readPublicFlight(AbortSignal.timeout(20000)).catch(() => null),
     ]);
-    if (id === generation) aboard.show(manifest, flight?.status);
+    if (id !== generation || flightId !== watched) return;
+    aboard.show(manifest, flightId ? 'published' : flight?.status);
   } catch (error) {
     if (id !== generation) return;
     aboard.fail();
@@ -213,6 +232,8 @@ function open(user) {
   note(status, '');
   tools.hidden = false;
   gates?.(user);
+  watched = '';
+  nowButton.hidden = true;
   aboard.wait();
   schedule.wait();
   loadAboard(id);

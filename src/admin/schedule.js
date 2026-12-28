@@ -64,6 +64,8 @@ const text = {
     complete: 'Завершить',
     remove: 'Удалить',
     sure: 'Точно?',
+    aboard: 'Кто на борту',
+    tickets: 'Билетов',
   },
   en: {
     draft: 'Draft',
@@ -78,6 +80,8 @@ const text = {
     complete: 'Complete',
     remove: 'Delete',
     sure: 'Are you sure?',
+    aboard: 'Who is on board',
+    tickets: 'Tickets',
   },
   it: {
     draft: 'Bozza',
@@ -92,6 +96,8 @@ const text = {
     complete: 'Completa',
     remove: 'Elimina',
     sure: 'Confermi?',
+    aboard: 'Chi è a bordo',
+    tickets: 'Biglietti',
   },
 };
 const actionsOf = {
@@ -114,18 +120,21 @@ const element = (tag, className, content) => {
 };
 
 // «Мои рейсы»: the owner's flight planner (DA-UC-48, DA-UC-49).
-export function createSchedule(card, send) {
+export function createSchedule(card, send, showAboard) {
   const find = (name) => card.querySelector('[data-schedule-' + name + ']');
   const [form, list, add, status, back] = ['form', 'list', 'add', 'status', 'back'].map(find);
   const field = form.elements;
   let flights = [];
   let editing = '';
+  // The number of tickets named to the owner for the values that are in the form now.
+  let asked = null;
   field.aircraft.append(
     ...Object.entries(aircraftTypes).map(([code, name]) => new Option(name + ' · ' + code, code)),
   );
 
   function close() {
     editing = '';
+    asked = null;
     form.hidden = true;
     add.hidden = false;
   }
@@ -158,7 +167,20 @@ export function createSchedule(card, send) {
       render();
       return true;
     } catch (error) {
-      note(status, scheduleErrors[error.message] ?? 'saveFailed');
+      const tickets = error.details?.tickets;
+      if (error.message === 'confirm' && action === 'save') {
+        asked = tickets;
+        note(status, 'scheduleConfirmType', error.details);
+        return false;
+      }
+      if (error.message === 'confirm') {
+        // A ticket was bought meanwhile: the number at the flight is a new one.
+        flights = flights.map((flight) =>
+          flight.id === input.id ? { ...flight, tickets } : flight,
+        );
+        render();
+      }
+      note(status, scheduleErrors[error.message] ?? 'saveFailed', error.details);
       return false;
     } finally {
       card.inert = false;
@@ -178,7 +200,8 @@ export function createSchedule(card, send) {
         },
         'saved',
       ),
-    cancel: ({ id }) => run('end', { id, status: 'cancelled' }, 'saved'),
+    cancel: ({ id, tickets }) =>
+      run('end', { id, status: 'cancelled', confirmed: tickets }, 'saved'),
     complete: ({ id }) => run('end', { id, status: 'completed' }, 'saved'),
     remove: ({ id }) => run('remove', { id }, 'saved'),
   };
@@ -189,10 +212,12 @@ export function createSchedule(card, send) {
     const route = flight.departure + ' → ' + flight.arrival;
     node.setAttribute('aria-label', labels[name] + ': ' + route);
     node.addEventListener('click', async () => {
+      if (name === 'aboard') return showAboard(flight.id);
       // The second press confirms what cannot be taken back.
       if (CONFIRMED.includes(name) && !node.dataset.sure) {
         node.dataset.sure = 'true';
         node.textContent = labels.sure;
+        if (name === 'cancel' && flight.tickets) note(status, 'scheduleConfirmCancel', flight);
         node.setAttribute('aria-label', labels[name] + ': ' + route + '. ' + labels.sure);
         node.addEventListener('blur', render, { once: true });
         return;
@@ -220,12 +245,15 @@ export function createSchedule(card, send) {
         const when = day.format(departsAt) + ' · ' + stamp(departsAt).slice(11, 16) + ' UTC';
         const extra = [aircraftTypes[aircraft] ?? aircraft, callsign, flight.note];
         const buttons = element('div', 'admin-buttons', '');
-        buttons.append(...actionsOf[state].map((name) => button(name, flight, labels)));
+        const names = [...actionsOf[state], ...(flight.tickets ? ['aboard'] : [])];
+        buttons.append(...names.map((name) => button(name, flight, labels)));
+        const sold = flight.tickets ? `${labels.tickets}: ${flight.tickets}` : '';
         row.append(
           element('span', 'plan-time', when),
           element('span', 'plan-state', labels[state]),
           element('strong', 'plan-route', departure + ' → ' + arrival),
           element('span', 'plan-type', extra.filter(Boolean).join(' · ')),
+          ...(sold ? [element('strong', 'plan-tickets', sold)] : []),
           buttons,
         );
         return row;
@@ -241,10 +269,14 @@ export function createSchedule(card, send) {
     note(status, '');
     add.focus();
   });
+  form.addEventListener('input', () => {
+    asked = null;
+  });
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     const input = Object.fromEntries(new FormData(form));
     if (editing) input.id = editing;
+    if (asked) input.confirmed = asked;
     if (await run('save', input, 'saved')) add.focus();
   });
 
@@ -275,4 +307,7 @@ const scheduleErrors = {
   closed: 'scheduleClosed',
   notFound: 'scheduleClosed',
   full: 'scheduleFull',
+  sold: 'scheduleSold',
+  soldRoute: 'scheduleSoldRoute',
+  confirm: 'scheduleConfirmCancel',
 };

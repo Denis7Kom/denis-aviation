@@ -18,6 +18,8 @@ const labels = {
     ticket: 'БИЛЕТ',
     confirmed: 'ПОДТВЕРЖДЁН',
     arrived: 'ПРИБЫЛ',
+    cancelled: 'ОТМЕНЁН',
+    replaced: 'ЗАМЕНА РЕЙСА',
     economy: 'Эконом',
     comfort: 'Комфорт',
     business: 'Бизнес',
@@ -40,6 +42,8 @@ const labels = {
     ticket: 'TICKET',
     confirmed: 'CONFIRMED',
     arrived: 'ARRIVED',
+    cancelled: 'CANCELLED',
+    replaced: 'FLIGHT CHANGE',
     economy: 'Economy',
     comfort: 'Comfort',
     business: 'Business',
@@ -62,6 +66,8 @@ const labels = {
     ticket: 'BIGLIETTO',
     confirmed: 'CONFERMATO',
     arrived: 'ARRIVATO',
+    cancelled: 'ANNULLATO',
+    replaced: 'CAMBIO VOLO',
     economy: 'Economy',
     comfort: 'Comfort',
     business: 'Business',
@@ -100,6 +106,7 @@ function fit(value, width, size, smallest, ratio) {
 
 function write(x, y, value, options = {}) {
   const { size = 13, color, font = MONO, width, end, middle, spacing, bold, italic } = options;
+  const { fact } = options;
   const ratio = font === MONO ? 0.602 : 0.66;
   const fitted = width
     ? fit(value, width, size, options.smallest ?? 10, ratio + (spacing ?? 0) / size)
@@ -110,6 +117,7 @@ function write(x, y, value, options = {}) {
     (spacing ? ` letter-spacing="${spacing}"` : '') +
     (bold ? ' font-weight="700"' : '') +
     (italic ? ' font-style="italic"' : '') +
+    (fact ? ` data-fact="${fact}"` : '') +
     `>${escape(fitted.value)}</text>`
   );
 }
@@ -178,6 +186,11 @@ function duration(minutes, text) {
   return (hours ? `${hours} ${text.hour} ` : '') + `${minutes % 60} ${text.minute}`;
 }
 
+const calendar = (locale, time, options) =>
+  new Intl.DateTimeFormat(locale, { ...options, timeZone: 'UTC' })
+    .format(time)
+    .replace(/\s*г\.$/, '');
+
 export function passFacts(ticket, language, { gate = '', arrived = false } = {}) {
   const text = labels[language] ?? labels.ru;
   const locale = labels[language] ? language : 'ru';
@@ -186,31 +199,35 @@ export function passFacts(ticket, language, { gate = '', arrived = false } = {})
     currency: 'EUR',
     maximumFractionDigits: 0,
   });
+  const { departsAt } = ticket;
+  const clock = departsAt ? new Date(departsAt).toISOString().slice(11, 16) + ' UTC' : '';
+  // A ticket without a planned time was bought at the gate, on the day of the flight.
+  const day = departsAt || ticket.confirmedAt;
+  const date = day
+    ? calendar(locale, day, { day: '2-digit', month: 'short', year: 'numeric' })
+    : '—';
   return {
     text,
     arrived,
+    cancelled: ticket.status === 'cancelled',
+    replaced: Boolean(ticket.replaces),
     departure: ticket.departure,
     arrival: ticket.arrival,
     from: airportCity(ticket.departure, locale),
     to: airportCity(ticket.arrival, locale),
-    callsign: ticket.callsign,
+    // Known when the plan is filed; until then the plate shows the day of the flight.
+    callsign: ticket.callsign || '—',
+    plate: ticket.callsign || calendar(locale, day, { day: 'numeric', month: 'short' }),
     passenger: ticket.passenger,
     cabin: text[ticket.cabin] ?? ticket.cabin,
     seat: ticket.seat,
     gate: gate || '—',
-    // Registration is open only at the gate before departure, so this is the day of the flight.
-    date: ticket.confirmedAt
-      ? new Intl.DateTimeFormat(locale, {
-          day: '2-digit',
-          month: 'short',
-          year: 'numeric',
-          timeZone: 'UTC',
-        })
-          .format(ticket.confirmedAt)
-          .replace(/\s*г\.$/, '')
-      : '—',
+    date: clock ? `${date}, ${clock}` : date,
+    shortDate: clock
+      ? `${calendar(locale, day, { day: 'numeric', month: 'short' })} ${clock}`
+      : date,
     aircraft: ticket.aircraft,
-    time: duration(ticket.filedMinutes, text),
+    time: (ticket.estimated ? '≈ ' : '') + duration(ticket.filedMinutes, text),
     fare: money.format((ticket.totalCents ?? 0) / 100),
     number: ticket.reference.slice(0, 8).toUpperCase(),
   };
@@ -226,7 +243,8 @@ function caption(facts) {
       (key) => `${text[key]}: ${facts[key]}`,
     ),
     `${text.ticket} ${facts.number}`,
-    facts.arrived ? text.arrived : text.confirmed,
+    facts.cancelled ? text.cancelled : facts.arrived ? text.arrived : text.confirmed,
+    ...(facts.replaced ? [text.replaced] : []),
   ].join('. ');
 }
 
@@ -253,15 +271,15 @@ function route(facts, box) {
   );
 }
 
-function field(x, y, label, value, width, accent) {
+function field(x, y, label, value, width, accent, fact) {
   return (
     write(x, y, label, { color: colors.muted, spacing: 2, width }) +
-    write(x, y + 22, value, { size: 16, color: accent ?? colors.ink, width })
+    write(x, y + 22, value, { size: 16, color: accent ?? colors.ink, width, fact })
   );
 }
 
 function flightPlate(facts, x, y, width, id) {
-  const { value, size } = fit(facts.callsign, width - 16, 34, 16, 0.68);
+  const { value, size } = fit(facts.plate, width - 16, 34, 16, 0.68);
   return (
     `<defs><linearGradient id="${id}foil" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="${colors.blue}"/><stop offset=".5" stop-color="${colors.green}"/><stop offset="1" stop-color="${colors.ink}"/></linearGradient>` +
     `<clipPath id="${id}plate"><rect x="${x}" y="${y}" width="${width}" height="46" rx="4"/></clipPath></defs>` +
@@ -270,9 +288,42 @@ function flightPlate(facts, x, y, width, id) {
   );
 }
 
-const stubField = (x, y, label, value, width) =>
+const stubField = (x, y, label, value, width, fact) =>
   write(x, y, label, { color: colors.muted, spacing: 2, width }) +
-  write(x, y + 26, value, { size: 22, color: colors.ink, font: SERIF, width });
+  write(x, y + 26, value, { size: 22, color: colors.ink, font: SERIF, width, fact });
+
+// One stamp stands in the middle; two share the place.
+function stamps(facts, one, left, right) {
+  const { text } = facts;
+  const mark = facts.callsign === '—' ? facts.arrival : facts.callsign;
+  const print = ([x, y, turn], color, airport, word, order) =>
+    stamp(x, y, turn, color, [airport, mark, word], order);
+  const first = (place) => print(place, colors.red, facts.departure, text.confirmed, 0);
+  if (facts.arrived)
+    return first(left) + print(right, colors.green, facts.arrival, text.arrived, 1);
+  if (facts.replaced)
+    return (
+      first(left) +
+      `<g class="pass-swap">${print(right, colors.blue, facts.departure, text.replaced, 1)}</g>`
+    );
+  return first(one);
+}
+
+// The mark of a cancelled ticket lies over the whole pass, body and stub (DA-FR-195).
+const voidStamp = (x, y, turn, word) =>
+  `<g transform="translate(${x} ${y}) rotate(${turn})"><g class="pass-stamp pass-void">` +
+  `<rect x="-150" y="-40" width="300" height="80" rx="8" fill="${colors.paper}" fill-opacity=".72" stroke="${colors.red}" stroke-width="6"/>` +
+  `<rect x="-141" y="-31" width="282" height="62" rx="4" fill="none" stroke="${colors.red}" stroke-width="1.5"/>` +
+  write(0, 14, word, { size: 42, color: colors.red, middle: true, bold: true, width: 262 }) +
+  '</g></g>';
+
+// Where the torn stub of a cancelled ticket lies: the shift and the turn about the last fibre.
+export const TORN = {
+  wide: { x: 7, y: 5, turn: 1.6, pivot: [672, 348] },
+  tall: { x: 0, y: 10, turn: 1.4, pivot: [0, 512] },
+};
+export const tornAt = ({ x, y, turn, pivot }) =>
+  `translate(${x} ${y}) rotate(${turn} ${pivot.join(' ')})`;
 
 function wide(facts, id) {
   const { text } = facts;
@@ -314,15 +365,14 @@ function wide(facts, id) {
         arc: 'M206 126 Q336 30 456 120',
         plane: '456 120) rotate(37',
       }) +
-      (facts.arrived
-        ? stamp(276, 168, -8, colors.red, [facts.departure, facts.callsign, text.confirmed], 0) +
-          stamp(398, 172, 6, colors.green, [facts.arrival, facts.callsign, text.arrived], 1)
-        : stamp(336, 166, -8, colors.red, [facts.departure, facts.callsign, text.confirmed], 0)) +
+      stamps(facts, [336, 166, -8], [276, 168, -8], [398, 172, 6]) +
       `<path d="M36 218H636" stroke="${colors.line}"/>` +
       rows
-        .map(([x, key, width, accent]) => field(x, 244, text[key], facts[key], width, accent))
+        .map(([x, key, width, accent]) => field(x, 244, text[key], facts[key], width, accent, key))
         .join('') +
-      more.map(([x, key, width]) => field(x, 298, text[key], facts[key], width)).join('') +
+      more
+        .map(([x, key, width]) => field(x, 298, text[key], facts[key], width, undefined, key))
+        .join('') +
       `<path d="M671 6V348" stroke="${colors.muted}" stroke-dasharray="3 6"/>`,
     stub:
       `<rect x="672" width="228" height="348" fill="${colors.stub}"/><rect x="672" width="228" height="6" fill="${colors.blue}"/>` +
@@ -334,9 +384,9 @@ function wide(facts, id) {
       }) +
       flightPlate(facts, 686, 54, 192, id) +
       stubField(694, 124, text.to, facts.arrival, 90) +
-      stubField(800, 124, text.seat, facts.seat, 80) +
+      stubField(800, 124, text.seat, facts.seat, 80, 'seat') +
       stubField(694, 180, text.gate, facts.gate, 90) +
-      stubField(800, 180, text.cabin, facts.cabin, 80) +
+      stubField(800, 180, text.cabin, facts.cabin, 80, 'cabin') +
       barcode(facts.number, 694, 226, 180, 58) +
       write(694, 306, `${text.ticket} ${facts.number}`, {
         color: colors.ink,
@@ -380,16 +430,14 @@ function tall(facts, id) {
             x,
             y,
             text[key],
-            facts[key],
+            key === 'date' ? facts.shortDate : facts[key],
             index ? 150 : 340,
             key === 'gate' ? colors.blue : undefined,
+            key,
           );
         })
         .join('') +
-      (facts.arrived
-        ? stamp(104, 458, -8, colors.red, [facts.departure, facts.callsign, text.confirmed], 0) +
-          stamp(268, 460, 6, colors.green, [facts.arrival, facts.callsign, text.arrived], 1)
-        : stamp(190, 458, -8, colors.red, [facts.departure, facts.callsign, text.confirmed], 0)) +
+      stamps(facts, [190, 458, -8], [104, 458, -8], [268, 460, 6]) +
       `<path d="M0 511H380" stroke="${colors.muted}" stroke-dasharray="3 6"/>`,
     stub:
       `<rect y="512" width="380" height="160" fill="${colors.stub}"/>` +
@@ -401,7 +449,7 @@ function tall(facts, id) {
       }) +
       flightPlate(facts, 12, 552, 168, id) +
       stubField(20, 624, text.to, facts.arrival, 80) +
-      stubField(116, 624, text.seat, facts.seat, 60) +
+      stubField(116, 624, text.seat, facts.seat, 60, 'seat') +
       barcode(facts.number, 200, 536, 162, 76) +
       write(200, 634, `${text.ticket} ${facts.number}`, { color: colors.ink, width: 162 }) +
       write(200, 654, 'denis7kom.github.io', { size: 12, color: colors.muted }),
@@ -413,11 +461,17 @@ let count = 0;
 export function passSvg(facts, { layout = 'wide', scale = 1, outline = false } = {}) {
   const id = 'pass' + ++count;
   const { width, height, body, stub } = (layout === 'tall' ? tall : wide)(facts, id);
+  const clip = `clip-path="url(#${id}card)"`;
+  const torn = facts.cancelled ? ` transform="${tornAt(TORN[layout])}"` : '';
+  const mark = facts.cancelled
+    ? voidStamp(...(layout === 'tall' ? [190, 290, -14] : [420, 196, -9]), facts.text.cancelled)
+    : '';
   // The stub lies under the ticket, so it can come out from behind it.
   return (
-    `<svg xmlns="http://www.w3.org/2000/svg" class="pass-${layout}" viewBox="0 0 ${width} ${height}" width="${width * scale}" height="${height * scale}" role="img" aria-label="${escape(caption(facts))}">` +
+    `<svg xmlns="http://www.w3.org/2000/svg" class="pass-${layout}${facts.cancelled ? ' pass-cancelled' : ''}" viewBox="0 0 ${width} ${height}" width="${width * scale}" height="${height * scale}" role="img" aria-label="${escape(caption(facts))}">` +
     `<defs><clipPath id="${id}card"><rect width="${width}" height="${height}" rx="16"/></clipPath></defs>` +
-    `<g clip-path="url(#${id}card)"><g class="pass-stub">${stub}</g><g class="pass-body">${body}</g></g>` +
+    `<g ${facts.cancelled ? '' : clip}><g class="pass-stub"${torn}><g ${clip}>${stub}</g></g>` +
+    `<g class="pass-body"><g ${clip}>${body}</g></g>${mark}</g>` +
     // Light paper on a white sheet needs an edge.
     (outline
       ? `<rect x=".5" y=".5" width="${width - 1}" height="${height - 1}" rx="16" fill="none" stroke="${colors.muted}" stroke-opacity=".5"/>`
@@ -446,7 +500,12 @@ export const formArc = () =>
       `<g class="pass-fly" transform="translate(254 92) rotate(37)"><path class="pass-plane" d="${PLANE}" fill="${colors.blue}"/></g>`,
   );
 export const formPlate = (callsign) =>
-  picture('air-ticket-plate', 192, 46, flightPlate({ callsign }, 0, 0, 192, 'pass' + ++count));
+  picture(
+    'air-ticket-plate',
+    192,
+    46,
+    flightPlate({ plate: callsign }, 0, 0, 192, 'pass' + ++count),
+  );
 export const formBars = (value) =>
   picture('air-ticket-bars', 180, 52, barcode(value, 0, 0, 180, 52));
 
@@ -528,7 +587,10 @@ export async function downloadPass(facts) {
   const { bytes, width, height } = await jpegOf(facts);
   const link = document.createElement('a');
   link.href = URL.createObjectURL(pdfWithPicture(bytes, width, height));
-  link.download = `Denis-Aviation-${facts.callsign}-${facts.seat}.pdf`.replace(/[^\w.-]+/g, '-');
+  link.download = `Denis-Aviation-${facts.departure}-${facts.arrival}-${facts.seat}.pdf`.replace(
+    /[^\w.-]+/g,
+    '-',
+  );
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
 }

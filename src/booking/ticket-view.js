@@ -12,6 +12,11 @@ const labels = {
     reference: 'Номер билета',
     download: 'Скачать билет',
     failed: 'Не удалось сохранить файл. Попробуйте ещё раз.',
+    flight: 'Рейс отменён, билет больше не действует.',
+    seats: 'Самолёт заменён, и мест на всех не хватило. Вам не досталось места, билет отменён.',
+    aircraft: 'Самолёт заменён, этот билет отменён. Вместо него выдан новый.',
+    change: (from, to, seat, cabin) =>
+      `Самолёт заменён: вместо ${from} полетит ${to}. Ваше место ${seat}, ${cabin}. Доплачивать не нужно.`,
   },
   en: {
     heading: 'Your ticket',
@@ -22,6 +27,13 @@ const labels = {
     reference: 'Ticket reference',
     download: 'Download ticket',
     failed: 'The file could not be saved. Try again.',
+    flight: 'The flight is cancelled, this ticket is no longer valid.',
+    seats:
+      'The aircraft was changed and has fewer seats. There was no seat left for you, the ticket is cancelled.',
+    aircraft:
+      'The aircraft was changed and this ticket is cancelled. A new one was issued instead.',
+    change: (from, to, seat, cabin) =>
+      `The aircraft was changed from ${from} to ${to}. Your seat is ${seat}, ${cabin}. There is nothing to pay.`,
   },
   it: {
     heading: 'Il tuo biglietto',
@@ -32,6 +44,13 @@ const labels = {
     reference: 'Riferimento biglietto',
     download: 'Scarica il biglietto',
     failed: 'Impossibile salvare il file. Riprova.',
+    flight: 'Il volo è cancellato, il biglietto non è più valido.',
+    seats:
+      'L’aereo è cambiato e ha meno posti. Per te non è rimasto un posto, il biglietto è annullato.',
+    aircraft:
+      'L’aereo è cambiato e questo biglietto è annullato. Al suo posto ne è stato emesso uno nuovo.',
+    change: (from, to, seat, cabin) =>
+      `L’aereo è cambiato: ${to} al posto di ${from}. Il tuo posto è ${seat}, ${cabin}. Non c’è nulla da pagare.`,
   },
 };
 
@@ -72,7 +91,8 @@ async function readGate(ticket) {
   return departureGate(ticket, gates, flight) || (ticket.gate ?? '');
 }
 
-// Shows one ticket in `container`: the boarding pass, the fare and the download button.
+// Shows one ticket in `container`: the boarding pass, the fare and the download button. The ticket
+// that replaced another one stands under the cancelled one (DA-FR-195).
 export function ticketView(container) {
   const gates = new Map();
   let drawn = '';
@@ -80,16 +100,17 @@ export function ticketView(container) {
   let movement = Promise.resolve();
   let settled = '';
 
-  function show(ticket, language, journeys = []) {
+  function show(ticket, language, journeys = [], former = null) {
     container.hidden = !ticket;
-    shown = ticket ? [ticket, language, journeys] : null;
+    shown = ticket ? [ticket, language, journeys, former] : null;
     if (!ticket) {
       container.replaceChildren();
       drawn = '';
       settled = '';
       return;
     }
-    if (!gates.has(ticket.id)) {
+    const cancelled = ticket.status === 'cancelled';
+    if (!cancelled && !gates.has(ticket.id)) {
       gates.set(ticket.id, ticket.gate ?? '');
       readGate(ticket).then(async (gate) => {
         await movement; // a gate that comes late does not cut the movement short
@@ -99,10 +120,16 @@ export function ticketView(container) {
     }
     const facts = passFacts(ticket, language, {
       gate: gates.get(ticket.id),
-      arrived: journeys.some((item) => item.flight === ticket.id && item.status === 'credited'),
+      arrived: journeys.some(
+        (item) =>
+          (item.flight === ticket.id || item.reference === ticket.reference) &&
+          item.status === 'credited' &&
+          !cancelled,
+      ),
     });
     // The page redraws often; the same ticket must not play its entrance again.
-    const state = JSON.stringify([ticket.reference, language, facts]);
+    const before = former && passFacts(former, language, { gate: former.gate });
+    const state = JSON.stringify([ticket.reference, language, facts, before]);
     if (state === drawn) return;
     drawn = state;
     const text = labels[language];
@@ -136,11 +163,33 @@ export function ticketView(container) {
     // A redraw of the same ticket, with its gate or in another language, comes without an entrance.
     if (settled === ticket.reference) card.dataset.settled = '';
     settled = ticket.reference;
-    container.replaceChildren(node('h3', text.heading), card, foot, problem);
+    // Written after the region is in the page, so a screen reader says it once.
+    const news = node('p', '', 'ticket-news');
+    news.setAttribute('role', 'status');
+    if (cancelled) foot.hidden = true;
+    let passes = card;
+    if (before) {
+      passes = node('div', '', 'pass-pair');
+      const old = passElement(before);
+      for (const item of [old, card]) item.dataset.settled = '';
+      passes.append(old, card);
+    }
+    container.replaceChildren(node('h3', text.heading), news, passes, foot, problem);
+    news.textContent = cancelled
+      ? (text[ticket.cancelReason] ?? text.flight)
+      : before
+        ? text.change(former.aircraft, ticket.aircraft, facts.seat, facts.cabin)
+        : '';
+    news.hidden = !news.textContent;
   }
   // Plays the issue of the ticket that is shown now (DA-FR-179).
   show.print = (play) => {
     movement = play(container.querySelector('.pass-card')).catch(() => {});
+  };
+  // Plays the replacement of the ticket that is shown now (DA-FR-196).
+  show.replace = (play) => {
+    const pair = container.querySelector('.pass-pair');
+    if (pair) movement = play(pair).catch(() => {});
   };
   return show;
 }

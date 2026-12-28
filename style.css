@@ -9672,6 +9672,132 @@ form:not([hidden]) ~ .admin-no-gates {
   }
 }
 
+/* Tickets of published flights (DA-FR-188 to 196). */
+#schedule .event:has(.schedule-buy) {
+  grid-template-columns: 132px minmax(0, 1fr) auto auto;
+}
+.schedule-buy {
+  min-height: 44px;
+  padding-block: 8px;
+  text-decoration: none;
+}
+.plan-tickets {
+  grid-column: 1 / -1;
+  color: var(--ink);
+  font-size: 15px;
+}
+.flight-choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  width: 100%;
+  margin-block: 8px 16px;
+}
+.flight-choice[hidden] {
+  display: none;
+}
+.flight-option {
+  display: grid;
+  flex: 0 1 auto;
+  gap: 2px;
+  min-height: 60px;
+  padding: 10px 18px;
+  border: 1px solid #2b4468;
+  border-radius: 14px;
+  background: #0d1a2e;
+  color: #b9cbe2;
+  font: inherit;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+  cursor: pointer;
+}
+.flight-option strong {
+  color: var(--ink);
+  font-size: 17px;
+}
+.flight-option:hover {
+  border-color: #6fa8e8;
+}
+.flight-option[aria-pressed='true'] {
+  border-color: var(--lime);
+  box-shadow: inset 0 0 0 1px var(--lime);
+}
+.flight-option:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+.flight-about {
+  margin-block: 0 16px;
+  color: #c0cfe2;
+}
+.cabinet-rows li[data-replaced] {
+  opacity: 0.72;
+}
+.cabinet-rows li[data-replaced] strong {
+  text-decoration: line-through;
+}
+.ticket-news {
+  max-width: 70ch;
+  margin: 0 0 18px;
+}
+.pass-pair {
+  position: relative;
+  display: grid;
+  gap: 34px;
+}
+.pass-pair .pass-card {
+  position: relative;
+  min-width: 0;
+}
+.pass-card .pass-cancelled {
+  overflow: visible;
+}
+.pass-cancelled :is(.pass-stub, .pass-body) {
+  opacity: 0.55;
+  filter: grayscale(0.75);
+}
+.pass-cancelled .pass-bar {
+  animation: none;
+}
+.pass-pair .pass-card:first-child {
+  z-index: 1;
+}
+.pass-bit {
+  position: absolute;
+  z-index: 2;
+  width: 6px;
+  height: 4px;
+  border-radius: 1px;
+  background: #eadfce;
+  pointer-events: none;
+}
+/* The head of the printer: a dark bar with a light on the paper under it. */
+.pass-printer {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 7px;
+  border-radius: 4px;
+  background: linear-gradient(#22344f, #0a1424);
+  box-shadow: 0 5px 16px 2px #7db7ff73;
+  pointer-events: none;
+}
+@media (max-width: 760px) {
+  #schedule .event:has(.schedule-buy) {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .schedule-buy {
+    grid-row: 3;
+    grid-column: 1 / -1;
+  }
+}
+@media (max-width: 640px) {
+  .flight-option {
+    flex: 1 1 100%;
+  }
+}
+
 /* Full site check (#256): the guide button never covers the clock, the footer stays at the bottom. */
 @media (max-width: 1480px) {
   .bottom-inner {
