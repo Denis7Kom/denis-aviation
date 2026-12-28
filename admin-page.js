@@ -1988,12 +1988,12 @@
     return "×" + format.format(low) + (high > low ? "–" + format.format(high) : "");
   }
   function seatLegend(layout, locale) {
-    const text7 = labels[locale];
+    const text8 = labels[locale];
     const plural = new Intl.PluralRules(locale);
     return layout.sections.map((section) => {
       const seats = seatsOf({ sections: [section] });
       const factors = seats.map(fareFactor);
-      const count = seats.length + " " + (text7.seats[plural.select(seats.length)] ?? text7.seats.other);
+      const count = seats.length + " " + (text8.seats[plural.select(seats.length)] ?? text8.seats.other);
       const dearer = (id, words) => {
         const own = seats.filter(
           ({ attributes }) => attributes.includes(id) && !attributes.includes("last")
@@ -2001,43 +2001,43 @@
         const factor = Math.min(...own.map(fareFactor));
         return own.length ? [words + " " + price([factor], locale)] : [];
       };
-      const economy = section.cabin === "economy";
+      const economy2 = section.cabin === "economy";
       return {
         kind: section.cabin,
-        name: text7.names[section.cabin],
+        name: text8.names[section.cabin],
         about: [
           count,
-          ...economy ? [...dearer("window", text7.byWindow), ...dearer("exit", text7.byExit)] : []
+          ...economy2 ? [...dearer("window", text8.byWindow), ...dearer("exit", text8.byExit)] : []
         ].join(", "),
-        price: economy ? text7.ordinary : price(factors, locale)
+        price: economy2 ? text8.ordinary : price(factors, locale)
       };
     });
   }
   function seatFacts(seat, locale) {
-    const text7 = labels[locale];
+    const text8 = labels[locale];
     const factor = fareFactor(seat);
     const places = ["window", "aisle", "standard"].filter((id) => seat.attributes.includes(id));
     return {
-      cabin: text7.names[seat.cabin],
+      cabin: text8.names[seat.cabin],
       place: [
-        ...places.map((id) => text7[id]),
-        ...seat.attributes.includes("exit") ? [text7.nearExit] : [],
-        ...["extraLegroom", "front", "quiet", "last", "solo", "pair"].filter((id) => seat.attributes.includes(id)).map((id) => text7[id])
+        ...places.map((id) => text8[id]),
+        ...seat.attributes.includes("exit") ? [text8.nearExit] : [],
+        ...["extraLegroom", "front", "quiet", "last", "solo", "pair"].filter((id) => seat.attributes.includes(id)).map((id) => text8[id])
       ].join(", "),
-      price: factor === 1 ? text7.ordinary : price([factor], locale) + " " + text7.against
+      price: factor === 1 ? text8.ordinary : price([factor], locale) + " " + text8.against
     };
   }
-  function node(tag, className = "", text7 = "") {
-    const element8 = document.createElement(tag);
-    if (className) element8.className = className;
-    element8.textContent = text7;
-    return element8;
+  function node(tag, className = "", text8 = "") {
+    const element9 = document.createElement(tag);
+    if (className) element9.className = className;
+    element9.textContent = text8;
+    return element9;
   }
   function swatch(kind) {
-    const element8 = node("span", "seat-swatch");
-    element8.dataset.kind = kind;
-    element8.setAttribute("aria-hidden", "true");
-    return element8;
+    const element9 = node("span", "seat-swatch");
+    element9.dataset.kind = kind;
+    element9.setAttribute("aria-hidden", "true");
+    return element9;
   }
   function drawLegend(layout, locale) {
     const list = node("ul", "seat-legend");
@@ -2062,23 +2062,23 @@
     return letters.slice(0, 2).join("").toUpperCase();
   }
   function drawKey(layout, locale, manifest) {
-    const text7 = labels[locale];
+    const text8 = labels[locale];
     const rooms = new Set(layout.decks.flatMap(({ plan }) => plan.flatMap(({ room: room2 }) => room2 ?? [])));
     const seats = seatsOf(layout);
     const list = node("ul", "seat-key");
     for (const [kind, name] of [
       ...manifest ? [
-        ["aboard", text7.occupied],
-        ["free", text7.free]
+        ["aboard", text8.occupied],
+        ["free", text8.free]
       ] : [
-        ["chosen", text7.chosen],
-        ["taken", text7.occupied],
-        ["named", text7.pressToSee]
+        ["chosen", text8.chosen],
+        ["taken", text8.occupied],
+        ["named", text8.pressToSee]
       ],
-      ["exit", text7.exit],
-      ["wc", text7.wc],
-      ["galley", text7.galley],
-      ...rooms.has("bar") ? [["bar", text7.bar]] : []
+      ["exit", text8.exit],
+      ["wc", text8.wc],
+      ["galley", text8.galley],
+      ...rooms.has("bar") ? [["bar", text8.bar]] : []
     ]) {
       const item = node("li");
       item.append(swatch(kind), node("span", "", name));
@@ -2096,7 +2096,7 @@
         badge.innerHTML = `<svg viewBox="0 0 9.4 9.6">${seatMark(id)}</svg>`;
       }
       const factor = Math.min(...own.map(fareFactor));
-      item.append(badge, node("span", "", text7.marks[id] + " " + price([factor], locale)));
+      item.append(badge, node("span", "", text8.marks[id] + " " + price([factor], locale)));
       list.append(item);
     }
     return list;
@@ -2117,7 +2117,7 @@
     let folding = null;
     const tallPage = matchMedia("(max-width: 899px)");
     function drawAircraft() {
-      const text7 = labels[locale];
+      const text8 = labels[locale];
       const source = caption ? UNKNOWN.decks[0] : layout.decks.find((item) => item.deck === deck);
       drawnWidth = viewport.clientWidth;
       const { svg, seats, width, height } = drawDeck(
@@ -2154,7 +2154,7 @@
         });
         const facts = seatFacts(seat, locale);
         button2.dataset.about = [
-          text7.seat + " " + seat.id,
+          text8.seat + " " + seat.id,
           facts.cabin,
           facts.place,
           ...manifest ? [] : [facts.price]
@@ -2206,16 +2206,16 @@
       folding.oncancel = () => root2.style.overflow = "";
     }
     function drawDecks() {
-      const text7 = labels[locale];
+      const text8 = labels[locale];
       const group = node("div", "deck-switch");
       group.setAttribute("role", "group");
-      group.setAttribute("aria-label", text7.decks);
+      group.setAttribute("aria-label", text8.decks);
       for (const item of layout.decks) {
-        const button2 = node("button", "", text7[item.deck]);
+        const button2 = node("button", "", text8[item.deck]);
         button2.type = "button";
         button2.value = item.deck;
         const cabins = new Set(item.plan.flatMap(({ cabin }) => cabin ?? []));
-        button2.append(node("small", "", Array.from(cabins, (cabin) => text7.names[cabin]).join(", ")));
+        button2.append(node("small", "", Array.from(cabins, (cabin) => text8.names[cabin]).join(", ")));
         group.append(button2);
       }
       group.addEventListener("click", (event) => {
@@ -2313,8 +2313,8 @@
       }[event.key];
       const button2 = event.target.closest(".seat");
       if (!side || !button2 || event.altKey || event.ctrlKey || event.metaKey) return;
-      const middle = (element8) => {
-        const box = element8.getBoundingClientRect();
+      const middle = (element9) => {
+        const box = element9.getBoundingClientRect();
         return [box.left + box.width / 2, box.top + box.height / 2];
       };
       const [x, y] = middle(button2);
@@ -2490,6 +2490,8 @@
       voteDay: "Последний день: сегодня или позже, самое большее 90 дней вперёд.",
       voteGone: "Голосование уже изменилось. Обновите страницу.",
       logEmpty: "Завершённых рейсов пока нет. Рейс появится здесь сам после посадки.",
+      economyEmpty: "Рейсов в журнале пока нет. Первый завершённый рейс появится здесь сам.",
+      economyRate: "Ставка вне допустимых пределов. Проверьте выделенное поле, прежние ставки сохранены.",
       logLanding: "Скорость касания: целое число от 1 до 3000 фут/мин, например 184.",
       logAirframe: "Самолёт другого типа. Выберите борт того же типа, что и в рейсе.",
       logGone: "Этого рейса нет в журнале. Обновите страницу.",
@@ -2573,6 +2575,8 @@
       voteDay: "The last day is today or later, at most 90 days ahead.",
       voteGone: "The vote has already changed. Reload the page.",
       logEmpty: "No completed flights yet. A flight appears here by itself after the landing.",
+      economyEmpty: "No flights in the log yet. The first completed flight will appear here by itself.",
+      economyRate: "The rate is out of its range. Check the selected field; the previous rates are kept.",
       logLanding: "Landing rate: a whole number from 1 to 3000 ft/min, such as 184.",
       logAirframe: "The aircraft is of another type. Choose one of the type of the flight.",
       logGone: "This flight is not in the log. Reload the page.",
@@ -2656,6 +2660,8 @@
       voteDay: "L’ultimo giorno è oggi o più tardi, al massimo tra 90 giorni.",
       voteGone: "La votazione è già cambiata. Ricarica la pagina.",
       logEmpty: "Ancora nessun volo completato. Il volo compare qui da solo dopo l’atterraggio.",
+      economyEmpty: "Il diario è ancora vuoto. Il primo volo completato apparirà qui da solo.",
+      economyRate: "Il valore è fuori dai limiti. Controlla il campo selezionato; i valori precedenti restano.",
       logLanding: "Velocità di contatto: un intero da 1 a 3000 ft/min, per esempio 184.",
       logAirframe: "L’aereo è di un altro tipo. Scegline uno del tipo del volo.",
       logGone: "Questo volo non è nel diario. Ricarica la pagina.",
@@ -2740,11 +2746,11 @@
           hourCycle: "h23",
           timeZone: "UTC"
         });
-        const route = `${callsign} ${departure} → ${arrival}`.trim();
+        const route2 = `${callsign} ${departure} → ${arrival}`.trim();
         const seat = [row.seat, facts(row, layout).cabin].filter(Boolean).join(", ");
         const agreed = await confirm({
           ...words,
-          lead: words.lead(route + (departsAt ? `, ${when.format(departsAt)} UTC` : "")),
+          lead: words.lead(route2 + (departsAt ? `, ${when.format(departsAt)} UTC` : "")),
           facts: [row.passenger, seat, row.reference].map((value, i) => [words.rows[i], value])
         });
         if (!agreed) return;
@@ -2757,7 +2763,7 @@
       return button2;
     }
     function render() {
-      const text7 = copy[language()];
+      const text8 = copy[language()];
       const flight = data?.flight;
       const rows = data?.rows ?? [];
       const layout = flight ? resolveCabinLayout(flight.aircraft) : null;
@@ -2766,7 +2772,7 @@
       const seats = layout?.sections.flatMap(
         ({ rows: lines }) => lines.flatMap(({ blocks }) => blocks.flat())
       );
-      count.textContent = seats ? text7.occupied(rows.length, seats.length) : "";
+      count.textContent = seats ? text8.occupied(rows.length, seats.length) : "";
       let code = "";
       if (!flight) code = "none";
       else if (over.includes(status2)) code = rows.length ? "past" : "none";
@@ -2784,9 +2790,9 @@
         name.textContent = `${picked.seat}, ${picked.passenger}`;
         seatLine.replaceChildren(
           name,
-          ` ${[cabin, place].filter(Boolean).join(", ")}; ${text7.issued} ${date.format(picked.confirmedAt)}`
+          ` ${[cabin, place].filter(Boolean).join(", ")}; ${text8.issued} ${date.format(picked.confirmedAt)}`
         );
-      } else seatLine.textContent = text7.pressSeat;
+      } else seatLine.textContent = text8.pressSeat;
       table.hidden = !rows.length;
       find2("cancel").hidden = !data?.open;
       body.replaceChildren(
@@ -3147,8 +3153,155 @@
     };
   }
 
-  // src/admin/fleet.js
+  // src/admin/economy.js
+  var SHOWN = 10;
+  var COSTS = ["fuel", "crew", "airports"];
   var text2 = {
+    ru: {
+      ...{ revenue: "Выручка", costs: "Расходы", result: "Результат", margin: "Рентабельность" },
+      ...{ fuel: "Топливо", crew: "Экипаж, обслуживание, лизинг", airports: "Аэропорты" },
+      count: (value) => `Рейсов: ${value}`,
+      more: (value) => `И ещё ${value}`,
+      uncounted: (value) => `Не посчитано рейсов: ${value}. Для их самолётов нет схемы салона.`
+    },
+    en: {
+      ...{ revenue: "Revenue", costs: "Costs", result: "Result", margin: "Margin" },
+      ...{ fuel: "Fuel", crew: "Crew, maintenance, leasing", airports: "Airports" },
+      count: (value) => `Flights: ${value}`,
+      more: (value) => `And ${value} more`,
+      uncounted: (value) => `Flights not counted: ${value}. Their aircraft have no cabin scheme.`
+    },
+    it: {
+      ...{ revenue: "Ricavi", costs: "Costi", result: "Risultato", margin: "Margine" },
+      ...{ fuel: "Carburante", crew: "Equipaggio, manutenzione, leasing", airports: "Aeroporti" },
+      count: (value) => `Voli: ${value}`,
+      more: (value) => `E altri ${value}`,
+      uncounted: (value) => `Voli non calcolati: ${value}. I loro aerei non hanno lo schema cabina.`
+    }
+  };
+  var element2 = (tag, className, ...content) => {
+    const node2 = document.createElement(tag);
+    node2.className = className;
+    node2.append(...content);
+    return node2;
+  };
+  var costsOf = (flight) => COSTS.reduce((sum, name) => sum + flight[name], 0);
+  var route = ({ departure, arrival }) => `${departure} → ${arrival}`;
+  var keys = {
+    month: ({ onAt }) => new Date(onAt).toISOString().slice(0, 7),
+    route,
+    aircraft: ({ aircraft }) => aircraft,
+    flight: ({ id }) => id
+  };
+  function createEconomy(card, load, send) {
+    const find2 = (name) => card.querySelector("[data-economy-" + name + "]");
+    const [body, facts, costs, rows, rest, uncounted, status2, form] = [
+      ...["body", "facts", "costs", "rows", "rest", "uncounted", "status", "form"].map(find2)
+    ];
+    const choices = [...card.querySelectorAll("[data-economy-group]")];
+    let data = null;
+    let group = "month";
+    function nameOf([flight]) {
+      const date = (options) => new Intl.DateTimeFormat(language(), { ...options, timeZone: "UTC" }).format(flight.onAt);
+      if (group === "month") return date({ month: "long", year: "numeric" });
+      if (group === "aircraft") return aircraftName(flight.aircraft);
+      if (group === "flight") return `${route(flight)}, ${date({ dateStyle: "medium" })}`;
+      return route(flight);
+    }
+    function render() {
+      body.hidden = !data?.flights.length;
+      uncounted.hidden = !data?.uncounted;
+      if (!data) return;
+      const words = text2[language()];
+      uncounted.textContent = data.uncounted ? words.uncounted(data.uncounted) : "";
+      if (body.hidden) return;
+      const money = new Intl.NumberFormat(language(), {
+        ...{ style: "currency", currency: "EUR", maximumFractionDigits: 0 }
+      });
+      const percent = new Intl.NumberFormat(language(), {
+        ...{ style: "percent", maximumFractionDigits: 1 }
+      });
+      const sum = (flights2, value) => flights2.reduce((total, flight) => total + value(flight), 0);
+      const result = (flights2) => sum(flights2, (flight) => flight.revenue - costsOf(flight));
+      const { flights } = data;
+      const revenue = sum(flights, (flight) => flight.revenue);
+      const fact = (name, value) => element2("div", "", element2("dt", "", words[name]), element2("dd", "", value));
+      facts.replaceChildren(
+        fact("revenue", money.format(revenue)),
+        fact("costs", money.format(sum(flights, costsOf))),
+        fact("result", money.format(result(flights))),
+        fact("margin", percent.format(result(flights) / revenue))
+      );
+      costs.replaceChildren(
+        ...COSTS.map((name) => fact(name, money.format(sum(flights, (flight) => flight[name]))))
+      );
+      for (const choice of choices)
+        choice.setAttribute("aria-pressed", String(choice.dataset.economyGroup === group));
+      const groups = [...Map.groupBy(flights, keys[group]).values()];
+      if (["route", "aircraft"].includes(group)) groups.sort((a, b) => result(b) - result(a));
+      rows.replaceChildren(
+        ...groups.slice(0, SHOWN).map((items) => {
+          const total = result(items);
+          const value = element2("b", "", money.format(total));
+          value.dataset.tone = total < 0 ? "loss" : "";
+          const name = element2("strong", "", nameOf(items));
+          const count = group === "flight" ? [] : [element2("span", "", words.count(items.length))];
+          return element2("li", "", name, ...count, value);
+        })
+      );
+      rest.textContent = groups.length > SHOWN ? words.more(groups.length - SHOWN) : "";
+    }
+    function show(loaded) {
+      data = loaded;
+      const number = new Intl.NumberFormat(language(), { maximumFractionDigits: 3 });
+      for (const [name, value] of Object.entries(data.rates))
+        form.elements[name].value = number.format(value);
+      form.hidden = false;
+      note(status2, data.flights.length ? "" : "economyEmpty");
+      render();
+    }
+    for (const choice of choices)
+      choice.addEventListener("click", () => {
+        group = choice.dataset.economyGroup;
+        render();
+      });
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      card.inert = true;
+      note(status2, "loading");
+      let code = "saved";
+      let wrong = "";
+      try {
+        show(await send(Object.fromEntries(new FormData(form))));
+      } catch (error) {
+        wrong = /^rate-(\w+)$/.exec(error.message)?.[1] ?? "";
+        code = wrong ? "economyRate" : "saveFailed";
+      }
+      card.inert = false;
+      note(status2, code);
+      form.elements[wrong || "load"].focus();
+    });
+    return {
+      render,
+      async load(isCurrent) {
+        try {
+          const loaded = await load();
+          if (isCurrent()) show(loaded);
+        } catch {
+          if (isCurrent()) note(status2, "partDown");
+        }
+      },
+      wait() {
+        data = null;
+        form.hidden = true;
+        note(status2, "loading");
+        render();
+      }
+    };
+  }
+
+  // src/admin/fleet.js
+  var text3 = {
     ru: { edit: "Изменить", remove: "Удалить", sure: "Точно?" },
     en: { edit: "Edit", remove: "Delete", sure: "Are you sure?" },
     it: { edit: "Modifica", remove: "Elimina", sure: "Confermi?" }
@@ -3164,7 +3317,7 @@
     planned: "fleetPlanned",
     notFound: "fleetGone"
   };
-  var element2 = (tag, className, content) => {
+  var element3 = (tag, className, content) => {
     const node2 = document.createElement(tag);
     node2.className = className;
     node2.textContent = content;
@@ -3224,18 +3377,18 @@
       }
     }
     function button2(name, item, labels2, press) {
-      const node2 = element2("button", "button", labels2[name]);
+      const node2 = element3("button", "button", labels2[name]);
       node2.type = "button";
       node2.setAttribute("aria-label", `${labels2[name]}: ${item.registration}`);
       node2.addEventListener("click", () => press(node2));
       return node2;
     }
     function render() {
-      const labels2 = text2[language()];
+      const labels2 = text3[language()];
       const words = airframeWords[language()];
       list.replaceChildren(
         ...aircraft.map((item) => {
-          const row = element2("li", "plan", "");
+          const row = element3("li", "plan", "");
           row.dataset.state = item.state;
           const facts = [
             aircraftName(item.aircraft),
@@ -3245,7 +3398,7 @@
             `${words.time}: ${flightTime(item.durationMs, language())}`,
             `${words.flights}: ${item.flights}`
           ];
-          const buttons = element2("div", "admin-buttons", "");
+          const buttons = element3("div", "admin-buttons", "");
           buttons.append(
             button2("edit", item, labels2, () => open2(item)),
             button2("remove", item, labels2, async (node2) => {
@@ -3263,14 +3416,14 @@
             })
           );
           row.append(
-            element2(
+            element3(
               "span",
               "plan-time",
               item.route?.join(" → ") ?? placeName(item.location, language())
             ),
-            element2("span", "plan-state", words[item.state]),
-            element2("strong", "plan-route", item.registration),
-            element2("span", "plan-type", facts.filter(Boolean).join(" · ")),
+            element3("span", "plan-state", words[item.state]),
+            element3("strong", "plan-route", item.registration),
+            element3("span", "plan-type", facts.filter(Boolean).join(" · ")),
             buttons
           );
           return row;
@@ -3316,7 +3469,7 @@
       ...{ close: "Закрыть", loading: "Загружаем запись рейса…", slider: "Момент рейса" },
       down: "Запись рейса сейчас недоступна. Попробуйте позже.",
       source: "Путь записан по данным VATSIM, время UTC. Пунктиром показан участок без данных.",
-      map: (route) => `Карта пути ${route}`,
+      map: (route2) => `Карта пути ${route2}`,
       ...{ time: "Время UTC", phase: "Этап", altitude: "Высота", speed: "Скорость" },
       ...{ distance: "Пройдено", feet: "фут", knots: "уз", miles: "NM" },
       phases: {
@@ -3336,7 +3489,7 @@
       slider: "Moment of the flight",
       down: "The record of the flight is not available now. Please try later.",
       source: "The track is recorded from VATSIM data, times in UTC. A dashed part has no data.",
-      map: (route) => `Map of the track ${route}`,
+      map: (route2) => `Map of the track ${route2}`,
       ...{ time: "Time UTC", phase: "Phase", altitude: "Altitude", speed: "Speed" },
       ...{ distance: "Flown", feet: "ft", knots: "kt", miles: "NM" },
       phases: {
@@ -3356,7 +3509,7 @@
       slider: "Momento del volo",
       down: "La registrazione del volo non è disponibile ora. Riprova più tardi.",
       source: "Percorso registrato dai dati VATSIM, orari UTC. Il tratteggio indica dati mancanti.",
-      map: (route) => `Mappa del percorso ${route}`,
+      map: (route2) => `Mappa del percorso ${route2}`,
       ...{ time: "Ora UTC", phase: "Fase", altitude: "Quota", speed: "Velocità" },
       ...{ distance: "Percorso", feet: "ft", knots: "kt", miles: "NM" },
       phases: {
@@ -3374,7 +3527,7 @@
 
   // src/admin/flight-log.js
   var PAGE = 10;
-  var text3 = {
+  var text4 = {
     ru: { edit: "Дополнить", more: "Показать ещё", none: "Не указан", rate: "фут/мин" },
     en: { edit: "Complete", more: "Show more", none: "Not given", rate: "ft/min" },
     it: { edit: "Completa", more: "Mostra altri", none: "Non indicato", rate: "ft/min" }
@@ -3384,7 +3537,7 @@
     airframeType: "logAirframe",
     notFound: "logGone"
   };
-  var element3 = (tag, className, content) => {
+  var element4 = (tag, className, content) => {
     const node2 = document.createElement(tag);
     node2.className = className;
     node2.textContent = content;
@@ -3411,7 +3564,7 @@
     function choices(flight) {
       const own = aircraft.filter((item) => item.aircraft === flight.aircraft);
       field.airframe.replaceChildren(
-        new Option(text3[language()].none, ""),
+        new Option(text4[language()].none, ""),
         ...own.map((item) => new Option(item.registration, item.id))
       );
       return own.find(({ registration }) => registration === flight.registration)?.id ?? "";
@@ -3428,24 +3581,24 @@
     }
     const editButton = (id) => list.querySelector(`[data-log-edit="${CSS.escape(id)}"]`);
     function render() {
-      const labels2 = text3[language()];
+      const labels2 = text4[language()];
       list.replaceChildren(
         ...flights.slice(0, shown).map((flight2) => {
-          const row = element3("li", "plan", "");
+          const row = element4("li", "plan", "");
           const facts = [
             aircraftName(flight2.aircraft),
             flight2.registration,
             flight2.landingRate && `${flight2.landingRate} ${labels2.rate}`
           ];
-          const button2 = element3("button", "button", labels2.edit);
+          const button2 = element4("button", "button", labels2.edit);
           button2.type = "button";
           button2.dataset.logEdit = flight2.id;
           button2.setAttribute("aria-label", `${labels2.edit}: ${nameOf(flight2)}`);
           button2.addEventListener("click", () => open2(flight2));
-          const buttons = element3("div", "admin-buttons", "");
+          const buttons = element4("div", "admin-buttons", "");
           buttons.append(button2);
           if (flight2.replay) {
-            const again = element3("button", "button", replayWords[language()].replay);
+            const again = element4("button", "button", replayWords[language()].replay);
             again.type = "button";
             again.setAttribute("aria-label", `${again.textContent}: ${nameOf(flight2)}`);
             again.addEventListener(
@@ -3456,14 +3609,14 @@
           }
           const day = new Intl.DateTimeFormat(language(), { dateStyle: "medium", timeZone: "UTC" });
           row.append(
-            element3("span", "plan-time", day.format(flight2.onAt)),
-            element3(
+            element4("span", "plan-time", day.format(flight2.onAt)),
+            element4(
               "span",
               "plan-state",
               flight2.offAt ? flightTime(flight2.onAt - flight2.offAt, language()) : ""
             ),
-            element3("strong", "plan-route", `${flight2.departure} → ${flight2.arrival}`),
-            element3("span", "plan-type", facts.filter(Boolean).join(" · ")),
+            element4("strong", "plan-route", `${flight2.departure} → ${flight2.arrival}`),
+            element4("span", "plan-type", facts.filter(Boolean).join(" · ")),
             buttons
           );
           return row;
@@ -3574,8 +3727,8 @@
   function readTrack({ points, ...flight }) {
     let distance = 0;
     let before = null;
-    const track = points.split(";").map((text7) => {
-      const [seconds, latitude, east, altitude, speed, phase] = text7.split(",").map(Number);
+    const track = points.split(";").map((text8) => {
+      const [seconds, latitude, east, altitude, speed, phase] = text8.split(",").map(Number);
       let longitude = east / 1e3;
       if (before) longitude += Math.round((before.longitude - longitude) / 360) * 360;
       const point = { seconds, latitude: latitude / 1e3, longitude, altitude, speed };
@@ -3699,11 +3852,11 @@
       const [x, y] = places.at(index);
       draw(svg, "circle", { class: "replay-end", cx: x, cy: y, r: 5 });
       const above = y > places.at(index ? 0 : -1)[1] ? 26 : -16;
-      const text7 = draw(svg, "text", {
+      const text8 = draw(svg, "text", {
         ...{ class: "replay-name", x: Math.max(30, Math.min(width - 30, x)), y: y + above },
         "text-anchor": "middle"
       });
-      text7.textContent = name;
+      text8.textContent = name;
     }
     const plane = draw(svg, "path", { class: "replay-plane", d: PLANE });
     let angle = 0;
@@ -3753,20 +3906,20 @@
   var still2 = matchMedia("(prefers-reduced-motion: reduce)");
   var moves = () => !still2.matches && !document.documentElement.classList.contains("motion-off");
   var clock2 = (time) => new Date(time).toISOString().slice(11, 16);
-  function element4(tag, className, text7 = "") {
+  function element5(tag, className, text8 = "") {
     const node2 = document.createElement(tag);
     node2.className = className;
-    node2.textContent = text7;
+    node2.textContent = text8;
     return node2;
   }
-  function button(className, text7, action) {
-    const node2 = element4("button", className, text7);
+  function button(className, text8, action) {
+    const node2 = element5("button", className, text8);
     node2.type = "button";
     node2.addEventListener("click", action);
     return node2;
   }
   function createReplay(load, language2) {
-    const dialog2 = element4("dialog", "replay");
+    const dialog2 = element5("dialog", "replay");
     document.body.append(dialog2);
     let stop = () => {
     };
@@ -3789,21 +3942,21 @@
       const profile = document.createElementNS("http://www.w3.org/2000/svg", "svg");
       profile.setAttribute("class", "replay-profile");
       profile.setAttribute("aria-hidden", "true");
-      const facts = element4("dl", "replay-facts");
+      const facts = element5("dl", "replay-facts");
       const values = FACTS.map((name) => {
-        const item = element4("div", "");
-        const value = element4("dd", "");
-        item.append(element4("dt", "", words[name]), value);
+        const item = element5("div", "");
+        const value = element5("dd", "");
+        item.append(element5("dt", "", words[name]), value);
         facts.append(item);
         return value;
       });
-      const slider = element4("input", "replay-slider");
+      const slider = element5("input", "replay-slider");
       Object.assign(slider, { type: "range", min: 0, max: flight.seconds, step: 1, value: 0 });
       slider.setAttribute("aria-label", words.slider);
-      const controls = element4("div", "replay-controls");
-      const steps = element4("div", "replay-events");
+      const controls = element5("div", "replay-controls");
+      const steps = element5("div", "replay-events");
       body.replaceChildren(map, facts, profile, slider, controls, steps);
-      body.append(element4("p", "replay-source", words.source));
+      body.append(element5("p", "replay-source", words.source));
       const width = Math.max(280, Math.round(map.clientWidth || 720));
       const height = Math.round(Math.min(380, Math.max(220, width * 0.5)));
       const ends = [
@@ -3814,8 +3967,8 @@
       const moveProfile = drawProfile(profile, flight, { width, height: PROFILE });
       const happened = events(flight);
       const chips = happened.map(({ name, seconds }) => {
-        const text7 = `${words.events[name]}, ${clock2(flight.start + seconds * 1e3)}`;
-        return button("button", text7, () => {
+        const text8 = `${words.events[name]}, ${clock2(flight.start + seconds * 1e3)}`;
+        return button("button", text8, () => {
           pause();
           go(seconds);
         });
@@ -3894,18 +4047,18 @@
       async open({ id, title }) {
         const words = replayWords[language2()];
         const turn = ++opened;
-        const head = element4("div", "replay-head");
-        const heading = element4("h2", "", words.replay);
+        const head = element5("div", "replay-head");
+        const heading = element5("h2", "", words.replay);
         heading.id = "replay-title";
         dialog2.setAttribute("aria-labelledby", heading.id);
-        const names = element4("div", "");
-        names.append(heading, element4("p", "", title));
+        const names = element5("div", "");
+        names.append(heading, element5("p", "", title));
         head.append(
           names,
           button("button", words.close, () => dialog2.close())
         );
-        const body = element4("div", "replay-body");
-        const status2 = element4("p", "replay-status", words.loading);
+        const body = element5("div", "replay-body");
+        const status2 = element5("p", "replay-status", words.loading);
         status2.setAttribute("role", "status");
         body.append(status2);
         dialog2.replaceChildren(head, body);
@@ -3960,7 +4113,7 @@
   }
 
   // src/admin/route-finder.js
-  var text4 = {
+  var text5 = {
     ru: {
       plan: "Запланировать",
       fresh: "новый аэропорт",
@@ -4035,7 +4188,7 @@
     "where2fly-down": "routeDown"
   };
   var FLAGS = ["controllers", "event", "popular", "unvisited"];
-  var element5 = (tag, className, content) => {
+  var element6 = (tag, className, content) => {
     const node2 = document.createElement(tag);
     node2.className = className;
     node2.textContent = content;
@@ -4063,11 +4216,11 @@
       if (chosen()?.aircraft !== field.aircraft.value) field.airframe.value = "";
     });
     function render() {
-      const labels2 = text4[language()];
+      const labels2 = text5[language()];
       const { departure, aircraft, airframe, routes } = found ?? { routes: [] };
       list.replaceChildren(
         ...routes.map(({ airport, name, distance, minutes, reasons, fresh }) => {
-          const row = element5("li", "plan", "");
+          const row = element6("li", "plan", "");
           const place = placeName(airport, language());
           const facts = [
             place === airport ? name : place,
@@ -4075,25 +4228,25 @@
             ...reasons.map((reason) => labels2.reasons[reason]),
             fresh && labels2.fresh
           ];
-          const button2 = element5("button", "button", labels2.plan);
+          const button2 = element6("button", "button", labels2.plan);
           button2.type = "button";
           button2.setAttribute("aria-label", `${labels2.plan}: ${departure} → ${airport}`);
           button2.addEventListener(
             "click",
             () => plan({ departure, arrival: airport, aircraft, airframe })
           );
-          const buttons = element5("div", "admin-buttons", "");
+          const buttons = element6("div", "admin-buttons", "");
           buttons.append(button2);
           const miles = new Intl.NumberFormat(language()).format(distance);
           row.append(
-            element5("span", "plan-time", `${miles} ${labels2.miles}`),
-            element5(
+            element6("span", "plan-time", `${miles} ${labels2.miles}`),
+            element6(
               "span",
               "plan-state",
               `${flightTime(minutes * 6e4, language())} ${labels2.air}`
             ),
-            element5("strong", "plan-route", `${departure} → ${airport}`),
-            element5("span", "plan-type", facts.filter(Boolean).join(" · ")),
+            element6("strong", "plan-route", `${departure} → ${airport}`),
+            element6("span", "plan-type", facts.filter(Boolean).join(" · ")),
             buttons
           );
           return row;
@@ -4141,7 +4294,7 @@
   }
 
   // src/admin/schedule.js
-  var text5 = {
+  var text6 = {
     ru: {
       draft: "Черновик",
       scheduled: "Запланирован",
@@ -4157,7 +4310,7 @@
       sure: "Точно?",
       prepare: "Подготовка",
       onward: "Следующий участок",
-      goesOn: (route, time) => `Продолжение рейса ${route}, стоянка ${time}`,
+      goesOn: (route2, time) => `Продолжение рейса ${route2}, стоянка ${time}`,
       aboard: "Кто на борту",
       tickets: "Билетов",
       back: "Вернуться",
@@ -4199,7 +4352,7 @@
       sure: "Are you sure?",
       prepare: "Prepare",
       onward: "Next leg",
-      goesOn: (route, time) => `Goes on from ${route}, ${time} on the ground`,
+      goesOn: (route2, time) => `Goes on from ${route2}, ${time} on the ground`,
       aboard: "Who is on board",
       tickets: "Tickets",
       back: "Go back",
@@ -4241,7 +4394,7 @@
       sure: "Confermi?",
       prepare: "Prepara",
       onward: "Prossima tratta",
-      goesOn: (route, time) => `Prosegue da ${route}, a terra ${time}`,
+      goesOn: (route2, time) => `Prosegue da ${route2}, a terra ${time}`,
       aboard: "Chi è a bordo",
       tickets: "Biglietti",
       back: "Indietro",
@@ -4289,7 +4442,7 @@
     ).toSorted((a, b) => b.arrivesAt - a.arrivesAt);
     return last;
   }
-  var element6 = (tag, className, content) => {
+  var element7 = (tag, className, content) => {
     const node2 = document.createElement(tag);
     node2.className = className;
     node2.textContent = content;
@@ -4340,7 +4493,7 @@
       field.date.focus();
     }
     function ask(action, input, { tickets, moved, otherClass, cancelled }) {
-      const labels2 = text5[language()];
+      const labels2 = text6[language()];
       const known = flights.find(({ id }) => id === input.id);
       const time = action === "save" ? Date.parse(`${input.date}T${input.time}Z`) : known.departsAt;
       const words = labels2[action === "save" && moved === void 0 ? "time" : action];
@@ -4351,7 +4504,7 @@
         timeZone: "UTC"
       });
       const when = (value) => format.format(value) + " UTC";
-      const route = `${known.departure} → ${known.arrival}`;
+      const route2 = `${known.departure} → ${known.arrival}`;
       const times = [
         [labels2.time.rows[0], when(time)],
         [labels2.time.rows[1], when(known.departsAt)]
@@ -4370,7 +4523,7 @@
       return confirm({
         ...words,
         lead: words.lead({
-          flight: words === labels2.time ? route : `${route}, ${when(time)}`,
+          flight: words === labels2.time ? route2 : `${route2}, ${when(time)}`,
           from: aircraftName(known.aircraft),
           to: aircraftName(input.aircraft)
         }),
@@ -4411,12 +4564,12 @@
       if (action === "save") form.querySelector("[type=submit]").focus();
       return false;
     }
-    function plan(route) {
+    function plan(route2) {
       open2();
       for (const name of ["departure", "arrival", "date", "time"])
-        field[name].value = route[name] ?? "";
-      if (route.aircraft) chooseType(route.aircraft);
-      field.airframe.value = route.airframe ?? "";
+        field[name].value = route2[name] ?? "";
+      if (route2.aircraft) chooseType(route2.aircraft);
+      field.airframe.value = route2.airframe ?? "";
       card.scrollIntoView({ block: "start" });
       const empty = ["date", "departure", "arrival"].find((name) => !field[name].value);
       field[empty ?? "date"].focus({ preventScroll: true });
@@ -4445,10 +4598,10 @@
       remove: ({ id }) => run("remove", { id }, "saved")
     };
     function button2(name, flight, labels2) {
-      const node2 = element6("button", "button", labels2[name]);
+      const node2 = element7("button", "button", labels2[name]);
       node2.type = "button";
-      const route = flight.departure + " → " + flight.arrival;
-      node2.setAttribute("aria-label", labels2[name] + ": " + route);
+      const route2 = flight.departure + " → " + flight.arrival;
+      node2.setAttribute("aria-label", labels2[name] + ": " + route2);
       node2.addEventListener("click", async () => {
         if (name === "aboard") return showAboard(flight.id);
         if (name === "prepare") return prepare(flight.id, node2);
@@ -4456,7 +4609,7 @@
         if (CONFIRMED.includes(name) && !asks && !node2.dataset.sure) {
           node2.dataset.sure = "true";
           node2.textContent = labels2.sure;
-          node2.setAttribute("aria-label", labels2[name] + ": " + route + ". " + labels2.sure);
+          node2.setAttribute("aria-label", labels2[name] + ": " + route2 + ". " + labels2.sure);
           node2.addEventListener("blur", render, { once: true });
           return;
         }
@@ -4465,7 +4618,7 @@
       return node2;
     }
     function render() {
-      const labels2 = text5[language()];
+      const labels2 = text6[language()];
       const day = new Intl.DateTimeFormat(language(), {
         day: "numeric",
         month: "short",
@@ -4477,22 +4630,22 @@
       list.replaceChildren(
         ...[...coming, ...past].map((flight) => {
           const { departsAt, departure, arrival, aircraft, callsign, status: state } = flight;
-          const row = element6("li", "plan", "");
+          const row = element7("li", "plan", "");
           row.dataset.state = state;
           const when = day.format(departsAt) + " · " + stamp(departsAt).slice(11, 16) + " UTC";
           const before = flightBefore(flight, flights);
           const extra = [aircraftName(aircraft), flight.registration, callsign, flight.note];
-          const buttons = element6("div", "admin-buttons", "");
+          const buttons = element7("div", "admin-buttons", "");
           const names = [...actionsOf[state], ...flight.tickets ? ["aboard"] : []];
           buttons.append(...names.map((name) => button2(name, flight, labels2)));
           const sold = flight.tickets ? `${labels2.tickets}: ${flight.tickets}` : "";
           row.append(
-            element6("span", "plan-time", when),
-            element6("span", "plan-state", labels2[state]),
-            element6("strong", "plan-route", departure + " → " + arrival),
-            element6("span", "plan-type", extra.filter(Boolean).join(" · ")),
+            element7("span", "plan-time", when),
+            element7("span", "plan-state", labels2[state]),
+            element7("strong", "plan-route", departure + " → " + arrival),
+            element7("span", "plan-type", extra.filter(Boolean).join(" · ")),
             ...before ? [
-              element6(
+              element7(
                 "span",
                 "plan-type",
                 labels2.goesOn(
@@ -4501,7 +4654,7 @@
                 )
               )
             ] : [],
-            ...sold ? [element6("strong", "plan-tickets", sold)] : [],
+            ...sold ? [element7("strong", "plan-tickets", sold)] : [],
             buttons
           );
           return row;
@@ -4848,7 +5001,7 @@
   }
 
   // src/admin/vote.js
-  var text6 = {
+  var text7 = {
     ru: { plan: "Запланировать", end: "Завершить голосование", remove: "Удалить", sure: "Точно?" },
     en: { plan: "Plan it", end: "End the vote", remove: "Delete", sure: "Are you sure?" },
     it: { plan: "Pianifica", end: "Chiudi la votazione", remove: "Elimina", sure: "Confermi?" }
@@ -4857,7 +5010,7 @@
     ...{ voteCount: "voteCount", voteTwice: "voteCount", airport: "scheduleAirport" },
     ...{ voteDay: "voteDay", voteGone: "voteGone", voteOpen: "voteGone", voteEnded: "voteGone" }
   };
-  var element7 = (tag, className, content) => {
+  var element8 = (tag, className, content) => {
     const node2 = document.createElement(tag);
     node2.className = className;
     node2.textContent = content;
@@ -4886,8 +5039,8 @@
       target.focus();
     }
     function sureButton(action) {
-      const labels2 = text6[language()];
-      const node2 = element7("button", "button", labels2[action]);
+      const labels2 = text7[language()];
+      const node2 = element8("button", "button", labels2[action]);
       node2.type = "button";
       node2.addEventListener("click", () => {
         if (node2.dataset.sure) return run({ action });
@@ -4906,18 +5059,18 @@
       const rows = vote2 ? voteRows(vote2, language()) : [];
       list.replaceChildren(
         ...rows.toSorted((a, b) => b.votes - a.votes).map(({ airport, place, percent, votes, winner }) => {
-          const row = element7("li", "plan", "");
-          const labels2 = text6[language()];
-          const button2 = element7("button", "button", labels2.plan);
+          const row = element8("li", "plan", "");
+          const labels2 = text7[language()];
+          const button2 = element8("button", "button", labels2.plan);
           button2.type = "button";
           button2.setAttribute("aria-label", `${labels2.plan}: ${place}`);
           button2.addEventListener("click", () => plan({ arrival: airport }));
-          const box = element7("div", "admin-buttons", "");
+          const box = element8("div", "admin-buttons", "");
           box.append(button2);
           row.append(
-            element7("span", "plan-time", voteWords[language()].votes(votes)),
-            element7("span", "plan-state", winner ? voteWords[language()].winner : `${percent} %`),
-            element7("strong", "plan-route", place),
+            element8("span", "plan-time", voteWords[language()].votes(votes)),
+            element8("span", "plan-state", winner ? voteWords[language()].winner : `${percent} %`),
+            element8("strong", "plan-route", place),
             box
           );
           return row;
@@ -4996,6 +5149,11 @@
     () => api("/admin/log"),
     (input) => api("/admin/log", input),
     replay
+  );
+  var economy = createEconomy(
+    root.querySelector("#admin-economy"),
+    () => api("/admin/economy"),
+    (input) => api("/admin/economy", input)
   );
   var fleet = createFleet(
     root.querySelector("#admin-fleet"),
@@ -5107,7 +5265,7 @@
     }
   }
   function renderClub() {
-    const text7 = copy[language()];
+    const text8 = copy[language()];
     const hours = new Intl.NumberFormat(language(), { maximumFractionDigits: 1 });
     const needle = search.value.trim().toLowerCase();
     const cell2 = (content) => {
@@ -5123,12 +5281,12 @@
       const button2 = document.createElement("button");
       button2.type = "button";
       button2.className = "button";
-      button2.textContent = item.hidden ? text7.show : text7.hide;
+      button2.textContent = item.hidden ? text8.show : text8.hide;
       button2.setAttribute("aria-label", button2.textContent + ": " + item.nickname);
       button2.addEventListener("click", () => toggle(item, button2));
       const line2 = document.createElement("tr");
       line2.append(
-        cell2(item.hidden ? text7.hiddenLabel : String(place)),
+        cell2(item.hidden ? text8.hiddenLabel : String(place)),
         cell2(item.nickname),
         cell2(item.tier),
         cell2(hours.format(item.durationMs / 36e5)),
@@ -5209,6 +5367,7 @@
     schedule.wait();
     fleet.wait();
     flightLog.wait();
+    economy.wait();
     replay.close();
     routeFinder.wait();
     vote.wait();
@@ -5217,6 +5376,7 @@
     loadSchedule(id);
     loadFleet(id);
     flightLog.load(() => id === generation);
+    economy.load(() => id === generation);
     vote.load(() => id === generation);
     loadDiscount(id);
     loadFlightData(id);
@@ -5265,6 +5425,7 @@
     schedule.render();
     fleet.render();
     flightLog.render();
+    economy.render();
     routeFinder.render();
     vote.render();
     briefing.render();

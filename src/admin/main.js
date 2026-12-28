@@ -3,6 +3,7 @@ import { readPublicFlight } from '../flight-lifecycle/store.js';
 import { createAboard } from './aboard.js';
 import { createBriefing } from './briefing.js';
 import { copy, language, note } from './copy.js';
+import { createEconomy } from './economy.js';
 import { createFleet } from './fleet.js';
 import { createFlightLog } from './flight-log.js';
 import { createReplay } from '../replay/player.js';
@@ -60,6 +61,11 @@ const flightLog = createFlightLog(
   () => api('/admin/log'),
   (input) => api('/admin/log', input),
   replay,
+);
+const economy = createEconomy(
+  root.querySelector('#admin-economy'),
+  () => api('/admin/economy'),
+  (input) => api('/admin/economy', input),
 );
 const fleet = createFleet(
   root.querySelector('#admin-fleet'),
@@ -293,6 +299,7 @@ function open(user) {
   schedule.wait();
   fleet.wait();
   flightLog.wait();
+  economy.wait();
   replay.close();
   routeFinder.wait();
   vote.wait();
@@ -301,6 +308,7 @@ function open(user) {
   loadSchedule(id);
   loadFleet(id);
   flightLog.load(() => id === generation);
+  economy.load(() => id === generation);
   vote.load(() => id === generation);
   loadDiscount(id);
   loadFlightData(id);
@@ -354,6 +362,7 @@ new MutationObserver(() => {
   schedule.render();
   fleet.render();
   flightLog.render();
+  economy.render();
   routeFinder.render();
   vote.render();
   briefing.render();

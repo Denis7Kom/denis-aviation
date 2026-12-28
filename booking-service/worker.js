@@ -27,6 +27,7 @@ import { lastPlan } from './simbrief.js';
 import { searchAirports } from './where2fly.js';
 import { FLEET_PATH, publicFleet, removeAircraft, saveAircraft, settleFleet } from './fleet.js';
 import { readLog, saveLogged, settleLog } from './flight-log.js';
+import { readEconomy, saveRates } from './economy.js';
 import { readTrack, recordTrack, recorded } from './flight-track.js';
 import { departureGate } from '../src/flight-lifecycle/gate.js';
 import {
@@ -474,6 +475,7 @@ export function bookingApi({
           '/admin/log',
           '/admin/routes',
           '/admin/vote',
+          '/admin/economy',
           '/vote',
           '/admin/top/hide',
           '/admin/flight-data',
@@ -493,6 +495,7 @@ export function bookingApi({
             pathname === '/admin/briefing' ||
             pathname === '/admin/log' ||
             pathname === '/admin/vote' ||
+            pathname === '/admin/economy' ||
             pathname === '/vote/mine' ||
             pathname === '/replay' ||
             pathname === '/admin/passengers')
@@ -587,6 +590,11 @@ export function bookingApi({
         const result = await castVote(store, uid, await body(request), now());
         voteCache = null;
         return response(result);
+      }
+      if (pathname === '/admin/economy') {
+        if (identity.owner !== true) throw new BookingError('auth', 403);
+        if (request.method === 'GET') return response(await readEconomy(store));
+        return response(await saveRates(store, uid, await body(request), now()));
       }
       if (pathname === '/admin/vote') {
         if (identity.owner !== true) throw new BookingError('auth', 403);

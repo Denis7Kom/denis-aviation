@@ -1,6 +1,6 @@
 # Test Case Specification (TCS) and acceptance scenarios
 
-Reference: DA-TCS · Version: 0.2.67 · Status: Draft · Baseline: 3.11.1 / 60456ea5
+Reference: DA-TCS · Version: 0.2.68 · Status: Draft · Baseline: 3.11.1 / 60456ea5
 
 This document specifies tests; it is not a test execution report. All future scenarios are **not executed**. Existing implementation claims in [RAD](RAD.md) are based on code inspection, not proof of deployed behavior. Source and precedence for future requirements: [owner refinements](FUTURE_VATSIM_PASSENGER_EXPERIENCE.md). Record environment, commit, configuration, date, operator, result and sanitized evidence for every run. Do not record credentials, tokens or real passenger data.
 
@@ -215,6 +215,14 @@ The expected results come from DA-SC-67 to 71. PRE-01 to 05 and the service part
 | TCS-RPL-02 | Read a record as the passenger with credited hours, as one with a cancelled ticket, as another passenger, as a guest and as the owner; a flight with 9 points; a wrong id.             | Only the passenger of the flight and the owner get it; the account and the owner's log mark the flights with a record.               | DA-FR-222, 223   |
 | TCS-RPL-03 | Compute the place, altitude, phase and distance at the start, between two points, in a gap, over the 180th meridian and at the end; the events of a full, a short and a broken record. | Values follow the points, the way over the meridian is short, events are in order and only those that happened.                      | DA-FR-224        |
 | TCS-RPL-04 | In «Кабинет» and «Админка»: open, play, pause, restart, slider, events, close; no answer; reduced motion; RU, EN, IT; phone and desktop; keyboard.                                     | The aircraft, profile and values move together; without motion only by hand; the focus returns to the button; nothing overflows.     | DA-FR-223 to 225 |
+
+## Virtual economy, DA-FOS stage 9 (#331)
+
+| Test       | Steps                                                                                                                            | Expected result                                                                                                                          | Requirement    |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
+| TCS-ECO-01 | Compute a flight with round rates by hand and by the service; with a plan, without a plan, without block times, without a cabin. | The same revenue, fuel, crew and airports; the flight without a cabin is only counted as such.                                           | DA-FR-226      |
+| TCS-ECO-02 | Read and save the rates as the owner, a passenger and a guest; a comma in a number; an empty, a too small and a too large rate.  | Only the owner; the comma is accepted; a wrong rate is refused and the old ones stay; the fare of a ticket is the same before and after. | DA-FR-227, 228 |
+| TCS-ECO-03 | In «Админка»: no flights, totals, the four groupings, saving and a refusal; RU, EN, IT; phone and desktop; keyboard.             | The totals are the sum of the rows; the texts name the money virtual; nothing overflows.                                                 | DA-FR-228      |
 
 ## Detailed test case sheets
 

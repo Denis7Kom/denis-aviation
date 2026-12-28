@@ -1,6 +1,6 @@
 # Denis Aviation Flight Operations System (DA-FOS)
 
-Reference: DA-FOS · Version: 0.2.9 · Status: Draft · Issues: #300, #307, #317, #319, #321, #323, #325, #327, #329
+Reference: DA-FOS · Version: 0.2.10 · Status: Draft · Issues: #300, #307, #317, #319, #321, #323, #325, #327, #329, #331
 
 DA-FOS is the next large stage of Denis Aviation: one operating system of the airline that joins the personal flight planner, the schedule, pre-booking, the fleet, pre-flight preparation and pilot analytics. The existing Live Flight, the booking service and SkyClub become its components and are not rewritten. Requirement: DA-FR-182 in [RAD](RAD.md).
 
@@ -29,7 +29,7 @@ The online flight is extended with the stages of planning and pre-booking; its c
 | 6     | Automatic choice of routes                                                   | P1       | Built in #325 (DA-SC-81, 82, DA-UC-59, TCS-RTE)          |
 | 7     | Chains of flights and transfers; vote for new destinations                   | P2       | Built in #327 (DA-SC-83 to 86, DA-UC-60 to 62, CON, VOT) |
 | 8     | Replay of flights for passengers                                             | P2       | Built in #329 (DA-SC-87, 88, DA-UC-63, TCS-RPL)          |
-| 9     | Virtual economy; the view from the seat is dropped by the owner (28.12.2026) | P4       | Not started                                              |
+| 9     | Virtual economy; the view from the seat is dropped by the owner (28.12.2026) | P4       | Built in #331 (DA-SC-89, 90, DA-UC-64, TCS-ECO)          |
 
 ## What exists in the repository (checked 28.12.2026, main c09f10b)
 
@@ -98,6 +98,13 @@ Code: `booking-service/schedule.js` keeps all flights in one document `flightSch
 - The record is the real track from the VATSIM feed, one point a minute, in one document `flightTracks/<flight>`; `flightTracks/index` lists the flights that can be replayed. The points are one text field, so that the minute task of a free Worker reads 12 hours of flight in a few milliseconds.
 - A flight without a record has no replay: a great circle between two airports would not be the flight of the passenger.
 - Code: `booking-service/flight-track.js` records and gives the track, `src/replay/track.js` computes a moment, `src/replay/player.js` draws it for «Кабинет» and «Админка».
+
+## Stage 9 in short (#331)
+
+- One model with five rates, computed from the flight log at every reading: nothing but the rates is stored, so new rates change the past too.
+- Real passengers are few and fly with a discount, so the revenue is that of a normally filled aircraft at the fares of the site. The money is virtual, and only the owner sees it.
+- The fuel has one rate per seat and km for all types: the project has no verified table of consumption by type.
+- Code: `booking-service/economy.js`, `src/admin/economy.js`, document `virtualEconomy/current`.
 
 ## Decisions of the owner (28.12.2026)
 

@@ -73,6 +73,9 @@ export const copy = {
     voteDay: 'Последний день: сегодня или позже, самое большее 90 дней вперёд.',
     voteGone: 'Голосование уже изменилось. Обновите страницу.',
     logEmpty: 'Завершённых рейсов пока нет. Рейс появится здесь сам после посадки.',
+    economyEmpty: 'Рейсов в журнале пока нет. Первый завершённый рейс появится здесь сам.',
+    economyRate:
+      'Ставка вне допустимых пределов. Проверьте выделенное поле, прежние ставки сохранены.',
     logLanding: 'Скорость касания: целое число от 1 до 3000 фут/мин, например 184.',
     logAirframe: 'Самолёт другого типа. Выберите борт того же типа, что и в рейсе.',
     logGone: 'Этого рейса нет в журнале. Обновите страницу.',
@@ -165,6 +168,10 @@ export const copy = {
     voteDay: 'The last day is today or later, at most 90 days ahead.',
     voteGone: 'The vote has already changed. Reload the page.',
     logEmpty: 'No completed flights yet. A flight appears here by itself after the landing.',
+    economyEmpty:
+      'No flights in the log yet. The first completed flight will appear here by itself.',
+    economyRate:
+      'The rate is out of its range. Check the selected field; the previous rates are kept.',
     logLanding: 'Landing rate: a whole number from 1 to 3000 ft/min, such as 184.',
     logAirframe: 'The aircraft is of another type. Choose one of the type of the flight.',
     logGone: 'This flight is not in the log. Reload the page.',
@@ -258,6 +265,9 @@ export const copy = {
     voteDay: 'L’ultimo giorno è oggi o più tardi, al massimo tra 90 giorni.',
     voteGone: 'La votazione è già cambiata. Ricarica la pagina.',
     logEmpty: 'Ancora nessun volo completato. Il volo compare qui da solo dopo l’atterraggio.',
+    economyEmpty: 'Il diario è ancora vuoto. Il primo volo completato apparirà qui da solo.',
+    economyRate:
+      'Il valore è fuori dai limiti. Controlla il campo selezionato; i valori precedenti restano.',
     logLanding: 'Velocità di contatto: un intero da 1 a 3000 ft/min, per esempio 184.',
     logAirframe: 'L’aereo è di un altro tipo. Scegline uno del tipo del volo.',
     logGone: 'Questo volo non è nel diario. Ricarica la pagina.',

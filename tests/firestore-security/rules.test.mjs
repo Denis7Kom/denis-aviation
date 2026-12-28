@@ -136,6 +136,7 @@ try {
       ['flightBriefings', 'pilot'],
       ['flightLog', 'current'],
       ['flightTracks', 'index'],
+      ['virtualEconomy', 'current'],
       ['destinationVote', 'current'],
       ['reservationUsers', 'alice', 'votes', 'current'],
       ['reservationUsers', 'alice', 'journeys', 'flight-1'],

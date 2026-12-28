@@ -43,7 +43,7 @@
 /><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin /><link
   href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap"
   rel="stylesheet"
-/><link rel="stylesheet" href="../style.css?v=live-329" /><link
+/><link rel="stylesheet" href="../style.css?v=live-331" /><link
   rel="stylesheet"
   href="../site-guide.css?v=21"
 /></head>
@@ -575,6 +575,108 @@
         Показать ещё
       </button>
     </article>
+    <article class="live-flight-card admin-wide" id="admin-economy">
+      <h2 data-en="Economy" data-it="Economia">Экономика</h2>
+      <p
+        data-en="Virtual money: what the flights of the log would earn with a normally filled aircraft at the fares of the site. Only you see it; ticket prices do not depend on it."
+        data-it="Denaro virtuale: quanto renderebbero i voli del diario con un aereo normalmente pieno alle tariffe del sito. Lo vedi solo tu; i prezzi dei biglietti non ne dipendono."
+      >
+        Деньги виртуальные: сколько принесли бы рейсы из журнала при обычной загрузке самолёта и
+        тарифах сайта. Видите их только вы, цены билетов от них не зависят.
+      </p>
+      <div class="flight-log" data-economy-body hidden>
+        <dl class="flight-log-facts" data-economy-facts></dl>
+        <dl class="flight-log-details" data-economy-costs></dl>
+        <div
+          class="flight-log-groups"
+          role="group"
+          aria-label="Группировка результата"
+          data-aria-en="Group the result"
+          data-aria-it="Raggruppa il risultato"
+        >
+          <button
+            class="button"
+            type="button"
+            data-economy-group="month"
+            aria-pressed="false"
+            data-en="Months"
+            data-it="Mesi"
+          >
+            Месяцы</button
+          ><button
+            class="button"
+            type="button"
+            data-economy-group="route"
+            aria-pressed="false"
+            data-en="Routes"
+            data-it="Rotte"
+          >
+            Маршруты</button
+          ><button
+            class="button"
+            type="button"
+            data-economy-group="aircraft"
+            aria-pressed="false"
+            data-en="Aircraft"
+            data-it="Aerei"
+          >
+            Самолёты</button
+          ><button
+            class="button"
+            type="button"
+            data-economy-group="flight"
+            aria-pressed="false"
+            data-en="Flights"
+            data-it="Voli"
+          >
+            Рейсы
+          </button>
+        </div>
+        <ul class="economy-rows" data-economy-rows></ul>
+        <p data-economy-rest></p>
+      </div>
+      <p data-economy-uncounted hidden></p>
+      <form class="plan-form" data-economy-form hidden novalidate autocomplete="off">
+        <h3 class="admin-wide" data-en="Rates of the model" data-it="Valori del modello">
+          Ставки модели
+        </h3>
+        <label
+          ><span data-en="Load, % (1–100)" data-it="Riempimento, % (1–100)"
+            >Загрузка, % (1–100)</span
+          ><input name="load" inputmode="decimal" maxlength="7" required /></label
+        ><label
+          ><span
+            data-en="Fuel, litres per 100 seat-km (0.5–20)"
+            data-it="Carburante, litri per 100 posti-km (0,5–20)"
+            >Топливо, л на 100 мест-км (0,5–20)</span
+          ><input name="litres" inputmode="decimal" maxlength="7" required /></label
+        ><label
+          ><span
+            data-en="Fuel price, € per litre (0.01–10)"
+            data-it="Prezzo del carburante, € al litro (0,01–10)"
+            >Цена топлива, € за литр (0,01–10)</span
+          ><input name="fuelPrice" inputmode="decimal" maxlength="7" required /></label
+        ><label
+          ><span
+            data-en="Crew, maintenance, leasing, € per seat-hour (0–500)"
+            data-it="Equipaggio, manutenzione, leasing, € per posto all’ora (0–500)"
+            >Экипаж, обслуживание, лизинг, € за место в час (0–500)</span
+          ><input name="seatHour" inputmode="decimal" maxlength="7" required /></label
+        ><label
+          ><span
+            data-en="Airports, € per passenger (0–500)"
+            data-it="Aeroporti, € a passeggero (0–500)"
+            >Аэропорты, € за пассажира (0–500)</span
+          ><input name="airport" inputmode="decimal" maxlength="7" required
+        /></label>
+        <div class="admin-buttons admin-wide">
+          <button class="button primary" type="submit" data-en="Save" data-it="Salva">
+            Сохранить
+          </button>
+        </div>
+      </form>
+      <p data-economy-status role="status"></p>
+    </article>
     <dialog
       class="plan-dialog"
       data-plan-dialog
@@ -862,4 +964,4 @@
     ><button type="button" data-guide-skip>Пропустить</button>
   </div>
 </dialog>
-<script defer src="../page-shell.js?v=67"></script><script defer src="../site-guide.js?v=67"></script><script defer src="../earth-data.js?v=67"></script><script defer src="../admin-page.js?v=329"></script><script defer src="../pwa.js?v=67"></script><script type="module" src="../request-status.js?v=276"></script></body></html>
+<script defer src="../page-shell.js?v=67"></script><script defer src="../site-guide.js?v=67"></script><script defer src="../earth-data.js?v=67"></script><script defer src="../admin-page.js?v=331"></script><script defer src="../pwa.js?v=67"></script><script type="module" src="../request-status.js?v=276"></script></body></html>
