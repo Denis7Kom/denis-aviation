@@ -92,7 +92,7 @@
   };
 
   // Search over the site (DA-FR-232): its file is read at the first opening.
-  const searchFile = new URL('palette.js?v=353', document.currentScript.src).href;
+  const searchFile = new URL('palette.js?v=354', document.currentScript.src).href;
   let searchReady;
   async function openSearch() {
     searchReady ??= new Promise((resolve, reject) => {
@@ -137,7 +137,7 @@
     // On a phone the shade behind the sheet belongs to <details> itself.
     if (event.target === explore || !explore.contains(event.target)) closeMenu();
   });
-  // The guide closes the menu that opened it (DA-FR-250).
+  // The guide closes the menu that opened it (DA-FR-252).
   document.addEventListener('aviation:guide', closeMenu);
 
   // Blocks above the target of a link are filled after the page opens: the target keeps its place

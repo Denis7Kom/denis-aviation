@@ -62,6 +62,14 @@ let pushSdk = null,
   pushOwner = null,
   pushProblem = '';
 const REQUEST_PAGE_SIZE = 20;
+// The list shows short rows (DA-FR-250): a few at a time, closed requests in the archive.
+const ROWS_STEP = 6;
+const ACTIVE_STATUSES = ['new', 'review', 'confirmed'];
+const openRequests = new Set();
+const requestHeads = new Map();
+let requestGroup = '';
+let shownRows = ROWS_STEP;
+let onlyRequest = '';
 let requestPageCursor = null,
   requestPageStack = [],
   requestPageNext = null,
@@ -69,6 +77,9 @@ let requestPageCursor = null,
   requestDirectId = null;
 const requestCounts = {};
 const italian = {
+  'Show more': 'Mostra altre',
+  Active: 'Attive',
+  Archive: 'Archivio',
   'Filter by status': 'Filtra per stato',
   'Status on this page': 'Stato in questa pagina',
   'Request from notification': 'Richiesta dalla notifica',
@@ -352,6 +363,7 @@ function openRequestFromAlert(id) {
   if (!user || !lastSnapshot) return;
   $('#status-filter').value = 'all';
   $('#request-search').value = '';
+  revealRequest(id);
   renderList(lastSnapshot);
   const card = Array.from($('#list').children).find((element) => element.dataset.requestId === id);
   if (card) {
@@ -363,6 +375,15 @@ function openRequestFromAlert(id) {
     subscribe();
     $('#list').scrollIntoView?.({ behavior: 'smooth', block: 'start' });
   }
+}
+// Opens the row of a request wherever it is: in its group and within the rows shown.
+function revealRequest(id) {
+  openRequests.add(id);
+  const active = (item) => ACTIVE_STATUSES.includes(item.data().status);
+  const target = lastSnapshot?.docs.find((item) => item.id === id);
+  if (!target) return;
+  requestGroup = active(target) ? 'active' : 'archive';
+  shownRows = Math.max(shownRows, lastSnapshot.docs.length);
 }
 function renderAdminAlerts() {
   const button = $('#enable-browser-alerts');
@@ -643,7 +664,9 @@ function renderMessageAlerts() {
   banner.hidden = !user || !messageAlerts.size;
   $('#message-alert-title').textContent = text('Новое сообщение', 'New message');
   $('#message-alert-open').textContent = text('Открыть сообщение', 'Open message');
+  for (const [id, head] of requestHeads) head.dataset.unread = String(messageAlerts.has(id));
   $('#message-alert-body').textContent = Array.from(messageAlerts.values())
+    .slice(-3)
     .map(
       (entry) => `${entry.request.callsign || '—'} · ${entry.request.route || '—'}\n${entry.body}`,
     )
@@ -1678,8 +1701,11 @@ function subscribe() {
 function renderList(snapshot) {
   closeChatSubscriptions();
   chatViews.clear();
+  requestHeads.clear();
   const list = $('#list');
   list.replaceChildren();
+  $('#request-groups').hidden = true;
+  $('#requests-more').hidden = true;
   const counts = { new: 0, review: 0, confirmed: 0 };
   for (const item of snapshot.docs)
     if (Object.hasOwn(counts, item.data().status)) counts[item.data().status]++;
@@ -1715,21 +1741,67 @@ function renderList(snapshot) {
     );
     list.append(p);
   }
-  for (const item of entries) {
+  const active = entries.filter((item) => ACTIVE_STATUSES.includes(item.data().status));
+  const archive = entries.filter((item) => !active.includes(item));
+  const grouped =
+    !requestDirectId && filter === 'all' && !search && !!active.length && !!archive.length;
+  const group = requestGroup || 'active';
+  if (grouped) {
+    // The owner reads the database page by page, so the numbers of one page would mislead.
+    const number = (items) => (isAdmin(user) ? '' : ` ${items.length}`);
+    $('#request-groups').hidden = false;
+    $('#group-active').textContent = text('Активные', 'Active') + number(active);
+    $('#group-archive').textContent = text('Архив', 'Archive') + number(archive);
+    $('#group-active').setAttribute('aria-pressed', String(group === 'active'));
+    $('#group-archive').setAttribute('aria-pressed', String(group === 'archive'));
+  }
+  const rows = grouped ? (group === 'active' ? active : archive) : entries;
+  $('#requests-more').hidden = rows.length <= shownRows;
+  $('#requests-more').textContent = text('Показать ещё', 'Show more');
+  if (snapshot.docs.length === 1 && onlyRequest !== snapshot.docs[0].id) {
+    onlyRequest = snapshot.docs[0].id;
+    openRequests.add(onlyRequest);
+  }
+  for (const item of rows.slice(0, shownRows)) {
     const d = item.data(),
       card = document.createElement('article');
     card.className = 'entry';
     card.dataset.requestId = item.id;
     card.tabIndex = -1;
     card.dataset.status = Object.hasOwn(statuses, d.status) ? d.status : 'unknown';
+    const head = document.createElement('button');
+    head.type = 'button';
+    head.className = 'entry-head';
+    head.dataset.unread = String(messageAlerts.has(item.id));
+    requestHeads.set(item.id, head);
     const title = document.createElement('strong');
-    title.textContent = `${d.type === 'flight' ? text('Совместный полёт', 'Fly together') : 'ATC'} · ${d.network}`;
+    title.textContent = d.route || '—';
+    const line = document.createElement('small');
+    line.textContent = `${displayDate(d.date)} ${d.time} · ${d.callsign}`;
+    const chip = document.createElement('span');
+    chip.className = 'entry-status';
+    chip.textContent = (statuses[d.status] || [d.status, d.status, d.status])[
+      language === 'it' ? 2 : language === 'en' ? 1 : 0
+    ];
+    head.append(title, line, chip);
     const details = document.createElement('p');
-    details.textContent = `${displayDate(d.date)} ${d.time} (${d.timezone})\n${d.callsign} · ${d.route}\n${text('Контакт', 'Contact')}: ${d.contact || '—'}${d.notes ? '\n' + d.notes : ''}`;
+    details.textContent = `${d.type === 'flight' ? text('Совместный полёт', 'Fly together') : 'ATC'} · ${d.network}\n${displayDate(d.date)} ${d.time} (${d.timezone})\n${d.callsign} · ${d.route}\n${text('Контакт', 'Contact')}: ${d.contact || '—'}${d.notes ? '\n' + d.notes : ''}`;
     if (isAdmin(user)) {
       details.textContent += `\n${text('Почта аккаунта', 'Account email')}: ${d.ownerEmail || text('нет данных', 'unavailable')}`;
     }
-    card.append(title, details);
+    card.append(head, details);
+    const showOpen = () => {
+      const open = openRequests.has(item.id);
+      card.dataset.open = String(open);
+      head.setAttribute('aria-expanded', String(open));
+      // The conversation is read from the database only for an open request.
+      if (open && !chatViews.has(item.id)) attachChat(card, item);
+    };
+    head.addEventListener('click', () => {
+      if (!openRequests.delete(item.id)) openRequests.add(item.id);
+      showOpen();
+      if (openRequests.has(item.id) && messageAlerts.has(item.id)) markMessagesRead(item.id);
+    });
 
     if (isAdmin(user)) {
       const label = document.createElement('label'),
@@ -1806,10 +1878,22 @@ function renderList(snapshot) {
       });
       card.append(button);
     }
-    attachChat(card, item);
+    showOpen();
     list.append(card);
   }
 }
+for (const group of ['active', 'archive'])
+  $(`#group-${group}`).addEventListener('click', () => {
+    requestGroup = group;
+    shownRows = ROWS_STEP;
+    if (lastSnapshot) renderList(lastSnapshot);
+  });
+$('#requests-more').addEventListener('click', () => {
+  const next = $('#list').children.length;
+  shownRows += ROWS_STEP;
+  if (lastSnapshot) renderList(lastSnapshot);
+  $('#list').children[next]?.focus?.();
+});
 function signInError(error) {
   if (['auth/popup-closed-by-user', 'auth/cancelled-popup-request'].includes(error?.code)) {
     notice(

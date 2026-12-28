@@ -20,8 +20,8 @@
       href="https://fonts.googleapis.com/css2?family=Manrope:wght@400..800&family=IBM+Plex+Mono:wght@400;500&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="style.css?v=live-353" />
-    <link rel="stylesheet" href="requests.css?v=232" />
+    <link rel="stylesheet" href="style.css?v=live-354" />
+    <link rel="stylesheet" href="requests.css?v=354" />
   </head>
   <body data-page="requests" class="requests-page" data-site-root="./">
     <!-- site-header -->
@@ -499,7 +499,12 @@
               </select></label
             >
             <p id="list-notice" role="status" aria-live="polite"></p>
+            <div id="request-groups" class="request-groups" role="group" hidden>
+              <button id="group-active" type="button" aria-pressed="true"></button>
+              <button id="group-archive" type="button" aria-pressed="false"></button>
+            </div>
             <div id="list" aria-live="polite"></div>
+            <button id="requests-more" class="requests-more" type="button" hidden></button>
             <nav id="request-pagination" class="chat-actions" aria-label="Request pages" hidden>
               <button
                 id="requests-previous"
@@ -536,9 +541,9 @@
       </section>
     </main>
     <!-- site-footer -->
-    <script defer src="page-shell.js?v=353"></script>
+    <script defer src="page-shell.js?v=354"></script>
     <script defer src="pwa.js?v=67"></script>
-    <script type="module" src="requests.js?v=276"></script>
-    <script type="module" src="request-status.js?v=353"></script>
+    <script type="module" src="requests.js?v=354"></script>
+    <script type="module" src="request-status.js?v=354"></script>
   </body>
 </html>

@@ -1145,7 +1145,7 @@ import {
   let earthScene = null;
   function readEarthScene() {
     const script = document.createElement('script');
-    script.src = document.body.dataset.siteRoot + 'globe-scene.js?v=353';
+    script.src = document.body.dataset.siteRoot + 'globe-scene.js?v=354';
     script.addEventListener('load', () => {
       try {
         earthScene = window.DKEarth(window.DK_LAND ?? []);

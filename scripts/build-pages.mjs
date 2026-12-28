@@ -305,10 +305,10 @@ ${navigation(page, root)}
       .replace(
         'style.css?v=cmel-links-96',
         page === 'account'
-          ? 'style.css?v=account-353'
+          ? 'style.css?v=account-354'
           : page === 'home' || page === 'booking' || page === 'tickets'
-            ? 'style.css?v=booking-353'
-            : 'style.css?v=live-353',
+            ? 'style.css?v=booking-354'
+            : 'style.css?v=live-354',
       );
     const parts = partsOf(page);
     if (!parts.includes('resources'))
@@ -331,8 +331,8 @@ ${navigation(page, root)}
     const script = (src, module = false) =>
       `<script ${module ? 'type="module"' : 'defer'} src="${root}${src}"></script>`;
     const assets = [
-      'page-shell.js?v=353',
-      'site-guide.js?v=353',
+      'page-shell.js?v=354',
+      'site-guide.js?v=354',
       ...parts.flatMap((part) => routes[part].scripts ?? []),
       'pwa.js?v=67',
     ].filter(
@@ -369,7 +369,7 @@ ${navigation(page, root)}
 ${siteHeader(page, root)}
 <main id="main" tabindex="-1">${heading}${main.trim().replaceAll('{{root}}', root)}</main>
 ${publicFooter}${guideMarkup}
-${assets.map((src) => script(src)).join('')}${script('request-status.js?v=353', true)}</body></html>
+${assets.map((src) => script(src)).join('')}${script('request-status.js?v=354', true)}</body></html>
 `,
     );
   }
