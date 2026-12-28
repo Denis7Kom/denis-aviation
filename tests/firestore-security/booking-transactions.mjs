@@ -119,6 +119,14 @@ export async function assertBookingTransactions(environment, project, host) {
     (await call('/reservations', 'dario', passenger('12A', 'economy', 'D'))).status,
     200,
   );
+  const inside = await store.transaction(async (tx) => ({
+    result: await tx.list('reservationFlights/' + id + '/seats'),
+    writes: [],
+  }));
+  assert.deepEqual(
+    inside.map((seat) => seat.id),
+    ['12A', '2A'],
+  );
   const change = { action: 'save', ...planned, id, aircraft: 'A320' };
   assert.equal((await admin(change)).data.error, 'confirm');
   const changed = await admin({ ...change, confirmed: 2 });

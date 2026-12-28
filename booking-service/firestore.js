@@ -45,7 +45,7 @@ export function firestore({ project, token, endpoint = 'https://firestore.google
       const problem = await response.json().catch(() => null);
       throw new FirestoreError(response.status, problem?.error?.status ?? 'UNAVAILABLE');
     }
-    if (path === ':batchGet' || path === ':runQuery') {
+    if (path === ':batchGet' || path.endsWith(':runQuery')) {
       const body = await response.text();
       return body.trim().startsWith('[')
         ? JSON.parse(body)
@@ -63,12 +63,11 @@ export function firestore({ project, token, endpoint = 'https://firestore.google
       const result = await request('/' + path);
       return result ? decode(result.fields) : null;
     },
-    async listDocuments(path, transaction) {
+    async listDocuments(path) {
       const documents = [];
       let pageToken = '';
       do {
         const query = new URLSearchParams({ pageSize: '100' });
-        if (transaction) query.set('transaction', transaction);
         if (pageToken) query.set('pageToken', pageToken);
         const result = await request('/' + path + '?' + query);
         documents.push(
@@ -82,7 +81,6 @@ export function firestore({ project, token, endpoint = 'https://firestore.google
       return documents;
     },
     async transaction(run) {
-      const { listDocuments } = this;
       for (let attempt = 0; attempt < 3; attempt++) {
         const { transaction } = await request(':beginTransaction', {});
         const tx = {
@@ -99,7 +97,22 @@ export function firestore({ project, token, endpoint = 'https://firestore.google
             );
             return paths.map((path) => rows.get(name + '/' + path) ?? null);
           },
-          list: (path) => listDocuments(path, transaction),
+          // All documents of a collection, read by a query: it takes the transaction in its body.
+          async list(path) {
+            const parts = path.split('/');
+            const collectionId = parts.pop();
+            const parent = parts.length ? '/' + parts.join('/') : '';
+            const rows = await request(parent + ':runQuery', {
+              structuredQuery: { from: [{ collectionId }] },
+              transaction,
+            });
+            return rows
+              .filter(({ document }) => document)
+              .map(({ document }) => ({
+                id: document.name.split('/').at(-1),
+                ...decode(document.fields),
+              }));
+          },
           create(path, data) {
             return {
               update: { name: name + '/' + path, fields: fields(data) },
