@@ -6581,8 +6581,7 @@ html:not(.navigation-ready) #menu {
 }
 .aircraft-viewport {
   --bleed: clamp(20px, 3.4vw, 40px);
-  overflow: auto;
-  max-height: min(40rem, 76vh);
+  overflow: auto hidden;
   margin-inline: calc(-1 * var(--bleed));
   border-block: 1px solid #1c3150;
   background: radial-gradient(80% 90% at 45% 50%, #17305a, #0a1628);
@@ -6895,7 +6894,7 @@ html:not(.navigation-ready) #menu {
 .seat[data-named] {
   cursor: help;
 }
-.seat[data-named] span {
+.seat[data-initials] span {
   font-size: 11px;
   letter-spacing: -0.02em;
 }
@@ -6927,12 +6926,6 @@ html:not(.navigation-ready) #menu {
   outline: 3px solid #0b4a9e;
   outline-offset: 0;
 }
-@media (min-width: 900px) {
-  .aircraft-viewport {
-    max-height: none;
-  }
-}
-
 /* The ticket to fill in: the same beige boarding pass as the issued one (DA-FR-159, #284). */
 .air-ticket {
   --ink-on-paper: #1b1416;

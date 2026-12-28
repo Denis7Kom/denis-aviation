@@ -70,6 +70,7 @@ const { readFileSync } = require('node:fs');
     // TCS-BOOK-13: every seat is drawn once, inside the page, over no other seat.
     for (const view of [
       { tall: false, width: 1252 },
+      { tall: false, width: 1326, close: true },
       { tall: true, width: 390 },
       { tall: true, width: 320 },
     ]) {
@@ -89,7 +90,8 @@ const { readFileSync } = require('node:fs');
             );
         }
         for (const [index, a] of places.entries()) {
-          assert(Math.min(a.width, a.height) > 23.9, `${code} ${a.seat.id}: at least 24 px`);
+          const least = view.close ? 19.9 : 23.9;
+          assert(a.width > least && a.height > 23.9, `${code} ${a.seat.id}: big enough`);
           assert(a.x >= 0 && a.x + a.width <= picture.width, `${code} ${a.seat.id}: inside`);
           assert(a.y >= 0 && a.y + a.height <= picture.height, `${code} ${a.seat.id}: inside`);
           for (const b of places.slice(index + 1))
@@ -106,6 +108,20 @@ const { readFileSync } = require('node:fs');
       assert.deepEqual(drawn.sort(), seats.map(({ id }) => id).sort(), code);
     }
   }
+
+  // TCS-BOOK-22: which cabins lie on a page of a computer and which stand nose up (DA-FR-246).
+  const lies = (code, width) => {
+    const { decks, engines } = resolveCabinLayout(code);
+    return decks.every(
+      (deck) => drawDeck({ ...deck, engines }, { tall: false, width, close: true }).width <= width,
+    );
+  };
+  for (const code of 'E190 B735 B739 A320 A321 A339 B772 B77W B78X A388'.split(' '))
+    assert(lies(code, 1326), code + ' lies on a laptop');
+  assert(!lies('A359', 1326), 'the A350 stands on a laptop');
+  assert(!lies('A388', 950), 'the A380 stands on a tablet');
+  const field = readFileSync('style.css', 'utf8').match(/\n\.aircraft-viewport \{[^}]*\}/)[0];
+  assert.doesNotMatch(field, /max-height/, 'the scheme has no scroll of its own');
 
   const a321 = resolveCabinLayout('A321');
   assert.deepEqual(seatFacts(findSeat(a321, '8B'), 'ru'), {

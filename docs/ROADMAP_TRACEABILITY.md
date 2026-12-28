@@ -147,5 +147,6 @@ Accessibility requirements DA-A11Y-01–10 and cases A11Y-01–10 extend DA-NFR-
 - #355: DA-SC-98 → DA-UC-69 → TCS-NET-01, TCS-NET-02, DA-FR-242, 243; `src/flight-log/routes.ts`, `src/flight-log/network.ts`, `src/pages/flights.html`, `tests/airport-network.cjs`.
 - #356: DA-SC-99 → DA-UC-70 → TCS-TER-01, TCS-TER-02, DA-FR-244, 245; `src/console/line.ts`, `src/console/terminal.ts`, `src/pages/console.js`, `src/pages/about.html`, `tests/terminal.cjs`.
 - #364: DA-UC-67 → TCS-MOV-04, DA-FR-234 to 237; correction of the colours of the seats: `style.css`, `tests/movement.cjs`.
+- #366: DA-SC-100 → DA-UC-18 → TCS-BOOK-22, DA-FR-246, DA-FR-177; `src/booking/aircraft-drawing.js`, `src/booking/seat-map.js`, `style.css`, `tests/seat-map.cjs`.
 - #48: DA-FR-147 → TCS-NOT-15; `src/account/channels.js`, `tests/push-switch.cjs`.
 - #336: DA-NFR-011 → TCS-TRACK-09; `booking-service/vatsim.js`, `booking-service/firestore.js`, `tests/network-tracker.cjs`.

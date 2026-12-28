@@ -274,10 +274,10 @@ ${navigation(page, root)}
       .replace(
         'style.css?v=cmel-links-96',
         page === 'account'
-          ? 'style.css?v=account-351'
+          ? 'style.css?v=account-352'
           : page === 'home' || page === 'booking' || page === 'tickets'
-            ? 'style.css?v=booking-351'
-            : 'style.css?v=live-351',
+            ? 'style.css?v=booking-352'
+            : 'style.css?v=live-352',
       );
     const parts = partsOf(page);
     if (!parts.includes('resources'))
@@ -300,7 +300,7 @@ ${navigation(page, root)}
     const script = (src, module = false) =>
       `<script ${module ? 'type="module"' : 'defer'} src="${root}${src}"></script>`;
     const assets = [
-      'page-shell.js?v=351',
+      'page-shell.js?v=352',
       'site-guide.js?v=67',
       ...parts.flatMap((part) => routes[part].scripts ?? []),
       'pwa.js?v=67',

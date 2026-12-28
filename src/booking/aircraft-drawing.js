@@ -15,7 +15,8 @@ const ROWS = ['front', 'quiet', 'last'];
 
 const range = (value, low, high) => Math.min(high, Math.max(low, value));
 
-export function drawDeck(source, { tall, width }) {
+// `close`: a mouse is exact enough for seats of 20 px along the aircraft, a finger is not.
+export function drawDeck(source, { tall, width, close = false }) {
   const { plan, wing } = source;
   const parts = plan.filter(({ cabin }) => cabin);
   const wide = parts.some(({ letters }) => letters.split('/').length === 3);
@@ -34,8 +35,8 @@ export function drawDeck(source, { tall, width }) {
   const seat = tall ? range((width - 44 - aisles * aisle) / across, 24, 32) : 26;
   const cabin = across * seat + aisles * aisle;
   const half = cabin / 2 + 12;
-  const nose = tall ? 118 : Math.max(88, half * 0.78);
-  const tail = wing ? (tall ? 200 : Math.max(150, half * 1.12)) : 84;
+  let nose = tall ? 118 : Math.max(88, half * 0.78);
+  let tail = wing ? (tall ? 200 : Math.max(150, half * 1.12)) : 84;
 
   const sizes = LENGTH[wide ? 'wide' : 'narrow'];
   const size = (item) => {
@@ -44,9 +45,21 @@ export function drawDeck(source, { tall, width }) {
     return item.rows.length * sizes[item.cabin];
   };
   const cabins = plan.reduce((sum, item) => sum + size(item), 0);
-  // A short cabin is stretched to the width of the page; a long one scrolls: a cell of a seat is
-  // never narrower than 24 px.
-  const stretch = tall || !wing ? 1 : range((width - nose - tail - 42) / cabins, 0.9, 1.35);
+  // A short cabin is stretched to the width of the page. A long one is pressed together, then its
+  // nose and tail, but a cell of a seat is never narrower than 24 px (DA-FR-246).
+  const stretch =
+    tall || !wing
+      ? 1
+      : range(
+          (width - (nose + tail) * (close ? 0.72 : 1) - 42) / cabins,
+          close ? 0.741 : 0.9,
+          1.35,
+        );
+  if (!tall && wing) {
+    const ends = range((width - 42 - cabins * stretch) / (nose + tail), 0.64, 1);
+    nose *= ends;
+    tail *= ends;
+  }
   const end = nose + cabins * stretch;
   const length = end + tail;
   const engines = source.engines === 4 ? [72, 176] : [wide ? 96 : 72];
