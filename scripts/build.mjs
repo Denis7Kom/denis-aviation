@@ -1,4 +1,4 @@
-import { basename } from 'node:path';
+import { basename, dirname } from 'node:path';
 import { build } from 'esbuild';
 import { buildPages } from './build-pages.mjs';
 import { routes } from '../src/pages/routes.mjs';
@@ -45,7 +45,7 @@ const result = await build({
 // A file that is mostly a library is read on demand and is kept small.
 const heavy = await build({
   ...options,
-  entryPoints: { 'globe-scene': 'src/globe/main.ts' },
+  entryPoints: { 'globe-scene': 'src/globe/main.ts', 'replay-map': 'src/replay/world.ts' },
   legalComments: 'inline',
   minify: true,
 });
@@ -57,6 +57,11 @@ const places = Object.entries(airports).map(([code, point]) => [
 ]);
 const outputs = [
   ...[...result.outputFiles, ...heavy.outputFiles].map(({ path, text }) => [basename(path), text]),
+  // The map of the replay draws in a worker, and a worker needs its own file on the site.
+  [
+    'vendor/maplibre-gl/maplibre-gl-worker.js',
+    await readFile('node_modules/maplibre-gl/dist/maplibre-gl-worker.mjs', 'utf8'),
+  ],
   ['assets/airports.json', JSON.stringify(Object.fromEntries(places)) + '\n'],
 ];
 for (const [file, text] of outputs) {
@@ -65,6 +70,7 @@ for (const [file, text] of outputs) {
       throw new Error(file + ' is stale. Run npm run build and commit the result.');
     }
   } else {
+    await mkdir(dirname(file), { recursive: true });
     await writeFile(file, text);
   }
 }

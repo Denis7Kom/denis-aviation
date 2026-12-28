@@ -10444,6 +10444,59 @@ html:not([lang='it']) .policy-note {
   border: 1px solid #22405c;
   border-radius: 14px;
 }
+.replay-world {
+  height: clamp(280px, 56svh, 460px);
+  overflow: hidden;
+  background: #03101c;
+  border: 1px solid #22405c;
+  border-radius: 14px;
+}
+.replay-world .maplibregl-ctrl-group {
+  background: #0c1626;
+  border: 1px solid #73baff55;
+}
+.replay-world .maplibregl-ctrl-group button {
+  width: 44px;
+  height: 44px;
+}
+.replay-world .maplibregl-ctrl-group button + button {
+  border-top-color: #73baff55;
+}
+.replay-world .maplibregl-ctrl-icon {
+  filter: invert(1);
+}
+.replay-world .maplibregl-cooperative-gesture-screen {
+  font-size: 18px;
+}
+.replay-place {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  text-shadow:
+    0 0 3px #071726,
+    0 0 6px #071726;
+}
+.replay-place::before {
+  width: 10px;
+  height: 10px;
+  background: #f5bb68;
+  border: 1.5px solid #03111d;
+  border-radius: 50%;
+  content: '';
+}
+.replay-views {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-top: 12px;
+}
+.replay-views .replay-status {
+  margin: 0;
+}
 .replay-land {
   fill: #1b3547;
   stroke: #3d6078;

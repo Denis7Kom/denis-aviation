@@ -1,5 +1,5 @@
 import { replayWords } from '../data/replay-words.js';
-import { drawMap, drawProfile } from './map.js';
+import { drawMap, drawProfile, PLANE } from './map.js';
 import { events, moment, readTrack } from './track.js';
 
 const GROUND = ['gate', 'pushback', 'taxiOut', 'taxiIn', 'parked', 'landing'];
@@ -8,6 +8,23 @@ const PROFILE = 72;
 const still = matchMedia('(prefers-reduced-motion: reduce)');
 const moves = () => !still.matches && !document.documentElement.classList.contains('motion-off');
 const clock = (time) => new Date(time).toISOString().slice(11, 16);
+
+// The library of the map is large: it is read once, when somebody asks for the map.
+let library;
+function readLibrary() {
+  library ??= new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = document.body.dataset.siteRoot + 'replay-map.js?v=350';
+    script.addEventListener('load', () => resolve(window.DKReplayMap));
+    script.addEventListener('error', () => {
+      script.remove();
+      library = undefined;
+      reject(new Error('The map is not available.'));
+    });
+    document.head.append(script);
+  });
+  return library;
+}
 
 function element(tag, className, text = '') {
   const node = document.createElement(tag);
@@ -61,7 +78,10 @@ export function createReplay(load, language) {
     slider.setAttribute('aria-label', words.slider);
     const controls = element('div', 'replay-controls');
     const steps = element('div', 'replay-events');
-    body.replaceChildren(map, facts, profile, slider, controls, steps);
+    const views = element('div', 'replay-views');
+    const answer = element('p', 'replay-status');
+    answer.setAttribute('role', 'status');
+    body.replaceChildren(map, views, facts, profile, slider, controls, steps);
     body.append(element('p', 'replay-source', words.source));
 
     const width = Math.max(280, Math.round(map.clientWidth || 720));
@@ -84,11 +104,47 @@ export function createReplay(load, language) {
     steps.append(...chips);
 
     let current = 0;
+    let world = null;
+    let closed = false;
+    const place = element('div', 'replay-world');
+    const view = button('button', words.world, () => (world ? showDrawing() : showWorld()));
+    views.append(view, answer);
+    function showDrawing() {
+      world?.remove();
+      world = null;
+      place.replaceWith(map);
+      view.textContent = words.world;
+    }
+    async function showWorld() {
+      if (view.getAttribute('aria-disabled') === 'true') return;
+      view.setAttribute('aria-disabled', 'true');
+      answer.textContent = words.worldLoading;
+      try {
+        const open = await readLibrary();
+        if (closed) return;
+        map.replaceWith(place);
+        const opened = await open(place, {
+          ...{ flight, ends, plane: PLANE, still: !moves(), land: window.DK_LAND ?? [] },
+          words: { ...words.worldTools, title: map.getAttribute('aria-label') },
+        });
+        if (closed) return opened.remove();
+        world = opened;
+        world.move(moment(flight, current));
+        view.textContent = words.drawing;
+        answer.textContent = '';
+      } catch {
+        showDrawing();
+        answer.textContent = words.worldDown;
+      } finally {
+        view.removeAttribute('aria-disabled');
+      }
+    }
     function go(seconds) {
       current = Math.min(flight.seconds, Math.max(0, seconds));
       const now = moment(flight, current);
       moveMap(now);
       moveProfile(now);
+      world?.move(now);
       const time = clock(flight.start + current * 1000);
       const texts = [
         time,
@@ -147,6 +203,8 @@ export function createReplay(load, language) {
     document.addEventListener('aviation:motion', settle);
     stop = () => {
       pause();
+      closed = true;
+      world?.remove();
       still.removeEventListener('change', settle);
       document.removeEventListener('aviation:motion', settle);
       stop = () => {};

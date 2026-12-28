@@ -4188,6 +4188,15 @@
       map: (route2) => `Карта пути ${route2}`,
       ...{ time: "Время UTC", phase: "Этап", altitude: "Высота", speed: "Скорость" },
       ...{ distance: "Пройдено", feet: "фут", knots: "уз", miles: "NM" },
+      ...{ world: "Приблизить и повернуть карту", drawing: "Вернуть схему" },
+      worldLoading: "Открываем карту…",
+      worldDown: "Карта сейчас недоступна, показана схема.",
+      worldTools: {
+        ...{ zoomIn: "Приблизить", zoomOut: "Отдалить", north: "Вернуть север наверх" },
+        wheel: "Чтобы менять масштаб, держите Ctrl и крутите колесо",
+        command: "Чтобы менять масштаб, держите ⌘ и крутите колесо",
+        fingers: "Двигайте карту двумя пальцами"
+      },
       phases: {
         ...{ unknown: "Нет данных", gate: "На стоянке", pushback: "Буксировка" },
         ...{ taxiOut: "Руление на вылет", takeoff: "Взлёт", climb: "Набор высоты" },
@@ -4208,6 +4217,15 @@
       map: (route2) => `Map of the track ${route2}`,
       ...{ time: "Time UTC", phase: "Phase", altitude: "Altitude", speed: "Speed" },
       ...{ distance: "Flown", feet: "ft", knots: "kt", miles: "NM" },
+      ...{ world: "Zoom and turn the map", drawing: "Back to the drawing" },
+      worldLoading: "Opening the map…",
+      worldDown: "The map is not available now, the drawing is shown.",
+      worldTools: {
+        ...{ zoomIn: "Zoom in", zoomOut: "Zoom out", north: "Turn the north up" },
+        wheel: "Hold Ctrl and scroll to zoom the map",
+        command: "Hold ⌘ and scroll to zoom the map",
+        fingers: "Move the map with two fingers"
+      },
       phases: {
         ...{ unknown: "No data", gate: "At the stand", pushback: "Pushback" },
         ...{ taxiOut: "Taxiing out", takeoff: "Take-off", climb: "Climb" },
@@ -4228,6 +4246,15 @@
       map: (route2) => `Mappa del percorso ${route2}`,
       ...{ time: "Ora UTC", phase: "Fase", altitude: "Quota", speed: "Velocità" },
       ...{ distance: "Percorso", feet: "ft", knots: "kt", miles: "NM" },
+      ...{ world: "Ingrandisci e ruota la mappa", drawing: "Torna allo schema" },
+      worldLoading: "Apertura della mappa…",
+      worldDown: "La mappa non è disponibile ora, è mostrato lo schema.",
+      worldTools: {
+        ...{ zoomIn: "Ingrandisci", zoomOut: "Riduci", north: "Riporta il nord in alto" },
+        wheel: "Tieni premuto Ctrl e usa la rotella per lo zoom",
+        command: "Tieni premuto ⌘ e usa la rotella per lo zoom",
+        fingers: "Muovi la mappa con due dita"
+      },
       phases: {
         ...{ unknown: "Nessun dato", gate: "Allo stand", pushback: "Pushback" },
         ...{ taxiOut: "Rullaggio in partenza", takeoff: "Decollo", climb: "Salita" },
@@ -4629,6 +4656,21 @@
   var still2 = matchMedia("(prefers-reduced-motion: reduce)");
   var moves = () => !still2.matches && !document.documentElement.classList.contains("motion-off");
   var clock2 = (time2) => new Date(time2).toISOString().slice(11, 16);
+  var library;
+  function readLibrary() {
+    library ??= new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src = document.body.dataset.siteRoot + "replay-map.js?v=350";
+      script.addEventListener("load", () => resolve(window.DKReplayMap));
+      script.addEventListener("error", () => {
+        script.remove();
+        library = void 0;
+        reject(new Error("The map is not available."));
+      });
+      document.head.append(script);
+    });
+    return library;
+  }
   function element5(tag, className, text8 = "") {
     const node2 = document.createElement(tag);
     node2.className = className;
@@ -4678,7 +4720,10 @@
       slider.setAttribute("aria-label", words.slider);
       const controls = element5("div", "replay-controls");
       const steps = element5("div", "replay-events");
-      body.replaceChildren(map, facts, profile, slider, controls, steps);
+      const views = element5("div", "replay-views");
+      const answer = element5("p", "replay-status");
+      answer.setAttribute("role", "status");
+      body.replaceChildren(map, views, facts, profile, slider, controls, steps);
       body.append(element5("p", "replay-source", words.source));
       const width = Math.max(280, Math.round(map.clientWidth || 720));
       const height = Math.round(Math.min(380, Math.max(220, width * 0.5)));
@@ -4698,11 +4743,47 @@
       });
       steps.append(...chips);
       let current = 0;
+      let world = null;
+      let closed = false;
+      const place = element5("div", "replay-world");
+      const view = button("button", words.world, () => world ? showDrawing() : showWorld());
+      views.append(view, answer);
+      function showDrawing() {
+        world?.remove();
+        world = null;
+        place.replaceWith(map);
+        view.textContent = words.world;
+      }
+      async function showWorld() {
+        if (view.getAttribute("aria-disabled") === "true") return;
+        view.setAttribute("aria-disabled", "true");
+        answer.textContent = words.worldLoading;
+        try {
+          const open2 = await readLibrary();
+          if (closed) return;
+          map.replaceWith(place);
+          const opened2 = await open2(place, {
+            ...{ flight, ends, plane: PLANE, still: !moves(), land: window.DK_LAND ?? [] },
+            words: { ...words.worldTools, title: map.getAttribute("aria-label") }
+          });
+          if (closed) return opened2.remove();
+          world = opened2;
+          world.move(moment(flight, current));
+          view.textContent = words.drawing;
+          answer.textContent = "";
+        } catch {
+          showDrawing();
+          answer.textContent = words.worldDown;
+        } finally {
+          view.removeAttribute("aria-disabled");
+        }
+      }
       function go(seconds) {
         current = Math.min(flight.seconds, Math.max(0, seconds));
         const now2 = moment(flight, current);
         moveMap(now2);
         moveProfile(now2);
+        world?.move(now2);
         const time2 = clock2(flight.start + current * 1e3);
         const texts = [
           time2,
@@ -4758,6 +4839,8 @@
       document.addEventListener("aviation:motion", settle);
       stop = () => {
         pause();
+        closed = true;
+        world?.remove();
         still2.removeEventListener("change", settle);
         document.removeEventListener("aviation:motion", settle);
         stop = () => {

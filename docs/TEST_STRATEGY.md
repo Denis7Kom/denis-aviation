@@ -1,6 +1,6 @@
 # Test Case Specification (TCS) and acceptance scenarios
 
-Reference: DA-TCS · Version: 0.2.77 · Status: Draft · Baseline: 3.11.1 / 60456ea5
+Reference: DA-TCS · Version: 0.2.78 · Status: Draft · Baseline: 3.11.1 / 60456ea5
 
 This document specifies tests; it is not a test execution report. All future scenarios are **not executed**. Existing implementation claims in [RAD](RAD.md) are based on code inspection, not proof of deployed behavior. Source and precedence for future requirements: [owner refinements](FUTURE_VATSIM_PASSENGER_EXPERIENCE.md). Record environment, commit, configuration, date, operator, result and sanitized evidence for every run. Do not record credentials, tokens or real passenger data.
 
@@ -256,6 +256,13 @@ The expected results come from DA-SC-67 to 71. PRE-01 to 05 and the service part
 | TCS-GLB-01 | Compute the point under the sun at the equinoxes, the solstices, in November and at 18:00 UTC.                                       | It differs from the almanac by less than 0.6°.                                                            | DA-FR-238             |
 | TCS-GLB-02 | Open both globes; press an airport; play a flight; compare the points with the coasts.                                               | Points lie on their coasts; the light side is right for the time; names are readable by day and by night. | DA-FR-238             |
 | TCS-GLB-03 | Watch the network while the page opens and scrolls; block the file; ask to save data; take the context away; turn the animation off. | The file is read once, near a globe; in each failure the former Earth stands there and works.             | DA-FR-239, DA-NFR-013 |
+
+## Map of the replay (#354)
+
+| Test       | Steps                                                                                                                                                                   | Expected result                                                                                                                                                                   | Requirement    |
+| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
+| TCS-RPL-05 | Compute the parts, the gaps, the flown way, the bounds and the course of made records, also over the 180th meridian; look for the library in the first load.            | The flown way has no part without data; the course east is 90°; the library is absent from the pages and from the installation; the worker is the one of the package.             | DA-FR-240, 241 |
+| TCS-RPL-06 | Open the map, move, zoom, turn, play, go back, close during the opening; block the file of the map and of its worker; phone and desktop; RU, EN, IT; watch the network. | The aircraft stands at the same moment on both pictures; only files of the site are read; after a failure the drawing is there with a line of text; no map is left after closing. | DA-FR-240, 241 |
 
 ## Detailed test case sheets
 

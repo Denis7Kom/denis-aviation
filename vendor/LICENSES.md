@@ -2,11 +2,14 @@
 
 Parts of these packages are inside the bundles of the site ([ADR-16](../docs/DECISION_REGISTER.md)). They keep their own licences; the versions are pinned in `package.json` and `package-lock.json`.
 
-| Package                                                          | Version | Licence | Bundle                        |
-| ---------------------------------------------------------------- | ------- | ------- | ----------------------------- |
-| Three.js (`three`)                                               | 0.188.0 | MIT     | `globe-scene.js`              |
-| Motion (`motion`, `framer-motion`, `motion-dom`, `motion-utils`) | 15.0.3  | MIT     | `palette.js`, `admin-page.js` |
-| Lenis (`lenis`)                                                  | 1.3.32  | MIT     | `home-motion.js`              |
+| Package                                                          | Version | Licence      | Bundle                                               |
+| ---------------------------------------------------------------- | ------- | ------------ | ---------------------------------------------------- |
+| Three.js (`three`)                                               | 0.188.0 | MIT          | `globe-scene.js`                                     |
+| Motion (`motion`, `framer-motion`, `motion-dom`, `motion-utils`) | 15.0.3  | MIT          | `palette.js`, `admin-page.js`                        |
+| Lenis (`lenis`)                                                  | 1.3.32  | MIT          | `home-motion.js`                                     |
+| MapLibre GL JS (`maplibre-gl`)                                   | 6.23.1  | BSD-3-Clause | `replay-map.js`, `maplibre-gl/maplibre-gl-worker.js` |
+
+The texts for MapLibre GL JS and the packages inside it are in [maplibre-gl/LICENSES.txt](maplibre-gl/LICENSES.txt).
 
 ## three
 
