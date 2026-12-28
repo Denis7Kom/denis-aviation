@@ -43,6 +43,13 @@ export const copy = {
     scheduleAirframe: 'Этого борта больше нет в авиапарке. Обновите страницу.',
     scheduleStored: 'Этот борт на хранении. Сначала верните его в строй в блоке «Авиапарк».',
     scheduleAirframeType: 'Этот борт другого типа. Выберите тип, как у борта.',
+    briefingNoPlan: 'Плана пока нет. Создайте его в SimBrief и возьмите сюда.',
+    briefingPilot: 'Нужен Pilot ID (число) или имя пользователя SimBrief.',
+    briefingRoute: ({ departure, arrival }) =>
+      `Последний план в SimBrief другой: ${departure} → ${arrival}. Создайте план для этого рейса.`,
+    briefingUser: 'SimBrief не нашёл план. Проверьте Pilot ID и что план уже создан.',
+    briefingDown: 'SimBrief сейчас не отвечает. Попробуйте позже.',
+    briefingUnreadable: 'Не удалось прочитать план SimBrief. Создайте его ещё раз.',
     fleetEmpty: 'Самолётов пока нет. Добавьте первый.',
     fleetRegistration:
       'Бортовой номер: латинские буквы и цифры, можно один дефис, например EI-DKO.',
@@ -53,6 +60,25 @@ export const copy = {
     fleetFull: 'В авиапарке 100 самолётов. Удалите лишний.',
     fleetPlanned: 'Самолёт в полёте или назначен на будущий рейс. Сначала уберите его с рейса.',
     fleetGone: 'Этого самолёта уже нет. Обновите страницу.',
+    routeHours: 'Время в воздухе: от 0 до 20 часов, первое меньше второго, например 2 и 4,5.',
+    routeNone: 'Подходящих аэропортов нет. Измените время или условия.',
+    routeNoKey:
+      'where2fly ещё не подключён: в сервис бронирования не введён ключ. Рейс можно добавить вручную.',
+    routeKey: 'where2fly не принял ключ. Проверьте его у автора сервиса.',
+    routeBusy: 'Слишком много запросов к where2fly. Подождите минуту.',
+    routeDown: 'where2fly сейчас не отвечает. Попробуйте позже.',
+    scheduleLost: ({ lost }) =>
+      `Сохранено. Внимание: рейс больше не стыкуется с рейсом ${lost.departure} → ${lost.arrival}: между ними должно быть от 1 до 24 часов.`,
+    voteCount: 'Нужно от 2 до 6 разных аэропортов, например LGAV, LEMG, GMMX.',
+    voteDay: 'Последний день: сегодня или позже, самое большее 90 дней вперёд.',
+    voteGone: 'Голосование уже изменилось. Обновите страницу.',
+    logEmpty: 'Завершённых рейсов пока нет. Рейс появится здесь сам после посадки.',
+    economyEmpty: 'Рейсов в журнале пока нет. Первый завершённый рейс появится здесь сам.',
+    economyRate:
+      'Ставка вне допустимых пределов. Проверьте выделенное поле, прежние ставки сохранены.',
+    logLanding: 'Скорость касания: целое число от 1 до 3000 фут/мин, например 184.',
+    logAirframe: 'Самолёт другого типа. Выберите борт того же типа, что и в рейсе.',
+    logGone: 'Этого рейса нет в журнале. Обновите страницу.',
     scheduleTime: 'Проверьте дату и время: время UTC, не дальше года вперёд.',
     scheduleAirport:
       'Такого аэропорта нет в списке. Нужен код ИКАО из четырёх букв, например LIRN.',
@@ -111,6 +137,13 @@ export const copy = {
     scheduleAirframe: 'This aircraft is no longer in the fleet. Reload the page.',
     scheduleStored: 'This aircraft is in storage. Return it to service in “The fleet” first.',
     scheduleAirframeType: 'This aircraft is of another type. Choose the type of the aircraft.',
+    briefingNoPlan: 'No plan yet. Create it in SimBrief and take it here.',
+    briefingPilot: 'A Pilot ID (a number) or a SimBrief username is needed.',
+    briefingRoute: ({ departure, arrival }) =>
+      `The last plan in SimBrief is another one: ${departure} → ${arrival}. Create a plan for this flight.`,
+    briefingUser: 'SimBrief has found no plan. Check the Pilot ID and that the plan is created.',
+    briefingDown: 'SimBrief does not answer now. Try again later.',
+    briefingUnreadable: 'The SimBrief plan could not be read. Create it once more.',
     fleetEmpty: 'No aircraft yet. Add the first one.',
     fleetRegistration:
       'Registration: Latin letters and digits, one hyphen at most, such as EI-DKO.',
@@ -121,6 +154,27 @@ export const copy = {
     fleetFull: 'There are 100 aircraft in the fleet. Delete one first.',
     fleetPlanned: 'The aircraft is flying or has a coming flight. Take it off the flight first.',
     fleetGone: 'This aircraft no longer exists. Reload the page.',
+    routeHours:
+      'Time in the air: 0 to 20 hours, the first less than the second, such as 2 and 4.5.',
+    routeNone: 'No airport fits. Change the time or the conditions.',
+    routeNoKey:
+      'where2fly is not connected yet: the booking service has no key. A flight can be added by hand.',
+    routeKey: 'where2fly has refused the key. Check it with the author of the service.',
+    routeBusy: 'Too many questions to where2fly. Wait a minute.',
+    routeDown: 'where2fly does not answer now. Try again later.',
+    scheduleLost: ({ lost }) =>
+      `Saved. Note: this flight no longer connects with ${lost.departure} → ${lost.arrival}. There must be 1 to 24 hours between them.`,
+    voteCount: '2 to 6 different airports are needed, for example LGAV, LEMG, GMMX.',
+    voteDay: 'The last day is today or later, at most 90 days ahead.',
+    voteGone: 'The vote has already changed. Reload the page.',
+    logEmpty: 'No completed flights yet. A flight appears here by itself after the landing.',
+    economyEmpty:
+      'No flights in the log yet. The first completed flight will appear here by itself.',
+    economyRate:
+      'The rate is out of its range. Check the selected field; the previous rates are kept.',
+    logLanding: 'Landing rate: a whole number from 1 to 3000 ft/min, such as 184.',
+    logAirframe: 'The aircraft is of another type. Choose one of the type of the flight.',
+    logGone: 'This flight is not in the log. Reload the page.',
     scheduleTime: 'Check the date and time: UTC, at most a year ahead.',
     scheduleAirport: 'This airport is not in the list. Use a four-letter ICAO code such as LIRN.',
     scheduleSame: 'Departure and arrival must be different airports.',
@@ -180,6 +234,14 @@ export const copy = {
     scheduleStored:
       'Questo aereo è in deposito. Prima rimettilo in servizio nel blocco «La flotta».',
     scheduleAirframeType: 'Questo aereo è di un altro tipo. Scegli il tipo dell’aereo.',
+    briefingNoPlan: 'Ancora nessun piano. Crealo in SimBrief e prendilo qui.',
+    briefingPilot: 'Serve il Pilot ID (un numero) o il nome utente SimBrief.',
+    briefingRoute: ({ departure, arrival }) =>
+      `L’ultimo piano in SimBrief è un altro: ${departure} → ${arrival}. Crea un piano per questo volo.`,
+    briefingUser:
+      'SimBrief non ha trovato il piano. Controlla il Pilot ID e che il piano sia creato.',
+    briefingDown: 'SimBrief non risponde. Riprova più tardi.',
+    briefingUnreadable: 'Impossibile leggere il piano SimBrief. Crealo di nuovo.',
     fleetEmpty: 'Ancora nessun aereo. Aggiungi il primo.',
     fleetRegistration:
       'Registrazione: lettere latine e cifre, al massimo un trattino, per esempio EI-DKO.',
@@ -190,6 +252,25 @@ export const copy = {
     fleetFull: 'Nella flotta ci sono 100 aerei. Prima eliminane uno.',
     fleetPlanned: 'L’aereo è in volo o ha un volo futuro. Prima toglilo dal volo.',
     fleetGone: 'Questo aereo non esiste più. Ricarica la pagina.',
+    routeHours: 'Tempo in volo: da 0 a 20 ore, il primo minore del secondo, per esempio 2 e 4,5.',
+    routeNone: 'Nessun aeroporto adatto. Cambia il tempo o le condizioni.',
+    routeNoKey:
+      'where2fly non è ancora collegato: manca la chiave nel servizio di prenotazione. Il volo si può aggiungere a mano.',
+    routeKey: 'where2fly ha rifiutato la chiave. Verificala con l’autore del servizio.',
+    routeBusy: 'Troppe richieste a where2fly. Attendi un minuto.',
+    routeDown: 'where2fly non risponde. Riprova più tardi.',
+    scheduleLost: ({ lost }) =>
+      `Salvato. Attenzione: il volo non è più in coincidenza con ${lost.departure} → ${lost.arrival}. Tra i due servono da 1 a 24 ore.`,
+    voteCount: 'Servono da 2 a 6 aeroporti diversi, per esempio LGAV, LEMG, GMMX.',
+    voteDay: 'L’ultimo giorno è oggi o più tardi, al massimo tra 90 giorni.',
+    voteGone: 'La votazione è già cambiata. Ricarica la pagina.',
+    logEmpty: 'Ancora nessun volo completato. Il volo compare qui da solo dopo l’atterraggio.',
+    economyEmpty: 'Il diario è ancora vuoto. Il primo volo completato apparirà qui da solo.',
+    economyRate:
+      'Il valore è fuori dai limiti. Controlla il campo selezionato; i valori precedenti restano.',
+    logLanding: 'Velocità di contatto: un intero da 1 a 3000 ft/min, per esempio 184.',
+    logAirframe: 'L’aereo è di un altro tipo. Scegline uno del tipo del volo.',
+    logGone: 'Questo volo non è nel diario. Ricarica la pagina.',
     scheduleTime: 'Controlla data e ora: UTC, al massimo un anno in avanti.',
     scheduleAirport:
       'Aeroporto non in elenco. Usa un codice ICAO di quattro lettere, per esempio LIRN.',
@@ -219,6 +300,9 @@ const calm = [
   'clubEmpty',
   'scheduleEmpty',
   'fleetEmpty',
+  'logEmpty',
+  'routeNone',
+  'briefingNoPlan',
 ];
 const done = ['ticketCancelled', 'saved', 'resetDone', 'discountSaved'];
 

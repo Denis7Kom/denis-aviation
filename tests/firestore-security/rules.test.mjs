@@ -133,6 +133,12 @@ try {
       ['liveFlightManual', 'current'],
       ['flightSchedule', 'current'],
       ['fleet', 'current'],
+      ['flightBriefings', 'pilot'],
+      ['flightLog', 'current'],
+      ['flightTracks', 'index'],
+      ['virtualEconomy', 'current'],
+      ['destinationVote', 'current'],
+      ['reservationUsers', 'alice', 'votes', 'current'],
       ['reservationUsers', 'alice', 'journeys', 'flight-1'],
       ['reservationUsers', 'alice', 'ledger', 'flight-1-1'],
     ]) {

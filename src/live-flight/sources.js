@@ -18,7 +18,7 @@ async function response(url, signal) {
 }
 
 // Address of the booking service, or null when the configuration cannot be trusted.
-async function serviceAddress(signal) {
+export async function serviceAddress(signal) {
   const config = await (
     await fetch(
       new URL((document.body?.dataset?.siteRoot ?? '') + 'booking-config.json', document.baseURI),
@@ -31,8 +31,9 @@ async function serviceAddress(signal) {
   return base.href.replace(/\/$/, '');
 }
 
-// Published flights of the owner's schedule, or null when the service does not answer (DA-FR-184).
-export async function fetchSchedule(signal) {
+// The published flights with the journeys that they make (DA-FR-184, 217), or null when the service
+// does not answer.
+export async function fetchTimetable(signal) {
   const base = await serviceAddress(signal);
   if (!base) return null;
   const result = await fetch(base + '/schedule', {
@@ -41,30 +42,40 @@ export async function fetchSchedule(signal) {
     headers: { Accept: 'application/json' },
   });
   if (!result.ok) return null;
-  const { flights } = await result.json();
+  const { flights, journeys } = await result.json();
   if (!Array.isArray(flights)) return null;
-  return flights.filter(
+  const known = flights.filter(
     (flight) =>
       Number.isSafeInteger(flight?.departsAt) &&
       icao(flight.departure) &&
       icao(flight.arrival) &&
       /^[A-Z0-9]{2,8}$/.test(flight.aircraft),
   );
+  const ids = new Set(known.map(({ id }) => id));
+  const complete = (journey) => journey?.flights?.every((id) => ids.has(id));
+  return { flights: known, journeys: (journeys ?? []).filter(complete) };
 }
 
-// Individual aircraft of the fleet, or null when the service does not answer (DA-FR-202).
-export async function fetchFleet(signal) {
+export const fetchSchedule = async (signal) => (await fetchTimetable(signal))?.flights ?? null;
+
+async function fetchList(path, name, signal) {
   const base = await serviceAddress(signal);
   if (!base) return null;
-  const result = await fetch(base + '/fleet', {
+  const result = await fetch(base + path, {
     signal,
     credentials: 'omit',
     headers: { Accept: 'application/json' },
   });
   if (!result.ok) return null;
-  const { aircraft } = await result.json();
-  return Array.isArray(aircraft) ? aircraft : null;
+  const { [name]: list } = await result.json();
+  return Array.isArray(list) ? list : null;
 }
+
+// Each list is null when the service does not answer.
+// Individual aircraft of the fleet (DA-FR-202).
+export const fetchFleet = (signal) => fetchList('/fleet', 'aircraft', signal);
+// Completed flights that the site has recorded (DA-FR-210).
+export const fetchLog = (signal) => fetchList('/log', 'flights', signal);
 
 // The nearest published flight within 24 hours, for the home card (DA-FR-185).
 export function nextOfSchedule(flights, now) {
@@ -74,7 +85,7 @@ export function nextOfSchedule(flights, now) {
         status === 'published' && departsAt > now - 3 * HOUR && departsAt <= now + 24 * HOUR,
     )
     .sort((a, b) => a.departsAt - b.departsAt)[0];
-  return next ? { ...next, callsign: '', arrivesAt: null, unfiled: true } : null;
+  return next ? { ...next, callsign: '', arrivesAt: next.arrivesAt ?? null, unfiled: true } : null;
 }
 
 // Values entered by hand by the administrator for the current flight (DA-FR-131).

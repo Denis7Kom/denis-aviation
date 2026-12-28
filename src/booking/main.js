@@ -12,11 +12,17 @@ import {
   turnLetters,
 } from './ticket-motion.js';
 import { ticketView } from './ticket-view.js';
+import { POLICY_VERSION } from '../data/policy-version.js';
 import { skyclubPoints } from '../data/skyclub-points.js';
 
 const labels = {
   ru: {
     choose: 'Выберите рейс',
+    leg: (number, count) => `Рейс ${number} из ${count}`,
+    onward: 'Следующий рейс вашего маршрута',
+    onwardSeat: 'Выбрать место',
+    onwardOwn: 'Открыть билет на следующий рейс',
+    onwardGone: 'На следующий рейс билеты уже не продаются. Оформленный билет остаётся в силе.',
     estimated: 'в пути около',
     gone: 'На этот рейс билеты уже не продаются. Можно выбрать другой.',
     removing: 'Данные аккаунта удаляются. Повторите запрос удаления.',
@@ -49,6 +55,11 @@ const labels = {
   },
   en: {
     choose: 'Choose a flight',
+    leg: (number, count) => `Flight ${number} of ${count}`,
+    onward: 'The next flight of your journey',
+    onwardSeat: 'Choose a seat',
+    onwardOwn: 'Open the ticket for the next flight',
+    onwardGone: 'Tickets for the next flight are no longer on sale. The issued ticket stays valid.',
     estimated: 'about',
     gone: 'Tickets for this flight are no longer on sale. You can choose another one.',
     removing: 'Account data removal is in progress. Retry the removal request.',
@@ -81,6 +92,12 @@ const labels = {
   },
   it: {
     choose: 'Scegli un volo',
+    leg: (number, count) => `Volo ${number} di ${count}`,
+    onward: 'Il prossimo volo del tuo viaggio',
+    onwardSeat: 'Scegli il posto',
+    onwardOwn: 'Apri il biglietto del prossimo volo',
+    onwardGone:
+      'I biglietti per il prossimo volo non sono più in vendita. Il biglietto emesso resta valido.',
     estimated: 'circa',
     gone: 'I biglietti per questo volo non sono più in vendita. Puoi sceglierne un altro.',
     removing: 'Eliminazione dei dati in corso. Ripeti la richiesta di eliminazione.',
@@ -113,9 +130,6 @@ const labels = {
   },
 };
 
-// Version of docs/PRIVACY_POLICY.md accepted by signing in (DA-FR-133).
-const POLICY_VERSION = '2.3';
-
 const root = document.querySelector('[data-booking-root]');
 const status = root.querySelector('[data-booking-status]');
 const login = root.querySelector('[data-booking-login]');
@@ -132,6 +146,8 @@ const person = root.querySelector('[data-booking-person]');
 const lead = root.querySelector('[data-booking-lead]');
 const next = root.querySelector('[data-booking-next]');
 const flightsNode = root.querySelector('[data-booking-flights]');
+const journeyNode = root.querySelector('[data-booking-journey]');
+const onwardNode = root.querySelector('[data-booking-onward]');
 const aboutNode = root.querySelector('[data-booking-about]');
 const mapNode = root.querySelector('[data-booking-map]');
 const scheme = createSeatMap(mapNode, chooseSeat);
@@ -148,7 +164,14 @@ let flights = []; // open for tickets now, the nearest first
 let blockMinutes = 0; // estimated, until the plan is filed
 // The flight chosen in the schedule or above the scheme (DA-FR-189).
 let wanted = docked ? '' : (new URLSearchParams(location.search).get('flight') ?? '');
-if (!/^[a-f0-9-]{36}$/.test(wanted)) wanted = '';
+const isFlight = (id) => /^[a-f0-9-]{36}$/.test(id);
+if (!isFlight(wanted)) wanted = '';
+// The flights of a journey with transfers, booked one after another (DA-FR-218).
+const journey = wanted
+  ? [wanted, ...(new URLSearchParams(location.search).get('onward') ?? '').split(',')]
+      .filter(isFlight)
+      .slice(0, 3)
+  : [];
 let taken = new Map(); // seat → name of the passenger, empty when it is not public
 let fare = null;
 let discount = 100;
@@ -261,6 +284,37 @@ function renderTicket() {
   showTicket(ticket, locale(), journeys);
 }
 
+const ownTicket = (id) => tickets.find((item) => item.id === id && item.status !== 'cancelled');
+const knownFlight = (id) =>
+  id === itinerary?.id ? itinerary : (flights.find((flight) => flight.id === id) ?? ownTicket(id));
+
+// The place in the journey above the scheme, and the next flight below an issued ticket.
+function renderJourney() {
+  const text = copy();
+  const place = journey.length > 1 ? journey.indexOf(ticket?.id ?? itinerary?.id) : -1;
+  const legs = journey.map(knownFlight);
+  const names = legs.every(Boolean) ? [legs[0].departure, ...legs.map((leg) => leg.arrival)] : [];
+  journeyNode.hidden = place < 0;
+  journeyNode.textContent =
+    place < 0
+      ? ''
+      : [text.leg(place + 1, journey.length), names.join(' → ')].filter(Boolean).join(': ');
+  const id = ticket && place >= 0 ? journey[place + 1] : '';
+  onwardNode.hidden = !id;
+  if (!id) return onwardNode.replaceChildren();
+  const flight = knownFlight(id);
+  if (!flight) return onwardNode.replaceChildren(node('p', text.onwardGone));
+  const when = `${utc(flight.departsAt, { day: 'numeric', month: 'long' })}, ${clockOf(flight)}`;
+  const button = node('button', ownTicket(id) ? text.onwardOwn : text.onwardSeat, 'button primary');
+  button.type = 'button';
+  button.dataset.flight = id;
+  onwardNode.replaceChildren(
+    node('h3', text.onward),
+    node('p', `${when} · ${flight.departure} → ${flight.arrival} · ${flight.aircraft}`),
+    button,
+  );
+}
+
 // Pilot wings for one step of the podium; the metal comes from the style of the step.
 function wings(place) {
   const badge = node('span', '', 'podium-wings');
@@ -366,6 +420,9 @@ async function loadTickets(id) {
     tickets = [];
     journeys = [];
   }
+  // A flight of the journey that already has a ticket gives way to the next one.
+  const free = journey.find((flight) => !ownTicket(flight));
+  if (!ticket && !seat && free && journey.includes(wanted) && ownTicket(wanted)) openOther(free);
   render();
 }
 
@@ -415,6 +472,7 @@ function render() {
   if (!form.hidden) renderDraft();
   statusText(message);
   renderTicket();
+  renderJourney();
   renderTickets();
   renderTop();
 }
@@ -623,18 +681,41 @@ listNode.addEventListener('click', (event) => {
   ticketNode.focus();
 });
 
-flightsNode.addEventListener('click', async (event) => {
-  const id = event.target.closest('button')?.dataset.flight;
-  if (busy || uncertain || !id || (id === itinerary?.id && !ticket)) return;
+async function openOther(id) {
   wanted = id;
   ticket = null;
   seat = null;
   pending = null;
   fare = null;
   recoverable = false;
-  if (!docked) history.replaceState(null, '', '?flight=' + id);
+  if (!docked) {
+    const rest = journey.slice(journey.indexOf(id) + 1).join(',');
+    const onward = journey.includes(id) && rest ? '&onward=' + rest : '';
+    history.replaceState(null, '', '?flight=' + id + onward);
+  }
   await opening;
   await openFlight();
+}
+
+flightsNode.addEventListener('click', (event) => {
+  const id = event.target.closest('button')?.dataset.flight;
+  if (busy || uncertain || !id || (id === itinerary?.id && !ticket)) return;
+  openOther(id);
+});
+
+onwardNode.addEventListener('click', async (event) => {
+  const id = event.target.closest('button')?.dataset.flight;
+  if (busy || !id) return;
+  const own = ownTicket(id);
+  if (own) {
+    ticket = own;
+    render();
+    ticketNode.focus();
+    return;
+  }
+  await openOther(id);
+  lead.scrollIntoView({ block: 'start' });
+  journeyNode.focus({ preventScroll: true });
 });
 
 document.addEventListener('aviation:language', render);

@@ -182,6 +182,11 @@ service cloud.firestore {
     match /liveFlightManual/{document=**} { allow read, write: if false; }
     match /flightSchedule/{document=**} { allow read, write: if false; }
     match /fleet/{document=**} { allow read, write: if false; }
+    match /flightBriefings/{document=**} { allow read, write: if false; }
+    match /flightLog/{document=**} { allow read, write: if false; }
+    match /flightTracks/{document=**} { allow read, write: if false; }
+    match /virtualEconomy/{document=**} { allow read, write: if false; }
+    match /destinationVote/{document=**} { allow read, write: if false; }
     match /liveFlight/current {
       allow get: if true;
       allow list, delete: if false;

@@ -1,7 +1,7 @@
 import coordinates from './airport-coordinates.json' with { type: 'json' };
 import { resolveCabinLayout } from '../src/data/cabin-layouts.js';
 import { awaitsDeparture, phasePermitsBooking } from '../src/flight-lifecycle/phase.js';
-import { estimatedMinutes } from './fare.js';
+import { arrivesAt, journeys, lostConnection } from './connections.js';
 import { FLEET_PATH, assign } from './fleet.js';
 import {
   cancelSale,
@@ -25,8 +25,11 @@ const MATCH_WINDOW = 3 * HOUR;
 const FOLLOWED_FOR = 48 * HOUR;
 const AHEAD = 366 * 24 * HOUR;
 const LIMIT = 200;
-const EDITABLE = ['draft', 'scheduled', 'published'];
+export const EDITABLE = ['draft', 'scheduled', 'published'];
 export const AWAITING = ['scheduled', 'published'];
+
+// The plan of SimBrief that belongs to a flight (DA-FR-206).
+export const briefingPath = (id) => 'flightBriefings/' + id;
 
 // A plan can be filed a day ahead of the flight.
 const PLAN_AHEAD = 24 * HOUR + MATCH_WINDOW;
@@ -70,17 +73,13 @@ function read(input, now) {
   return { departsAt, departure, arrival, aircraft, callsign, note, status: input.status };
 }
 
-// A rough block time, enough to see that two flights of one pilot overlap.
-const endsAt = ({ departsAt, departure, arrival }) =>
-  departsAt + estimatedMinutes(departure, arrival) * 60_000;
-
 const overlaps = (flight, flights) =>
   flights.some(
     (other) =>
       other.id !== flight.id &&
       [...EDITABLE, 'departed'].includes(other.status) &&
-      other.departsAt < endsAt(flight) &&
-      flight.departsAt < endsAt(other),
+      other.departsAt < arrivesAt(flight) &&
+      flight.departsAt < arrivesAt(other),
   );
 
 async function change(store, owner, now, run) {
@@ -138,13 +137,26 @@ export async function saveFlight(store, owner, input, now, allocateId = () => cr
     if (value.status !== 'draft' && value.departsAt <= now && !kept) refuse('past');
     const airframe = clean(input.airframe);
     const [fleet] = airframe ? await tx.get(FLEET_PATH) : [];
-    const bare = { id, createdAt: previous?.createdAt ?? now, ...value };
+    // The block time of the plan stays while the route and the type stay (DA-FR-208).
+    const same = ['departure', 'arrival', 'aircraft'].every(
+      (key) => previous?.[key] === value[key],
+    );
+    const bare = {
+      ...{ id, createdAt: previous?.createdAt ?? now, ...value },
+      ...(same && previous.blockMinutes ? { blockMinutes: previous.blockMinutes } : {}),
+    };
     const { flight, away } = assign(fleet, flights, bare, airframe);
+    const saved = [...flights.filter((other) => other.id !== id), flight];
+    const lost = lostConnection(flights, saved, id);
     return {
-      flights: [...flights.filter((other) => other.id !== id), flight],
+      flights: saved,
       action: 'schedule-save',
       target: id,
-      result: { overlap: overlaps(flight, flights), ...(away ? { away } : {}) },
+      result: {
+        overlap: overlaps(flight, flights),
+        ...(away ? { away } : {}),
+        ...(lost ? { lost } : {}),
+      },
       writes: await changeSales(tx, previous, flight, input, now),
     };
   });
@@ -183,7 +195,9 @@ export async function removeFlight(store, owner, input, now) {
       const { sold } = await readSales(tx, flight.id);
       if (sold.length) refuse('sold', { tickets: sold.length });
     }
+    const [plan] = await tx.get(briefingPath(flight.id));
     return {
+      writes: plan ? [tx.delete(briefingPath(flight.id))] : [],
       flights: flights.filter(({ id }) => id !== input.id),
       action: 'schedule-remove',
       target: input.id,
@@ -238,8 +252,15 @@ export async function withTickets(store, flights) {
   return flights.map((flight) => ({ ...flight, tickets: sold.get(flight.id) ?? 0 }));
 }
 
+// The planner also shows when a flight arrives and where the next one goes on (DA-FR-216).
+export const ownFlights = async (store, flights) =>
+  (await withTickets(store, flights)).map((flight) => ({
+    ...flight,
+    arrivesAt: arrivesAt(flight),
+  }));
+
 export const ownSchedule = async (store) => ({
-  flights: await withTickets(store, listed(await store.get(SCHEDULE_PATH))),
+  flights: await ownFlights(store, listed(await store.get(SCHEDULE_PATH))),
 });
 
 // What a visitor may know: no draft, no scheduled flight, no callsign and no note.
@@ -255,20 +276,22 @@ export async function publicSchedule(store, now) {
       (openForBooking(flight, now) || phasePermitsBooking(live, now))
     );
   };
-  const flights = listed(await store.get(SCHEDULE_PATH))
-    .filter(
-      ({ status, wasPublic, departsAt }) =>
-        (status === 'published' && departsAt > now - MATCH_WINDOW) ||
-        (status === 'cancelled' && wasPublic === true && departsAt > now),
-    )
-    .map((flight) => {
-      const { id, departsAt, departure, arrival, aircraft, status, registration } = flight;
-      return {
-        ...{ id, departsAt, departure, arrival, aircraft, status, bookable: bookable(flight) },
-        ...(registration ? { registration } : {}),
-      };
-    });
-  return { flights };
+  const shown = listed(await store.get(SCHEDULE_PATH)).filter(
+    ({ status, wasPublic, departsAt }) =>
+      (status === 'published' && departsAt > now - MATCH_WINDOW) ||
+      (status === 'cancelled' && wasPublic === true && departsAt > now),
+  );
+  const flights = shown.map((flight) => {
+    const { id, departsAt, departure, arrival, aircraft, status } = flight;
+    const { registration, blockMinutes } = flight;
+    return {
+      ...{ id, departsAt, departure, arrival, aircraft, status, bookable: bookable(flight) },
+      ...(registration ? { registration } : {}),
+      // The arrival of the SimBrief plan (DA-FR-208).
+      ...(blockMinutes ? { arrivesAt: departsAt + blockMinutes * 60_000 } : {}),
+    };
+  });
+  return { flights, journeys: journeys(shown.filter(bookable)) };
 }
 
 // The awaited flight of the schedule that a filed plan or a connection belongs to: the same route
@@ -319,10 +342,11 @@ function planOf(live, flights) {
 
 const over = (record) => ['completed', 'closed'].includes(record?.status);
 
-// Another type takes the aircraft of the fleet off the flight (DA-FR-203).
+// Another type takes the aircraft of the fleet and the block time of the plan off the flight
+// (DA-FR-203, 208).
 function retyped(flight, aircraft) {
   if (flight.aircraft === aircraft) return flight;
-  const { airframe: _, registration: __, ...rest } = flight;
+  const { airframe: _, registration: __, blockMinutes: ___, ...rest } = flight;
   return { ...rest, aircraft };
 }
 

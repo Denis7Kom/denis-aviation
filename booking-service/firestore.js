@@ -218,6 +218,7 @@ export function firestore({ project, token, endpoint = 'https://firestore.google
         'journeys',
         'ledger',
         'profile',
+        'votes',
       ]) {
         for (let batch = 0; batch < 20; batch++) {
           const result = await request('/' + owner + '/' + collection + '?pageSize=100');

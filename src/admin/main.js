@@ -1,10 +1,16 @@
 import { createFlightAdmin } from '../../flight-admin.js';
 import { readPublicFlight } from '../flight-lifecycle/store.js';
 import { createAboard } from './aboard.js';
+import { createBriefing } from './briefing.js';
 import { copy, language, note } from './copy.js';
+import { createEconomy } from './economy.js';
 import { createFleet } from './fleet.js';
+import { createFlightLog } from './flight-log.js';
+import { createReplay } from '../replay/player.js';
 import { createReview } from './review.js';
+import { createRouteFinder } from './route-finder.js';
 import { createSchedule } from './schedule.js';
+import { createVote } from './vote.js';
 
 const REFRESH = 60_000;
 const root = document.querySelector('.admin-panel');
@@ -33,15 +39,42 @@ function watch(id) {
   root.querySelector('#admin-manifest').scrollIntoView({ block: 'start' });
 }
 nowButton.addEventListener('click', () => watch(''));
+const briefing = createBriefing(root.querySelector('#admin-briefing'), api);
 const schedule = createSchedule(
   root.querySelector('#admin-schedule'),
   (input) => api('/admin/schedule', input),
-  watch,
+  { showAboard: watch, prepare: briefing.open },
+);
+const routeFinder = createRouteFinder(
+  root.querySelector('#admin-routes'),
+  (input) => api('/admin/routes', input),
+  schedule.plan,
+);
+const vote = createVote(root.querySelector('#admin-vote'), {
+  read: () => api('/admin/vote'),
+  send: (input) => api('/admin/vote', input),
+  plan: schedule.plan,
+});
+const replay = createReplay((id) => api('/replay?flight=' + encodeURIComponent(id)), language);
+const flightLog = createFlightLog(
+  root.querySelector('#admin-log'),
+  () => api('/admin/log'),
+  (input) => api('/admin/log', input),
+  replay,
+);
+const economy = createEconomy(
+  root.querySelector('#admin-economy'),
+  () => api('/admin/economy'),
+  (input) => api('/admin/economy', input),
 );
 const fleet = createFleet(
   root.querySelector('#admin-fleet'),
   (input) => api('/admin/fleet', input),
-  schedule.setFleet,
+  (aircraft) => {
+    schedule.setFleet(aircraft);
+    flightLog.setFleet(aircraft);
+    routeFinder.setFleet(aircraft);
+  },
 );
 let gates = null;
 let endpoint = '';
@@ -265,9 +298,18 @@ function open(user) {
   aboard.wait();
   schedule.wait();
   fleet.wait();
+  flightLog.wait();
+  economy.wait();
+  replay.close();
+  routeFinder.wait();
+  vote.wait();
+  briefing.close();
   loadAboard(id);
   loadSchedule(id);
   loadFleet(id);
+  flightLog.load(() => id === generation);
+  economy.load(() => id === generation);
+  vote.load(() => id === generation);
   loadDiscount(id);
   loadFlightData(id);
   loadClub(id);
@@ -319,6 +361,11 @@ new MutationObserver(() => {
   aboard.render();
   schedule.render();
   fleet.render();
+  flightLog.render();
+  economy.render();
+  routeFinder.render();
+  vote.render();
+  briefing.render();
   renderClub();
 }).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
 

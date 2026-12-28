@@ -30,354 +30,6 @@
     mod
   ));
 
-  // src/data/skyclub-points.js
-  var POINTS_PER_HOUR = 100;
-  function skyclubPoints(durationMs) {
-    return Math.round(durationMs / 36e5 * POINTS_PER_HOUR);
-  }
-
-  // src/account/notifier.js
-  var NOTIFIER = "https://denis-aviation.deniska7best.workers.dev";
-  async function notifier(user2, path, data) {
-    const response = await fetch(NOTIFIER + path, {
-      method: "POST",
-      headers: {
-        authorization: "Bearer " + await user2.getIdToken(),
-        "content-type": "application/json"
-      },
-      body: JSON.stringify(data),
-      cache: "no-store",
-      signal: AbortSignal.timeout(15e3)
-    });
-    if (!response.ok) throw new Error("notifier");
-    return response.json();
-  }
-
-  // src/account/channels.js
-  var labels = {
-    ru: {
-      checking: "Проверяем…",
-      blocked: "Уведомления запрещены в настройках браузера. Разрешите их для этого сайта.",
-      unsupported: "Этот браузер не поддерживает push-уведомления.",
-      soon: "Почта подключается, скоро её можно будет включить.",
-      down: "Сервис уведомлений недоступен. Попробуйте позже."
-    },
-    en: {
-      checking: "Checking…",
-      blocked: "Notifications are blocked in the browser settings. Allow them for this site.",
-      unsupported: "This browser does not support push notifications.",
-      soon: "Email is being set up and will be available soon.",
-      down: "The notification service is unavailable. Try again later."
-    },
-    it: {
-      checking: "Verifica…",
-      blocked: "Le notifiche sono bloccate nelle impostazioni del browser. Consentile per questo sito.",
-      unsupported: "Questo browser non supporta le notifiche push.",
-      soon: "L’email è in preparazione e sarà presto disponibile.",
-      down: "Il servizio di notifica non è disponibile. Riprova più tardi."
-    }
-  };
-  var SDK = "https://www.gstatic.com/firebasejs/12.6.0/firebase-messaging.js";
-  var optInKey = (user2) => "request-push-opt-in:" + user2.uid;
-  function optedIn(user2) {
-    try {
-      return localStorage.getItem(optInKey(user2)) === "1";
-    } catch {
-      return false;
-    }
-  }
-  function remember(user2, on) {
-    try {
-      if (on) localStorage.setItem(optInKey(user2), "1");
-      else localStorage.removeItem(optInKey(user2));
-    } catch {
-    }
-  }
-  async function deviceToken(app) {
-    const response = await fetch(NOTIFIER + "/push/config", { signal: AbortSignal.timeout(8e3) });
-    const { vapidKey } = await response.json();
-    if (!response.ok || !vapidKey) throw new Error("push");
-    const sdk = await import(SDK);
-    const messaging = sdk.getMessaging(app);
-    const worker = new URL(document.body.dataset.siteRoot + "sw.js", location.href);
-    const serviceWorkerRegistration = await navigator.serviceWorker.register(worker);
-    await navigator.serviceWorker.ready;
-    const token = await sdk.getToken(messaging, { vapidKey, serviceWorkerRegistration });
-    if (!token) throw new Error("push");
-    return { token, forget: () => sdk.deleteToken(messaging) };
-  }
-  var pushSupported = () => "Notification" in window && "serviceWorker" in navigator && "PushManager" in window;
-  var push = {
-    async read({ user: user2 }) {
-      if (!pushSupported()) return { problem: "unsupported" };
-      if (Notification.permission === "denied") return { problem: "blocked" };
-      return { on: Notification.permission === "granted" && optedIn(user2) };
-    },
-    async turn({ user: user2, app, language: language2 }, on) {
-      if (on) {
-        const permission = Notification.permission === "default" ? await Notification.requestPermission() : Notification.permission;
-        if (permission === "denied") return { problem: "blocked" };
-        if (permission !== "granted") return { on: false };
-      }
-      const { token, forget } = await deviceToken(app);
-      await notifier(user2, "/push/device", on ? { token, language: language2 } : { token, remove: true });
-      remember(user2, on);
-      if (!on) await forget().catch(() => {
-      });
-      return { on };
-    }
-  };
-  var emailState = ({ available, enabled, email: email2 }) => available || enabled ? { on: enabled, note: email2 } : { problem: "soon" };
-  var email = {
-    read: async ({ user: user2 }) => emailState(await notifier(user2, "/email/channel", { action: "status" })),
-    turn: async ({ user: user2, language: language2 }, on) => emailState(await notifier(user2, "/email/channel", { action: on ? "on" : "off", language: language2 }))
-  };
-  function row(node4, channel, session) {
-    const state = node4.querySelector("[data-channel-state]");
-    const button = node4.querySelector("button");
-    let current = null;
-    let turn = 0;
-    function draw() {
-      const { on = false, note = "", problem } = current ?? { problem: "checking" };
-      state.dataset.tone = problem && problem !== "checking" ? "error" : "";
-      state.textContent = problem ? labels[session.language()][problem] : note;
-      button.setAttribute("aria-checked", String(on));
-      button.disabled = Boolean(problem) && problem !== "down";
-    }
-    async function ask(work) {
-      const id = ++turn;
-      const on = current?.on;
-      button.disabled = true;
-      const result = await work().catch(() => ({ on, problem: "down" }));
-      if (id !== turn) return;
-      current = result;
-      draw();
-    }
-    button.addEventListener("click", () => ask(() => channel.turn(session.context(), !current?.on)));
-    return {
-      draw,
-      refresh() {
-        current = null;
-        draw();
-        return ask(() => channel.read(session.context()));
-      }
-    };
-  }
-  function notificationChannels(root2, session) {
-    const rows = [
-      row(root2.querySelector('[data-channel="push"]'), push, session),
-      row(root2.querySelector('[data-channel="email"]'), email, session)
-    ];
-    return {
-      draw: () => rows.forEach((item) => item.draw()),
-      refresh: () => rows.forEach((item) => item.refresh())
-    };
-  }
-
-  // src/account/requests.js
-  var SDK2 = "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
-  var ROWS = 4;
-  var labels2 = {
-    ru: {
-      flight: "Совместный полёт",
-      atc: "Сессия ATC",
-      new: "Новая",
-      review: "Рассматривается",
-      confirmed: "Подтверждена",
-      declined: "Отклонена",
-      completed: "Завершена",
-      cancelled: "Отменена",
-      reply: "Новый ответ",
-      open: "Открыть",
-      loading: "Загружаем заявки…",
-      empty: "Пока нет заявок. Предложите совместный полёт или сессию с диспетчером.",
-      down: "Не удалось загрузить заявки. Обновите страницу."
-    },
-    en: {
-      flight: "Joint flight",
-      atc: "ATC session",
-      new: "New",
-      review: "In review",
-      confirmed: "Confirmed",
-      declined: "Declined",
-      completed: "Completed",
-      cancelled: "Cancelled",
-      reply: "New reply",
-      open: "Open",
-      loading: "Loading requests…",
-      empty: "No requests yet. Propose a joint flight or an ATC session.",
-      down: "Could not load the requests. Refresh the page."
-    },
-    it: {
-      flight: "Volo insieme",
-      atc: "Sessione ATC",
-      new: "Nuova",
-      review: "In esame",
-      confirmed: "Confermata",
-      declined: "Rifiutata",
-      completed: "Completata",
-      cancelled: "Annullata",
-      reply: "Nuova risposta",
-      open: "Apri",
-      loading: "Caricamento delle richieste…",
-      empty: "Ancora nessuna richiesta. Proponi un volo insieme o una sessione ATC.",
-      down: "Impossibile caricare le richieste. Aggiorna la pagina."
-    }
-  };
-  var tones = { confirmed: "good", review: "wait", declined: "bad" };
-  function readMark(uid, id) {
-    try {
-      return localStorage.getItem(`dk-message-read-v1:${uid}:${id}`);
-    } catch {
-      return null;
-    }
-  }
-  function requestTime({ date: date2, time, timezone }, language2) {
-    const day = /^\d{4}-\d{2}-\d{2}$/.test(date2) ? /* @__PURE__ */ new Date(date2 + "T00:00:00Z") : null;
-    const shown = day && !Number.isNaN(day.getTime()) ? new Intl.DateTimeFormat(language2, {
-      day: "numeric",
-      month: "short",
-      year: "numeric",
-      timeZone: "UTC"
-    }).format(day) : String(date2 ?? "");
-    const zone = timezone === "Zulu" ? "UTC" : String(timezone ?? "").replaceAll("_", " ");
-    return `${shown}, ${time ?? ""}${zone ? ` (${zone})` : ""}`;
-  }
-  var newestFirst = (items) => [...items].sort(
-    (a, b) => (b.createdAt?.seconds ?? Infinity) - (a.createdAt?.seconds ?? Infinity)
-  );
-  function node(tag, text = "", className = "") {
-    const element = document.createElement(tag);
-    element.textContent = text;
-    if (className) element.className = className;
-    return element;
-  }
-  function requestList(root2, language2) {
-    const list = root2.querySelector("[data-account-requests]");
-    const status2 = root2.querySelector("[data-requests-status]");
-    const more = root2.querySelector("[data-requests-more]");
-    const replies = /* @__PURE__ */ new Map();
-    let watchers = /* @__PURE__ */ new Map();
-    let stop = null;
-    let uid = "";
-    let items = [];
-    let code = "";
-    function draw() {
-      const text = labels2[language2()];
-      status2.textContent = code ? text[code] : "";
-      status2.dataset.tone = code === "down" ? "error" : "";
-      more.hidden = items.length <= ROWS;
-      list.replaceChildren(
-        ...items.slice(0, ROWS).map((request) => {
-          const row2 = node("li");
-          const title = `${text[request.type] ?? text.flight} · ${request.route}`;
-          const line = node("div");
-          line.append(node("strong", title), node("span", requestTime(request, language2())));
-          const last = replies.get(request.id);
-          const chips = node("div", "", "row-chips");
-          if (last && last.authorUid !== uid && last.id !== readMark(uid, request.id)) {
-            const reply = node("span", text.reply, "chip");
-            reply.dataset.tone = "reply";
-            chips.append(reply);
-          }
-          const chip = node("span", text[request.status] ?? request.status, "chip");
-          chip.dataset.tone = tones[request.status] ?? "";
-          chips.append(chip);
-          const open = node("a", text.open, "button");
-          open.href = `../requests.html?request=${encodeURIComponent(request.id)}`;
-          open.setAttribute("aria-label", `${text.open}: ${title}`);
-          row2.append(line, chips, open);
-          return row2;
-        })
-      );
-    }
-    function clear() {
-      stop?.();
-      stop = null;
-      for (const end of watchers.values()) end();
-      watchers = /* @__PURE__ */ new Map();
-      replies.clear();
-      items = [];
-      code = "";
-    }
-    function watchReplies(sdk, db, owner) {
-      const shown = new Set(items.slice(0, ROWS).map(({ id }) => id));
-      for (const [id, end] of watchers)
-        if (!shown.has(id)) {
-          end();
-          watchers.delete(id);
-        }
-      for (const id of shown) {
-        if (watchers.has(id)) continue;
-        const messages = sdk.query(
-          sdk.collection(db, "flightRequests", id, "messages"),
-          sdk.orderBy("createdAt"),
-          sdk.limitToLast(1)
-        );
-        const end = sdk.onSnapshot(
-          messages,
-          (snapshot) => {
-            if (owner !== uid) return;
-            const last = snapshot.docs.at(-1);
-            if (last) replies.set(id, { id: last.id, authorUid: last.data().authorUid });
-            else replies.delete(id);
-            draw();
-          },
-          // Without the messages the request is still shown with its status.
-          () => {
-          }
-        );
-        watchers.set(id, end);
-      }
-    }
-    function unavailable() {
-      clear();
-      code = "down";
-      draw();
-    }
-    async function show(user2, app) {
-      clear();
-      uid = user2?.uid ?? "";
-      const owner = uid;
-      code = owner ? "loading" : "";
-      draw();
-      if (!owner) return;
-      try {
-        const sdk = await import(SDK2);
-        if (owner !== uid) return;
-        const db = sdk.getFirestore(app);
-        stop = sdk.onSnapshot(
-          sdk.query(sdk.collection(db, "flightRequests"), sdk.where("owner", "==", owner)),
-          (snapshot) => {
-            if (owner !== uid) return;
-            items = newestFirst(snapshot.docs.map((item) => ({ ...item.data(), id: item.id })));
-            code = items.length ? "" : "empty";
-            draw();
-            watchReplies(sdk, db, owner);
-          },
-          () => {
-            if (owner === uid) unavailable();
-          }
-        );
-      } catch {
-        if (owner === uid) unavailable();
-      }
-    }
-    return { show, draw, unavailable };
-  }
-
-  // src/booking/recovery.js
-  var reference = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
-  function ownTickets(account) {
-    if (!Array.isArray(account?.tickets)) return [];
-    return account.tickets.filter(
-      (item) => item && typeof item.reference === "string" && reference.test(item.reference) && typeof item.seat === "string" && item.status !== "cancelled"
-    ).sort((a, b) => (Number(b.confirmedAt) || 0) - (Number(a.confirmedAt) || 0));
-  }
-  function passengerName(data) {
-    return data?.nickname || ownTickets(data)[0]?.passenger || "";
-  }
-
   // src/data/airport-cities.js
   var airportCities = {
     UMMS: ["Минск", "Minsk"],
@@ -1209,6 +861,449 @@
     return locale === "ru" ? city.ru : city.en;
   }
 
+  // src/data/airframe-words.js
+  var airframeWords = {
+    ru: {
+      ...{ active: "В строю", flying: "В полёте", stored: "На хранении" },
+      ...{ place: "Стоит", route: "Летит", time: "Налёт", flights: "Рейсов", last: "Последний рейс" },
+      duration: (hours2, minutes) => `${hours2} ч ${minutes} мин`
+    },
+    en: {
+      ...{ active: "In service", flying: "In flight", stored: "In storage" },
+      ...{ place: "Stands at", route: "Flying", time: "Flight time", flights: "Flights" },
+      last: "Last flight",
+      duration: (hours2, minutes) => `${hours2} h ${minutes} min`
+    },
+    it: {
+      ...{ active: "In servizio", flying: "In volo", stored: "In deposito" },
+      ...{ place: "Si trova a", route: "In volo", time: "Ore di volo", flights: "Voli" },
+      last: "Ultimo volo",
+      duration: (hours2, minutes) => `${hours2} h ${minutes} min`
+    }
+  };
+  function flightTime(durationMs, locale) {
+    const minutes = Math.round(durationMs / 6e4);
+    return airframeWords[locale].duration(Math.floor(minutes / 60), minutes % 60);
+  }
+  function placeName(code, locale) {
+    const city = airportCity(code, locale);
+    return city ? `${city} (${code})` : code;
+  }
+
+  // src/data/policy-version.js
+  var POLICY_VERSION = "2.4";
+
+  // src/data/replay-words.js
+  var replayWords = {
+    ru: {
+      ...{ replay: "Повтор рейса", play: "Смотреть", pause: "Пауза", restart: "Сначала" },
+      ...{ close: "Закрыть", loading: "Загружаем запись рейса…", slider: "Момент рейса" },
+      down: "Запись рейса сейчас недоступна. Попробуйте позже.",
+      source: "Путь записан по данным VATSIM, время UTC. Пунктиром показан участок без данных.",
+      map: (route2) => `Карта пути ${route2}`,
+      ...{ time: "Время UTC", phase: "Этап", altitude: "Высота", speed: "Скорость" },
+      ...{ distance: "Пройдено", feet: "фут", knots: "уз", miles: "NM" },
+      phases: {
+        ...{ unknown: "Нет данных", gate: "На стоянке", pushback: "Буксировка" },
+        ...{ taxiOut: "Руление на вылет", takeoff: "Взлёт", climb: "Набор высоты" },
+        ...{ cruise: "Крейсерский полёт", descent: "Снижение", approach: "Заход на посадку" },
+        ...{ landing: "Посадка", taxiIn: "Руление после посадки", parked: "На стоянке" }
+      },
+      events: {
+        ...{ offBlocks: "Уход со стоянки", takeoff: "Взлёт", cruise: "Крейсер" },
+        ...{ descent: "Начало снижения", landing: "Посадка", onBlocks: "Прибытие на стоянку" }
+      }
+    },
+    en: {
+      ...{ replay: "Flight replay", play: "Play", pause: "Pause", restart: "Restart" },
+      ...{ close: "Close", loading: "Loading the record of the flight…" },
+      slider: "Moment of the flight",
+      down: "The record of the flight is not available now. Please try later.",
+      source: "The track is recorded from VATSIM data, times in UTC. A dashed part has no data.",
+      map: (route2) => `Map of the track ${route2}`,
+      ...{ time: "Time UTC", phase: "Phase", altitude: "Altitude", speed: "Speed" },
+      ...{ distance: "Flown", feet: "ft", knots: "kt", miles: "NM" },
+      phases: {
+        ...{ unknown: "No data", gate: "At the stand", pushback: "Pushback" },
+        ...{ taxiOut: "Taxiing out", takeoff: "Take-off", climb: "Climb" },
+        ...{ cruise: "Cruise", descent: "Descent", approach: "Approach" },
+        ...{ landing: "Landing", taxiIn: "Taxiing in", parked: "At the stand" }
+      },
+      events: {
+        ...{ offBlocks: "Off blocks", takeoff: "Take-off", cruise: "Cruise" },
+        ...{ descent: "Start of descent", landing: "Landing", onBlocks: "On blocks" }
+      }
+    },
+    it: {
+      ...{ replay: "Rivedi il volo", play: "Guarda", pause: "Pausa", restart: "Dall’inizio" },
+      ...{ close: "Chiudi", loading: "Caricamento della registrazione…" },
+      slider: "Momento del volo",
+      down: "La registrazione del volo non è disponibile ora. Riprova più tardi.",
+      source: "Percorso registrato dai dati VATSIM, orari UTC. Il tratteggio indica dati mancanti.",
+      map: (route2) => `Mappa del percorso ${route2}`,
+      ...{ time: "Ora UTC", phase: "Fase", altitude: "Quota", speed: "Velocità" },
+      ...{ distance: "Percorso", feet: "ft", knots: "kt", miles: "NM" },
+      phases: {
+        ...{ unknown: "Nessun dato", gate: "Allo stand", pushback: "Pushback" },
+        ...{ taxiOut: "Rullaggio in partenza", takeoff: "Decollo", climb: "Salita" },
+        ...{ cruise: "Crociera", descent: "Discesa", approach: "Avvicinamento" },
+        ...{ landing: "Atterraggio", taxiIn: "Rullaggio in arrivo", parked: "Allo stand" }
+      },
+      events: {
+        ...{ offBlocks: "Uscita dallo stand", takeoff: "Decollo", cruise: "Crociera" },
+        ...{ descent: "Inizio discesa", landing: "Atterraggio", onBlocks: "Arrivo allo stand" }
+      }
+    }
+  };
+
+  // src/data/skyclub-points.js
+  var POINTS_PER_HOUR = 100;
+  function skyclubPoints(durationMs) {
+    return Math.round(durationMs / 36e5 * POINTS_PER_HOUR);
+  }
+
+  // src/account/notifier.js
+  var NOTIFIER = "https://denis-aviation.deniska7best.workers.dev";
+  async function notifier(user2, path, data) {
+    const response = await fetch(NOTIFIER + path, {
+      method: "POST",
+      headers: {
+        authorization: "Bearer " + await user2.getIdToken(),
+        "content-type": "application/json"
+      },
+      body: JSON.stringify(data),
+      cache: "no-store",
+      signal: AbortSignal.timeout(15e3)
+    });
+    if (!response.ok) throw new Error("notifier");
+    return response.json();
+  }
+
+  // src/account/channels.js
+  var labels = {
+    ru: {
+      checking: "Проверяем…",
+      blocked: "Уведомления запрещены в настройках браузера. Разрешите их для этого сайта.",
+      unsupported: "Этот браузер не поддерживает push-уведомления.",
+      soon: "Почта подключается, скоро её можно будет включить.",
+      down: "Сервис уведомлений недоступен. Попробуйте позже."
+    },
+    en: {
+      checking: "Checking…",
+      blocked: "Notifications are blocked in the browser settings. Allow them for this site.",
+      unsupported: "This browser does not support push notifications.",
+      soon: "Email is being set up and will be available soon.",
+      down: "The notification service is unavailable. Try again later."
+    },
+    it: {
+      checking: "Verifica…",
+      blocked: "Le notifiche sono bloccate nelle impostazioni del browser. Consentile per questo sito.",
+      unsupported: "Questo browser non supporta le notifiche push.",
+      soon: "L’email è in preparazione e sarà presto disponibile.",
+      down: "Il servizio di notifica non è disponibile. Riprova più tardi."
+    }
+  };
+  var SDK = "https://www.gstatic.com/firebasejs/12.6.0/firebase-messaging.js";
+  var optInKey = (user2) => "request-push-opt-in:" + user2.uid;
+  function optedIn(user2) {
+    try {
+      return localStorage.getItem(optInKey(user2)) === "1";
+    } catch {
+      return false;
+    }
+  }
+  function remember(user2, on) {
+    try {
+      if (on) localStorage.setItem(optInKey(user2), "1");
+      else localStorage.removeItem(optInKey(user2));
+    } catch {
+    }
+  }
+  async function deviceToken(app) {
+    const response = await fetch(NOTIFIER + "/push/config", { signal: AbortSignal.timeout(8e3) });
+    const { vapidKey } = await response.json();
+    if (!response.ok || !vapidKey) throw new Error("push");
+    const sdk = await import(SDK);
+    const messaging = sdk.getMessaging(app);
+    const worker = new URL(document.body.dataset.siteRoot + "sw.js", location.href);
+    const serviceWorkerRegistration = await navigator.serviceWorker.register(worker);
+    await navigator.serviceWorker.ready;
+    const token = await sdk.getToken(messaging, { vapidKey, serviceWorkerRegistration });
+    if (!token) throw new Error("push");
+    return { token, forget: () => sdk.deleteToken(messaging) };
+  }
+  var pushSupported = () => "Notification" in window && "serviceWorker" in navigator && "PushManager" in window;
+  var push = {
+    async read({ user: user2 }) {
+      if (!pushSupported()) return { problem: "unsupported" };
+      if (Notification.permission === "denied") return { problem: "blocked" };
+      return { on: Notification.permission === "granted" && optedIn(user2) };
+    },
+    async turn({ user: user2, app, language: language2 }, on) {
+      if (on) {
+        const permission = Notification.permission === "default" ? await Notification.requestPermission() : Notification.permission;
+        if (permission === "denied") return { problem: "blocked" };
+        if (permission !== "granted") return { on: false };
+      }
+      const { token, forget } = await deviceToken(app);
+      await notifier(user2, "/push/device", on ? { token, language: language2 } : { token, remove: true });
+      remember(user2, on);
+      if (!on) await forget().catch(() => {
+      });
+      return { on };
+    }
+  };
+  var emailState = ({ available, enabled, email: email2 }) => available || enabled ? { on: enabled, note: email2 } : { problem: "soon" };
+  var email = {
+    read: async ({ user: user2 }) => emailState(await notifier(user2, "/email/channel", { action: "status" })),
+    turn: async ({ user: user2, language: language2 }, on) => emailState(await notifier(user2, "/email/channel", { action: on ? "on" : "off", language: language2 }))
+  };
+  function row(node4, channel, session) {
+    const state = node4.querySelector("[data-channel-state]");
+    const button2 = node4.querySelector("button");
+    let current = null;
+    let turn = 0;
+    function draw2() {
+      const { on = false, note = "", problem } = current ?? { problem: "checking" };
+      state.dataset.tone = problem && problem !== "checking" ? "error" : "";
+      state.textContent = problem ? labels[session.language()][problem] : note;
+      button2.setAttribute("aria-checked", String(on));
+      button2.disabled = Boolean(problem) && problem !== "down";
+    }
+    async function ask(work) {
+      const id = ++turn;
+      const on = current?.on;
+      button2.disabled = true;
+      const result = await work().catch(() => ({ on, problem: "down" }));
+      if (id !== turn) return;
+      current = result;
+      draw2();
+    }
+    button2.addEventListener("click", () => ask(() => channel.turn(session.context(), !current?.on)));
+    return {
+      draw: draw2,
+      refresh() {
+        current = null;
+        draw2();
+        return ask(() => channel.read(session.context()));
+      }
+    };
+  }
+  function notificationChannels(root2, session) {
+    const rows = [
+      row(root2.querySelector('[data-channel="push"]'), push, session),
+      row(root2.querySelector('[data-channel="email"]'), email, session)
+    ];
+    return {
+      draw: () => rows.forEach((item) => item.draw()),
+      refresh: () => rows.forEach((item) => item.refresh())
+    };
+  }
+
+  // src/account/requests.js
+  var SDK2 = "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
+  var ROWS = 4;
+  var labels2 = {
+    ru: {
+      flight: "Совместный полёт",
+      atc: "Сессия ATC",
+      new: "Новая",
+      review: "Рассматривается",
+      confirmed: "Подтверждена",
+      declined: "Отклонена",
+      completed: "Завершена",
+      cancelled: "Отменена",
+      reply: "Новый ответ",
+      open: "Открыть",
+      loading: "Загружаем заявки…",
+      empty: "Пока нет заявок. Предложите совместный полёт или сессию с диспетчером.",
+      down: "Не удалось загрузить заявки. Обновите страницу."
+    },
+    en: {
+      flight: "Joint flight",
+      atc: "ATC session",
+      new: "New",
+      review: "In review",
+      confirmed: "Confirmed",
+      declined: "Declined",
+      completed: "Completed",
+      cancelled: "Cancelled",
+      reply: "New reply",
+      open: "Open",
+      loading: "Loading requests…",
+      empty: "No requests yet. Propose a joint flight or an ATC session.",
+      down: "Could not load the requests. Refresh the page."
+    },
+    it: {
+      flight: "Volo insieme",
+      atc: "Sessione ATC",
+      new: "Nuova",
+      review: "In esame",
+      confirmed: "Confermata",
+      declined: "Rifiutata",
+      completed: "Completata",
+      cancelled: "Annullata",
+      reply: "Nuova risposta",
+      open: "Apri",
+      loading: "Caricamento delle richieste…",
+      empty: "Ancora nessuna richiesta. Proponi un volo insieme o una sessione ATC.",
+      down: "Impossibile caricare le richieste. Aggiorna la pagina."
+    }
+  };
+  var tones = { confirmed: "good", review: "wait", declined: "bad" };
+  function readMark(uid, id) {
+    try {
+      return localStorage.getItem(`dk-message-read-v1:${uid}:${id}`);
+    } catch {
+      return null;
+    }
+  }
+  function requestTime({ date: date2, time, timezone }, language2) {
+    const day = /^\d{4}-\d{2}-\d{2}$/.test(date2) ? /* @__PURE__ */ new Date(date2 + "T00:00:00Z") : null;
+    const shown = day && !Number.isNaN(day.getTime()) ? new Intl.DateTimeFormat(language2, {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+      timeZone: "UTC"
+    }).format(day) : String(date2 ?? "");
+    const zone = timezone === "Zulu" ? "UTC" : String(timezone ?? "").replaceAll("_", " ");
+    return `${shown}, ${time ?? ""}${zone ? ` (${zone})` : ""}`;
+  }
+  var newestFirst = (items) => [...items].sort(
+    (a, b) => (b.createdAt?.seconds ?? Infinity) - (a.createdAt?.seconds ?? Infinity)
+  );
+  function node(tag, text = "", className = "") {
+    const element2 = document.createElement(tag);
+    element2.textContent = text;
+    if (className) element2.className = className;
+    return element2;
+  }
+  function requestList(root2, language2) {
+    const list = root2.querySelector("[data-account-requests]");
+    const status2 = root2.querySelector("[data-requests-status]");
+    const more = root2.querySelector("[data-requests-more]");
+    const replies = /* @__PURE__ */ new Map();
+    let watchers = /* @__PURE__ */ new Map();
+    let stop = null;
+    let uid = "";
+    let items = [];
+    let code = "";
+    function draw2() {
+      const text = labels2[language2()];
+      status2.textContent = code ? text[code] : "";
+      status2.dataset.tone = code === "down" ? "error" : "";
+      more.hidden = items.length <= ROWS;
+      list.replaceChildren(
+        ...items.slice(0, ROWS).map((request) => {
+          const row2 = node("li");
+          const title = `${text[request.type] ?? text.flight} · ${request.route}`;
+          const line2 = node("div");
+          line2.append(node("strong", title), node("span", requestTime(request, language2())));
+          const last = replies.get(request.id);
+          const chips = node("div", "", "row-chips");
+          if (last && last.authorUid !== uid && last.id !== readMark(uid, request.id)) {
+            const reply = node("span", text.reply, "chip");
+            reply.dataset.tone = "reply";
+            chips.append(reply);
+          }
+          const chip = node("span", text[request.status] ?? request.status, "chip");
+          chip.dataset.tone = tones[request.status] ?? "";
+          chips.append(chip);
+          const open = node("a", text.open, "button");
+          open.href = `../requests.html?request=${encodeURIComponent(request.id)}`;
+          open.setAttribute("aria-label", `${text.open}: ${title}`);
+          row2.append(line2, chips, open);
+          return row2;
+        })
+      );
+    }
+    function clear() {
+      stop?.();
+      stop = null;
+      for (const end of watchers.values()) end();
+      watchers = /* @__PURE__ */ new Map();
+      replies.clear();
+      items = [];
+      code = "";
+    }
+    function watchReplies(sdk, db, owner) {
+      const shown = new Set(items.slice(0, ROWS).map(({ id }) => id));
+      for (const [id, end] of watchers)
+        if (!shown.has(id)) {
+          end();
+          watchers.delete(id);
+        }
+      for (const id of shown) {
+        if (watchers.has(id)) continue;
+        const messages = sdk.query(
+          sdk.collection(db, "flightRequests", id, "messages"),
+          sdk.orderBy("createdAt"),
+          sdk.limitToLast(1)
+        );
+        const end = sdk.onSnapshot(
+          messages,
+          (snapshot) => {
+            if (owner !== uid) return;
+            const last = snapshot.docs.at(-1);
+            if (last) replies.set(id, { id: last.id, authorUid: last.data().authorUid });
+            else replies.delete(id);
+            draw2();
+          },
+          // Without the messages the request is still shown with its status.
+          () => {
+          }
+        );
+        watchers.set(id, end);
+      }
+    }
+    function unavailable() {
+      clear();
+      code = "down";
+      draw2();
+    }
+    async function show(user2, app) {
+      clear();
+      uid = user2?.uid ?? "";
+      const owner = uid;
+      code = owner ? "loading" : "";
+      draw2();
+      if (!owner) return;
+      try {
+        const sdk = await import(SDK2);
+        if (owner !== uid) return;
+        const db = sdk.getFirestore(app);
+        stop = sdk.onSnapshot(
+          sdk.query(sdk.collection(db, "flightRequests"), sdk.where("owner", "==", owner)),
+          (snapshot) => {
+            if (owner !== uid) return;
+            items = newestFirst(snapshot.docs.map((item) => ({ ...item.data(), id: item.id })));
+            code = items.length ? "" : "empty";
+            draw2();
+            watchReplies(sdk, db, owner);
+          },
+          () => {
+            if (owner === uid) unavailable();
+          }
+        );
+      } catch {
+        if (owner === uid) unavailable();
+      }
+    }
+    return { show, draw: draw2, unavailable };
+  }
+
+  // src/booking/recovery.js
+  var reference = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
+  function ownTickets(account) {
+    if (!Array.isArray(account?.tickets)) return [];
+    return account.tickets.filter(
+      (item) => item && typeof item.reference === "string" && reference.test(item.reference) && typeof item.seat === "string" && item.status !== "cancelled"
+    ).sort((a, b) => (Number(b.confirmedAt) || 0) - (Number(a.confirmedAt) || 0));
+  }
+  function passengerName(data) {
+    return data?.nickname || ownTickets(data)[0]?.passenger || "";
+  }
+
   // src/booking/boarding-pass.js
   var labels3 = {
     ru: {
@@ -1365,7 +1460,7 @@
       maximumFractionDigits: 0
     });
     const { departsAt } = ticket;
-    const clock = departsAt ? new Date(departsAt).toISOString().slice(11, 16) + " UTC" : "";
+    const clock2 = departsAt ? new Date(departsAt).toISOString().slice(11, 16) + " UTC" : "";
     const day = departsAt || ticket.confirmedAt;
     const date2 = day ? calendar(locale, day, { day: "2-digit", month: "short", year: "numeric" }) : "—";
     return {
@@ -1384,8 +1479,8 @@
       cabin: text[ticket.cabin] ?? ticket.cabin,
       seat: ticket.seat,
       gate: gate || "—",
-      date: clock ? `${date2}, ${clock}` : date2,
-      shortDate: clock ? `${calendar(locale, day, { day: "numeric", month: "short" })} ${clock}` : date2,
+      date: clock2 ? `${date2}, ${clock2}` : date2,
+      shortDate: clock2 ? `${calendar(locale, day, { day: "numeric", month: "short" })} ${clock2}` : date2,
       aircraft: ticket.aircraft,
       time: (ticket.estimated ? "≈ " : "") + duration(ticket.filedMinutes, text),
       fare: money.format((ticket.totalCents ?? 0) / 100),
@@ -1718,10 +1813,10 @@ ${table}
     const rest = TORN[layout];
     const stub = picture.querySelector(".pass-stub");
     const at = { x: 0, y: 0, turn: 0, pivot: rest.pivot };
-    const draw = () => stub.setAttribute("transform", tornAt(at));
+    const draw2 = () => stub.setAttribute("transform", tornAt(at));
     const side = layout === "wide" ? 1 : -1;
-    draw();
-    return gsap.timeline({ onUpdate: draw, onComplete: draw }).to(picture, { x: 2.5, duration: 0.04, repeat: 5, yoyo: true, ease: "none" }).to(at, { turn: 2.2 * side, duration: CHANGE.tear * 0.22, ease: "power3.out" }).set(bits, { opacity: 1 }, "<").to(at, { turn: 3.1 * side, duration: CHANGE.tear * 0.18, ease: "steps(3)" }).to(at, { turn: 6.5 * side, x: 10, y: 4, duration: CHANGE.tear * 0.25, ease: "power2.in" }).to(at, { x: rest.x, y: rest.y, turn: rest.turn, duration: 0.5, ease: "bounce.out" }).to(
+    draw2();
+    return gsap.timeline({ onUpdate: draw2, onComplete: draw2 }).to(picture, { x: 2.5, duration: 0.04, repeat: 5, yoyo: true, ease: "none" }).to(at, { turn: 2.2 * side, duration: CHANGE.tear * 0.22, ease: "power3.out" }).set(bits, { opacity: 1 }, "<").to(at, { turn: 3.1 * side, duration: CHANGE.tear * 0.18, ease: "steps(3)" }).to(at, { turn: 6.5 * side, x: 10, y: 4, duration: CHANGE.tear * 0.25, ease: "power2.in" }).to(at, { x: rest.x, y: rest.y, turn: rest.turn, duration: 0.5, ease: "bounce.out" }).to(
       bits,
       {
         x: () => gsap.utils.random(-34, 54),
@@ -1985,10 +2080,10 @@ ${table}
     }
   };
   function node2(tag, text = "", className = "") {
-    const element = document.createElement(tag);
-    element.className = className;
-    element.textContent = text;
-    return element;
+    const element2 = document.createElement(tag);
+    element2.className = className;
+    element2.textContent = text;
+    return element2;
   }
   var place = ({ seat, cabin }) => `${seat} (${cabin})`;
   function fareRows(pricing, language2) {
@@ -2061,23 +2156,23 @@ ${table}
         row2.append(node2("dt", label2), node2("dd", value));
         rows.append(row2);
       }
-      const button = node2("button", text.download, "button ticket-download");
-      button.type = "button";
+      const button2 = node2("button", text.download, "button ticket-download");
+      button2.type = "button";
       const problem = node2("p", "", "ticket-problem");
       problem.setAttribute("role", "status");
-      button.addEventListener("click", async () => {
-        button.disabled = true;
+      button2.addEventListener("click", async () => {
+        button2.disabled = true;
         problem.textContent = "";
         try {
           await downloadPass(facts);
         } catch {
           problem.textContent = text.failed;
         } finally {
-          button.disabled = false;
+          button2.disabled = false;
         }
       });
       const foot = node2("div", "", "ticket-foot");
-      foot.append(rows, button);
+      foot.append(rows, button2);
       const card = passElement(facts);
       if (settled === ticket.reference) card.dataset.settled = "";
       settled = ticket.reference;
@@ -2105,6 +2200,393 @@ ${table}
       });
     };
     return show;
+  }
+
+  // src/live-flight/state.js
+  var MINUTE = 6e4;
+  var HOUR = 60 * MINUTE;
+  var PLANNED_PAST = 2 * HOUR;
+  var PLANNED_AHEAD = 24 * HOUR;
+  var airportCoordinates = new Map(airports.map((airport) => [airport[0], airport.slice(6, 8)]));
+  var radians = Math.PI / 180;
+  function milesBetween(coordinates, data) {
+    if (!coordinates || data.latitude === null || data.longitude === null) return Infinity;
+    const [latitude, longitude] = coordinates;
+    const a = Math.sin((latitude - data.latitude) * radians / 2) ** 2 + Math.cos(latitude * radians) * Math.cos(data.latitude * radians) * Math.sin((longitude - data.longitude) * radians / 2) ** 2;
+    return 3440.065 * 2 * Math.asin(Math.sqrt(Math.min(1, a)));
+  }
+
+  // src/flight-lifecycle/phase.js
+  var PHASES = [
+    "unknown",
+    "gate",
+    "pushback",
+    "taxiOut",
+    "takeoff",
+    "climb",
+    "cruise",
+    "descent",
+    "approach",
+    "landing",
+    "taxiIn",
+    "parked"
+  ];
+  var DISPLAY_PUSHBACK_AFTER = 30 * 6e4;
+  var PLAN_KEPT = 6 * 60 * 6e4;
+
+  // src/replay/track.js
+  var GAP = 180;
+  var AIRBORNE = ["takeoff", "climb", "cruise", "descent", "approach"];
+  function readTrack({ points, ...flight }) {
+    let distance = 0;
+    let before = null;
+    const track = points.split(";").map((text) => {
+      const [seconds, latitude, east, altitude, speed, phase] = text.split(",").map(Number);
+      let longitude = east / 1e3;
+      if (before) longitude += Math.round((before.longitude - longitude) / 360) * 360;
+      const point = { seconds, latitude: latitude / 1e3, longitude, altitude, speed };
+      if (before) distance += milesBetween([before.latitude, before.longitude], point);
+      before = { ...point, phase: PHASES[phase] ?? "unknown", distance };
+      return before;
+    });
+    return { ...flight, track, seconds: before.seconds };
+  }
+  var gapAfter = (track, index) => index >= 0 && index + 1 < track.length && track[index + 1].seconds - track[index].seconds > GAP;
+  function indexAt(track, seconds) {
+    let low = 0;
+    let high = track.length - 1;
+    while (low < high) {
+      const middle = Math.ceil((low + high) / 2);
+      if (track[middle].seconds <= seconds) low = middle;
+      else high = middle - 1;
+    }
+    return low;
+  }
+  function moment({ track }, seconds) {
+    const index = indexAt(track, seconds);
+    const from = track[index];
+    const to = track[index + 1] ?? from;
+    const part = to === from ? 0 : Math.max(0, seconds - from.seconds) / (to.seconds - from.seconds);
+    const between = (name) => from[name] + (to[name] - from[name]) * part;
+    const values = ["latitude", "longitude", "altitude", "speed", "distance"];
+    return {
+      ...Object.fromEntries(values.map((name) => [name, between(name)])),
+      ...{ seconds, index, phase: from.phase }
+    };
+  }
+  function direction({ track }, { index }) {
+    const elsewhere = (a, b) => a.latitude !== b.latitude || a.longitude !== b.longitude;
+    const here = track[index];
+    const next = track.slice(index + 1).find((point) => elsewhere(point, here));
+    if (next) return [here, next];
+    const last = track.slice(0, index).findLast((point) => elsewhere(point, here));
+    return last ? [last, here] : null;
+  }
+  function events({ track, seconds }) {
+    const first = (test, from = 0) => track.findIndex((point, index) => index >= from && test(point));
+    const airborne = ({ phase }) => AIRBORNE.includes(phase);
+    const takeoff = first(airborne);
+    const cruise = first(({ phase }) => phase === "cruise");
+    const top = track.findLastIndex(({ phase }) => phase === "cruise");
+    const down = track.findLastIndex(airborne);
+    const found = [
+      ["offBlocks", 0],
+      ["takeoff", takeoff],
+      ["cruise", cruise],
+      ["descent", top < 0 ? -1 : first(({ phase }) => ["descent", "approach"].includes(phase), top)],
+      ["landing", down < 0 || down === track.length - 1 ? -1 : down + 1]
+    ];
+    return [
+      ...found.filter(([, index]) => index >= 0).map(([name, index]) => ({ name, seconds: track[index].seconds })),
+      ...track.at(-1).phase === "taxiIn" ? [{ name: "onBlocks", seconds }] : []
+    ];
+  }
+
+  // src/replay/map.js
+  var NS = "http://www.w3.org/2000/svg";
+  var PLANE2 = "M0-13 2.3-8V-3L13 4V6.5L2.3 3.5 1.7 9 5 11.5V13L0 11.8-5 13V11.5L-1.7 9-2.3 3.5-13 6.5V4L-2.3-3V-8Z";
+  function draw(parent, name, attributes = {}) {
+    const node4 = document.createElementNS(NS, name);
+    for (const [key, value] of Object.entries(attributes)) node4.setAttribute(key, value);
+    parent.append(node4);
+    return node4;
+  }
+  var line = (points) => points.map(([x, y], index) => `${index ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`).join("");
+  function projection(track, width, height) {
+    const range = (name) => {
+      const values = track.map((point) => point[name]);
+      return [Math.min(...values), Math.max(...values)];
+    };
+    const [west, east] = range("longitude");
+    const [south, north] = range("latitude");
+    const narrow = Math.cos((south + north) / 2 * Math.PI / 180);
+    const margin = Math.min(48, width / 8);
+    const scale = Math.min(
+      (width - 2 * margin) / Math.max((east - west) * narrow, 1.5),
+      (height - 2 * margin) / Math.max(north - south, 1.5)
+    );
+    return ({ longitude, latitude }) => [
+      width / 2 + (longitude - (west + east) / 2) * narrow * scale,
+      height / 2 - (latitude - (south + north) / 2) * scale
+    ];
+  }
+  function drawLand(svg, project, width, height) {
+    const inSight = (points) => points.some(([x]) => x > 0) && points.some(([x]) => x < width) && points.some(([, y]) => y > 0) && points.some(([, y]) => y < height);
+    const shapes = (window.DK_LAND ?? []).flatMap(
+      (polygon) => [-360, 0, 360].map(
+        (turn) => polygon.map(
+          (ring) => ring.map(([longitude, latitude]) => project({ longitude: longitude + turn, latitude }))
+        )
+      )
+    );
+    const d = shapes.filter(([outer]) => inSight(outer)).flat().map((ring) => line(ring) + "Z").join("");
+    draw(svg, "path", { class: "replay-land", d, "fill-rule": "evenodd" });
+  }
+  function drawMap(svg, flight, { width, height, ends }) {
+    const { track } = flight;
+    svg.replaceChildren();
+    svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+    const project = projection(track, width, height);
+    const places = track.map(project);
+    drawLand(svg, project, width, height);
+    const known = [{ first: 0, way: [] }];
+    const gaps = [];
+    places.forEach((place2, index) => {
+      if (gapAfter(track, index - 1)) {
+        gaps.push([places[index - 1], place2]);
+        known.push({ first: index, way: [] });
+      }
+      known.at(-1).way.push(place2);
+    });
+    draw(svg, "path", { class: "replay-way", d: known.map(({ way }) => line(way)).join("") });
+    draw(svg, "path", { class: "replay-gap", d: gaps.map(line).join("") });
+    const flown = draw(svg, "path", { class: "replay-flown" });
+    for (const [index, name] of ends) {
+      const [x, y] = places.at(index);
+      draw(svg, "circle", { class: "replay-end", cx: x, cy: y, r: 5 });
+      const above = y > places.at(index ? 0 : -1)[1] ? 26 : -16;
+      const text = draw(svg, "text", {
+        ...{ class: "replay-name", x: Math.max(30, Math.min(width - 30, x)), y: y + above },
+        "text-anchor": "middle"
+      });
+      text.textContent = name;
+    }
+    const plane = draw(svg, "path", { class: "replay-plane", d: PLANE2 });
+    let angle = 0;
+    return (now) => {
+      const [x, y] = project(now);
+      const way = direction(flight, now);
+      if (way) {
+        const [[fromX, fromY], [toX, toY]] = way.map(project);
+        angle = Math.atan2(toX - fromX, fromY - toY) * 180 / Math.PI;
+      }
+      plane.setAttribute(
+        "transform",
+        `translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${angle.toFixed(1)})`
+      );
+      const parts = known.filter(({ first }) => first <= now.index);
+      const done = parts.map(({ first, way: way2 }) => way2.slice(0, now.index - first + 1));
+      if (!gapAfter(track, now.index)) done.at(-1).push([x, y]);
+      flown.setAttribute("d", done.map(line).join(""));
+    };
+  }
+  function drawProfile(svg, { track, seconds }, { width, height }) {
+    svg.replaceChildren();
+    svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+    const top = Math.max(...track.map(({ altitude }) => altitude), 1e3);
+    const place2 = (point) => [
+      point.seconds / Math.max(seconds, 1) * width,
+      height - 2 - Math.max(point.altitude, 0) / top * (height - 12)
+    ];
+    const d = line(track.map(place2));
+    draw(svg, "path", { class: "replay-air", d: `${d}L${width} ${height}L0 ${height}Z` });
+    draw(svg, "path", { class: "replay-climb", d });
+    const hand = draw(svg, "line", { class: "replay-hand", y1: 0, y2: height });
+    const dot = draw(svg, "circle", { class: "replay-dot", r: 5 });
+    return (now) => {
+      const [x, y] = place2(now).map((value) => value.toFixed(1));
+      hand.setAttribute("x1", x);
+      hand.setAttribute("x2", x);
+      dot.setAttribute("cx", x);
+      dot.setAttribute("cy", y);
+    };
+  }
+
+  // src/replay/player.js
+  var GROUND = ["gate", "pushback", "taxiOut", "taxiIn", "parked", "landing"];
+  var FACTS = ["time", "phase", "altitude", "speed", "distance"];
+  var PROFILE = 72;
+  var still2 = matchMedia("(prefers-reduced-motion: reduce)");
+  var moves = () => !still2.matches && !document.documentElement.classList.contains("motion-off");
+  var clock = (time) => new Date(time).toISOString().slice(11, 16);
+  function element(tag, className, text = "") {
+    const node4 = document.createElement(tag);
+    node4.className = className;
+    node4.textContent = text;
+    return node4;
+  }
+  function button(className, text, action) {
+    const node4 = element("button", className, text);
+    node4.type = "button";
+    node4.addEventListener("click", action);
+    return node4;
+  }
+  function createReplay(load, language2) {
+    const dialog = element("dialog", "replay");
+    document.body.append(dialog);
+    let stop = () => {
+    };
+    let opened2 = 0;
+    dialog.addEventListener("close", () => {
+      opened2++;
+      stop();
+      dialog.replaceChildren();
+    });
+    dialog.addEventListener("click", ({ target }) => {
+      if (target === dialog) dialog.close();
+    });
+    function show(flight, words, body) {
+      const number = new Intl.NumberFormat(language2());
+      const amount = (value, unit) => `${number.format(value)} ${unit}`;
+      const map = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      map.setAttribute("class", "replay-map");
+      map.setAttribute("role", "img");
+      map.setAttribute("aria-label", words.map(`${flight.departure} → ${flight.arrival}`));
+      const profile = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      profile.setAttribute("class", "replay-profile");
+      profile.setAttribute("aria-hidden", "true");
+      const facts = element("dl", "replay-facts");
+      const values = FACTS.map((name) => {
+        const item = element("div", "");
+        const value = element("dd", "");
+        item.append(element("dt", "", words[name]), value);
+        facts.append(item);
+        return value;
+      });
+      const slider = element("input", "replay-slider");
+      Object.assign(slider, { type: "range", min: 0, max: flight.seconds, step: 1, value: 0 });
+      slider.setAttribute("aria-label", words.slider);
+      const controls = element("div", "replay-controls");
+      const steps = element("div", "replay-events");
+      body.replaceChildren(map, facts, profile, slider, controls, steps);
+      body.append(element("p", "replay-source", words.source));
+      const width = Math.max(280, Math.round(map.clientWidth || 720));
+      const height = Math.round(Math.min(380, Math.max(220, width * 0.5)));
+      const ends = [
+        [0, flight.departure],
+        [-1, flight.arrival]
+      ].filter(([index]) => GROUND.includes(flight.track.at(index).phase));
+      const moveMap = drawMap(map, flight, { width, height, ends });
+      const moveProfile = drawProfile(profile, flight, { width, height: PROFILE });
+      const happened = events(flight);
+      const chips = happened.map(({ name, seconds }) => {
+        const text = `${words.events[name]}, ${clock(flight.start + seconds * 1e3)}`;
+        return button("button", text, () => {
+          pause();
+          go(seconds);
+        });
+      });
+      steps.append(...chips);
+      let current = 0;
+      function go(seconds) {
+        current = Math.min(flight.seconds, Math.max(0, seconds));
+        const now = moment(flight, current);
+        moveMap(now);
+        moveProfile(now);
+        const time = clock(flight.start + current * 1e3);
+        const texts = [
+          time,
+          words.phases[now.phase],
+          amount(Math.round(now.altitude / 10) * 10, words.feet),
+          amount(Math.round(now.speed), words.knots),
+          amount(Math.round(now.distance), words.miles)
+        ];
+        values.forEach((value, index) => value.textContent = texts[index]);
+        slider.value = Math.round(current);
+        slider.setAttribute("aria-valuetext", `${time} UTC, ${texts[1]}`);
+        const last = happened.findLastIndex((event) => event.seconds <= current);
+        chips.forEach((chip, index) => {
+          if (index === last) chip.setAttribute("aria-current", "step");
+          else chip.removeAttribute("aria-current");
+        });
+      }
+      const pace = flight.seconds / Math.min(90, Math.max(30, 24 + flight.seconds / 600));
+      let frame = 0;
+      let before = 0;
+      const toggle = button("button primary", words.play, () => frame ? pause() : play());
+      const restart = button("button", words.restart, () => {
+        go(0);
+        if (frame) before = performance.now();
+      });
+      function pause() {
+        cancelAnimationFrame(frame);
+        frame = 0;
+        toggle.textContent = words.play;
+      }
+      function tick(time) {
+        go(current + Math.min(100, Math.max(0, time - before)) / 1e3 * pace);
+        before = time;
+        if (current >= flight.seconds) pause();
+        else frame = requestAnimationFrame(tick);
+      }
+      function play() {
+        if (current >= flight.seconds) go(0);
+        before = performance.now();
+        toggle.textContent = words.pause;
+        frame = requestAnimationFrame(tick);
+      }
+      function settle() {
+        toggle.hidden = !moves();
+        if (toggle.hidden) pause();
+      }
+      controls.append(toggle, restart);
+      slider.addEventListener("input", () => {
+        pause();
+        go(Number(slider.value));
+      });
+      still2.addEventListener("change", settle);
+      document.addEventListener("aviation:motion", settle);
+      stop = () => {
+        pause();
+        still2.removeEventListener("change", settle);
+        document.removeEventListener("aviation:motion", settle);
+        stop = () => {
+        };
+      };
+      settle();
+      go(0);
+    }
+    return {
+      async open({ id, title }) {
+        const words = replayWords[language2()];
+        const turn = ++opened2;
+        const head = element("div", "replay-head");
+        const heading = element("h2", "", words.replay);
+        heading.id = "replay-title";
+        dialog.setAttribute("aria-labelledby", heading.id);
+        const names = element("div", "");
+        names.append(heading, element("p", "", title));
+        head.append(
+          names,
+          button("button", words.close, () => dialog.close())
+        );
+        const body = element("div", "replay-body");
+        const status2 = element("p", "replay-status", words.loading);
+        status2.setAttribute("role", "status");
+        body.append(status2);
+        dialog.replaceChildren(head, body);
+        dialog.showModal();
+        try {
+          const flight = readTrack(await load(id));
+          if (turn === opened2) show(flight, words, body);
+        } catch {
+          if (turn !== opened2) return;
+          status2.textContent = words.down;
+          status2.dataset.tone = "error";
+        }
+      },
+      close: () => dialog.open && dialog.close()
+    };
   }
 
   // src/account/tickets.js
@@ -2163,7 +2645,6 @@ ${table}
   var ticketsMore = root.querySelector("[data-tickets-more]");
   var ROWS2 = 4;
   var allTickets = false;
-  var POLICY_VERSION = "2.3";
   var endpoint = "";
   var user = null;
   var generation = 0;
@@ -2173,6 +2654,7 @@ ${table}
     ru: {
       removed: "Билеты, контакты и прогресс удалены.",
       openTicket: "Открыть",
+      transfer: "Пересадка",
       tgWait: "Нажмите Start в Telegram. Подключение подтверждается в течение 5 минут.",
       tgDown: "Сервис уведомлений недоступен. Попробуйте позже.",
       loading: "Загружаем ваш аккаунт…",
@@ -2206,6 +2688,7 @@ ${table}
     en: {
       removed: "Tickets, contacts and progress deleted.",
       openTicket: "Open",
+      transfer: "Transfer",
       tgWait: "Press Start in Telegram. The connection is confirmed within 5 minutes.",
       tgDown: "The notification service is unavailable. Try again later.",
       loading: "Loading your account…",
@@ -2239,6 +2722,7 @@ ${table}
     it: {
       removed: "Biglietti, contatti e progressi eliminati.",
       openTicket: "Apri",
+      transfer: "Scalo",
       tgWait: "Premi Start in Telegram. Il collegamento viene confermato entro 5 minuti.",
       tgDown: "Il servizio di notifica non è disponibile. Riprova più tardi.",
       loading: "Caricamento del tuo account…",
@@ -2271,6 +2755,7 @@ ${table}
     }
   };
   var language = () => copy[document.documentElement.lang] ? document.documentElement.lang : "ru";
+  var replay = createReplay((id) => api("/replay?flight=" + encodeURIComponent(id)), language);
   var t = (key) => copy[language()][key] ?? copy[language()].unavailable;
   var label = (key) => copy[language()][key];
   function setStatus(key) {
@@ -2284,9 +2769,9 @@ ${table}
     }
   }
   var node3 = (tag, value = "") => {
-    const element = document.createElement(tag);
-    element.textContent = value;
-    return element;
+    const element2 = document.createElement(tag);
+    element2.textContent = value;
+    return element2;
   };
   var hours = (milliseconds) => new Intl.NumberFormat(language(), { maximumFractionDigits: 1 }).format(milliseconds / 36e5);
   var date = (milliseconds) => new Intl.DateTimeFormat(language(), { dateStyle: "medium", timeStyle: "short" }).format(
@@ -2351,12 +2836,12 @@ ${table}
     holder.append(svg);
   }
   function markNextTier(summary) {
-    const line = document.querySelector?.("[data-club-next]");
-    if (!line) return;
-    line.hidden = !summary;
+    const line2 = document.querySelector?.("[data-club-next]");
+    if (!line2) return;
+    line2.hidden = !summary;
     if (!summary) return;
     const hours2 = new Intl.NumberFormat(language(), { maximumFractionDigits: 1 });
-    line.textContent = summary.nextTier ? `${label("toTier")} ${summary.nextTier}: ${hours2.format(
+    line2.textContent = summary.nextTier ? `${label("toTier")} ${summary.nextTier}: ${hours2.format(
       (summary.nextTierAtMs - summary.durationMs) / 36e5
     )} ${label("hour")}` : label("elite");
   }
@@ -2432,14 +2917,19 @@ ${table}
       const journey = data.journeys.find((item2) => item2.reference === ticket.reference);
       const route2 = `${ticket.departure} → ${ticket.arrival}`;
       const item = node3("li");
-      const line = node3("div");
-      line.append(
+      const line2 = node3("div");
+      line2.append(
         node3("strong", route2),
         node3(
           "span",
           ticket.departsAt ? `${departure.format(ticket.departsAt)}, ${new Date(ticket.departsAt).toISOString().slice(11, 16)} UTC · ${t("seat")} ${ticket.seat}` : `${t("seat")} ${ticket.seat} · ${t("booked")} ${day.format(ticket.confirmedAt)}`
         )
       );
+      if (ticket.transfer) {
+        const { airport, minutes } = ticket.transfer;
+        const time = flightTime(minutes * 6e4, language());
+        line2.append(node3("small", `${t("transfer")}: ${placeName(airport, language())}, ${time}`));
+      }
       const state = ticket.status === "cancelled" ? "cancelled" : journey?.status ?? "pending";
       const chip = node3(
         "span",
@@ -2455,7 +2945,18 @@ ${table}
       open.className = "button";
       open.setAttribute("aria-label", `${t("openTicket")}: ${route2}, ${ticket.seat}`);
       open.dataset.ticketReference = ticket.reference;
-      item.append(line, chip, open);
+      item.append(line2, chip);
+      if (journey?.replay) {
+        const again = node3("button", replayWords[language()].replay);
+        again.type = "button";
+        again.className = "button";
+        again.setAttribute("aria-label", `${again.textContent}: ${route2}`);
+        again.addEventListener("click", () => replay.open({ id: journey.flight, title: route2 }));
+        const buttons = node3("div");
+        buttons.className = "row-buttons";
+        buttons.append(again, open);
+        item.append(buttons);
+      } else item.append(open);
       tickets.append(item);
     }
     renderTicket();
@@ -2635,6 +3136,7 @@ ${table}
     sdk.onAuthStateChanged(auth, async (current) => {
       generation++;
       user = current;
+      replay.close();
       lastData = null;
       showPrivate(false);
       for (const hint of guestHints) hint.hidden = Boolean(current);

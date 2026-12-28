@@ -43,7 +43,7 @@
 /><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin /><link
   href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap"
   rel="stylesheet"
-/><link rel="stylesheet" href="../style.css?v=live-319" /><link
+/><link rel="stylesheet" href="../style.css?v=live-331" /><link
   rel="stylesheet"
   href="../site-guide.css?v=21"
 /></head>
@@ -208,6 +208,239 @@
       <p data-schedule-status role="status"></p>
       <ul class="plans" data-schedule-list></ul>
     </article>
+    <article class="live-flight-card admin-wide" id="admin-routes">
+      <h2 data-en="Choice of a route" data-it="Scelta della rotta">Подбор маршрута</h2>
+      <p
+        data-en="Tell how long you want to fly: where2fly finds airports with the weather and controllers you want. One press puts the route into “My flights”."
+        data-it="Indica quanto vuoi volare: where2fly trova gli aeroporti con il meteo e i controllori che desideri. Un clic porta la rotta in «I miei voli»."
+      >
+        Укажите, сколько хотите лететь: where2fly найдёт аэропорты с нужной погодой и диспетчерами.
+        Одно нажатие переносит маршрут в «Мои рейсы».
+      </p>
+      <form class="plan-form" data-routes-form novalidate autocomplete="off">
+        <label
+          ><span data-en="Aircraft of the fleet" data-it="Aereo della flotta"
+            >Борт из авиапарка</span
+          ><select name="airframe">
+            <option value="" data-en="Not chosen" data-it="Non scelto">Не выбран</option>
+          </select></label
+        >
+        <label
+          ><span data-en="Aircraft type" data-it="Tipo di aereo">Тип самолёта</span
+          ><select name="aircraft"></select
+        ></label>
+        <label
+          ><span data-en="From, ICAO code" data-it="Da, codice ICAO">Откуда, код ИКАО</span
+          ><input
+            name="departure"
+            maxlength="4"
+            placeholder="LIRN"
+            autocapitalize="characters"
+            required
+        /></label>
+        <label
+          ><span data-en="Where to" data-it="Dove">Куда</span
+          ><select name="area">
+            <option value="" data-en="Anywhere" data-it="Tutto il mondo">Весь мир</option>
+            <option value="domestic" data-en="Same country" data-it="Stesso paese">
+              Та же страна
+            </option>
+            <option value="EU" data-en="Europe" data-it="Europa">Европа</option>
+            <option value="AS" data-en="Asia" data-it="Asia">Азия</option>
+            <option value="NA" data-en="North America" data-it="Nord America">
+              Северная Америка
+            </option>
+            <option value="SA" data-en="South America" data-it="Sud America">Южная Америка</option>
+            <option value="AF" data-en="Africa" data-it="Africa">Африка</option>
+            <option value="OC" data-en="Oceania" data-it="Oceania">Океания</option>
+          </select></label
+        >
+        <label
+          ><span data-en="In the air from, hours" data-it="In volo da, ore"
+            >В воздухе от, часов</span
+          ><input name="shortest" inputmode="decimal" maxlength="4" value="2" required
+        /></label>
+        <label
+          ><span data-en="In the air up to, hours" data-it="In volo fino a, ore"
+            >В воздухе до, часов</span
+          ><input name="longest" inputmode="decimal" maxlength="4" value="4" required
+        /></label>
+        <label
+          ><span data-en="Weather at the destination" data-it="Meteo a destinazione"
+            >Погода в аэропорту прилёта</span
+          ><select name="weather">
+            <option value="" data-en="Any" data-it="Qualsiasi">Любая</option>
+            <option value="calm" data-en="Calm" data-it="Tranquillo">Спокойная</option>
+            <option value="crosswind" data-en="Crosswind" data-it="Vento al traverso">
+              Боковой ветер
+            </option>
+            <option value="fog" data-en="Fog" data-it="Nebbia">Туман</option>
+            <option value="snow" data-en="Heavy snow" data-it="Neve forte">Сильный снег</option>
+            <option value="thunderstorm" data-en="Thunderstorm" data-it="Temporale">Гроза</option>
+          </select></label
+        >
+        <div class="admin-checks admin-wide">
+          <label
+            ><input type="checkbox" name="controllers" /><span
+              data-en="Controllers online"
+              data-it="Controllori online"
+              >Диспетчеры онлайн</span
+            ></label
+          ><label
+            ><input type="checkbox" name="event" /><span
+              data-en="VATSIM event"
+              data-it="Evento VATSIM"
+              >Событие VATSIM</span
+            ></label
+          ><label
+            ><input type="checkbox" name="popular" /><span
+              data-en="Popular on VATSIM"
+              data-it="Popolare su VATSIM"
+              >Популярен в VATSIM</span
+            ></label
+          ><label
+            ><input type="checkbox" name="unvisited" /><span
+              data-en="New airports only"
+              data-it="Solo aeroporti nuovi"
+              >Только новые аэропорты</span
+            ></label
+          >
+        </div>
+        <div class="admin-buttons admin-wide">
+          <button class="button primary" type="submit" data-en="Find routes" data-it="Trova rotte">
+            Подобрать
+          </button>
+        </div>
+      </form>
+      <p data-routes-status role="status"></p>
+      <ul class="plans" data-routes-list></ul>
+      <p>
+        <a
+          class="admin-source"
+          href="https://where2fly.today"
+          target="_blank"
+          rel="noopener noreferrer"
+          >Powered by Where2Fly</a
+        >
+      </p>
+    </article>
+    <article class="live-flight-card admin-wide" id="admin-vote">
+      <h2 data-en="Vote" data-it="Votazione">Голосование</h2>
+      <p
+        data-en="Ask the passengers where to fly next. The vote is shown on “Flights”; one account has one vote."
+        data-it="Chiedi ai passeggeri dove volare. La votazione appare su «Voli»; ogni account ha un voto."
+      >
+        Спросите пассажиров, куда лететь дальше. Голосование видно на странице «Полёты», у каждого
+        аккаунта один голос.
+      </p>
+      <p data-vote-state></p>
+      <ul class="plans" data-vote-list></ul>
+      <div class="admin-buttons" data-vote-buttons></div>
+      <form class="plan-form" data-vote-form novalidate autocomplete="off">
+        <label
+          ><span data-en="Airports, 2 to 6 ICAO codes" data-it="Aeroporti, da 2 a 6 codici ICAO"
+            >Аэропорты, от 2 до 6 кодов ИКАО</span
+          ><input
+            name="airports"
+            maxlength="60"
+            placeholder="LGAV, LEMG, GMMX"
+            autocapitalize="characters"
+            required
+        /></label>
+        <label
+          ><span data-en="Last day of the vote" data-it="Ultimo giorno della votazione"
+            >Последний день голосования</span
+          ><input name="day" type="date" required
+        /></label>
+        <div class="admin-buttons admin-wide">
+          <button
+            class="button primary"
+            type="submit"
+            data-en="Open the vote"
+            data-it="Apri la votazione"
+          >
+            Открыть голосование
+          </button>
+        </div>
+      </form>
+      <p data-vote-status role="status"></p>
+    </article>
+    <article class="live-flight-card admin-wide" id="admin-briefing" hidden>
+      <div class="admin-title">
+        <h2 tabindex="-1" data-en="Flight preparation" data-it="Preparazione del volo">
+          Подготовка к рейсу
+        </h2>
+        <button class="button" type="button" data-briefing-close data-en="Close" data-it="Chiudi">
+          Закрыть
+        </button>
+      </div>
+      <p data-briefing-flight></p>
+      <form data-briefing-form novalidate autocomplete="off">
+        <label
+          ><span data-en="SimBrief Pilot ID or username" data-it="Pilot ID o nome utente SimBrief"
+            >Pilot ID или имя пользователя в SimBrief</span
+          ><input name="pilot" maxlength="40" spellcheck="false" required
+        /></label>
+        <p
+          data-en="The number is on the SimBrief page “Account Settings”. No password is needed."
+          data-it="Il numero è nella pagina «Account Settings» di SimBrief. La password non serve."
+        >
+          Номер написан в SimBrief на странице «Account Settings». Пароль не нужен.
+        </p>
+        <button class="button primary" type="submit" data-en="Save" data-it="Salva">
+          Сохранить
+        </button>
+      </form>
+      <div class="admin-buttons" data-briefing-tools hidden>
+        <a
+          class="button"
+          target="_blank"
+          rel="noopener"
+          data-briefing-create
+          data-en="Create the plan in SimBrief"
+          data-it="Crea il piano in SimBrief"
+          >Создать план в SimBrief</a
+        >
+        <button
+          class="button primary"
+          type="button"
+          data-briefing-take
+          data-en="Take the plan from SimBrief"
+          data-it="Prendi il piano da SimBrief"
+        >
+          Взять план из SimBrief
+        </button>
+        <button
+          class="button"
+          type="button"
+          data-briefing-change
+          data-en="Change the Pilot ID"
+          data-it="Cambia il Pilot ID"
+        >
+          Изменить Pilot ID
+        </button>
+      </div>
+      <p data-briefing-status role="status"></p>
+      <div class="briefing" data-briefing-body hidden>
+        <div>
+          <h3 data-en="Ready for the flight" data-it="Pronti per il volo">Готовность к рейсу</h3>
+          <ul class="briefing-checks" data-briefing-checks></ul>
+        </div>
+        <div data-briefing-plan>
+          <h3 data-en="Flight plan" data-it="Piano di volo">План полёта</h3>
+          <dl class="briefing-facts" data-briefing-facts></dl>
+          <a
+            class="button"
+            target="_blank"
+            rel="noopener"
+            data-briefing-pdf
+            data-en="Open the PDF"
+            data-it="Apri il PDF"
+            >Открыть PDF</a
+          >
+        </div>
+      </div>
+    </article>
     <article class="live-flight-card admin-wide" id="admin-fleet">
       <div class="admin-title">
         <h2 data-en="The fleet" data-it="La flotta">Авиапарк</h2>
@@ -257,6 +490,22 @@
           ><input name="name" maxlength="40"
         /></label>
         <label
+          ><span data-en="Add-on, if any" data-it="Add-on, se c’è">Аддон, если есть</span
+          ><input name="addon" maxlength="40" placeholder="Fenix A321"
+        /></label>
+        <label
+          ><span data-en="Simulator" data-it="Simulatore">Симулятор</span
+          ><select name="simulator">
+            <option value="" data-en="Not given" data-it="Non indicato">Не указан</option>
+            <option value="MSFS 2024">MSFS 2024</option>
+            <option value="MSFS 2020">MSFS 2020</option>
+            <option value="X-Plane 12">X-Plane 12</option>
+            <option value="X-Plane 11">X-Plane 11</option>
+            <option value="Prepar3D">Prepar3D</option>
+            <option value="FSX">FSX</option>
+          </select></label
+        >
+        <label
           ><span data-en="Flight time, hours:minutes" data-it="Ore di volo, ore:minuti"
             >Налёт, часы:минуты</span
           ><input name="hours" maxlength="8" placeholder="41:20"
@@ -283,6 +532,150 @@
       </form>
       <p data-fleet-status role="status"></p>
       <ul class="plans" data-fleet-list></ul>
+    </article>
+    <article class="live-flight-card admin-wide" id="admin-log">
+      <h2 data-en="Flight log" data-it="Diario dei voli">Журнал полётов</h2>
+      <p
+        data-en="A completed flight comes here by itself. Add the landing rate, and the aircraft if its registration was not in the VATSIM plan: the statistics on the Flights page will count them."
+        data-it="Un volo completato arriva qui da solo. Aggiungi la velocità di contatto e l’aereo, se la registrazione non era nel piano VATSIM: le statistiche della pagina Voli ne terranno conto."
+      >
+        Завершённый рейс попадает сюда сам. Добавьте скорость касания, а если бортового номера не
+        было в плане VATSIM, то и самолёт: статистика на странице «Полёты» их учтёт.
+      </p>
+      <form class="plan-form" data-log-form hidden novalidate autocomplete="off">
+        <h3 class="admin-wide" data-log-title></h3>
+        <label
+          ><span data-en="Landing rate, ft/min" data-it="Velocità di contatto, ft/min"
+            >Скорость касания, фут/мин</span
+          ><input name="landingRate" inputmode="numeric" maxlength="5" placeholder="184"
+        /></label>
+        <label
+          ><span data-en="Aircraft of the fleet" data-it="Aereo della flotta">Борт авиапарка</span
+          ><select name="airframe"></select
+        ></label>
+        <div class="admin-buttons admin-wide">
+          <button class="button primary" type="submit" data-en="Save" data-it="Salva">
+            Сохранить
+          </button>
+          <button class="button" type="button" data-log-back data-en="Close" data-it="Chiudi">
+            Закрыть
+          </button>
+        </div>
+      </form>
+      <p data-log-status role="status"></p>
+      <ul class="plans" data-log-list></ul>
+      <button
+        class="button"
+        type="button"
+        data-log-more
+        data-en="Show more"
+        data-it="Mostra altri"
+        hidden
+      >
+        Показать ещё
+      </button>
+    </article>
+    <article class="live-flight-card admin-wide" id="admin-economy">
+      <h2 data-en="Economy" data-it="Economia">Экономика</h2>
+      <p
+        data-en="Virtual money: what the flights of the log would earn with a normally filled aircraft at the fares of the site. Only you see it; ticket prices do not depend on it."
+        data-it="Denaro virtuale: quanto renderebbero i voli del diario con un aereo normalmente pieno alle tariffe del sito. Lo vedi solo tu; i prezzi dei biglietti non ne dipendono."
+      >
+        Деньги виртуальные: сколько принесли бы рейсы из журнала при обычной загрузке самолёта и
+        тарифах сайта. Видите их только вы, цены билетов от них не зависят.
+      </p>
+      <div class="flight-log" data-economy-body hidden>
+        <dl class="flight-log-facts" data-economy-facts></dl>
+        <dl class="flight-log-details" data-economy-costs></dl>
+        <div
+          class="flight-log-groups"
+          role="group"
+          aria-label="Группировка результата"
+          data-aria-en="Group the result"
+          data-aria-it="Raggruppa il risultato"
+        >
+          <button
+            class="button"
+            type="button"
+            data-economy-group="month"
+            aria-pressed="false"
+            data-en="Months"
+            data-it="Mesi"
+          >
+            Месяцы</button
+          ><button
+            class="button"
+            type="button"
+            data-economy-group="route"
+            aria-pressed="false"
+            data-en="Routes"
+            data-it="Rotte"
+          >
+            Маршруты</button
+          ><button
+            class="button"
+            type="button"
+            data-economy-group="aircraft"
+            aria-pressed="false"
+            data-en="Aircraft"
+            data-it="Aerei"
+          >
+            Самолёты</button
+          ><button
+            class="button"
+            type="button"
+            data-economy-group="flight"
+            aria-pressed="false"
+            data-en="Flights"
+            data-it="Voli"
+          >
+            Рейсы
+          </button>
+        </div>
+        <ul class="economy-rows" data-economy-rows></ul>
+        <p data-economy-rest></p>
+      </div>
+      <p data-economy-uncounted hidden></p>
+      <form class="plan-form" data-economy-form hidden novalidate autocomplete="off">
+        <h3 class="admin-wide" data-en="Rates of the model" data-it="Valori del modello">
+          Ставки модели
+        </h3>
+        <label
+          ><span data-en="Load, % (1–100)" data-it="Riempimento, % (1–100)"
+            >Загрузка, % (1–100)</span
+          ><input name="load" inputmode="decimal" maxlength="7" required /></label
+        ><label
+          ><span
+            data-en="Fuel, litres per 100 seat-km (0.5–20)"
+            data-it="Carburante, litri per 100 posti-km (0,5–20)"
+            >Топливо, л на 100 мест-км (0,5–20)</span
+          ><input name="litres" inputmode="decimal" maxlength="7" required /></label
+        ><label
+          ><span
+            data-en="Fuel price, € per litre (0.01–10)"
+            data-it="Prezzo del carburante, € al litro (0,01–10)"
+            >Цена топлива, € за литр (0,01–10)</span
+          ><input name="fuelPrice" inputmode="decimal" maxlength="7" required /></label
+        ><label
+          ><span
+            data-en="Crew, maintenance, leasing, € per seat-hour (0–500)"
+            data-it="Equipaggio, manutenzione, leasing, € per posto all’ora (0–500)"
+            >Экипаж, обслуживание, лизинг, € за место в час (0–500)</span
+          ><input name="seatHour" inputmode="decimal" maxlength="7" required /></label
+        ><label
+          ><span
+            data-en="Airports, € per passenger (0–500)"
+            data-it="Aeroporti, € a passeggero (0–500)"
+            >Аэропорты, € за пассажира (0–500)</span
+          ><input name="airport" inputmode="decimal" maxlength="7" required
+        /></label>
+        <div class="admin-buttons admin-wide">
+          <button class="button primary" type="submit" data-en="Save" data-it="Salva">
+            Сохранить
+          </button>
+        </div>
+      </form>
+      <p data-economy-status role="status"></p>
     </article>
     <dialog
       class="plan-dialog"
@@ -571,4 +964,4 @@
     ><button type="button" data-guide-skip>Пропустить</button>
   </div>
 </dialog>
-<script defer src="../page-shell.js?v=67"></script><script defer src="../site-guide.js?v=67"></script><script defer src="../admin-page.js?v=319"></script><script defer src="../pwa.js?v=67"></script><script type="module" src="../request-status.js?v=276"></script></body></html>
+<script defer src="../page-shell.js?v=67"></script><script defer src="../site-guide.js?v=67"></script><script defer src="../earth-data.js?v=67"></script><script defer src="../admin-page.js?v=331"></script><script defer src="../pwa.js?v=67"></script><script type="module" src="../request-status.js?v=276"></script></body></html>

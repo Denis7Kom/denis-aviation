@@ -53,6 +53,8 @@ export function createFleet(card, send, changed) {
     editing = item?.id ?? '';
     field.aircraft.disabled = Boolean(item);
     if (item) {
+      field.addon.value = item.addon ?? '';
+      field.simulator.value = item.simulator ?? '';
       if (!Object.hasOwn(aircraftTypes, item.aircraft))
         field.aircraft.append(new Option(item.aircraft, item.aircraft));
       for (const name of ['registration', 'aircraft', 'location', 'name', 'flights'])
@@ -101,6 +103,8 @@ export function createFleet(card, send, changed) {
         const facts = [
           aircraftName(item.aircraft),
           item.name,
+          item.addon,
+          item.simulator,
           `${words.time}: ${flightTime(item.durationMs, language())}`,
           `${words.flights}: ${item.flights}`,
         ];

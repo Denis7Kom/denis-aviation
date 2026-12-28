@@ -7,6 +7,8 @@ exports.bookingWorld = async () => {
   const { bookingApi } = await import('../../booking-service/worker.js');
   const { SCHEDULE_PATH, settleSchedule } = await import('../../booking-service/schedule.js');
   const { settleFleet } = await import('../../booking-service/fleet.js');
+  const { settleLog } = await import('../../booking-service/flight-log.js');
+  const { recordTrack } = await import('../../booking-service/flight-track.js');
   const { trackFlight } = await import('../../booking-service/tracker.js');
   const { filedRoute, vatsimPlan } = await import('../../booking-service/vatsim.js');
   const { creditNextTickets } = await import('../../booking-service/account.js');
@@ -24,13 +26,21 @@ exports.bookingWorld = async () => {
   function world() {
     const store = memoryStore();
     const { rows } = store;
-    const w = { store, rows, now: at('2027-01-08T10:00'), feed: { pilots: [], prefiles: [] } };
+    const w = {
+      store,
+      rows,
+      now: at('2027-01-08T10:00'),
+      feed: { pilots: [], prefiles: [] },
+      env: {},
+    };
     const stamp = (value) => new Date(value).toISOString();
     const source = () => ({ general: { update_timestamp: stamp(w.now) }, ...w.feed });
     const api = bookingApi({
       connect: async () => store,
       authenticate: async (token) => ({ uid: token, owner: token === 'owner' }),
       now: () => w.now,
+      simbrief: async (pilot) => w.simbrief(pilot),
+      where2fly: async (asked, key) => w.where2fly(asked, key),
       plan: (flight, now) => vatsimPlan({ readFeedData: async () => source() })(flight, now),
     });
     w.call = async (path, token, payload) => {
@@ -43,7 +53,7 @@ exports.bookingWorld = async () => {
           },
           body: payload ? JSON.stringify(payload) : undefined,
         }),
-        {},
+        w.env,
       );
       return { status: response.status, data: await response.json() };
     };
@@ -138,6 +148,8 @@ exports.bookingWorld = async () => {
         await settleSchedule({ store, now: w.now, observed, filed: filedRoute(source()) });
         await creditNextTickets(store);
         await settleFleet({ store, source: source(), now: w.now });
+        await settleLog({ store, now: w.now });
+        await recordTrack({ store, source: source(), now: w.now });
       }
     };
     w.complete = async (route = {}, to = 'EGLL', from = 'LIRN') => {

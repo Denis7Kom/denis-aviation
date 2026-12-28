@@ -1,6 +1,6 @@
 # Privacy and notification policy
 
-Version 2.3 · in force since 28 December 2026 · Denis Aviation website (https://denis7kom.github.io/denis-aviation/)
+Version 2.4 · in force since 28 December 2026 · Denis Aviation website (https://denis7kom.github.io/denis-aviation/)
 
 This is the English text of [the Russian policy](PRIVACY_POLICY.md) of the same version. The page `privacy/` shows Russian to Russian readers and English to readers of the English and Italian site. A change is made in both texts at once (DA-FR-134).
 
@@ -25,6 +25,7 @@ By creating an account with Google you agree to this policy, including notificat
 | Telegram chat identifier                                                                                            | You connect the bot                              | To send messages in Telegram                                                               |
 | Google account email address and language of the letters                                                            | You turn email on in your profile                | To send letters with notifications and tickets                                             |
 | Records of sent notifications: ticket number or flight, and time                                                    | Sending of notifications                         | Not to send the same thing twice                                                           |
+| Your choice in the vote for a destination                                                                           | You vote on the “Flights” page                   | To count one vote; everybody sees only the number of votes                                 |
 | Version of the accepted policy and time of acceptance                                                               | Sign-in with Google                              | To confirm consent                                                                         |
 | Log of the administrator’s actions                                                                                  | Admin panel                                      | Control of changes                                                                         |
 
@@ -52,7 +53,7 @@ The website is hosted on GitHub Pages. The server part runs on Cloudflare Worker
 ## 7. Your rights and how to use them
 
 - Turn a channel off: in your account, under “Profile and settings”, turn off push, email or Telegram.
-- Delete your data: the delete button in your account removes tickets, contacts, the profile, flight hours, log entries, the email address, the Telegram chat and the push devices; taken seats remain without a name.
+- Delete your data: the delete button in your account removes tickets, contacts, the profile, flight hours, log entries, the choice in the vote, the email address, the Telegram chat and the push devices; taken seats remain without a name.
 - Find out what is stored about you: the data is visible in your account; you can ask the owner for a full copy.
 - Withdraw consent: delete your data; no notifications are sent after that.
 

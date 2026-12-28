@@ -832,6 +832,35 @@
     return locale === "ru" ? city.ru : city.en;
   }
 
+  // src/data/airframe-words.js
+  var airframeWords = {
+    ru: {
+      ...{ active: "В строю", flying: "В полёте", stored: "На хранении" },
+      ...{ place: "Стоит", route: "Летит", time: "Налёт", flights: "Рейсов", last: "Последний рейс" },
+      duration: (hours, minutes) => `${hours} ч ${minutes} мин`
+    },
+    en: {
+      ...{ active: "In service", flying: "In flight", stored: "In storage" },
+      ...{ place: "Stands at", route: "Flying", time: "Flight time", flights: "Flights" },
+      last: "Last flight",
+      duration: (hours, minutes) => `${hours} h ${minutes} min`
+    },
+    it: {
+      ...{ active: "In servizio", flying: "In volo", stored: "In deposito" },
+      ...{ place: "Si trova a", route: "In volo", time: "Ore di volo", flights: "Voli" },
+      last: "Ultimo volo",
+      duration: (hours, minutes) => `${hours} h ${minutes} min`
+    }
+  };
+  function flightTime(durationMs, locale) {
+    const minutes = Math.round(durationMs / 6e4);
+    return airframeWords[locale].duration(Math.floor(minutes / 60), minutes % 60);
+  }
+  function placeName(code, locale) {
+    const city = airportCity(code, locale);
+    return city ? `${city} (${code})` : code;
+  }
+
   // src/live-flight/state.js
   var MINUTE = 6e4;
   var HOUR = 60 * MINUTE;
@@ -854,7 +883,7 @@
       return null;
     return base.href.replace(/\/$/, "");
   }
-  async function fetchSchedule(signal) {
+  async function fetchTimetable(signal) {
     const base = await serviceAddress(signal);
     if (!base) return null;
     const result = await fetch(base + "/schedule", {
@@ -863,42 +892,54 @@
       headers: { Accept: "application/json" }
     });
     if (!result.ok) return null;
-    const { flights: flights2 } = await result.json();
+    const { flights: flights2, journeys: journeys2 } = await result.json();
     if (!Array.isArray(flights2)) return null;
-    return flights2.filter(
+    const known = flights2.filter(
       (flight) => Number.isSafeInteger(flight?.departsAt) && icao(flight.departure) && icao(flight.arrival) && /^[A-Z0-9]{2,8}$/.test(flight.aircraft)
     );
+    const ids = new Set(known.map(({ id }) => id));
+    const complete = (journey) => journey?.flights?.every((id) => ids.has(id));
+    return { flights: known, journeys: (journeys2 ?? []).filter(complete) };
   }
 
   // src/schedule/main.js
   var REFRESH = 6e4;
+  var DAY = 864e5;
   var copy = {
     ru: {
       loading: "Загружаем расписание…",
       failed: "Не удалось загрузить расписание. Попробуйте позже.",
       empty: "Пока нет опубликованных рейсов.",
       cancelled: "Отменён",
-      buy: "Купить билет"
+      buy: "Купить билет",
+      buyAll: "Купить билеты",
+      transfer: "пересадка"
     },
     en: {
       loading: "Loading the schedule…",
       failed: "Could not load the schedule. Try again later.",
       empty: "No published flights yet.",
       cancelled: "Cancelled",
-      buy: "Buy a ticket"
+      buy: "Buy a ticket",
+      buyAll: "Buy tickets",
+      transfer: "transfer"
     },
     it: {
       loading: "Caricamento dell’orario…",
       failed: "Impossibile caricare l’orario. Riprova più tardi.",
       empty: "Ancora nessun volo pubblicato.",
       cancelled: "Cancellato",
-      buy: "Compra il biglietto"
+      buy: "Compra il biglietto",
+      buyAll: "Compra i biglietti",
+      transfer: "scalo"
     }
   };
   var root = document.querySelector("[data-flight-schedule]");
   var list = root.querySelector("[data-schedule-list]");
   var note = root.querySelector("[data-schedule-note]");
+  var journeyPart = root.querySelector("[data-schedule-journeys]");
   var flights = null;
+  var journeys = [];
   var failed = false;
   var near = false;
   var loading = false;
@@ -909,15 +950,15 @@
     return node;
   }
   function flightRow(flight, locale, labels) {
-    const { id, departsAt, departure, arrival, aircraft, registration, status, bookable } = flight;
+    const { id, departsAt, departure, arrival, aircraft, registration, status, bookable, arrivesAt } = flight;
     const row = element("li", "event");
-    const place = (code) => {
-      const city = airportCity(code, locale);
-      return city ? `${city} (${code})` : code;
-    };
+    const place = (code) => placeName(code, locale);
     const time = element("time", "event-time", new Date(departsAt).toISOString().slice(11, 16));
     time.dateTime = new Date(departsAt).toISOString();
+    if (arrivesAt) time.append(" – " + new Date(arrivesAt).toISOString().slice(11, 16));
     time.append(" UTC");
+    const nights = arrivesAt ? Math.floor(arrivesAt / DAY) - Math.floor(departsAt / DAY) : 0;
+    if (nights) time.append(` (+${nights})`);
     const route = element("span", "schedule-route", `${place(departure)} → ${place(arrival)}`);
     row.append(time, route);
     if (status === "cancelled") {
@@ -935,6 +976,29 @@
     }
     return row;
   }
+  function journeyRow({ flights: ids, transfers }, locale, labels) {
+    const legs = ids.map((id) => flights.find((flight2) => flight2.id === id));
+    const row = element("li", "event schedule-journey");
+    const [first] = legs;
+    const format = { day: "numeric", month: "short", timeZone: "UTC" };
+    const day = new Intl.DateTimeFormat(locale, format).format(first.departsAt);
+    const clock = new Date(first.departsAt).toISOString().slice(11, 16);
+    const time = element("time", "event-time", `${day}, ${clock} UTC`);
+    time.dateTime = new Date(first.departsAt).toISOString();
+    const stops = [first.departure, ...legs.map(({ arrival }) => arrival)];
+    const names = stops.map((code) => placeName(code, locale)).join(" → ");
+    const route = element("span", "schedule-route", names);
+    const waits = transfers.map(
+      (minutes, index) => `${legs[index].arrival} ${flightTime(minutes * 6e4, locale)}`
+    );
+    const about = element("span", "schedule-type", `${labels.transfer}: ${waits.join(", ")}`);
+    const buy = element("a", "button primary schedule-buy", labels.buyAll);
+    const [flight, ...onward] = ids.map(encodeURIComponent);
+    buy.href = `${document.body.dataset.siteRoot}tickets/?flight=${flight}&onward=${onward.join(",")}`;
+    buy.setAttribute("aria-label", `${labels.buyAll}: ${names}`);
+    row.append(time, route, about, buy);
+    return row;
+  }
   function render() {
     const locale = Object.hasOwn(copy, document.documentElement.lang) ? document.documentElement.lang : "ru";
     const labels = copy[locale];
@@ -945,7 +1009,7 @@
     const weekday = new Intl.DateTimeFormat(locale, { weekday: "long", timeZone: "UTC" });
     const days = /* @__PURE__ */ new Map();
     for (const flight of flights ?? []) {
-      const day = Math.floor(flight.departsAt / 864e5);
+      const day = Math.floor(flight.departsAt / DAY);
       days.set(day, [...days.get(day) ?? [], flight]);
     }
     list.replaceChildren(
@@ -964,14 +1028,16 @@
         return group;
       })
     );
+    journeyPart.hidden = !journeys.length;
+    journeyPart.querySelector("ul").replaceChildren(...journeys.map((journey) => journeyRow(journey, locale, labels)));
   }
   async function load() {
     if (!near || loading || document.hidden) return;
     loading = true;
-    const fresh = await fetchSchedule(AbortSignal.timeout(15e3)).catch(() => null);
+    const fresh = await fetchTimetable(AbortSignal.timeout(15e3)).catch(() => null);
     loading = false;
     failed = !fresh;
-    if (fresh) flights = fresh;
+    if (fresh) ({ flights, journeys } = fresh);
     render();
   }
   document.addEventListener("aviation:language", render);

@@ -565,6 +565,41 @@
     </div>
     <p class="events-note" data-schedule-note role="status"></p>
     <ul class="events-list" data-schedule-list></ul>
+    <div class="schedule-journeys" data-schedule-journeys hidden>
+      <h3 data-en="Flights with a transfer" data-it="Voli con scalo">Рейсы с пересадкой</h3>
+      <p
+        data-en="These flights follow one another. You choose a seat on each of them, one after another."
+        data-it="Questi voli sono in coincidenza. Scegli il posto su ciascuno, uno dopo l’altro."
+      >
+        Эти рейсы стыкуются друг с другом. Место на каждом из них вы выбираете по очереди.
+      </p>
+      <ul class="events-list"></ul>
+    </div>
+    <div class="vote" data-vote hidden>
+      <h3 data-en="Where do we fly next?" data-it="Dove voliamo la prossima volta?">
+        Куда летим дальше?
+      </h3>
+      <p
+        data-vote-lead
+        data-en="Choose a destination for one of the next flights. You have one vote and can change it until the end."
+        data-it="Scegli una destinazione per uno dei prossimi voli. Hai un voto e puoi cambiarlo fino alla fine."
+      >
+        Выберите направление для одного из следующих рейсов. У каждого пассажира один голос, до
+        конца голосования его можно изменить.
+      </p>
+      <ul class="vote-options" data-vote-list></ul>
+      <p data-vote-state></p>
+      <p
+        class="consent-note"
+        data-vote-hint
+        data-en="A vote needs a sign-in with Google. By creating an account you accept the &lt;a href='{{root}}privacy/'&gt;Privacy and notification policy&lt;/a&gt;."
+        data-it="Per votare serve l’accesso con Google. Creando un account accetti l’&lt;a href='{{root}}privacy/'&gt;informativa sulla privacy e sulle notifiche&lt;/a&gt;."
+      >
+        Для голосования нужен вход через Google. Создавая аккаунт, вы соглашаетесь с
+        <a href="{{root}}privacy/">Политикой конфиденциальности и уведомлений</a>.
+      </p>
+      <p data-vote-status role="status"></p>
+    </div>
   </div>
 </section>
 <section class="section logbook" id="logbook" aria-labelledby="logbook-title">
@@ -607,6 +642,85 @@
           >ПРЕОДОЛЕНО РАССТОЯНИЕ</span
         ><strong><span data-en="329.8k" data-it="329,8 mila">329,8k</span><span>NM</span></strong
         ><small data-en="Nautical miles" data-it="Miglia nautiche">Морские мили</small>
+      </div>
+    </div>
+    <div class="flight-log" data-flight-log hidden>
+      <h3 data-en="Recorded by the site" data-it="Registrato dal sito">Записано сайтом</h3>
+      <p data-flight-log-note role="status" hidden></p>
+      <div data-flight-log-body>
+        <p data-flight-log-since></p>
+        <dl class="flight-log-facts" data-flight-log-facts></dl>
+        <dl class="flight-log-details" data-flight-log-details></dl>
+        <div
+          class="flight-log-groups"
+          role="group"
+          aria-label="Группировка рейсов"
+          data-aria-en="Group the flights"
+          data-aria-it="Raggruppa i voli"
+        >
+          <button
+            class="button"
+            type="button"
+            data-flight-log-group="aircraft"
+            aria-pressed="true"
+            data-en="Aircraft"
+            data-it="Aerei"
+          >
+            Самолёты
+          </button>
+          <button
+            class="button"
+            type="button"
+            data-flight-log-group="addon"
+            aria-pressed="false"
+            data-en="Add-ons"
+            data-it="Add-on"
+          >
+            Аддоны
+          </button>
+          <button
+            class="button"
+            type="button"
+            data-flight-log-group="simulator"
+            aria-pressed="false"
+            data-en="Simulator and network"
+            data-it="Simulatore e rete"
+          >
+            Симулятор и сеть
+          </button>
+          <button
+            class="button"
+            type="button"
+            data-flight-log-group="airport"
+            aria-pressed="false"
+            data-en="Airports"
+            data-it="Aeroporti"
+          >
+            Аэропорты
+          </button>
+          <button
+            class="button"
+            type="button"
+            data-flight-log-group="country"
+            aria-pressed="false"
+            data-en="Countries"
+            data-it="Paesi"
+          >
+            Страны
+          </button>
+          <button
+            class="button"
+            type="button"
+            data-flight-log-group="route"
+            aria-pressed="false"
+            data-en="Routes"
+            data-it="Rotte"
+          >
+            Маршруты
+          </button>
+        </div>
+        <ul class="flight-log-rows" data-flight-log-rows></ul>
+        <p data-flight-log-rest></p>
       </div>
     </div>
     <div class="route-player reveal">

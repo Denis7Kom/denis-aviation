@@ -9675,6 +9675,81 @@ form:not([hidden]) ~ .admin-no-gates {
   }
 }
 
+/* Preparation of a flight with SimBrief in «Админка» (DA-FR-205 to 207). */
+.briefing {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 32px;
+  width: 100%;
+}
+.briefing h3 {
+  margin: 0 0 16px;
+  font-size: 22px;
+}
+.briefing-checks {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.briefing-checks li {
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr);
+  gap: 16px;
+  padding-block: 12px;
+  border-top: 1px solid #1c3150;
+  font-size: 16px;
+  line-height: 1.4;
+}
+.briefing-checks strong {
+  color: #9bacc4;
+  font-size: 15px;
+}
+.briefing-checks [data-state='ready'] strong {
+  color: var(--lime);
+}
+.briefing-checks [data-state='notReady'] strong {
+  color: #ffb4a8;
+}
+.briefing-checks small {
+  display: block;
+  margin-top: 4px;
+  color: #9bacc4;
+  font-size: 15px;
+}
+.briefing-facts {
+  display: grid;
+  margin: 0 0 24px;
+  font-size: 16px;
+  line-height: 1.4;
+}
+.briefing-facts > div {
+  display: grid;
+  grid-template-columns: 168px minmax(0, 1fr);
+  gap: 16px;
+  padding-block: 12px;
+  border-top: 1px solid #1c3150;
+}
+.briefing-facts dt {
+  color: #9bacc4;
+}
+.briefing-facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+#admin-briefing .button {
+  text-decoration: none;
+}
+@media (max-width: 760px) {
+  .briefing {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .briefing-facts > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+}
+
 /* Individual aircraft of the fleet under the hangar (DA-FR-202). */
 .airframes {
   margin-top: 48px;
@@ -9788,6 +9863,130 @@ form:not([hidden]) ~ .admin-no-gates {
   margin-top: auto;
 }
 
+/* Flights that the site has recorded itself, under the totals of Volanta (DA-FR-210). */
+.flight-log {
+  margin-top: 48px;
+}
+.flight-log h3 {
+  margin: 0 0 12px;
+  font-size: 30px;
+  line-height: 1.2;
+}
+.flight-log p {
+  max-width: 640px;
+  margin: 0 0 24px;
+  color: #c0cfe2;
+  font-size: 16px;
+  line-height: 1.6;
+}
+.flight-log-facts,
+.flight-log-details {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 24px 16px;
+  margin: 0 0 32px;
+}
+.flight-log-details {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: 0 32px;
+}
+.flight-log-details > div {
+  padding-block: 14px;
+  border-top: 1px solid #1c3150;
+}
+.flight-log dt {
+  color: #9bacc4;
+  font-size: 15px;
+}
+.flight-log dd {
+  margin: 4px 0 0;
+  font-size: 17px;
+  line-height: 1.4;
+}
+.flight-log-facts dd {
+  font-size: clamp(24px, 3vw, 32px);
+  line-height: 1.2;
+}
+.flight-log-groups {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+.flight-log-groups .button {
+  min-height: 44px;
+  padding: 8px 16px;
+  font-size: 14px;
+}
+.flight-log-groups .button[aria-pressed='true'] {
+  border-color: var(--blue);
+  background: #14305a;
+  color: #fff;
+}
+.flight-log-rows {
+  display: grid;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  font-size: 16px;
+  list-style: none;
+}
+.flight-log-rows li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px 16px;
+}
+.flight-log-rows li > span:not(.flight-log-bar) {
+  color: #b9cbe2;
+}
+.flight-log-bar {
+  flex: 0 0 100%;
+  height: 8px;
+  border-radius: 4px;
+  background: #13233b;
+}
+.flight-log-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--blue);
+}
+.flight-log [data-flight-log-rest]:empty {
+  display: none;
+}
+.flight-log-rows + p {
+  margin: 16px 0 0;
+}
+
+/* Choice of a route (DA-FR-213). */
+.admin-checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 28px;
+}
+.plan-form .admin-checks label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: auto;
+  min-height: 44px;
+  cursor: pointer;
+}
+.plan-form .admin-checks input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  min-height: 0;
+  margin: 0;
+  accent-color: var(--blue);
+}
+.admin-source {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
 /* Tickets of published flights (DA-FR-188 to 196). */
 #schedule .event:has(.schedule-buy) {
   grid-template-columns: 132px minmax(0, 1fr) auto auto;
@@ -9796,6 +9995,124 @@ form:not([hidden]) ~ .admin-no-gates {
   min-height: 44px;
   padding-block: 8px;
   text-decoration: none;
+}
+/* Flights with a transfer and the vote for a destination (DA-FR-217, 221). */
+.schedule-journeys,
+.vote {
+  margin-top: 56px;
+}
+.schedule-journeys[hidden],
+.vote[hidden],
+.flight-onward[hidden] {
+  display: none;
+}
+:is(.schedule-journeys, .vote) h3 {
+  margin: 0 0 8px;
+  font-size: 26px;
+  line-height: 1.2;
+}
+:is(.schedule-journeys, .vote) p {
+  max-width: 70ch;
+  margin: 0 0 20px;
+  color: #c0cfe2;
+}
+.schedule-journey {
+  padding-block: 16px;
+  border-top: 1px solid var(--line);
+}
+.vote-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: 16px;
+  margin: 0 0 20px;
+  padding: 0;
+  list-style: none;
+}
+.vote-option {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-content: start;
+  align-items: center;
+  gap: 10px 16px;
+  padding: 20px;
+  border: 1px solid #1c3150;
+  border-radius: 16px;
+}
+.vote-option strong {
+  font-size: 19px;
+  line-height: 1.3;
+}
+.vote-share {
+  color: var(--ink);
+  font-size: 22px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.vote-bar {
+  grid-column: 1 / -1;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #1c3150;
+}
+.vote-bar::before {
+  display: block;
+  width: var(--share);
+  height: 100%;
+  border-radius: inherit;
+  background: var(--blue);
+  content: '';
+  transition: width 0.5s ease;
+}
+.vote-option small {
+  color: #9bacc4;
+  font-size: 14px;
+}
+.vote-mark {
+  color: var(--lime);
+  font-size: 14px;
+  font-weight: 700;
+}
+.vote-option[data-winner] {
+  border-color: var(--lime);
+}
+.vote-option .button {
+  grid-column: 1 / -1;
+  min-height: 44px;
+}
+.vote-option .button[aria-pressed='true'] {
+  border-color: var(--lime);
+  color: var(--lime);
+}
+.vote [data-vote-status][data-tone='error'] {
+  color: #ffb4a8;
+}
+.flight-journey {
+  margin-block: 8px 0;
+  color: var(--ink);
+  font-weight: 700;
+}
+.flight-onward {
+  width: 100%;
+  margin-top: 24px;
+  padding: 20px;
+  border: 1px solid #1c3150;
+  border-radius: 16px;
+}
+.flight-onward h3 {
+  margin: 0 0 6px;
+  font-size: 20px;
+}
+.flight-onward p {
+  margin: 0 0 16px;
+}
+.flight-onward p:only-child {
+  margin: 0;
+}
+@media (prefers-reduced-motion: reduce) {
+  .vote-bar::before {
+    transition: none;
+  }
 }
 /* Official window of the planner: aircraft change and cancellation (DA-FR-192, 193). */
 .plan-dialog {
@@ -9962,6 +10279,16 @@ form:not([hidden]) ~ .admin-no-gates {
     grid-row: 3;
     grid-column: 1 / -1;
   }
+  #schedule .event.schedule-journey {
+    row-gap: 8px;
+  }
+  .schedule-journey .schedule-type {
+    grid-row: 3;
+    grid-column: 1 / -1;
+  }
+  .schedule-journey .schedule-buy {
+    grid-row: 4;
+  }
 }
 @media (max-width: 640px) {
   .flight-choice {
@@ -10038,4 +10365,235 @@ html[lang='ru'] .policy-text[lang='en'],
 html:not([lang='ru']) .policy-text[lang='ru'],
 html:not([lang='it']) .policy-note {
   display: none;
+}
+
+/* Replay of a flight in «Кабинет» and «Админка» (DA-FR-223 to 225). */
+.cabinet-rows .row-buttons {
+  display: flex;
+  flex: none;
+  gap: 12px;
+}
+.replay {
+  box-sizing: border-box;
+  width: min(980px, calc(100vw - 32px));
+  max-height: calc(100svh - 32px);
+  margin: auto;
+  padding: 28px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  color: var(--ink);
+  background: #0c1626;
+  border: 1px solid #73baff55;
+  border-radius: 20px;
+}
+.replay::backdrop {
+  background: #02050bd9;
+}
+.replay-head {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 20px;
+}
+.replay-head h2,
+.replay-head p {
+  margin: 0;
+}
+.replay-head h2 {
+  font-size: 24px;
+}
+.replay-head p,
+.replay-status,
+.replay-source {
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.5;
+}
+.replay-status[data-tone='error'] {
+  color: #ffb4b4;
+}
+.replay .button {
+  flex: none;
+  min-height: 44px;
+  margin: 0;
+}
+.replay-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.replay-map {
+  display: block;
+  width: 100%;
+  background: #071726;
+  border: 1px solid #22405c;
+  border-radius: 14px;
+}
+.replay-land {
+  fill: #1b3547;
+  stroke: #3d6078;
+  stroke-width: 0.8;
+}
+.replay-way,
+.replay-gap,
+.replay-flown {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.replay-way,
+.replay-gap {
+  stroke: #7d9bb8;
+  stroke-width: 1.5;
+}
+.replay-gap {
+  stroke-dasharray: 3 7;
+}
+.replay-flown {
+  stroke: #73baff;
+  stroke-width: 3;
+}
+.replay-end {
+  fill: #f5bb68;
+  stroke: #03111d;
+  stroke-width: 1.5;
+}
+.replay-name {
+  fill: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  paint-order: stroke;
+  stroke: #071726;
+  stroke-width: 4px;
+}
+.replay-plane {
+  fill: #fff;
+  stroke: #071726;
+  stroke-width: 1;
+}
+.replay-facts {
+  display: grid;
+  grid-template-columns: 1fr 1.9fr 1.1fr 1fr 1fr;
+  gap: 12px;
+  margin: 18px 0;
+}
+.replay-facts dt {
+  color: var(--muted);
+  font-size: 13px;
+}
+.replay-facts dd {
+  margin: 2px 0 0;
+  font-size: 18px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.replay-profile {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+.replay-air {
+  fill: #73baff26;
+}
+.replay-climb {
+  fill: none;
+  stroke: #73baff;
+  stroke-width: 1.5;
+}
+.replay-hand {
+  stroke: #f5bb68;
+  stroke-width: 1;
+}
+.replay-dot {
+  fill: #f5bb68;
+}
+.replay-slider {
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  accent-color: #f5bb68;
+  cursor: pointer;
+}
+.replay-controls,
+.replay-events {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 8px;
+}
+.replay-events {
+  margin-top: 14px;
+}
+.replay-events .button[aria-current] {
+  color: #f5bb68;
+  border-color: #f5bb68;
+}
+.replay-source {
+  margin: 18px 0 0;
+  font-size: 13px;
+}
+@media (max-width: 640px) {
+  .replay {
+    width: calc(100vw - 16px);
+    max-height: calc(100svh - 16px);
+    padding: 18px 16px;
+  }
+  .cabinet-rows .row-buttons {
+    flex: 1 1 100%;
+  }
+  .cabinet-rows .row-buttons .button {
+    flex: 1 1 auto;
+    padding-inline: 14px;
+  }
+  .replay-facts {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .replay-facts div {
+    grid-column: span 2;
+  }
+  .replay-facts div:nth-child(2) {
+    grid-column: span 4;
+  }
+  .replay-controls .button {
+    flex: 1;
+  }
+  .replay-events {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .replay-events .button {
+    padding-inline: 10px;
+    font-size: 13px;
+  }
+}
+
+/* Virtual economy in «Админка» (DA-FR-228). */
+#admin-economy .flight-log {
+  width: 100%;
+}
+.economy-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.economy-rows li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 20px;
+  align-items: center;
+  padding-block: 12px;
+  border-top: 1px solid #1c3150;
+}
+.economy-rows span {
+  color: #9bacc4;
+  font-size: 14px;
+}
+.economy-rows b {
+  grid-row: 1 / span 2;
+  grid-column: 2;
+  font-size: 18px;
+  font-variant-numeric: tabular-nums;
+}
+.economy-rows b[data-tone='loss'] {
+  color: #ffb4b4;
 }

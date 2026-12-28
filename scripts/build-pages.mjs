@@ -256,10 +256,10 @@ ${navigation(page, root)}
       .replace(
         'style.css?v=cmel-links-96',
         page === 'account'
-          ? 'style.css?v=account-319'
+          ? 'style.css?v=account-331'
           : page === 'home' || page === 'booking' || page === 'tickets'
-            ? 'style.css?v=booking-319'
-            : 'style.css?v=live-319',
+            ? 'style.css?v=booking-331'
+            : 'style.css?v=live-331',
       );
     const parts = partsOf(page);
     if (!parts.includes('resources'))
