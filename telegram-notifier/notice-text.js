@@ -72,6 +72,11 @@ const texts = {
     admin: ({ flight, time, seat }) =>
       `Уважаемый пассажир! Ваш билет на рейс ${flight}, ${time}, место ${seat}, отменён администрацией Denis Aviation. Если у вас есть вопросы, отправьте заявку на сайте.`,
     openCabinet: 'Открыть кабинет',
+    saleTitle: 'Открыта продажа билетов',
+    sale: (route, time, aircraft) =>
+      `Уважаемый пассажир! Открыта продажа билетов на рейс ${route}. Вылет: ${time}, воздушное судно ${aircraft}. Место можно выбрать на сайте.`,
+    sales: 'Уважаемый пассажир! Открыта продажа билетов на новые рейсы.',
+    more: (count) => `Другие новые рейсы: ${count}.`,
     fields: ['ПАССАЖИР', 'РЕЙС', 'КЛАСС', 'МЕСТО', 'ГЕЙТ', 'ДАТА', 'САМОЛЁТ', 'БИЛЕТ'],
   },
   en: {
@@ -112,6 +117,11 @@ const texts = {
     admin: ({ flight, time, seat }) =>
       `Dear passenger, your ticket for flight ${flight}, ${time}, seat ${seat}, has been cancelled by the administration of Denis Aviation. If you have any questions, please send a request on the website.`,
     openCabinet: 'Open your cabinet',
+    saleTitle: 'Tickets are on sale',
+    sale: (route, time, aircraft) =>
+      `Dear passenger, tickets for flight ${route} are now on sale. Departure: ${time}, aircraft ${aircraft}. You can choose your seat on the website.`,
+    sales: 'Dear passenger, tickets for new flights are now on sale.',
+    more: (count) => `Other new flights: ${count}.`,
     fields: ['PASSENGER', 'FLIGHT', 'CLASS', 'SEAT', 'GATE', 'DATE', 'AIRCRAFT', 'TICKET'],
   },
   it: {
@@ -158,6 +168,11 @@ const texts = {
     admin: ({ flight, time, seat }) =>
       `Gentile passeggero, il biglietto per il volo ${flight}, ${time}, posto ${seat}, è stato annullato dall’amministrazione di Denis Aviation. Per qualsiasi domanda invia una richiesta sul sito.`,
     openCabinet: 'Apri l’area personale',
+    saleTitle: 'Biglietti in vendita',
+    sale: (route, time, aircraft) =>
+      `Gentile passeggero, sono in vendita i biglietti per il volo ${route}. Partenza: ${time}, aeromobile ${aircraft}. Puoi scegliere il posto sul sito.`,
+    sales: 'Gentile passeggero, sono in vendita i biglietti per nuovi voli.',
+    more: (count) => `Altri nuovi voli: ${count}.`,
     fields: ['PASSEGGERO', 'VOLO', 'CLASSE', 'POSTO', 'GATE', 'DATA', 'AEREO', 'BIGLIETTO'],
   },
 };
@@ -182,18 +197,44 @@ function passOf(ticket, lang) {
   };
 }
 
-// A flight with tickets has another aircraft or time, or the flight or the ticket is cancelled.
-function changeContent(kind, change, lang) {
-  const text = texts[lang];
-  const route = `${change.departure} → ${change.arrival}`;
-  const place = (seat, cabin) => `${seat} (${cabins[lang][cabin] ?? cabin})`;
+const clock = (lang) => {
   const format = new Intl.DateTimeFormat(lang, {
     dateStyle: 'long',
     timeStyle: 'short',
     hourCycle: 'h23',
     timeZone: 'UTC',
   });
-  const when = (time) => format.format(time) + ' UTC';
+  return (time) => format.format(time) + ' UTC';
+};
+
+// Published flights with tickets on sale: one, or a short list (DA-FR-230).
+function saleContent({ flights, more }, lang) {
+  const text = texts[lang];
+  const when = clock(lang);
+  const route = ({ departure, arrival }) => `${departure} → ${arrival}`;
+  const [first] = flights;
+  if (flights.length === 1 && !more)
+    return {
+      title: `${text.saleTitle}: ${route(first)}`,
+      body: text.sale(route(first), when(first.departsAt), aircraftName(first.aircraft)),
+      action: text.choose,
+      url: SITE + 'tickets/?flight=' + first.id,
+    };
+  const list = flights.map((flight) => `${route(flight)}, ${when(flight.departsAt)}.`);
+  return {
+    title: text.saleTitle,
+    body: [text.sales, ...list, ...(more ? [text.more(more)] : [])].join(' '),
+    action: text.openSchedule,
+    url: SITE + 'flights/#schedule',
+  };
+}
+
+// A flight with tickets has another aircraft or time, or the flight or the ticket is cancelled.
+function changeContent(kind, change, lang) {
+  const text = texts[lang];
+  const route = `${change.departure} → ${change.arrival}`;
+  const place = (seat, cabin) => `${seat} (${cabins[lang][cabin] ?? cabin})`;
+  const when = clock(lang);
   const named = `${change.callsign ? change.callsign + ' ' : ''}${route}`;
   const cabinet = SITE + 'account/#tickets';
   if (kind === 'cancelled') {
@@ -277,6 +318,7 @@ export function noticeContent(kind, detail = '', language = 'ru') {
       pass: passOf(ticket, lang),
     };
   }
+  if (kind === 'sale') return saleContent(JSON.parse(detail), lang);
   if (['aircraft', 'time', 'cancelled'].includes(kind))
     return changeContent(kind, JSON.parse(detail), lang);
   const known = ['status', 'message'].includes(kind) ? kind : 'request';

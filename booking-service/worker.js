@@ -2,10 +2,10 @@ import { resolveCabinLayout } from '../src/data/cabin-layouts.js';
 import { phasePermitsBooking } from '../src/flight-lifecycle/phase.js';
 import { estimatedMinutes, quoteFare, supportsRoute } from './fare.js';
 import { currentTicket, openForBooking, scheduledItinerary } from './prebooking.js';
-import { trackFlight } from './tracker.js';
+import { CREDITS_PATH, trackFlight } from './tracker.js';
 import { filedRoute, readFeed, vatsimPlan } from './vatsim.js';
 import { rankTop } from './ranking.js';
-import { firestore } from './firestore.js';
+import { firestore, readTogether } from './firestore.js';
 import { googleAccessToken, lookupIdentity } from './google.js';
 import {
   SCHEDULE_PATH,
@@ -26,7 +26,7 @@ import { findRoutes } from './route-finder.js';
 import { lastPlan } from './simbrief.js';
 import { searchAirports } from './where2fly.js';
 import { FLEET_PATH, publicFleet, removeAircraft, saveAircraft, settleFleet } from './fleet.js';
-import { readLog, saveLogged, settleLog } from './flight-log.js';
+import { STATE_PATH, readLog, saveLogged, settleLog } from './flight-log.js';
 import { readEconomy, saveRates } from './economy.js';
 import { readTrack, recordTrack, recorded } from './flight-track.js';
 import { departureGate } from '../src/flight-lifecycle/gate.js';
@@ -54,6 +54,8 @@ const currentPath = 'liveFlight/current';
 const contactDays = 30;
 // Must match booking-service/wrangler.jsonc; every other schedule follows the flight.
 export const PURGE_CRON = '23 3 * * *';
+// What the minute task looks at even when there is no flight (DA-NFR-011).
+const MINUTE_PATHS = [currentPath, SCHEDULE_PATH, CREDITS_PATH, FLEET_PATH, STATE_PATH];
 
 class BookingError extends Error {
   constructor(code, status = 409) {
@@ -694,9 +696,10 @@ export function bookingApi({
 export default {
   fetch: bookingApi(),
   async scheduled(event, env) {
-    const store = await connectFirestore(env);
-    if (event.cron === PURGE_CRON) await store.purgeContacts(Date.now());
+    const connected = await connectFirestore(env);
+    if (event.cron === PURGE_CRON) await connected.purgeContacts(Date.now());
     else {
+      const store = readTogether(connected, MINUTE_PATHS);
       const now = Date.now();
       const source = await readFeed();
       const tracked = await trackFlight({ store, feed: () => source, now });

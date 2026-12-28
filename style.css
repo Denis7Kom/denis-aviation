@@ -7440,6 +7440,14 @@ html:not(.navigation-ready) #menu {
   font-size: clamp(2.5rem, 6vw, 4.6rem);
 }
 @media (max-width: 640px) {
+  /* Three places in a narrow row: a word keeps its whole length (#338). */
+  .podium-holder {
+    padding-inline: 0;
+  }
+  .podium li[data-free] b {
+    font-size: min(14px, 3.9vw);
+    overflow-wrap: normal;
+  }
   .pass-card .pass-wide {
     display: none;
   }
@@ -7835,7 +7843,10 @@ html:not(.navigation-ready) #menu {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 5px 14px 5px 6px;
+  box-sizing: border-box;
+  width: fit-content;
+  margin-left: auto;
+  padding: 5px 18px 5px 6px;
   border: 1px solid #2f609f;
   border-radius: 999px;
   color: #e8f1fb;
@@ -7927,6 +7938,7 @@ html:not(.navigation-ready) #menu {
   .nav-cabinet summary {
     display: flex;
     flex-direction: column;
+    margin-inline: auto;
     align-items: center;
     gap: 3px;
     min-height: 48px;
@@ -8590,6 +8602,9 @@ html:not(.navigation-ready) #menu {
 }
 #notifications .channels {
   margin-top: 8px;
+}
+#notifications .channels + h3 {
+  margin-top: 24px;
 }
 .channel {
   display: grid;
@@ -10596,4 +10611,27 @@ html:not([lang='it']) .policy-note {
 }
 .economy-rows b[data-tone='loss'] {
   color: #ffb4b4;
+}
+
+/* Lists of the forms draw their own arrow, 16 px from the edge in every browser (#348). */
+.admin-cards select,
+.passenger-account form select,
+.example-flights select {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-inline-end: 44px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none'%3E%3Cpath d='m7 10 5 5 5-5' stroke='%23c7d8e6' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-size: 18px 18px;
+  background-position: right 16px center;
+  text-overflow: ellipsis;
+}
+@media (forced-colors: active) {
+  .admin-cards select,
+  .passenger-account form select,
+  .example-flights select {
+    appearance: auto;
+    -webkit-appearance: auto;
+    background-image: none;
+  }
 }

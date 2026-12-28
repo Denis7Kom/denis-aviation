@@ -12,7 +12,11 @@ assert.ok(
   'journeys, tiers, tickets, requests, settings',
 );
 assert.ok(!html.includes('Пока нет завершённых рейсов'), 'no note about missing journeys');
-assert.equal((html.match(/role="switch"/g) || []).length, 3, 'three channel switches');
+assert.equal(
+  (html.match(/role="switch"/g) || []).length,
+  4,
+  'three channels and the topic of new flights',
+);
 assert.equal((html.match(/id="booking-data"/g) || []).length, 1);
 const removal = html.slice(html.indexOf('<details id="booking-data"'));
 assert.ok(

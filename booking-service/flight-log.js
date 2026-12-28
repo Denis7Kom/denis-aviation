@@ -7,7 +7,7 @@ import { CREDITS_PATH } from './tracker.js';
 // The structured log of completed flights (DA-FR-209 to 212). It is one document; a small second
 // one remembers the last flight, so that a minute without a landing does not read the whole log.
 export const LOG_PATH = 'flightLog/current';
-const STATE_PATH = 'flightLog/state';
+export const STATE_PATH = 'flightLog/state';
 const HISTORY = 'flightHistory';
 const LIMIT = 1500;
 const HARDEST = 3000;
@@ -35,7 +35,8 @@ function entry(flight, { flights, aircraft, bookings }) {
     nightMs: timed && from && to ? nightTime(from, to, blockOffAt, blockOnAt) : 0,
     passengers: bookings.filter((item) => !item.cancelled && [id, plan?.id].includes(item.flight))
       .length,
-    landingRate: 0,
+    // Known when the collector followed the landing in the simulator (DA-FR-231).
+    landingRate: flight.landingRate > 0 && flight.landingRate <= HARDEST ? flight.landingRate : 0,
   };
 }
 

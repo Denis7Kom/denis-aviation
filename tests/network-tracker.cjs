@@ -231,7 +231,10 @@ const { readFileSync } = require('node:fs');
     assert.equal(stepNetwork(same, null, { status }, start, allocateId).flight, same);
 
   const owner = pilot(start, UUEE, 0, 620);
-  const neighbour = { ...owner, cid: 1, remarks: 'a } ] , {"x' };
+  // The feed is searched as bytes; names in other alphabets must survive.
+  owner.name = 'Денис Łódź 飛行';
+  const neighbour = { ...owner, cid: 1, remarks: 'é } ] , {"x' };
+  const bytes = (text) => new TextEncoder().encode(text);
   for (const pilots of [[neighbour, owner], [owner, neighbour], [owner], [neighbour], []]) {
     const { general } = feedOf(start, []);
     const text = JSON.stringify({
@@ -243,9 +246,55 @@ const { readFileSync } = require('node:fs');
       facilities: [],
     });
     const own = pilots.filter(({ cid }) => cid === OWNER_CID);
-    assert.deepEqual(pilotFeed(text, OWNER_CID), feedOf(start, own, own));
+    assert.deepEqual(pilotFeed(bytes(text), OWNER_CID), feedOf(start, own, own));
   }
-  assert.throws(() => pilotFeed('<html>', OWNER_CID));
+  assert.throws(() => pilotFeed(bytes('<html>'), OWNER_CID));
+
+  // TCS-TRACK-09: the documents of a minute are asked once and again after a transaction.
+  const { firestore, readTogether } = await import('../booking-service/firestore.js');
+  {
+    const rows = { 'a/1': { n: '1' }, 'b/1': { n: '2' }, 'c/1': { n: '3' } };
+    const asked = [];
+    let broken = false;
+    const network = globalThis.fetch;
+    globalThis.fetch = async (url, { body }) => {
+      const action = String(url).split('/documents')[1];
+      asked.push(action);
+      if (broken) return new Response('{}', { status: 503 });
+      const row = (name) => {
+        const known = rows[name.split('/documents/')[1]];
+        return known
+          ? { found: { name, fields: { n: { integerValue: known.n } } } }
+          : { missing: name };
+      };
+      if (action === ':batchGet')
+        return Response.json(JSON.parse(body).documents.map(row).reverse());
+      if (action === ':beginTransaction') return Response.json({ transaction: 't' });
+      return Response.json(action.startsWith('/') ? row('x/documents' + action).found : {});
+    };
+    try {
+      const minute = readTogether(firestore({ project: 'demo', token: 't' }), [
+        'a/1',
+        'b/1',
+        'd/1',
+      ]);
+      assert.deepEqual(await minute.get('a/1'), { n: 1 });
+      assert.deepEqual(await Promise.all(['b/1', 'd/1'].map(minute.get)), [{ n: 2 }, null]);
+      assert.deepEqual(asked.splice(0), [':batchGet'], 'one request for all');
+      assert.deepEqual(await minute.get('c/1'), { n: 3 }, 'another document as before');
+      assert.deepEqual(asked.splice(0), ['/c/1']);
+      rows['a/1'].n = '7';
+      await minute.transaction(async () => ({ result: null, writes: [{}] }));
+      assert.deepEqual(await minute.get('a/1'), { n: 7 }, 'read again after a write');
+      await minute.transaction(async () => ({ result: null, writes: [] }));
+      broken = true;
+      await assert.rejects(minute.get('a/1'));
+      broken = false;
+      assert.deepEqual(await minute.get('a/1'), { n: 7 }, 'a failure is not remembered');
+    } finally {
+      globalThis.fetch = network;
+    }
+  }
 
   // TCS-TRACK-03: the collector on the owner's computer has priority.
   const flight = { ...first, logon: start - MINUTE, telemetryTime: seen(0) };

@@ -135,6 +135,9 @@ service cloud.firestore {
           ? data.blockOnAt == data.telemetryTime
           : data.blockOnAt == 0)
         && data.timingReliable is bool
+        && (!('landingRate' in data) || (data.landingRate is int
+          && data.landingRate > 0 && data.landingRate <= 3000
+          && data.phase in ['landing','taxiIn','parked']))
         && data.telemetryTime <= request.time.toMillis() + 5000
         && (data.status in ['uncertain','closed'] || data.telemetryTime >= request.time.toMillis() - 20000)
         && data.updatedAt == request.time;
@@ -142,7 +145,7 @@ service cloud.firestore {
     function publicFlightKeys() {
       return ['id','callsign','logon','departure','arrival','aircraft','phase','status',
         'boardingClosed','telemetryTime','updatedAt','autoDepartureGate','autoArrivalGate','arrivalStationary',
-        'blockOffAt','blockOnAt','timingReliable'];
+        'blockOffAt','blockOnAt','timingReliable','landingRate'];
     }
     function validNewFlight(data) {
       return data.status == 'active' && data.phase != 'unknown';

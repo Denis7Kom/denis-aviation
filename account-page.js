@@ -891,7 +891,7 @@
   }
 
   // src/data/policy-version.js
-  var POLICY_VERSION = "2.4";
+  var POLICY_VERSION = "2.5";
 
   // src/data/replay-words.js
   var replayWords = {
@@ -1034,10 +1034,17 @@
   }
   var pushSupported = () => "Notification" in window && "serviceWorker" in navigator && "PushManager" in window;
   var push = {
-    async read({ user: user2 }) {
+    async read({ user: user2, app, language: language2 }) {
       if (!pushSupported()) return { problem: "unsupported" };
       if (Notification.permission === "denied") return { problem: "blocked" };
-      return { on: Notification.permission === "granted" && optedIn(user2) };
+      if (Notification.permission !== "granted" || !optedIn(user2)) return { on: false };
+      try {
+        const { token } = await deviceToken(app);
+        await notifier(user2, "/push/device", { token, language: language2 });
+        return { on: true };
+      } catch {
+        return { on: true, problem: "down" };
+      }
     },
     async turn({ user: user2, app, language: language2 }, on) {
       if (on) {
@@ -1057,6 +1064,14 @@
   var email = {
     read: async ({ user: user2 }) => emailState(await notifier(user2, "/email/channel", { action: "status" })),
     turn: async ({ user: user2, language: language2 }, on) => emailState(await notifier(user2, "/email/channel", { action: on ? "on" : "off", language: language2 }))
+  };
+  var sale = {
+    read: async ({ user: user2 }) => ({
+      on: (await notifier(user2, "/topic/sale", { action: "status" })).enabled
+    }),
+    turn: async ({ user: user2 }, on) => ({
+      on: (await notifier(user2, "/topic/sale", { action: on ? "on" : "off" })).enabled
+    })
   };
   function row(node4, channel, session) {
     const state = node4.querySelector("[data-channel-state]");
@@ -1092,7 +1107,8 @@
   function notificationChannels(root2, session) {
     const rows = [
       row(root2.querySelector('[data-channel="push"]'), push, session),
-      row(root2.querySelector('[data-channel="email"]'), email, session)
+      row(root2.querySelector('[data-channel="email"]'), email, session),
+      row(root2.querySelector('[data-channel="sale"]'), sale, session)
     ];
     return {
       draw: () => rows.forEach((item) => item.draw()),

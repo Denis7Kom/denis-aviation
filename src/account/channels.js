@@ -1,6 +1,6 @@
 import { NOTIFIER, notifier } from './notifier.js';
 
-// The switches of «Настройки» for push on this device and email (DA-FR-147).
+// The switches of «Настройки» for push on this device, email (DA-FR-147) and new flights (DA-FR-229).
 const labels = {
   ru: {
     checking: 'Проверяем…',
@@ -64,10 +64,19 @@ const pushSupported = () =>
   'Notification' in window && 'serviceWorker' in navigator && 'PushManager' in window;
 
 const push = {
-  async read({ user }) {
+  async read({ user, app, language }) {
     if (!pushSupported()) return { problem: 'unsupported' };
     if (Notification.permission === 'denied') return { problem: 'blocked' };
-    return { on: Notification.permission === 'granted' && optedIn(user) };
+    if (Notification.permission !== 'granted' || !optedIn(user)) return { on: false };
+    // The browser may have changed the token and the service drops dead ones: the device is
+    // registered again, so that the switch is on only when messages can come (#48).
+    try {
+      const { token } = await deviceToken(app);
+      await notifier(user, '/push/device', { token, language });
+      return { on: true };
+    } catch {
+      return { on: true, problem: 'down' };
+    }
   },
   async turn({ user, app, language }, on) {
     if (on) {
@@ -94,6 +103,16 @@ const email = {
     emailState(await notifier(user, '/email/channel', { action: 'status' })),
   turn: async ({ user, language }, on) =>
     emailState(await notifier(user, '/email/channel', { action: on ? 'on' : 'off', language })),
+};
+
+// Not a channel but a topic: what the channels above may also bring (DA-FR-229).
+const sale = {
+  read: async ({ user }) => ({
+    on: (await notifier(user, '/topic/sale', { action: 'status' })).enabled,
+  }),
+  turn: async ({ user }, on) => ({
+    on: (await notifier(user, '/topic/sale', { action: on ? 'on' : 'off' })).enabled,
+  }),
 };
 
 // Connects one row: the switch and a line for a problem or the address.
@@ -138,6 +157,7 @@ export function notificationChannels(root, session) {
   const rows = [
     row(root.querySelector('[data-channel="push"]'), push, session),
     row(root.querySelector('[data-channel="email"]'), email, session),
+    row(root.querySelector('[data-channel="sale"]'), sale, session),
   ];
   return {
     draw: () => rows.forEach((item) => item.draw()),
