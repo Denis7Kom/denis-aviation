@@ -6,7 +6,7 @@ The Worker and reviewed Firestore rules were deployed after owner authorization.
 
 ## Configuration
 
-1. Configure a dedicated Google service account scoped to the project's Firestore document access and put its email and private key in Cloudflare Worker secrets `BOOKING_SERVICE_EMAIL` and `BOOKING_SERVICE_PRIVATE_KEY`. Set `FIREBASE_WEB_API_KEY` as a Worker secret. Keep `FIREBASE_PROJECT` and the exact `BOOKING_ORIGINS` in the Worker configuration.
+1. Configure a dedicated Google service account scoped to the project's Firestore document access and put its email and private key in Cloudflare Worker secrets `BOOKING_SERVICE_EMAIL` and `BOOKING_SERVICE_PRIVATE_KEY`. Set `FIREBASE_WEB_API_KEY` as a Worker secret. `WHERE2FLY_KEY`, the key of where2fly for the choice of a route (DA-FR-215), is an optional secret: without it only this search is off. Keep `FIREBASE_PROJECT` and the exact `BOOKING_ORIGINS` in the Worker configuration.
 2. Apply reviewed `firestore.rules` and indexes through the normal approved deployment workflow. The new reservation collections deny all Firebase client reads and writes. The Worker service identity uses Firestore IAM.
 3. Deploy the Worker from `booking-service/` after separate owner authorization and verify that the Worker responds to `/availability` for an eligible test flight. Configure the public HTTPS Worker URL in `booking-config.json` in a dedicated release PR. Confirm the full browser flow with test identities and a real eligible flight before enabling public use.
 4. Verify same-seat and same-account conflicts, an ambiguous network retry, taxi-out cutoff, direct ticket access by another identity, and optional email cleanup. The daily cleanup job removes expired contact records in batches. Monitor it for a backlog.

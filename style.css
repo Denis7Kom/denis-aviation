@@ -9959,6 +9959,34 @@ form:not([hidden]) ~ .admin-no-gates {
   margin: 16px 0 0;
 }
 
+/* Choice of a route (DA-FR-213). */
+.admin-checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 28px;
+}
+.plan-form .admin-checks label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: auto;
+  min-height: 44px;
+  cursor: pointer;
+}
+.plan-form .admin-checks input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  min-height: 0;
+  margin: 0;
+  accent-color: var(--blue);
+}
+.admin-source {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
 /* Tickets of published flights (DA-FR-188 to 196). */
 #schedule .event:has(.schedule-buy) {
   grid-template-columns: 132px minmax(0, 1fr) auto auto;

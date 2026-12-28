@@ -1,6 +1,6 @@
 # Test Case Specification (TCS) and acceptance scenarios
 
-Reference: DA-TCS · Version: 0.2.64 · Status: Draft · Baseline: 3.11.1 / 60456ea5
+Reference: DA-TCS · Version: 0.2.65 · Status: Draft · Baseline: 3.11.1 / 60456ea5
 
 This document specifies tests; it is not a test execution report. All future scenarios are **not executed**. Existing implementation claims in [RAD](RAD.md) are based on code inspection, not proof of deployed behavior. Source and precedence for future requirements: [owner refinements](FUTURE_VATSIM_PASSENGER_EXPERIENCE.md). Record environment, commit, configuration, date, operator, result and sanitized evidence for every run. Do not record credentials, tokens or real passenger data.
 
@@ -186,6 +186,14 @@ The expected results come from DA-SC-67 to 71. PRE-01 to 05 and the service part
 | TCS-LOG-02 | Compute night time for a flight in daylight, one in the dark and one across dusk; a flight whose start was missed; a diverted flight.                                                                 | Day 0, night the whole time, dusk a part; without reliable times no duration and no night; the distance goes to the real airport of arrival.                        | DA-FR-209, 211 |
 | TCS-LOG-03 | Compute the statistics of a fixed list: on time by 15 minutes and late by 16, with and without a plan, with and without a landing rate; every group.                                                  | The expected numbers, counted by hand; missing values are absent and not zero; an airport and a country are counted once per flight; groups are ordered by flights. | DA-FR-210, 211 |
 | TCS-LOG-04 | Read the log as a guest, change it as a guest, a passenger and the owner, with right and wrong values; open «Полёты» and «Админка», RU, EN, IT, phone and desktop, keyboard; an empty log; no answer. | Only the owner changes it; nothing private is public; wrong values are refused with a sentence; nothing overflows; the block is hidden without flights.             | DA-FR-210, 212 |
+
+## Choice of a route, DA-FOS stage 6 (#325)
+
+| Test       | Steps                                                                                                                                                               | Expected result                                                                                                                                                                   | Requirement      |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
+| TCS-RTE-01 | Ask with every field and with the least fields; with wrong airports, types and times; as a guest, a passenger and the owner.                                        | The question to where2fly has the documented fields and the key in its header; wrong values and other people ask nothing.                                                         | DA-FR-213, 215   |
+| TCS-RTE-02 | Answers of where2fly: airports with and without reasons, an airport unknown to the planner, one of the log, none; 401, 429, 500, no network, a broken text; no key. | Distance, time and reasons are right; unknown airports are left out, known ones of the log with «Только новые аэропорты»; each failure has its own code; the key is in no answer. | DA-FR-213, 215   |
+| TCS-RTE-03 | In «Админка»: choose an aircraft, search, put a route into the planner, save; each failure; RU, EN, IT; phone and desktop; keyboard.                                | The form of the planner has the route, type and aircraft; the focus goes to the date; the link to where2fly is there; nothing overflows.                                          | DA-FR-213 to 215 |
 
 ## Detailed test case sheets
 

@@ -25,7 +25,13 @@ exports.bookingWorld = async () => {
   function world() {
     const store = memoryStore();
     const { rows } = store;
-    const w = { store, rows, now: at('2027-01-08T10:00'), feed: { pilots: [], prefiles: [] } };
+    const w = {
+      store,
+      rows,
+      now: at('2027-01-08T10:00'),
+      feed: { pilots: [], prefiles: [] },
+      env: {},
+    };
     const stamp = (value) => new Date(value).toISOString();
     const source = () => ({ general: { update_timestamp: stamp(w.now) }, ...w.feed });
     const api = bookingApi({
@@ -33,6 +39,7 @@ exports.bookingWorld = async () => {
       authenticate: async (token) => ({ uid: token, owner: token === 'owner' }),
       now: () => w.now,
       simbrief: async (pilot) => w.simbrief(pilot),
+      where2fly: async (asked, key) => w.where2fly(asked, key),
       plan: (flight, now) => vatsimPlan({ readFeedData: async () => source() })(flight, now),
     });
     w.call = async (path, token, payload) => {
@@ -45,7 +52,7 @@ exports.bookingWorld = async () => {
           },
           body: payload ? JSON.stringify(payload) : undefined,
         }),
-        {},
+        w.env,
       );
       return { status: response.status, data: await response.json() };
     };

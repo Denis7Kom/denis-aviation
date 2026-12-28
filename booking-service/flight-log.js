@@ -72,6 +72,10 @@ export async function settleLog({ store, now }) {
   });
 }
 
+// Every airport of the log.
+export const visited = (log) =>
+  new Set(entriesOf(log).flatMap(({ departure, arrival }) => [departure, arrival]));
+
 // What everybody may see (DA-FR-212). The simulator and the add-on belong to the aircraft.
 export function publicLog(log, fleet) {
   const aircraft = new Map(aircraftOf(fleet).map((item) => [item.id, item]));

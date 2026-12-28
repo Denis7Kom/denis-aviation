@@ -1,6 +1,6 @@
 # Denis Aviation Flight Operations System (DA-FOS)
 
-Reference: DA-FOS · Version: 0.2.6 · Status: Draft · Issues: #300, #307, #317, #319, #321, #323
+Reference: DA-FOS · Version: 0.2.7 · Status: Draft · Issues: #300, #307, #317, #319, #321, #323, #325
 
 DA-FOS is the next large stage of Denis Aviation: one operating system of the airline that joins the personal flight planner, the schedule, pre-booking, the fleet, pre-flight preparation and pilot analytics. The existing Live Flight, the booking service and SkyClub become its components and are not rewritten. Requirement: DA-FR-182 in [RAD](RAD.md).
 
@@ -26,7 +26,7 @@ The online flight is extended with the stages of planning and pre-booking; its c
 | 3     | Fleet with individual aircraft                                               | P1       | Built in #319 (DA-SC-74 to 76, DA-UC-55, 56, FLT)       |
 | 4     | SimBrief integration and pre-flight preparation                              | P1       | Built in #321 (DA-SC-77, 78, DA-UC-57, TCS-BRF)         |
 | 5     | Pilot analytics and the personal log (cuts below)                            | P1       | Built in #323 (DA-SC-79, 80, DA-UC-58, TCS-LOG)         |
-| 6     | Automatic choice of routes                                                   | P1       | Not started                                             |
+| 6     | Automatic choice of routes                                                   | P1       | Built in #325 (DA-SC-81, 82, DA-UC-59, TCS-RTE)         |
 | 7     | Chains of flights and transfers; vote for new destinations                   | P2       | Not started                                             |
 | 8     | Replay of flights for passengers                                             | P2       | Not started                                             |
 | 9     | Virtual economy; the view from the seat is dropped by the owner (28.12.2026) | P4       | Not started                                             |
@@ -79,6 +79,12 @@ Code: `booking-service/schedule.js` keeps all flights in one document `flightSch
 - The section «Записано в Volanta» keeps the totals of Volanta. Volanta has no public access to its data that we could find, so the site counts its own flights apart from them and the two are never added up.
 - The numbers are computed in the browser from the public log; the service only writes one entry per completed flight. Code: `booking-service/flight-log.js`, `booking-service/night.js`, `src/flight-log/`, `src/admin/flight-log.js`.
 - The landing rate is entered by the owner. Reading it from the simulator needs a new build of the collector's reader on the owner's computer and is still open.
+
+## Stage 6 in short (#325)
+
+- where2fly finds the airports ([API](https://where2fly.today/api)); our service only asks, filters and hands the route to the planner. Airlines and real routes are not in its API by the terms of its data provider.
+- The key is free for non-commercial use and is given by the author on Discord. Keys may be bound to an IP address; a Worker has no fixed one, so the key must be without this binding. It is entered as the Worker secret `WHERE2FLY_KEY`.
+- Code: `booking-service/where2fly.js` asks, `booking-service/route-finder.js` checks and filters, `src/admin/route-finder.js` is the block of the owner.
 
 ## Decisions of the owner (28.12.2026)
 

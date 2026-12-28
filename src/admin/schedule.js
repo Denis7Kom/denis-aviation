@@ -364,6 +364,15 @@ export function createSchedule(card, send, { showAboard, prepare }) {
 
   return {
     render,
+    // A route that is ready to be planned; the owner adds the date and saves (DA-FR-214).
+    plan(route) {
+      open();
+      for (const name of ['departure', 'arrival']) field[name].value = route[name];
+      chooseType(route.aircraft);
+      field.airframe.value = route.airframe;
+      card.scrollIntoView({ block: 'start' });
+      field.date.focus({ preventScroll: true });
+    },
     wait() {
       flights = [];
       close();

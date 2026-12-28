@@ -21,7 +21,9 @@ import {
   withTickets,
 } from './schedule.js';
 import { briefing, savePilot, takePlan } from './briefing.js';
+import { findRoutes } from './route-finder.js';
 import { lastPlan } from './simbrief.js';
+import { searchAirports } from './where2fly.js';
 import { FLEET_PATH, publicFleet, removeAircraft, saveAircraft, settleFleet } from './fleet.js';
 import { readLog, saveLogged, settleLog } from './flight-log.js';
 import { departureGate } from '../src/flight-lifecycle/gate.js';
@@ -335,6 +337,7 @@ export function bookingApi({
   now = Date.now,
   plan = vatsimPlan(),
   simbrief = lastPlan,
+  where2fly = searchAirports,
 } = {}) {
   const availability = new Map();
   let board;
@@ -459,6 +462,7 @@ export function bookingApi({
           '/admin/fleet',
           '/admin/briefing',
           '/admin/log',
+          '/admin/routes',
           '/admin/top/hide',
           '/admin/flight-data',
           '/admin/settings',
@@ -551,6 +555,11 @@ export function bookingApi({
         const result = await saveLogged(store, uid, await body(request), now());
         logCache = null;
         return response(result);
+      }
+      if (pathname === '/admin/routes') {
+        if (identity.owner !== true) throw new BookingError('auth', 403);
+        const search = (asked) => where2fly(asked, env.WHERE2FLY_KEY);
+        return response(await findRoutes(store, await body(request), search));
       }
       if (pathname === '/admin/briefing') {
         if (identity.owner !== true) throw new BookingError('auth', 403);

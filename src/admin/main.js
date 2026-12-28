@@ -6,6 +6,7 @@ import { copy, language, note } from './copy.js';
 import { createFleet } from './fleet.js';
 import { createFlightLog } from './flight-log.js';
 import { createReview } from './review.js';
+import { createRouteFinder } from './route-finder.js';
 import { createSchedule } from './schedule.js';
 
 const REFRESH = 60_000;
@@ -41,6 +42,11 @@ const schedule = createSchedule(
   (input) => api('/admin/schedule', input),
   { showAboard: watch, prepare: briefing.open },
 );
+const routeFinder = createRouteFinder(
+  root.querySelector('#admin-routes'),
+  (input) => api('/admin/routes', input),
+  schedule.plan,
+);
 const flightLog = createFlightLog(
   root.querySelector('#admin-log'),
   () => api('/admin/log'),
@@ -52,6 +58,7 @@ const fleet = createFleet(
   (aircraft) => {
     schedule.setFleet(aircraft);
     flightLog.setFleet(aircraft);
+    routeFinder.setFleet(aircraft);
   },
 );
 let gates = null;
@@ -277,6 +284,7 @@ function open(user) {
   schedule.wait();
   fleet.wait();
   flightLog.wait();
+  routeFinder.wait();
   briefing.close();
   loadAboard(id);
   loadSchedule(id);
@@ -334,6 +342,7 @@ new MutationObserver(() => {
   schedule.render();
   fleet.render();
   flightLog.render();
+  routeFinder.render();
   briefing.render();
   renderClub();
 }).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
