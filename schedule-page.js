@@ -909,7 +909,7 @@
     return node;
   }
   function flightRow(flight, locale, labels) {
-    const { id, departsAt, departure, arrival, aircraft, status, bookable } = flight;
+    const { id, departsAt, departure, arrival, aircraft, registration, status, bookable } = flight;
     const row = element("li", "event");
     const place = (code) => {
       const city = airportCity(code, locale);
@@ -923,7 +923,10 @@
     if (status === "cancelled") {
       row.classList.add("schedule-cancelled");
       row.append(element("span", "schedule-mark", labels.cancelled));
-    } else row.append(element("span", "schedule-type", aircraft));
+    } else
+      row.append(
+        element("span", "schedule-type", [aircraft, registration].filter(Boolean).join(" · "))
+      );
     if (bookable) {
       const buy = element("a", "button primary schedule-buy", labels.buy);
       buy.href = document.body.dataset.siteRoot + "tickets/?flight=" + encodeURIComponent(id);

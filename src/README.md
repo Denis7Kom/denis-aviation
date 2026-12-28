@@ -9,6 +9,7 @@ Source of the browser code and of every page. The root `*.js` bundles and `*.htm
 | [live-flight/](live-flight/README.md)           | VATSIM live flight card, weather, phase, arrival times; bundled as `live-flight.js`         |
 | events/                                         | Calendar of VATSIM events on «Полёты»; bundled as `events-page.js`                          |
 | schedule/                                       | «Расписание», the published flights of the owner on «Полёты»; bundled as `schedule-page.js` |
+| fleet/                                          | «Авиапарк», the individual aircraft of the fleet on «Полёты»; bundled as `fleet-page.js`    |
 | [booking/](booking/README.md)                   | Reservation flow in the browser; bundled as `booking-page.js`                               |
 | [account/](account/README.md)                   | Passenger account page; bundled as `account-page.js`                                        |
 | [flight-lifecycle/](flight-lifecycle/README.md) | Flight phase rules and public flight store                                                  |

@@ -2,6 +2,7 @@ import { createFlightAdmin } from '../../flight-admin.js';
 import { readPublicFlight } from '../flight-lifecycle/store.js';
 import { createAboard } from './aboard.js';
 import { copy, language, note } from './copy.js';
+import { createFleet } from './fleet.js';
 import { createReview } from './review.js';
 import { createSchedule } from './schedule.js';
 
@@ -36,6 +37,11 @@ const schedule = createSchedule(
   root.querySelector('#admin-schedule'),
   (input) => api('/admin/schedule', input),
   watch,
+);
+const fleet = createFleet(
+  root.querySelector('#admin-fleet'),
+  (input) => api('/admin/fleet', input),
+  schedule.setFleet,
 );
 let gates = null;
 let endpoint = '';
@@ -103,6 +109,15 @@ async function loadSchedule(id) {
     if (id === generation) schedule.show(flights);
   } catch {
     if (id === generation) schedule.fail();
+  }
+}
+
+async function loadFleet(id) {
+  try {
+    const { aircraft } = await api('/admin/fleet');
+    if (id === generation) fleet.show(aircraft);
+  } catch {
+    if (id === generation) fleet.fail();
   }
 }
 
@@ -249,8 +264,10 @@ function open(user) {
   nowButton.hidden = true;
   aboard.wait();
   schedule.wait();
+  fleet.wait();
   loadAboard(id);
   loadSchedule(id);
+  loadFleet(id);
   loadDiscount(id);
   loadFlightData(id);
   loadClub(id);
@@ -301,6 +318,7 @@ new MutationObserver(() => {
   if (!owner) return;
   aboard.render();
   schedule.render();
+  fleet.render();
   renderClub();
 }).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
 

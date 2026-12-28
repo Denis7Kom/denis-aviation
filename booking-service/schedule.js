@@ -2,6 +2,7 @@ import coordinates from './airport-coordinates.json' with { type: 'json' };
 import { resolveCabinLayout } from '../src/data/cabin-layouts.js';
 import { awaitsDeparture, phasePermitsBooking } from '../src/flight-lifecycle/phase.js';
 import { estimatedMinutes } from './fare.js';
+import { FLEET_PATH, assign } from './fleet.js';
 import {
   cancelSale,
   cancelSales,
@@ -25,7 +26,7 @@ const FOLLOWED_FOR = 48 * HOUR;
 const AHEAD = 366 * 24 * HOUR;
 const LIMIT = 200;
 const EDITABLE = ['draft', 'scheduled', 'published'];
-const AWAITING = ['scheduled', 'published'];
+export const AWAITING = ['scheduled', 'published'];
 
 // A plan can be filed a day ahead of the flight.
 const PLAN_AHEAD = 24 * HOUR + MATCH_WINDOW;
@@ -135,12 +136,15 @@ export async function saveFlight(store, owner, input, now, allocateId = () => cr
     // A late flight keeps its time while its other details are changed.
     const kept = AWAITING.includes(previous?.status) && previous.departsAt === value.departsAt;
     if (value.status !== 'draft' && value.departsAt <= now && !kept) refuse('past');
-    const flight = { id, createdAt: previous?.createdAt ?? now, ...value };
+    const airframe = clean(input.airframe);
+    const [fleet] = airframe ? await tx.get(FLEET_PATH) : [];
+    const bare = { id, createdAt: previous?.createdAt ?? now, ...value };
+    const { flight, away } = assign(fleet, flights, bare, airframe);
     return {
       flights: [...flights.filter((other) => other.id !== id), flight],
       action: 'schedule-save',
       target: id,
-      result: { overlap: overlaps(flight, flights) },
+      result: { overlap: overlaps(flight, flights), ...(away ? { away } : {}) },
       writes: await changeSales(tx, previous, flight, input, now),
     };
   });
@@ -258,8 +262,11 @@ export async function publicSchedule(store, now) {
         (status === 'cancelled' && wasPublic === true && departsAt > now),
     )
     .map((flight) => {
-      const { id, departsAt, departure, arrival, aircraft, status } = flight;
-      return { id, departsAt, departure, arrival, aircraft, status, bookable: bookable(flight) };
+      const { id, departsAt, departure, arrival, aircraft, status, registration } = flight;
+      return {
+        ...{ id, departsAt, departure, arrival, aircraft, status, bookable: bookable(flight) },
+        ...(registration ? { registration } : {}),
+      };
     });
   return { flights };
 }
@@ -312,6 +319,13 @@ function planOf(live, flights) {
 
 const over = (record) => ['completed', 'closed'].includes(record?.status);
 
+// Another type takes the aircraft of the fleet off the flight (DA-FR-203).
+function retyped(flight, aircraft) {
+  if (flight.aircraft === aircraft) return flight;
+  const { airframe: _, registration: __, ...rest } = flight;
+  return { ...rest, aircraft };
+}
+
 function advance(flights, live, records, now, { observed, filed }) {
   const departing = planOf(live, flights);
   // A flight with a filed plan or with the pilot at the gate may leave late (DA-FR-191).
@@ -328,8 +342,7 @@ function advance(flights, live, records, now, { observed, filed }) {
     const aircraft = changed ? live.aircraft : flight.aircraft;
     if (flight === departing)
       return {
-        ...flight,
-        aircraft,
+        ...retyped(flight, aircraft),
         status: over(live) ? 'completed' : 'departed',
         flight: live.id,
         departedAt: live.blockOffAt,
@@ -345,7 +358,7 @@ function advance(flights, live, records, now, { observed, filed }) {
       !waits(flight)
     )
       return { ...flight, status: 'cancelled' };
-    return aircraft === flight.aircraft ? flight : { ...flight, aircraft };
+    return retyped(flight, aircraft);
   });
 }
 

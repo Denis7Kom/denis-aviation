@@ -1,0 +1,172 @@
+import { aircraftName, aircraftTypes } from '../data/aircraft-types.js';
+import { airframeWords, flightTime, placeName } from '../data/airframe-words.js';
+import { language, note } from './copy.js';
+
+const text = {
+  ru: { edit: 'Изменить', remove: 'Удалить', sure: 'Точно?' },
+  en: { edit: 'Edit', remove: 'Delete', sure: 'Are you sure?' },
+  it: { edit: 'Modifica', remove: 'Elimina', sure: 'Confermi?' },
+};
+const errors = {
+  registration: 'fleetRegistration',
+  airport: 'scheduleAirport',
+  hours: 'fleetHours',
+  flights: 'fleetFlights',
+  known: 'fleetKnown',
+  identity: 'fleetIdentity',
+  full: 'fleetFull',
+  planned: 'fleetPlanned',
+  notFound: 'fleetGone',
+};
+
+const element = (tag, className, content) => {
+  const node = document.createElement(tag);
+  node.className = className;
+  node.textContent = content;
+  return node;
+};
+
+function clock(durationMs) {
+  const minutes = Math.round(durationMs / 60_000);
+  return `${Math.floor(minutes / 60)}:${String(minutes % 60).padStart(2, '0')}`;
+}
+
+// «Авиапарк»: the owner keeps the individual aircraft (DA-UC-56, DA-FR-204).
+export function createFleet(card, send, changed) {
+  const find = (name) => card.querySelector('[data-fleet-' + name + ']');
+  const [form, list, add, status, back] = ['form', 'list', 'add', 'status', 'back'].map(find);
+  const field = form.elements;
+  let aircraft = [];
+  let editing = '';
+  field.aircraft.append(
+    ...Object.entries(aircraftTypes).map(([code, name]) => new Option(name + ' · ' + code, code)),
+  );
+
+  function close() {
+    editing = '';
+    form.hidden = true;
+    add.hidden = false;
+  }
+
+  function open(item) {
+    form.reset();
+    editing = item?.id ?? '';
+    field.aircraft.disabled = Boolean(item);
+    if (item) {
+      if (!Object.hasOwn(aircraftTypes, item.aircraft))
+        field.aircraft.append(new Option(item.aircraft, item.aircraft));
+      for (const name of ['registration', 'aircraft', 'location', 'name', 'flights'])
+        field[name].value = item[name];
+      field.hours.value = clock(item.durationMs);
+      field.stored.value = item.state === 'stored' ? 'yes' : '';
+    }
+    note(status, '');
+    form.hidden = false;
+    add.hidden = true;
+    field[item ? 'location' : 'registration'].focus();
+  }
+
+  async function run(action, input) {
+    card.inert = true;
+    note(status, 'loading');
+    try {
+      const result = await send({ action, ...input });
+      close();
+      show(result.aircraft);
+      note(status, 'saved');
+      return true;
+    } catch (error) {
+      note(status, errors[error.message] ?? 'saveFailed');
+      return false;
+    } finally {
+      card.inert = false;
+    }
+  }
+
+  function button(name, item, labels, press) {
+    const node = element('button', 'button', labels[name]);
+    node.type = 'button';
+    node.setAttribute('aria-label', `${labels[name]}: ${item.registration}`);
+    node.addEventListener('click', () => press(node));
+    return node;
+  }
+
+  function render() {
+    const labels = text[language()];
+    const words = airframeWords[language()];
+    list.replaceChildren(
+      ...aircraft.map((item) => {
+        const row = element('li', 'plan', '');
+        row.dataset.state = item.state;
+        const facts = [
+          aircraftName(item.aircraft),
+          item.name,
+          `${words.time}: ${flightTime(item.durationMs, language())}`,
+          `${words.flights}: ${item.flights}`,
+        ];
+        const buttons = element('div', 'admin-buttons', '');
+        buttons.append(
+          button('edit', item, labels, () => open(item)),
+          button('remove', item, labels, async (node) => {
+            if (node.dataset.sure) {
+              if (await run('remove', { id: item.id })) add.focus();
+              return;
+            }
+            node.dataset.sure = 'true';
+            node.textContent = labels.sure;
+            node.setAttribute(
+              'aria-label',
+              `${labels.remove}: ${item.registration}. ${labels.sure}`,
+            );
+            node.addEventListener('blur', render, { once: true });
+          }),
+        );
+        row.append(
+          element(
+            'span',
+            'plan-time',
+            item.route?.join(' → ') ?? placeName(item.location, language()),
+          ),
+          element('span', 'plan-state', words[item.state]),
+          element('strong', 'plan-route', item.registration),
+          element('span', 'plan-type', facts.filter(Boolean).join(' · ')),
+          buttons,
+        );
+        return row;
+      }),
+    );
+  }
+
+  function show(loaded) {
+    aircraft = loaded;
+    note(status, aircraft.length ? '' : 'fleetEmpty');
+    render();
+    changed(aircraft);
+  }
+
+  add.addEventListener('click', () => open());
+  back.addEventListener('click', () => {
+    close();
+    note(status, '');
+    add.focus();
+  });
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const input = Object.fromEntries(new FormData(form));
+    input.stored = input.stored === 'yes';
+    if (editing) Object.assign(input, { id: editing, aircraft: field.aircraft.value });
+    if (await run('save', input)) add.focus();
+  });
+
+  return {
+    render,
+    show,
+    wait() {
+      aircraft = [];
+      close();
+      note(status, 'loading');
+      render();
+    },
+    fail: () => note(status, 'partDown'),
+  };
+}

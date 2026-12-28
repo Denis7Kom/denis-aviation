@@ -52,6 +52,20 @@ export async function fetchSchedule(signal) {
   );
 }
 
+// Individual aircraft of the fleet, or null when the service does not answer (DA-FR-202).
+export async function fetchFleet(signal) {
+  const base = await serviceAddress(signal);
+  if (!base) return null;
+  const result = await fetch(base + '/fleet', {
+    signal,
+    credentials: 'omit',
+    headers: { Accept: 'application/json' },
+  });
+  if (!result.ok) return null;
+  const { aircraft } = await result.json();
+  return Array.isArray(aircraft) ? aircraft : null;
+}
+
 // The nearest published flight within 24 hours, for the home card (DA-FR-185).
 export function nextOfSchedule(flights, now) {
   const next = (flights ?? [])

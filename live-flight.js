@@ -765,6 +765,10 @@
   function stamp(value) {
     return typeof value === "string" ? Date.parse(value) : NaN;
   }
+  function filedRegistration(remarks) {
+    const match = /(?:^|\s)REG\/([A-Z0-9]{1,4}-?[A-Z0-9]{1,6})(?=\s|$)/.exec(remarks ?? "");
+    return match && match[1].replace("-", "").length >= 3 ? match[1] : "";
+  }
   function cruiseSpeed(value) {
     return /^\d{2,4}$/.test(value ?? "") ? inRange(Number(value), 100, 1500) : null;
   }
@@ -807,6 +811,7 @@
         departure: icao(plan2?.departure),
         arrival: icao(plan2?.arrival),
         route: text(plan2?.route, 600),
+        registration: filedRegistration(plan2?.remarks),
         filedDuration: duration ? Number(duration[1]) * 60 + Number(duration[2]) : null,
         filedDeparture: departureTime ? Number(departureTime[1]) * 60 + Number(departureTime[2]) : null,
         cruiseSpeed: cruiseSpeed(plan2?.cruise_tas),

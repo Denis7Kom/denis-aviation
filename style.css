@@ -9675,6 +9675,119 @@ form:not([hidden]) ~ .admin-no-gates {
   }
 }
 
+/* Individual aircraft of the fleet under the hangar (DA-FR-202). */
+.airframes {
+  margin-top: 48px;
+}
+.airframes h3 {
+  margin: 0 0 12px;
+  font-size: 30px;
+  line-height: 1.2;
+}
+.airframes > p {
+  max-width: 640px;
+  margin: 0 0 24px;
+  color: #c0cfe2;
+  font-size: 16px;
+  line-height: 1.6;
+}
+.airframes-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.airframe {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 24px;
+  border: 1px solid #1c3150;
+  border-radius: 16px;
+}
+.airframe-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 16px;
+  width: 100%;
+}
+.airframe h4 {
+  margin: 0;
+  font-size: 28px;
+  line-height: 1.1;
+}
+.airframe-state {
+  color: #b9cbe2;
+  font-size: 15px;
+  font-weight: 700;
+}
+.airframe[data-state='flying'] .airframe-state {
+  color: var(--lime);
+}
+.airframe-type {
+  margin: 0;
+  color: #9bacc4;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+.airframe dl {
+  display: grid;
+  width: 100%;
+  margin: 0;
+  font-size: 15px;
+}
+.airframe dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding-block: 8px;
+  border-top: 1px solid #1c3150;
+}
+.airframe dt {
+  color: #9bacc4;
+}
+.airframe dd {
+  margin: 0;
+  text-align: right;
+}
+.airframe-log {
+  width: 100%;
+  font-size: 15px;
+}
+.airframe-log summary {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  color: #b9cbe2;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+  list-style: none;
+}
+.airframe-log summary::-webkit-details-marker {
+  display: none;
+}
+.airframe-log ul {
+  display: grid;
+  gap: 10px;
+  margin: 4px 0 8px;
+  padding: 0;
+  color: #9bacc4;
+  list-style: none;
+}
+.airframe-log strong {
+  display: block;
+  color: var(--ink);
+}
+.airframe > .button {
+  margin-top: auto;
+}
+
 /* Tickets of published flights (DA-FR-188 to 196). */
 #schedule .event:has(.schedule-buy) {
   grid-template-columns: 132px minmax(0, 1fr) auto auto;

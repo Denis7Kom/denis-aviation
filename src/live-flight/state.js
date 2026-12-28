@@ -26,6 +26,12 @@ function stamp(value) {
   return typeof value === 'string' ? Date.parse(value) : NaN;
 }
 
+// The registration that a plan carries in its remarks, such as REG/EIDKO (DA-FR-201).
+function filedRegistration(remarks) {
+  const match = /(?:^|\s)REG\/([A-Z0-9]{1,4}-?[A-Z0-9]{1,6})(?=\s|$)/.exec(remarks ?? '');
+  return match && match[1].replace('-', '').length >= 3 ? match[1] : '';
+}
+
 // The cruise speed (knots) and level of the filed plan. The level comes in feet ("35000") or as
 // a flight level ("FL350", "350").
 function cruiseSpeed(value) {
@@ -89,6 +95,7 @@ export function observeNetwork(feed, cid, now) {
       departure: icao(plan?.departure),
       arrival: icao(plan?.arrival),
       route: text(plan?.route, 600),
+      registration: filedRegistration(plan?.remarks),
       filedDuration: duration ? Number(duration[1]) * 60 + Number(duration[2]) : null,
       filedDeparture: departureTime
         ? Number(departureTime[1]) * 60 + Number(departureTime[2])

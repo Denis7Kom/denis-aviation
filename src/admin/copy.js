@@ -38,6 +38,21 @@ export const copy = {
     details: 'Проверьте время и причину.',
     scheduleEmpty: 'Рейсов пока нет. Добавьте первый.',
     scheduleOverlap: 'Сохранено. Внимание: рейс пересекается по времени с другим вашим рейсом.',
+    scheduleAway: ({ away, overlap }) =>
+      `Сохранено. Внимание: к этому времени борт будет стоять в ${away}, а не в аэропорту вылета.${overlap ? ' Рейс также пересекается по времени с другим вашим рейсом.' : ''}`,
+    scheduleAirframe: 'Этого борта больше нет в авиапарке. Обновите страницу.',
+    scheduleStored: 'Этот борт на хранении. Сначала верните его в строй в блоке «Авиапарк».',
+    scheduleAirframeType: 'Этот борт другого типа. Выберите тип, как у борта.',
+    fleetEmpty: 'Самолётов пока нет. Добавьте первый.',
+    fleetRegistration:
+      'Бортовой номер: латинские буквы и цифры, можно один дефис, например EI-DKO.',
+    fleetHours: 'Налёт: часы или часы:минуты, например 41:20.',
+    fleetFlights: 'Число рейсов должно быть целым, от 0 до 99999.',
+    fleetKnown: 'Такой самолёт уже есть в авиапарке.',
+    fleetIdentity: 'Номер и тип самолёта изменить нельзя, можно только поставить или убрать дефис.',
+    fleetFull: 'В авиапарке 100 самолётов. Удалите лишний.',
+    fleetPlanned: 'Самолёт в полёте или назначен на будущий рейс. Сначала уберите его с рейса.',
+    fleetGone: 'Этого самолёта уже нет. Обновите страницу.',
     scheduleTime: 'Проверьте дату и время: время UTC, не дальше года вперёд.',
     scheduleAirport:
       'Такого аэропорта нет в списке. Нужен код ИКАО из четырёх букв, например LIRN.',
@@ -91,6 +106,21 @@ export const copy = {
     details: 'Check the times and the reason.',
     scheduleEmpty: 'No flights yet. Add the first one.',
     scheduleOverlap: 'Saved. Note: this flight overlaps with another flight of yours.',
+    scheduleAway: ({ away, overlap }) =>
+      `Saved. Note: by that time the aircraft will be at ${away}, not at the departure airport.${overlap ? ' The flight also overlaps with another flight of yours.' : ''}`,
+    scheduleAirframe: 'This aircraft is no longer in the fleet. Reload the page.',
+    scheduleStored: 'This aircraft is in storage. Return it to service in “The fleet” first.',
+    scheduleAirframeType: 'This aircraft is of another type. Choose the type of the aircraft.',
+    fleetEmpty: 'No aircraft yet. Add the first one.',
+    fleetRegistration:
+      'Registration: Latin letters and digits, one hyphen at most, such as EI-DKO.',
+    fleetHours: 'Flight time: hours or hours:minutes, such as 41:20.',
+    fleetFlights: 'The number of flights is a whole number from 0 to 99999.',
+    fleetKnown: 'This aircraft is already in the fleet.',
+    fleetIdentity: 'The registration and the type never change; only the hyphen can.',
+    fleetFull: 'There are 100 aircraft in the fleet. Delete one first.',
+    fleetPlanned: 'The aircraft is flying or has a coming flight. Take it off the flight first.',
+    fleetGone: 'This aircraft no longer exists. Reload the page.',
     scheduleTime: 'Check the date and time: UTC, at most a year ahead.',
     scheduleAirport: 'This airport is not in the list. Use a four-letter ICAO code such as LIRN.',
     scheduleSame: 'Departure and arrival must be different airports.',
@@ -144,6 +174,22 @@ export const copy = {
     details: 'Controlla gli orari e il motivo.',
     scheduleEmpty: 'Ancora nessun volo. Aggiungi il primo.',
     scheduleOverlap: 'Salvato. Attenzione: questo volo si sovrappone a un altro tuo volo.',
+    scheduleAway: ({ away, overlap }) =>
+      `Salvato. Attenzione: a quell’ora l’aereo sarà a ${away}, non all’aeroporto di partenza.${overlap ? ' Il volo si sovrappone anche a un altro tuo volo.' : ''}`,
+    scheduleAirframe: 'Questo aereo non è più nella flotta. Ricarica la pagina.',
+    scheduleStored:
+      'Questo aereo è in deposito. Prima rimettilo in servizio nel blocco «La flotta».',
+    scheduleAirframeType: 'Questo aereo è di un altro tipo. Scegli il tipo dell’aereo.',
+    fleetEmpty: 'Ancora nessun aereo. Aggiungi il primo.',
+    fleetRegistration:
+      'Registrazione: lettere latine e cifre, al massimo un trattino, per esempio EI-DKO.',
+    fleetHours: 'Ore di volo: ore oppure ore:minuti, per esempio 41:20.',
+    fleetFlights: 'Il numero di voli è un intero da 0 a 99999.',
+    fleetKnown: 'Questo aereo è già nella flotta.',
+    fleetIdentity: 'Registrazione e tipo non cambiano; si può cambiare solo il trattino.',
+    fleetFull: 'Nella flotta ci sono 100 aerei. Prima eliminane uno.',
+    fleetPlanned: 'L’aereo è in volo o ha un volo futuro. Prima toglilo dal volo.',
+    fleetGone: 'Questo aereo non esiste più. Ricarica la pagina.',
     scheduleTime: 'Controlla data e ora: UTC, al massimo un anno in avanti.',
     scheduleAirport:
       'Aeroporto non in elenco. Usa un codice ICAO di quattro lettere, per esempio LIRN.',
@@ -172,6 +218,7 @@ const calm = [
   'past',
   'clubEmpty',
   'scheduleEmpty',
+  'fleetEmpty',
 ];
 const done = ['ticketCancelled', 'saved', 'resetDone', 'discountSaved'];
 
