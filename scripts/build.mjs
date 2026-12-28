@@ -45,7 +45,11 @@ const result = await build({
 // A file that is mostly a library is read on demand and is kept small.
 const heavy = await build({
   ...options,
-  entryPoints: { 'globe-scene': 'src/globe/main.ts', 'replay-map': 'src/replay/world.ts' },
+  entryPoints: {
+    'globe-scene': 'src/globe/main.ts',
+    'replay-map': 'src/replay/world.ts',
+    'console-terminal': 'src/console/terminal.ts',
+  },
   legalComments: 'inline',
   minify: true,
 });

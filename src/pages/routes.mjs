@@ -94,7 +94,7 @@ export const routes = {
     label: ['О пилоте', 'About', 'Chi sono'],
     description: 'Denis Komarov’s virtual pilot training, simulators and aviation projects.',
     parts: ['resources', 'contact'],
-    scripts: ['console-page.js?v=67'],
+    scripts: ['console-page.js?v=350'],
   },
   resources: {
     path: 'resources/',

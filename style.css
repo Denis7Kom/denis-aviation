@@ -2864,6 +2864,34 @@ canvas {
   color: #9aaec8;
   font-size: 10px;
 }
+.console-screen {
+  margin: 16px 0;
+  padding: 12px 0 12px 14px;
+  overflow: hidden;
+  font-family: var(--mono);
+  background: #080f18;
+  border: 1px solid #73baff55;
+  border-radius: 8px;
+}
+.console-screen:focus-within {
+  border-color: var(--lime);
+}
+.console-screen[hidden],
+.console-form[hidden] {
+  display: none;
+}
+#console-open {
+  margin-top: 16px;
+}
+#console-open[hidden] {
+  display: none;
+}
+/* The keyboard of a phone writes better into the line. */
+@media (hover: none), (pointer: coarse) {
+  #console-open {
+    display: none;
+  }
+}
 .console-form {
   display: flex;
   align-items: center;
