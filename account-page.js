@@ -1034,10 +1034,17 @@
   }
   var pushSupported = () => "Notification" in window && "serviceWorker" in navigator && "PushManager" in window;
   var push = {
-    async read({ user: user2 }) {
+    async read({ user: user2, app, language: language2 }) {
       if (!pushSupported()) return { problem: "unsupported" };
       if (Notification.permission === "denied") return { problem: "blocked" };
-      return { on: Notification.permission === "granted" && optedIn(user2) };
+      if (Notification.permission !== "granted" || !optedIn(user2)) return { on: false };
+      try {
+        const { token } = await deviceToken(app);
+        await notifier(user2, "/push/device", { token, language: language2 });
+        return { on: true };
+      } catch {
+        return { on: true, problem: "down" };
+      }
     },
     async turn({ user: user2, app, language: language2 }, on) {
       if (on) {

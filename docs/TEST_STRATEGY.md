@@ -1,6 +1,6 @@
 # Test Case Specification (TCS) and acceptance scenarios
 
-Reference: DA-TCS · Version: 0.2.72 · Status: Draft · Baseline: 3.11.1 / 60456ea5
+Reference: DA-TCS · Version: 0.2.73 · Status: Draft · Baseline: 3.11.1 / 60456ea5
 
 This document specifies tests; it is not a test execution report. All future scenarios are **not executed**. Existing implementation claims in [RAD](RAD.md) are based on code inspection, not proof of deployed behavior. Source and precedence for future requirements: [owner refinements](FUTURE_VATSIM_PASSENGER_EXPERIENCE.md). Record environment, commit, configuration, date, operator, result and sanitized evidence for every run. Do not record credentials, tokens or real passenger data.
 
@@ -77,6 +77,7 @@ This document specifies tests; it is not a test execution report. All future sce
 | TCS-NOT-12   | Run the schedule without waiting letters 59, 61 and 62 days after the last letter, once with a refused key.                                                                                                                       | No letter on day 59; one service letter to the owner on day 61, repeated after the refusal; none on day 62.                                                                                                                                                                                  | DA-FR-151; DA-UC-37        |
 | TCS-NOT-13   | Read, turn on twice and off the switch as two accounts, a guest and another site; remove the account data; open «Настройки» in RU, EN, IT on a phone and a desktop.                                                               | Off by default, personal, 401 and 403 for the others; the removal leaves no row; the switch works with the keyboard.                                                                                                                                                                         |
 | TCS-NOT-14   | Publish nothing, one flight, a draft and a flight in 24 minutes; run at 9, 10 and 15 minutes; take the flight back, move and publish it again; publish seven flights at once; read the letter, the Telegram message and the push. | Nothing before 10 minutes; one notice per channel, only to those who asked; no second one for the same flight; five nearest flights and «Другие новые рейсы: 2»; the private note is nowhere.                                                                                                |
+| TCS-NOT-15   | In the cabinet turn push on; change the token of the browser and open the page again; stop the service; forbid notices; turn push off (#48).                                                                                      | Each opening registers the present token again; without an answer the switch keeps the choice and the line says that the service is unavailable; a forbidden or switched off device registers nothing.                                                                                       |
 
 ## Regression and authorization
 

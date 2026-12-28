@@ -64,10 +64,19 @@ const pushSupported = () =>
   'Notification' in window && 'serviceWorker' in navigator && 'PushManager' in window;
 
 const push = {
-  async read({ user }) {
+  async read({ user, app, language }) {
     if (!pushSupported()) return { problem: 'unsupported' };
     if (Notification.permission === 'denied') return { problem: 'blocked' };
-    return { on: Notification.permission === 'granted' && optedIn(user) };
+    if (Notification.permission !== 'granted' || !optedIn(user)) return { on: false };
+    // The browser may have changed the token and the service drops dead ones: the device is
+    // registered again, so that the switch is on only when messages can come (#48).
+    try {
+      const { token } = await deviceToken(app);
+      await notifier(user, '/push/device', { token, language });
+      return { on: true };
+    } catch {
+      return { on: true, problem: 'down' };
+    }
   },
   async turn({ user, app, language }, on) {
     if (on) {
