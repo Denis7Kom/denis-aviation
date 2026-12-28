@@ -123,5 +123,5 @@ Accessibility requirements DA-A11Y-01–10 and cases A11Y-01–10 extend DA-NFR-
 - #290: DA-SC-59 → DA-UC-47 → TCS-TRACK-07, DA-FR-181.
 - #295: DA-SC-60 → DA-UC-40 → TCS-BOOK-13, DA-FR-169.
 - #296: DA-SC-61 → DA-UC-33, DA-UC-47 → TCS-TRACK-08, DA-FR-155.
-- #300: DA-SC-62, DA-SC-63, DA-SC-64 → DA-UC-48, DA-UC-49, DA-UC-50 → TCS-PLAN-01 to TCS-PLAN-05, DA-FR-182 to 186; DA-FOS map in [DA_FOS](DA_FOS.md). Documents only; no code before the owner approves the list of files.
+- #300: DA-SC-62, DA-SC-63, DA-SC-64, DA-SC-65 → DA-UC-48, DA-UC-49, DA-UC-50 → TCS-PLAN-01 to TCS-PLAN-06, DA-FR-182 to 186; `booking-service/schedule.js`, `src/admin/schedule.js`, `src/schedule/main.js`, `tests/flight-schedule.cjs`; DA-FOS map in [DA_FOS](DA_FOS.md).
 - #303: DA-SC-66 → DA-UC-32 → TCS-NAV-06, DA-FR-187.

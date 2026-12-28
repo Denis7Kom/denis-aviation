@@ -24,6 +24,17 @@ export const copy = {
     discountRange: 'Скидка должна быть целым числом от 0 до 100.',
     notFound: 'Билет с таким номером не найден или его полёт ещё не засчитан.',
     details: 'Проверьте время и причину.',
+    scheduleEmpty: 'Рейсов пока нет. Добавьте первый.',
+    scheduleOverlap: 'Сохранено. Внимание: рейс пересекается по времени с другим вашим рейсом.',
+    scheduleTime: 'Проверьте дату и время: время UTC, не дальше года вперёд.',
+    scheduleAirport:
+      'Такого аэропорта нет в списке. Нужен код ИКАО из четырёх букв, например LIRN.',
+    scheduleSame: 'Вылет и прилёт должны быть в разных аэропортах.',
+    scheduleAircraft: 'Для этого самолёта нет схемы салона.',
+    scheduleCallsign: 'Позывной: от 2 до 12 латинских букв и цифр.',
+    schedulePast: 'Это время уже прошло. Укажите будущее время или сохраните как черновик.',
+    scheduleClosed: 'Этот рейс уже изменился. Обновите страницу.',
+    scheduleFull: 'В списке 200 рейсов. Удалите старые.',
   },
   en: {
     loading: 'Loading…',
@@ -50,6 +61,16 @@ export const copy = {
     discountRange: 'The discount is a whole number from 0 to 100.',
     notFound: 'No ticket with this number, or its flight is not credited yet.',
     details: 'Check the times and the reason.',
+    scheduleEmpty: 'No flights yet. Add the first one.',
+    scheduleOverlap: 'Saved. Note: this flight overlaps with another flight of yours.',
+    scheduleTime: 'Check the date and time: UTC, at most a year ahead.',
+    scheduleAirport: 'This airport is not in the list. Use a four-letter ICAO code such as LIRN.',
+    scheduleSame: 'Departure and arrival must be different airports.',
+    scheduleAircraft: 'There is no cabin scheme for this aircraft.',
+    scheduleCallsign: 'Callsign: 2 to 12 Latin letters and digits.',
+    schedulePast: 'This time has passed. Choose a later time or save a draft.',
+    scheduleClosed: 'This flight has changed already. Reload the page.',
+    scheduleFull: 'The list holds 200 flights. Delete old ones.',
   },
   it: {
     loading: 'Caricamento…',
@@ -77,12 +98,33 @@ export const copy = {
     discountRange: 'Lo sconto è un numero intero da 0 a 100.',
     notFound: 'Nessun biglietto con questo numero, o il volo non è ancora accreditato.',
     details: 'Controlla gli orari e il motivo.',
+    scheduleEmpty: 'Ancora nessun volo. Aggiungi il primo.',
+    scheduleOverlap: 'Salvato. Attenzione: questo volo si sovrappone a un altro tuo volo.',
+    scheduleTime: 'Controlla data e ora: UTC, al massimo un anno in avanti.',
+    scheduleAirport:
+      'Aeroporto non in elenco. Usa un codice ICAO di quattro lettere, per esempio LIRN.',
+    scheduleSame: 'Partenza e arrivo devono essere aeroporti diversi.',
+    scheduleAircraft: 'Per questo aereo non c’è lo schema della cabina.',
+    scheduleCallsign: 'Nominativo: da 2 a 12 lettere latine e cifre.',
+    schedulePast: 'Questo orario è passato. Scegli un orario futuro o salva una bozza.',
+    scheduleClosed: 'Questo volo è già cambiato. Ricarica la pagina.',
+    scheduleFull: 'L’elenco contiene 200 voli. Elimina quelli vecchi.',
   },
 };
 export const language = () =>
   copy[document.documentElement.lang] ? document.documentElement.lang : 'ru';
 
-const calm = ['', 'loading', 'auth', 'empty', 'none', 'noCabin', 'past', 'clubEmpty'];
+const calm = [
+  '',
+  'loading',
+  'auth',
+  'empty',
+  'none',
+  'noCabin',
+  'past',
+  'clubEmpty',
+  'scheduleEmpty',
+];
 const done = ['saved', 'resetDone', 'discountSaved'];
 
 // A line under a form or in a card; its code stays on the node, so another language can redraw it.

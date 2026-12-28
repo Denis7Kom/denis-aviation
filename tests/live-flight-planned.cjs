@@ -70,7 +70,28 @@ const assert = require('node:assert/strict');
   assert.equal(bookingState('live', false, true, 'planned'), 'open');
   assert.equal(bookingState('live', false, false, 'open'), 'live');
   assert.equal(bookingState('stale', false, false, 'open'), 'open', 'a short break keeps the form');
-  console.log('PASS: nearest planned flight from the pre-filed plan');
+  // TCS-PLAN-04: the nearest published flight of the schedule within 24 hours.
+  const { nextOfSchedule } = await import('../src/live-flight/sources.js');
+  const entry = (hours, status = 'published') => ({
+    departsAt: now + hours * 3600_000,
+    departure: 'LIRN',
+    arrival: 'EGLL',
+    aircraft: 'A320',
+    status,
+  });
+  const nearest = nextOfSchedule([entry(30), entry(20), entry(5), entry(2, 'cancelled')], now);
+  assert.equal(nearest.departsAt, now + 5 * 3600_000);
+  assert.equal(nearest.unfiled, true, 'no tickets before the plan is filed');
+  assert.equal(nextOfSchedule([entry(24.1), entry(-3)], now), null);
+  assert.ok(nextOfSchedule([entry(24)], now));
+  assert.equal(nextOfSchedule(null, now), null);
+
+  // Every type of the planner has a cabin, so the service accepts it (TCS-PLAN-01).
+  const { aircraftTypes } = await import('../src/admin/schedule.js');
+  const { resolveCabinLayout } = await import('../src/data/cabin-layouts.js');
+  for (const type of Object.keys(aircraftTypes)) assert.ok(resolveCabinLayout(type), type);
+
+  console.log('PASS: nearest planned flight from the pre-filed plan and from the schedule');
 })().catch((error) => {
   console.error(error);
   process.exitCode = 1;

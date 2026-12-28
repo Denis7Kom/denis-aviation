@@ -9588,6 +9588,90 @@ form:not([hidden]) ~ .admin-no-gates {
   }
 }
 
+/* The owner's flight planner in «Админка» and the public schedule (DA-FR-183, 184). */
+.plans {
+  display: grid;
+  gap: 12px;
+  width: 100%;
+  padding: 0;
+  list-style: none;
+}
+.plan {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px 20px;
+  padding: 20px;
+  border: 1px solid #1c3150;
+  border-radius: 16px;
+}
+.plan-time,
+.plan-type {
+  color: #9bacc4;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+}
+.plan-route {
+  grid-column: 1 / -1;
+  font-size: 26px;
+  line-height: 1.2;
+}
+.plan-type {
+  grid-column: 1 / -1;
+}
+.plan-state {
+  color: #b9cbe2;
+  font-size: 15px;
+  font-weight: 700;
+}
+.plan[data-state='published'] .plan-state,
+.plan[data-state='departed'] .plan-state {
+  color: var(--lime);
+}
+.plan .admin-buttons {
+  grid-column: 1 / -1;
+  margin-top: 8px;
+}
+.schedule-route {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 10px;
+  min-height: 44px;
+  font-size: 17px;
+  font-weight: 700;
+}
+.schedule-cancelled .schedule-route {
+  color: #9bacc4;
+  text-decoration: line-through;
+}
+.schedule-mark {
+  color: #ffb4a8;
+  font-size: 14px;
+  font-weight: 700;
+}
+.schedule-type {
+  color: #9bacc4;
+  font-size: 15px;
+}
+@media (max-width: 760px) {
+  #schedule .event {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  #schedule .event-time {
+    grid-column: 1;
+    font-size: 15px;
+  }
+  #schedule .schedule-route {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+  .plan .admin-buttons .button {
+    flex: 1 1 auto;
+    width: auto;
+    padding-inline: 16px;
+  }
+}
+
 /* Full site check (#256): the guide button never covers the clock, the footer stays at the bottom. */
 @media (max-width: 1480px) {
   .bottom-inner {

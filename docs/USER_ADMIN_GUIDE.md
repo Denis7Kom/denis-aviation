@@ -26,6 +26,12 @@ Use the request administration view to review requests, change allowed statuses,
 
 Telegram alerts about new requests work: the owner confirmed the delivery on 21 December 2026 (issue #66 is closed). If an alert does not come, follow the [release and operations guide](RELEASE.md) and the [Worker guide](../telegram-notifier/README.md); see #47–51 for browser-push reliability. A successful response from a provider is not by itself proof of a displayed browser notification. Confirm any test with dedicated authorized accounts and test requests.
 
+### Flight planner
+
+«Мои рейсы» in «Админка» holds the coming flights. «Добавить рейс» opens the form: date, time in UTC, two ICAO codes, aircraft, status, and a callsign and a note that only the administrator sees. A draft and a scheduled flight are private; a published one appears in «Расписание» on «Полёты» and, within 24 hours of departure, on the home page when no VATSIM plan is filed.
+
+The planner recognises the flight by its route and by the departure within 3 hours of the plan, then marks it «В полёте» and, after the arrival, «Завершён». A flight that has not departed 3 hours after the planned time becomes «Отменён». «Отменить рейс» does it at once; a published flight then stays in «Расписание» marked «Отменён» until its planned departure. Cancelling, completing and deleting need a second press.
+
 ## Planned passenger workflow
 
 After a separately approved implementation, passengers are expected to browse current or scheduled flights, select available class and seat from the automatic family configuration, review a fictional fare with full discount, obtain a ticket, and view their own journeys and loyalty data. Booking eligibility will be automatic through pushback subject to eligibility; no manual early closure. Only one seat per account per flight. Passenger identity is full name or nickname, with optional private email; confirmed ticket viewing is supported, self-service amendments/cancellation deferred. Administrators will view manifests and manage gate assignments. Future workflows are described in [product design](DPD.md); no passenger service or real payment is implied.

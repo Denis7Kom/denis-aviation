@@ -21,7 +21,7 @@ The online flight is extended with the stages of planning and pre-booking; its c
 
 | Stage | Content                                                    | Priority | Status                                                    |
 | ----- | ---------------------------------------------------------- | -------- | --------------------------------------------------------- |
-| 1     | Flight planner, schedule, next flight from the schedule    | P0       | Documents in #300 (DA-SC-62 to 64, DA-UC-48 to 50, PLAN)  |
+| 1     | Flight planner, schedule, next flight from the schedule    | P0       | Built in #300 (DA-SC-62 to 65, DA-UC-48 to 50, PLAN)      |
 | 2     | Pre-booking of published flights                           | P0       | Not started: needs its own scenarios; touches the booking |
 | 3     | Fleet with individual aircraft                             | P1       | Not started                                               |
 | 4     | SimBrief integration and pre-flight preparation            | P1       | Not started                                               |
@@ -53,14 +53,15 @@ Statistics by aircraft modification and add-on; simulator and network; airport, 
 - The home card shows the nearest published flight when nothing stronger exists (DA-FR-185).
 - Writing is for the owner only; Firestore rules refuse the rest (DA-FR-186).
 
-Object names for the code (collection of planned flights, fields) are not invented here: they are proposed in the list of files and functions that the owner approves before any code is written.
+Code: `booking-service/schedule.js` keeps all flights in one document `flightSchedule/current` (one read a minute instead of one per flight); `src/admin/schedule.js` is the block of the owner, `src/schedule/main.js` the public part.
 
 ## Decisions of the owner (28.12.2026)
 
-1. The next flight: live, then by hand, then the VATSIM plan, then the schedule (DA-FR-185).
+1. The next flight: live, then the VATSIM plan, then the schedule (DA-FR-185). The flight entered by hand is a line of the live flight only.
 2. A flight is recognised by route and a departure within 3 hours of the plan. The final statuses follow airline practice: «Завершён» after the landing, however long the flight lasts (the owner flies up to 12 hours), «Отменён» without a departure (DA-FR-184).
 3. Aircraft types: only the types of the site (DA-FR-183).
 4. The public schedule shows date, time, route and type; the callsign and the note are for the owner only (DA-FR-184).
+5. The owner cancels a flight by hand, as an airline does; the mark «Отменён» stays in public until the planned departure (DA-FR-184).
 
 ## Still open
 

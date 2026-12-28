@@ -10,8 +10,11 @@ import {
 } from './state.js';
 import { airportCity } from './city.js';
 import {
+  SCHEDULE_INTERVAL,
   WEATHER_INTERVAL,
   fetchNetwork,
+  fetchSchedule,
+  nextOfSchedule,
   fetchPlaces,
   fetchRadio,
   fetchMetar,
@@ -64,6 +67,7 @@ const weatherNodes = ['from', 'to'].map((end) => root.querySelector(`[data-weath
 const infoNodes = ['from', 'to'].map((end) => root.querySelector(`[data-airport-info="${end}"]`));
 const divertedNode = root.querySelector('[data-route-diverted]');
 let network = null;
+let published = { at: -Infinity, flights: null };
 const reserveLink = root.querySelector('[data-live-reserve]');
 const copy = {
   ru: {
@@ -110,6 +114,7 @@ const copy = {
     },
     unavailable: 'Данные недоступны',
     planned: 'Рейс запланирован',
+    unfiledNote: 'Рейс из расписания. Билеты откроются, когда будет подан план полёта.',
     plannedNote: 'Регистрация на рейс уже началась. Гейт ещё закрыт — ожидаем прибытия борта.',
     departsIn: 'Вылет через',
     departsNow: 'Время вылета подошло',
@@ -171,6 +176,7 @@ const copy = {
     positions: { DEL: 'Delivery', GND: 'Ground', TWR: 'Tower', DEP: 'Departure', APP: 'Approach' },
     unavailable: 'Data unavailable',
     planned: 'Flight planned',
+    unfiledNote: 'A flight of the schedule. Tickets open when the flight plan is filed.',
     plannedNote:
       'Registration for the flight has opened. The gate is still closed — waiting for the aircraft.',
     departsIn: 'Departs in',
@@ -239,6 +245,7 @@ const copy = {
     },
     unavailable: 'Dati non disponibili',
     planned: 'Volo pianificato',
+    unfiledNote: 'Un volo dell’orario. I biglietti si aprono quando il piano di volo è presentato.',
     plannedNote:
       'La registrazione per il volo è aperta. Il gate è ancora chiuso: aspettiamo l’aereo.',
     departsIn: 'Partenza tra',
@@ -420,7 +427,9 @@ function renderManual(labels) {
 function announceFlight() {
   if (!bookingBlock) return;
   const last = bookingBlock.dataset.flight;
-  const value = bookingState(observation.status, Boolean(scheduled), !reserveLink.hidden, last);
+  // A flight of the schedule has no tickets until its plan is filed (DA-FR-185).
+  const filed = Boolean(scheduled && !scheduled.unfiled);
+  const value = bookingState(observation.status, filed, !reserveLink.hidden, last);
   if (!value || value === last) return;
   bookingBlock.dataset.flight = value;
   document.dispatchEvent(new CustomEvent('aviation:flight'));
@@ -548,7 +557,9 @@ function render() {
   tilesNode.hidden = details.hidden;
   idleNode.hidden = !checked || observation.status === 'live';
   idleText.textContent = scheduled
-    ? labels.plannedNote
+    ? scheduled.unfiled
+      ? labels.unfiledNote
+      : labels.plannedNote
     : observation.status === 'offline'
       ? labels.idle
       : labels.interrupted;
@@ -674,6 +685,14 @@ async function loadWeather(airport, signal) {
   render();
 }
 
+// The schedule changes rarely; a failed request keeps the flights read before.
+async function loadSchedule(signal) {
+  const now = Date.now();
+  if (now - published.at < SCHEDULE_INTERVAL) return;
+  const flights = await fetchSchedule(signal).catch(() => null);
+  if (!signal.aborted) published = { at: now, flights: flights ?? published.flights };
+}
+
 async function update() {
   if (document.hidden || active) return;
   const request = new AbortController();
@@ -690,7 +709,13 @@ async function update() {
     }
     const now = Date.now();
     const next = observeNetwork(source, OWNER_CID, now);
-    scheduled = next.status === 'offline' ? observePrefile(source, OWNER_CID, now) : null;
+    let coming = next.status === 'offline' ? observePrefile(source, OWNER_CID, now) : null;
+    if (next.status === 'offline' && !coming) {
+      await loadSchedule(signal);
+      if (signal.reason === 'hidden') return;
+      coming = nextOfSchedule(published.flights, now);
+    }
+    scheduled = coming;
     network = source ?? null;
     const placeFlight = next.status === 'live' ? next.data : scheduled;
     if (placeFlight)

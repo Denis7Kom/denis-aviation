@@ -36,6 +36,98 @@
         <tbody data-admin-rows></tbody>
       </table>
     </article>
+    <article class="live-flight-card admin-wide" id="admin-schedule">
+      <div class="admin-title">
+        <h2 data-en="My flights" data-it="I miei voli">Мои рейсы</h2>
+        <button
+          class="button primary"
+          type="button"
+          data-schedule-add
+          data-en="Add a flight"
+          data-it="Aggiungi volo"
+        >
+          Добавить рейс
+        </button>
+      </div>
+      <p
+        data-en="Visitors see only published flights: the date, the time, the route and the type. The callsign and the note are for you."
+        data-it="I visitatori vedono solo i voli pubblicati: data, ora, rotta e tipo. Il nominativo e la nota sono solo per te."
+      >
+        Посетители видят только опубликованные рейсы: дату, время, маршрут и тип. Позывной и заметка
+        только для вас.
+      </p>
+      <form class="plan-form" data-schedule-form hidden novalidate autocomplete="off">
+        <label
+          ><span data-en="Departure date" data-it="Data di partenza">Дата вылета</span
+          ><input name="date" type="date" required
+        /></label>
+        <label
+          ><span data-en="Departure time, UTC" data-it="Ora di partenza, UTC"
+            >Время вылета, UTC</span
+          ><input name="time" inputmode="numeric" maxlength="5" placeholder="14:00" required
+        /></label>
+        <label
+          ><span data-en="From, ICAO code" data-it="Da, codice ICAO">Откуда, код ИКАО</span
+          ><input
+            name="departure"
+            maxlength="4"
+            placeholder="LIRN"
+            autocapitalize="characters"
+            required
+        /></label>
+        <label
+          ><span data-en="To, ICAO code" data-it="A, codice ICAO">Куда, код ИКАО</span
+          ><input
+            name="arrival"
+            maxlength="4"
+            placeholder="EGLL"
+            autocapitalize="characters"
+            required
+        /></label>
+        <label
+          ><span data-en="Aircraft" data-it="Aereo">Самолёт</span
+          ><select name="aircraft"></select
+        ></label>
+        <label
+          ><span data-en="Status" data-it="Stato">Статус</span
+          ><select name="status">
+            <option value="draft" data-en="Draft" data-it="Bozza">Черновик</option>
+            <option
+              value="scheduled"
+              data-en="Scheduled, only for me"
+              data-it="Pianificato, solo per me"
+            >
+              Запланирован, только для меня
+            </option>
+            <option
+              value="published"
+              data-en="Published for everybody"
+              data-it="Pubblicato per tutti"
+            >
+              Опубликован для всех
+            </option>
+          </select></label
+        >
+        <label
+          ><span data-en="Callsign, if any" data-it="Nominativo, se c’è">Позывной, если есть</span
+          ><input name="callsign" maxlength="12" autocapitalize="characters"
+        /></label>
+        <label
+          ><span data-en="Note for yourself" data-it="Nota per te">Заметка для себя</span
+          ><input name="note" maxlength="120"
+        /></label>
+        <div class="admin-buttons admin-wide">
+          <button class="button primary" type="submit" data-en="Save" data-it="Salva">
+            Сохранить
+          </button>
+          <button class="button" type="button" data-schedule-back data-en="Close" data-it="Chiudi">
+            Закрыть
+          </button>
+        </div>
+      </form>
+      <p data-schedule-status role="status"></p>
+      <ul class="plans" data-schedule-list></ul>
+    </article>
     <div class="admin-column">
       <article class="live-flight-card" id="admin-gates" data-admin-gates>
         <h2 data-en="Gates" data-it="Gate">Гейты</h2>
