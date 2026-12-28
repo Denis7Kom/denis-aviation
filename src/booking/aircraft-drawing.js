@@ -49,7 +49,7 @@ export function drawDeck(source, { tall, width }) {
   const stretch = tall || !wing ? 1 : range((width - nose - tail - 42) / cabins, 0.9, 1.35);
   const end = nose + cabins * stretch;
   const length = end + tail;
-  const engines = ['B747', 'A380'].includes(source.family) ? [72, 176] : [wide ? 96 : 72];
+  const engines = source.engines === 4 ? [72, 176] : [wide ? 96 : 72];
   let depth = cabin + 90;
   if (tall) depth = width;
   else if (wing) depth = 2 * (half + engines.at(-1) + (wide ? 66 : 74));

@@ -69,7 +69,8 @@
     },
     {
       family: "B737-900",
-      codes: "B738 B739 B38M B39M B3XM",
+      // The Boeing 757 has the same fuselage in width.
+      codes: "B738 B739 B38M B39M B3XM B752 B753",
       exits: [17, 18, 27],
       quiet: [11, 12],
       decks: [
@@ -120,6 +121,8 @@
     {
       family: "A330",
       codes: "A332 A333 A338 A339",
+      // The A340 has the fuselage of the A330 and two engines more.
+      fourEngined: "A342 A343 A345 A346",
       exits: [42],
       quiet: [35, 36, 49, 50],
       decks: [
@@ -191,7 +194,7 @@
     },
     {
       family: "B777-200",
-      codes: "B772 B77L",
+      codes: "B772 B77L MD11",
       exits: [32],
       quiet: [25, 26, 38, 39],
       decks: [
@@ -247,7 +250,7 @@
     },
     {
       family: "B747",
-      codes: "B741 B742 B743 B744 B748 B74S",
+      fourEngined: "B741 B742 B743 B744 B748 B74S",
       exits: [36],
       quiet: [31, 32, 41, 42],
       decks: [
@@ -290,7 +293,7 @@
     },
     {
       family: "A380",
-      codes: "A388",
+      fourEngined: "A388",
       exits: [52, 67, 78],
       quiet: [59, 60, 72, 73],
       decks: [
@@ -387,6 +390,7 @@
     return {
       family,
       version: 5,
+      engines: 2,
       // The service looks for a seat in the only section of its class.
       sections: order.map((cabin) => ({ cabin, rows: sections.get(cabin) })),
       decks: drawn
@@ -395,7 +399,9 @@
   var cabinByCode = new Map(
     layouts.flatMap((source) => {
       const layout2 = expandLayout(source);
-      return source.codes.split(" ").map((code) => [code, layout2]);
+      const { codes, fourEngined } = source;
+      const assign = (list, value) => (list?.split(" ") ?? []).map((code) => [code, value]);
+      return [...assign(codes, layout2), ...assign(fourEngined, { ...layout2, engines: 4 })];
     })
   );
   function resolveCabinLayout(reportedAircraft) {
@@ -1762,7 +1768,7 @@ ${table}
     const stretch = tall2 || !wing ? 1 : range((width - nose - tail - 42) / cabins, 0.9, 1.35);
     const end = nose + cabins * stretch;
     const length = end + tail;
-    const engines = ["B747", "A380"].includes(source.family) ? [72, 176] : [wide2 ? 96 : 72];
+    const engines = source.engines === 4 ? [72, 176] : [wide2 ? 96 : 72];
     let depth = cabin + 90;
     if (tall2) depth = width;
     else if (wing) depth = 2 * (half + engines.at(-1) + (wide2 ? 66 : 74));
@@ -2493,7 +2499,7 @@ ${table}
       const source = caption2 ? UNKNOWN.decks[0] : layout2.decks.find((item) => item.deck === deck);
       drawnWidth = viewport.clientWidth;
       const { svg, seats, width, height } = drawDeck(
-        { ...source, family: (caption2 ? UNKNOWN : layout2).family },
+        { ...source, engines: (caption2 ? UNKNOWN : layout2).engines },
         { tall: tallPage.matches, width: drawnWidth || 1200 }
       );
       const aircraft = node("div", "aircraft");
@@ -2730,7 +2736,7 @@ ${table}
       },
       // Seats are drawn again only for another aircraft or language.
       show(nextLayout, nextTaken, nextChosen, nextLocale, flight = "") {
-        const state = nextLayout ? nextLayout.family + nextLocale : "";
+        const state = nextLayout ? nextLayout.family + nextLayout.engines + nextLocale : "";
         const moved = nextChosen && nextChosen !== chosen;
         layout2 = nextLayout;
         locale2 = nextLocale;

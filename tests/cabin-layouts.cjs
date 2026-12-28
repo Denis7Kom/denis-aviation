@@ -12,8 +12,8 @@ const assert = require('node:assert/strict');
       2,
     ],
     ['B737', 'B731 B732 B733 B734 B735 B736 B737 B37M', [126], 3],
-    ['B737-900', 'B738 B739 B38M B39M B3XM', [212], 3],
-    ['B777-200', 'B772 B77L', [12, 56, 252], 10],
+    ['B737-900', 'B738 B739 B38M B39M B3XM B752 B753', [212], 3],
+    ['B777-200', 'B772 B77L MD11', [12, 56, 252], 10],
     ['B777-300', 'B773 B77W', [8, 48, 24, 156], 10],
     ['B787', 'B788 B789 B78X', [8, 28, 28, 252], 8],
     ['A320', 'A318 A319 A320 A19N A20N', [180], 3],
@@ -138,9 +138,16 @@ const assert = require('node:assert/strict');
     ],
   );
 
+  // The A340 is the A330 with four engines (#295).
+  const twin = resolveCabinLayout('A333');
+  for (const code of ['A342', 'A343', 'A345', 'A346'])
+    assert.deepEqual(resolveCabinLayout(code), { ...twin, engines: 4 });
+  for (const code of ['B744', 'A388']) assert.equal(resolveCabinLayout(code).engines, 4);
+  for (const code of ['A333', 'MD11', 'B752']) assert.equal(resolveCabinLayout(code).engines, 2);
+
   for (const code of [
     'B74F',
-    'B752',
+    'B762',
     'A37',
     'B77F',
     'A337',

@@ -297,7 +297,7 @@ export function createSeatMap(root, choose, { manifest = false } = {}) {
     const source = caption ? UNKNOWN.decks[0] : layout.decks.find((item) => item.deck === deck);
     drawnWidth = viewport.clientWidth;
     const { svg, seats, width, height } = drawDeck(
-      { ...source, family: (caption ? UNKNOWN : layout).family },
+      { ...source, engines: (caption ? UNKNOWN : layout).engines },
       { tall: tallPage.matches, width: drawnWidth || 1200 },
     );
     const aircraft = node('div', 'aircraft');
@@ -562,7 +562,7 @@ export function createSeatMap(root, choose, { manifest = false } = {}) {
     },
     // Seats are drawn again only for another aircraft or language.
     show(nextLayout, nextTaken, nextChosen, nextLocale, flight = '') {
-      const state = nextLayout ? nextLayout.family + nextLocale : '';
+      const state = nextLayout ? nextLayout.family + nextLayout.engines + nextLocale : '';
       const moved = nextChosen && nextChosen !== chosen;
       layout = nextLayout;
       locale = nextLocale;

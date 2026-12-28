@@ -6,16 +6,16 @@ Reference: DA-FLEET · Version: 0.1.1 · Status: Review draft
 
 Source: [src/data/aircraft.js](../src/data/aircraft.js) at baseline 3.11.1 / 60456ea5. The values below are stored renderer parameters, not independently verified certified aircraft specifications.
 
-| Persistent index | Code                                         | Aircraft                                                   | Length parameter           | Span parameter |
-| ---------------- | -------------------------------------------- | ---------------------------------------------------------- | -------------------------- | -------------- |
-| 0                | B77W                                         | Boeing 777-300ER                                           | 73.9                       | 64.8           |
-| 1                | A339                                         | Airbus A330-900                                            | 63.7                       | 64             |
-| 2                | A333                                         | Airbus A330-300                                            | 63.7                       | 60.3           |
-| 3                | A35K                                         | Airbus A350-1000                                           | 73.8                       | 64.75          |
-| 4                | E190                                         | Embraer E-Jets, Airbus A220, CRJ and civil Cessna aircraft | Added with the real cabins |
-| B737             | Boeing 737-100 to 737-700, 737 MAX 7         | Initial                                                    |
-| B737-900         | Boeing 737-800, 737-900, 737 MAX 8, 9 and 10 | Added with the real cabins                                 |
-| 5                | A321                                         | Airbus A321-200                                            | 44.51                      | 34.1           |
+| Persistent index | Code                                                     | Aircraft                                                   | Length parameter           | Span parameter |
+| ---------------- | -------------------------------------------------------- | ---------------------------------------------------------- | -------------------------- | -------------- |
+| 0                | B77W                                                     | Boeing 777-300ER                                           | 73.9                       | 64.8           |
+| 1                | A339                                                     | Airbus A330-900                                            | 63.7                       | 64             |
+| 2                | A333                                                     | Airbus A330-300                                            | 63.7                       | 60.3           |
+| 3                | A35K                                                     | Airbus A350-1000                                           | 73.8                       | 64.75          |
+| 4                | E190                                                     | Embraer E-Jets, Airbus A220, CRJ and civil Cessna aircraft | Added with the real cabins |
+| B737             | Boeing 737-100 to 737-700, 737 MAX 7                     | Initial                                                    |
+| B737-900         | Boeing 737-800, 737-900, 737 MAX 8, 9 and 10, Boeing 757 | Added with the real cabins                                 |
+| 5                | A321                                                     | Airbus A321-200                                            | 44.51                      | 34.1           |
 
 Existing indices are persistent flight-log references: append new renderer models instead of reordering them. Preserve the existing geometry and renderer invariants in [architecture](architecture.md).
 
@@ -26,12 +26,12 @@ Booking templates are independent of the existing 3D renderer catalog and its pe
 | Cabin template | Aircraft variants / families to map (verified aliases at implementation) | Release scope |
 | -------------- | ------------------------------------------------------------------------ | ------------- |
 | B737           | Boeing 737 passenger variants, including 737-700/800                     | Initial       |
-| B777-200       | Boeing 777-200 passenger variants, including 200ER/LR                    | Initial       |
+| B777-200       | Boeing 777-200 passenger variants, including 200ER/LR, and MD-11         | Initial       |
 | B777-300       | Boeing 777-300 passenger variants, including 300ER                       | Initial       |
 | B787           | Boeing 787 passenger family                                              | Initial       |
 | A320           | Airbus A318, A319, A320, including applicable variants                   | Initial       |
 | A321           | Airbus A321 family                                                       | Initial       |
-| A330           | Airbus A330 family, including A330-900                                   | Initial       |
+| A330           | Airbus A330 family, including A330-900, and Airbus A340                  | Initial       |
 | A350           | Airbus A350 family                                                       | Initial       |
 | A380           | Airbus A380 (A388)                                                       | Added in #116 |
 | B747           | Boeing 747 passenger variants (B741–B744, B748, B74S)                    | Added in #116 |
