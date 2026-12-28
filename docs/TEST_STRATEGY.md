@@ -711,13 +711,13 @@ Revision 0.2.0 (BOOK-04 and BOOK-07 frames revised in 0.2.4, #89). The preceding
 | Oracle                 | Name OR nickname sufficient; email optional/private; class and seat required; ticket view works; no self-service changes/cancellation; no exposure of email or excess private details |
 | Status                 | Not executed                                                                                                                                                                          |
 
-### DA-TF-BOOK-05-D — Aircraft substitution (policy blocked)
+### DA-TF-BOOK-05-D — Aircraft substitution (decided in #307)
 
-| Field                  | Specification                                                                                                                                                                                                        |
-| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Family / frame         | TCS-BOOK-05 / DA-TF-BOOK-05-D                                                                                                                                                                                        |
-| Level                  | Integration                                                                                                                                                                                                          |
-| Preconditions / inputs | Flight F1 has confirmed bookings for configuration C1; reported type changes to another family C2                                                                                                                    |
-| Action                 | Observe the transition and existing ticket snapshots; attempt new reservation with mismatched version                                                                                                                |
-| Oracle                 | Policy-specific final outcome is pending; never silently overwrite existing reservations or infer seat compatibility. Proposed safety hold to be approved; no automatic expiration/cancellation/reassignment assumed |
-| Status                 | Blocked by owner decision; not executed                                                                                                                                                                              |
+| Field                  | Specification                                                                                                                                    |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Family / frame         | TCS-BOOK-05 / DA-TF-BOOK-05-D                                                                                                                    |
+| Level                  | Integration                                                                                                                                      |
+| Preconditions / inputs | Flight F1 has confirmed bookings for configuration C1; reported type changes to another family C2                                                |
+| Action                 | Observe the transition and existing ticket snapshots; attempt new reservation with mismatched version                                            |
+| Oracle                 | The seats follow DA-FR-192, checked in detail by TCS-PRE-04; no two passengers hold one seat; a reservation with a mismatched version is refused |
+| Status                 | Decided by the owner on 2026-12-28; not executed, code of #307 pending                                                                           |

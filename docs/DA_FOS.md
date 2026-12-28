@@ -64,7 +64,6 @@ Code: `booking-service/schedule.js` keeps all flights in one document `flightSch
 Waiting for the owner:
 
 1. The fare without a plan. The rule of #89 is «no filed plan, no sale»; proposed is the estimated block time, distance / 830 km/h + 30 minutes, only for published flights (DA-FR-190).
-2. Another aircraft after the sale. The decision register keeps this open; proposed is a new seat in the same class, then the class below, and cancellation only when there are more passengers than seats (DA-FR-192).
 
 Not in stage 2: cancellation of a ticket by the passenger, and notices of a cancelled or changed flight (needs a change of the privacy policy).
 
@@ -75,6 +74,7 @@ Not in stage 2: cancellation of a ticket by the passenger, and notices of a canc
 3. Aircraft types: only the types of the site (DA-FR-183).
 4. The public schedule shows date, time, route and type; the callsign and the note are for the owner only (DA-FR-184).
 5. The owner cancels a flight by hand, as an airline does; the mark «Отменён» stays in public until the planned departure (DA-FR-184).
+6. Another aircraft after the sale: the service seats the passengers again in the same class, then in the class below; a ticket is cancelled only when there are more passengers than seats (DA-FR-192).
 
 ## Still open
 

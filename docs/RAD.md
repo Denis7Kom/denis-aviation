@@ -1437,7 +1437,7 @@ All figures are original static design concepts using fictional data; they are n
 
 ## 5. Open decisions
 
-Aircraft substitution policy (proposed in DA-FR-192), cancellation of a ticket by the passenger, a stand dataset for flights followed without the collector, a notice that booking has opened (needs a change of the privacy policy), ticket by email, licensed aircraft photos. The other earlier questions are answered in the [decision register](DECISION_REGISTER.md).
+Cancellation of a ticket by the passenger, a stand dataset for flights followed without the collector, a notice that booking has opened (needs a change of the privacy policy), ticket by email, licensed aircraft photos. The other earlier questions are answered in the [decision register](DECISION_REGISTER.md).
 
 ## 6. Glossary
 
