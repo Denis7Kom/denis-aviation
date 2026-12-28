@@ -58,10 +58,24 @@ export function firestore({ project, token, endpoint = 'https://firestore.google
     return response.json();
   }
 
+  // The answer comes in any order.
+  function found(result, paths) {
+    const rows = new Map(
+      result.map((row) => [row.found?.name ?? row.missing, row.found && decode(row.found.fields)]),
+    );
+    return paths.map((path) => rows.get(name + '/' + path) ?? null);
+  }
+
   return {
     async get(path) {
       const result = await request('/' + path);
       return result ? decode(result.fields) : null;
+    },
+    async getAll(paths) {
+      const result = await request(':batchGet', {
+        documents: paths.map((path) => name + '/' + path),
+      });
+      return found(result, paths);
     },
     async listDocuments(path) {
       const documents = [];
@@ -89,13 +103,7 @@ export function firestore({ project, token, endpoint = 'https://firestore.google
               documents: paths.map((path) => name + '/' + path),
               transaction,
             });
-            const rows = new Map(
-              result.map(({ found, missing }) => [
-                found?.name ?? missing,
-                found ? decode(found.fields) : null,
-              ]),
-            );
-            return paths.map((path) => rows.get(name + '/' + path) ?? null);
+            return found(result, paths);
           },
           // All documents of a collection, read by a query: it takes the transaction in its body.
           async list(path) {
@@ -255,6 +263,31 @@ export function firestore({ project, token, endpoint = 'https://firestore.google
       }
       // The public ranking entry goes with the rest of the passenger's data.
       await commitRemoval([{ delete: name + '/publicPassengers/' + uid }], true);
+    },
+  };
+}
+
+// Reads the documents of one run with one request instead of one by one. After a transaction they
+// are read again. Whoever writes checks them once more inside its transaction.
+export function readTogether(store, paths) {
+  let read = null;
+  return {
+    ...store,
+    async get(path) {
+      const index = paths.indexOf(path);
+      if (index < 0) return store.get(path);
+      read ??= store.getAll(paths).catch((error) => {
+        read = null;
+        throw error;
+      });
+      return (await read)[index];
+    },
+    async transaction(run) {
+      try {
+        return await store.transaction(run);
+      } finally {
+        read = null;
+      }
     },
   };
 }
