@@ -972,6 +972,8 @@
   var AUDIO = "https://data.vatsim.net/v3/transceivers-data.json";
   var METAR = "https://metar.vatsim.net/";
   var WEATHER_INTERVAL = 6e5;
+  var SCHEDULE_INTERVAL = 3e5;
+  var HOUR2 = 36e5;
   async function response(url, signal) {
     const result = await fetch(url, {
       signal,
@@ -981,12 +983,41 @@
     if (!result.ok) throw new Error("VATSIM HTTP " + result.status);
     return result;
   }
-  async function fetchManual(id, signal) {
-    const config = await (await fetch(new URL("booking-config.json", document.baseURI), { signal, cache: "no-store" })).json();
+  async function serviceAddress(signal) {
+    const config = await (await fetch(
+      new URL((document.body?.dataset?.siteRoot ?? "") + "booking-config.json", document.baseURI),
+      { signal, cache: "no-store" }
+    )).json();
     const base = new URL(config.apiBase);
     if (base.protocol !== "https:" || base.username || base.password || base.search || base.hash)
       return null;
-    const result = await fetch(base.href.replace(/\/$/, "") + "/flight-manual", {
+    return base.href.replace(/\/$/, "");
+  }
+  async function fetchSchedule(signal) {
+    const base = await serviceAddress(signal);
+    if (!base) return null;
+    const result = await fetch(base + "/schedule", {
+      signal,
+      credentials: "omit",
+      headers: { Accept: "application/json" }
+    });
+    if (!result.ok) return null;
+    const { flights } = await result.json();
+    if (!Array.isArray(flights)) return null;
+    return flights.filter(
+      (flight2) => Number.isSafeInteger(flight2?.departsAt) && icao(flight2.departure) && icao(flight2.arrival) && /^[A-Z0-9]{2,8}$/.test(flight2.aircraft)
+    );
+  }
+  function nextOfSchedule(flights, now) {
+    const next = (flights ?? []).filter(
+      ({ status, departsAt }) => status === "published" && departsAt > now - 3 * HOUR2 && departsAt <= now + 24 * HOUR2
+    ).sort((a, b) => a.departsAt - b.departsAt)[0];
+    return next ? { ...next, callsign: "", arrivesAt: null, unfiled: true } : null;
+  }
+  async function fetchManual(id, signal) {
+    const base = await serviceAddress(signal);
+    if (!base) return null;
+    const result = await fetch(base + "/flight-manual", {
       signal,
       credentials: "omit",
       headers: { Accept: "application/json" }
@@ -1637,6 +1668,7 @@
   var infoNodes = ["from", "to"].map((end) => root.querySelector(`[data-airport-info="${end}"]`));
   var divertedNode = root.querySelector("[data-route-diverted]");
   var network = null;
+  var published = { at: -Infinity, flights: null };
   var reserveLink = root.querySelector("[data-live-reserve]");
   var copy = {
     ru: {
@@ -1683,6 +1715,7 @@
       },
       unavailable: "Данные недоступны",
       planned: "Рейс запланирован",
+      unfiledNote: "Рейс из расписания. Билеты откроются, когда будет подан план полёта.",
       plannedNote: "Регистрация на рейс уже началась. Гейт ещё закрыт — ожидаем прибытия борта.",
       departsIn: "Вылет через",
       departsNow: "Время вылета подошло",
@@ -1744,6 +1777,7 @@
       positions: { DEL: "Delivery", GND: "Ground", TWR: "Tower", DEP: "Departure", APP: "Approach" },
       unavailable: "Data unavailable",
       planned: "Flight planned",
+      unfiledNote: "A flight of the schedule. Tickets open when the flight plan is filed.",
       plannedNote: "Registration for the flight has opened. The gate is still closed — waiting for the aircraft.",
       departsIn: "Departs in",
       departsNow: "Departure time has come",
@@ -1811,6 +1845,7 @@
       },
       unavailable: "Dati non disponibili",
       planned: "Volo pianificato",
+      unfiledNote: "Un volo dell’orario. I biglietti si aprono quando il piano di volo è presentato.",
       plannedNote: "La registrazione per il volo è aperta. Il gate è ancora chiuso: aspettiamo l’aereo.",
       departsIn: "Partenza tra",
       departsNow: "L'ora di partenza è arrivata",
@@ -1949,7 +1984,8 @@
   function announceFlight() {
     if (!bookingBlock) return;
     const last = bookingBlock.dataset.flight;
-    const value = bookingState(observation.status, Boolean(scheduled), !reserveLink.hidden, last);
+    const filed = Boolean(scheduled && !scheduled.unfiled);
+    const value = bookingState(observation.status, filed, !reserveLink.hidden, last);
     if (!value || value === last) return;
     bookingBlock.dataset.flight = value;
     document.dispatchEvent(new CustomEvent("aviation:flight"));
@@ -2057,7 +2093,7 @@
     routeNode.hidden = details.hidden && !scheduled;
     tilesNode.hidden = details.hidden;
     idleNode.hidden = !checked || observation.status === "live";
-    idleText.textContent = scheduled ? labels.plannedNote : observation.status === "offline" ? labels.idle : labels.interrupted;
+    idleText.textContent = scheduled ? scheduled.unfiled ? labels.unfiledNote : labels.plannedNote : observation.status === "offline" ? labels.idle : labels.interrupted;
     const idle = observation.status !== "live" && !scheduled;
     card.toggleAttribute("data-idle", idle);
     idleTitle.hidden = !idle;
@@ -2149,6 +2185,12 @@
     reports.set(airport, { fetchedAt: now, metar });
     render();
   }
+  async function loadSchedule(signal) {
+    const now = Date.now();
+    if (now - published.at < SCHEDULE_INTERVAL) return;
+    const flights = await fetchSchedule(signal).catch(() => null);
+    if (!signal.aborted) published = { at: now, flights: flights ?? published.flights };
+  }
   async function update() {
     if (document.hidden || active) return;
     const request = new AbortController();
@@ -2165,7 +2207,13 @@
       }
       const now = Date.now();
       const next = observeNetwork(source, OWNER_CID, now);
-      scheduled = next.status === "offline" ? observePrefile(source, OWNER_CID, now) : null;
+      let coming = next.status === "offline" ? observePrefile(source, OWNER_CID, now) : null;
+      if (next.status === "offline" && !coming) {
+        await loadSchedule(signal);
+        if (signal.reason === "hidden") return;
+        coming = nextOfSchedule(published.flights, now);
+      }
+      scheduled = coming;
       network = source ?? null;
       const placeFlight = next.status === "live" ? next.data : scheduled;
       if (placeFlight)

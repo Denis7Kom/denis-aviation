@@ -131,6 +131,7 @@ try {
       ['topHidden', 'alice'],
       ['adminLog', 'entry-1'],
       ['liveFlightManual', 'current'],
+      ['flightSchedule', 'current'],
       ['reservationUsers', 'alice', 'journeys', 'flight-1'],
       ['reservationUsers', 'alice', 'ledger', 'flight-1-1'],
     ]) {

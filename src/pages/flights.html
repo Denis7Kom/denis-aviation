@@ -533,12 +533,47 @@
     </div>
   </div>
 </section>
-<section class="section logbook" id="logbook" aria-labelledby="logbook-title">
+<section
+  class="section schedule"
+  id="schedule"
+  aria-labelledby="schedule-title"
+  data-flight-schedule
+>
   <div class="wrap">
     <div class="section-top reveal">
       <div>
         <div class="eyebrow">
           <span class="num">02 /</span
+          ><span data-en="COMING FLIGHTS" data-it="PROSSIMI VOLI">БЛИЖАЙШИЕ РЕЙСЫ</span>
+        </div>
+        <h2 id="schedule-title">
+          <span data-en="Flight" data-it="Orario">Расписание</span><br /><span
+            class="muted"
+            data-en="schedule."
+            data-it="dei voli."
+            >полётов.</span
+          >
+        </h2>
+      </div>
+      <p
+        class="desc"
+        data-en="Flights Denis is going to fly. Times are in UTC. Tickets open when the flight plan is filed."
+        data-it="I voli che Denis farà. Orari in UTC. I biglietti si aprono quando il piano di volo è presentato."
+      >
+        Рейсы, которые Денис собирается выполнить. Время в UTC. Билеты открываются, когда подан план
+        полёта.
+      </p>
+    </div>
+    <p class="events-note" data-schedule-note role="status"></p>
+    <ul class="events-list" data-schedule-list></ul>
+  </div>
+</section>
+<section class="section logbook" id="logbook" aria-labelledby="logbook-title">
+  <div class="wrap">
+    <div class="section-top reveal">
+      <div>
+        <div class="eyebrow">
+          <span class="num">03 /</span
           ><span data-en="RECORDED IN VOLANTA" data-it="REGISTRATO SU VOLANTA"
             >ЗАПИСАНО В VOLANTA</span
           >
@@ -706,7 +741,7 @@
     <div class="section-top reveal">
       <div>
         <div class="eyebrow">
-          <span class="num">03 /</span
+          <span class="num">04 /</span
           ><span data-en="LIVE FROM VATSIM" data-it="IN DIRETTA DA VATSIM">ИЗ СЕТИ VATSIM</span>
         </div>
         <h2 id="events-title">

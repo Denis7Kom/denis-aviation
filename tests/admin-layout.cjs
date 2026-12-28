@@ -8,6 +8,7 @@ const main = html.slice(html.indexOf('<main'));
 const ids = [
   'admin-overview',
   'admin-manifest',
+  'admin-schedule',
   'admin-gates',
   'admin-flight-data',
   'admin-discount',

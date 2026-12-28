@@ -3,6 +3,7 @@ import { readPublicFlight } from '../flight-lifecycle/store.js';
 import { createAboard } from './aboard.js';
 import { copy, language, note } from './copy.js';
 import { createReview } from './review.js';
+import { createSchedule } from './schedule.js';
 
 const REFRESH = 60_000;
 const root = document.querySelector('.admin-panel');
@@ -19,6 +20,9 @@ const clubStatus = find('club-status');
 const search = find('search');
 const reviewStatus = find('review-status');
 const aboard = createAboard(root.querySelector('#admin-manifest'));
+const schedule = createSchedule(root.querySelector('#admin-schedule'), (input) =>
+  api('/admin/schedule', input),
+);
 let gates = null;
 let endpoint = '';
 let owner = null;
@@ -58,6 +62,15 @@ async function loadAboard(id) {
     if (id !== generation) return;
     aboard.fail();
     if (error.message === 'denied') deny();
+  }
+}
+
+async function loadSchedule(id) {
+  try {
+    const { flights } = await api('/admin/schedule');
+    if (id === generation) schedule.show(flights);
+  } catch {
+    if (id === generation) schedule.fail();
   }
 }
 
@@ -201,7 +214,9 @@ function open(user) {
   tools.hidden = false;
   gates?.(user);
   aboard.wait();
+  schedule.wait();
   loadAboard(id);
+  loadSchedule(id);
   loadDiscount(id);
   loadFlightData(id);
   loadClub(id);
@@ -251,6 +266,7 @@ new MutationObserver(() => {
   for (const node of root.querySelectorAll('[data-note]')) note(node, node.dataset.note);
   if (!owner) return;
   aboard.render();
+  schedule.render();
   renderClub();
 }).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
 

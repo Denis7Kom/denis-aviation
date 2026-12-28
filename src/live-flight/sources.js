@@ -4,6 +4,8 @@ const NETWORK = 'https://data.vatsim.net/v3/vatsim-data.json';
 const AUDIO = 'https://data.vatsim.net/v3/transceivers-data.json';
 const METAR = 'https://metar.vatsim.net/';
 export const WEATHER_INTERVAL = 600_000;
+export const SCHEDULE_INTERVAL = 300_000;
+const HOUR = 3600_000;
 
 async function response(url, signal) {
   const result = await fetch(url, {
@@ -15,15 +17,57 @@ async function response(url, signal) {
   return result;
 }
 
-// Values entered by hand by the administrator for the current flight (DA-FR-131).
-export async function fetchManual(id, signal) {
+// Address of the booking service, or null when the configuration cannot be trusted.
+async function serviceAddress(signal) {
   const config = await (
-    await fetch(new URL('booking-config.json', document.baseURI), { signal, cache: 'no-store' })
+    await fetch(
+      new URL((document.body?.dataset?.siteRoot ?? '') + 'booking-config.json', document.baseURI),
+      { signal, cache: 'no-store' },
+    )
   ).json();
   const base = new URL(config.apiBase);
   if (base.protocol !== 'https:' || base.username || base.password || base.search || base.hash)
     return null;
-  const result = await fetch(base.href.replace(/\/$/, '') + '/flight-manual', {
+  return base.href.replace(/\/$/, '');
+}
+
+// Published flights of the owner's schedule, or null when the service does not answer (DA-FR-184).
+export async function fetchSchedule(signal) {
+  const base = await serviceAddress(signal);
+  if (!base) return null;
+  const result = await fetch(base + '/schedule', {
+    signal,
+    credentials: 'omit',
+    headers: { Accept: 'application/json' },
+  });
+  if (!result.ok) return null;
+  const { flights } = await result.json();
+  if (!Array.isArray(flights)) return null;
+  return flights.filter(
+    (flight) =>
+      Number.isSafeInteger(flight?.departsAt) &&
+      icao(flight.departure) &&
+      icao(flight.arrival) &&
+      /^[A-Z0-9]{2,8}$/.test(flight.aircraft),
+  );
+}
+
+// The nearest published flight within 24 hours, for the home card (DA-FR-185).
+export function nextOfSchedule(flights, now) {
+  const next = (flights ?? [])
+    .filter(
+      ({ status, departsAt }) =>
+        status === 'published' && departsAt > now - 3 * HOUR && departsAt <= now + 24 * HOUR,
+    )
+    .sort((a, b) => a.departsAt - b.departsAt)[0];
+  return next ? { ...next, callsign: '', arrivesAt: null, unfiled: true } : null;
+}
+
+// Values entered by hand by the administrator for the current flight (DA-FR-131).
+export async function fetchManual(id, signal) {
+  const base = await serviceAddress(signal);
+  if (!base) return null;
+  const result = await fetch(base + '/flight-manual', {
     signal,
     credentials: 'omit',
     headers: { Accept: 'application/json' },

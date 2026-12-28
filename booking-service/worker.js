@@ -6,6 +6,15 @@ import { readFeed, vatsimPlan } from './vatsim.js';
 import { rankTop } from './ranking.js';
 import { firestore } from './firestore.js';
 import { googleAccessToken, lookupIdentity } from './google.js';
+import {
+  ScheduleError,
+  endFlight,
+  ownSchedule,
+  publicSchedule,
+  removeFlight,
+  saveFlight,
+  settleSchedule,
+} from './schedule.js';
 import { departureGate } from '../src/flight-lifecycle/gate.js';
 import {
   discountOf,
@@ -228,6 +237,7 @@ export function bookingApi({
   let availability;
   let board;
   let manualCache = null;
+  let scheduleCache = null;
   // Registration is closed unless the trusted service reads a valid filed plan.
   const filedMinutes = async (itinerary) => {
     const minutes = await plan(itinerary, now());
@@ -285,6 +295,14 @@ export function bookingApi({
         return response(value);
       }
 
+      if (request.method === 'GET' && pathname === '/schedule') {
+        if (scheduleCache && now() - scheduleCache.at < 30_000)
+          return response(scheduleCache.value);
+        const value = await publicSchedule(await connect(env), now());
+        scheduleCache = { value, at: now() };
+        return response(value);
+      }
+
       if (request.method === 'GET' && pathname === '/leaderboard') {
         if (board && now() - board.at < 60_000) return response(board.value);
         const store = await connect(env);
@@ -312,6 +330,7 @@ export function bookingApi({
           '/admin/top/hide',
           '/admin/flight-data',
           '/admin/settings',
+          '/admin/schedule',
         ].includes(pathname);
       if (
         !submission &&
@@ -321,6 +340,7 @@ export function bookingApi({
             pathname === '/account' ||
             pathname === '/admin/manifest' ||
             pathname === '/admin/settings' ||
+            pathname === '/admin/schedule' ||
             pathname === '/admin/passengers')
         )
       )
@@ -366,6 +386,16 @@ export function bookingApi({
         const result = await saveSettings(store, uid, await body(request), now());
         if (!result) throw new BookingError('invalid', 400);
         availability = null;
+        return response(result);
+      }
+      if (pathname === '/admin/schedule') {
+        if (identity.owner !== true) throw new BookingError('auth', 403);
+        if (request.method === 'GET') return response(await ownSchedule(store));
+        const input = await body(request);
+        const run = { save: saveFlight, end: endFlight, remove: removeFlight };
+        if (!Object.hasOwn(run, input?.action)) throw new BookingError('invalid', 400);
+        const result = await run[input.action](store, uid, input, now());
+        scheduleCache = null;
         return response(result);
       }
       if (pathname === '/admin/top/hide') {
@@ -414,6 +444,7 @@ export function bookingApi({
       availability = null;
       return response(result);
     } catch (error) {
+      if (error instanceof ScheduleError) return response({ error: error.message }, 400);
       if (error instanceof BookingError) return response({ error: error.message }, error.status);
       if (['invalid', 'details', 'removing'].includes(error.message))
         return response({ error: error.message }, error.message === 'removing' ? 409 : 400);
@@ -429,8 +460,13 @@ export default {
     const store = await connectFirestore(env);
     if (event.cron === PURGE_CRON) await store.purgeContacts(Date.now());
     else {
-      await trackFlight({ store, feed: readFeed, now: Date.now() });
-      await creditNextTickets(store);
+      const now = Date.now();
+      const tracked = await trackFlight({ store, feed: readFeed, now });
+      try {
+        await settleSchedule({ store, now, observed: tracked !== 'skipped' });
+      } finally {
+        await creditNextTickets(store);
+      }
     }
   },
 };
