@@ -68,8 +68,13 @@ export function createFlightLog(card, load, send, replay) {
 
   function render() {
     const labels = text[language()];
+    const month = new Intl.DateTimeFormat(language(), {
+      month: 'long',
+      year: 'numeric',
+      timeZone: 'UTC',
+    });
     list.replaceChildren(
-      ...flights.slice(0, shown).map((flight) => {
+      ...flights.slice(0, shown).flatMap((flight, index) => {
         const row = element('li', 'plan', '');
         const facts = [
           aircraftName(flight.aircraft),
@@ -104,7 +109,10 @@ export function createFlightLog(card, load, send, replay) {
           element('span', 'plan-type', facts.filter(Boolean).join(' · ')),
           buttons,
         );
-        return row;
+        // The name of the month stays in sight while its flights go by (DA-FR-236).
+        const name = month.format(flight.onAt);
+        if (index && month.format(flights[index - 1].onAt) === name) return [row];
+        return [element('li', 'log-month', name), row];
       }),
     );
     more.hidden = flights.length <= shown;

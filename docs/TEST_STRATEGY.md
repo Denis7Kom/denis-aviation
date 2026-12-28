@@ -1,6 +1,6 @@
 # Test Case Specification (TCS) and acceptance scenarios
 
-Reference: DA-TCS · Version: 0.2.74 · Status: Draft · Baseline: 3.11.1 / 60456ea5
+Reference: DA-TCS · Version: 0.2.80 · Status: Draft · Baseline: 3.11.1 / 60456ea5
 
 This document specifies tests; it is not a test execution report. All future scenarios are **not executed**. Existing implementation claims in [RAD](RAD.md) are based on code inspection, not proof of deployed behavior. Source and precedence for future requirements: [owner refinements](FUTURE_VATSIM_PASSENGER_EXPERIENCE.md). Record environment, commit, configuration, date, operator, result and sanitized evidence for every run. Do not record credentials, tokens or real passenger data.
 
@@ -231,6 +231,52 @@ The expected results come from DA-SC-67 to 71. PRE-01 to 05 and the service part
 | TCS-ECO-01 | Compute a flight with round rates by hand and by the service; with a plan, without a plan, without block times, without a cabin. | The same revenue, fuel, crew and airports; the flight without a cabin is only counted as such.                                           | DA-FR-226      |
 | TCS-ECO-02 | Read and save the rates as the owner, a passenger and a guest; a comma in a number; an empty, a too small and a too large rate.  | Only the owner; the comma is accepted; a wrong rate is refused and the old ones stay; the fare of a ticket is the same before and after. | DA-FR-227, 228 |
 | TCS-ECO-03 | In «Админка»: no flights, totals, the four groupings, saving and a refusal; RU, EN, IT; phone and desktop; keyboard.             | The totals are the sum of the rows; the texts name the money virtual; nothing overflows.                                                 | DA-FR-228      |
+
+## Search over the site (#351)
+
+| Test       | Steps                                                                                                                                                                         | Expected result                                                                                                                                 | Requirement                |
+| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- |
+| TCS-CMD-01 | Search in RU, EN and IT for a page, a city, an ICAO and an IATA code, an aircraft and a flight; a query in the other layout; «ё» and «е»; a query without results.            | The expected entry is first; every address exists on the site and carries the choice; without results a sentence says so.                       | DA-FR-232                  |
+| TCS-CMD-02 | Open with Ctrl+K in the Latin and the Russian layout and with the button; move with arrows, Home, End; choose; close with Escape and with a press outside; phone and desktop. | The focus is in the field, goes back to the button after closing; the chosen row is announced; rows are at least 44 px high; nothing overflows. | DA-FR-232                  |
+| TCS-CMD-03 | Change the language and the animation in the window; open the page without opening the search; turn the animation off.                                                        | The page follows at once and stays; the file of the search is not read before the first opening; without animation the window appears at once.  | DA-FR-233, DA-NFR-002, 013 |
+
+## Movement of the blocks (#352)
+
+| Test       | Steps                                                                                                                                                                                      | Expected result                                                                                                                                          | Requirement           |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
+| TCS-MOV-01 | Open the home page and «Полёты», scroll with the wheel; read the title and the times with the accessibility tree while they move; change the language.                                     | Each block ends in its final state; the names are whole at every moment; the title is right in every language; the time equals the time of the schedule. | DA-FR-234             |
+| TCS-MOV-02 | Feed the live card with each phase of a flight; scroll past the hangar; take the aircraft by hand; choose a detail.                                                                        | The border runs from the take-off to the approach only; the aircraft turns with the page and does not fight with the hand or a detail.                   | DA-FR-235             |
+| TCS-MOV-03 | Press a flight on the home page; open a link to a block below «Расписание» while the schedule is loading; open a photograph; look at the figures of «Экономика» and the months of the log. | The pressed flight is chosen in the log; the target of the link is at the top of the window after the page is filled; months stay under the header.      | DA-FR-232, 236        |
+| TCS-MOV-04 | Repeat with «Анимация» off, with reduced motion, on a phone, without the scripts of the movement; 320, 390, 820, 1440 px.                                                                  | Nothing moves; everything is visible; no light and no attraction without a mouse; nothing overflows.                                                     | DA-FR-237, DA-NFR-002 |
+
+## Earth of the globes (#353)
+
+| Test       | Steps                                                                                                                                | Expected result                                                                                           | Requirement           |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------- | --------------------- |
+| TCS-GLB-01 | Compute the point under the sun at the equinoxes, the solstices, in November and at 18:00 UTC.                                       | It differs from the almanac by less than 0.6°.                                                            | DA-FR-238             |
+| TCS-GLB-02 | Open both globes; press an airport; play a flight; compare the points with the coasts.                                               | Points lie on their coasts; the light side is right for the time; names are readable by day and by night. | DA-FR-238             |
+| TCS-GLB-03 | Watch the network while the page opens and scrolls; block the file; ask to save data; take the context away; turn the animation off. | The file is read once, near a globe; in each failure the former Earth stands there and works.             | DA-FR-239, DA-NFR-013 |
+
+## Map of the replay (#354)
+
+| Test       | Steps                                                                                                                                                                   | Expected result                                                                                                                                                                   | Requirement    |
+| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
+| TCS-RPL-05 | Compute the parts, the gaps, the flown way, the bounds and the course of made records, also over the 180th meridian; look for the library in the first load.            | The flown way has no part without data; the course east is 90°; the library is absent from the pages and from the installation; the worker is the one of the package.             | DA-FR-240, 241 |
+| TCS-RPL-06 | Open the map, move, zoom, turn, play, go back, close during the opening; block the file of the map and of its worker; phone and desktop; RU, EN, IT; watch the network. | The aircraft stands at the same moment on both pictures; only files of the site are read; after a failure the drawing is there with a line of text; no map is left after closing. | DA-FR-240, 241 |
+
+## Network of airports (#355)
+
+| Test       | Steps                                                                                                                                                           | Expected result                                                                                                                                                            | Requirement    |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
+| TCS-NET-01 | Build the network of made flights: both directions, the same route twice, an example that was flown later, a flight without an airport and one back to its own. | One line for a pair, the count is of flown ones only, a flown route is no example, broken ones are absent, airports are ordered by routes.                                 | DA-FR-242      |
+| TCS-NET-02 | 320, 390, 820 and 1440 px; RU, EN, IT; press and drag an airport; choose by keyboard; start a route; turn the animation off; change the language.               | Names do not cover each other, nothing overflows, the drawing and the words show the same airport, the globe plays the route, without motion the places are ready at once. | DA-FR-242, 243 |
+
+## Terminal of the console (#356)
+
+| Test       | Steps                                                                                                                                                                                                  | Expected result                                                                                                               | Requirement    |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------- | -------------- |
+| TCS-TER-01 | Press every key of the line: letters in the middle, arrows, Home, End, both deletes, Enter, Tab, Escape, Ctrl+C, Ctrl+L, a pasted text of three lines, 200 letters, an unknown key; wrap long replies. | The line and the place in it are right, 120 letters at most, a pasted text is not run, words are not torn.                    | DA-FR-244      |
+| TCS-TER-02 | Open, complete, repeat, run a wrong command, clear, press the buttons below, leave with Tab, go back; block the file; phone; RU, EN, IT.                                                               | The same replies as in the line; the focus never stays locked; after a failure the line works; on a phone there is no button. | DA-FR-244, 245 |
 
 ## Detailed test case sheets
 

@@ -140,5 +140,11 @@ Accessibility requirements DA-A11Y-01–10 and cases A11Y-01–10 extend DA-NFR-
 - #338: DA-FR-157 → TCS-BOOK-21; `style.css`.
 - #342: DA-SC-91 → DA-UC-65 → TCS-NOT-13, TCS-NOT-14, DA-FR-229, 230; `telegram-notifier/sale-notices.js`, `src/account/channels.js`, `tests/sale-notices.cjs`.
 - #344: DA-SC-92 → DA-UC-58 → TCS-LOG-05, DA-FR-231; `tools/flight-collector/landing.mjs`, `SimReader.cs`, `src/flight-lifecycle/phase.js`, `firestore.rules`, `booking-service/flight-log.js`.
+- #351: DA-SC-93 → DA-UC-66 → TCS-CMD-01 to TCS-CMD-03, DA-FR-232, 233, DA-NFR-012, 013; `src/palette/`, `src/motion/enter.ts`, `tsconfig.json`, `page-shell.js`, `tests/palette.cjs`.
+- #352: DA-SC-94, DA-SC-95 → DA-UC-67 → TCS-MOV-01 to TCS-MOV-04, DA-FR-234 to 237; `src/motion/`, `vendor/gsap/`, `style.css`, `scripts/build-pages.mjs`, `src/live-flight/main.js`, `page-shell.js`, `tests/movement.cjs`.
+- #353: DA-SC-96 → DA-UC-68 → TCS-GLB-01 to TCS-GLB-03, DA-FR-238, 239; `src/globe/`, `src/main.js`, `vendor/LICENSES.md`, `tests/globe.cjs`.
+- #354: DA-SC-97 → DA-UC-63 → TCS-RPL-05, TCS-RPL-06, DA-FR-240, 241; `src/replay/route.ts`, `src/replay/world.ts`, `src/replay/player.js`, `vendor/maplibre-gl/`, `tests/replay-map.cjs`.
+- #355: DA-SC-98 → DA-UC-69 → TCS-NET-01, TCS-NET-02, DA-FR-242, 243; `src/flight-log/routes.ts`, `src/flight-log/network.ts`, `src/pages/flights.html`, `tests/airport-network.cjs`.
+- #356: DA-SC-99 → DA-UC-70 → TCS-TER-01, TCS-TER-02, DA-FR-244, 245; `src/console/line.ts`, `src/console/terminal.ts`, `src/pages/console.js`, `src/pages/about.html`, `tests/terminal.cjs`.
 - #48: DA-FR-147 → TCS-NOT-15; `src/account/channels.js`, `tests/push-switch.cjs`.
 - #336: DA-NFR-011 → TCS-TRACK-09; `booking-service/vatsim.js`, `booking-service/firestore.js`, `tests/network-tracker.cjs`.

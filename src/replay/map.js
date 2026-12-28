@@ -1,7 +1,7 @@
 import { direction, gapAfter } from './track.js';
 
 const NS = 'http://www.w3.org/2000/svg';
-const PLANE =
+export const PLANE =
   'M0-13 2.3-8V-3L13 4V6.5L2.3 3.5 1.7 9 5 11.5V13L0 11.8-5 13V11.5L-1.7 9-2.3 3.5-13 6.5V4L-2.3-3V-8Z';
 
 export function draw(parent, name, attributes = {}) {

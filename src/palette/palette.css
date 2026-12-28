@@ -1,0 +1,135 @@
+.palette {
+  width: min(620px, calc(100vw - 24px));
+  max-height: min(620px, calc(100svh - 24px));
+  margin: min(12svh, 110px) auto auto;
+  padding: 0;
+  overflow: hidden;
+  color: #eef4ff;
+  background: #0b1525;
+  border: 1px solid #73baff55;
+  border-radius: 18px;
+  box-shadow: 0 30px 90px #000a;
+  font:
+    15px/1.4 Manrope,
+    Arial,
+    sans-serif;
+}
+.palette[open] {
+  display: flex;
+  flex-direction: column;
+}
+.palette::backdrop {
+  background: #02050bbf;
+}
+.palette-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 10px 10px 20px;
+  border-bottom: 1px solid #73baff33;
+}
+.palette-top input {
+  flex: 1;
+  min-width: 0;
+  height: 48px;
+  padding: 0;
+  color: inherit;
+  background: none;
+  border: 0;
+  outline: 0;
+  font: inherit;
+  font-size: 17px;
+}
+.palette-top input::placeholder {
+  color: #9bacc4;
+  opacity: 1;
+}
+.palette-top:focus-within {
+  border-bottom-color: #8ec5ff;
+}
+.palette-close {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  color: #c7d8e6;
+  background: none;
+  border: 0;
+  border-radius: 12px;
+  font-size: 24px;
+  line-height: 1;
+  cursor: pointer;
+}
+.palette-close:hover {
+  background: #12284a;
+}
+.palette-close:focus-visible {
+  outline: 2px solid #8ec5ff;
+}
+#palette-list {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  padding: 6px 10px 12px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+#palette-list[hidden],
+.palette-mark[hidden],
+.palette-empty:empty {
+  display: none;
+}
+#palette-list p {
+  margin: 12px 10px 6px;
+  color: #9bacc4;
+  font-size: 13px;
+}
+.palette-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 46px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  cursor: pointer;
+}
+.palette-row small {
+  flex: none;
+  color: #a9bad0;
+  font-size: 13px;
+  white-space: nowrap;
+}
+.palette-mark {
+  position: absolute;
+  top: 0;
+  left: 10px;
+  right: 10px;
+  border-radius: 10px;
+  background: #1b3f72;
+}
+.palette-empty {
+  margin: 0;
+  padding: 26px 22px;
+  color: #c7d8e6;
+}
+.palette-keys {
+  margin: 0;
+  padding: 11px 22px;
+  border-top: 1px solid #73baff33;
+  color: #9bacc4;
+  font-size: 13px;
+}
+@media (max-width: 950px) {
+  .palette {
+    margin-top: 12px;
+  }
+  .palette-keys {
+    display: none;
+  }
+}
+@media (forced-colors: active) {
+  .palette-row[aria-selected='true'] {
+    outline: 2px solid Highlight;
+  }
+}

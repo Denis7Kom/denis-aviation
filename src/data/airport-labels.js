@@ -132,7 +132,7 @@ export function airportLabel(airport, lang) {
   return qualifier ? city + ' · ' + qualifier : city;
 }
 
-function normalize(value) {
+export function normalize(value) {
   return value
     .toLowerCase()
     .replaceAll('ё', 'е')

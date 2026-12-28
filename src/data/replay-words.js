@@ -8,6 +8,15 @@ export const replayWords = {
     map: (route) => `Карта пути ${route}`,
     ...{ time: 'Время UTC', phase: 'Этап', altitude: 'Высота', speed: 'Скорость' },
     ...{ distance: 'Пройдено', feet: 'фут', knots: 'уз', miles: 'NM' },
+    ...{ world: 'Приблизить и повернуть карту', drawing: 'Вернуть схему' },
+    worldLoading: 'Открываем карту…',
+    worldDown: 'Карта сейчас недоступна, показана схема.',
+    worldTools: {
+      ...{ zoomIn: 'Приблизить', zoomOut: 'Отдалить', north: 'Вернуть север наверх' },
+      wheel: 'Чтобы менять масштаб, держите Ctrl и крутите колесо',
+      command: 'Чтобы менять масштаб, держите ⌘ и крутите колесо',
+      fingers: 'Двигайте карту двумя пальцами',
+    },
     phases: {
       ...{ unknown: 'Нет данных', gate: 'На стоянке', pushback: 'Буксировка' },
       ...{ taxiOut: 'Руление на вылет', takeoff: 'Взлёт', climb: 'Набор высоты' },
@@ -28,6 +37,15 @@ export const replayWords = {
     map: (route) => `Map of the track ${route}`,
     ...{ time: 'Time UTC', phase: 'Phase', altitude: 'Altitude', speed: 'Speed' },
     ...{ distance: 'Flown', feet: 'ft', knots: 'kt', miles: 'NM' },
+    ...{ world: 'Zoom and turn the map', drawing: 'Back to the drawing' },
+    worldLoading: 'Opening the map…',
+    worldDown: 'The map is not available now, the drawing is shown.',
+    worldTools: {
+      ...{ zoomIn: 'Zoom in', zoomOut: 'Zoom out', north: 'Turn the north up' },
+      wheel: 'Hold Ctrl and scroll to zoom the map',
+      command: 'Hold ⌘ and scroll to zoom the map',
+      fingers: 'Move the map with two fingers',
+    },
     phases: {
       ...{ unknown: 'No data', gate: 'At the stand', pushback: 'Pushback' },
       ...{ taxiOut: 'Taxiing out', takeoff: 'Take-off', climb: 'Climb' },
@@ -48,6 +66,15 @@ export const replayWords = {
     map: (route) => `Mappa del percorso ${route}`,
     ...{ time: 'Ora UTC', phase: 'Fase', altitude: 'Quota', speed: 'Velocità' },
     ...{ distance: 'Percorso', feet: 'ft', knots: 'kt', miles: 'NM' },
+    ...{ world: 'Ingrandisci e ruota la mappa', drawing: 'Torna allo schema' },
+    worldLoading: 'Apertura della mappa…',
+    worldDown: 'La mappa non è disponibile ora, è mostrato lo schema.',
+    worldTools: {
+      ...{ zoomIn: 'Ingrandisci', zoomOut: 'Riduci', north: 'Riporta il nord in alto' },
+      wheel: 'Tieni premuto Ctrl e usa la rotella per lo zoom',
+      command: 'Tieni premuto ⌘ e usa la rotella per lo zoom',
+      fingers: 'Muovi la mappa con due dita',
+    },
     phases: {
       ...{ unknown: 'Nessun dato', gate: 'Allo stand', pushback: 'Pushback' },
       ...{ taxiOut: 'Rullaggio in partenza', takeoff: 'Decollo', climb: 'Salita' },

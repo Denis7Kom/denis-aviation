@@ -92,11 +92,40 @@
   window.DKAviation = {
     read,
     save,
+    setLang,
     setMotion,
     get motion() {
       return motion;
     },
   };
+
+  // Search over the site (DA-FR-232): its file is read at the first opening.
+  const searchFile = new URL('palette.js?v=350', document.currentScript.src).href;
+  let searchReady;
+  async function openSearch() {
+    searchReady ??= new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.src = searchFile;
+      script.addEventListener('load', resolve);
+      script.addEventListener('error', reject);
+      document.head.append(script);
+    });
+    try {
+      await searchReady;
+      document.dispatchEvent(new CustomEvent('aviation:search'));
+    } catch {
+      // Without a connection the menu still works; the next press tries again.
+      searchReady = undefined;
+    }
+  }
+  $('#search-open').addEventListener('click', openSearch);
+  document.addEventListener('keydown', (event) => {
+    // The place of the key, so that it works in the Russian layout too.
+    if (event.code !== 'KeyK' || !(event.ctrlKey || event.metaKey)) return;
+    if (event.altKey || event.shiftKey || event.repeat) return;
+    event.preventDefault();
+    openSearch();
+  });
 
   const nav = $('#navigation');
   const menu = $('#menu');
@@ -131,6 +160,18 @@
   document.addEventListener('click', (event) => {
     if (!nav.contains(event.target) && !menu.contains(event.target)) closeMenu();
   });
+
+  // Blocks above the target of a link are filled after the page opens: the target keeps its place
+  // until the visitor moves the page (DA-FR-232).
+  const target = location.hash.length > 1 && document.getElementById(location.hash.slice(1));
+  if (target && 'ResizeObserver' in window) {
+    const hold = new ResizeObserver(() => target.scrollIntoView({ behavior: 'instant' }));
+    const release = () => hold.disconnect();
+    hold.observe($('#main'));
+    for (const name of ['wheel', 'touchstart', 'pointerdown', 'keydown'])
+      window.addEventListener(name, release, { once: true, passive: true });
+    setTimeout(release, 4000);
+  }
 
   let progressFrame = 0;
   function progress() {

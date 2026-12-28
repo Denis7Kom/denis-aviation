@@ -301,6 +301,7 @@
     const { read, setMotion } = window.DKAviation;
     const commandInput = $("#console-input"), commandOutput = $("#console-output");
     const commandHistory = [];
+    let terminal = null;
     let historyIndex = 0, commandDraft = "";
     const commandNames = [
       "help",
@@ -336,6 +337,7 @@
       commandOutput.append(p);
       while (commandOutput.children.length > 60) commandOutput.children[0].remove();
       commandOutput.scrollTop = commandOutput.scrollHeight;
+      if (kind !== "echo") terminal?.print(text, kind);
       return text;
     }
     function runCommand(raw) {
@@ -351,6 +353,7 @@
       const parts = text.toLowerCase().split(/\s+/), cmd = parts.shift();
       let reply = "", error = false;
       const consoleItalian = {
+        "help — commands\npilot — profile\nflights — flight log\nhangar [b777 | a330-900 | a330-300 | a350-1000 | b737-700 | a321-200]\nfly RJFF BIKF — explore a flight\nwireframe — solid / wireframe\nmotion on | off — animations\nhud — control your aircraft\nclear — clear console": "help — comandi\npilot — profilo\nflights — voli\nhangar [b777 | a330-900 | a330-300 | a350-1000 | b737-700 | a321-200]\nfly RJFF BIKF — mostra un volo\nwireframe — solido / wireframe\nmotion on | off — animazioni\nhud — controllo dell’aereo\nclear — pulisci la console",
         "Console cleared.": "Console pulita.",
         "Aircraft not found. Type help.": "Aeromobile non trovato. Digita help.",
         "hangar opened": "hangar aperto",
@@ -361,6 +364,7 @@
       const say = (ru, en) => lang === "it" ? consoleItalian[en] || en : lang === "en" ? en : ru;
       if (cmd === "clear" && !parts.length) {
         commandOutput.innerHTML = "";
+        terminal?.clear();
         $("#console-status").textContent = say("Консоль очищена.", "Console cleared.");
         return;
       }
@@ -419,12 +423,24 @@
       consoleLine(reply, error ? "error" : "reply");
       $("#console-status").textContent = reply;
     }
+    function complete(value) {
+      const options = value.startsWith("hangar ") ? Object.keys(planeAliases).map((n) => "hangar " + n) : value.startsWith("motion ") ? ["motion on", "motion off"] : value.startsWith("fly ") ? flights.map((f) => "fly " + f.from.toLowerCase() + " " + f.to.toLowerCase()) : commandNames;
+      const matches = options.filter((n) => n.startsWith(value.toLowerCase()));
+      if (!matches.length) return value;
+      if (matches.length > 1) consoleLine(matches.join("   "), "suggestion");
+      let prefix = matches[0];
+      while (!matches.every((n) => n.startsWith(prefix))) prefix = prefix.slice(0, -1);
+      return prefix;
+    }
     $("#console-form").addEventListener("submit", (e) => {
       e.preventDefault();
       runCommand(commandInput.value);
     });
     $$("[data-command]").forEach(
-      (b) => b.addEventListener("click", () => runCommand(b.dataset.command))
+      (b) => b.addEventListener(
+        "click",
+        () => terminal ? terminal.outside(b.dataset.command) : runCommand(b.dataset.command)
+      )
     );
     commandInput.addEventListener("keydown", (e) => {
       if (e.isComposing) return;
@@ -443,22 +459,76 @@
       } else if (e.key === "Tab" && !e.shiftKey && !e.ctrlKey && !e.altKey && !e.metaKey) {
         const value = commandInput.value.toLowerCase();
         if (!value) return;
-        const options = value.startsWith("hangar ") ? Object.keys(planeAliases).map((n) => "hangar " + n) : value.startsWith("motion ") ? ["motion on", "motion off"] : value.startsWith("fly ") ? flights.map((f) => "fly " + f.from.toLowerCase() + " " + f.to.toLowerCase()) : commandNames;
-        const matches = options.filter((n) => n.startsWith(value));
-        if (!matches.length) return;
-        if (matches.length === 1) {
-          e.preventDefault();
-          commandInput.value = matches[0];
-        } else {
-          let prefix = matches[0];
-          while (!matches.every((n) => n.startsWith(prefix))) prefix = prefix.slice(0, -1);
-          if (prefix.length > value.length) {
-            e.preventDefault();
-            commandInput.value = prefix;
-          }
-          consoleLine(matches.join("   "), "suggestion");
-        }
+        const full = complete(value);
+        if (full === value) return;
+        e.preventDefault();
+        commandInput.value = full;
       }
     });
+    const open = $("#console-open"), screen = $("#console-terminal"), status = $("#console-status");
+    const labels = {
+      ru: ["Открыть терминал", "Вернуть строку", "Терминал сейчас недоступен, строка работает."],
+      en: ["Open the terminal", "Back to the line", "The terminal is not available, the line works."],
+      it: [
+        "Apri il terminale",
+        "Torna alla riga",
+        "Il terminale non è disponibile, la riga funziona."
+      ]
+    };
+    const welcomes = {
+      ru: "Терминал Denis Aviation. Введи help. Tab дополняет команду, на пустой строке уводит дальше по странице.",
+      en: "Terminal of Denis Aviation. Type help. Tab completes a command and leaves the terminal on an empty line.",
+      it: "Terminale di Denis Aviation. Scrivi help. Tab completa un comando e su una riga vuota esce dal terminale."
+    };
+    const speak = (texts) => texts[document.documentElement.lang] ?? texts.ru;
+    const label = () => open.textContent = speak(labels)[terminal ? 1 : 0];
+    let library;
+    const readLibrary = () => library ??= new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src = document.body.dataset.siteRoot + "console-terminal.js?v=350";
+      script.addEventListener("load", () => resolve(window.DKTerminal));
+      script.addEventListener("error", () => {
+        library = void 0;
+        script.remove();
+        reject(new Error("The terminal is not available."));
+      });
+      document.head.append(script);
+    });
+    function show(on) {
+      screen.hidden = !on;
+      for (const part of [commandOutput, $("#console-form"), $("#console-hint")]) part.hidden = on;
+    }
+    let opening = false;
+    open.addEventListener("click", async () => {
+      if (opening) return;
+      if (terminal) {
+        terminal.close();
+        terminal = null;
+        show(false);
+        label();
+        commandInput.focus();
+        return;
+      }
+      opening = true;
+      try {
+        const create = await readLibrary();
+        show(true);
+        terminal = create(screen, {
+          title: commandOutput.getAttribute("aria-label"),
+          welcome: speak(welcomes),
+          still: !window.DKAviation.motion || matchMedia("(prefers-reduced-motion: reduce)").matches,
+          ...{ run: runCommand, complete, history: commandHistory }
+        });
+      } catch {
+        show(false);
+        consoleLine(speak(labels)[2], "error");
+        status.textContent = speak(labels)[2];
+      }
+      opening = false;
+      label();
+    });
+    document.addEventListener("aviation:language", label);
+    label();
+    open.hidden = false;
   })();
 })();

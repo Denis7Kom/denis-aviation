@@ -40,8 +40,8 @@ function homeExplore(fragment, gallery, land) {
   const log = `<ul class="explore-list">${flights
     .slice(0, 3)
     .map(
-      ({ from, to, aircraft, duration }) =>
-        `<li><b>${from} → ${to}</b><span>${escape(aircraft)} · <span ${local(hoursMinutes(duration))}</span></span></li>`,
+      ({ from, to, aircraft, duration }, index) =>
+        `<li><a href="flights/?route=${index}#logbook"><b>${from} → ${to}</b><span>${escape(aircraft)} · <span ${local(hoursMinutes(duration))}</span></span></a></li>`,
     )
     .join('')}</ul>`;
   const n = fleet.length;
@@ -72,8 +72,26 @@ function homeExplore(fragment, gallery, land) {
         `<circle cx="${(longitude + 180).toFixed(1)}" cy="${(90 - latitude).toFixed(1)}" r="1.5"><title>${escape(`${icao} · ${ru} · ${en}`)}</title></circle>`,
     )
     .join('');
+  // The three latest flights of the log, drawn from the first airport to the last (DA-FR-234).
+  // A line over the date line leaves the map on one side and comes back on the other.
+  const routes = flights
+    .slice(0, 3)
+    .map(({ a, via, b }) => {
+      const points = [a, ...via, b].map(([latitude, longitude]) => [
+        longitude + 180,
+        90 - latitude,
+      ]);
+      const d = points
+        .map(([x, y], i) => {
+          const jump = i && Math.abs(x - points[i - 1][0]) > 180;
+          return `${i && !jump ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`;
+        })
+        .join('');
+      return `<path pathLength="1" d="${d}" />`;
+    })
+    .join('');
   const countries = new Set(airports.map((airport) => airport[8])).size;
-  const map = `<svg class="explore-mini-map" viewBox="0 12 360 136" role="img" aria-label="${airports.length} airports"><path class="mini-map-land" d="${coast}" /><g>${pins}</g></svg><p class="mini-map-count" ${local(
+  const map = `<svg class="explore-mini-map" viewBox="0 12 360 136" role="img" aria-label="${airports.length} airports"><path class="mini-map-land" d="${coast}" /><g class="mini-map-routes" aria-hidden="true">${routes}</g><g>${pins}</g></svg><p class="mini-map-count" ${local(
     [
       `${airports.length} ${plural(airports.length, ['аэропорт', 'аэропорта', 'аэропортов'])}, ${countries} ${plural(countries, ['страна или территория', 'страны и территории', 'стран и территорий'])}`,
       `${airports.length} airports, ${countries} countries and territories`,
@@ -212,7 +230,7 @@ export async function buildPages({ version, check = false }) {
   ) => `<div class="progress" aria-hidden="true"></div><a class="skip" href="#main" data-en="Skip to content" data-it="Vai al contenuto">К содержанию</a>
 <header><div class="wrap header-inner"><a class="brand" href="${root}" aria-label="Denis Komarov Virtual Aviation — на главную" data-aria-ru="Denis Komarov Virtual Aviation — на главную" data-aria-en="Denis Komarov Virtual Aviation home" data-aria-it="Denis Komarov Virtual Aviation, pagina iniziale"><img src="${root}favicon.svg" width="38" height="38" alt=""><div><strong>DENIS KOMAROV</strong> <small>VIRTUAL AVIATION</small></div></a>
 ${navigation(page, root)}
-<div class="controls"><button id="menu" aria-controls="navigation" aria-expanded="false" aria-label="Меню" data-aria-ru="Меню" data-aria-en="Menu" data-aria-it="Menu">☰</button></div>
+<div class="controls"><button type="button" id="search-open" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K" aria-label="Поиск по сайту" data-aria-ru="Поиск по сайту" data-aria-en="Search the site" data-aria-it="Cerca nel sito"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="m15.5 15.5 5 5" /></svg></button><button id="menu" aria-controls="navigation" aria-expanded="false" aria-label="Меню" data-aria-ru="Меню" data-aria-en="Menu" data-aria-it="Menu">☰</button></div>
 </div></header>`;
 
   const redirectPage = (route) => {
@@ -256,10 +274,10 @@ ${navigation(page, root)}
       .replace(
         'style.css?v=cmel-links-96',
         page === 'account'
-          ? 'style.css?v=account-349'
+          ? 'style.css?v=account-350'
           : page === 'home' || page === 'booking' || page === 'tickets'
-            ? 'style.css?v=booking-349'
-            : 'style.css?v=live-349',
+            ? 'style.css?v=booking-350'
+            : 'style.css?v=live-350',
       );
     const parts = partsOf(page);
     if (!parts.includes('resources'))
@@ -282,7 +300,7 @@ ${navigation(page, root)}
     const script = (src, module = false) =>
       `<script ${module ? 'type="module"' : 'defer'} src="${root}${src}"></script>`;
     const assets = [
-      'page-shell.js?v=67',
+      'page-shell.js?v=350',
       'site-guide.js?v=67',
       ...parts.flatMap((part) => routes[part].scripts ?? []),
       'pwa.js?v=67',

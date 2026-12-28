@@ -1105,6 +1105,13 @@ import {
         autoTurnResume = active ? Infinity : phase + 7000;
       },
     });
+  // The page turns the aircraft while the hangar scrolls by (DA-FR-235).
+  document.addEventListener('aviation:turn', ({ detail: degrees }) => {
+    if (!model || dragging || detail !== 'all') return;
+    angle = ((angle + degrees * D + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
+    $('#rotation').value = Math.round(angle / D);
+    requestPlaneDraw();
+  });
   // A geographic texture is sampled on a sphere: no backside polygon chords or dateline seams.
   let earthPixels;
   const earthCache = new Map();
@@ -1133,7 +1140,38 @@ import {
     }
     return earthContext.getImageData(0, 0, 1440, 720).data;
   }
+  // The Earth of Three.js is read when a globe comes near; until then, without WebGL and with a
+  // request to save data the flat drawing below stays (DA-FR-238).
+  let earthScene = null;
+  function readEarthScene() {
+    const script = document.createElement('script');
+    script.src = document.body.dataset.siteRoot + 'globe-scene.js?v=350';
+    script.addEventListener('load', () => {
+      try {
+        earthScene = window.DKEarth(window.DK_LAND ?? []);
+      } catch {
+        return;
+      }
+      if (ready) draw();
+    });
+    document.head.append(script);
+  }
+  const globePanels = $$('#globe, #route-globe');
+  if (globePanels.length && 'IntersectionObserver' in window && !navigator.connection?.saveData) {
+    const near = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some(({ isIntersecting }) => isIntersecting)) return;
+        near.disconnect();
+        readEarthScene();
+      },
+      { rootMargin: '400px' },
+    );
+    globePanels.forEach((panel) => near.observe(panel));
+  }
   function drawEarth(c, cx, cy, r, lat, lon, key) {
+    // The map of airports shows day and night of this minute, a flight of the log does not.
+    const view = { x: cx, y: cy, radius: r, latitude: lat, longitude: lon, now: key === 'bases' };
+    if (earthScene?.(c, view)) return;
     earthPixels ??= sampleEarthTexture();
     let cache = earthCache.get(key);
     if (!cache) {
@@ -2210,10 +2248,12 @@ import {
     });
   }
   $('#example-fleet')?.addEventListener('change', renderSampleFlights);
-  $('#example-routes')?.addEventListener('click', (event) => {
-    const button = event.target.closest('button[data-route]');
-    if (button) selectFlight(Number(button.dataset.route));
-  });
+  $$('#example-routes, [data-route-network]').forEach((box) =>
+    box.addEventListener('click', (event) => {
+      const button = event.target.closest('button[data-route]');
+      if (button) selectFlight(Number(button.dataset.route));
+    }),
+  );
   function routePlan(f) {
     if (f.plan) return f.plan;
     const points = [f.a, ...f.via, f.b],
@@ -3056,6 +3096,12 @@ import {
     const view = params.get('view') ?? read('dk-aviation-aircraft-view');
     if (view === 'wire') $('[data-view="wire"]').click();
     else if (view === 'solid') $('[data-view="solid"]').click();
+  }
+  if (hasDestinations) {
+    // The search opens the map with an airport already chosen (DA-FR-232).
+    const code = params.get('airport')?.toUpperCase();
+    const index = airports.findIndex(([icao]) => icao === code);
+    if (index >= 0) selectAirport(index);
   }
   localizePage();
   if (!motion) {
