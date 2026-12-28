@@ -122,3 +122,4 @@ Accessibility requirements DA-A11Y-01–10 and cases A11Y-01–10 extend DA-NFR-
 - #287: DA-SC-58 → DA-UC-40 → TCS-BOOK-19, DA-FR-180.
 - #290: DA-SC-59 → DA-UC-47 → TCS-TRACK-07, DA-FR-181.
 - #295: DA-SC-60 → DA-UC-40 → TCS-BOOK-13, DA-FR-169.
+- #296: DA-SC-61 → DA-UC-33, DA-UC-47 → TCS-TRACK-08, DA-FR-155.

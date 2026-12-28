@@ -141,11 +141,11 @@ export async function creditNextTickets(store, limit = 3) {
     .filter(({ id, flight }) => flight === queue.flight && id > queue.after)
     .sort((a, b) => (a.id < b.id ? -1 : 1));
   const batch = waiting.slice(0, limit);
-  let next = { flight: '', after: '', attempts: 0 };
+  let next = { flight: '', queued: queue.flight, after: '', attempts: 0 };
   try {
     for (const { id, uid } of batch) await reconcileTicket(store, uid, id);
     if (waiting.length > batch.length)
-      next = { flight: queue.flight, after: batch.at(-1).id, attempts: 0 };
+      next = { ...next, flight: queue.flight, after: batch.at(-1).id };
   } catch {
     if (queue.attempts < 9) next = { ...queue, attempts: queue.attempts + 1 };
   }
