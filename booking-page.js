@@ -2014,6 +2014,208 @@ ${table}
     return { svg, seats, width: sheet[0], height: sheet[1] };
   }
 
+  // src/booking/ticket-motion.js
+  var TIMING = {
+    drop: 0.6,
+    fly: 1.1,
+    bar: 0.35,
+    letter: 260,
+    stagger: 45,
+    scan: 0.8,
+    stamp: 0.28,
+    look: 0.35,
+    shake: 0.05,
+    bend: 0.3,
+    fall: 0.6,
+    print: 1
+  };
+  var still = () => matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.classList.contains("motion-off");
+  var library;
+  function loadMotion() {
+    if (still()) return Promise.resolve();
+    library ??= new Promise((resolve) => {
+      const script = document.createElement("script");
+      script.src = document.body.dataset.siteRoot + "vendor/gsap/gsap.min.js";
+      script.addEventListener("load", resolve);
+      script.addEventListener("error", resolve);
+      document.head.append(script);
+    });
+    return library;
+  }
+  var engine = () => still() ? null : globalThis.gsap;
+  function fly(gsap, picture2) {
+    const arc = picture2.querySelector(".pass-arc");
+    const plane = picture2.querySelector(".pass-fly");
+    const rest = plane.getAttribute("transform");
+    const length = arc.getTotalLength();
+    const state = { at: 0 };
+    return gsap.to(state, {
+      at: 1,
+      duration: TIMING.fly,
+      ease: "power2.inOut",
+      onStart: () => plane.removeAttribute("opacity"),
+      onUpdate: () => {
+        const here = arc.getPointAtLength(length * state.at);
+        const before = arc.getPointAtLength(Math.max(0, length * state.at - 2));
+        const after = arc.getPointAtLength(Math.min(length, length * state.at + 2));
+        const turn = Math.atan2(after.y - before.y, after.x - before.x) * 180 / Math.PI;
+        plane.setAttribute("transform", `translate(${here.x} ${here.y}) rotate(${turn})`);
+      },
+      onComplete: () => plane.setAttribute("transform", rest)
+    });
+  }
+  var growBars = (gsap, picture2) => gsap.from(picture2.querySelectorAll(".pass-bar"), {
+    scaleY: 0,
+    transformOrigin: "50% 100%",
+    duration: TIMING.bar,
+    stagger: 0.018,
+    ease: "back.out(1.7)",
+    clearProps: "transform"
+  });
+  var strike = (gsap, stamp2) => gsap.from(stamp2, { scale: 1.9, opacity: 0, duration: TIMING.stamp, ease: "power3.in" });
+  function dropTicket(ticket2) {
+    const gsap = engine();
+    if (!gsap) return;
+    ticket2.dataset.moving = "";
+    gsap.timeline({ onComplete: () => delete ticket2.dataset.moving }).from(ticket2, {
+      y: -90,
+      rotation: -5,
+      opacity: 0,
+      duration: TIMING.drop,
+      ease: "back.out(1.4)",
+      clearProps: "transform,opacity"
+    }).add(fly(gsap, ticket2), 0.25).add(growBars(gsap, ticket2), 0.35);
+  }
+  function turnLetters(field3, value) {
+    if (field3.dataset.value === value) return;
+    field3.dataset.value = value;
+    const spoken = document.createElement("span");
+    spoken.className = "sr-only";
+    spoken.textContent = value;
+    const letters = [...value].map((letter, index) => {
+      const tile = document.createElement("i");
+      tile.setAttribute("aria-hidden", "true");
+      tile.textContent = letter;
+      if (!still())
+        tile.animate(
+          [
+            { transform: "rotateX(-90deg)", opacity: 0 },
+            { transform: "none", opacity: 1 }
+          ],
+          {
+            duration: TIMING.letter,
+            delay: index * TIMING.stagger,
+            easing: "ease-out",
+            fill: "backwards"
+          }
+        );
+      return tile;
+    });
+    field3.replaceChildren(spoken, ...letters);
+  }
+  function scanTicket(ticket2) {
+    const gsap = engine();
+    if (!gsap) return () => {
+    };
+    const light = document.createElement("i");
+    light.className = "air-ticket-light";
+    ticket2.querySelector('[data-ticket-field="bars"]').append(light);
+    const run = gsap.fromTo(
+      light,
+      { left: "0%" },
+      { left: "100%", duration: TIMING.scan, ease: "sine.inOut", repeat: -1, yoyo: true }
+    );
+    return () => {
+      run.kill();
+      light.remove();
+    };
+  }
+  function crumbs(ticket2, body) {
+    const upright = body.offsetWidth < ticket2.offsetWidth;
+    return Array.from({ length: 16 }, (_, index) => {
+      const bit = document.createElement("i");
+      bit.className = "air-ticket-crumb";
+      const share = (index + 0.5) / 16;
+      bit.style.left = (upright ? body.offsetWidth : share * ticket2.offsetWidth) + "px";
+      bit.style.top = (upright ? share * ticket2.offsetHeight : body.offsetHeight) + "px";
+      ticket2.append(bit);
+      return bit;
+    });
+  }
+  async function tearTicket(ticket2) {
+    const gsap = engine();
+    if (!gsap) return;
+    const body = ticket2.querySelector(".air-ticket-body");
+    const stub = ticket2.querySelector(".air-ticket-stub");
+    const stamp2 = ticket2.querySelector(".air-ticket-stamp");
+    const upright = body.offsetWidth < ticket2.offsetWidth;
+    const bits = crumbs(ticket2, body);
+    if (!upright) stub.append(stamp2);
+    stamp2.hidden = false;
+    try {
+      await gsap.timeline().set(bits, { opacity: 0 }).add(strike(gsap, stamp2)).to(ticket2, { y: 5, duration: 0.06, repeat: 1, yoyo: true }).to(
+        body,
+        { x: -3, duration: TIMING.shake, repeat: 5, yoyo: true, ease: "none" },
+        `+=${TIMING.look}`
+      ).to(stub, {
+        rotation: upright ? 7 : -4,
+        x: upright ? 6 : 0,
+        y: upright ? 0 : 6,
+        duration: TIMING.bend,
+        ease: "power2.in"
+      }).set(bits, { opacity: 1 }, "<").to(
+        bits,
+        {
+          x: () => gsap.utils.random(-46, 46),
+          y: () => gsap.utils.random(20, 110),
+          rotation: () => gsap.utils.random(-220, 220),
+          opacity: 0,
+          duration: 0.8,
+          stagger: 0.02,
+          ease: "power1.out"
+        },
+        "<"
+      ).to(
+        stub,
+        {
+          x: upright ? 70 : 34,
+          y: 210,
+          rotation: upright ? 32 : -14,
+          opacity: 0,
+          duration: TIMING.fall,
+          ease: "power2.in"
+        },
+        `<${TIMING.bend}`
+      );
+    } finally {
+      stamp2.hidden = true;
+      ticket2.append(stamp2);
+      bits.forEach((bit) => bit.remove());
+      gsap.set([ticket2, body, stub, stamp2], { clearProps: "transform,opacity" });
+    }
+  }
+  async function printPass(card) {
+    const gsap = engine();
+    const picture2 = [...card.children].find((item) => item.getBoundingClientRect().width);
+    if (!gsap || !picture2) return;
+    card.dataset.moving = "";
+    const stub = picture2.querySelector(".pass-stub");
+    const tall2 = picture2.classList.contains("pass-tall");
+    picture2.querySelector(".pass-fly").setAttribute("opacity", 0);
+    try {
+      await gsap.timeline().from(picture2, { opacity: 0, y: 14, duration: 0.3, ease: "power3.out" }).from(stub, {
+        [tall2 ? "y" : "x"]: tall2 ? -160 : -228,
+        duration: TIMING.print,
+        ease: "steps(14)"
+      }).add(fly(gsap, picture2), "<").add(growBars(gsap, picture2), "-=0.35").add(strike(gsap, picture2.querySelectorAll(".pass-stamp")), "-=0.2");
+    } finally {
+      picture2.querySelector(".pass-fly").removeAttribute("opacity");
+      gsap.set([picture2, stub], { clearProps: "transform,opacity" });
+      card.dataset.settled = "";
+      delete card.dataset.moving;
+    }
+  }
+
   // src/data/fare-factors.js
   var classFactors = { economy: 1, comfort: 1.5, business: 3, first: 6 };
   var seatFactors = {
@@ -2223,6 +2425,9 @@ ${table}
     }
     return list;
   }
+  var UNKNOWN = resolveCabinLayout("A320");
+  var WAVE = 1e3;
+  var FOLD = { duration: 380, easing: "ease-in-out" };
   function initials(name) {
     const words = name.trim().split(/\s+/);
     const letters = words[1] ? words.slice(0, 2).map((word) => Array.from(word)[0]) : Array.from(name);
@@ -2278,13 +2483,17 @@ ${table}
     let bubble = null;
     let viewport = null;
     let drawnWidth = 0;
+    let caption2 = "";
+    let waved = "";
+    let waveStart = 0;
+    let folding = null;
     const tallPage = matchMedia("(max-width: 899px)");
     function drawAircraft() {
       const text = labels2[locale2];
-      const source = layout2.decks.find((item) => item.deck === deck);
+      const source = caption2 ? UNKNOWN.decks[0] : layout2.decks.find((item) => item.deck === deck);
       drawnWidth = viewport.clientWidth;
       const { svg, seats, width, height } = drawDeck(
-        { ...source, family: layout2.family },
+        { ...source, family: (caption2 ? UNKNOWN : layout2).family },
         { tall: tallPage.matches, width: drawnWidth || 1200 }
       );
       const aircraft = node("div", "aircraft");
@@ -2292,6 +2501,10 @@ ${table}
       aircraft.style.width = width + "px";
       aircraft.style.height = height + "px";
       aircraft.innerHTML = svg;
+      if (caption2) {
+        viewport.replaceChildren(aircraft, node("p", "aircraft-wait", caption2));
+        return;
+      }
       buttons = seats.map(({ seat: seat2, art, x, y, width: w, height: h }) => {
         const button = node("button", "seat");
         button.type = "button";
@@ -2303,6 +2516,8 @@ ${table}
         const letter = node("span", "", seat2.id.replace(/\d+/, ""));
         Object.assign(letter.style, { left: art.x + "px", top: art.y + "px" });
         button.append(letter);
+        const along = tallPage.matches ? y / height : x / width;
+        button.style.setProperty("--at", Math.round(along * WAVE) + "ms");
         Object.assign(button.style, {
           left: x + "px",
           top: y + "px",
@@ -2323,6 +2538,44 @@ ${table}
       bubble.setAttribute("aria-hidden", "true");
       aircraft.append(...buttons, bubble);
       viewport.replaceChildren(aircraft);
+      const passed = performance.now() - waveStart;
+      if (passed < WAVE * 1.5) {
+        aircraft.dataset.wave = "run";
+        aircraft.style.setProperty("--passed", Math.round(-passed) + "ms");
+      }
+    }
+    function wave() {
+      const aircraft = viewport.firstChild;
+      aircraft.dataset.wave = "wait";
+      const sight = new IntersectionObserver(
+        (entries) => {
+          if (!entries.some(({ isIntersecting }) => isIntersecting)) return;
+          sight.disconnect();
+          waveStart = performance.now();
+          const current = viewport?.firstChild;
+          if (current?.dataset.wave === "wait") current.dataset.wave = "run";
+        },
+        { threshold: 0.2 }
+      );
+      sight.observe(viewport);
+    }
+    function fold() {
+      const clear = () => {
+        folding = null;
+        root2.hidden = true;
+        root2.replaceChildren();
+      };
+      if (still() || !root2.offsetHeight) return clear();
+      root2.style.overflow = "hidden";
+      folding = root2.animate(
+        [
+          { height: root2.offsetHeight + "px", opacity: 1 },
+          { height: 0, marginTop: 0, opacity: 0 }
+        ],
+        FOLD
+      );
+      folding.onfinish = clear;
+      folding.oncancel = () => root2.style.overflow = "";
     }
     function drawDecks() {
       const text = labels2[locale2];
@@ -2352,9 +2605,10 @@ ${table}
       mark();
     }
     function redraw() {
-      if (!layout2 || !viewport?.isConnected) return;
+      if (!layout2 && !caption2 || !viewport?.isConnected) return;
       const focused = document.activeElement?.closest?.(".seat")?.value;
       drawAircraft();
+      if (caption2) return;
       mark();
       if (focused) buttons.find(({ value }) => value === focused)?.focus({ preventScroll: true });
     }
@@ -2454,8 +2708,28 @@ ${table}
     });
     let drawn = "";
     return {
+      // DA-FR-180: the silhouette of an aircraft with the message while the flight is read.
+      wait(message2, nextLocale) {
+        if (caption2 === message2) return;
+        caption2 = message2;
+        locale2 = nextLocale;
+        drawn = "";
+        layout2 = null;
+        buttons = [];
+        folding?.cancel();
+        folding = null;
+        root2.hidden = false;
+        viewport = node("div", "aircraft-viewport");
+        viewport.dataset.wait = "";
+        viewport.setAttribute("aria-hidden", "true");
+        const legend = drawLegend(UNKNOWN, locale2);
+        legend.setAttribute("aria-hidden", "true");
+        legend.dataset.wait = "";
+        root2.replaceChildren(legend, viewport);
+        drawAircraft();
+      },
       // Seats are drawn again only for another aircraft or language.
-      show(nextLayout, nextTaken, nextChosen, nextLocale) {
+      show(nextLayout, nextTaken, nextChosen, nextLocale, flight = "") {
         const state = nextLayout ? nextLayout.family + nextLocale : "";
         const moved = nextChosen && nextChosen !== chosen;
         layout2 = nextLayout;
@@ -2463,10 +2737,18 @@ ${table}
         taken2 = nextTaken;
         chosen = nextChosen;
         const own = layout2?.decks.find((item) => deckSeats(item).some(({ id }) => id === chosen));
+        const waited = Boolean(caption2);
+        caption2 = "";
+        if (!layout2 && waited) {
+          fold();
+          return;
+        }
+        if (layout2) folding?.cancel();
+        if (!folding) root2.hidden = !layout2;
         if (state !== drawn) {
           drawn = state;
-          root2.replaceChildren();
           buttons = [];
+          if (!folding) root2.replaceChildren();
           if (!layout2) return;
           viewport = node("div", "aircraft-viewport");
           viewport.setAttribute("role", "region");
@@ -2477,212 +2759,12 @@ ${table}
           root2.append(viewport, drawKey(layout2, locale2, manifest));
           const busy2 = manifest && layout2.decks.find((item) => deckSeats(item).some(({ id }) => taken2.has(id)));
           showDeck((own || busy2 || layout2.decks[0]).deck);
+          if (!manifest && flight !== waved && !still()) wave();
+          waved = flight;
         } else if (moved && own && own.deck !== deck) showDeck(own.deck);
         else mark();
       }
     };
-  }
-
-  // src/booking/ticket-motion.js
-  var TIMING = {
-    drop: 0.6,
-    fly: 1.1,
-    bar: 0.35,
-    letter: 260,
-    stagger: 45,
-    scan: 0.8,
-    stamp: 0.28,
-    look: 0.35,
-    shake: 0.05,
-    bend: 0.3,
-    fall: 0.6,
-    print: 1
-  };
-  var still = () => matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.classList.contains("motion-off");
-  var library;
-  function loadMotion() {
-    if (still()) return Promise.resolve();
-    library ??= new Promise((resolve) => {
-      const script = document.createElement("script");
-      script.src = document.body.dataset.siteRoot + "vendor/gsap/gsap.min.js";
-      script.addEventListener("load", resolve);
-      script.addEventListener("error", resolve);
-      document.head.append(script);
-    });
-    return library;
-  }
-  var engine = () => still() ? null : globalThis.gsap;
-  function fly(gsap, picture2) {
-    const arc = picture2.querySelector(".pass-arc");
-    const plane = picture2.querySelector(".pass-fly");
-    const rest = plane.getAttribute("transform");
-    const length = arc.getTotalLength();
-    const state = { at: 0 };
-    return gsap.to(state, {
-      at: 1,
-      duration: TIMING.fly,
-      ease: "power2.inOut",
-      onStart: () => plane.removeAttribute("opacity"),
-      onUpdate: () => {
-        const here = arc.getPointAtLength(length * state.at);
-        const before = arc.getPointAtLength(Math.max(0, length * state.at - 2));
-        const after = arc.getPointAtLength(Math.min(length, length * state.at + 2));
-        const turn = Math.atan2(after.y - before.y, after.x - before.x) * 180 / Math.PI;
-        plane.setAttribute("transform", `translate(${here.x} ${here.y}) rotate(${turn})`);
-      },
-      onComplete: () => plane.setAttribute("transform", rest)
-    });
-  }
-  var growBars = (gsap, picture2) => gsap.from(picture2.querySelectorAll(".pass-bar"), {
-    scaleY: 0,
-    transformOrigin: "50% 100%",
-    duration: TIMING.bar,
-    stagger: 0.018,
-    ease: "back.out(1.7)",
-    clearProps: "transform"
-  });
-  var strike = (gsap, stamp2) => gsap.from(stamp2, { scale: 1.9, opacity: 0, duration: TIMING.stamp, ease: "power3.in" });
-  function dropTicket(ticket2) {
-    const gsap = engine();
-    if (!gsap) return;
-    ticket2.dataset.moving = "";
-    gsap.timeline({ onComplete: () => delete ticket2.dataset.moving }).from(ticket2, {
-      y: -90,
-      rotation: -5,
-      opacity: 0,
-      duration: TIMING.drop,
-      ease: "back.out(1.4)",
-      clearProps: "transform,opacity"
-    }).add(fly(gsap, ticket2), 0.25).add(growBars(gsap, ticket2), 0.35);
-  }
-  function turnLetters(field3, value) {
-    if (field3.dataset.value === value) return;
-    field3.dataset.value = value;
-    const spoken = document.createElement("span");
-    spoken.className = "sr-only";
-    spoken.textContent = value;
-    const letters = [...value].map((letter, index) => {
-      const tile = document.createElement("i");
-      tile.setAttribute("aria-hidden", "true");
-      tile.textContent = letter;
-      if (!still())
-        tile.animate(
-          [
-            { transform: "rotateX(-90deg)", opacity: 0 },
-            { transform: "none", opacity: 1 }
-          ],
-          {
-            duration: TIMING.letter,
-            delay: index * TIMING.stagger,
-            easing: "ease-out",
-            fill: "backwards"
-          }
-        );
-      return tile;
-    });
-    field3.replaceChildren(spoken, ...letters);
-  }
-  function scanTicket(ticket2) {
-    const gsap = engine();
-    if (!gsap) return () => {
-    };
-    const light = document.createElement("i");
-    light.className = "air-ticket-light";
-    ticket2.querySelector('[data-ticket-field="bars"]').append(light);
-    const run = gsap.fromTo(
-      light,
-      { left: "0%" },
-      { left: "100%", duration: TIMING.scan, ease: "sine.inOut", repeat: -1, yoyo: true }
-    );
-    return () => {
-      run.kill();
-      light.remove();
-    };
-  }
-  function crumbs(ticket2, body) {
-    const upright = body.offsetWidth < ticket2.offsetWidth;
-    return Array.from({ length: 16 }, (_, index) => {
-      const bit = document.createElement("i");
-      bit.className = "air-ticket-crumb";
-      const share = (index + 0.5) / 16;
-      bit.style.left = (upright ? body.offsetWidth : share * ticket2.offsetWidth) + "px";
-      bit.style.top = (upright ? share * ticket2.offsetHeight : body.offsetHeight) + "px";
-      ticket2.append(bit);
-      return bit;
-    });
-  }
-  async function tearTicket(ticket2) {
-    const gsap = engine();
-    if (!gsap) return;
-    const body = ticket2.querySelector(".air-ticket-body");
-    const stub = ticket2.querySelector(".air-ticket-stub");
-    const stamp2 = ticket2.querySelector(".air-ticket-stamp");
-    const upright = body.offsetWidth < ticket2.offsetWidth;
-    const bits = crumbs(ticket2, body);
-    if (!upright) stub.append(stamp2);
-    stamp2.hidden = false;
-    try {
-      await gsap.timeline().set(bits, { opacity: 0 }).add(strike(gsap, stamp2)).to(ticket2, { y: 5, duration: 0.06, repeat: 1, yoyo: true }).to(
-        body,
-        { x: -3, duration: TIMING.shake, repeat: 5, yoyo: true, ease: "none" },
-        `+=${TIMING.look}`
-      ).to(stub, {
-        rotation: upright ? 7 : -4,
-        x: upright ? 6 : 0,
-        y: upright ? 0 : 6,
-        duration: TIMING.bend,
-        ease: "power2.in"
-      }).set(bits, { opacity: 1 }, "<").to(
-        bits,
-        {
-          x: () => gsap.utils.random(-46, 46),
-          y: () => gsap.utils.random(20, 110),
-          rotation: () => gsap.utils.random(-220, 220),
-          opacity: 0,
-          duration: 0.8,
-          stagger: 0.02,
-          ease: "power1.out"
-        },
-        "<"
-      ).to(
-        stub,
-        {
-          x: upright ? 70 : 34,
-          y: 210,
-          rotation: upright ? 32 : -14,
-          opacity: 0,
-          duration: TIMING.fall,
-          ease: "power2.in"
-        },
-        `<${TIMING.bend}`
-      );
-    } finally {
-      stamp2.hidden = true;
-      ticket2.append(stamp2);
-      bits.forEach((bit) => bit.remove());
-      gsap.set([ticket2, body, stub, stamp2], { clearProps: "transform,opacity" });
-    }
-  }
-  async function printPass(card) {
-    const gsap = engine();
-    const picture2 = [...card.children].find((item) => item.getBoundingClientRect().width);
-    if (!gsap || !picture2) return;
-    card.dataset.moving = "";
-    const stub = picture2.querySelector(".pass-stub");
-    const tall2 = picture2.classList.contains("pass-tall");
-    picture2.querySelector(".pass-fly").setAttribute("opacity", 0);
-    try {
-      await gsap.timeline().from(picture2, { opacity: 0, y: 14, duration: 0.3, ease: "power3.out" }).from(stub, {
-        [tall2 ? "y" : "x"]: tall2 ? -160 : -228,
-        duration: TIMING.print,
-        ease: "steps(14)"
-      }).add(fly(gsap, picture2), "<").add(growBars(gsap, picture2), "-=0.35").add(strike(gsap, picture2.querySelectorAll(".pass-stamp")), "-=0.2");
-    } finally {
-      picture2.querySelector(".pass-fly").removeAttribute("opacity");
-      gsap.set([picture2, stub], { clearProps: "transform,opacity" });
-      card.dataset.settled = "";
-      delete card.dataset.moving;
-    }
   }
 
   // src/flight-lifecycle/gate.js
@@ -2997,11 +3079,13 @@ ${table}
   var PLAN_RETRY = 2e4;
   var beforeOpening = ["closed", "noPlan"];
   var quietStates = ["", "opening", "loading", "pending", "closed", "noPlan"];
+  var shownMessage = () => docked?.dataset.flight === "planned" && beforeOpening.includes(message) ? "opening" : message;
+  var waiting = () => !itinerary && !ticket && ["loading", "opening"].includes(shownMessage()) && !docked?.hidden;
   function statusText(id) {
     message = id;
-    const shown = docked?.dataset.flight === "planned" && beforeOpening.includes(id) ? "opening" : id;
+    const shown = shownMessage();
     status.textContent = shown ? copy()[shown] ?? copy().unavailable : "";
-    status.classList.toggle("sr-only", shown === "pending");
+    status.classList.toggle("sr-only", shown === "pending" || waiting());
     status.dataset.tone = quietStates.includes(shown) ? "" : "error";
   }
   function renderRoute({ departure, arrival, callsign }) {
@@ -3146,9 +3230,10 @@ ${table}
   function render() {
     if (docked) docked.hidden = [void 0, "none"].includes(docked.dataset.flight);
     const open = Boolean(itinerary && !ticket);
-    mapNode.hidden = !open;
-    lead.hidden = !open;
-    scheme.show(open ? layout() : null, taken, seat?.id ?? "", locale());
+    const wait = waiting() ? copy()[shownMessage()] : "";
+    lead.hidden = !open && !wait;
+    if (wait) scheme.wait(wait, locale());
+    else scheme.show(open ? layout() : null, taken, seat?.id ?? "", locale(), itinerary?.id);
     form.hidden = !open || !seat;
     if (!form.hidden) renderDraft();
     statusText(message);

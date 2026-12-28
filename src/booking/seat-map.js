@@ -1,5 +1,7 @@
 import { drawDeck } from './aircraft-drawing.js';
 import { seatMark } from './seat-art.js';
+import { still } from './ticket-motion.js';
+import { resolveCabinLayout } from '../data/cabin-layouts.js';
 import { fareFactor } from '../data/fare-factors.js';
 
 // The scheme of the whole aircraft where the passenger presses a seat (DA-FR-158).
@@ -211,6 +213,11 @@ function drawLegend(layout, locale) {
   return list;
 }
 
+// Until the flight is known the silhouette is a common airliner (DA-FR-180).
+const UNKNOWN = resolveCabinLayout('A320');
+const WAVE = 1000; // ms from the nose to the tail
+const FOLD = { duration: 380, easing: 'ease-in-out' };
+
 // Two letters fit on a seat: of the first two words or of the only one.
 export function initials(name) {
   const words = name.trim().split(/\s+/);
@@ -279,14 +286,18 @@ export function createSeatMap(root, choose, { manifest = false } = {}) {
   let bubble = null;
   let viewport = null;
   let drawnWidth = 0;
+  let caption = ''; // the message on the silhouette, empty when there is none
+  let waved = ''; // the flight whose seats have lit up
+  let waveStart = 0;
+  let folding = null;
   const tallPage = matchMedia('(max-width: 899px)');
 
   function drawAircraft() {
     const text = labels[locale];
-    const source = layout.decks.find((item) => item.deck === deck);
+    const source = caption ? UNKNOWN.decks[0] : layout.decks.find((item) => item.deck === deck);
     drawnWidth = viewport.clientWidth;
     const { svg, seats, width, height } = drawDeck(
-      { ...source, family: layout.family },
+      { ...source, family: (caption ? UNKNOWN : layout).family },
       { tall: tallPage.matches, width: drawnWidth || 1200 },
     );
     const aircraft = node('div', 'aircraft');
@@ -294,6 +305,10 @@ export function createSeatMap(root, choose, { manifest = false } = {}) {
     aircraft.style.width = width + 'px';
     aircraft.style.height = height + 'px';
     aircraft.innerHTML = svg;
+    if (caption) {
+      viewport.replaceChildren(aircraft, node('p', 'aircraft-wait', caption));
+      return;
+    }
     buttons = seats.map(({ seat, art, x, y, width: w, height: h }) => {
       const button = node('button', 'seat');
       button.type = 'button';
@@ -305,6 +320,8 @@ export function createSeatMap(root, choose, { manifest = false } = {}) {
       const letter = node('span', '', seat.id.replace(/\d+/, ''));
       Object.assign(letter.style, { left: art.x + 'px', top: art.y + 'px' });
       button.append(letter);
+      const along = tallPage.matches ? y / height : x / width;
+      button.style.setProperty('--at', Math.round(along * WAVE) + 'ms');
       Object.assign(button.style, {
         left: x + 'px',
         top: y + 'px',
@@ -325,6 +342,49 @@ export function createSeatMap(root, choose, { manifest = false } = {}) {
     bubble.setAttribute('aria-hidden', 'true');
     aircraft.append(...buttons, bubble);
     viewport.replaceChildren(aircraft);
+    // A new width in the middle of the wave goes on from the same moment.
+    const passed = performance.now() - waveStart;
+    if (passed < WAVE * 1.5) {
+      aircraft.dataset.wave = 'run';
+      aircraft.style.setProperty('--passed', Math.round(-passed) + 'ms');
+    }
+  }
+
+  // The seats light up from the nose to the tail once, when the scheme is in sight.
+  function wave() {
+    const aircraft = viewport.firstChild;
+    aircraft.dataset.wave = 'wait';
+    const sight = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some(({ isIntersecting }) => isIntersecting)) return;
+        sight.disconnect();
+        waveStart = performance.now();
+        const current = viewport?.firstChild;
+        if (current?.dataset.wave === 'wait') current.dataset.wave = 'run';
+      },
+      { threshold: 0.2 },
+    );
+    sight.observe(viewport);
+  }
+
+  // Without a flight the silhouette gives its place back smoothly.
+  function fold() {
+    const clear = () => {
+      folding = null;
+      root.hidden = true;
+      root.replaceChildren();
+    };
+    if (still() || !root.offsetHeight) return clear();
+    root.style.overflow = 'hidden';
+    folding = root.animate(
+      [
+        { height: root.offsetHeight + 'px', opacity: 1 },
+        { height: 0, marginTop: 0, opacity: 0 },
+      ],
+      FOLD,
+    );
+    folding.onfinish = clear;
+    folding.oncancel = () => (root.style.overflow = '');
   }
 
   // The A380 and the B747 have two decks, one is on the page at a time.
@@ -358,9 +418,10 @@ export function createSeatMap(root, choose, { manifest = false } = {}) {
   }
 
   function redraw() {
-    if (!layout || !viewport?.isConnected) return;
+    if ((!layout && !caption) || !viewport?.isConnected) return;
     const focused = document.activeElement?.closest?.('.seat')?.value;
     drawAircraft();
+    if (caption) return;
     mark();
     if (focused) buttons.find(({ value }) => value === focused)?.focus({ preventScroll: true });
   }
@@ -478,8 +539,29 @@ export function createSeatMap(root, choose, { manifest = false } = {}) {
 
   let drawn = '';
   return {
+    // DA-FR-180: the silhouette of an aircraft with the message while the flight is read.
+    wait(message, nextLocale) {
+      if (caption === message) return;
+      caption = message;
+      locale = nextLocale;
+      drawn = '';
+      layout = null;
+      buttons = [];
+      folding?.cancel();
+      folding = null;
+      root.hidden = false;
+      viewport = node('div', 'aircraft-viewport');
+      viewport.dataset.wait = '';
+      viewport.setAttribute('aria-hidden', 'true');
+      // An empty frame of the legend keeps the aircraft in its place when the flight arrives.
+      const legend = drawLegend(UNKNOWN, locale);
+      legend.setAttribute('aria-hidden', 'true');
+      legend.dataset.wait = '';
+      root.replaceChildren(legend, viewport);
+      drawAircraft();
+    },
     // Seats are drawn again only for another aircraft or language.
-    show(nextLayout, nextTaken, nextChosen, nextLocale) {
+    show(nextLayout, nextTaken, nextChosen, nextLocale, flight = '') {
       const state = nextLayout ? nextLayout.family + nextLocale : '';
       const moved = nextChosen && nextChosen !== chosen;
       layout = nextLayout;
@@ -487,10 +569,18 @@ export function createSeatMap(root, choose, { manifest = false } = {}) {
       taken = nextTaken;
       chosen = nextChosen;
       const own = layout?.decks.find((item) => deckSeats(item).some(({ id }) => id === chosen));
+      const waited = Boolean(caption);
+      caption = '';
+      if (!layout && waited) {
+        fold();
+        return;
+      }
+      if (layout) folding?.cancel();
+      if (!folding) root.hidden = !layout;
       if (state !== drawn) {
         drawn = state;
-        root.replaceChildren();
         buttons = [];
+        if (!folding) root.replaceChildren();
         if (!layout) return;
         viewport = node('div', 'aircraft-viewport');
         viewport.setAttribute('role', 'region');
@@ -504,6 +594,8 @@ export function createSeatMap(root, choose, { manifest = false } = {}) {
         const busy =
           manifest && layout.decks.find((item) => deckSeats(item).some(({ id }) => taken.has(id)));
         showDeck((own || busy || layout.decks[0]).deck);
+        if (!manifest && flight !== waved && !still()) wave();
+        waved = flight;
       } else if (moved && own && own.deck !== deck) showDeck(own.deck);
       else mark();
     },
