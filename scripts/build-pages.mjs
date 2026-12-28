@@ -22,6 +22,13 @@ const text = {
   profile: ['Настройки', 'Settings', 'Impostazioni'],
   language: ['Язык', 'Language', 'Lingua'],
   animation: ['Анимация', 'Animation', 'Animazione'],
+  search: ['Поиск', 'Search', 'Cerca'],
+  guide: ['Путеводитель', 'Site guide', 'Guida al sito'],
+  guideStops: ['шесть остановок', 'six stops', 'sei tappe'],
+  overviewHint: ['Мои рейсы и уровень', 'My flights and tier', 'I miei voli e il livello'],
+  ticketsHint: ['Посадочные талоны', 'Boarding passes', 'Carte d’imbarco'],
+  profileHint: ['Уведомления и данные', 'Notices and data', 'Avvisi e dati'],
+  noRequests: ['Заявок пока нет', 'No requests yet', 'Nessuna richiesta per ora'],
 };
 const topPassengers =
   '<section data-top-passengers class="booking-ticket" aria-live="polite" hidden></section>';
@@ -201,6 +208,14 @@ export async function buildPages({ version, check = false }) {
     about: '<circle cx="12" cy="8" r="4" /><path d="M4 21c1-4 4-6 8-6s7 2 8 6" />',
     cabinet:
       '<circle cx="12" cy="12" r="9" /><circle cx="12" cy="10" r="3" /><path d="M6.5 18c1.2-2.2 3-3 5.5-3s4.3.8 5.5 3" />',
+    overview:
+      '<rect x="4" y="4" width="7" height="7" rx="1.5" /><rect x="13" y="4" width="7" height="7" rx="1.5" /><rect x="4" y="13" width="7" height="7" rx="1.5" /><rect x="13" y="13" width="7" height="7" rx="1.5" />',
+    requests: '<rect x="3" y="5" width="18" height="14" rx="2" /><path d="m3.5 7 8.5 6 8.5-6" />',
+    settings:
+      '<path d="M4 8h9M19 8h1M4 16h1M11 16h9" /><circle cx="16" cy="8" r="2.6" /><circle cx="8" cy="16" r="2.6" />',
+    guide:
+      '<circle cx="12" cy="12" r="9" /><path d="M9.6 9.6a2.5 2.5 0 1 1 3.6 2.2c-.8.4-1.2.9-1.2 1.8M12 16.8v.1" />',
+    next: '<path d="m9 5 7 7-7 7" />',
   };
   const icon = (name) =>
     `<svg class="nav-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[name]}</svg>`;
@@ -211,15 +226,31 @@ export async function buildPages({ version, check = false }) {
       const current = here === name ? ' aria-current="page"' : '';
       return `<a href="${root}${routes[target].path}"${current}>${icon(name)}<span ${local(label)}</span></a>`;
     };
-    const controls = `<div class="menu-row"><span ${local(text.language)}</span><div class="languages" role="group" aria-label="Язык" data-aria-ru="Язык" data-aria-en="Language" data-aria-it="Lingua"><button data-lang="ru" aria-pressed="true">RU</button><button data-lang="en" aria-pressed="false">EN</button><button data-lang="it" aria-pressed="false">IT</button></div></div><div class="menu-row"><span ${local(text.animation)}</span><button class="motion" id="motion" aria-pressed="true" aria-label="Выключить анимацию"><span class="bars" aria-hidden="true"><i></i><i></i><i></i></span><span id="motion-text">MOTION ON</span></button></div>`;
-    const requests = `<a id="request-status-link" href="${root}${requestPath}#new-request" data-status="none" aria-describedby="request-status-tooltip"><span ${local(requestLabel)}</span><span id="request-status-tooltip" class="request-status-tooltip" role="tooltip">Заявок пока нет</span></a>`;
+    const tile = (name, label, href, hint, attrs = '') =>
+      `<a${attrs} href="${root}${href}">${icon(name)}<b ${local(label)}</b>${hint}</a>`;
+    const hint = (label) => `<small ${local(label)}</small>`;
+    const account = routes.account.path;
+    const tiles = [
+      tile('overview', text.overview, account, hint(text.overviewHint)),
+      tile('tickets', text.tickets, `${account}#tickets`, hint(text.ticketsHint)),
+      tile(
+        'requests',
+        requestLabel,
+        `${requestPath}#new-request`,
+        `<small id="request-status-text">${text.noRequests[0]}</small>`,
+        ' id="request-status-link" data-status="none"',
+      ),
+      tile('settings', text.profile, `${account}#profile`, hint(text.profileHint)),
+    ].join('');
+    const guideRow = `<button class="menu-link" id="guide-open" type="button" hidden>${icon('guide')}<b ${local(text.guide)}</b><small ${local(text.guideStops)}</small>${icon('next')}</button>`;
+    const controls = `<div class="menu-row"><span ${local(text.language)}</span><div class="languages" role="group" aria-label="Язык" data-aria-ru="Язык" data-aria-en="Language" data-aria-it="Lingua"><button data-lang="ru" aria-pressed="true">RU</button><button data-lang="en" aria-pressed="false">EN</button><button data-lang="it" aria-pressed="false">IT</button></div></div><div class="menu-row"><span id="motion-label" ${local(text.animation)}</span><button type="button" class="switch" id="motion" role="switch" aria-checked="true" aria-labelledby="motion-label"></button></div>`;
     const cabinetCurrent = here === 'cabinet' ? ' aria-current="page"' : '';
-    const cabinet = `<details class="nav-explore nav-cabinet"${cabinetCurrent}><summary>${icon('cabinet')}<span ${local(text.cabinet)}</span></summary><div><a href="${root}${routes.account.path}">${'<span ' + local(text.overview)}</span></a>${requests}<a href="${root}${routes.account.path}#tickets"><span ${local(text.tickets)}</span></a><a href="${root}${routes.account.path}#profile"><span ${local(text.profile)}</span></a>${controls}</div></details>`;
+    const cabinet = `<details class="nav-cabinet"${cabinetCurrent}><summary>${icon('cabinet')}<span class="cabinet-label" ${local(text.cabinet)}</span></summary><div class="cabinet-menu"><div class="cabinet-tiles">${tiles}</div>${guideRow}${controls}</div></details>`;
     return `<nav id="navigation" aria-label="Навигация" data-aria-ru="Навигация" data-aria-en="Navigation" data-aria-it="Navigazione">
-    <a href="${root}"${here === 'home' ? ' aria-current="page"' : ''}>${icon('home')}<span ${local(routes.home.label)}</span></a>
+    <div class="nav-links"><a href="${root}"${here === 'home' ? ' aria-current="page"' : ''}>${icon('home')}<span ${local(routes.home.label)}</span></a>
     ${section('flights', text.flights, 'flights')}
     ${section('tickets', routes.tickets.label, 'tickets')}
-    ${section('about', routes.about.label, 'about')}
+    ${section('about', routes.about.label, 'about')}</div>
     ${cabinet}
     </nav>`;
   }
@@ -230,7 +261,7 @@ export async function buildPages({ version, check = false }) {
   ) => `<div class="progress" aria-hidden="true"></div><a class="skip" href="#main" data-en="Skip to content" data-it="Vai al contenuto">К содержанию</a>
 <header><div class="wrap header-inner"><a class="brand" href="${root}" aria-label="Denis Komarov Virtual Aviation — на главную" data-aria-ru="Denis Komarov Virtual Aviation — на главную" data-aria-en="Denis Komarov Virtual Aviation home" data-aria-it="Denis Komarov Virtual Aviation, pagina iniziale"><img src="${root}favicon.svg" width="38" height="38" alt=""><div><strong>DENIS KOMAROV</strong> <small>VIRTUAL AVIATION</small></div></a>
 ${navigation(page, root)}
-<div class="controls"><button type="button" id="search-open" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K" aria-label="Поиск по сайту" data-aria-ru="Поиск по сайту" data-aria-en="Search the site" data-aria-it="Cerca nel sito"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="m15.5 15.5 5 5" /></svg></button><button id="menu" aria-controls="navigation" aria-expanded="false" aria-label="Меню" data-aria-ru="Меню" data-aria-en="Menu" data-aria-it="Menu">☰</button></div>
+<div class="controls"><button type="button" id="search-open" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K" aria-label="Поиск по сайту" data-aria-ru="Поиск по сайту" data-aria-en="Search the site" data-aria-it="Cerca nel sito"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="m15.5 15.5 5 5" /></svg><span aria-hidden="true" ${local(text.search)}</span><kbd aria-hidden="true">Ctrl K</kbd></button></div>
 </div></header>`;
 
   const redirectPage = (route) => {
@@ -274,10 +305,10 @@ ${navigation(page, root)}
       .replace(
         'style.css?v=cmel-links-96',
         page === 'account'
-          ? 'style.css?v=account-352'
+          ? 'style.css?v=account-353'
           : page === 'home' || page === 'booking' || page === 'tickets'
-            ? 'style.css?v=booking-352'
-            : 'style.css?v=live-352',
+            ? 'style.css?v=booking-353'
+            : 'style.css?v=live-353',
       );
     const parts = partsOf(page);
     if (!parts.includes('resources'))
@@ -300,8 +331,8 @@ ${navigation(page, root)}
     const script = (src, module = false) =>
       `<script ${module ? 'type="module"' : 'defer'} src="${root}${src}"></script>`;
     const assets = [
-      'page-shell.js?v=352',
-      'site-guide.js?v=67',
+      'page-shell.js?v=353',
+      'site-guide.js?v=353',
       ...parts.flatMap((part) => routes[part].scripts ?? []),
       'pwa.js?v=67',
     ].filter(
@@ -338,7 +369,7 @@ ${navigation(page, root)}
 ${siteHeader(page, root)}
 <main id="main" tabindex="-1">${heading}${main.trim().replaceAll('{{root}}', root)}</main>
 ${publicFooter}${guideMarkup}
-${assets.map((src) => script(src)).join('')}${script('request-status.js?v=276', true)}</body></html>
+${assets.map((src) => script(src)).join('')}${script('request-status.js?v=353', true)}</body></html>
 `,
     );
   }

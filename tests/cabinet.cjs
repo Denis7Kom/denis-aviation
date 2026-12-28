@@ -13,7 +13,7 @@ assert.ok(
 );
 assert.ok(!html.includes('Пока нет завершённых рейсов'), 'no note about missing journeys');
 assert.equal(
-  (html.match(/role="switch"/g) || []).length,
+  (html.split('<main')[1].match(/role="switch"/g) || []).length,
   4,
   'three channels and the topic of new flights',
 );

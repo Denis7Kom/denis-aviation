@@ -45,15 +45,7 @@
   let motion = !reduced.matches && read(motionKey) !== 'off';
   function motionText() {
     root.classList.toggle('motion-off', !motion);
-    const button = $('#motion');
-    button.setAttribute('aria-pressed', String(motion));
-    const labels = {
-      ru: ['Включить анимацию', 'Выключить анимацию'],
-      en: ['Enable animations', 'Pause animations'],
-      it: ['Attiva le animazioni', 'Metti in pausa le animazioni'],
-    };
-    button.setAttribute('aria-label', labels[root.lang][Number(motion)]);
-    $('#motion-text').textContent = motion ? 'MOTION ON' : 'MOTION OFF';
+    $('#motion').setAttribute('aria-checked', String(motion));
   }
   function setMotion(on, persist = true) {
     motion = on;
@@ -100,7 +92,7 @@
   };
 
   // Search over the site (DA-FR-232): its file is read at the first opening.
-  const searchFile = new URL('palette.js?v=352', document.currentScript.src).href;
+  const searchFile = new URL('palette.js?v=353', document.currentScript.src).href;
   let searchReady;
   async function openSearch() {
     searchReady ??= new Promise((resolve, reject) => {
@@ -119,6 +111,7 @@
     }
   }
   $('#search-open').addEventListener('click', openSearch);
+  if (/Mac|iPhone|iPad/.test(navigator.platform)) $('#search-open kbd').textContent = '⌘ K';
   document.addEventListener('keydown', (event) => {
     // The place of the key, so that it works in the Russian layout too.
     if (event.code !== 'KeyK' || !(event.ctrlKey || event.metaKey)) return;
@@ -128,38 +121,24 @@
   });
 
   const nav = $('#navigation');
-  const menu = $('#menu');
   const explore = nav.querySelector('details');
   function closeMenu() {
-    nav.classList.remove('open');
-    menu.setAttribute('aria-expanded', 'false');
     explore.open = false;
   }
   root.classList.add('navigation-ready');
-  menu.addEventListener('click', () => {
-    if (nav.classList.contains('open')) {
-      closeMenu();
-    } else {
-      nav.classList.add('open');
-      menu.setAttribute('aria-expanded', 'true');
-      nav.querySelector('a').focus();
-    }
-  });
   nav.querySelectorAll('a').forEach((link) => link.addEventListener('click', closeMenu));
   document.addEventListener('keydown', (event) => {
-    if (event.key !== 'Escape' || event.defaultPrevented) return;
-    if (explore.open && explore.contains(document.activeElement)) {
-      explore.open = false;
-      explore.querySelector('summary').focus();
-      event.preventDefault();
-    } else if (nav.classList.contains('open')) {
-      closeMenu();
-      menu.focus();
-    }
+    if (event.key !== 'Escape' || event.defaultPrevented || !explore.open) return;
+    closeMenu();
+    explore.querySelector('summary').focus();
+    event.preventDefault();
   });
   document.addEventListener('click', (event) => {
-    if (!nav.contains(event.target) && !menu.contains(event.target)) closeMenu();
+    // On a phone the shade behind the sheet belongs to <details> itself.
+    if (event.target === explore || !explore.contains(event.target)) closeMenu();
   });
+  // The guide closes the menu that opened it (DA-FR-250).
+  document.addEventListener('aviation:guide', closeMenu);
 
   // Blocks above the target of a link are filled after the page opens: the target keeps its place
   // until the visitor moves the page (DA-FR-232).

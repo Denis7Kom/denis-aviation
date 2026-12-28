@@ -1,6 +1,6 @@
 # Privacy and notification policy
 
-Version 2.5 · in force since 28 December 2026 · Denis Aviation website (https://denis7kom.github.io/denis-aviation/)
+Version 2.6 · in force since 28 December 2026 · Denis Aviation website (https://denis7kom.github.io/denis-aviation/)
 
 This is the English text of [the Russian policy](PRIVACY_POLICY.md) of the same version. The page `privacy/` shows Russian to Russian readers and English to readers of the English and Italian site. A change is made in both texts at once (DA-FR-134).
 
@@ -29,6 +29,8 @@ By creating an account with Google you agree to this policy, including notificat
 | Your choice to be told about ticket sales for new flights                                                           | You turn it on in your profile                   | To send this notification only to those who asked for it                                   |
 | Version of the accepted policy and time of acceptance                                                               | Sign-in with Google                              | To confirm consent                                                                         |
 | Log of the administrator’s actions                                                                                  | Admin panel                                      | Control of changes                                                                         |
+
+After signing in, the menu shows the photo of your Google account. The browser reads it directly from the Google server. Only you see it; the website neither copies nor stores it.
 
 The website has no advertising or analytics trackers. Data is not sold.
 

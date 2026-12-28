@@ -112,15 +112,15 @@
       target: 'contact',
       ru: [
         'Остаёмся на связи',
-        'Напиши мне или загляни в другие проекты. Этот путеводитель всегда можно открыть снова кнопкой внизу экрана.',
+        'Напиши мне или загляни в другие проекты. Этот путеводитель всегда можно открыть снова из меню «Кабинет».',
       ],
       en: [
         'Keep in touch',
-        'Send me a message or explore my other projects. You can reopen this guide with the button at the bottom of the screen.',
+        'Send me a message or explore my other projects. You can always reopen this guide from the “Cabinet” menu.',
       ],
       it: [
         'Restiamo in contatto',
-        'Scrivimi o scopri gli altri progetti. Puoi riaprire questa guida con il pulsante in fondo allo schermo.',
+        'Scrivimi o scopri gli altri progetti. Puoi riaprire questa guida dal menu «Area personale».',
       ],
     },
   ];
@@ -143,8 +143,6 @@
     $('[data-guide-visit]').textContent = copy.visit;
     $('[data-guide-visit]').href = dialog.getAttribute('data-guide-' + step.target);
     $('[data-guide-close]').setAttribute('aria-label', copy.close);
-    open.setAttribute('aria-label', copy.label);
-    open.querySelector('span').textContent = copy.label;
   }
   function remember() {
     try {
@@ -153,7 +151,8 @@
   }
   function launch() {
     if (dialog.open) return;
-    opener = document.activeElement;
+    opener = open.closest('details')?.querySelector('summary') ?? open;
+    document.dispatchEvent(new CustomEvent('aviation:guide'));
     index = 0;
     render();
     dialog.showModal();

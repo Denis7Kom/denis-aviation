@@ -42,7 +42,7 @@ let first;
 for (const page of pages) {
   assert.ok(existsSync(page), `${page} still exists`);
   const nav = navigation(readFileSync(page, 'utf8'));
-  const top = nav.match(/<details class="nav-explore/g) || [];
+  const top = nav.match(/<details class="nav-cabinet/g) || [];
   assert.equal(top.length, 1, `${page}: only the Cabinet is a dropdown`);
   assert.equal((nav.match(/<a href="(\.\/|\.\.\/)"/g) || []).length, 1, `${page}: one home link`);
   for (const target of ['flights/', 'tickets/', 'about/'])
@@ -57,6 +57,7 @@ for (const page of pages) {
     'data-lang="en"',
     'data-lang="it"',
     'id="motion"',
+    'id="guide-open"',
     'account/',
     '#tickets',
     '#profile',
@@ -97,7 +98,7 @@ assert.ok(existsSync('requests.html'), 'requests.html still exists');
   assert.equal(requests.split('<header').length - 1, 1);
   assert.equal(requests.split('<main').length - 1, 1);
   assert.doesNotMatch(requests, /request-site-nav|<!-- site-/);
-  for (const id of ['motion', 'menu', 'year', 'login', 'send'])
+  for (const id of ['motion', 'search-open', 'year', 'login', 'send'])
     assert.match(requests, new RegExp('id="' + id + '"'), id);
 }
 console.log(
