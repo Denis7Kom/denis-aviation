@@ -69,7 +69,9 @@ let stopping = false;
 function rotateCode() {
   code = randomBytes(8).toString('hex');
   codeExpires = Date.now() + 10 * 60_000;
-  console.log('On the signed-in Requests page, enter this local pairing code: ' + code);
+  console.log(
+    'Site, Cabinet menu, «Админка», «Гейты», «Подключить симулятор». Local pairing code: ' + code,
+  );
 }
 
 const server = createServer(async (req, res) => {
@@ -152,7 +154,9 @@ async function tick() {
   try {
     if (token && Date.now() >= expires) {
       token = null;
-      status('Owner pairing expired. Pair again on the Requests page.');
+      status(
+        'Owner pairing expired. Pair again: Cabinet menu, «Админка», «Гейты», «Подключить симулятор».',
+      );
     }
     if (!token || !latest) return;
     if (Date.now() >= feedDue) {

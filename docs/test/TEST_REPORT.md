@@ -103,3 +103,10 @@ The eight [approved layouts](../CABIN_LAYOUTS_DESIGN.md) passed TCS-BOOK-01 and 
 - TCS-BOOK-03 and DA-NFR-005: the isolated removal fixture verifies exclusive removal ownership, safe recovery after an interrupted request, conditional atomic writes, and retention of anonymized occupied-seat records. It uses synthetic records and does not access a deployed database.
 - `npm ci` and `npm run check` passed locally. The pinned Firestore v1.19.8 emulator passed `npm run test:firestore-rules`, including the existing real REST reservation, retry, private ticket and data removal test. The emulator uses the demo project, not the production database.
 - The service keeps the existing removal and retention policy; no change to Firestore rules, IAM, booking UI, cloud configuration or deployment. Production acceptance of the updated service remains unverified.
+
+## Issue #290 — the collector through whole flights (2026-12-28)
+
+- TCS-TRACK-07: `tests/flight-collector.cjs` failed before the fix. At 460 kt the feed was more than 5 nm behind, the flight became uncertain and lost its reliable timing. It passes after the fix.
+- Measured age of the positions in the public feed at the moment of reading: 24–39 s.
+- On the owner's computer the reader compiled with the installed MSFS 2020 SDK. Without a running simulator it ended with its message and code 1.
+- Not executed: a real flight with MSFS 2020 and GSX. The stands of a real scenery and the pushback signal of the installed GSX version remain unconfirmed.

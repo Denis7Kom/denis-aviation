@@ -174,7 +174,7 @@ export function stepFlight(current, observation, sample, now, allocateId) {
     recent(observation.time, now) &&
     networkIdentity(data) &&
     sensorUsable(sample, now);
-  const matchingPosition = valid && airportDistanceBetween(data, sample) <= 5;
+  const matchingPosition = valid && samePlace(observation, sample);
   if (!valid || !matchingPosition) {
     return current?.status === 'active'
       ? { ...current, status: 'uncertain', arrivalStationary: false, timingReliable: false }
@@ -274,6 +274,14 @@ export function stepFlight(current, observation, sample, now, allocateId) {
     blockOnAt: parked ? sample.time : 0,
     timingReliable,
   };
+}
+
+// The VATSIM position is up to a minute older than the sensor's, so the aircraft may be ahead of it
+// by the distance flown in that time (DA-FR-181).
+function samePlace({ data, time }, sample) {
+  const flown =
+    (Math.max(data.speed ?? 0, sample.speed) * Math.abs(sample.time - time)) / 3_600_000;
+  return airportDistanceBetween(data, sample) <= 5 + flown;
 }
 
 function airportDistanceBetween(a, b) {
