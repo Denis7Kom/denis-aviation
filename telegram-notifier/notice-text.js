@@ -60,6 +60,17 @@ const texts = {
       'Приносим извинения за возможные неудобства.',
     noSeat: ({ flight, from }) =>
       `Уважаемый пассажир! На рейсе ${flight} воздушное судно ${from} заменено на другое, меньшей вместимости. К сожалению, свободного места для вас не осталось, и ваш билет отменён. Приносим извинения за неудобства.`,
+    movedToo: (time, before) => ` Новое время вылета: ${time}, ранее ${before}.`,
+    timeTitle: (route) => `Изменение времени вылета рейса ${route}`,
+    time: ({ flight, time, before, seat }) =>
+      `Уважаемый пассажир! Время вылета рейса ${flight} изменено. Новое время: ${time}, ранее ${before}. Ваш билет действителен, место сохранено: ${seat}. Приносим извинения за возможные неудобства.`,
+    flightTitle: (route) => `Отмена рейса ${route}`,
+    flight: ({ flight, time, seat }) =>
+      `Уважаемый пассажир! Рейс ${flight}, ${time}, отменён. Ваш билет, место ${seat}, больше не действителен. Приносим извинения за неудобства. Другие рейсы опубликованы в расписании.`,
+    openSchedule: 'Открыть расписание',
+    adminTitle: (route) => `Отмена билета на рейс ${route}`,
+    admin: ({ flight, time, seat }) =>
+      `Уважаемый пассажир! Ваш билет на рейс ${flight}, ${time}, место ${seat}, отменён администрацией Denis Aviation. Если у вас есть вопросы, отправьте заявку на сайте.`,
     openCabinet: 'Открыть кабинет',
     fields: ['ПАССАЖИР', 'РЕЙС', 'КЛАСС', 'МЕСТО', 'ГЕЙТ', 'ДАТА', 'САМОЛЁТ', 'БИЛЕТ'],
   },
@@ -89,6 +100,17 @@ const texts = {
       'We apologise for any inconvenience.',
     noSeat: ({ flight, from }) =>
       `Dear passenger, the ${from} on flight ${flight} has been replaced by a smaller aircraft. Unfortunately no seat was left for you, and your ticket has been cancelled. We apologise for the inconvenience.`,
+    movedToo: (time, before) => ` New departure time: ${time}, previously ${before}.`,
+    timeTitle: (route) => `New departure time of flight ${route}`,
+    time: ({ flight, time, before, seat }) =>
+      `Dear passenger, the departure time of flight ${flight} has been changed. New time: ${time}, previously ${before}. Your ticket remains valid and your seat is unchanged: ${seat}. We apologise for any inconvenience.`,
+    flightTitle: (route) => `Flight ${route} cancelled`,
+    flight: ({ flight, time, seat }) =>
+      `Dear passenger, flight ${flight}, ${time}, has been cancelled. Your ticket, seat ${seat}, is no longer valid. We apologise for the inconvenience. Other flights are published in the schedule.`,
+    openSchedule: 'Open the schedule',
+    adminTitle: (route) => `Ticket for flight ${route} cancelled`,
+    admin: ({ flight, time, seat }) =>
+      `Dear passenger, your ticket for flight ${flight}, ${time}, seat ${seat}, has been cancelled by the administration of Denis Aviation. If you have any questions, please send a request on the website.`,
     openCabinet: 'Open your cabinet',
     fields: ['PASSENGER', 'FLIGHT', 'CLASS', 'SEAT', 'GATE', 'DATE', 'AIRCRAFT', 'TICKET'],
   },
@@ -124,6 +146,17 @@ const texts = {
       'Ci scusiamo per l’eventuale disagio.',
     noSeat: ({ flight, from }) =>
       `Gentile passeggero, sul volo ${flight} l’aeromobile ${from} è stato sostituito con uno più piccolo. Purtroppo non è rimasto un posto per te e il biglietto è stato annullato. Ci scusiamo per il disagio.`,
+    movedToo: (time, before) => ` Nuovo orario di partenza: ${time}, prima ${before}.`,
+    timeTitle: (route) => `Nuovo orario di partenza del volo ${route}`,
+    time: ({ flight, time, before, seat }) =>
+      `Gentile passeggero, l’orario di partenza del volo ${flight} è cambiato. Nuovo orario: ${time}, prima ${before}. Il biglietto resta valido e il posto è invariato: ${seat}. Ci scusiamo per l’eventuale disagio.`,
+    flightTitle: (route) => `Volo ${route} cancellato`,
+    flight: ({ flight, time, seat }) =>
+      `Gentile passeggero, il volo ${flight}, ${time}, è stato cancellato. Il biglietto, posto ${seat}, non è più valido. Ci scusiamo per il disagio. Gli altri voli sono pubblicati nel programma.`,
+    openSchedule: 'Apri il programma',
+    adminTitle: (route) => `Biglietto per il volo ${route} annullato`,
+    admin: ({ flight, time, seat }) =>
+      `Gentile passeggero, il biglietto per il volo ${flight}, ${time}, posto ${seat}, è stato annullato dall’amministrazione di Denis Aviation. Per qualsiasi domanda invia una richiesta sul sito.`,
     openCabinet: 'Apri l’area personale',
     fields: ['PASSEGGERO', 'VOLO', 'CLASSE', 'POSTO', 'GATE', 'DATA', 'AEREO', 'BIGLIETTO'],
   },
@@ -146,6 +179,69 @@ function passOf(ticket, lang) {
     from: ticket.departure,
     to: ticket.arrival,
     fields: texts[lang].fields.map((label, index) => [label, values[index]]),
+  };
+}
+
+// A flight with tickets has another aircraft or time, or the flight or the ticket is cancelled.
+function changeContent(kind, change, lang) {
+  const text = texts[lang];
+  const route = `${change.departure} → ${change.arrival}`;
+  const place = (seat, cabin) => `${seat} (${cabins[lang][cabin] ?? cabin})`;
+  const format = new Intl.DateTimeFormat(lang, {
+    dateStyle: 'long',
+    timeStyle: 'short',
+    hourCycle: 'h23',
+    timeZone: 'UTC',
+  });
+  const when = (time) => format.format(time) + ' UTC';
+  const named = `${change.callsign ? change.callsign + ' ' : ''}${route}`;
+  const cabinet = SITE + 'account/#tickets';
+  if (kind === 'cancelled') {
+    const own = change.reason === 'admin';
+    const seat = place(change.seat, change.cabin);
+    return {
+      title: (own ? text.adminTitle : text.flightTitle)(route),
+      body: (own ? text.admin : text.flight)({ flight: named, time: when(change.departsAt), seat }),
+      action: own ? text.openCabinet : text.openSchedule,
+      url: own ? cabinet : SITE + 'flights/#schedule',
+    };
+  }
+  if (kind === 'time')
+    return {
+      title: text.timeTitle(route),
+      body: text.time({
+        flight: named,
+        time: when(change.departsAt),
+        before: when(change.movedFrom),
+        seat: place(change.seat, change.cabin),
+      }),
+      action: text.openTicket,
+      url: cabinet,
+      pass: passOf(change, lang),
+    };
+  const about = {
+    flight: `${named}, ${when(change.departsAt)},`,
+    from: aircraftName(change.from),
+  };
+  if (!change.seat)
+    return {
+      title: text.aircraftTitle(route),
+      body: text.noSeat(about),
+      action: text.openCabinet,
+      url: cabinet,
+    };
+  return {
+    title: text.aircraftTitle(route),
+    body:
+      text.aircraft({
+        ...about,
+        to: aircraftName(change.to),
+        seat: place(change.seat, change.cabin),
+        before: place(change.beforeSeat, change.beforeCabin),
+      }) + (change.movedFrom ? text.movedToo(when(change.departsAt), when(change.movedFrom)) : ''),
+    action: text.openTicket,
+    url: cabinet,
+    pass: passOf({ ...change, aircraft: change.to }, lang),
   };
 }
 
@@ -181,35 +277,8 @@ export function noticeContent(kind, detail = '', language = 'ru') {
       pass: passOf(ticket, lang),
     };
   }
-  if (kind === 'aircraft') {
-    const change = JSON.parse(detail);
-    const route = `${change.departure} → ${change.arrival}`;
-    const place = (seat, cabin) => `${seat} (${cabins[lang][cabin] ?? cabin})`;
-    const when = new Intl.DateTimeFormat(lang, {
-      dateStyle: 'long',
-      timeStyle: 'short',
-      hourCycle: 'h23',
-      timeZone: 'UTC',
-    });
-    const about = {
-      flight: `${change.callsign ? change.callsign + ' ' : ''}${route}, ${when.format(change.departsAt)} UTC,`,
-      from: aircraftName(change.from),
-    };
-    return {
-      title: text.aircraftTitle(route),
-      body: change.seat
-        ? text.aircraft({
-            ...about,
-            to: aircraftName(change.to),
-            seat: place(change.seat, change.cabin),
-            before: place(change.beforeSeat, change.beforeCabin),
-          })
-        : text.noSeat(about),
-      action: change.seat ? text.openTicket : text.openCabinet,
-      url: SITE + 'account/#tickets',
-      ...(change.seat ? { pass: passOf({ ...change, aircraft: change.to }, lang) } : {}),
-    };
-  }
+  if (['aircraft', 'time', 'cancelled'].includes(kind))
+    return changeContent(kind, JSON.parse(detail), lang);
   const known = ['status', 'message'].includes(kind) ? kind : 'request';
   const [title, body] = text[known];
   const value =

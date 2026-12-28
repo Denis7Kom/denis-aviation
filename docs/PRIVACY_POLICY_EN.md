@@ -1,6 +1,6 @@
 # Privacy and notification policy
 
-Version 2.2 · in force since 28 December 2026 · Denis Aviation website (https://denis7kom.github.io/denis-aviation/)
+Version 2.3 · in force since 28 December 2026 · Denis Aviation website (https://denis7kom.github.io/denis-aviation/)
 
 This is the English text of [the Russian policy](PRIVACY_POLICY.md) of the same version. The page `privacy/` shows Russian to Russian readers and English to readers of the English and Italian site. A change is made in both texts at once (DA-FR-134).
 
@@ -36,9 +36,10 @@ The website has no advertising or analytics trackers. Data is not sold.
 - Your ticket after booking.
 - A change of the departure or arrival gate of a flight for which you hold a confirmed ticket.
 - A change of aircraft on a flight for which you hold a ticket: the new ticket and seat, or the cancellation of the ticket when there are not enough seats.
+- The cancellation of a flight for which you hold a ticket, its new departure time, or the cancellation of your ticket by the administrator.
 - The opening of check-in for a flight, once per flight.
 
-Every notification is sent to all the channels you have turned on. The message contains the status, a short text of the reply, the gate number, or the flight with the date, aircraft and seat, and a link to the website. The passenger name appears only in the letter with the ticket. Your contact and email are not sent through Telegram or push. Letters go only to the address of your Google account. There is no advertising.
+Every notification is sent to all the channels you have turned on. The message contains the status, a short text of the reply, the gate number, or the flight with the date, time, aircraft and seat, and a link to the website. The passenger name appears only in the letter with the ticket. Your contact and email are not sent through Telegram or push. Letters go only to the address of your Google account. There is no advertising.
 
 ## 5. Public ranking and the name on your seat
 

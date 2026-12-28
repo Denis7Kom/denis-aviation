@@ -3,10 +3,14 @@ import { resolveCabinLayout } from '../src/data/cabin-layouts.js';
 import { awaitsDeparture, phasePermitsBooking } from '../src/flight-lifecycle/phase.js';
 import { estimatedMinutes } from './fare.js';
 import {
+  cancelSale,
   cancelSales,
   changeOf,
+  currentTicket,
   forgetSales,
+  moveSales,
   openForBooking,
+  readSale,
   readSales,
   replaceSales,
 } from './prebooking.js';
@@ -38,7 +42,7 @@ export class ScheduleError extends Error {
 
 const clean = (value) => (typeof value === 'string' ? value.trim().replace(/\s+/g, ' ') : '');
 const code = (value) => clean(value).toUpperCase();
-const listed = (current) => (Array.isArray(current?.flights) ? current.flights : []);
+export const listed = (current) => (Array.isArray(current?.flights) ? current.flights : []);
 const byDeparture = (a, b) => a.departsAt - b.departsAt;
 
 function departureTime(date, time) {
@@ -110,10 +114,14 @@ async function changeSales(tx, previous, flight, input, now) {
   if (previous.departure !== flight.departure || previous.arrival !== flight.arrival)
     return forget('soldRoute');
   if (flight.status !== 'published' && previous.status !== flight.status) return forget('sold');
-  if (previous.aircraft === flight.aircraft) return [];
+  if (previous.aircraft === flight.aircraft) {
+    if (!tickets || previous.departsAt === flight.departsAt) return [];
+    confirm(input, { tickets });
+    return moveSales(tx, sales, previous, flight, now);
+  }
   if (!tickets) return forget();
   confirm(input, changeOf(sales, flight.aircraft).counts);
-  return replaceSales(tx, sales, flight, now);
+  return replaceSales(tx, sales, flight, now, previous);
 }
 
 export async function saveFlight(store, owner, input, now, allocateId = () => crypto.randomUUID()) {
@@ -175,6 +183,44 @@ export async function removeFlight(store, owner, input, now) {
       flights: flights.filter(({ id }) => id !== input.id),
       action: 'schedule-remove',
       target: input.id,
+    };
+  });
+}
+
+// Until the aircraft leaves the stand the administrator may cancel a ticket (DA-FR-199).
+export function beforeDeparture(id, live, flights) {
+  const own = live?.id === id ? live : null;
+  const flight = flights.find((item) => item.id === id);
+  if (own?.blockOffAt) return false;
+  return flight ? AWAITING.includes(flight.status) : ['planned', 'active'].includes(own?.status);
+}
+
+// The administrator cancels the ticket of one passenger (DA-FR-199).
+export async function cancelTicket(store, owner, input, now) {
+  const reference = clean(input?.reference);
+  if (!/^[a-f0-9-]{36}$/.test(reference)) refuse('invalid');
+  return store.transaction(async (tx) => {
+    const [booking, live, schedule] = await tx.get(
+      'reservationBookings/' + reference,
+      CURRENT_PATH,
+      SCHEDULE_PATH,
+    );
+    const sale = booking && !booking.cancelled && (await readSale(tx, booking, reference));
+    if (!sale) refuse('noTicket');
+    const flights = listed(schedule);
+    if (!beforeDeparture(sale.ticket.id, live, flights)) refuse('closed');
+    const ticket = currentTicket(sale.ticket, live, flights);
+    return {
+      result: { reference },
+      writes: [
+        ...cancelSale(tx, { ...sale, ticket }, now),
+        tx.create('adminLog/' + crypto.randomUUID(), {
+          action: 'ticket-cancel',
+          target: reference,
+          by: owner,
+          at: now,
+        }),
+      ],
     };
   });
 }

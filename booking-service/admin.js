@@ -1,4 +1,4 @@
-import { SCHEDULE_PATH } from './schedule.js';
+import { beforeDeparture, listed, SCHEDULE_PATH } from './schedule.js';
 
 const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
 
@@ -6,10 +6,8 @@ const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
 // Eligibility and seats are never changed here (DA-FR-130, DA-FR-194).
 export async function manifest(store, currentPath = 'liveFlight/current', id = '') {
   const current = await store.get(currentPath);
-  const flight =
-    id && id !== current?.id
-      ? (await store.get(SCHEDULE_PATH))?.flights?.find((item) => item.id === id)
-      : current;
+  const flights = listed(await store.get(SCHEDULE_PATH));
+  const flight = id && id !== current?.id ? flights.find((item) => item.id === id) : current;
   if (!flight || typeof flight.id !== 'string' || !uuid.test(flight.id))
     return { flight: null, rows: [] };
   const bookings = (await store.listDocuments('reservationBookings')).filter(
@@ -29,7 +27,10 @@ export async function manifest(store, currentPath = 'liveFlight/current', id = '
   }
   rows.sort((a, b) => String(a.seat).localeCompare(String(b.seat), 'en', { numeric: true }));
   return {
+    // While it is true a ticket can be cancelled (DA-FR-199).
+    open: beforeDeparture(flight.id, current, flights),
     flight: {
+      departsAt: flight.departsAt ?? 0,
       callsign: flight.callsign,
       departure: flight.departure,
       arrival: flight.arrival,

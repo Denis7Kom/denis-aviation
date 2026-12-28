@@ -17,12 +17,12 @@
     "dffe668dbbf62514728574c32ebc29506b1d9ce7e3ab5f7092b4d7fae7d6e164",
     "f71f7b3017b260ff2d75bdf797e6aee4787ba8ae2eb317dcd5ce4e9fe05cd801"
   ],
-  "static": { "index.html": "6e3ad70b3c530247a458fedb9f3bbf52b8a6d556ee54f6fe8bdea0621e83d4a7" },
+  "static": { "index.html": "d62efb71e479b3f955b7bb4e79023d13ab664d0d015aaf59b9c526e8c07db6a7" },
   "renderer": "9b5054080a9bd04374c321fb9dcf3abd7d0e48489a64dff9c076ab42f87a4245",
-  "stylesheet": "b2d9c2f413646aeebcdaefe0cab1566318586210bf2a3a88a29233fffdbc9d5d",
+  "stylesheet": "0c8aad3b080c095ec710a8d61292151a3fc17cf44fc89f2c6b650148ffc5114e",
   "gallery": "5dfe94faa660912a70a26a1d4f45d43e7b3687f731fffbd75da925bfdfd07e86",
   "reviewedChange": {
     "date": "2026-12-28",
-    "scope": "Official texts and notices of an aircraft change for Issue 314"
+    "scope": "Notices of a cancelled or moved flight and ticket cancellation by the administrator for Issue 317"
   }
 }

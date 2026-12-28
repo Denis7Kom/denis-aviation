@@ -163,6 +163,20 @@ export async function assertBookingTransactions(environment, project, host) {
     seats.map((seat) => [seat.id, seat.reference]),
     [['2A', next.reference]],
   );
+  // DA-FR-198, 199: a new time keeps the ticket; the administrator cancels one ticket.
+  const later = { ...change, time: '16:00', confirmed: 1 };
+  assert.equal((await admin(later)).status, 200);
+  const moved = await store.get('reservationBookings/' + next.reference);
+  assert.equal(moved.movedFrom, Date.parse(date + 'T14:00Z'));
+  const { itinerary } = (await call('/availability?flight=' + id)).data;
+  const sold = await call('/reservations', 'elena', {
+    ...passenger('14C', 'economy', 'E'),
+    ...{ family: itinerary.family, version: itinerary.version },
+  });
+  assert.equal(sold.status, 200);
+  const { reference } = sold.data;
+  assert.equal((await call('/admin/ticket/cancel', 'owner', { reference })).status, 200);
+  assert.equal(await store.get('reservationFlights/' + id + '/seats/14C'), null);
   assert.equal((await admin({ action: 'end', id, status: 'cancelled', confirmed: 1 })).status, 200);
   assert.deepEqual(await store.listDocuments('reservationFlights/' + id + '/seats'), []);
   assert.ok(

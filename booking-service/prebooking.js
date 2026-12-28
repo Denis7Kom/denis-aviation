@@ -93,10 +93,10 @@ export async function readSales(tx, id) {
   return { id, bound, seats, sold };
 }
 
-const cancelled = (tx, { uid, ticket }, flight, now, cancelReason, more = {}) => [
+const cancelled = (tx, { uid, ticket }, flight, now, cancelReason, { moved, ...more } = {}) => [
   tx.update(ticketPath(uid, ticket.reference), {
     ...ticket,
-    departsAt: flight.departsAt,
+    ...(flight?.departsAt ? { departsAt: flight.departsAt } : {}),
     status: 'cancelled',
     cancelledAt: now,
     cancelReason,
@@ -104,8 +104,9 @@ const cancelled = (tx, { uid, ticket }, flight, now, cancelReason, more = {}) =>
   }),
   tx.update(bookingPath(ticket.reference), {
     ...{ uid, flight: ticket.id, cancelled: true },
-    // The notifier looks for changes of the aircraft by this time (DA-FR-197).
-    ...(cancelReason === 'flight' ? {} : { changedAt: now }),
+    // The notifier looks for changes by this time (DA-FR-197 to 199).
+    changedAt: now,
+    ...(moved ? { movedFrom: moved } : {}),
   }),
 ];
 
@@ -118,6 +119,45 @@ export function cancelSales(tx, { id, seats, sold }, flight, now) {
     ]),
     ...seats.map((seat) => tx.delete(seatPath(id, seat.id))),
   ];
+}
+
+// DA-FR-199: one ticket is cancelled, its seat is on sale again.
+export function cancelSale(tx, { uid, ticket, seat }, now) {
+  return [
+    ...cancelled(tx, { uid, ticket }, null, now, 'admin'),
+    tx.delete(lockPath(uid, ticket.id)),
+    ...(seat?.reference === ticket.reference ? [tx.delete(seatPath(ticket.id, ticket.seat))] : []),
+  ];
+}
+
+// The valid ticket behind a reference, with the seat that it holds.
+export async function readSale(tx, booking, reference) {
+  const [ticket] = await tx.get(ticketPath(booking.uid, reference));
+  if (!ticket || ticket.status === 'cancelled') return null;
+  const [seat] = await tx.get(seatPath(ticket.id, ticket.seat));
+  return { uid: booking.uid, ticket, seat };
+}
+
+// The notifier tells a change after a minute at the earliest and after about six at the latest.
+const UNTOLD = 60_000;
+const TOLD = 6 * UNTOLD;
+
+// DA-FR-198: the tickets stay and hold the new time; the notifier finds the former one.
+export async function moveSales(tx, { id, sold }, previous, flight, now) {
+  const bookings = await tx.get(...sold.map(({ ticket }) => bookingPath(ticket.reference)));
+  return sold.flatMap(({ uid, ticket }, index) => {
+    const { changedAt, movedFrom } = bookings[index] ?? {};
+    const age = movedFrom ? now - changedAt : TOLD;
+    const back = movedFrom === flight.departsAt;
+    const former = age < (back ? UNTOLD : TOLD) ? movedFrom : previous.departsAt;
+    return [
+      tx.update(ticketPath(uid, ticket.reference), { ...ticket, departsAt: flight.departsAt }),
+      tx.update(bookingPath(ticket.reference), {
+        ...{ uid, flight: id },
+        ...(former === flight.departsAt ? {} : { changedAt: now, movedFrom: former }),
+      }),
+    ];
+  });
 }
 
 // Another route or type without a valid ticket: the flight is sold from the beginning.
@@ -148,8 +188,10 @@ export function changeOf({ sold }, aircraft) {
 }
 
 // DA-FR-195: every ticket for the former aircraft is cancelled and replaced in one transaction.
-export function replaceSales(tx, sales, flight, now, allocateId = () => crypto.randomUUID()) {
+export function replaceSales(tx, sales, flight, now, previous = flight) {
   const { id, bound, seats } = sales;
+  // A new time comes in the same notice (DA-FR-198).
+  const moved = previous.departsAt === flight.departsAt ? 0 : previous.departsAt;
   if (!bound) return [];
   const { plan, kept } = changeOf(sales, flight.aircraft);
   const { family, version } = resolveCabinLayout(flight.aircraft);
@@ -165,9 +207,12 @@ export function replaceSales(tx, sales, flight, now, allocateId = () => crypto.r
       );
       continue;
     }
-    const reference = allocateId();
+    const reference = crypto.randomUUID();
     writes.push(
-      ...cancelled(tx, { uid, ticket }, flight, now, 'aircraft', { replacedBy: reference }),
+      ...cancelled(tx, { uid, ticket }, flight, now, 'aircraft', {
+        replacedBy: reference,
+        moved,
+      }),
       tx.create(ticketPath(uid, reference), {
         ...ticket,
         reference,

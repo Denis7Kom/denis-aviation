@@ -1,5 +1,6 @@
 import { createSeatMap, findSeat, seatFacts } from '../booking/seat-map.js';
 import { resolveCabinLayout } from '../data/cabin-layouts.js';
+import { confirm } from './confirm.js';
 import { copy, language, note } from './copy.js';
 
 const over = ['completed', 'closed'];
@@ -10,14 +11,16 @@ function cell(content) {
   return node;
 }
 
-// The aircraft of the current flight with its passengers (DA-FR-177). Reading only.
-export function createAboard(card) {
+// The aircraft of the current flight with its passengers (DA-FR-177). `cancel` sends the
+// cancellation of one ticket to the service (DA-FR-199).
+export function createAboard(card, cancel) {
   const find = (name) => card.querySelector('[data-admin-' + name + ']');
   const line = find('flight');
   const count = find('count');
   const message = find('manifest-note');
   const seatLine = find('seat');
   const table = find('table');
+  const result = find('ticket-note');
   const body = find('rows');
   let data = null;
   let status = '';
@@ -32,6 +35,38 @@ export function createAboard(card) {
   function facts(row, layout) {
     const seat = findSeat(layout, row.seat);
     return seat ? seatFacts(seat, language()) : { cabin: row.cabin, place: '' };
+  }
+
+  function cancelButton(row, layout) {
+    const { cancelTicket, ticketWindow: words } = copy[language()];
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'button';
+    button.textContent = cancelTicket;
+    button.setAttribute('aria-label', `${cancelTicket}: ${row.seat}, ${row.passenger}`);
+    button.addEventListener('click', async () => {
+      const { callsign, departure, arrival, departsAt } = data.flight;
+      const when = new Intl.DateTimeFormat(language(), {
+        dateStyle: 'long',
+        timeStyle: 'short',
+        hourCycle: 'h23',
+        timeZone: 'UTC',
+      });
+      const route = `${callsign} ${departure} → ${arrival}`.trim();
+      const seat = [row.seat, facts(row, layout).cabin].filter(Boolean).join(', ');
+      const agreed = await confirm({
+        ...words,
+        lead: words.lead(route + (departsAt ? `, ${when.format(departsAt)} UTC` : '')),
+        facts: [row.passenger, seat, row.reference].map((value, i) => [words.rows[i], value]),
+      });
+      if (!agreed) return;
+      card.inert = true;
+      const code = await cancel(row.reference);
+      card.inert = false;
+      note(result, code);
+      result.focus();
+    });
+    return button;
   }
 
   function render() {
@@ -72,6 +107,7 @@ export function createAboard(card) {
     } else seatLine.textContent = text.pressSeat;
 
     table.hidden = !rows.length;
+    find('cancel').hidden = !data?.open;
     body.replaceChildren(
       ...rows.map((row) => {
         const item = document.createElement('tr');
@@ -82,6 +118,7 @@ export function createAboard(card) {
           cell(facts(row, layout).cabin),
           cell(date.format(row.confirmedAt)),
           cell(row.reference),
+          ...(data.open ? [cell(cancelButton(row, layout))] : []),
         );
         return item;
       }),
@@ -103,6 +140,7 @@ export function createAboard(card) {
       data = null;
       chosen = '';
       render();
+      note(result, '');
       note(message, 'loading');
     },
   };
