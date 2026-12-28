@@ -1480,7 +1480,7 @@
     const { text } = facts;
     const mark = facts.callsign === "—" ? facts.arrival : facts.callsign;
     const print = ([x, y, turn], color, airport, word, order) => stamp(x, y, turn, color, [airport, mark, word], order);
-    const first = (place) => print(place, colors.red, facts.departure, text.confirmed, 0);
+    const first = (place2) => print(place2, colors.red, facts.departure, text.confirmed, 0);
     if (facts.arrived)
       return first(left) + print(right, colors.green, facts.arrival, text.arrived, 1);
     if (facts.replaced)
@@ -1528,7 +1528,7 @@
         city: 190,
         arc: "M206 126 Q336 30 456 120",
         plane: "456 120) rotate(37"
-      }) + stamps(facts, [336, 166, -8], [276, 168, -8], [398, 172, 6]) + `<path d="M36 218H636" stroke="${colors.line}"/>` + rows.map(([x, key, width, accent]) => field(x, 244, text[key], facts[key], width, accent, key)).join("") + more.map(([x, key, width]) => field(x, 298, text[key], facts[key], width, void 0, key)).join("") + `<path d="M671 6V348" stroke="${colors.muted}" stroke-dasharray="3 6"/>`,
+      }) + stamps(facts, [336, 166, -8], [270, 168, -8], [403, 172, 6]) + `<path d="M36 218H636" stroke="${colors.line}"/>` + rows.map(([x, key, width, accent]) => field(x, 244, text[key], facts[key], width, accent, key)).join("") + more.map(([x, key, width]) => field(x, 298, text[key], facts[key], width, void 0, key)).join("") + `<path d="M671 6V348" stroke="${colors.muted}" stroke-dasharray="3 6"/>`,
       stub: `<rect x="672" width="228" height="348" fill="${colors.stub}"/><rect x="672" width="228" height="6" fill="${colors.blue}"/>` + write(694, 42, "Carta d’imbarco", {
         size: 16,
         color: colors.blue,
@@ -1825,8 +1825,8 @@ ${table}
         height: Math.abs(y1 - y0)
       };
     };
-    const box = (name, radius, ...place) => {
-      const { x, y, width: w, height: h } = frame(...place);
+    const box = (name, radius, ...place2) => {
+      const { x, y, width: w, height: h } = frame(...place2);
       return `<rect class="${name}" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="${radius}"/>`;
     };
     let edge = cabin / 2;
@@ -1908,7 +1908,7 @@ ${table}
             if (lane === 0) start2 = a0;
             if (lane === sides.length - 1) start2 = a1 + own * block.length;
             block.forEach((data, column) => {
-              const place = frame(l0, l1, start2 - column * own, start2 - (column + 1) * own);
+              const place2 = frame(l0, l1, start2 - column * own, start2 - (column + 1) * own);
               const centre = wide2 && lanes.length === 3 && lane === 1;
               const windowAtA = centre ? column === 0 : lane === 0;
               const byWindow = centre ? !data.attributes.includes("pair") : row.number % 2 === 1;
@@ -1920,10 +1920,10 @@ ${table}
                 close: towardA === tall2 ? "start" : "end",
                 console: (centre ? column === 0 : lane > 0) !== tall2,
                 tall: tall2,
-                along: tall2 ? place.height : place.width,
-                across: tall2 ? place.width : place.height
+                along: tall2 ? place2.height : place2.width,
+                across: tall2 ? place2.width : place2.height
               });
-              seats.push({ seat: data, suite, art, ...place });
+              seats.push({ seat: data, suite, art, ...place2 });
             });
           });
           const [x, y] = point((l0 + l1) / 2, (sides[0][1] + sides[1][0]) / 2);
@@ -2864,7 +2864,9 @@ ${table}
       flight: "Рейс отменён, билет больше не действует.",
       seats: "Самолёт заменён, и мест на всех не хватило. Вам не досталось места, билет отменён.",
       aircraft: "Самолёт заменён, этот билет отменён. Вместо него выдан новый.",
-      change: (from, to, seat2, cabin) => `Самолёт заменён: вместо ${from} полетит ${to}. Ваше место ${seat2}, ${cabin}. Доплачивать не нужно.`
+      change: (from, to) => `Самолёт заменён: вместо ${from} полетит ${to}. Доплачивать не нужно.`,
+      sameSeat: (seat2) => `Ваше место прежнее: ${seat2}.`,
+      newSeat: (from, to) => `Ваше место было ${from}, стало ${to}.`
     },
     en: {
       heading: "Your ticket",
@@ -2878,7 +2880,9 @@ ${table}
       flight: "The flight is cancelled, this ticket is no longer valid.",
       seats: "The aircraft was changed and has fewer seats. There was no seat left for you, the ticket is cancelled.",
       aircraft: "The aircraft was changed and this ticket is cancelled. A new one was issued instead.",
-      change: (from, to, seat2, cabin) => `The aircraft was changed from ${from} to ${to}. Your seat is ${seat2}, ${cabin}. There is nothing to pay.`
+      change: (from, to) => `The aircraft was changed from ${from} to ${to}. There is nothing to pay.`,
+      sameSeat: (seat2) => `Your seat is the same: ${seat2}.`,
+      newSeat: (from, to) => `Your seat was ${from}, now it is ${to}.`
     },
     it: {
       heading: "Il tuo biglietto",
@@ -2892,7 +2896,9 @@ ${table}
       flight: "Il volo è cancellato, il biglietto non è più valido.",
       seats: "L’aereo è cambiato e ha meno posti. Per te non è rimasto un posto, il biglietto è annullato.",
       aircraft: "L’aereo è cambiato e questo biglietto è annullato. Al suo posto ne è stato emesso uno nuovo.",
-      change: (from, to, seat2, cabin) => `L’aereo è cambiato: ${to} al posto di ${from}. Il tuo posto è ${seat2}, ${cabin}. Non c’è nulla da pagare.`
+      change: (from, to) => `L’aereo è cambiato: ${to} al posto di ${from}. Non c’è nulla da pagare.`,
+      sameSeat: (seat2) => `Il tuo posto resta ${seat2}.`,
+      newSeat: (from, to) => `Il tuo posto era ${from}, ora è ${to}.`
     }
   };
   function node2(tag, text = "", className = "") {
@@ -2901,6 +2907,7 @@ ${table}
     element.textContent = text;
     return element;
   }
+  var place = ({ seat: seat2, cabin }) => `${seat2} (${cabin})`;
   function fareRows(pricing, language) {
     const text = labels3[language];
     const money = new Intl.NumberFormat(language, { style: "currency", currency: "EUR" });
@@ -3002,7 +3009,7 @@ ${table}
         passes.append(old, card);
       }
       container.replaceChildren(node2("h3", text.heading), news, passes, foot, problem);
-      news.textContent = cancelled ? text[ticket2.cancelReason] ?? text.flight : before ? text.change(former.aircraft, ticket2.aircraft, facts.seat, facts.cabin) : "";
+      news.textContent = cancelled ? text[ticket2.cancelReason] ?? text.flight : before ? text.change(former.aircraft, ticket2.aircraft) + " " + (place(before) === place(facts) ? text.sameSeat(place(facts)) : text.newSeat(place(before), place(facts))) : "";
       news.hidden = !news.textContent;
     }
     show.print = (play) => {
@@ -3243,11 +3250,11 @@ ${table}
   function renderTicket() {
     showTicket(ticket, locale(), journeys);
   }
-  function wings(place) {
+  function wings(place2) {
     const badge = node3("span", "", "podium-wings");
     badge.setAttribute("aria-hidden", "true");
     const wing = '<path d="M100 27C118 15 140 11 158 13 150 25 126 32 102 35Z"/><path d="M103 38C120 36 134 32 148 28 140 40 122 46 102 47Z"/><path d="M101 50C113 50 124 47 134 43 127 54 113 59 97 58Z"/>';
-    badge.innerHTML = `<svg viewBox="0 0 160 76"><defs><linearGradient id="podium-metal-${place}" x2="0" y2="1"><stop class="metal-high"/><stop class="metal-mid" offset=".5"/><stop class="metal-low" offset="1"/></linearGradient></defs><g fill="url(#podium-metal-${place})">${wing}<g transform="matrix(-1 0 0 1 160 0)">${wing}</g><circle cx="80" cy="38" r="27"/></g><circle class="podium-ring" cx="80" cy="38" r="21"/><path class="podium-star" d="M80 22l4.7 10.1 11 1.3-8.1 7.5 2.2 10.9-9.8-5.5-9.8 5.5 2.2-10.9-8.1-7.5 11-1.3z"/></svg>`;
+    badge.innerHTML = `<svg viewBox="0 0 160 76"><defs><linearGradient id="podium-metal-${place2}" x2="0" y2="1"><stop class="metal-high"/><stop class="metal-mid" offset=".5"/><stop class="metal-low" offset="1"/></linearGradient></defs><g fill="url(#podium-metal-${place2})">${wing}<g transform="matrix(-1 0 0 1 160 0)">${wing}</g><circle cx="80" cy="38" r="27"/></g><circle class="podium-ring" cx="80" cy="38" r="21"/><path class="podium-star" d="M80 22l4.7 10.1 11 1.3-8.1 7.5 2.2 10.9-9.8-5.5-9.8 5.5 2.2-10.9-8.1-7.5 11-1.3z"/></svg>`;
     return badge;
   }
   var drawnTop = "";
@@ -3263,10 +3270,10 @@ ${table}
     const text = copy();
     const hours = new Intl.NumberFormat(locale(), { maximumFractionDigits: 1 });
     const rows = node3("ol", "", "podium");
-    for (let place = 1; place <= 3; place++) {
-      const item = top[place - 1];
+    for (let place2 = 1; place2 <= 3; place2++) {
+      const item = top[place2 - 1];
       const row = node3("li");
-      row.dataset.place = place;
+      row.dataset.place = place2;
       const holder = node3("div", "", "podium-holder");
       if (item)
         holder.append(
@@ -3282,9 +3289,9 @@ ${table}
         row.dataset.free = "";
         holder.append(node3("b", text.topFree));
       }
-      const block = node3("span", String(place), "podium-step");
+      const block = node3("span", String(place2), "podium-step");
       block.setAttribute("aria-hidden", "true");
-      row.append(wings(place), holder, block);
+      row.append(wings(place2), holder, block);
       rows.append(row);
     }
     topNode.replaceChildren(

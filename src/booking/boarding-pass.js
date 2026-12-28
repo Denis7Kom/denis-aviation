@@ -365,7 +365,7 @@ function wide(facts, id) {
         arc: 'M206 126 Q336 30 456 120',
         plane: '456 120) rotate(37',
       }) +
-      stamps(facts, [336, 166, -8], [276, 168, -8], [398, 172, 6]) +
+      stamps(facts, [336, 166, -8], [270, 168, -8], [403, 172, 6]) +
       `<path d="M36 218H636" stroke="${colors.line}"/>` +
       rows
         .map(([x, key, width, accent]) => field(x, 244, text[key], facts[key], width, accent, key))

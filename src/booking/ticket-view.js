@@ -15,8 +15,9 @@ const labels = {
     flight: 'Рейс отменён, билет больше не действует.',
     seats: 'Самолёт заменён, и мест на всех не хватило. Вам не досталось места, билет отменён.',
     aircraft: 'Самолёт заменён, этот билет отменён. Вместо него выдан новый.',
-    change: (from, to, seat, cabin) =>
-      `Самолёт заменён: вместо ${from} полетит ${to}. Ваше место ${seat}, ${cabin}. Доплачивать не нужно.`,
+    change: (from, to) => `Самолёт заменён: вместо ${from} полетит ${to}. Доплачивать не нужно.`,
+    sameSeat: (seat) => `Ваше место прежнее: ${seat}.`,
+    newSeat: (from, to) => `Ваше место было ${from}, стало ${to}.`,
   },
   en: {
     heading: 'Your ticket',
@@ -32,8 +33,10 @@ const labels = {
       'The aircraft was changed and has fewer seats. There was no seat left for you, the ticket is cancelled.',
     aircraft:
       'The aircraft was changed and this ticket is cancelled. A new one was issued instead.',
-    change: (from, to, seat, cabin) =>
-      `The aircraft was changed from ${from} to ${to}. Your seat is ${seat}, ${cabin}. There is nothing to pay.`,
+    change: (from, to) =>
+      `The aircraft was changed from ${from} to ${to}. There is nothing to pay.`,
+    sameSeat: (seat) => `Your seat is the same: ${seat}.`,
+    newSeat: (from, to) => `Your seat was ${from}, now it is ${to}.`,
   },
   it: {
     heading: 'Il tuo biglietto',
@@ -49,8 +52,9 @@ const labels = {
       'L’aereo è cambiato e ha meno posti. Per te non è rimasto un posto, il biglietto è annullato.',
     aircraft:
       'L’aereo è cambiato e questo biglietto è annullato. Al suo posto ne è stato emesso uno nuovo.',
-    change: (from, to, seat, cabin) =>
-      `L’aereo è cambiato: ${to} al posto di ${from}. Il tuo posto è ${seat}, ${cabin}. Non c’è nulla da pagare.`,
+    change: (from, to) => `L’aereo è cambiato: ${to} al posto di ${from}. Non c’è nulla da pagare.`,
+    sameSeat: (seat) => `Il tuo posto resta ${seat}.`,
+    newSeat: (from, to) => `Il tuo posto era ${from}, ora è ${to}.`,
   },
 };
 
@@ -60,6 +64,8 @@ function node(tag, text = '', className = '') {
   element.textContent = text;
   return element;
 }
+
+const place = ({ seat, cabin }) => `${seat} (${cabin})`;
 
 export function fareRows(pricing, language) {
   const text = labels[language];
@@ -178,7 +184,11 @@ export function ticketView(container) {
     news.textContent = cancelled
       ? (text[ticket.cancelReason] ?? text.flight)
       : before
-        ? text.change(former.aircraft, ticket.aircraft, facts.seat, facts.cabin)
+        ? text.change(former.aircraft, ticket.aircraft) +
+          ' ' +
+          (place(before) === place(facts)
+            ? text.sameSeat(place(facts))
+            : text.newSeat(place(before), place(facts)))
         : '';
     news.hidden = !news.textContent;
   }

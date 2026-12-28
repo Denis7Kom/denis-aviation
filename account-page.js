@@ -1433,7 +1433,7 @@
     const { text } = facts;
     const mark = facts.callsign === "—" ? facts.arrival : facts.callsign;
     const print = ([x, y, turn], color, airport, word, order) => stamp(x, y, turn, color, [airport, mark, word], order);
-    const first = (place) => print(place, colors.red, facts.departure, text.confirmed, 0);
+    const first = (place2) => print(place2, colors.red, facts.departure, text.confirmed, 0);
     if (facts.arrived)
       return first(left) + print(right, colors.green, facts.arrival, text.arrived, 1);
     if (facts.replaced)
@@ -1481,7 +1481,7 @@
         city: 190,
         arc: "M206 126 Q336 30 456 120",
         plane: "456 120) rotate(37"
-      }) + stamps(facts, [336, 166, -8], [276, 168, -8], [398, 172, 6]) + `<path d="M36 218H636" stroke="${colors.line}"/>` + rows.map(([x, key, width, accent]) => field(x, 244, text[key], facts[key], width, accent, key)).join("") + more.map(([x, key, width]) => field(x, 298, text[key], facts[key], width, void 0, key)).join("") + `<path d="M671 6V348" stroke="${colors.muted}" stroke-dasharray="3 6"/>`,
+      }) + stamps(facts, [336, 166, -8], [270, 168, -8], [403, 172, 6]) + `<path d="M36 218H636" stroke="${colors.line}"/>` + rows.map(([x, key, width, accent]) => field(x, 244, text[key], facts[key], width, accent, key)).join("") + more.map(([x, key, width]) => field(x, 298, text[key], facts[key], width, void 0, key)).join("") + `<path d="M671 6V348" stroke="${colors.muted}" stroke-dasharray="3 6"/>`,
       stub: `<rect x="672" width="228" height="348" fill="${colors.stub}"/><rect x="672" width="228" height="6" fill="${colors.blue}"/>` + write(694, 42, "Carta d’imbarco", {
         size: 16,
         color: colors.blue,
@@ -1697,12 +1697,12 @@ ${table}
     clearProps: "transform"
   });
   var CHANGE = {
-    look: 0.35,
+    look: 0.25,
     strike: 0.22,
     recoil: 0.55,
     tear: 0.75,
     fade: 0.45,
-    print: 1.25,
+    print: 1.15,
     flap: 0.075
   };
   var shownPicture = (card) => [...card.children].find((item) => item.getBoundingClientRect().width > 0);
@@ -1789,7 +1789,7 @@ ${table}
     });
     const flaps = gsap.timeline();
     changed.forEach(([field2, from], index) => flaps.add(flap(gsap, field2, from), index * 0.07));
-    const run = gsap.timeline({ paused: true }).set(bits, { opacity: 0 }).add(hit(gsap, old, before.querySelector(".pass-void"), -14), CHANGE.look).add(tearOff(gsap, before, bits), "-=0.3").fromTo(
+    const run = gsap.timeline({ paused: true }).set([...bits, head], { opacity: 0 }).add(hit(gsap, old, before.querySelector(".pass-void"), -14), CHANGE.look).add(tearOff(gsap, before, bits), "-=0.3").fromTo(
       paper,
       { opacity: 1, filter: "grayscale(0)" },
       { opacity: 0.55, filter: "grayscale(.75)", duration: CHANGE.fade, ease: "power1.inOut" },
@@ -1892,7 +1892,9 @@ ${table}
       flight: "Рейс отменён, билет больше не действует.",
       seats: "Самолёт заменён, и мест на всех не хватило. Вам не досталось места, билет отменён.",
       aircraft: "Самолёт заменён, этот билет отменён. Вместо него выдан новый.",
-      change: (from, to, seat, cabin) => `Самолёт заменён: вместо ${from} полетит ${to}. Ваше место ${seat}, ${cabin}. Доплачивать не нужно.`
+      change: (from, to) => `Самолёт заменён: вместо ${from} полетит ${to}. Доплачивать не нужно.`,
+      sameSeat: (seat) => `Ваше место прежнее: ${seat}.`,
+      newSeat: (from, to) => `Ваше место было ${from}, стало ${to}.`
     },
     en: {
       heading: "Your ticket",
@@ -1906,7 +1908,9 @@ ${table}
       flight: "The flight is cancelled, this ticket is no longer valid.",
       seats: "The aircraft was changed and has fewer seats. There was no seat left for you, the ticket is cancelled.",
       aircraft: "The aircraft was changed and this ticket is cancelled. A new one was issued instead.",
-      change: (from, to, seat, cabin) => `The aircraft was changed from ${from} to ${to}. Your seat is ${seat}, ${cabin}. There is nothing to pay.`
+      change: (from, to) => `The aircraft was changed from ${from} to ${to}. There is nothing to pay.`,
+      sameSeat: (seat) => `Your seat is the same: ${seat}.`,
+      newSeat: (from, to) => `Your seat was ${from}, now it is ${to}.`
     },
     it: {
       heading: "Il tuo biglietto",
@@ -1920,7 +1924,9 @@ ${table}
       flight: "Il volo è cancellato, il biglietto non è più valido.",
       seats: "L’aereo è cambiato e ha meno posti. Per te non è rimasto un posto, il biglietto è annullato.",
       aircraft: "L’aereo è cambiato e questo biglietto è annullato. Al suo posto ne è stato emesso uno nuovo.",
-      change: (from, to, seat, cabin) => `L’aereo è cambiato: ${to} al posto di ${from}. Il tuo posto è ${seat}, ${cabin}. Non c’è nulla da pagare.`
+      change: (from, to) => `L’aereo è cambiato: ${to} al posto di ${from}. Non c’è nulla da pagare.`,
+      sameSeat: (seat) => `Il tuo posto resta ${seat}.`,
+      newSeat: (from, to) => `Il tuo posto era ${from}, ora è ${to}.`
     }
   };
   function node2(tag, text = "", className = "") {
@@ -1929,6 +1935,7 @@ ${table}
     element.textContent = text;
     return element;
   }
+  var place = ({ seat, cabin }) => `${seat} (${cabin})`;
   function fareRows(pricing, language2) {
     const text = labels4[language2];
     const money = new Intl.NumberFormat(language2, { style: "currency", currency: "EUR" });
@@ -2030,7 +2037,7 @@ ${table}
         passes.append(old, card);
       }
       container.replaceChildren(node2("h3", text.heading), news, passes, foot, problem);
-      news.textContent = cancelled ? text[ticket.cancelReason] ?? text.flight : before ? text.change(former.aircraft, ticket.aircraft, facts.seat, facts.cabin) : "";
+      news.textContent = cancelled ? text[ticket.cancelReason] ?? text.flight : before ? text.change(former.aircraft, ticket.aircraft) + " " + (place(before) === place(facts) ? text.sameSeat(place(facts)) : text.newSeat(place(before), place(facts))) : "";
       news.hidden = !news.textContent;
     }
     show.print = (play) => {

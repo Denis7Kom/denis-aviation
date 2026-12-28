@@ -248,12 +248,12 @@ export async function printPass(card) {
 }
 
 const CHANGE = {
-  look: 0.35,
+  look: 0.25,
   strike: 0.22,
   recoil: 0.55,
   tear: 0.75,
   fade: 0.45,
-  print: 1.25,
+  print: 1.15,
   flap: 0.075,
 };
 const shownPicture = (card) =>
@@ -370,7 +370,7 @@ export async function replacePass(pair) {
   changed.forEach(([field, from], index) => flaps.add(flap(gsap, field, from), index * 0.07));
   const run = gsap
     .timeline({ paused: true })
-    .set(bits, { opacity: 0 })
+    .set([...bits, head], { opacity: 0 })
     .add(hit(gsap, old, before.querySelector('.pass-void'), -14), CHANGE.look)
     .add(tearOff(gsap, before, bits), '-=0.3')
     .fromTo(

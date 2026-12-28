@@ -45,6 +45,23 @@ const assert = require('node:assert/strict');
     assert.equal(svg.split('class="pass-bar"').length - 1, code128('2A9F04CD').bars.length);
   }
 
+  // TCS-PRE-07: the marks of a cancelled ticket and of the one issued instead, before a callsign.
+  const planned = { ...ticket, callsign: '', departsAt: Date.parse('2027-01-10T14:00:00Z') };
+  for (const [language, cancelled, replaced] of [
+    ['ru', 'ОТМЕНЁН', 'ЗАМЕНА РЕЙСА'],
+    ['en', 'CANCELLED', 'FLIGHT CHANGE'],
+    ['it', 'ANNULLATO', 'CAMBIO VOLO'],
+  ])
+    for (const layout of ['wide', 'tall']) {
+      const draw = (more) => passSvg(passFacts({ ...planned, ...more }, language), { layout });
+      const old = draw({ status: 'cancelled' });
+      assert.ok(values(old).includes(cancelled) && old.includes('pass-cancelled'));
+      const next = draw({ replaces: 'old' });
+      assert.ok(values(next).includes(replaced) && !values(next).includes(cancelled));
+      assert.ok(values(next).some((value) => value.includes('14:00 UTC')));
+      assert.ok(!/undefined|NaN/.test(old + next));
+    }
+
   // Long names shrink and then end with an ellipsis; markup stays text.
   const long = values(passSvg(passFacts({ ...ticket, passenger: 'Ж'.repeat(121) }, 'ru')));
   const name = long.find((value) => value.startsWith('ЖЖ'));

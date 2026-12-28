@@ -9694,7 +9694,7 @@ form:not([hidden]) ~ .admin-no-gates {
   margin-block: 8px 16px;
 }
 .flight-choice[hidden] {
-  display: none;
+  display: none !important;
 }
 .flight-option {
   display: grid;
@@ -9737,9 +9737,13 @@ form:not([hidden]) ~ .admin-no-gates {
 .cabinet-rows li[data-replaced] strong {
   text-decoration: line-through;
 }
-.ticket-news {
+.booking-ticket .ticket-news {
   max-width: 70ch;
   margin: 0 0 18px;
+}
+/* The falling stamp is larger than the ticket: it must not widen the page. */
+.booking-ticket:has(.pass-pair) {
+  overflow: clip;
 }
 .pass-pair {
   position: relative;
@@ -9793,8 +9797,12 @@ form:not([hidden]) ~ .admin-no-gates {
   }
 }
 @media (max-width: 640px) {
+  .flight-choice {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  }
   .flight-option {
-    flex: 1 1 100%;
+    padding-inline: 14px;
   }
 }
 

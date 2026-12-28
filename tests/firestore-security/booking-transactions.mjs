@@ -21,7 +21,7 @@ export async function assertBookingTransactions(environment, project, host) {
   });
   const api = bookingApi({
     connect: async () => firestore({ project, token: 'owner', endpoint: 'http://' + host }),
-    authenticate: async (token) => token,
+    authenticate: async (token) => ({ uid: token, owner: token === 'owner' }),
     now: () => now,
     plan: async () => 120,
   });
@@ -97,5 +97,47 @@ export async function assertBookingTransactions(environment, project, host) {
   assert.deepEqual(await store.get('reservationFlights/' + flight.id + '/seats/25A'), {
     seat: '25A',
   });
+
+  // DA-FR-192, 193, 195: a published flight with tickets changes its type and is cancelled.
+  const date = new Date(now + 3 * 86400000).toISOString().slice(0, 10);
+  const planned = { date, time: '14:00', departure: 'LIRN', arrival: 'EGLL', status: 'published' };
+  const admin = (data) => call('/admin/schedule', 'owner', data);
+  const saved = await admin({ action: 'save', ...planned, aircraft: 'A321' });
+  assert.equal(saved.status, 200);
+  const { id } = saved.data.flights[0];
+  const { family, version } = (await call('/availability?flight=' + id)).data.itinerary;
+  const passenger = (seat, cabin, nickname) => ({
+    ...{ operation: crypto.randomUUID(), flight: id, family, version, seat, cabin, nickname },
+    departure: 'LIRN',
+    arrival: 'EGLL',
+  });
+  assert.equal(
+    (await call('/reservations', 'carla', passenger('2A', 'business', 'C'))).status,
+    200,
+  );
+  assert.equal(
+    (await call('/reservations', 'dario', passenger('12A', 'economy', 'D'))).status,
+    200,
+  );
+  const change = { action: 'save', ...planned, id, aircraft: 'A320' };
+  assert.equal((await admin(change)).data.error, 'confirm');
+  const changed = await admin({ ...change, confirmed: 2 });
+  assert.equal(changed.status, 200);
+  assert.equal(changed.data.flights[0].tickets, 2);
+  const [old, next] = (await call('/account', 'carla')).data.tickets.sort((a) =>
+    a.status === 'cancelled' ? -1 : 1,
+  );
+  assert.deepEqual([old.replacedBy, next.seat, next.cabin], [next.reference, '2A', 'economy']);
+  assert.equal((await call('/data-removal', 'dario', { confirm: true })).status, 200);
+  const seats = await store.listDocuments('reservationFlights/' + id + '/seats');
+  assert.deepEqual(
+    seats.map((seat) => [seat.id, seat.reference]),
+    [['2A', next.reference]],
+  );
+  assert.equal((await admin({ action: 'end', id, status: 'cancelled', confirmed: 1 })).status, 200);
+  assert.deepEqual(await store.listDocuments('reservationFlights/' + id + '/seats'), []);
+  assert.ok(
+    (await call('/account', 'carla')).data.tickets.every(({ status }) => status === 'cancelled'),
+  );
   console.log('PASS: real Firestore transaction race, retry, private ticket and data removal');
 }
