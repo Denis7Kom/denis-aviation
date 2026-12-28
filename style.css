@@ -10905,7 +10905,7 @@ html:not(.navigation-ready) #search-open {
 }
 
 /* Movement that explains the blocks (#352, DA-FR-234 to 237). Every rule is off with «Анимация». */
-@property --edge {
+@property --ring-turn {
   syntax: '<angle>';
   inherits: false;
   initial-value: 0deg;
@@ -11024,7 +11024,8 @@ html:not(.navigation-ready) #search-open {
     border-color: transparent;
     background:
       linear-gradient(160deg, #0f1f38, #0a1424 60%) padding-box,
-      conic-gradient(from var(--edge), #1c3150 0 62%, #8cc4ff 88%, #c2ff8a 94%, #1c3150) border-box;
+      conic-gradient(from var(--ring-turn), #1c3150 0 62%, #8cc4ff 88%, #c2ff8a 94%, #1c3150)
+        border-box;
     animation: flight-edge 9s linear infinite;
   }
   ::view-transition-group(flight-route) {
@@ -11065,7 +11066,7 @@ html:not(.navigation-ready) #search-open {
 }
 @keyframes flight-edge {
   to {
-    --edge: 360deg;
+    --ring-turn: 360deg;
   }
 }
 @keyframes block-comes {

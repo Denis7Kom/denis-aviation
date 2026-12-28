@@ -20,6 +20,11 @@ const { readFileSync } = require('node:fs');
   const layer = css.slice(css.indexOf('/* Movement that explains the blocks (#352'));
   const names = [...layer.matchAll(/@keyframes ([\w-]+)/g)].map(([, name]) => name);
   assert(names.length >= 6);
+  // A registered property has one type on the whole site: the angle of the border once took the
+  // name of the colour of the seats and turned them black (#364).
+  const before = css.slice(0, css.indexOf(layer));
+  for (const [, name] of css.matchAll(/@property (--[\w-]+)/g))
+    assert(!new RegExp(name + '(?![\\w-])').test(before), name + ' is taken by another block');
   const quiet = layer.slice(0, layer.indexOf('@media (prefers-reduced-motion: no-preference)'));
   assert(!/\banimation(?:-name)?:/.test(quiet), 'no movement outside of the media query');
   for (const [, selector] of layer.matchAll(/\n\s+([^{}\n]+) \{\n\s+(?:[^{}]*\n\s+)?animation:/g))
