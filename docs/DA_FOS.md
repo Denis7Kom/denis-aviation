@@ -11,7 +11,7 @@ This page is the map. A stage gets scenarios, use cases and test cases in [RAD](
 1. Create the flight: the owner, in «Админка» (stage 1).
 2. Publish the schedule: the public page «Полёты», part «Расписание» (stage 1).
 3. Pre-booking: passengers choose seats on a published flight (stage 2).
-4. Connect to VATSIM: the plan is matched with the planned flight (stage 2, uses DA-FR-152 and DA-FR-181).
+4. Recognise the flight: a completed flight of Live Flight is matched with the planned one by route and time, which gives «Выполнен» or «Пропущен» (stage 1, DA-FR-184). Tickets and hours of passengers use the same match in stage 2 (it also uses DA-FR-152 and DA-FR-181).
 5. Fly the flight: the existing Live Flight and the collector.
 6. Complete: history, statistics, SkyClub hours (existing).
 
@@ -24,8 +24,8 @@ The online flight is extended with the stages of planning and pre-booking; its c
 | 1     | Flight planner, schedule, next flight from the schedule    | P0       | Documents in #300 (DA-SC-62 to 64, DA-UC-48 to 50, PLAN)  |
 | 2     | Pre-booking of published flights                           | P0       | Not started: needs its own scenarios; touches the booking |
 | 3     | Fleet with individual aircraft                             | P1       | Not started                                               |
-| 4     | SimBrief integration                                       | P1       | Not started                                               |
-| 5     | Pilot analytics and the personal log                       | P1       | Not started                                               |
+| 4     | SimBrief integration and pre-flight preparation            | P1       | Not started                                               |
+| 5     | Pilot analytics and the personal log (cuts below)          | P1       | Not started                                               |
 | 6     | Automatic choice of routes                                 | P1       | Not started                                               |
 | 7     | Chains of flights and transfers; vote for new destinations | P2       | Not started                                               |
 | 8     | Replay of flights for passengers                           | P2       | Not started                                               |
@@ -54,7 +54,8 @@ Object names for the code (collection of planned flights, fields) are not invent
 ## Open decisions for the owner
 
 1. Order of the next flight: live, then by hand, then VATSIM plan, then schedule (DA-FR-185). Alternative: the schedule above the VATSIM plan.
-2. A flight not flown 2 hours after departure is «Пропущен» (DA-FR-184). Alternative: another limit, or manual closing only.
+2. A flight not recognised 2 hours after departure is «Пропущен»; a flight is recognised by route and a departure within 3 hours of the plan (DA-FR-184). Alternative: other limits, or closing by hand only.
 3. Aircraft type: only types that have a cabin template, or any ICAO type.
 4. Whether the public schedule shows the callsign and the note.
 5. Stage 2 and the privacy policy: a notice that booking has opened needs a change of the policy (see RAD, open decisions).
+6. Deployment: stage 1 changes the booking service and the Firestore rules. Merging a pull request deploys neither; the deployment of `denis-aviation-booking` and the publication of the rules each wait for the owner's separate word.
