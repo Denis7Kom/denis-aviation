@@ -291,17 +291,22 @@ export function createSeatMap(root, choose, { manifest = false } = {}) {
   let waveStart = 0;
   let folding = null;
   const tallPage = matchMedia('(max-width: 899px)');
+  const mouse = matchMedia('(pointer: fine)');
 
   function drawAircraft() {
     const text = labels[locale];
-    const source = caption ? UNKNOWN.decks[0] : layout.decks.find((item) => item.deck === deck);
+    const { decks, engines } = caption ? UNKNOWN : layout;
+    const source = caption ? decks[0] : decks.find((item) => item.deck === deck);
     drawnWidth = viewport.clientWidth;
-    const { svg, seats, width, height } = drawDeck(
-      { ...source, engines: (caption ? UNKNOWN : layout).engines },
-      { tall: tallPage.matches, width: drawnWidth || 1200 },
-    );
+    const page = drawnWidth || 1200;
+    const draw = (item, tall) =>
+      drawDeck({ ...item, engines }, { tall, width: page, close: mouse.matches });
+    // The whole aircraft is in sight: one that is longer than the page is wide stands nose up, both
+    // decks alike (DA-FR-246).
+    const tall = tallPage.matches || decks.some((item) => draw(item, false).width > page);
+    const { svg, seats, width, height } = draw(source, tall);
     const aircraft = node('div', 'aircraft');
-    aircraft.dataset.view = tallPage.matches ? 'tall' : 'wide';
+    aircraft.dataset.view = tall ? 'tall' : 'wide';
     aircraft.style.width = width + 'px';
     aircraft.style.height = height + 'px';
     aircraft.innerHTML = svg;
@@ -320,7 +325,7 @@ export function createSeatMap(root, choose, { manifest = false } = {}) {
       const letter = node('span', '', seat.id.replace(/\d+/, ''));
       Object.assign(letter.style, { left: art.x + 'px', top: art.y + 'px' });
       button.append(letter);
-      const along = tallPage.matches ? y / height : x / width;
+      const along = tall ? y / height : x / width;
       button.style.setProperty('--at', Math.round(along * WAVE) + 'ms');
       Object.assign(button.style, {
         left: x + 'px',
@@ -362,7 +367,7 @@ export function createSeatMap(root, choose, { manifest = false } = {}) {
         const current = viewport?.firstChild;
         if (current?.dataset.wave === 'wait') current.dataset.wave = 'run';
       },
-      { threshold: 0.2 },
+      { threshold: 0.1 },
     );
     sight.observe(viewport);
   }
@@ -438,7 +443,7 @@ export function createSeatMap(root, choose, { manifest = false } = {}) {
   // The full name over the seat, inside the edges of the aircraft.
   function showName(button) {
     if (!bubble) return;
-    const name = !manifest && button ? taken.get(button.value) : '';
+    const name = button ? taken.get(button.value) : '';
     bubble.hidden = !name;
     if (!name) return;
     bubble.textContent = button.value + ', ' + name;
@@ -459,10 +464,12 @@ export function createSeatMap(root, choose, { manifest = false } = {}) {
       }
     for (const button of buttons) {
       const occupied = taken.has(button.value);
-      const name = occupied && !manifest ? taken.get(button.value) : '';
-      button.disabled = occupied !== manifest && !name;
-      button.toggleAttribute('data-named', Boolean(name));
-      if (name) button.setAttribute('aria-disabled', 'true');
+      const name = occupied ? taken.get(button.value) : '';
+      const shown = Boolean(name) && !manifest;
+      button.disabled = occupied !== manifest && !shown;
+      button.toggleAttribute('data-named', shown);
+      button.toggleAttribute('data-initials', Boolean(name));
+      if (shown) button.setAttribute('aria-disabled', 'true');
       else button.removeAttribute('aria-disabled');
       button.lastElementChild.textContent = name ? initials(name) : button.value.replace(/\d+/, '');
       button.setAttribute('aria-pressed', String(button.value === chosen));
@@ -470,13 +477,9 @@ export function createSeatMap(root, choose, { manifest = false } = {}) {
         'aria-label',
         button.dataset.about +
           (occupied
-            ? ', ' +
-              (manifest
-                ? taken.get(button.value)
-                : labels[locale].taken + (name ? ': ' + name : ''))
+            ? ', ' + (manifest ? name : labels[locale].taken + (name ? ': ' + name : ''))
             : ''),
       );
-      if (manifest) button.title = taken.get(button.value) ?? '';
     }
     const key = root.querySelector('.seat-swatch[data-kind="named"]')?.parentElement;
     if (key) key.hidden = !Array.from(taken.values()).some(Boolean);
@@ -489,7 +492,7 @@ export function createSeatMap(root, choose, { manifest = false } = {}) {
     const button = event.target.closest('.seat');
     if (!button || button.disabled) return showName(null);
     if (button.hasAttribute('data-named')) return showName(button);
-    showName(null);
+    showName(manifest ? button : null);
     choose(button.value);
   });
   for (const [event, shown] of [
@@ -585,8 +588,6 @@ export function createSeatMap(root, choose, { manifest = false } = {}) {
         viewport = node('div', 'aircraft-viewport');
         viewport.setAttribute('role', 'region');
         viewport.setAttribute('aria-label', labels[locale].scheme);
-        // Without passengers nothing inside takes the focus, but the scheme can still be scrolled.
-        if (manifest) viewport.tabIndex = 0;
         if (!manifest) root.append(drawLegend(layout, locale));
         if (layout.decks.length > 1) root.append(drawDecks());
         root.append(viewport, drawKey(layout, locale, manifest));

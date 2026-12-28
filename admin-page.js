@@ -349,7 +349,7 @@
   var GAP = 14;
   var ROWS = ["front", "quiet", "last"];
   var range = (value, low, high) => Math.min(high, Math.max(low, value));
-  function drawDeck(source, { tall, width }) {
+  function drawDeck(source, { tall, width, close = false }) {
     const { plan, wing } = source;
     const parts = plan.filter(({ cabin: cabin2 }) => cabin2);
     const wide = parts.some(({ letters }) => letters.split("/").length === 3);
@@ -367,8 +367,8 @@
     const seat = tall ? range((width - 44 - aisles * aisle) / across, 24, 32) : 26;
     const cabin = across * seat + aisles * aisle;
     const half = cabin / 2 + 12;
-    const nose = tall ? 118 : Math.max(88, half * 0.78);
-    const tail = wing ? tall ? 200 : Math.max(150, half * 1.12) : 84;
+    let nose = tall ? 118 : Math.max(88, half * 0.78);
+    let tail = wing ? tall ? 200 : Math.max(150, half * 1.12) : 84;
     const sizes = LENGTH[wide ? "wide" : "narrow"];
     const size = (item) => {
       if (item.room) return item.room[1] === "bar" ? BAR : ROOM;
@@ -376,7 +376,16 @@
       return item.rows.length * sizes[item.cabin];
     };
     const cabins = plan.reduce((sum, item) => sum + size(item), 0);
-    const stretch = tall || !wing ? 1 : range((width - nose - tail - 42) / cabins, 0.9, 1.35);
+    const stretch = tall || !wing ? 1 : range(
+      (width - (nose + tail) * (close ? 0.72 : 1) - 42) / cabins,
+      close ? 0.741 : 0.9,
+      1.35
+    );
+    if (!tall && wing) {
+      const ends = range((width - 42 - cabins * stretch) / (nose + tail), 0.64, 1);
+      nose *= ends;
+      tail *= ends;
+    }
     const end = nose + cabins * stretch;
     const length = end + tail;
     const engines = source.engines === 4 ? [72, 176] : [wide ? 96 : 72];
@@ -2116,16 +2125,18 @@
     let waveStart = 0;
     let folding = null;
     const tallPage = matchMedia("(max-width: 899px)");
+    const mouse = matchMedia("(pointer: fine)");
     function drawAircraft() {
       const text8 = labels[locale];
-      const source = caption ? UNKNOWN.decks[0] : layout.decks.find((item) => item.deck === deck);
+      const { decks, engines } = caption ? UNKNOWN : layout;
+      const source = caption ? decks[0] : decks.find((item) => item.deck === deck);
       drawnWidth = viewport.clientWidth;
-      const { svg, seats, width, height } = drawDeck(
-        { ...source, engines: (caption ? UNKNOWN : layout).engines },
-        { tall: tallPage.matches, width: drawnWidth || 1200 }
-      );
+      const page = drawnWidth || 1200;
+      const draw2 = (item, tall2) => drawDeck({ ...item, engines }, { tall: tall2, width: page, close: mouse.matches });
+      const tall = tallPage.matches || decks.some((item) => draw2(item, false).width > page);
+      const { svg, seats, width, height } = draw2(source, tall);
       const aircraft = node("div", "aircraft");
-      aircraft.dataset.view = tallPage.matches ? "tall" : "wide";
+      aircraft.dataset.view = tall ? "tall" : "wide";
       aircraft.style.width = width + "px";
       aircraft.style.height = height + "px";
       aircraft.innerHTML = svg;
@@ -2144,7 +2155,7 @@
         const letter = node("span", "", seat.id.replace(/\d+/, ""));
         Object.assign(letter.style, { left: art.x + "px", top: art.y + "px" });
         button2.append(letter);
-        const along = tallPage.matches ? y / height : x / width;
+        const along = tall ? y / height : x / width;
         button2.style.setProperty("--at", Math.round(along * WAVE) + "ms");
         Object.assign(button2.style, {
           left: x + "px",
@@ -2183,7 +2194,7 @@
           const current = viewport?.firstChild;
           if (current?.dataset.wave === "wait") current.dataset.wave = "run";
         },
-        { threshold: 0.2 }
+        { threshold: 0.1 }
       );
       sight.observe(viewport);
     }
@@ -2249,7 +2260,7 @@
     }
     function showName(button2) {
       if (!bubble) return;
-      const name = !manifest && button2 ? taken.get(button2.value) : "";
+      const name = button2 ? taken.get(button2.value) : "";
       bubble.hidden = !name;
       if (!name) return;
       bubble.textContent = button2.value + ", " + name;
@@ -2267,18 +2278,19 @@
         }
       for (const button2 of buttons) {
         const occupied = taken.has(button2.value);
-        const name = occupied && !manifest ? taken.get(button2.value) : "";
-        button2.disabled = occupied !== manifest && !name;
-        button2.toggleAttribute("data-named", Boolean(name));
-        if (name) button2.setAttribute("aria-disabled", "true");
+        const name = occupied ? taken.get(button2.value) : "";
+        const shown = Boolean(name) && !manifest;
+        button2.disabled = occupied !== manifest && !shown;
+        button2.toggleAttribute("data-named", shown);
+        button2.toggleAttribute("data-initials", Boolean(name));
+        if (shown) button2.setAttribute("aria-disabled", "true");
         else button2.removeAttribute("aria-disabled");
         button2.lastElementChild.textContent = name ? initials(name) : button2.value.replace(/\d+/, "");
         button2.setAttribute("aria-pressed", String(button2.value === chosen));
         button2.setAttribute(
           "aria-label",
-          button2.dataset.about + (occupied ? ", " + (manifest ? taken.get(button2.value) : labels[locale].taken + (name ? ": " + name : "")) : "")
+          button2.dataset.about + (occupied ? ", " + (manifest ? name : labels[locale].taken + (name ? ": " + name : "")) : "")
         );
-        if (manifest) button2.title = taken.get(button2.value) ?? "";
       }
       const key = root2.querySelector('.seat-swatch[data-kind="named"]')?.parentElement;
       if (key) key.hidden = !Array.from(taken.values()).some(Boolean);
@@ -2290,7 +2302,7 @@
       const button2 = event.target.closest(".seat");
       if (!button2 || button2.disabled) return showName(null);
       if (button2.hasAttribute("data-named")) return showName(button2);
-      showName(null);
+      showName(manifest ? button2 : null);
       choose(button2.value);
     });
     for (const [event, shown] of [
@@ -2381,7 +2393,6 @@
           viewport = node("div", "aircraft-viewport");
           viewport.setAttribute("role", "region");
           viewport.setAttribute("aria-label", labels[locale].scheme);
-          if (manifest) viewport.tabIndex = 0;
           if (!manifest) root2.append(drawLegend(layout, locale));
           if (layout.decks.length > 1) root2.append(drawDecks());
           root2.append(viewport, drawKey(layout, locale, manifest));
