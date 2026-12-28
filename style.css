@@ -9681,6 +9681,57 @@ form:not([hidden]) ~ .admin-no-gates {
   padding-block: 8px;
   text-decoration: none;
 }
+/* Official window of the planner: aircraft change and cancellation (DA-FR-192, 193). */
+.plan-dialog {
+  width: min(560px, calc(100vw - 32px));
+  max-height: calc(100svh - 32px);
+  margin: auto;
+  padding: 28px;
+  overflow: auto;
+  color: var(--ink);
+  background: #0c1626;
+  border: 1px solid #73baff55;
+  border-radius: 20px;
+}
+.plan-dialog::backdrop {
+  background: #02050bd9;
+}
+.plan-dialog form {
+  display: block;
+}
+.plan-dialog h2 {
+  margin: 0 0 12px;
+  font-size: 24px;
+}
+.plan-dialog p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.55;
+}
+.plan-dialog p[data-plan-lead] {
+  color: var(--ink);
+}
+.plan-dialog dl {
+  margin: 20px 0;
+  border-top: 1px solid #73baff33;
+}
+.plan-dialog dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 11px 0;
+  border-bottom: 1px solid #73baff33;
+  font-size: 15px;
+}
+.plan-dialog dd {
+  margin: 0;
+  font-weight: 700;
+}
+.plan-dialog .admin-buttons {
+  justify-content: flex-end;
+  margin-top: 24px;
+}
 .plan-tickets {
   grid-column: 1 / -1;
   color: var(--ink);

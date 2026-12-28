@@ -1,3 +1,4 @@
+import { aircraftName } from '../src/data/aircraft-types.js';
 import { emailReady, ensureEmailTables } from './email.js';
 import { scanFlight } from './flight-notices.js';
 import { ensureGateTables } from './gate-notices.js';
@@ -209,6 +210,10 @@ async function scanRequest(db, token, doc, startedAt, fetcher, hasClients) {
 
 // The passenger's name is only for the letter: the push service gets the flight and the seat.
 function pushDetail({ kind, detail }) {
+  if (kind === 'aircraft') {
+    const { passenger: _, reference: __, to, ...about } = JSON.parse(detail);
+    return JSON.stringify({ ...about, to: to && aircraftName(to) });
+  }
   if (kind !== 'ticket') return detail;
   const { callsign, departure, arrival, seat } = JSON.parse(detail);
   return JSON.stringify({ callsign, departure, arrival, seat });

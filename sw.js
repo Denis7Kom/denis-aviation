@@ -21,9 +21,9 @@ const SHELL = [
   ...PUBLIC_ROUTES.map((path) => './' + path + 'index.html'),
   './manifest.webmanifest',
   './favicon.svg',
-  './style.css?v=live-307',
-  './style.css?v=booking-307',
-  './style.css?v=account-307',
+  './style.css?v=live-314',
+  './style.css?v=booking-314',
+  './style.css?v=account-314',
   './site-guide.css?v=21',
   './aviation-resources.css?v=2',
   './site-guide.js?v=67',
@@ -39,11 +39,11 @@ const SHELL = [
   './home-sky.js?v=67',
   './live-flight.js?v=74',
   './events-page.js?v=246',
-  './schedule-page.js?v=307',
+  './schedule-page.js?v=314',
   './home-radar.js?v=269',
-  './booking-page.js?v=307',
-  './account-page.js?v=307',
-  './admin-page.js?v=307',
+  './booking-page.js?v=314',
+  './account-page.js?v=314',
+  './admin-page.js?v=314',
   './console-page.js?v=67',
   './legacy-navigation.js?v=67',
   './earth-data.js?v=67',
@@ -147,6 +147,43 @@ self.addEventListener('fetch', (event) => {
   event.respondWith(networkFirst(request, request));
 });
 
+// One official sentence about a reissued ticket, or a ticket without a seat (DA-FR-197).
+function aircraftChange(change, language) {
+  const texts = {
+    ru: {
+      cabins: { economy: 'Эконом', comfort: 'Комфорт', business: 'Бизнес', first: 'Первый' },
+      done: 'рейс выполнит',
+      seat: 'Билет переоформлен, место',
+      before: 'ранее',
+      none: 'на новом воздушном судне не хватило мест, ваш билет отменён. Приносим извинения.',
+    },
+    en: {
+      cabins: { economy: 'Economy', comfort: 'Comfort', business: 'Business', first: 'First' },
+      done: 'the flight will be operated by',
+      seat: 'Ticket reissued, seat',
+      before: 'previously',
+      none: 'the new aircraft has fewer seats and your ticket has been cancelled. We apologise.',
+    },
+    it: {
+      cabins: { economy: 'Economy', comfort: 'Comfort', business: 'Business', first: 'Prima' },
+      done: 'il volo sarà operato con',
+      seat: 'Biglietto riemesso, posto',
+      before: 'prima',
+      none: 'il nuovo aeromobile ha meno posti e il biglietto è stato annullato. Ci scusiamo.',
+    },
+  };
+  const text = texts[language] || texts.ru;
+  const place = (seat, cabin) => `${seat} (${text.cabins[cabin] || cabin})`;
+  const route = `${change.departure} → ${change.arrival}: `;
+  if (!change.seat) return route + text.none;
+  const seat = place(change.seat, change.cabin);
+  const before = place(change.beforeSeat, change.beforeCabin);
+  return (
+    route +
+    `${text.done} ${change.to}. ${text.seat} ${seat}` +
+    (seat === before ? '.' : `, ${text.before} ${before}.`)
+  );
+}
 self.addEventListener('push', (event) => {
   let payload;
   try {
@@ -155,8 +192,8 @@ self.addEventListener('push', (event) => {
     return;
   }
   const data = payload?.data || {};
-  if (!['message', 'status', 'request', 'gate', 'ticket', 'registration'].includes(data.kind))
-    return;
+  const kinds = ['message', 'status', 'request', 'gate', 'ticket', 'registration', 'aircraft'];
+  if (!kinds.includes(data.kind)) return;
   const titles = {
     request: { ru: 'Новая заявка', en: 'New request', it: 'Nuova richiesta' },
     status: {
@@ -170,6 +207,11 @@ self.addEventListener('push', (event) => {
       ru: 'Регистрация открыта',
       en: 'Registration is open',
       it: 'Registrazione aperta',
+    },
+    aircraft: {
+      ru: 'Замена воздушного судна',
+      en: 'Change of aircraft',
+      it: 'Cambio di aeromobile',
     },
     message: {
       ru: 'Новый ответ по заявке',
@@ -185,7 +227,7 @@ self.addEventListener('push', (event) => {
   };
   const word = gate && (gateWord[gate[0]] || gateWord.departure);
   let flight = null;
-  if (['ticket', 'registration'].includes(data.kind)) {
+  if (['ticket', 'registration', 'aircraft'].includes(data.kind)) {
     try {
       flight = JSON.parse(data.detail);
     } catch (_) {
@@ -193,12 +235,19 @@ self.addEventListener('push', (event) => {
     }
   }
   const place = { ru: 'место', en: 'seat', it: 'posto' };
+  const changed = flight && data.kind === 'aircraft' && aircraftChange(flight, data.language);
   const about =
-    flight &&
-    `${flight.callsign}: ${flight.departure} → ${flight.arrival}` +
-      (flight.seat ? `, ${place[data.language] || place.ru} ${flight.seat}` : '') +
-      (flight.gate ? `, ${{ ru: 'гейт' }[data.language] || 'gate'} ${flight.gate}` : '');
-  const targets = { gate: './', ticket: './account/#tickets', registration: './tickets/' };
+    changed ||
+    (flight &&
+      `${flight.callsign}: ${flight.departure} → ${flight.arrival}` +
+        (flight.seat ? `, ${place[data.language] || place.ru} ${flight.seat}` : '') +
+        (flight.gate ? `, ${{ ru: 'гейт' }[data.language] || 'gate'} ${flight.gate}` : ''));
+  const targets = {
+    gate: './',
+    ticket: './account/#tickets',
+    aircraft: './account/#tickets',
+    registration: './tickets/',
+  };
   const body = about
     ? about
     : gate

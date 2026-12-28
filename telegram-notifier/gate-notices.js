@@ -8,6 +8,17 @@ import { noticeFor } from './notices.js';
 const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
 const text = (doc, name) => doc?.fields?.[name]?.stringValue?.trim() || '';
 
+export function plain(doc) {
+  return Object.fromEntries(
+    Object.entries(doc?.fields ?? {}).map(([name, value]) => [
+      name,
+      Object.hasOwn(value, 'integerValue')
+        ? Number(value.integerValue)
+        : (value.stringValue ?? value.booleanValue ?? value.doubleValue ?? null),
+    ]),
+  );
+}
+
 const ready = new WeakSet();
 
 export async function ensureGateTables(db) {

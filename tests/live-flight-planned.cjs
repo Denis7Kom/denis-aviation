@@ -87,7 +87,7 @@ const assert = require('node:assert/strict');
   assert.equal(nextOfSchedule(null, now), null);
 
   // Every type of the planner has a cabin, so the service accepts it (TCS-PLAN-01).
-  const { aircraftTypes } = await import('../src/admin/schedule.js');
+  const { aircraftTypes } = await import('../src/data/aircraft-types.js');
   const { resolveCabinLayout } = await import('../src/data/cabin-layouts.js');
   for (const type of Object.keys(aircraftTypes)) assert.ok(resolveCabinLayout(type), type);
 

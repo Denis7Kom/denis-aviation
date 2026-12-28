@@ -1,3 +1,4 @@
+import { aircraftName } from '../data/aircraft-types.js';
 import { departureGate } from '../flight-lifecycle/gate.js';
 import { readPublicFlight, readPublicGates } from '../flight-lifecycle/store.js';
 import { downloadPass, passElement, passFacts } from './boarding-pass.js';
@@ -12,12 +13,14 @@ const labels = {
     reference: 'Номер билета',
     download: 'Скачать билет',
     failed: 'Не удалось сохранить файл. Попробуйте ещё раз.',
-    flight: 'Рейс отменён, билет больше не действует.',
-    seats: 'Самолёт заменён, и мест на всех не хватило. Вам не досталось места, билет отменён.',
-    aircraft: 'Самолёт заменён, этот билет отменён. Вместо него выдан новый.',
-    change: (from, to) => `Самолёт заменён: вместо ${from} полетит ${to}. Доплачивать не нужно.`,
-    sameSeat: (seat) => `Ваше место прежнее: ${seat}.`,
-    newSeat: (from, to) => `Ваше место было ${from}, стало ${to}.`,
+    flight: 'Рейс отменён. Билет недействителен.',
+    seats:
+      'Рейс выполнит другое воздушное судно, меньшей вместимости. К сожалению, свободного места для вас не осталось, билет отменён. Приносим извинения за неудобства.',
+    aircraft: 'Билет отменён в связи с заменой воздушного судна. Взамен оформлен новый билет.',
+    change: (from, to) =>
+      `В связи с заменой воздушного судна (${from} на ${to}) ваш билет переоформлен без доплаты.`,
+    sameSeat: (seat) => `Место сохранено: ${seat}.`,
+    newSeat: (from, to) => `Новое место: ${to}, ранее ${from}.`,
   },
   en: {
     heading: 'Your ticket',
@@ -28,15 +31,15 @@ const labels = {
     reference: 'Ticket reference',
     download: 'Download ticket',
     failed: 'The file could not be saved. Try again.',
-    flight: 'The flight is cancelled, this ticket is no longer valid.',
+    flight: 'The flight has been cancelled. This ticket is not valid.',
     seats:
-      'The aircraft was changed and has fewer seats. There was no seat left for you, the ticket is cancelled.',
+      'The flight will be operated by a smaller aircraft. Unfortunately no seat was left for you, and the ticket has been cancelled. We apologise for the inconvenience.',
     aircraft:
-      'The aircraft was changed and this ticket is cancelled. A new one was issued instead.',
+      'This ticket has been cancelled due to a change of aircraft. A new ticket has been issued.',
     change: (from, to) =>
-      `The aircraft was changed from ${from} to ${to}. There is nothing to pay.`,
-    sameSeat: (seat) => `Your seat is the same: ${seat}.`,
-    newSeat: (from, to) => `Your seat was ${from}, now it is ${to}.`,
+      `Due to a change of aircraft (${from} to ${to}) your ticket has been reissued at no extra cost.`,
+    sameSeat: (seat) => `Your seat is unchanged: ${seat}.`,
+    newSeat: (from, to) => `New seat: ${to}, previously ${from}.`,
   },
   it: {
     heading: 'Il tuo biglietto',
@@ -47,14 +50,14 @@ const labels = {
     reference: 'Riferimento biglietto',
     download: 'Scarica il biglietto',
     failed: 'Impossibile salvare il file. Riprova.',
-    flight: 'Il volo è cancellato, il biglietto non è più valido.',
+    flight: 'Il volo è stato cancellato. Il biglietto non è valido.',
     seats:
-      'L’aereo è cambiato e ha meno posti. Per te non è rimasto un posto, il biglietto è annullato.',
-    aircraft:
-      'L’aereo è cambiato e questo biglietto è annullato. Al suo posto ne è stato emesso uno nuovo.',
-    change: (from, to) => `L’aereo è cambiato: ${to} al posto di ${from}. Non c’è nulla da pagare.`,
-    sameSeat: (seat) => `Il tuo posto resta ${seat}.`,
-    newSeat: (from, to) => `Il tuo posto era ${from}, ora è ${to}.`,
+      'Il volo sarà operato con un aeromobile più piccolo. Purtroppo non è rimasto un posto per te e il biglietto è stato annullato. Ci scusiamo per il disagio.',
+    aircraft: 'Biglietto annullato per cambio di aeromobile. È stato emesso un nuovo biglietto.',
+    change: (from, to) =>
+      `Per un cambio di aeromobile (da ${from} a ${to}) il tuo biglietto è stato riemesso senza costi aggiuntivi.`,
+    sameSeat: (seat) => `Il posto è invariato: ${seat}.`,
+    newSeat: (from, to) => `Nuovo posto: ${to}, prima ${from}.`,
   },
 };
 
@@ -184,7 +187,7 @@ export function ticketView(container) {
     news.textContent = cancelled
       ? (text[ticket.cancelReason] ?? text.flight)
       : before
-        ? text.change(former.aircraft, ticket.aircraft) +
+        ? text.change(aircraftName(former.aircraft), aircraftName(ticket.aircraft)) +
           ' ' +
           (place(before) === place(facts)
             ? text.sameSeat(place(facts))

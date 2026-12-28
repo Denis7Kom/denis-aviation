@@ -1,3 +1,5 @@
+import { aircraftName } from '../src/data/aircraft-types.js';
+
 // Texts of the notices in three languages, shared by the channels that show a full text.
 export const SITE = 'https://denis7kom.github.io/denis-aviation/';
 const REPLY_MAX = 150;
@@ -51,6 +53,14 @@ const texts = {
     ticket: (flight, from, to, seat) =>
       `Билет подтверждён: рейс ${flight} ${from} → ${to}, место ${seat}. Его можно открыть и скачать в кабинете.`,
     openTicket: 'Открыть и скачать билет',
+    aircraftTitle: (route) => `Замена воздушного судна на рейсе ${route}`,
+    aircraft: ({ flight, from, to, seat, before }) =>
+      `Уважаемый пассажир! На рейсе ${flight} произведена замена воздушного судна: ${from} на ${to}. Ваш билет переоформлен без доплаты. ` +
+      (seat === before ? `Место сохранено: ${seat}. ` : `Новое место: ${seat}, ранее ${before}. `) +
+      'Приносим извинения за возможные неудобства.',
+    noSeat: ({ flight, from }) =>
+      `Уважаемый пассажир! На рейсе ${flight} воздушное судно ${from} заменено на другое, меньшей вместимости. К сожалению, свободного места для вас не осталось, и ваш билет отменён. Приносим извинения за неудобства.`,
+    openCabinet: 'Открыть кабинет',
     fields: ['ПАССАЖИР', 'РЕЙС', 'КЛАСС', 'МЕСТО', 'ГЕЙТ', 'ДАТА', 'САМОЛЁТ', 'БИЛЕТ'],
   },
   en: {
@@ -70,6 +80,16 @@ const texts = {
     ticket: (flight, from, to, seat) =>
       `Ticket confirmed: flight ${flight} ${from} → ${to}, seat ${seat}. Open and download it in your cabinet.`,
     openTicket: 'Open and download the ticket',
+    aircraftTitle: (route) => `Change of aircraft on flight ${route}`,
+    aircraft: ({ flight, from, to, seat, before }) =>
+      `Dear passenger, the aircraft on flight ${flight} has been changed from ${from} to ${to}. Your ticket has been reissued at no extra cost. ` +
+      (seat === before
+        ? `Your seat is unchanged: ${seat}. `
+        : `New seat: ${seat}, previously ${before}. `) +
+      'We apologise for any inconvenience.',
+    noSeat: ({ flight, from }) =>
+      `Dear passenger, the ${from} on flight ${flight} has been replaced by a smaller aircraft. Unfortunately no seat was left for you, and your ticket has been cancelled. We apologise for the inconvenience.`,
+    openCabinet: 'Open your cabinet',
     fields: ['PASSENGER', 'FLIGHT', 'CLASS', 'SEAT', 'GATE', 'DATE', 'AIRCRAFT', 'TICKET'],
   },
   it: {
@@ -95,9 +115,39 @@ const texts = {
     ticket: (flight, from, to, seat) =>
       `Biglietto confermato: volo ${flight} ${from} → ${to}, posto ${seat}. Puoi aprirlo e scaricarlo nell’area personale.`,
     openTicket: 'Apri e scarica il biglietto',
+    aircraftTitle: (route) => `Cambio di aeromobile sul volo ${route}`,
+    aircraft: ({ flight, from, to, seat, before }) =>
+      `Gentile passeggero, l’aeromobile del volo ${flight} è cambiato: da ${from} a ${to}. Il tuo biglietto è stato riemesso senza costi aggiuntivi. ` +
+      (seat === before
+        ? `Il posto è invariato: ${seat}. `
+        : `Nuovo posto: ${seat}, prima ${before}. `) +
+      'Ci scusiamo per l’eventuale disagio.',
+    noSeat: ({ flight, from }) =>
+      `Gentile passeggero, sul volo ${flight} l’aeromobile ${from} è stato sostituito con uno più piccolo. Purtroppo non è rimasto un posto per te e il biglietto è stato annullato. Ci scusiamo per il disagio.`,
+    openCabinet: 'Apri l’area personale',
     fields: ['PASSEGGERO', 'VOLO', 'CLASSE', 'POSTO', 'GATE', 'DATA', 'AEREO', 'BIGLIETTO'],
   },
 };
+
+// The boarding pass of a letter.
+function passOf(ticket, lang) {
+  const date = new Intl.DateTimeFormat(lang, { dateStyle: 'medium', timeZone: 'UTC' });
+  const values = [
+    ticket.passenger,
+    ticket.callsign || '—',
+    cabins[lang][ticket.cabin] ?? ticket.cabin,
+    ticket.seat,
+    ticket.gate || '—',
+    date.format(ticket.departsAt || ticket.confirmedAt),
+    ticket.aircraft,
+    ticket.reference.slice(0, 8).toUpperCase(),
+  ];
+  return {
+    from: ticket.departure,
+    to: ticket.arrival,
+    fields: texts[lang].fields.map((label, index) => [label, values[index]]),
+  };
+}
 
 // `detail` is a status, a reply, "leg|flight|gate|before", or JSON for a flight or a ticket.
 export function noticeContent(kind, detail = '', language = 'ru') {
@@ -123,27 +173,41 @@ export function noticeContent(kind, detail = '', language = 'ru') {
   }
   if (kind === 'ticket') {
     const ticket = JSON.parse(detail);
-    const date = new Intl.DateTimeFormat(lang, { dateStyle: 'medium', timeZone: 'UTC' });
-    const values = [
-      ticket.passenger,
-      ticket.callsign,
-      cabins[lang][ticket.cabin] ?? ticket.cabin,
-      ticket.seat,
-      ticket.gate || '—',
-      date.format(ticket.confirmedAt),
-      ticket.aircraft,
-      ticket.reference.slice(0, 8).toUpperCase(),
-    ];
     return {
       title: text.ticketTitle(ticket.callsign),
       body: text.ticket(ticket.callsign, ticket.departure, ticket.arrival, ticket.seat),
       action: text.openTicket,
       url: SITE + 'account/#tickets',
-      pass: {
-        from: ticket.departure,
-        to: ticket.arrival,
-        fields: text.fields.map((label, index) => [label, values[index]]),
-      },
+      pass: passOf(ticket, lang),
+    };
+  }
+  if (kind === 'aircraft') {
+    const change = JSON.parse(detail);
+    const route = `${change.departure} → ${change.arrival}`;
+    const place = (seat, cabin) => `${seat} (${cabins[lang][cabin] ?? cabin})`;
+    const when = new Intl.DateTimeFormat(lang, {
+      dateStyle: 'long',
+      timeStyle: 'short',
+      hourCycle: 'h23',
+      timeZone: 'UTC',
+    });
+    const about = {
+      flight: `${change.callsign ? change.callsign + ' ' : ''}${route}, ${when.format(change.departsAt)} UTC,`,
+      from: aircraftName(change.from),
+    };
+    return {
+      title: text.aircraftTitle(route),
+      body: change.seat
+        ? text.aircraft({
+            ...about,
+            to: aircraftName(change.to),
+            seat: place(change.seat, change.cabin),
+            before: place(change.beforeSeat, change.beforeCabin),
+          })
+        : text.noSeat(about),
+      action: change.seat ? text.openTicket : text.openCabinet,
+      url: SITE + 'account/#tickets',
+      ...(change.seat ? { pass: passOf({ ...change, aircraft: change.to }, lang) } : {}),
     };
   }
   const known = ['status', 'message'].includes(kind) ? kind : 'request';

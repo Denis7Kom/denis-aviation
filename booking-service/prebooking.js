@@ -102,7 +102,11 @@ const cancelled = (tx, { uid, ticket }, flight, now, cancelReason, more = {}) =>
     cancelReason,
     ...more,
   }),
-  tx.update(bookingPath(ticket.reference), { uid, flight: ticket.id, cancelled: true }),
+  tx.update(bookingPath(ticket.reference), {
+    ...{ uid, flight: ticket.id, cancelled: true },
+    // The notifier looks for changes of the aircraft by this time (DA-FR-197).
+    ...(cancelReason === 'flight' ? {} : { changedAt: now }),
+  }),
 ];
 
 // DA-FR-193: no valid ticket is left on a cancelled flight.
