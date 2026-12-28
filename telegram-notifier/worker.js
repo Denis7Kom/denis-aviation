@@ -1,6 +1,7 @@
 import { handleBrowserPush, runBrowserPush } from './browser-push.js';
 import { emailReady, handleEmailChannel, sendPendingEmail } from './email.js';
 import { handleForget } from './forget.js';
+import { handleSaleTopic } from './sale-notices.js';
 import { handleTelegramLink, runPassengerTelegram } from './passenger-telegram.js';
 
 // Scheduled notification worker. It reads the request fields to build the administrator's
@@ -261,6 +262,7 @@ export default {
     return (
       (await handleTelegramLink(request, env)) ??
       (await handleEmailChannel(request, env)) ??
+      (await handleSaleTopic(request, env)) ??
       (await handleForget(request, env)) ??
       handleBrowserPush(request, env)
     );

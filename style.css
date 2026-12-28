@@ -8599,6 +8599,9 @@ html:not(.navigation-ready) #menu {
 #notifications .channels {
   margin-top: 8px;
 }
+#notifications .channels + h3 {
+  margin-top: 24px;
+}
 .channel {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;

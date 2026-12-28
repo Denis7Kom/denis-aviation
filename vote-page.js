@@ -1191,7 +1191,7 @@
   }
 
   // src/data/policy-version.js
-  var POLICY_VERSION = "2.4";
+  var POLICY_VERSION = "2.5";
 
   // src/vote/account.js
   async function connectAccount(onUser) {

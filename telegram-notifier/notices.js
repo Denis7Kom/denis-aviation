@@ -27,6 +27,18 @@ export function noticeForAll(db, subject, kind, detail) {
   );
 }
 
+// Only to those who chose this topic; `topic` is a table of the notifier.
+export function noticeForTopic(db, topic, subject, kind, detail) {
+  return CHANNELS.map(([queue, address, links]) =>
+    db
+      .prepare(
+        `INSERT INTO ${queue} (${address}, request_id, kind, detail)
+         SELECT ${address}, ?, ?, ? FROM ${links} WHERE uid IN (SELECT uid FROM ${topic})`,
+      )
+      .bind(subject, kind, detail),
+  );
+}
+
 const ready = new WeakSet();
 
 export async function ensureNoticeTable(db) {

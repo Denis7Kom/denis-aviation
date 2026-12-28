@@ -1,6 +1,6 @@
 # Denis Aviation Flight Operations System (DA-FOS)
 
-Reference: DA-FOS · Version: 0.2.10 · Status: Draft · Issues: #300, #307, #317, #319, #321, #323, #325, #327, #329, #331
+Reference: DA-FOS · Version: 0.2.11 · Status: Draft · Issues: #300, #307, #317, #319, #321, #323, #325, #327, #329, #331
 
 DA-FOS is the next large stage of Denis Aviation: one operating system of the airline that joins the personal flight planner, the schedule, pre-booking, the fleet, pre-flight preparation and pilot analytics. The existing Live Flight, the booking service and SkyClub become its components and are not rewritten. Requirement: DA-FR-182 in [RAD](RAD.md).
 
@@ -121,5 +121,5 @@ Code: `booking-service/schedule.js` keeps all flights in one document `flightSch
 
 ## Still open
 
-- A notice that booking of a published flight has opened needs a change of the privacy policy (see RAD, open decisions).
+- Automatic landing rate from the simulator needs a new build of the reader on the owner's computer (`tools/flight-collector`).
 - Deployment: merging a pull request deploys neither the booking service `denis-aviation-booking` nor the Firestore rules; each waits for the owner's separate word.

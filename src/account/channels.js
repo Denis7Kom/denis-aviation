@@ -1,6 +1,6 @@
 import { NOTIFIER, notifier } from './notifier.js';
 
-// The switches of «Настройки» for push on this device and email (DA-FR-147).
+// The switches of «Настройки» for push on this device, email (DA-FR-147) and new flights (DA-FR-229).
 const labels = {
   ru: {
     checking: 'Проверяем…',
@@ -96,6 +96,16 @@ const email = {
     emailState(await notifier(user, '/email/channel', { action: on ? 'on' : 'off', language })),
 };
 
+// Not a channel but a topic: what the channels above may also bring (DA-FR-229).
+const sale = {
+  read: async ({ user }) => ({
+    on: (await notifier(user, '/topic/sale', { action: 'status' })).enabled,
+  }),
+  turn: async ({ user }, on) => ({
+    on: (await notifier(user, '/topic/sale', { action: on ? 'on' : 'off' })).enabled,
+  }),
+};
+
 // Connects one row: the switch and a line for a problem or the address.
 function row(node, channel, session) {
   const state = node.querySelector('[data-channel-state]');
@@ -138,6 +148,7 @@ export function notificationChannels(root, session) {
   const rows = [
     row(root.querySelector('[data-channel="push"]'), push, session),
     row(root.querySelector('[data-channel="email"]'), email, session),
+    row(root.querySelector('[data-channel="sale"]'), sale, session),
   ];
   return {
     draw: () => rows.forEach((item) => item.draw()),

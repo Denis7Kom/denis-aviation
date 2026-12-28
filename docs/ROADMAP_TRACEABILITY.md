@@ -137,4 +137,5 @@ Accessibility requirements DA-A11Y-01–10 and cases A11Y-01–10 extend DA-NFR-
 - #331: DA-SC-89, DA-SC-90 → DA-UC-64 → TCS-ECO-01 to TCS-ECO-03, DA-FR-226 to 228; `booking-service/economy.js`, `src/admin/economy.js`, `tests/economy.cjs`.
 - #339: DA-FR-156, DA-FR-218 → TCS-BOOK-20; `src/booking/main.js`, `tests/booking-start.cjs`.
 - #338: DA-FR-157 → TCS-BOOK-21; `style.css`.
+- #342: DA-SC-91 → DA-UC-65 → TCS-NOT-13, TCS-NOT-14, DA-FR-229, 230; `telegram-notifier/sale-notices.js`, `src/account/channels.js`, `tests/sale-notices.cjs`.
 - #336: DA-NFR-011 → TCS-TRACK-09; `booking-service/vatsim.js`, `booking-service/firestore.js`, `tests/network-tracker.cjs`.

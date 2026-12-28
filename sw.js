@@ -21,9 +21,9 @@ const SHELL = [
   ...PUBLIC_ROUTES.map((path) => './' + path + 'index.html'),
   './manifest.webmanifest',
   './favicon.svg',
-  './style.css?v=live-340',
-  './style.css?v=booking-340',
-  './style.css?v=account-340',
+  './style.css?v=live-342',
+  './style.css?v=booking-342',
+  './style.css?v=account-342',
   './site-guide.css?v=21',
   './aviation-resources.css?v=2',
   './site-guide.js?v=67',
@@ -39,14 +39,14 @@ const SHELL = [
   './home-sky.js?v=67',
   './live-flight.js?v=74',
   './events-page.js?v=246',
-  './schedule-page.js?v=340',
-  './vote-page.js?v=340',
-  './fleet-page.js?v=340',
-  './flight-log-page.js?v=340',
+  './schedule-page.js?v=342',
+  './vote-page.js?v=342',
+  './fleet-page.js?v=342',
+  './flight-log-page.js?v=342',
   './home-radar.js?v=269',
-  './booking-page.js?v=340',
-  './account-page.js?v=340',
-  './admin-page.js?v=340',
+  './booking-page.js?v=342',
+  './account-page.js?v=342',
+  './admin-page.js?v=342',
   './console-page.js?v=67',
   './legacy-navigation.js?v=67',
   './earth-data.js?v=67',
@@ -150,6 +150,24 @@ self.addEventListener('fetch', (event) => {
   event.respondWith(networkFirst(request, request));
 });
 
+const utcTime = (time, language) =>
+  new Intl.DateTimeFormat(language || 'ru', {
+    ...{ day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' },
+    ...{ hourCycle: 'h23', timeZone: 'UTC' },
+  }).format(time) + ' UTC';
+
+// The published flights with tickets on sale (DA-FR-230).
+function salesList({ flights, more }, language) {
+  const others = { ru: 'Другие новые рейсы', en: 'Other new flights', it: 'Altri nuovi voli' };
+  return [
+    ...flights.map(
+      ({ departure, arrival, departsAt }) =>
+        `${departure} → ${arrival}, ${utcTime(departsAt, language)}`,
+    ),
+    ...(more ? [`${others[language] || others.ru}: ${more}`] : []),
+  ].join('; ');
+}
+
 // One official sentence about a change of the flight or of the ticket (DA-FR-197 to 199).
 function flightChange(kind, change, language) {
   const texts = {
@@ -193,11 +211,7 @@ function flightChange(kind, change, language) {
   const text = texts[language] || texts.ru;
   const place = (seat, cabin) => `${seat} (${text.cabins[cabin] || cabin})`;
   const route = `${change.departure} → ${change.arrival}: `;
-  const when = (time) =>
-    new Intl.DateTimeFormat(language || 'ru', {
-      ...{ day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' },
-      ...{ hourCycle: 'h23', timeZone: 'UTC' },
-    }).format(time) + ' UTC';
+  const when = (time) => utcTime(time, language);
   if (kind === 'cancelled') return route + (change.reason === 'admin' ? text.admin : text.flight);
   if (kind === 'time')
     return (
@@ -247,6 +261,7 @@ self.addEventListener('push', (event) => {
       en: 'New departure time',
       it: 'Nuovo orario di partenza',
     },
+    sale: { ru: 'Открыта продажа билетов', en: 'Tickets are on sale', it: 'Biglietti in vendita' },
     cancelled: { ru: 'Отмена рейса', en: 'Flight cancelled', it: 'Volo cancellato' },
     ticketCancelled: { ru: 'Отмена билета', en: 'Ticket cancelled', it: 'Biglietto annullato' },
     message: {
@@ -264,7 +279,7 @@ self.addEventListener('push', (event) => {
   const word = gate && (gateWord[gate[0]] || gateWord.departure);
   let flight = null;
   const changes = ['aircraft', 'time', 'cancelled'];
-  if (['ticket', 'registration', ...changes].includes(data.kind)) {
+  if (['ticket', 'registration', 'sale', ...changes].includes(data.kind)) {
     try {
       flight = JSON.parse(data.detail);
     } catch (_) {
@@ -278,6 +293,7 @@ self.addEventListener('push', (event) => {
     flight && changes.includes(data.kind) && flightChange(data.kind, flight, data.language);
   const about =
     changed ||
+    (data.kind === 'sale' && salesList(flight, data.language)) ||
     (flight &&
       `${flight.callsign}: ${flight.departure} → ${flight.arrival}` +
         (flight.seat ? `, ${place[data.language] || place.ru} ${flight.seat}` : '') +
@@ -289,6 +305,10 @@ self.addEventListener('push', (event) => {
     time: './account/#tickets',
     cancelled: flight?.reason === 'admin' ? './account/#tickets' : './flights/#schedule',
     registration: './tickets/',
+    sale:
+      flight?.flights?.length === 1 && !flight.more
+        ? './tickets/?flight=' + encodeURIComponent(flight.flights[0].id)
+        : './flights/#schedule',
   };
   const body = about
     ? about

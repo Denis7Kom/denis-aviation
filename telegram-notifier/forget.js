@@ -3,6 +3,7 @@
 import { accountFor, json, ORIGIN } from './browser-push.js';
 import { ensureEmailTables } from './email.js';
 import { ensureTelegramTables } from './passenger-telegram.js';
+import { ensureSaleTable } from './sale-notices.js';
 
 export async function handleForget(request, env, fetcher = fetch) {
   if (new URL(request.url).pathname !== '/account/forget') return null;
@@ -15,6 +16,7 @@ export async function handleForget(request, env, fetcher = fetch) {
     const db = env.DB;
     await ensureTelegramTables(db);
     await ensureEmailTables(db);
+    await ensureSaleTable(db);
     const remove = (sql) => db.prepare(sql).bind(account.uid);
     await db.batch([
       remove(
@@ -26,6 +28,7 @@ export async function handleForget(request, env, fetcher = fetch) {
       remove('DELETE FROM telegram_links WHERE uid = ?'),
       remove('DELETE FROM email_delivery WHERE uid = ?'),
       remove('DELETE FROM email_links WHERE uid = ?'),
+      remove('DELETE FROM sale_topic WHERE uid = ?'),
     ]);
     return json({ removed: true });
   } catch (_) {

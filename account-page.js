@@ -891,7 +891,7 @@
   }
 
   // src/data/policy-version.js
-  var POLICY_VERSION = "2.4";
+  var POLICY_VERSION = "2.5";
 
   // src/data/replay-words.js
   var replayWords = {
@@ -1058,6 +1058,14 @@
     read: async ({ user: user2 }) => emailState(await notifier(user2, "/email/channel", { action: "status" })),
     turn: async ({ user: user2, language: language2 }, on) => emailState(await notifier(user2, "/email/channel", { action: on ? "on" : "off", language: language2 }))
   };
+  var sale = {
+    read: async ({ user: user2 }) => ({
+      on: (await notifier(user2, "/topic/sale", { action: "status" })).enabled
+    }),
+    turn: async ({ user: user2 }, on) => ({
+      on: (await notifier(user2, "/topic/sale", { action: on ? "on" : "off" })).enabled
+    })
+  };
   function row(node4, channel, session) {
     const state = node4.querySelector("[data-channel-state]");
     const button2 = node4.querySelector("button");
@@ -1092,7 +1100,8 @@
   function notificationChannels(root2, session) {
     const rows = [
       row(root2.querySelector('[data-channel="push"]'), push, session),
-      row(root2.querySelector('[data-channel="email"]'), email, session)
+      row(root2.querySelector('[data-channel="email"]'), email, session),
+      row(root2.querySelector('[data-channel="sale"]'), sale, session)
     ];
     return {
       draw: () => rows.forEach((item) => item.draw()),

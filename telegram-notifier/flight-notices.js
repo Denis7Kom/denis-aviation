@@ -3,6 +3,7 @@ import { phasePermitsBooking } from '../src/flight-lifecycle/phase.js';
 import { resolveCabinLayout } from '../src/data/cabin-layouts.js';
 import { bookingsOf, getDocument, plain, scanGates } from './gate-notices.js';
 import { announceChanges } from './change-notices.js';
+import { announceSales } from './sale-notices.js';
 import { ensureNoticeTable, noticeFor, noticeForAll, once } from './notices.js';
 
 // Each new ticket costs one read; the rest of a full flight follows in the next runs.
@@ -53,6 +54,7 @@ async function announceTickets(db, token, flight, gate, fetcher, now, left) {
 export async function scanFlight(db, token, fetcher, now = Date.now()) {
   await ensureNoticeTable(db);
   const changes = await announceChanges(db, token, fetcher, now);
+  await announceSales(db, token, fetcher, now);
   const document = await getDocument(token, 'liveFlight/current', fetcher);
   const flight = plain(document);
   const gates = await scanGates(db, token, fetcher, document);
