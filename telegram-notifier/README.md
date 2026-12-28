@@ -4,10 +4,9 @@ This is a separate scheduled Cloudflare Worker; the GitHub Pages site and Firest
 
 ## Last observed deployment status
 
-The Worker and D1 binding were deployed, but delivery to Telegram was **not confirmed**.
-The last reported test on 29 October 2026 returned `Missing Worker configuration` in a
-scheduled invocation. This is a historical observation, not a claim about the current
-deployment. Inspect the latest active version and logs before diagnosing it. The separate
+The Worker is deployed together with the site after each merge. The owner confirmed on
+21 December 2026 that new requests arrive in Telegram with their details (issue #66, closed).
+The error `Missing Worker configuration` of 29 October 2026 is history. The separate
 [browser alert](../docs/requests-and-notifications.md#оповещение-на-сайте) works only while
 the administrator's request page is open.
 

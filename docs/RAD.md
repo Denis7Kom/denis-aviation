@@ -3,7 +3,7 @@
 | Field     | Value                     |
 | --------- | ------------------------- |
 | Reference | DA-RAD                    |
-| Version   | 0.2.69                    |
+| Version   | 0.2.70                    |
 | 0.2.38    | 2026-12-21                | Ticket as a boarding pass in the style of the owner's GitHub card and a PDF file: DA-SC-33, DA-UC-34, DA-FR-146, DA-FR-119, DA-FR-143 (#202) |
 | Date      | 2026-12-20                |
 | Owner     | Denis7Kom                 |
@@ -16,6 +16,7 @@
 | -------- | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 0.1.0    | 2026-12-19 | Existing feature inventory and future scope                                                                                                                                                                                                                                                                           |
 | 0.2.48   | 2026-12-22 | Weather report without the airport code in its text; cities of large airports outside the log: DA-FR-106, DA-FR-143 (#230)                                                                                                                                                                                            |
+| 0.2.70   | 2026-12-28 | Rules 3.4 follow the implemented cabins and seat factors (#291)                                                                                                                                                                                                                                                       |
 | 0.2.69   | 2026-12-28 | The late VATSIM position does not make a flight of the collector uncertain; where to pair it: DA-SC-59, DA-UC-47, DA-FR-181 (#290)                                                                                                                                                                                    |
 | 0.2.68   | 2026-12-22 | The aircraft is in sight while the flight is read, the seats light up from the nose to the tail: DA-SC-58, DA-UC-40, DA-FR-180 (#287)                                                                                                                                                                                 |
 | 0.2.67   | 2026-12-22 | One beige ticket with a thin blue line from the form to the PDF, movement of its issue, living barcode: DA-SC-57, DA-UC-34, DA-FR-179, changes to DA-FR-146, 149, 159 (#284)                                                                                                                                          |
@@ -332,7 +333,7 @@ For Issue #71, verified duration is full block time: from the first observed pus
 
 ### 3.4 Passenger booking business rules
 
-Owner refinements of 2026-12-20 supersede conflicting earlier proposals. The eight shared cabin templates and deferred types are listed in [FLEET](FLEET.md). Map the reported aircraft type automatically to its family; do not assume a carrier-specific configuration or alter the displayed actual type. Distinguish classes using color and text; show only supported classes. Number seats and show aisles, class boundaries, WC and unlabeled wings. Galleys and lounges are deferred. Exact seat geometry and capacity remain pending.
+Owner refinements of 2026-12-20 supersede conflicting earlier proposals. The twelve shared cabins are listed in [FLEET](FLEET.md). Map the reported aircraft type automatically to its family; do not assume a carrier-specific configuration or alter the displayed actual type. Distinguish classes using color and text; show only supported classes. Number seats and show aisles, class boundaries, WC and unlabeled wings. Seat geometry and capacity are in the [cabin layouts](CABIN_LAYOUTS_DESIGN.md).
 
 | Pricing component                    | Approved decision                                                          |
 | ------------------------------------ | -------------------------------------------------------------------------- |
@@ -343,6 +344,9 @@ Owner refinements of 2026-12-20 supersede conflicting earlier proposals. The eig
 | Window                               | 1.05                                                                       |
 | Exit row                             | 1.10                                                                       |
 | Extra legroom                        | 1.20                                                                       |
+| Quiet row                            | 1.03                                                                       |
+| First row of Economy                 | 1.10                                                                       |
+| Last row                             | The result × 0.90                                                          |
 | Multiple seat attributes             | Apply only the highest applicable seat factor; no stacking                 |
 | Additional premiums                  | None at launch                                                             |
 | Discount and payable total           | 100%, Compliments of Denis; EUR 0; no payment fields                       |

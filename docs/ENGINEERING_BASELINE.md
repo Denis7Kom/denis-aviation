@@ -36,6 +36,8 @@ README describes bilingual content and port 8000; current HTML supports RU/EN/IT
 
 ## Telegram defect
 
+> Closed on 2026-12-21: Telegram works, the owner confirmed the delivery with the details of a request (#66, #131). The text below records the baseline 3.11.1.
+
 DA-FR-NOT-001: restore administrator Telegram notifications for new requests. Historical scheduled invocation on 2026-10-29 reported Missing Worker configuration. Current root cause is unknown. Check active bindings privately, preserve D1 state, verify authorized test delivery and retry behaviour without personal data. See telegram-notifier/README.md. Telegram issue #66; reuse shared diagnostic findings from #47 and avoid duplicating browser-push issues #48–51.
 
 ## Planned documentation

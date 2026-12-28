@@ -1,6 +1,6 @@
 # Release, configuration and recovery
 
-Reference: DA-REL · Version: 0.1.1 · Status: Review draft
+Reference: DA-REL · Version: 0.1.2 · Status: Review draft
 
 Use the repository's existing [automatic version workflow](../.github/workflows/auto-release.yml). SemVer rules are described in [README](../README.md). Documentation-only changes ordinarily do not bump the version when classified as docs commits. Actual release behavior depends on the resulting commit subjects and workflow; identify the expected outcome before merge.
 
@@ -9,6 +9,7 @@ Use the repository's existing [automatic version workflow](../.github/workflows/
 ### GitHub Pages
 
 - Preflight: verify committed bundle, project-relative paths and cache version.
+- Compare the published text with `firestore.rules` after every merge that changes the file: GitHub does not publish the rules. On 2026-12-28 the published rules of 20 December lacked the block-time fields and refused the collector; the owner approved the publication and the published text now matches the file (SHA-256 `f9e65e8b…`).
 - After an authorized deployment: check intended revision, direct links, locale and service worker.
 - Recovery: restore reviewed compatible assets, then check cache and legacy links.
 
@@ -94,10 +95,11 @@ For delivery tests, distinguish provider acceptance, client receipt and visible 
 4. If mitigation requires a production or cloud change, prepare the exact action and rollback and obtain owner approval. Do not change billing.
 5. Verify the outcome with a controlled test; document unresolved cases and link the relevant issue.
 
-Historical Telegram error `Missing Worker configuration` was observed on 2026-10-29 and is not proof of the current cause. The notifier's [troubleshooting guide](../telegram-notifier/README.md) lists possible binding and authentication failures. Follow #66 for Telegram; reuse shared investigation from #47.
+Historical Telegram error `Missing Worker configuration` was observed on 2026-10-29 and was repaired by 2026-12-21, when the owner confirmed the delivery. The notifier's [troubleshooting guide](../telegram-notifier/README.md) lists possible binding and authentication failures. The investigation is in #66 (closed) and #47.
 
 ## Revision history
 
-| Version | Date       | Change                                                |
-| ------- | ---------- | ----------------------------------------------------- |
-| 0.1.1   | 2026-12-21 | Idempotent automatic release reruns documented (#101) |
+| Version | Date       | Change                                                       |
+| ------- | ---------- | ------------------------------------------------------------ |
+| 0.1.1   | 2026-12-21 | Idempotent automatic release reruns documented (#101)        |
+| 0.1.2   | 2026-12-28 | Telegram repaired; published Firestore rules compared (#291) |

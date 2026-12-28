@@ -1,8 +1,8 @@
 # Denis Aviation engineering documentation
 
-Status: complete engineering review draft · Baseline: repository version 3.11.1 at `60456ea5`
+Status: kept with the code; the reverse-engineered baseline is version 3.11.1 at `60456ea5`, each document names its later revisions
 
-Start with [engineering baseline](ENGINEERING_BASELINE.md). Existing functionality is reconstructed from repository evidence; a code reference does not prove a feature is deployed or operational. The planned passenger system is future scope; its design does not authorize implementation.
+Start with [engineering baseline](ENGINEERING_BASELINE.md). Existing functionality is reconstructed from repository evidence; a code reference does not prove a feature is deployed or operational. The passenger system (tickets, Cabinet, SkyClub, live flight, administrator page) has been published since 3.12.0; what changed in each version is in the [changelog](../CHANGELOG.md).
 
 | Document                                                             | Purpose                                                                                              |
 | -------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
@@ -21,7 +21,7 @@ Start with [engineering baseline](ENGINEERING_BASELINE.md). Existing functionali
 | [Future passenger experience](FUTURE_VATSIM_PASSENGER_EXPERIENCE.md) | Chronological owner refinements; latest explicit refinements supersede earlier conflicting proposals |
 | [Repository workflow](../AGENTS.md)                                  | Issue, branch, PR, verification and security rules                                                   |
 
-The documentation is prepared for owner review. The static visual concept is available for review; detailed screen states, approved cabin layouts and browser validation remain open. Test cases describe expected behavior and are not test results. Confirm open choices before implementing dependent features. Existing technical references retain their historical context. Existing Telegram delivery is reported broken; see [issue #66](https://github.com/Denis7Kom/denis-aviation/issues/66), with shared push diagnostics in #47–51.
+The documentation is prepared for owner review. The static visual concept is available for review; detailed screen states, approved cabin layouts and browser validation remain open. Test cases describe expected behavior and are not test results. Confirm open choices before implementing dependent features. Existing technical references retain their historical context. Telegram delivery works ([issue #66](https://github.com/Denis7Kom/denis-aviation/issues/66) is closed); browser push is followed in #47–51.
 
 ## Additional design references
 
