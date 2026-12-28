@@ -9380,7 +9380,7 @@ form:not([hidden]) ~ .admin-no-gates {
 .admin-table tr > :last-child {
   padding-right: 0;
 }
-#admin-manifest td:last-child {
+#admin-manifest td:nth-child(5) {
   color: #9bacc4;
   font-size: 13px;
   overflow-wrap: anywhere;
@@ -9480,8 +9480,11 @@ form:not([hidden]) ~ .admin-no-gates {
   .admin-buttons .button {
     width: 100%;
   }
-  #admin-manifest .admin-table :is(thead, td:nth-child(3), td:last-child) {
+  #admin-manifest .admin-table :is(thead, td:nth-child(3), td:nth-child(4), td:nth-child(5)) {
     display: none;
+  }
+  #admin-manifest td:first-child {
+    white-space: nowrap;
   }
 }
 

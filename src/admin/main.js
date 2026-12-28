@@ -19,7 +19,8 @@ const clubRows = find('club-rows');
 const clubStatus = find('club-status');
 const search = find('search');
 const reviewStatus = find('review-status');
-const aboard = createAboard(root.querySelector('#admin-manifest'));
+const aboard = createAboard(root.querySelector('#admin-manifest'), cancelTicket);
+const refusals = { noTicket: 'noTicket', closed: 'ticketClosed', denied: 'denied' };
 const nowButton = root.querySelector('[data-admin-now]');
 // A flight of the schedule opened in «Кто на борту»; empty means the current flight.
 let watched = '';
@@ -82,6 +83,18 @@ async function loadAboard(id) {
     aboard.fail();
     if (error.message === 'denied') deny();
   }
+}
+
+// The code of the sentence that tells the owner what has happened to the ticket (DA-FR-199).
+async function cancelTicket(reference) {
+  let code = 'ticketCancelled';
+  try {
+    await api('/admin/ticket/cancel', { reference });
+  } catch (error) {
+    code = refusals[error.message] ?? 'saveFailed';
+  }
+  await Promise.all([loadAboard(generation), loadSchedule(generation)]);
+  return code;
 }
 
 async function loadSchedule(id) {

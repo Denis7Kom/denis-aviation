@@ -2390,6 +2390,30 @@
     };
   }
 
+  // src/admin/confirm.js
+  var dialog = document.querySelector("[data-plan-dialog]");
+  function confirm({ title, lead, facts, end, sure, back }) {
+    const part2 = (name) => dialog.querySelector("[data-plan-" + name + "]");
+    const texts = { title, lead, end, sure, back };
+    for (const [name, value] of Object.entries(texts)) part2(name).textContent = value;
+    part2("facts").replaceChildren(
+      ...facts.map(([label, value]) => {
+        const row = document.createElement("div");
+        for (const [tag, content] of [
+          ["dt", label],
+          ["dd", String(value)]
+        ])
+          row.appendChild(document.createElement(tag)).textContent = content;
+        return row;
+      })
+    );
+    dialog.returnValue = "";
+    dialog.showModal();
+    return new Promise((resolve) => {
+      dialog.addEventListener("close", () => resolve(dialog.returnValue === "sure"), { once: true });
+    });
+  }
+
   // src/admin/copy.js
   var copy = {
     ru: {
@@ -2405,6 +2429,18 @@
       pressSeat: "Нажмите на занятое место, чтобы увидеть пассажира.",
       occupied: (taken, all) => `Занято ${taken} из ${all}`,
       issued: "билет выдан",
+      cancelTicket: "Отменить билет",
+      ticketCancelled: "Билет отменён. Место снова в продаже.",
+      noTicket: "Этот билет уже отменён.",
+      ticketClosed: "Самолёт уже начал движение или рейс закрыт: билет отменить нельзя.",
+      ticketWindow: {
+        title: "Отмена билета",
+        lead: (flight) => `Рейс ${flight}.`,
+        rows: ["Пассажир", "Место", "Номер билета"],
+        end: "Билет станет недействительным, место вернётся в продажу. Уведомление об отмене поступит по каналам, которые подключил пассажир: браузер, почта, Telegram. Восстановить билет нельзя, пассажир может купить новый.",
+        sure: "Отменить билет",
+        back: "Вернуться"
+      },
       hide: "Скрыть",
       show: "Показать",
       hiddenLabel: "скрыт",
@@ -2443,6 +2479,18 @@
       pressSeat: "Press a taken seat to see the passenger.",
       occupied: (taken, all) => `${taken} of ${all} taken`,
       issued: "ticket issued",
+      cancelTicket: "Cancel ticket",
+      ticketCancelled: "The ticket has been cancelled. The seat is on sale again.",
+      noTicket: "This ticket has already been cancelled.",
+      ticketClosed: "The aircraft is moving or the flight is closed: the ticket cannot be cancelled.",
+      ticketWindow: {
+        title: "Ticket cancellation",
+        lead: (flight) => `Flight ${flight}.`,
+        rows: ["Passenger", "Seat", "Ticket number"],
+        end: "The ticket will no longer be valid and the seat will be on sale again. The passenger will be notified through the channels they have turned on: browser, email, Telegram. The ticket cannot be restored, but the passenger may buy a new one.",
+        sure: "Cancel the ticket",
+        back: "Go back"
+      },
       hide: "Hide",
       show: "Show",
       hiddenLabel: "hidden",
@@ -2481,6 +2529,18 @@
       pressSeat: "Premi un posto occupato per vedere il passeggero.",
       occupied: (taken, all) => `Occupati ${taken} su ${all}`,
       issued: "biglietto emesso",
+      cancelTicket: "Annulla biglietto",
+      ticketCancelled: "Biglietto annullato. Il posto è di nuovo in vendita.",
+      noTicket: "Questo biglietto è già stato annullato.",
+      ticketClosed: "L’aereo si sta muovendo o il volo è chiuso: il biglietto non si può annullare.",
+      ticketWindow: {
+        title: "Annullamento del biglietto",
+        lead: (flight) => `Volo ${flight}.`,
+        rows: ["Passeggero", "Posto", "Numero del biglietto"],
+        end: "Il biglietto non sarà più valido e il posto tornerà in vendita. L’avviso arriverà sui canali attivati dal passeggero: browser, email, Telegram. Il biglietto non si può ripristinare, ma il passeggero può acquistarne uno nuovo.",
+        sure: "Annulla il biglietto",
+        back: "Indietro"
+      },
       hide: "Nascondi",
       show: "Mostra",
       hiddenLabel: "nascosto",
@@ -2519,7 +2579,7 @@
     "clubEmpty",
     "scheduleEmpty"
   ];
-  var done = ["saved", "resetDone", "discountSaved"];
+  var done = ["ticketCancelled", "saved", "resetDone", "discountSaved"];
   var details = /* @__PURE__ */ new WeakMap();
   function note(node2, code, data = details.get(node2)) {
     if (data) details.set(node2, data);
@@ -2536,13 +2596,14 @@
     node2.append(content);
     return node2;
   }
-  function createAboard(card) {
+  function createAboard(card, cancel) {
     const find2 = (name) => card.querySelector("[data-admin-" + name + "]");
     const line = find2("flight");
     const count = find2("count");
     const message = find2("manifest-note");
     const seatLine = find2("seat");
     const table = find2("table");
+    const result = find2("ticket-note");
     const body = find2("rows");
     let data = null;
     let status2 = "";
@@ -2555,6 +2616,37 @@
     function facts(row, layout) {
       const seat = findSeat(layout, row.seat);
       return seat ? seatFacts(seat, language()) : { cabin: row.cabin, place: "" };
+    }
+    function cancelButton(row, layout) {
+      const { cancelTicket: cancelTicket2, ticketWindow: words } = copy[language()];
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "button";
+      button.textContent = cancelTicket2;
+      button.setAttribute("aria-label", `${cancelTicket2}: ${row.seat}, ${row.passenger}`);
+      button.addEventListener("click", async () => {
+        const { callsign, departure, arrival, departsAt } = data.flight;
+        const when = new Intl.DateTimeFormat(language(), {
+          dateStyle: "long",
+          timeStyle: "short",
+          hourCycle: "h23",
+          timeZone: "UTC"
+        });
+        const route = `${callsign} ${departure} → ${arrival}`.trim();
+        const seat = [row.seat, facts(row, layout).cabin].filter(Boolean).join(", ");
+        const agreed = await confirm({
+          ...words,
+          lead: words.lead(route + (departsAt ? `, ${when.format(departsAt)} UTC` : "")),
+          facts: [row.passenger, seat, row.reference].map((value, i) => [words.rows[i], value])
+        });
+        if (!agreed) return;
+        card.inert = true;
+        const code = await cancel(row.reference);
+        card.inert = false;
+        note(result, code);
+        result.focus();
+      });
+      return button;
     }
     function render() {
       const text2 = copy[language()];
@@ -2588,6 +2680,7 @@
         );
       } else seatLine.textContent = text2.pressSeat;
       table.hidden = !rows.length;
+      find2("cancel").hidden = !data?.open;
       body.replaceChildren(
         ...rows.map((row) => {
           const item = document.createElement("tr");
@@ -2597,7 +2690,8 @@
             cell(row.passenger),
             cell(facts(row, layout).cabin),
             cell(date.format(row.confirmedAt)),
-            cell(row.reference)
+            cell(row.reference),
+            ...data.open ? [cell(cancelButton(row, layout))] : []
           );
           return item;
         })
@@ -2617,6 +2711,7 @@
         data = null;
         chosen = "";
         render();
+        note(result, "");
         note(message, "loading");
       }
     };
@@ -2736,11 +2831,18 @@
         end: "Пассажирам будут оформлены новые билеты без доплаты. Уведомление о замене поступит по каналам, которые подключил пассажир: браузер, почта, Telegram.",
         sure: "Подтвердить замену"
       },
+      time: {
+        title: "Изменение времени вылета",
+        lead: ({ flight }) => `Рейс ${flight}.`,
+        rows: ["Новое время вылета", "Прежнее время вылета"],
+        end: "Билеты и места сохраняются. Уведомление о новом времени поступит по каналам, которые подключил пассажир: браузер, почта, Telegram.",
+        sure: "Подтвердить время"
+      },
       end: {
         title: "Отмена рейса",
         lead: ({ flight }) => `Рейс ${flight}.`,
         lost: "Билетов к отмене",
-        end: "Все билеты на этот рейс будут отменены. Восстановить отменённый рейс нельзя.",
+        end: "Все билеты на этот рейс будут отменены. Уведомление об отмене поступит по каналам, которые подключил пассажир. Восстановить отменённый рейс нельзя.",
         sure: "Отменить рейс"
       }
     },
@@ -2768,11 +2870,18 @@
         end: "Passengers will be issued new tickets at no extra cost. They will be notified through the channels they have turned on: browser, email, Telegram.",
         sure: "Confirm the change"
       },
+      time: {
+        title: "New departure time",
+        lead: ({ flight }) => `Flight ${flight}.`,
+        rows: ["New departure time", "Former departure time"],
+        end: "Tickets and seats are kept. Passengers will be notified of the new time through the channels they have turned on: browser, email, Telegram.",
+        sure: "Confirm the time"
+      },
       end: {
         title: "Flight cancellation",
         lead: ({ flight }) => `Flight ${flight}.`,
         lost: "Tickets to be cancelled",
-        end: "All tickets for this flight will be cancelled. A cancelled flight cannot be restored.",
+        end: "All tickets for this flight will be cancelled. Passengers will be notified through the channels they have turned on. A cancelled flight cannot be restored.",
         sure: "Cancel the flight"
       }
     },
@@ -2800,11 +2909,18 @@
         end: "Ai passeggeri saranno emessi nuovi biglietti senza costi aggiuntivi. L’avviso arriverà sui canali attivati dal passeggero: browser, email, Telegram.",
         sure: "Conferma il cambio"
       },
+      time: {
+        title: "Nuovo orario di partenza",
+        lead: ({ flight }) => `Volo ${flight}.`,
+        rows: ["Nuovo orario di partenza", "Orario precedente"],
+        end: "Biglietti e posti restano validi. L’avviso del nuovo orario arriverà sui canali attivati dal passeggero: browser, email, Telegram.",
+        sure: "Conferma l’orario"
+      },
       end: {
         title: "Cancellazione del volo",
         lead: ({ flight }) => `Volo ${flight}.`,
         lost: "Biglietti da annullare",
-        end: "Tutti i biglietti per questo volo saranno annullati. Un volo cancellato non si può ripristinare.",
+        end: "Tutti i biglietti per questo volo saranno annullati. L’avviso arriverà sui canali attivati dal passeggero. Un volo cancellato non si può ripristinare.",
         sure: "Cancella il volo"
       }
     }
@@ -2830,7 +2946,6 @@
     const find2 = (name) => card.querySelector("[data-schedule-" + name + "]");
     const [form, list, add, status2, back] = ["form", "list", "add", "status", "back"].map(find2);
     const field = form.elements;
-    const dialog = document.querySelector("[data-plan-dialog]");
     let flights = [];
     let editing = "";
     field.aircraft.append(
@@ -2859,45 +2974,41 @@
     }
     function ask(action, input, { tickets, moved, otherClass, cancelled }) {
       const labels2 = text[language()];
-      const words = labels2[action];
       const known = flights.find(({ id }) => id === input.id);
       const time = action === "save" ? Date.parse(`${input.date}T${input.time}Z`) : known.departsAt;
-      const when = new Intl.DateTimeFormat(language(), {
+      const words = labels2[action === "save" && moved === void 0 ? "time" : action];
+      const format = new Intl.DateTimeFormat(language(), {
         dateStyle: "long",
         timeStyle: "short",
         hourCycle: "h23",
         timeZone: "UTC"
       });
-      const { departure, arrival } = known;
-      const facts = action === "save" ? [
-        [words.rows[0], tickets - cancelled],
-        [words.rows[1], moved],
-        [words.rows[2], otherClass],
-        [words.lost, cancelled]
-      ] : [[words.lost, tickets]];
-      const part2 = (name) => dialog.querySelector("[data-plan-" + name + "]");
-      part2("title").textContent = words.title;
-      part2("lead").textContent = words.lead({
-        flight: `${departure} → ${arrival}, ${when.format(time)} UTC`,
-        from: aircraftName(known.aircraft),
-        to: aircraftName(input.aircraft)
-      });
-      part2("facts").replaceChildren(
-        ...facts.map(([label, value]) => {
-          const row = element("div", "", "");
-          row.append(element("dt", "", label), element("dd", "", String(value)));
-          return row;
-        })
-      );
-      part2("end").textContent = words.end;
-      part2("sure").textContent = words.sure;
-      part2("back").textContent = labels2.back;
-      dialog.returnValue = "";
-      dialog.showModal();
-      return new Promise((resolve) => {
-        dialog.addEventListener("close", () => resolve(dialog.returnValue === "sure"), {
-          once: true
-        });
+      const when = (value) => format.format(value) + " UTC";
+      const route = `${known.departure} → ${known.arrival}`;
+      const times = [
+        [labels2.time.rows[0], when(time)],
+        [labels2.time.rows[1], when(known.departsAt)]
+      ];
+      const facts = {
+        [labels2.time.title]: [...times, [labels2.tickets, tickets]],
+        [labels2.end.title]: [[labels2.end.lost, tickets]],
+        [labels2.save.title]: [
+          ...time === known.departsAt ? [] : times,
+          [labels2.save.rows[0], tickets - cancelled],
+          [labels2.save.rows[1], moved],
+          [labels2.save.rows[2], otherClass],
+          [labels2.save.lost, cancelled]
+        ]
+      };
+      return confirm({
+        ...words,
+        lead: words.lead({
+          flight: words === labels2.time ? route : `${route}, ${when(time)}`,
+          from: aircraftName(known.aircraft),
+          to: aircraftName(input.aircraft)
+        }),
+        facts: facts[words.title],
+        back: labels2.back
       });
     }
     async function run(action, input, done2) {
@@ -3056,7 +3167,8 @@
   var clubStatus = find("club-status");
   var search = find("search");
   var reviewStatus = find("review-status");
-  var aboard = createAboard(root.querySelector("#admin-manifest"));
+  var aboard = createAboard(root.querySelector("#admin-manifest"), cancelTicket);
+  var refusals = { noTicket: "noTicket", closed: "ticketClosed", denied: "denied" };
   var nowButton = root.querySelector("[data-admin-now]");
   var watched = "";
   function watch(id) {
@@ -3111,6 +3223,16 @@
       aboard.fail();
       if (error.message === "denied") deny();
     }
+  }
+  async function cancelTicket(reference) {
+    let code = "ticketCancelled";
+    try {
+      await api("/admin/ticket/cancel", { reference });
+    } catch (error) {
+      code = refusals[error.message] ?? "saveFailed";
+    }
+    await Promise.all([loadAboard(generation), loadSchedule(generation)]);
+    return code;
   }
   async function loadSchedule(id) {
     try {

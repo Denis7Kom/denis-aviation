@@ -21,9 +21,9 @@ const SHELL = [
   ...PUBLIC_ROUTES.map((path) => './' + path + 'index.html'),
   './manifest.webmanifest',
   './favicon.svg',
-  './style.css?v=live-314',
-  './style.css?v=booking-314',
-  './style.css?v=account-314',
+  './style.css?v=live-317',
+  './style.css?v=booking-317',
+  './style.css?v=account-317',
   './site-guide.css?v=21',
   './aviation-resources.css?v=2',
   './site-guide.js?v=67',
@@ -39,11 +39,11 @@ const SHELL = [
   './home-sky.js?v=67',
   './live-flight.js?v=74',
   './events-page.js?v=246',
-  './schedule-page.js?v=314',
+  './schedule-page.js?v=317',
   './home-radar.js?v=269',
-  './booking-page.js?v=314',
-  './account-page.js?v=314',
-  './admin-page.js?v=314',
+  './booking-page.js?v=317',
+  './account-page.js?v=317',
+  './admin-page.js?v=317',
   './console-page.js?v=67',
   './legacy-navigation.js?v=67',
   './earth-data.js?v=67',
@@ -147,14 +147,19 @@ self.addEventListener('fetch', (event) => {
   event.respondWith(networkFirst(request, request));
 });
 
-// One official sentence about a reissued ticket, or a ticket without a seat (DA-FR-197).
-function aircraftChange(change, language) {
+// One official sentence about a change of the flight or of the ticket (DA-FR-197 to 199).
+function flightChange(kind, change, language) {
   const texts = {
     ru: {
       cabins: { economy: 'Эконом', comfort: 'Комфорт', business: 'Бизнес', first: 'Первый' },
       done: 'рейс выполнит',
       seat: 'Билет переоформлен, место',
       before: 'ранее',
+      time: 'новое время вылета',
+      moved: 'Новое время вылета',
+      kept: 'Билет действителен, место',
+      flight: 'рейс отменён, ваш билет больше не действителен. Приносим извинения.',
+      admin: 'ваш билет отменён администрацией Denis Aviation.',
       none: 'на новом воздушном судне не хватило мест, ваш билет отменён. Приносим извинения.',
     },
     en: {
@@ -162,6 +167,11 @@ function aircraftChange(change, language) {
       done: 'the flight will be operated by',
       seat: 'Ticket reissued, seat',
       before: 'previously',
+      time: 'new departure time',
+      moved: 'New departure time',
+      kept: 'Your ticket is valid, seat',
+      flight: 'the flight has been cancelled, your ticket is no longer valid. We apologise.',
+      admin: 'your ticket has been cancelled by the administration of Denis Aviation.',
       none: 'the new aircraft has fewer seats and your ticket has been cancelled. We apologise.',
     },
     it: {
@@ -169,19 +179,37 @@ function aircraftChange(change, language) {
       done: 'il volo sarà operato con',
       seat: 'Biglietto riemesso, posto',
       before: 'prima',
+      time: 'nuovo orario di partenza',
+      moved: 'Nuovo orario di partenza',
+      kept: 'Il biglietto è valido, posto',
+      flight: 'il volo è stato cancellato, il biglietto non è più valido. Ci scusiamo.',
+      admin: 'il biglietto è stato annullato dall’amministrazione di Denis Aviation.',
       none: 'il nuovo aeromobile ha meno posti e il biglietto è stato annullato. Ci scusiamo.',
     },
   };
   const text = texts[language] || texts.ru;
   const place = (seat, cabin) => `${seat} (${text.cabins[cabin] || cabin})`;
   const route = `${change.departure} → ${change.arrival}: `;
+  const when = (time) =>
+    new Intl.DateTimeFormat(language || 'ru', {
+      ...{ day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' },
+      ...{ hourCycle: 'h23', timeZone: 'UTC' },
+    }).format(time) + ' UTC';
+  if (kind === 'cancelled') return route + (change.reason === 'admin' ? text.admin : text.flight);
+  if (kind === 'time')
+    return (
+      route +
+      `${text.time} ${when(change.departsAt)}, ${text.before} ${when(change.movedFrom)}. ` +
+      `${text.kept} ${place(change.seat, change.cabin)}.`
+    );
   if (!change.seat) return route + text.none;
   const seat = place(change.seat, change.cabin);
   const before = place(change.beforeSeat, change.beforeCabin);
   return (
     route +
     `${text.done} ${change.to}. ${text.seat} ${seat}` +
-    (seat === before ? '.' : `, ${text.before} ${before}.`)
+    (seat === before ? '.' : `, ${text.before} ${before}.`) +
+    (change.movedFrom ? ` ${text.moved}: ${when(change.departsAt)}.` : '')
   );
 }
 self.addEventListener('push', (event) => {
@@ -192,8 +220,6 @@ self.addEventListener('push', (event) => {
     return;
   }
   const data = payload?.data || {};
-  const kinds = ['message', 'status', 'request', 'gate', 'ticket', 'registration', 'aircraft'];
-  if (!kinds.includes(data.kind)) return;
   const titles = {
     request: { ru: 'Новая заявка', en: 'New request', it: 'Nuova richiesta' },
     status: {
@@ -213,13 +239,20 @@ self.addEventListener('push', (event) => {
       en: 'Change of aircraft',
       it: 'Cambio di aeromobile',
     },
+    time: {
+      ru: 'Изменение времени вылета',
+      en: 'New departure time',
+      it: 'Nuovo orario di partenza',
+    },
+    cancelled: { ru: 'Отмена рейса', en: 'Flight cancelled', it: 'Volo cancellato' },
+    ticketCancelled: { ru: 'Отмена билета', en: 'Ticket cancelled', it: 'Biglietto annullato' },
     message: {
       ru: 'Новый ответ по заявке',
       en: 'New request reply',
       it: 'Nuova risposta alla richiesta',
     },
   };
-  const title = 'Denis Aviation · ' + (titles[data.kind][data.language] || titles[data.kind].ru);
+  if (!Object.hasOwn(titles, data.kind)) return;
   const gate = data.kind === 'gate' ? String(data.detail || '').split('|') : null;
   const gateWord = {
     departure: { ru: 'гейт вылета', en: 'departure gate', it: 'gate di partenza' },
@@ -227,15 +260,19 @@ self.addEventListener('push', (event) => {
   };
   const word = gate && (gateWord[gate[0]] || gateWord.departure);
   let flight = null;
-  if (['ticket', 'registration', 'aircraft'].includes(data.kind)) {
+  const changes = ['aircraft', 'time', 'cancelled'];
+  if (['ticket', 'registration', ...changes].includes(data.kind)) {
     try {
       flight = JSON.parse(data.detail);
     } catch (_) {
       return;
     }
   }
+  const named = titles[flight?.reason === 'admin' ? 'ticketCancelled' : data.kind];
+  const title = 'Denis Aviation · ' + (named[data.language] || named.ru);
   const place = { ru: 'место', en: 'seat', it: 'posto' };
-  const changed = flight && data.kind === 'aircraft' && aircraftChange(flight, data.language);
+  const changed =
+    flight && changes.includes(data.kind) && flightChange(data.kind, flight, data.language);
   const about =
     changed ||
     (flight &&
@@ -246,6 +283,8 @@ self.addEventListener('push', (event) => {
     gate: './',
     ticket: './account/#tickets',
     aircraft: './account/#tickets',
+    time: './account/#tickets',
+    cancelled: flight?.reason === 'admin' ? './account/#tickets' : './flights/#schedule',
     registration: './tickets/',
   };
   const body = about

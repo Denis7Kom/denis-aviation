@@ -1,4 +1,5 @@
-// «Change of aircraft» notices for the passengers of a flight with tickets (DA-FR-197).
+// Notices for the passengers of a flight with tickets: another aircraft, a new time, a cancelled
+// flight or ticket (DA-FR-197 to 199).
 import { BASE } from './browser-push.js';
 import { getDocument, plain } from './gate-notices.js';
 import { noticeFor, once } from './notices.js';
@@ -43,7 +44,7 @@ async function changesAfter(token, last, now, fetcher) {
               startAt: {
                 values: [
                   { integerValue: String(last.at) },
-                  { referenceValue: `${BASE}/reservationBookings/${last.id.slice(MARK.length)}` },
+                  { referenceValue: `${BASE}/reservationBookings/${last.id.split(':')[1]}` },
                 ],
                 before: false,
               },
@@ -54,7 +55,7 @@ async function changesAfter(token, last, now, fetcher) {
     }),
     signal: AbortSignal.timeout(15000),
   });
-  if (!response.ok) throw new Error(`Aircraft change query failed (${response.status})`);
+  if (!response.ok) throw new Error(`Flight change query failed (${response.status})`);
   return (await response.json())
     .filter((row) => row.document)
     .map(({ document }) => ({
@@ -64,33 +65,39 @@ async function changesAfter(token, last, now, fetcher) {
 }
 
 // What the passenger is told, or null when there is nothing true to say any more.
-async function changeOf(token, { uid, reference }, fetcher) {
+async function changeOf(token, booking, fetcher) {
+  const { uid, reference, movedFrom } = booking;
   const read = async (id) =>
     plain(await getDocument(token, `reservationUsers/${uid}/tickets/${id}`, fetcher));
-  const former = await read(reference);
-  if (former.reference !== reference) return null;
-  const { departure, arrival, passenger } = former;
-  const about = {
-    departure,
-    arrival,
-    from: former.aircraft,
-    beforeSeat: former.seat,
-    beforeCabin: former.cabin,
-  };
-  if (!former.replacedBy) return { ...about, departsAt: former.departsAt };
-  const ticket = await read(former.replacedBy);
-  // Replaced again or cancelled meanwhile: the later change has its own notice.
-  if (ticket.reference !== former.replacedBy || ticket.status === 'cancelled') return null;
-  return {
+  const ticket = await read(reference);
+  if (ticket.reference !== reference) return null;
+  const { departure, arrival, departsAt, callsign } = ticket;
+  const about = { departure, arrival, departsAt, ...(movedFrom ? { movedFrom } : {}) };
+  const now = (item) => ({
+    ...{ callsign: item.callsign, seat: item.seat, cabin: item.cabin, gate: item.gate || '' },
+    ...{ passenger: item.passenger, reference: item.reference },
+  });
+  if (!booking.cancelled) {
+    // A ticket cancelled a moment ago has its own notice.
+    if (ticket.status === 'cancelled') return null;
+    return { kind: 'time', detail: { ...about, ...now(ticket), aircraft: ticket.aircraft } };
+  }
+  const reason = ticket.cancelReason;
+  if (['flight', 'admin'].includes(reason)) {
+    const { seat, cabin } = ticket;
+    return { kind: 'cancelled', detail: { ...about, callsign, seat, cabin, reason } };
+  }
+  const change = {
     ...about,
-    departsAt: ticket.departsAt,
-    to: ticket.aircraft,
-    seat: ticket.seat,
-    cabin: ticket.cabin,
-    callsign: ticket.callsign,
-    gate: ticket.gate || '',
-    passenger,
-    reference: ticket.reference,
+    ...{ from: ticket.aircraft, beforeSeat: ticket.seat, beforeCabin: ticket.cabin },
+  };
+  if (!ticket.replacedBy) return { kind: 'aircraft', detail: change };
+  const next = await read(ticket.replacedBy);
+  // Replaced again or cancelled meanwhile: the later change has its own notice.
+  if (next.reference !== ticket.replacedBy || next.status === 'cancelled') return null;
+  return {
+    kind: 'aircraft',
+    detail: { ...change, ...now(next), departsAt: next.departsAt, to: next.aircraft },
   };
 }
 
@@ -101,12 +108,14 @@ export async function announceChanges(db, token, fetcher, now) {
     .bind(MARK + '%')
     .first();
   const changes = await changesAfter(token, last, now, fetcher);
-  for (const change of changes) {
-    const detail = await changeOf(token, change, fetcher);
-    const notice = detail
-      ? noticeFor(db, change.uid, change.reference, 'aircraft', JSON.stringify(detail))
+  for (const booking of changes) {
+    const { uid, reference, changedAt } = booking;
+    const change = await changeOf(token, booking, fetcher);
+    const notice = change
+      ? noticeFor(db, uid, reference, change.kind, JSON.stringify(change.detail))
       : [];
-    await once(db, MARK + change.reference, notice, change.changedAt);
+    // The time is in the mark: a ticket can be moved more than once and then cancelled.
+    await once(db, `${MARK}${reference}:${changedAt}`, notice, changedAt);
   }
   return changes.length;
 }

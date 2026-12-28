@@ -392,7 +392,11 @@ const { memoryStore } = require('./helpers/memory-store.cjs');
     await w.buy('marco', id, '2A');
     const [bought] = await w.tickets('anna');
     const save = (change) => w.admin('save', { ...flight, ...change });
-    assert.equal((await save({ time: '16:00' })).status, 200);
+    // TCS-PRE-09: the new time is confirmed in the window as well.
+    const asked = await save({ time: '16:00' });
+    assert.deepEqual(asked.data, { error: 'confirm', tickets: 2 });
+    assert.equal((await w.tickets('anna'))[0].departsAt, at('2027-01-10T14:00'));
+    assert.equal((await save({ time: '16:00', confirmed: 2 })).status, 200);
     flight.time = '16:00';
     for (const uid of ['anna', 'marco'])
       assert.equal((await w.tickets(uid))[0].departsAt, at('2027-01-10T16:00'));
@@ -539,6 +543,102 @@ const { memoryStore } = require('./helpers/memory-store.cjs');
     const answer = await w.admin('save', { ...flight, arrival: 'EHAM', aircraft: 'A320' });
     assert.equal(answer.status, 200);
     assert.equal((await w.buy('marco', flight.id, '12A')).data.arrival, 'EHAM');
+  }
+
+  // TCS-PRE-09: what the notifier finds about a new time and about a cancelled flight.
+  {
+    const w = world();
+    const flight = await w.publish();
+    await w.buy('anna', flight.id, '12A');
+    const [{ reference }] = await w.tickets('anna');
+    const booking = () => w.rows.get('reservationBookings/' + reference);
+    const move = async (time, change = {}) => {
+      const answer = await w.admin('save', { ...flight, ...change, time, confirmed: 1 });
+      assert.equal(answer.status, 200);
+    };
+    const start = w.now;
+    await move('16:00');
+    const former = at('2027-01-10T14:00');
+    assert.deepEqual([booking().changedAt, booking().movedFrom], [start, former]);
+    w.now = start + 30_000;
+    await move('16:30');
+    assert.equal(booking().movedFrom, former, 'a correction is told with the first time');
+    w.now += 30_000;
+    await move('14:00');
+    assert.equal(booking().changedAt, undefined, 'put back before anybody was told');
+    await move('16:00');
+    w.now += 90_000;
+    await move('14:00');
+    assert.equal(booking().movedFrom, at('2027-01-10T16:00'), 'it may have been told');
+    w.now += 3_600_000;
+    await move('17:00', { aircraft: 'A320' });
+    const told = booking();
+    assert.deepEqual([told.cancelled, told.movedFrom, told.changedAt], [true, former, w.now]);
+    const [next] = await w.valid('anna');
+    assert.equal(next.departsAt, at('2027-01-10T17:00'));
+    w.now += 60_000;
+    await w.admin('end', { id: flight.id, status: 'cancelled', confirmed: 1 });
+    assert.equal(w.rows.get('reservationBookings/' + next.reference).changedAt, w.now);
+  }
+
+  // TCS-PRE-10: only the administrator cancels a ticket.
+  {
+    const w = world();
+    const flight = await w.publish();
+    await w.buy('anna', flight.id, '12A');
+    await w.buy('marco', flight.id, '2A');
+    const [{ reference }] = await w.tickets('marco');
+    const cancel = (user, input = { reference }) => w.call('/admin/ticket/cancel', user, input);
+    const untouched = structuredClone([...w.rows]);
+    assert.equal((await cancel('marco')).status, 403);
+    assert.equal((await cancel('')).status, 401);
+    assert.equal((await cancel('owner', { reference: '../x' })).data.error, 'invalid');
+    const unknown = { reference: crypto.randomUUID() };
+    assert.equal((await cancel('owner', unknown)).data.error, 'noTicket');
+    assert.deepEqual([...w.rows], untouched, 'a refused request writes nothing');
+    const list = () => w.call('/admin/manifest?flight=' + flight.id, 'owner');
+    assert.equal((await list()).data.open, true);
+    assert.deepEqual((await cancel('owner')).data, { reference });
+    assert.equal((await cancel('owner')).data.error, 'noTicket');
+    const [ticket] = await w.tickets('marco');
+    assert.deepEqual([ticket.status, ticket.cancelReason], ['cancelled', 'admin']);
+    assert.equal(w.rows.get('reservationBookings/' + reference).changedAt, w.now);
+    assert.deepEqual(
+      (await list()).data.rows.map(({ seat }) => seat),
+      ['12A'],
+    );
+    const log = [...w.rows].filter(([key]) => key.startsWith('adminLog/')).map(([, row]) => row);
+    const entry = log.find(({ action }) => action === 'ticket-cancel');
+    assert.deepEqual(Object.keys(entry).sort(), ['action', 'at', 'by', 'target']);
+    consistent(w, flight.id);
+    assert.equal((await w.buy('eva', flight.id, '2A')).status, 200, 'the seat is on sale again');
+    assert.equal((await w.buy('marco', flight.id, '14C')).status, 200, 'he may buy again');
+    // After the block-off nobody loses a ticket.
+    w.now = at('2027-01-10T12:00');
+    w.file();
+    await w.minute();
+    assert.equal((await list()).data.open, true);
+    w.now = at('2027-01-10T14:10');
+    await w.complete();
+    assert.equal((await list()).data.open, false);
+    const [{ reference: late }] = await w.valid('eva');
+    assert.equal((await cancel('owner', { reference: late })).data.error, 'closed');
+    assert.deepEqual([hours(w, 'eva'), hours(w, 'marco')], [1, 1]);
+  }
+  {
+    // A flight known from the filed plan only.
+    const w = world();
+    w.now = at('2027-01-10T12:00');
+    w.file();
+    await w.minute();
+    const { id } = w.live();
+    assert.equal((await w.buy('anna', id, '12A')).status, 200);
+    const [{ reference }] = await w.tickets('anna');
+    const answer = await w.call('/admin/ticket/cancel', 'owner', { reference });
+    assert.equal(answer.status, 200);
+    assert.equal((await w.tickets('anna'))[0].status, 'cancelled');
+    w.now += 3000;
+    assert.deepEqual((await w.call('/availability?flight=' + id)).data.taken, []);
   }
 
   // TCS-PRE-05: no valid ticket stays on a cancelled flight.

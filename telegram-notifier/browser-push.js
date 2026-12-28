@@ -210,7 +210,7 @@ async function scanRequest(db, token, doc, startedAt, fetcher, hasClients) {
 
 // The passenger's name is only for the letter: the push service gets the flight and the seat.
 function pushDetail({ kind, detail }) {
-  if (kind === 'aircraft') {
+  if (['aircraft', 'time', 'cancelled'].includes(kind)) {
     const { passenger: _, reference: __, to, ...about } = JSON.parse(detail);
     return JSON.stringify({ ...about, to: to && aircraftName(to) });
   }

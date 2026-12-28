@@ -10,7 +10,9 @@ import { googleAccessToken, lookupIdentity } from './google.js';
 import {
   SCHEDULE_PATH,
   ScheduleError,
+  cancelTicket,
   endFlight,
+  listed,
   ownSchedule,
   publicSchedule,
   removeFlight,
@@ -66,8 +68,6 @@ function currentItinerary(flight, now) {
     version: layout.version,
   };
 }
-
-const listed = (schedule) => (Array.isArray(schedule?.flights) ? schedule.flights : []);
 
 // The live flight under its usual rules. As a flight of the schedule it keeps its planned time.
 async function liveOffer(live, own, now, filedMinutes) {
@@ -429,6 +429,7 @@ export function bookingApi({
           '/account/consent',
           '/account/reconcile',
           '/admin/review',
+          '/admin/ticket/cancel',
           '/admin/top/hide',
           '/admin/flight-data',
           '/admin/settings',
@@ -500,6 +501,12 @@ export function bookingApi({
         scheduleCache = null;
         availability.clear();
         return response({ ...result, flights: await withTickets(store, result.flights) });
+      }
+      if (pathname === '/admin/ticket/cancel') {
+        if (identity.owner !== true) throw new BookingError('auth', 403);
+        const result = await cancelTicket(store, uid, await body(request), now());
+        availability.clear();
+        return response(result);
       }
       if (pathname === '/admin/top/hide') {
         if (identity.owner !== true) throw new BookingError('auth', 403);

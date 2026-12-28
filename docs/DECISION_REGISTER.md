@@ -1,6 +1,6 @@
 # Architecture decision register
 
-Reference: DA-ADR · Version: 0.1.9 · Status: Draft
+Reference: DA-ADR · Version: 0.1.10 · Status: Draft
 
 Accepted scope means the owner approved inclusion in the specification, not authorization to modify production. Pending decisions require evidence and an explicit choice before dependent implementation.
 
@@ -33,7 +33,7 @@ See [RAD](RAD.md), [owner refinements](FUTURE_VATSIM_PASSENGER_EXPERIENCE.md) an
 | Twelve [layouts](CABIN_LAYOUTS_DESIGN.md) mapped from reported type; since #244 the cabins are Denis Aviation’s own, with one small cabin for E-Jets, A220, CRJ and Cessna; the callsign does not change them | —                                                                                             |
 | Fictional fare by distance and filed duration (EUR 0.07/km + EUR 0.50/min, #89), class/seat factors in RAD, no stacking; 100% discount                                                                        | Airport coordinate data source and rounding validation; numbers approved in RAD               |
 | Eligible through pushback, no manual early closure, automatic close before takeoff                                                                                                                            | Approved: close automatically at start of taxi-out                                            |
-| One active booking per account/flight; private ticket viewing; passenger edits/cancellation deferred                                                                                                          | Aircraft substitution after booking: decided 2026-12-28, automatic new seat (DA-FR-192, #307) |
+| One active booking per account/flight; private ticket viewing; passenger edits deferred; only the administrator cancels a ticket (2026-12-28, DA-FR-199)                                                      | Aircraft substitution after booking: decided 2026-12-28, automatic new seat (DA-FR-192, #307) |
 | Full name or nickname, optional private email, required class/seat                                                                                                                                            | Retention and deletion under ADR-11                                                           |
 
 Existing confirmed records must not be silently overwritten. Owner authorizes issue-based development and review/merge workflow; deployment and billing changes remain separately controlled.

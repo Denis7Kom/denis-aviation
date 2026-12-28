@@ -13,7 +13,9 @@ const labels = {
     reference: 'Номер билета',
     download: 'Скачать билет',
     failed: 'Не удалось сохранить файл. Попробуйте ещё раз.',
-    flight: 'Рейс отменён. Билет недействителен.',
+    flight: 'Рейс отменён, билет больше не действителен. Приносим извинения за неудобства.',
+    admin:
+      'Билет отменён администрацией Denis Aviation. Если у вас есть вопросы, отправьте заявку на сайте.',
     seats:
       'Рейс выполнит другое воздушное судно, меньшей вместимости. К сожалению, свободного места для вас не осталось, билет отменён. Приносим извинения за неудобства.',
     aircraft: 'Билет отменён в связи с заменой воздушного судна. Взамен оформлен новый билет.',
@@ -31,7 +33,10 @@ const labels = {
     reference: 'Ticket reference',
     download: 'Download ticket',
     failed: 'The file could not be saved. Try again.',
-    flight: 'The flight has been cancelled. This ticket is not valid.',
+    flight:
+      'The flight has been cancelled and this ticket is no longer valid. We apologise for the inconvenience.',
+    admin:
+      'This ticket has been cancelled by the administration of Denis Aviation. If you have any questions, please send a request on the website.',
     seats:
       'The flight will be operated by a smaller aircraft. Unfortunately no seat was left for you, and the ticket has been cancelled. We apologise for the inconvenience.',
     aircraft:
@@ -50,7 +55,10 @@ const labels = {
     reference: 'Riferimento biglietto',
     download: 'Scarica il biglietto',
     failed: 'Impossibile salvare il file. Riprova.',
-    flight: 'Il volo è stato cancellato. Il biglietto non è valido.',
+    flight:
+      'Il volo è stato cancellato e il biglietto non è più valido. Ci scusiamo per il disagio.',
+    admin:
+      'Biglietto annullato dall’amministrazione di Denis Aviation. Per qualsiasi domanda invia una richiesta sul sito.',
     seats:
       'Il volo sarà operato con un aeromobile più piccolo. Purtroppo non è rimasto un posto per te e il biglietto è stato annullato. Ci scusiamo per il disagio.',
     aircraft: 'Biglietto annullato per cambio di aeromobile. È stato emesso un nuovo biglietto.',

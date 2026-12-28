@@ -3,7 +3,7 @@ const { readFileSync } = require('node:fs');
 const vm = require('node:vm');
 const { memoryD1 } = require('./helpers/memory-d1.cjs');
 
-// DA-FR-197 / TCS-PRE-08: one official notice of an aircraft change in every channel.
+// DA-FR-197 to 199 / TCS-PRE-08, 09, 10: official notices of a changed flight in every channel.
 async function main() {
   const { scanFlight } = await import('../telegram-notifier/flight-notices.js');
   const { letter } = await import('../telegram-notifier/email.js');
@@ -36,7 +36,8 @@ async function main() {
     const rows = [...documents]
       .filter(([path]) => path.split('/')[0] === from[0].collectionId)
       .map(([path, data]) => ({ name: root + path, data }));
-    const order = (a, b) => a.data.changedAt - b.data.changedAt || (a.name < b.name ? -1 : 1);
+    const order = (a, b) =>
+      a.data.changedAt - b.data.changedAt || (a.name > b.name) - (a.name < b.name);
     const [low, high] = (where.compositeFilter?.filters ?? []).map(({ fieldFilter }) =>
       Number(fieldFilter.value.integerValue),
     );
@@ -47,7 +48,7 @@ async function main() {
     const found = where.compositeFilter
       ? rows
           .filter(({ data }) => data.changedAt >= low && data.changedAt <= high)
-          .filter((row) => !after || (row.name !== after.name && order(row, after) > 0))
+          .filter((row) => !after || order(row, after) > 0)
           .sort(order)
           .slice(0, limit)
       : rows.filter(({ data }) => data.flight === where.fieldFilter.value.stringValue);
@@ -130,6 +131,70 @@ async function main() {
         /\b(undefined|null|NaN)\b/,
       );
 
+  // TCS-PRE-09, 10: a new time, then the cancelled flight; a ticket cancelled by the administrator.
+  const HOUR = 3_600_000;
+  const noticesOf = (kind) =>
+    sqlite
+      .prepare('SELECT detail FROM email_delivery WHERE kind = ? ORDER BY id')
+      .all(kind)
+      .map(({ detail }) => detail);
+  const run = (time) => scanFlight(db, 'token', firestore, time);
+  const place = { aircraft: 'A321', seat: '12A', cabin: 'economy' };
+  let time = later + HOUR;
+  const before = departsAt - 2 * HOUR;
+  ticket('marco', 'g-marco', place);
+  const booking = { uid: 'marco', flight: 'flight' };
+  documents.set('reservationBookings/g-marco', { ...booking, changedAt: time, movedFrom: before });
+  await run(time + 60_000);
+  await run(time + 120_000);
+  time += HOUR;
+  documents.set('reservationBookings/g-marco', {
+    ...{ ...booking, changedAt: time, movedFrom: departsAt - HOUR },
+  });
+  await run(time + 60_000);
+  assert.equal(noticesOf('time').length, 2, 'each new time once');
+  time += HOUR;
+  cancel('marco', 'g-marco', time, { ...place, cancelReason: 'flight' });
+  cancel('lena', 'h-lena', time, {
+    ...place,
+    seat: '2A',
+    cabin: 'business',
+    cancelReason: 'admin',
+  });
+  // Cancelled between the change and the run: only the cancellation is told.
+  ticket('lena', 'i-lena', { ...place, status: 'cancelled', cancelReason: 'flight' });
+  documents.set('reservationBookings/i-lena', {
+    ...{ uid: 'lena', flight: 'flight', changedAt: time, movedFrom: before },
+  });
+  await run(time + 60_000);
+  await run(time + 120_000);
+  const [moved] = noticesOf('time');
+  const [gone, own, ...rest] = noticesOf('cancelled');
+  assert.deepEqual(rest, []);
+  const texts = {
+    moved: letter('time', moved, 'ru'),
+    gone: letter('cancelled', gone, 'ru'),
+    own: letter('cancelled', own, 'ru'),
+  };
+  assert.equal(texts.moved.subject, 'Изменение времени вылета рейса LIRN → EGLL');
+  assert.match(texts.moved.textContent, /14:00 UTC, ранее 10 января 2027[^,]* 12:00 UTC/);
+  assert.match(texts.moved.textContent, /место сохранено: 12A \(Эконом\)[^]*marco Rossi/);
+  assert.equal(texts.gone.subject, 'Отмена рейса LIRN → EGLL');
+  assert.match(texts.gone.textContent, /отменён\. Ваш билет, место 12A[^]*flights\/#schedule/);
+  assert.equal(texts.own.subject, 'Отмена билета на рейс LIRN → EGLL');
+  assert.match(texts.own.textContent, /место 2A \(Бизнес\), отменён администрацией/);
+  const both = JSON.stringify({ ...change, movedFrom: before });
+  for (const language of ['ru', 'en', 'it']) {
+    assert.match(letter('aircraft', both, language).textContent, /12:00 UTC/);
+    for (const [kind, detail] of [
+      ['time', moved],
+      ['cancelled', gone],
+      ['cancelled', own],
+    ])
+      assert.doesNotMatch(letter(kind, detail, language).textContent, /\b(undefined|null|NaN)\b/);
+  }
+  assert.ok(!noticeText('time', moved).includes('Rossi'), 'no name in Telegram');
+
   // The live flight announces new tickets, but a reissued one was announced already.
   documents.set('liveFlight/current', {
     ...common,
@@ -143,7 +208,7 @@ async function main() {
       ...{ uid, flight: '11111111-2222-3333-4444-555555555555' },
     });
   ticket('lena', 'f-lena', { aircraft: 'A320', seat: '14C', cabin: 'economy' });
-  await scanFlight(db, 'token', firestore, later + 3_600_000);
+  await run(time + HOUR);
   const tickets = sqlite
     .prepare("SELECT uid, detail FROM email_delivery WHERE kind = 'ticket'")
     .all();
@@ -178,9 +243,9 @@ async function main() {
     },
   };
   vm.runInNewContext(readFileSync('sw.js', 'utf8'), { self, URL, caches: {}, fetch });
-  const push = (language, detail) =>
+  const push = (language, detail, kind = data.kind) =>
     listeners.push({
-      data: { json: () => ({ data: { ...data, language, detail } }) },
+      data: { json: () => ({ data: { ...data, language, detail, kind } }) },
       waitUntil: () => {},
     });
   push('ru', data.detail);
@@ -192,7 +257,29 @@ async function main() {
   );
   assert.equal(shown[0][1].data.target, './account/#tickets');
   assert.match(shown[1][1].body, /your ticket has been cancelled/);
-  console.log('PASS: official notice of an aircraft change in every channel, once');
+  for (const [language, kind, detail, title, body, target] of [
+    [
+      ...['ru', 'time', moved, 'Изменение времени вылета'],
+      ...[/новое время вылета 10 января.* 14:00 UTC, ранее .*12:00 UTC.*12A \(Эконом\)/, 'account'],
+    ],
+    ['ru', 'cancelled', gone, 'Отмена рейса', /рейс отменён/, 'flights'],
+    ['en', 'cancelled', own, 'Ticket cancelled', /by the administration/, 'account'],
+    [
+      'it',
+      'aircraft',
+      both,
+      'Cambio di aeromobile',
+      /Nuovo orario di partenza: .*14:00/,
+      'account',
+    ],
+  ]) {
+    push(language, detail, kind);
+    const [heading, options] = shown.at(-1);
+    assert.equal(heading, 'Denis Aviation · ' + title);
+    assert.match(options.body, body);
+    assert.ok(options.data.target.startsWith(`./${target}/#`));
+  }
+  console.log('PASS: official notices of a changed or cancelled flight in every channel, once');
 }
 
 main().catch((error) => {

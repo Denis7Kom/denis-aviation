@@ -1,4 +1,5 @@
 import { aircraftName, aircraftTypes } from '../data/aircraft-types.js';
+import { confirm } from './confirm.js';
 import { language, note } from './copy.js';
 
 const text = {
@@ -26,11 +27,18 @@ const text = {
       end: 'Пассажирам будут оформлены новые билеты без доплаты. Уведомление о замене поступит по каналам, которые подключил пассажир: браузер, почта, Telegram.',
       sure: 'Подтвердить замену',
     },
+    time: {
+      title: 'Изменение времени вылета',
+      lead: ({ flight }) => `Рейс ${flight}.`,
+      rows: ['Новое время вылета', 'Прежнее время вылета'],
+      end: 'Билеты и места сохраняются. Уведомление о новом времени поступит по каналам, которые подключил пассажир: браузер, почта, Telegram.',
+      sure: 'Подтвердить время',
+    },
     end: {
       title: 'Отмена рейса',
       lead: ({ flight }) => `Рейс ${flight}.`,
       lost: 'Билетов к отмене',
-      end: 'Все билеты на этот рейс будут отменены. Восстановить отменённый рейс нельзя.',
+      end: 'Все билеты на этот рейс будут отменены. Уведомление об отмене поступит по каналам, которые подключил пассажир. Восстановить отменённый рейс нельзя.',
       sure: 'Отменить рейс',
     },
   },
@@ -58,11 +66,18 @@ const text = {
       end: 'Passengers will be issued new tickets at no extra cost. They will be notified through the channels they have turned on: browser, email, Telegram.',
       sure: 'Confirm the change',
     },
+    time: {
+      title: 'New departure time',
+      lead: ({ flight }) => `Flight ${flight}.`,
+      rows: ['New departure time', 'Former departure time'],
+      end: 'Tickets and seats are kept. Passengers will be notified of the new time through the channels they have turned on: browser, email, Telegram.',
+      sure: 'Confirm the time',
+    },
     end: {
       title: 'Flight cancellation',
       lead: ({ flight }) => `Flight ${flight}.`,
       lost: 'Tickets to be cancelled',
-      end: 'All tickets for this flight will be cancelled. A cancelled flight cannot be restored.',
+      end: 'All tickets for this flight will be cancelled. Passengers will be notified through the channels they have turned on. A cancelled flight cannot be restored.',
       sure: 'Cancel the flight',
     },
   },
@@ -90,11 +105,18 @@ const text = {
       end: 'Ai passeggeri saranno emessi nuovi biglietti senza costi aggiuntivi. L’avviso arriverà sui canali attivati dal passeggero: browser, email, Telegram.',
       sure: 'Conferma il cambio',
     },
+    time: {
+      title: 'Nuovo orario di partenza',
+      lead: ({ flight }) => `Volo ${flight}.`,
+      rows: ['Nuovo orario di partenza', 'Orario precedente'],
+      end: 'Biglietti e posti restano validi. L’avviso del nuovo orario arriverà sui canali attivati dal passeggero: browser, email, Telegram.',
+      sure: 'Conferma l’orario',
+    },
     end: {
       title: 'Cancellazione del volo',
       lead: ({ flight }) => `Volo ${flight}.`,
       lost: 'Biglietti da annullare',
-      end: 'Tutti i biglietti per questo volo saranno annullati. Un volo cancellato non si può ripristinare.',
+      end: 'Tutti i biglietti per questo volo saranno annullati. L’avviso arriverà sui canali attivati dal passeggero. Un volo cancellato non si può ripristinare.',
       sure: 'Cancella il volo',
     },
   },
@@ -123,7 +145,6 @@ export function createSchedule(card, send, showAboard) {
   const find = (name) => card.querySelector('[data-schedule-' + name + ']');
   const [form, list, add, status, back] = ['form', 'list', 'add', 'status', 'back'].map(find);
   const field = form.elements;
-  const dialog = document.querySelector('[data-plan-dialog]');
   let flights = [];
   let editing = '';
   field.aircraft.append(
@@ -154,51 +175,44 @@ export function createSchedule(card, send, showAboard) {
     field.date.focus();
   }
 
-  // An official window names what happens to the tickets (DA-FR-192, 193); true when confirmed.
   function ask(action, input, { tickets, moved, otherClass, cancelled }) {
     const labels = text[language()];
-    const words = labels[action];
     const known = flights.find(({ id }) => id === input.id);
     const time = action === 'save' ? Date.parse(`${input.date}T${input.time}Z`) : known.departsAt;
-    const when = new Intl.DateTimeFormat(language(), {
+    // Without another aircraft the service asks about the new time only (DA-FR-198).
+    const words = labels[action === 'save' && moved === undefined ? 'time' : action];
+    const format = new Intl.DateTimeFormat(language(), {
       dateStyle: 'long',
       timeStyle: 'short',
       hourCycle: 'h23',
       timeZone: 'UTC',
     });
-    const { departure, arrival } = known;
-    const facts =
-      action === 'save'
-        ? [
-            [words.rows[0], tickets - cancelled],
-            [words.rows[1], moved],
-            [words.rows[2], otherClass],
-            [words.lost, cancelled],
-          ]
-        : [[words.lost, tickets]];
-    const part = (name) => dialog.querySelector('[data-plan-' + name + ']');
-    part('title').textContent = words.title;
-    part('lead').textContent = words.lead({
-      flight: `${departure} → ${arrival}, ${when.format(time)} UTC`,
-      from: aircraftName(known.aircraft),
-      to: aircraftName(input.aircraft),
-    });
-    part('facts').replaceChildren(
-      ...facts.map(([label, value]) => {
-        const row = element('div', '', '');
-        row.append(element('dt', '', label), element('dd', '', String(value)));
-        return row;
+    const when = (value) => format.format(value) + ' UTC';
+    const route = `${known.departure} → ${known.arrival}`;
+    const times = [
+      [labels.time.rows[0], when(time)],
+      [labels.time.rows[1], when(known.departsAt)],
+    ];
+    const facts = {
+      [labels.time.title]: [...times, [labels.tickets, tickets]],
+      [labels.end.title]: [[labels.end.lost, tickets]],
+      [labels.save.title]: [
+        ...(time === known.departsAt ? [] : times),
+        [labels.save.rows[0], tickets - cancelled],
+        [labels.save.rows[1], moved],
+        [labels.save.rows[2], otherClass],
+        [labels.save.lost, cancelled],
+      ],
+    };
+    return confirm({
+      ...words,
+      lead: words.lead({
+        flight: words === labels.time ? route : `${route}, ${when(time)}`,
+        from: aircraftName(known.aircraft),
+        to: aircraftName(input.aircraft),
       }),
-    );
-    part('end').textContent = words.end;
-    part('sure').textContent = words.sure;
-    part('back').textContent = labels.back;
-    dialog.returnValue = '';
-    dialog.showModal();
-    return new Promise((resolve) => {
-      dialog.addEventListener('close', () => resolve(dialog.returnValue === 'sure'), {
-        once: true,
-      });
+      facts: facts[words.title],
+      back: labels.back,
     });
   }
 

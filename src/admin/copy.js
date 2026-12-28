@@ -12,6 +12,18 @@ export const copy = {
     pressSeat: 'Нажмите на занятое место, чтобы увидеть пассажира.',
     occupied: (taken, all) => `Занято ${taken} из ${all}`,
     issued: 'билет выдан',
+    cancelTicket: 'Отменить билет',
+    ticketCancelled: 'Билет отменён. Место снова в продаже.',
+    noTicket: 'Этот билет уже отменён.',
+    ticketClosed: 'Самолёт уже начал движение или рейс закрыт: билет отменить нельзя.',
+    ticketWindow: {
+      title: 'Отмена билета',
+      lead: (flight) => `Рейс ${flight}.`,
+      rows: ['Пассажир', 'Место', 'Номер билета'],
+      end: 'Билет станет недействительным, место вернётся в продажу. Уведомление об отмене поступит по каналам, которые подключил пассажир: браузер, почта, Telegram. Восстановить билет нельзя, пассажир может купить новый.',
+      sure: 'Отменить билет',
+      back: 'Вернуться',
+    },
     hide: 'Скрыть',
     show: 'Показать',
     hiddenLabel: 'скрыт',
@@ -53,6 +65,18 @@ export const copy = {
     pressSeat: 'Press a taken seat to see the passenger.',
     occupied: (taken, all) => `${taken} of ${all} taken`,
     issued: 'ticket issued',
+    cancelTicket: 'Cancel ticket',
+    ticketCancelled: 'The ticket has been cancelled. The seat is on sale again.',
+    noTicket: 'This ticket has already been cancelled.',
+    ticketClosed: 'The aircraft is moving or the flight is closed: the ticket cannot be cancelled.',
+    ticketWindow: {
+      title: 'Ticket cancellation',
+      lead: (flight) => `Flight ${flight}.`,
+      rows: ['Passenger', 'Seat', 'Ticket number'],
+      end: 'The ticket will no longer be valid and the seat will be on sale again. The passenger will be notified through the channels they have turned on: browser, email, Telegram. The ticket cannot be restored, but the passenger may buy a new one.',
+      sure: 'Cancel the ticket',
+      back: 'Go back',
+    },
     hide: 'Hide',
     show: 'Show',
     hiddenLabel: 'hidden',
@@ -93,6 +117,18 @@ export const copy = {
     pressSeat: 'Premi un posto occupato per vedere il passeggero.',
     occupied: (taken, all) => `Occupati ${taken} su ${all}`,
     issued: 'biglietto emesso',
+    cancelTicket: 'Annulla biglietto',
+    ticketCancelled: 'Biglietto annullato. Il posto è di nuovo in vendita.',
+    noTicket: 'Questo biglietto è già stato annullato.',
+    ticketClosed: 'L’aereo si sta muovendo o il volo è chiuso: il biglietto non si può annullare.',
+    ticketWindow: {
+      title: 'Annullamento del biglietto',
+      lead: (flight) => `Volo ${flight}.`,
+      rows: ['Passeggero', 'Posto', 'Numero del biglietto'],
+      end: 'Il biglietto non sarà più valido e il posto tornerà in vendita. L’avviso arriverà sui canali attivati dal passeggero: browser, email, Telegram. Il biglietto non si può ripristinare, ma il passeggero può acquistarne uno nuovo.',
+      sure: 'Annulla il biglietto',
+      back: 'Indietro',
+    },
     hide: 'Nascondi',
     show: 'Mostra',
     hiddenLabel: 'nascosto',
@@ -137,7 +173,7 @@ const calm = [
   'clubEmpty',
   'scheduleEmpty',
 ];
-const done = ['saved', 'resetDone', 'discountSaved'];
+const done = ['ticketCancelled', 'saved', 'resetDone', 'discountSaved'];
 
 // A line under a form or in a card; its code stays on the node, so another language can redraw it.
 const details = new WeakMap(); // the numbers of a line, for the same redraw

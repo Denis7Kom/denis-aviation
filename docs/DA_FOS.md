@@ -1,6 +1,6 @@
 # Denis Aviation Flight Operations System (DA-FOS)
 
-Reference: DA-FOS · Version: 0.2.2 · Status: Draft · Issues: #300, #307
+Reference: DA-FOS · Version: 0.2.3 · Status: Draft · Issues: #300, #307
 
 DA-FOS is the next large stage of Denis Aviation: one operating system of the airline that joins the personal flight planner, the schedule, pre-booking, the fleet, pre-flight preparation and pilot analytics. The existing Live Flight, the booking service and SkyClub become its components and are not rewritten. Requirement: DA-FR-182 in [RAD](RAD.md).
 
@@ -60,8 +60,8 @@ Code: `booking-service/schedule.js` keeps all flights in one document `flightSch
 - Tickets of a published flight are sold from its publication, without a plan in VATSIM (DA-FR-188, 189).
 - The published flight and the live flight are one record, so tickets need no transfer and hours are credited as today (DA-FR-191).
 - A cancelled flight cancels its tickets (DA-FR-193).
-
-Not in stage 2: cancellation of a ticket by the passenger, and notices of a cancelled flight or of a new time. A replaced ticket is announced in every channel that is on (DA-FR-197, #314).
+- A replaced ticket, a cancelled flight and a new departure time are announced in every channel that is on (DA-FR-197, #314; DA-FR-198, #317).
+- Only the administrator cancels a ticket, in «Кто на борту»; a passenger cannot (DA-FR-199, #317).
 
 ## Decisions of the owner (28.12.2026)
 
@@ -73,8 +73,9 @@ Not in stage 2: cancellation of a ticket by the passenger, and notices of a canc
 6. Another aircraft after the sale: the service seats the passengers again in the same class, then in the class below; a ticket is cancelled only when there are more passengers than seats (DA-FR-192).
 7. The fare without a filed plan uses the estimated block time, distance / 830 km/h + 30 minutes, for published flights only; the rule of #89 stays for every other flight (DA-FR-190).
 8. A change of aircraft cancels the old ticket and puts a new one, «Замена рейса», below it, with a realistic animation (DA-FR-195, 196).
+9. A passenger does not cancel a ticket; the administrator can (DA-FR-199).
 
 ## Still open
 
-- A notice that booking has opened, or that a booked flight is cancelled or changed, needs a change of the privacy policy (see RAD, open decisions).
+- A notice that booking of a published flight has opened needs a change of the privacy policy (see RAD, open decisions).
 - Deployment: merging a pull request deploys neither the booking service `denis-aviation-booking` nor the Firestore rules; each waits for the owner's separate word.

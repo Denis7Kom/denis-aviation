@@ -115,7 +115,7 @@ export async function accountData(store, uid) {
 }
 
 // DA-FR-133: the version of docs/PRIVACY_POLICY.md that the account accepted by signing in.
-export const POLICY_VERSION = '2.2';
+export const POLICY_VERSION = '2.3';
 
 export async function acceptPolicy(store, uid, version, now) {
   if (version !== POLICY_VERSION) throw new Error('details');
