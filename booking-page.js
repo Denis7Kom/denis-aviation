@@ -3332,7 +3332,8 @@ ${table}
     const text = copy();
     const place2 = journey.length > 1 ? journey.indexOf(ticket?.id ?? itinerary?.id) : -1;
     const legs = journey.map(knownFlight);
-    const names = legs.every(Boolean) ? [legs[0].departure, ...legs.map((leg) => leg.arrival)] : [];
+    const known = place2 >= 0 && legs.every(Boolean);
+    const names = known ? [legs[0].departure, ...legs.map((leg) => leg.arrival)] : [];
     journeyNode.hidden = place2 < 0;
     journeyNode.textContent = place2 < 0 ? "" : [text.leg(place2 + 1, journey.length), names.join(" → ")].filter(Boolean).join(": ");
     const id = ticket && place2 >= 0 ? journey[place2 + 1] : "";
