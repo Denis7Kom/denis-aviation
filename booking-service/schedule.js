@@ -25,8 +25,11 @@ const MATCH_WINDOW = 3 * HOUR;
 const FOLLOWED_FOR = 48 * HOUR;
 const AHEAD = 366 * 24 * HOUR;
 const LIMIT = 200;
-const EDITABLE = ['draft', 'scheduled', 'published'];
+export const EDITABLE = ['draft', 'scheduled', 'published'];
 export const AWAITING = ['scheduled', 'published'];
+
+// The plan of SimBrief that belongs to a flight (DA-FR-206).
+export const briefingPath = (id) => 'flightBriefings/' + id;
 
 // A plan can be filed a day ahead of the flight.
 const PLAN_AHEAD = 24 * HOUR + MATCH_WINDOW;
@@ -138,7 +141,14 @@ export async function saveFlight(store, owner, input, now, allocateId = () => cr
     if (value.status !== 'draft' && value.departsAt <= now && !kept) refuse('past');
     const airframe = clean(input.airframe);
     const [fleet] = airframe ? await tx.get(FLEET_PATH) : [];
-    const bare = { id, createdAt: previous?.createdAt ?? now, ...value };
+    // The block time of the plan stays while the route and the type stay (DA-FR-208).
+    const same = ['departure', 'arrival', 'aircraft'].every(
+      (key) => previous?.[key] === value[key],
+    );
+    const bare = {
+      ...{ id, createdAt: previous?.createdAt ?? now, ...value },
+      ...(same && previous.blockMinutes ? { blockMinutes: previous.blockMinutes } : {}),
+    };
     const { flight, away } = assign(fleet, flights, bare, airframe);
     return {
       flights: [...flights.filter((other) => other.id !== id), flight],
@@ -183,7 +193,9 @@ export async function removeFlight(store, owner, input, now) {
       const { sold } = await readSales(tx, flight.id);
       if (sold.length) refuse('sold', { tickets: sold.length });
     }
+    const [plan] = await tx.get(briefingPath(flight.id));
     return {
+      writes: plan ? [tx.delete(briefingPath(flight.id))] : [],
       flights: flights.filter(({ id }) => id !== input.id),
       action: 'schedule-remove',
       target: input.id,
@@ -262,10 +274,13 @@ export async function publicSchedule(store, now) {
         (status === 'cancelled' && wasPublic === true && departsAt > now),
     )
     .map((flight) => {
-      const { id, departsAt, departure, arrival, aircraft, status, registration } = flight;
+      const { id, departsAt, departure, arrival, aircraft, status } = flight;
+      const { registration, blockMinutes } = flight;
       return {
         ...{ id, departsAt, departure, arrival, aircraft, status, bookable: bookable(flight) },
         ...(registration ? { registration } : {}),
+        // The arrival of the SimBrief plan (DA-FR-208).
+        ...(blockMinutes ? { arrivesAt: departsAt + blockMinutes * 60_000 } : {}),
       };
     });
   return { flights };
@@ -319,10 +334,11 @@ function planOf(live, flights) {
 
 const over = (record) => ['completed', 'closed'].includes(record?.status);
 
-// Another type takes the aircraft of the fleet off the flight (DA-FR-203).
+// Another type takes the aircraft of the fleet and the block time of the plan off the flight
+// (DA-FR-203, 208).
 function retyped(flight, aircraft) {
   if (flight.aircraft === aircraft) return flight;
-  const { airframe: _, registration: __, ...rest } = flight;
+  const { airframe: _, registration: __, blockMinutes: ___, ...rest } = flight;
   return { ...rest, aircraft };
 }
 

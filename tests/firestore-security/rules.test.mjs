@@ -133,6 +133,7 @@ try {
       ['liveFlightManual', 'current'],
       ['flightSchedule', 'current'],
       ['fleet', 'current'],
+      ['flightBriefings', 'pilot'],
       ['reservationUsers', 'alice', 'journeys', 'flight-1'],
       ['reservationUsers', 'alice', 'ledger', 'flight-1-1'],
     ]) {

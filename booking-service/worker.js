@@ -20,6 +20,8 @@ import {
   settleSchedule,
   withTickets,
 } from './schedule.js';
+import { briefing, savePilot, takePlan } from './briefing.js';
+import { lastPlan } from './simbrief.js';
 import { FLEET_PATH, publicFleet, removeAircraft, saveAircraft, settleFleet } from './fleet.js';
 import { departureGate } from '../src/flight-lifecycle/gate.js';
 import {
@@ -52,6 +54,11 @@ class BookingError extends Error {
     super(code);
     this.status = status;
   }
+}
+
+function flightId(value) {
+  if (!uuid.test(value ?? '')) throw new BookingError('invalid', 400);
+  return value;
 }
 
 function currentItinerary(flight, now) {
@@ -326,6 +333,7 @@ export function bookingApi({
   authenticate = lookupIdentity,
   now = Date.now,
   plan = vatsimPlan(),
+  simbrief = lastPlan,
 } = {}) {
   const availability = new Map();
   let board;
@@ -440,6 +448,7 @@ export function bookingApi({
           '/admin/review',
           '/admin/ticket/cancel',
           '/admin/fleet',
+          '/admin/briefing',
           '/admin/top/hide',
           '/admin/flight-data',
           '/admin/settings',
@@ -455,6 +464,7 @@ export function bookingApi({
             pathname === '/admin/settings' ||
             pathname === '/admin/schedule' ||
             pathname === '/admin/fleet' ||
+            pathname === '/admin/briefing' ||
             pathname === '/admin/passengers')
         )
       )
@@ -522,6 +532,18 @@ export function bookingApi({
         const result = await run[input.action](store, uid, input, now());
         fleetCache = null;
         return response(result);
+      }
+      if (pathname === '/admin/briefing') {
+        if (identity.owner !== true) throw new BookingError('auth', 403);
+        if (request.method === 'GET')
+          return response(await briefing(store, flightId(wanted), now()));
+        const input = await body(request);
+        flightId(input?.id);
+        if (input?.action === 'pilot') await savePilot(store, uid, input, now());
+        else if (input?.action === 'plan') await takePlan(store, uid, input, now(), simbrief);
+        else throw new BookingError('invalid', 400);
+        scheduleCache = null;
+        return response(await briefing(store, input.id, now()));
       }
       if (pathname === '/admin/ticket/cancel') {
         if (identity.owner !== true) throw new BookingError('auth', 403);

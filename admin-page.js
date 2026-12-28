@@ -1988,12 +1988,12 @@
     return "×" + format.format(low) + (high > low ? "–" + format.format(high) : "");
   }
   function seatLegend(layout, locale) {
-    const text3 = labels[locale];
+    const text4 = labels[locale];
     const plural = new Intl.PluralRules(locale);
     return layout.sections.map((section) => {
       const seats = seatsOf({ sections: [section] });
       const factors = seats.map(fareFactor);
-      const count = seats.length + " " + (text3.seats[plural.select(seats.length)] ?? text3.seats.other);
+      const count = seats.length + " " + (text4.seats[plural.select(seats.length)] ?? text4.seats.other);
       const dearer = (id, words) => {
         const own = seats.filter(
           ({ attributes }) => attributes.includes(id) && !attributes.includes("last")
@@ -2004,40 +2004,40 @@
       const economy = section.cabin === "economy";
       return {
         kind: section.cabin,
-        name: text3.names[section.cabin],
+        name: text4.names[section.cabin],
         about: [
           count,
-          ...economy ? [...dearer("window", text3.byWindow), ...dearer("exit", text3.byExit)] : []
+          ...economy ? [...dearer("window", text4.byWindow), ...dearer("exit", text4.byExit)] : []
         ].join(", "),
-        price: economy ? text3.ordinary : price(factors, locale)
+        price: economy ? text4.ordinary : price(factors, locale)
       };
     });
   }
   function seatFacts(seat, locale) {
-    const text3 = labels[locale];
+    const text4 = labels[locale];
     const factor = fareFactor(seat);
     const places = ["window", "aisle", "standard"].filter((id) => seat.attributes.includes(id));
     return {
-      cabin: text3.names[seat.cabin],
+      cabin: text4.names[seat.cabin],
       place: [
-        ...places.map((id) => text3[id]),
-        ...seat.attributes.includes("exit") ? [text3.nearExit] : [],
-        ...["extraLegroom", "front", "quiet", "last", "solo", "pair"].filter((id) => seat.attributes.includes(id)).map((id) => text3[id])
+        ...places.map((id) => text4[id]),
+        ...seat.attributes.includes("exit") ? [text4.nearExit] : [],
+        ...["extraLegroom", "front", "quiet", "last", "solo", "pair"].filter((id) => seat.attributes.includes(id)).map((id) => text4[id])
       ].join(", "),
-      price: factor === 1 ? text3.ordinary : price([factor], locale) + " " + text3.against
+      price: factor === 1 ? text4.ordinary : price([factor], locale) + " " + text4.against
     };
   }
-  function node(tag, className = "", text3 = "") {
-    const element3 = document.createElement(tag);
-    if (className) element3.className = className;
-    element3.textContent = text3;
-    return element3;
+  function node(tag, className = "", text4 = "") {
+    const element4 = document.createElement(tag);
+    if (className) element4.className = className;
+    element4.textContent = text4;
+    return element4;
   }
   function swatch(kind) {
-    const element3 = node("span", "seat-swatch");
-    element3.dataset.kind = kind;
-    element3.setAttribute("aria-hidden", "true");
-    return element3;
+    const element4 = node("span", "seat-swatch");
+    element4.dataset.kind = kind;
+    element4.setAttribute("aria-hidden", "true");
+    return element4;
   }
   function drawLegend(layout, locale) {
     const list = node("ul", "seat-legend");
@@ -2062,23 +2062,23 @@
     return letters.slice(0, 2).join("").toUpperCase();
   }
   function drawKey(layout, locale, manifest) {
-    const text3 = labels[locale];
+    const text4 = labels[locale];
     const rooms = new Set(layout.decks.flatMap(({ plan }) => plan.flatMap(({ room: room2 }) => room2 ?? [])));
     const seats = seatsOf(layout);
     const list = node("ul", "seat-key");
     for (const [kind, name] of [
       ...manifest ? [
-        ["aboard", text3.occupied],
-        ["free", text3.free]
+        ["aboard", text4.occupied],
+        ["free", text4.free]
       ] : [
-        ["chosen", text3.chosen],
-        ["taken", text3.occupied],
-        ["named", text3.pressToSee]
+        ["chosen", text4.chosen],
+        ["taken", text4.occupied],
+        ["named", text4.pressToSee]
       ],
-      ["exit", text3.exit],
-      ["wc", text3.wc],
-      ["galley", text3.galley],
-      ...rooms.has("bar") ? [["bar", text3.bar]] : []
+      ["exit", text4.exit],
+      ["wc", text4.wc],
+      ["galley", text4.galley],
+      ...rooms.has("bar") ? [["bar", text4.bar]] : []
     ]) {
       const item = node("li");
       item.append(swatch(kind), node("span", "", name));
@@ -2096,7 +2096,7 @@
         badge.innerHTML = `<svg viewBox="0 0 9.4 9.6">${seatMark(id)}</svg>`;
       }
       const factor = Math.min(...own.map(fareFactor));
-      item.append(badge, node("span", "", text3.marks[id] + " " + price([factor], locale)));
+      item.append(badge, node("span", "", text4.marks[id] + " " + price([factor], locale)));
       list.append(item);
     }
     return list;
@@ -2117,7 +2117,7 @@
     let folding = null;
     const tallPage = matchMedia("(max-width: 899px)");
     function drawAircraft() {
-      const text3 = labels[locale];
+      const text4 = labels[locale];
       const source = caption ? UNKNOWN.decks[0] : layout.decks.find((item) => item.deck === deck);
       drawnWidth = viewport.clientWidth;
       const { svg, seats, width, height } = drawDeck(
@@ -2154,7 +2154,7 @@
         });
         const facts = seatFacts(seat, locale);
         button.dataset.about = [
-          text3.seat + " " + seat.id,
+          text4.seat + " " + seat.id,
           facts.cabin,
           facts.place,
           ...manifest ? [] : [facts.price]
@@ -2206,16 +2206,16 @@
       folding.oncancel = () => root2.style.overflow = "";
     }
     function drawDecks() {
-      const text3 = labels[locale];
+      const text4 = labels[locale];
       const group = node("div", "deck-switch");
       group.setAttribute("role", "group");
-      group.setAttribute("aria-label", text3.decks);
+      group.setAttribute("aria-label", text4.decks);
       for (const item of layout.decks) {
-        const button = node("button", "", text3[item.deck]);
+        const button = node("button", "", text4[item.deck]);
         button.type = "button";
         button.value = item.deck;
         const cabins = new Set(item.plan.flatMap(({ cabin }) => cabin ?? []));
-        button.append(node("small", "", Array.from(cabins, (cabin) => text3.names[cabin]).join(", ")));
+        button.append(node("small", "", Array.from(cabins, (cabin) => text4.names[cabin]).join(", ")));
         group.append(button);
       }
       group.addEventListener("click", (event) => {
@@ -2313,8 +2313,8 @@
       }[event.key];
       const button = event.target.closest(".seat");
       if (!side || !button || event.altKey || event.ctrlKey || event.metaKey) return;
-      const middle = (element3) => {
-        const box = element3.getBoundingClientRect();
+      const middle = (element4) => {
+        const box = element4.getBoundingClientRect();
         return [box.left + box.width / 2, box.top + box.height / 2];
       };
       const [x, y] = middle(button);
@@ -2464,6 +2464,12 @@
       scheduleAirframe: "Этого борта больше нет в авиапарке. Обновите страницу.",
       scheduleStored: "Этот борт на хранении. Сначала верните его в строй в блоке «Авиапарк».",
       scheduleAirframeType: "Этот борт другого типа. Выберите тип, как у борта.",
+      briefingNoPlan: "Плана пока нет. Создайте его в SimBrief и возьмите сюда.",
+      briefingPilot: "Нужен Pilot ID (число) или имя пользователя SimBrief.",
+      briefingRoute: ({ departure, arrival }) => `Последний план в SimBrief другой: ${departure} → ${arrival}. Создайте план для этого рейса.`,
+      briefingUser: "SimBrief не нашёл план. Проверьте Pilot ID и что план уже создан.",
+      briefingDown: "SimBrief сейчас не отвечает. Попробуйте позже.",
+      briefingUnreadable: "Не удалось прочитать план SimBrief. Создайте его ещё раз.",
       fleetEmpty: "Самолётов пока нет. Добавьте первый.",
       fleetRegistration: "Бортовой номер: латинские буквы и цифры, можно один дефис, например EI-DKO.",
       fleetHours: "Налёт: часы или часы:минуты, например 41:20.",
@@ -2527,6 +2533,12 @@
       scheduleAirframe: "This aircraft is no longer in the fleet. Reload the page.",
       scheduleStored: "This aircraft is in storage. Return it to service in “The fleet” first.",
       scheduleAirframeType: "This aircraft is of another type. Choose the type of the aircraft.",
+      briefingNoPlan: "No plan yet. Create it in SimBrief and take it here.",
+      briefingPilot: "A Pilot ID (a number) or a SimBrief username is needed.",
+      briefingRoute: ({ departure, arrival }) => `The last plan in SimBrief is another one: ${departure} → ${arrival}. Create a plan for this flight.`,
+      briefingUser: "SimBrief has found no plan. Check the Pilot ID and that the plan is created.",
+      briefingDown: "SimBrief does not answer now. Try again later.",
+      briefingUnreadable: "The SimBrief plan could not be read. Create it once more.",
       fleetEmpty: "No aircraft yet. Add the first one.",
       fleetRegistration: "Registration: Latin letters and digits, one hyphen at most, such as EI-DKO.",
       fleetHours: "Flight time: hours or hours:minutes, such as 41:20.",
@@ -2590,6 +2602,12 @@
       scheduleAirframe: "Questo aereo non è più nella flotta. Ricarica la pagina.",
       scheduleStored: "Questo aereo è in deposito. Prima rimettilo in servizio nel blocco «La flotta».",
       scheduleAirframeType: "Questo aereo è di un altro tipo. Scegli il tipo dell’aereo.",
+      briefingNoPlan: "Ancora nessun piano. Crealo in SimBrief e prendilo qui.",
+      briefingPilot: "Serve il Pilot ID (un numero) o il nome utente SimBrief.",
+      briefingRoute: ({ departure, arrival }) => `L’ultimo piano in SimBrief è un altro: ${departure} → ${arrival}. Crea un piano per questo volo.`,
+      briefingUser: "SimBrief non ha trovato il piano. Controlla il Pilot ID e che il piano sia creato.",
+      briefingDown: "SimBrief non risponde. Riprova più tardi.",
+      briefingUnreadable: "Impossibile leggere il piano SimBrief. Crealo di nuovo.",
       fleetEmpty: "Ancora nessun aereo. Aggiungi il primo.",
       fleetRegistration: "Registrazione: lettere latine e cifre, al massimo un trattino, per esempio EI-DKO.",
       fleetHours: "Ore di volo: ore oppure ore:minuti, per esempio 41:20.",
@@ -2622,7 +2640,8 @@
     "past",
     "clubEmpty",
     "scheduleEmpty",
-    "fleetEmpty"
+    "fleetEmpty",
+    "briefingNoPlan"
   ];
   var done = ["ticketCancelled", "saved", "resetDone", "discountSaved"];
   var details = /* @__PURE__ */ new WeakMap();
@@ -2694,7 +2713,7 @@
       return button;
     }
     function render() {
-      const text3 = copy[language()];
+      const text4 = copy[language()];
       const flight = data?.flight;
       const rows = data?.rows ?? [];
       const layout = flight ? resolveCabinLayout(flight.aircraft) : null;
@@ -2703,7 +2722,7 @@
       const seats = layout?.sections.flatMap(
         ({ rows: lines }) => lines.flatMap(({ blocks }) => blocks.flat())
       );
-      count.textContent = seats ? text3.occupied(rows.length, seats.length) : "";
+      count.textContent = seats ? text4.occupied(rows.length, seats.length) : "";
       let code = "";
       if (!flight) code = "none";
       else if (over.includes(status2)) code = rows.length ? "past" : "none";
@@ -2721,9 +2740,9 @@
         name.textContent = `${picked.seat}, ${picked.passenger}`;
         seatLine.replaceChildren(
           name,
-          ` ${[cabin, place].filter(Boolean).join(", ")}; ${text3.issued} ${date.format(picked.confirmedAt)}`
+          ` ${[cabin, place].filter(Boolean).join(", ")}; ${text4.issued} ${date.format(picked.confirmedAt)}`
         );
-      } else seatLine.textContent = text3.pressSeat;
+      } else seatLine.textContent = text4.pressSeat;
       table.hidden = !rows.length;
       find2("cancel").hidden = !data?.open;
       body.replaceChildren(
@@ -2843,13 +2862,254 @@
     return city ? `${city} (${code})` : code;
   }
 
-  // src/admin/fleet.js
+  // src/admin/briefing.js
+  var DISPATCH = "https://dispatch.simbrief.com/options/custom";
   var text = {
+    ru: {
+      ...{ ready: "Готово", notReady: "Не готово", unknown: "Нет данных" },
+      checks: {
+        time: "Время вылета как в расписании",
+        type: "Тип самолёта совпадает",
+        passengers: "Пассажиров в плане не меньше, чем билетов",
+        registration: "Бортовой номер совпадает",
+        place: "Самолёт стоит в аэропорту вылета",
+        weights: "Веса в пределах допустимых",
+        fresh: "План не старше суток",
+        filed: "План подан в VATSIM"
+      },
+      differ: (plan, flight) => `В плане ${plan}, в рейсе ${flight}.`,
+      sold: (plan, flight) => `В плане ${plan}, билетов ${flight}.`,
+      stands: (place) => `Стоит: ${place}.`,
+      made: (time) => `Создан ${time}.`,
+      facts: {
+        ...{ route: "Маршрут", level: "Эшелон", block: "Время в пути", alternate: "Запасной" },
+        ...{ distance: "Расстояние", passengers: "Пассажиров", index: "Cost index" },
+        ...{ ramp: "Топливо на стоянке", burn: "Топливо на полёт", zfw: "Вес без топлива" },
+        ...{ tow: "Взлётный вес", ldw: "Посадочный вес" }
+      },
+      ...{ limit: "предел", nm: "морских миль", kgs: "кг", lbs: "фунтов" }
+    },
+    en: {
+      ...{ ready: "Ready", notReady: "Not ready", unknown: "No data" },
+      checks: {
+        time: "Departure time as in the schedule",
+        type: "The aircraft type is the same",
+        passengers: "Not fewer passengers in the plan than tickets",
+        registration: "The registration is the same",
+        place: "The aircraft stands at the departure airport",
+        weights: "Weights are within the limits",
+        fresh: "The plan is not older than a day",
+        filed: "The plan is filed in VATSIM"
+      },
+      differ: (plan, flight) => `${plan} in the plan, ${flight} in the flight.`,
+      sold: (plan, flight) => `${plan} in the plan, ${flight} tickets.`,
+      stands: (place) => `It stands at ${place}.`,
+      made: (time) => `Created ${time}.`,
+      facts: {
+        ...{ route: "Route", level: "Cruise level", block: "Block time", alternate: "Alternate" },
+        ...{ distance: "Distance", passengers: "Passengers", index: "Cost index" },
+        ...{ ramp: "Ramp fuel", burn: "Trip fuel", zfw: "Zero-fuel weight" },
+        ...{ tow: "Take-off weight", ldw: "Landing weight" }
+      },
+      ...{ limit: "limit", nm: "nm", kgs: "kg", lbs: "lb" }
+    },
+    it: {
+      ...{ ready: "Pronto", notReady: "Non pronto", unknown: "Nessun dato" },
+      checks: {
+        time: "Ora di partenza come nell’orario",
+        type: "Il tipo di aereo coincide",
+        passengers: "Passeggeri nel piano non meno dei biglietti",
+        registration: "La registrazione coincide",
+        place: "L’aereo è all’aeroporto di partenza",
+        weights: "Pesi entro i limiti",
+        fresh: "Il piano ha meno di un giorno",
+        filed: "Il piano è inviato a VATSIM"
+      },
+      differ: (plan, flight) => `${plan} nel piano, ${flight} nel volo.`,
+      sold: (plan, flight) => `${plan} nel piano, ${flight} biglietti.`,
+      stands: (place) => `Si trova a ${place}.`,
+      made: (time) => `Creato ${time}.`,
+      facts: {
+        ...{ route: "Rotta", level: "Livello di volo", block: "Tempo di volo" },
+        ...{ alternate: "Alternato", distance: "Distanza", passengers: "Passeggeri" },
+        ...{ index: "Cost index", ramp: "Carburante al parcheggio", burn: "Carburante di rotta" },
+        ...{ zfw: "Peso senza carburante", tow: "Peso al decollo", ldw: "Peso all’atterraggio" }
+      },
+      ...{ limit: "limite", nm: "nm", kgs: "kg", lbs: "lb" }
+    }
+  };
+  var errors = {
+    pilot: "briefingPilot",
+    pilotMissing: "briefingPilot",
+    otherRoute: "briefingRoute",
+    "simbrief-user": "briefingUser",
+    "simbrief-down": "briefingDown",
+    "simbrief-unreadable": "briefingUnreadable",
+    notFound: "scheduleClosed",
+    closed: "scheduleClosed"
+  };
+  function element(tag, className, ...content) {
+    const node2 = document.createElement(tag);
+    node2.className = className;
+    node2.append(...content);
+    return node2;
+  }
+  function dispatchLink({ departsAt, departure, arrival, aircraft, registration, callsign }) {
+    const time = new Date(departsAt);
+    const day = new Intl.DateTimeFormat("en", { month: "short", timeZone: "UTC" }).format(time);
+    const two = (value) => String(value).padStart(2, "0");
+    const query = new URLSearchParams({
+      ...{ orig: departure, dest: arrival, type: aircraft },
+      date: two(time.getUTCDate()) + day.toUpperCase() + two(time.getUTCFullYear() % 100),
+      ...{ deph: time.getUTCHours(), depm: time.getUTCMinutes() },
+      ...registration ? { reg: registration } : {},
+      ...callsign ? { callsign } : {}
+    });
+    return `${DISPATCH}?${query}`;
+  }
+  function createBriefing(card, api2) {
+    const find2 = (name) => card.querySelector("[data-briefing-" + name + "]");
+    const [form, tools2, status2, body, plan] = ["form", "tools", "status", "body", "plan"].map(find2);
+    let flightId = "";
+    let data = null;
+    let opener = null;
+    const moment = (value) => new Intl.DateTimeFormat(language(), {
+      ...{ dateStyle: "medium", timeStyle: "short", hourCycle: "h23", timeZone: "UTC" }
+    }).format(value) + " UTC";
+    function detail({ code, state, plan: own, flight }, labels2) {
+      if (state === "unknown") return "";
+      if (code === "fresh") return labels2.made(moment(own));
+      if (state === "ready") return "";
+      if (code === "place") return labels2.stands(placeName(own, language()));
+      if (code === "passengers") return labels2.sold(own, flight);
+      if (code === "time") return labels2.differ(moment(own), moment(flight));
+      if (code === "type") return labels2.differ(aircraftName(own), aircraftName(flight));
+      return code === "registration" ? labels2.differ(own, flight) : "";
+    }
+    function check(item, labels2) {
+      const row = element("li", "", element("strong", "", labels2[item.state]));
+      row.dataset.state = item.state;
+      const more = detail(item, labels2);
+      row.append(
+        element("span", "", labels2.checks[item.code], ...more ? [element("small", "", more)] : [])
+      );
+      return row;
+    }
+    function facts(own, labels2) {
+      const count = new Intl.NumberFormat(language());
+      const mass = (value) => `${count.format(value)} ${labels2[own.units]}`;
+      const limited = ([value, max]) => value === null ? "" : mass(value) + (max ? `, ${labels2.limit} ${mass(max)}` : "");
+      const known = (value, format) => value === null ? "" : format(value);
+      const values = {
+        route: own.route,
+        level: known(own.altitude, (feet) => "FL" + String(Math.round(feet / 100)).padStart(3, "0")),
+        block: flightTime(own.blockMinutes * 6e4, language()),
+        alternate: own.alternate && placeName(own.alternate, language()),
+        distance: known(own.distance, (miles) => `${count.format(miles)} ${labels2.nm}`),
+        passengers: known(own.passengers, String),
+        index: known(own.costIndex, String),
+        ramp: known(own.fuel.ramp, mass),
+        burn: known(own.fuel.burn, mass),
+        zfw: limited(own.weights.zfw),
+        tow: limited(own.weights.tow),
+        ldw: limited(own.weights.ldw)
+      };
+      return Object.entries(values).filter(([, value]) => value).map(
+        ([name, value]) => element("div", "", element("dt", "", labels2.facts[name]), element("dd", "", value))
+      );
+    }
+    function render() {
+      if (!data) return;
+      const labels2 = text[language()];
+      const { flight } = data;
+      const place = (code) => placeName(code, language());
+      find2("flight").textContent = [
+        `${place(flight.departure)} → ${place(flight.arrival)}`,
+        moment(flight.departsAt),
+        aircraftName(flight.aircraft),
+        flight.registration
+      ].filter(Boolean).join(" · ");
+      find2("create").href = dispatchLink(flight);
+      find2("checks").replaceChildren(...data.checks.map((item) => check(item, labels2)));
+      plan.hidden = !data.plan;
+      if (!data.plan) return;
+      find2("facts").replaceChildren(...facts(data.plan, labels2));
+      find2("pdf").hidden = !data.plan.pdf;
+      if (data.plan.pdf) find2("pdf").href = data.plan.pdf;
+    }
+    function show(loaded) {
+      data = loaded;
+      form.hidden = Boolean(data.pilot);
+      tools2.hidden = !data.pilot;
+      body.hidden = false;
+      form.elements.pilot.value = data.pilot;
+      render();
+    }
+    async function run(payload, done2) {
+      const id = flightId;
+      card.inert = true;
+      note(status2, "loading");
+      try {
+        const loaded = await api2(
+          "/admin/briefing" + (payload ? "" : "?flight=" + id),
+          payload && { ...payload, id }
+        );
+        if (id !== flightId) return;
+        show(loaded);
+        note(status2, done2 || (loaded.pilot && !loaded.plan ? "briefingNoPlan" : ""));
+      } catch (error) {
+        if (id !== flightId) return;
+        const code = errors[error.message] ?? (payload ? "saveFailed" : "partDown");
+        note(status2, code, error.details);
+      } finally {
+        if (id === flightId) card.inert = false;
+      }
+    }
+    function close() {
+      flightId = "";
+      data = null;
+      card.hidden = true;
+      card.inert = false;
+    }
+    find2("close").addEventListener("click", () => {
+      close();
+      const button = opener?.isConnected ? opener : document.querySelector("[data-schedule-add]");
+      button.focus();
+    });
+    find2("take").addEventListener("click", () => run({ action: "plan" }, "saved"));
+    find2("change").addEventListener("click", () => {
+      form.hidden = false;
+      tools2.hidden = true;
+      form.elements.pilot.focus();
+    });
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      run({ action: "pilot", pilot: form.elements.pilot.value });
+    });
+    return {
+      render,
+      close,
+      async open(id, button) {
+        flightId = id;
+        opener = button;
+        data = null;
+        for (const node2 of [form, tools2, body]) node2.hidden = true;
+        find2("flight").textContent = "";
+        card.hidden = false;
+        card.scrollIntoView({ block: "start" });
+        await run(null);
+        if (id === flightId) card.querySelector("h2").focus({ preventScroll: true });
+      }
+    };
+  }
+
+  // src/admin/fleet.js
+  var text2 = {
     ru: { edit: "Изменить", remove: "Удалить", sure: "Точно?" },
     en: { edit: "Edit", remove: "Delete", sure: "Are you sure?" },
     it: { edit: "Modifica", remove: "Elimina", sure: "Confermi?" }
   };
-  var errors = {
+  var errors2 = {
     registration: "fleetRegistration",
     airport: "scheduleAirport",
     hours: "fleetHours",
@@ -2860,7 +3120,7 @@
     planned: "fleetPlanned",
     notFound: "fleetGone"
   };
-  var element = (tag, className, content) => {
+  var element2 = (tag, className, content) => {
     const node2 = document.createElement(tag);
     node2.className = className;
     node2.textContent = content;
@@ -2911,25 +3171,25 @@
         note(status2, "saved");
         return true;
       } catch (error) {
-        note(status2, errors[error.message] ?? "saveFailed");
+        note(status2, errors2[error.message] ?? "saveFailed");
         return false;
       } finally {
         card.inert = false;
       }
     }
     function button(name, item, labels2, press) {
-      const node2 = element("button", "button", labels2[name]);
+      const node2 = element2("button", "button", labels2[name]);
       node2.type = "button";
       node2.setAttribute("aria-label", `${labels2[name]}: ${item.registration}`);
       node2.addEventListener("click", () => press(node2));
       return node2;
     }
     function render() {
-      const labels2 = text[language()];
+      const labels2 = text2[language()];
       const words = airframeWords[language()];
       list.replaceChildren(
         ...aircraft.map((item) => {
-          const row = element("li", "plan", "");
+          const row = element2("li", "plan", "");
           row.dataset.state = item.state;
           const facts = [
             aircraftName(item.aircraft),
@@ -2937,7 +3197,7 @@
             `${words.time}: ${flightTime(item.durationMs, language())}`,
             `${words.flights}: ${item.flights}`
           ];
-          const buttons = element("div", "admin-buttons", "");
+          const buttons = element2("div", "admin-buttons", "");
           buttons.append(
             button("edit", item, labels2, () => open2(item)),
             button("remove", item, labels2, async (node2) => {
@@ -2955,14 +3215,14 @@
             })
           );
           row.append(
-            element(
+            element2(
               "span",
               "plan-time",
               item.route?.join(" → ") ?? placeName(item.location, language())
             ),
-            element("span", "plan-state", words[item.state]),
-            element("strong", "plan-route", item.registration),
-            element("span", "plan-type", facts.filter(Boolean).join(" · ")),
+            element2("span", "plan-state", words[item.state]),
+            element2("strong", "plan-route", item.registration),
+            element2("span", "plan-type", facts.filter(Boolean).join(" · ")),
             buttons
           );
           return row;
@@ -3038,7 +3298,7 @@
   }
 
   // src/admin/schedule.js
-  var text2 = {
+  var text3 = {
     ru: {
       draft: "Черновик",
       scheduled: "Запланирован",
@@ -3052,6 +3312,7 @@
       complete: "Завершить",
       remove: "Удалить",
       sure: "Точно?",
+      prepare: "Подготовка",
       aboard: "Кто на борту",
       tickets: "Билетов",
       back: "Вернуться",
@@ -3091,6 +3352,7 @@
       complete: "Complete",
       remove: "Delete",
       sure: "Are you sure?",
+      prepare: "Prepare",
       aboard: "Who is on board",
       tickets: "Tickets",
       back: "Go back",
@@ -3130,6 +3392,7 @@
       complete: "Completa",
       remove: "Elimina",
       sure: "Confermi?",
+      prepare: "Prepara",
       aboard: "Chi è a bordo",
       tickets: "Biglietti",
       back: "Indietro",
@@ -3158,9 +3421,9 @@
     }
   };
   var actionsOf = {
-    draft: ["edit", "publish", "remove"],
-    scheduled: ["edit", "publish", "cancel", "remove"],
-    published: ["edit", "cancel", "remove"],
+    draft: ["edit", "publish", "prepare", "remove"],
+    scheduled: ["edit", "publish", "prepare", "cancel", "remove"],
+    published: ["edit", "prepare", "cancel", "remove"],
     departed: ["complete", "cancel"],
     completed: ["remove"],
     cancelled: ["remove"]
@@ -3168,13 +3431,13 @@
   var CONFIRMED = ["cancel", "complete", "remove"];
   var finished = ({ status: status2 }) => ["completed", "cancelled"].includes(status2);
   var stamp = (time) => new Date(time).toISOString();
-  var element2 = (tag, className, content) => {
+  var element3 = (tag, className, content) => {
     const node2 = document.createElement(tag);
     node2.className = className;
     node2.textContent = content;
     return node2;
   };
-  function createSchedule(card, send, showAboard) {
+  function createSchedule(card, send, { showAboard, prepare }) {
     const find2 = (name) => card.querySelector("[data-schedule-" + name + "]");
     const [form, list, add, status2, back] = ["form", "list", "add", "status", "back"].map(find2);
     const field = form.elements;
@@ -3219,7 +3482,7 @@
       field.date.focus();
     }
     function ask(action, input, { tickets, moved, otherClass, cancelled }) {
-      const labels2 = text2[language()];
+      const labels2 = text3[language()];
       const known = flights.find(({ id }) => id === input.id);
       const time = action === "save" ? Date.parse(`${input.date}T${input.time}Z`) : known.departsAt;
       const words = labels2[action === "save" && moved === void 0 ? "time" : action];
@@ -3307,12 +3570,13 @@
       remove: ({ id }) => run("remove", { id }, "saved")
     };
     function button(name, flight, labels2) {
-      const node2 = element2("button", "button", labels2[name]);
+      const node2 = element3("button", "button", labels2[name]);
       node2.type = "button";
       const route = flight.departure + " → " + flight.arrival;
       node2.setAttribute("aria-label", labels2[name] + ": " + route);
       node2.addEventListener("click", async () => {
         if (name === "aboard") return showAboard(flight.id);
+        if (name === "prepare") return prepare(flight.id, node2);
         const asks = name === "cancel" && flight.tickets;
         if (CONFIRMED.includes(name) && !asks && !node2.dataset.sure) {
           node2.dataset.sure = "true";
@@ -3326,7 +3590,7 @@
       return node2;
     }
     function render() {
-      const labels2 = text2[language()];
+      const labels2 = text3[language()];
       const day = new Intl.DateTimeFormat(language(), {
         day: "numeric",
         month: "short",
@@ -3338,20 +3602,20 @@
       list.replaceChildren(
         ...[...coming, ...past].map((flight) => {
           const { departsAt, departure, arrival, aircraft, callsign, status: state } = flight;
-          const row = element2("li", "plan", "");
+          const row = element3("li", "plan", "");
           row.dataset.state = state;
           const when = day.format(departsAt) + " · " + stamp(departsAt).slice(11, 16) + " UTC";
           const extra = [aircraftName(aircraft), flight.registration, callsign, flight.note];
-          const buttons = element2("div", "admin-buttons", "");
+          const buttons = element3("div", "admin-buttons", "");
           const names = [...actionsOf[state], ...flight.tickets ? ["aboard"] : []];
           buttons.append(...names.map((name) => button(name, flight, labels2)));
           const sold = flight.tickets ? `${labels2.tickets}: ${flight.tickets}` : "";
           row.append(
-            element2("span", "plan-time", when),
-            element2("span", "plan-state", labels2[state]),
-            element2("strong", "plan-route", departure + " → " + arrival),
-            element2("span", "plan-type", extra.filter(Boolean).join(" · ")),
-            ...sold ? [element2("strong", "plan-tickets", sold)] : [],
+            element3("span", "plan-time", when),
+            element3("span", "plan-state", labels2[state]),
+            element3("strong", "plan-route", departure + " → " + arrival),
+            element3("span", "plan-type", extra.filter(Boolean).join(" · ")),
+            ...sold ? [element3("strong", "plan-tickets", sold)] : [],
             buttons
           );
           return row;
@@ -3439,10 +3703,11 @@
     root.querySelector("#admin-manifest").scrollIntoView({ block: "start" });
   }
   nowButton.addEventListener("click", () => watch(""));
+  var briefing = createBriefing(root.querySelector("#admin-briefing"), api);
   var schedule = createSchedule(
     root.querySelector("#admin-schedule"),
     (input) => api("/admin/schedule", input),
-    watch
+    { showAboard: watch, prepare: briefing.open }
   );
   var fleet = createFleet(
     root.querySelector("#admin-fleet"),
@@ -3550,7 +3815,7 @@
     }
   }
   function renderClub() {
-    const text3 = copy[language()];
+    const text4 = copy[language()];
     const hours = new Intl.NumberFormat(language(), { maximumFractionDigits: 1 });
     const needle = search.value.trim().toLowerCase();
     const cell2 = (content) => {
@@ -3566,12 +3831,12 @@
       const button = document.createElement("button");
       button.type = "button";
       button.className = "button";
-      button.textContent = item.hidden ? text3.show : text3.hide;
+      button.textContent = item.hidden ? text4.show : text4.hide;
       button.setAttribute("aria-label", button.textContent + ": " + item.nickname);
       button.addEventListener("click", () => toggle(item, button));
       const line = document.createElement("tr");
       line.append(
-        cell2(item.hidden ? text3.hiddenLabel : String(place)),
+        cell2(item.hidden ? text4.hiddenLabel : String(place)),
         cell2(item.nickname),
         cell2(item.tier),
         cell2(hours.format(item.durationMs / 36e5)),
@@ -3651,6 +3916,7 @@
     aboard.wait();
     schedule.wait();
     fleet.wait();
+    briefing.close();
     loadAboard(id);
     loadSchedule(id);
     loadFleet(id);
@@ -3700,6 +3966,7 @@
     aboard.render();
     schedule.render();
     fleet.render();
+    briefing.render();
     renderClub();
   }).observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
   start().catch(() => note(status, "unavailable"));

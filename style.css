@@ -9675,6 +9675,81 @@ form:not([hidden]) ~ .admin-no-gates {
   }
 }
 
+/* Preparation of a flight with SimBrief in «Админка» (DA-FR-205 to 207). */
+.briefing {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 32px;
+  width: 100%;
+}
+.briefing h3 {
+  margin: 0 0 16px;
+  font-size: 22px;
+}
+.briefing-checks {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.briefing-checks li {
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr);
+  gap: 16px;
+  padding-block: 12px;
+  border-top: 1px solid #1c3150;
+  font-size: 16px;
+  line-height: 1.4;
+}
+.briefing-checks strong {
+  color: #9bacc4;
+  font-size: 15px;
+}
+.briefing-checks [data-state='ready'] strong {
+  color: var(--lime);
+}
+.briefing-checks [data-state='notReady'] strong {
+  color: #ffb4a8;
+}
+.briefing-checks small {
+  display: block;
+  margin-top: 4px;
+  color: #9bacc4;
+  font-size: 15px;
+}
+.briefing-facts {
+  display: grid;
+  margin: 0 0 24px;
+  font-size: 16px;
+  line-height: 1.4;
+}
+.briefing-facts > div {
+  display: grid;
+  grid-template-columns: 168px minmax(0, 1fr);
+  gap: 16px;
+  padding-block: 12px;
+  border-top: 1px solid #1c3150;
+}
+.briefing-facts dt {
+  color: #9bacc4;
+}
+.briefing-facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+#admin-briefing .button {
+  text-decoration: none;
+}
+@media (max-width: 760px) {
+  .briefing {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .briefing-facts > div {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+}
+
 /* Individual aircraft of the fleet under the hangar (DA-FR-202). */
 .airframes {
   margin-top: 48px;

@@ -1,6 +1,7 @@
 import { createFlightAdmin } from '../../flight-admin.js';
 import { readPublicFlight } from '../flight-lifecycle/store.js';
 import { createAboard } from './aboard.js';
+import { createBriefing } from './briefing.js';
 import { copy, language, note } from './copy.js';
 import { createFleet } from './fleet.js';
 import { createReview } from './review.js';
@@ -33,10 +34,11 @@ function watch(id) {
   root.querySelector('#admin-manifest').scrollIntoView({ block: 'start' });
 }
 nowButton.addEventListener('click', () => watch(''));
+const briefing = createBriefing(root.querySelector('#admin-briefing'), api);
 const schedule = createSchedule(
   root.querySelector('#admin-schedule'),
   (input) => api('/admin/schedule', input),
-  watch,
+  { showAboard: watch, prepare: briefing.open },
 );
 const fleet = createFleet(
   root.querySelector('#admin-fleet'),
@@ -265,6 +267,7 @@ function open(user) {
   aboard.wait();
   schedule.wait();
   fleet.wait();
+  briefing.close();
   loadAboard(id);
   loadSchedule(id);
   loadFleet(id);
@@ -319,6 +322,7 @@ new MutationObserver(() => {
   aboard.render();
   schedule.render();
   fleet.render();
+  briefing.render();
   renderClub();
 }).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
 

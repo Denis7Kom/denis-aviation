@@ -43,7 +43,7 @@
 /><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin /><link
   href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap"
   rel="stylesheet"
-/><link rel="stylesheet" href="../style.css?v=live-319" /><link
+/><link rel="stylesheet" href="../style.css?v=live-321" /><link
   rel="stylesheet"
   href="../site-guide.css?v=21"
 /></head>
@@ -207,6 +207,82 @@
       </form>
       <p data-schedule-status role="status"></p>
       <ul class="plans" data-schedule-list></ul>
+    </article>
+    <article class="live-flight-card admin-wide" id="admin-briefing" hidden>
+      <div class="admin-title">
+        <h2 tabindex="-1" data-en="Flight preparation" data-it="Preparazione del volo">
+          Подготовка к рейсу
+        </h2>
+        <button class="button" type="button" data-briefing-close data-en="Close" data-it="Chiudi">
+          Закрыть
+        </button>
+      </div>
+      <p data-briefing-flight></p>
+      <form data-briefing-form novalidate autocomplete="off">
+        <label
+          ><span data-en="SimBrief Pilot ID or username" data-it="Pilot ID o nome utente SimBrief"
+            >Pilot ID или имя пользователя в SimBrief</span
+          ><input name="pilot" maxlength="40" spellcheck="false" required
+        /></label>
+        <p
+          data-en="The number is on the SimBrief page “Account Settings”. No password is needed."
+          data-it="Il numero è nella pagina «Account Settings» di SimBrief. La password non serve."
+        >
+          Номер написан в SimBrief на странице «Account Settings». Пароль не нужен.
+        </p>
+        <button class="button primary" type="submit" data-en="Save" data-it="Salva">
+          Сохранить
+        </button>
+      </form>
+      <div class="admin-buttons" data-briefing-tools hidden>
+        <a
+          class="button"
+          target="_blank"
+          rel="noopener"
+          data-briefing-create
+          data-en="Create the plan in SimBrief"
+          data-it="Crea il piano in SimBrief"
+          >Создать план в SimBrief</a
+        >
+        <button
+          class="button primary"
+          type="button"
+          data-briefing-take
+          data-en="Take the plan from SimBrief"
+          data-it="Prendi il piano da SimBrief"
+        >
+          Взять план из SimBrief
+        </button>
+        <button
+          class="button"
+          type="button"
+          data-briefing-change
+          data-en="Change the Pilot ID"
+          data-it="Cambia il Pilot ID"
+        >
+          Изменить Pilot ID
+        </button>
+      </div>
+      <p data-briefing-status role="status"></p>
+      <div class="briefing" data-briefing-body hidden>
+        <div>
+          <h3 data-en="Ready for the flight" data-it="Pronti per il volo">Готовность к рейсу</h3>
+          <ul class="briefing-checks" data-briefing-checks></ul>
+        </div>
+        <div data-briefing-plan>
+          <h3 data-en="Flight plan" data-it="Piano di volo">План полёта</h3>
+          <dl class="briefing-facts" data-briefing-facts></dl>
+          <a
+            class="button"
+            target="_blank"
+            rel="noopener"
+            data-briefing-pdf
+            data-en="Open the PDF"
+            data-it="Apri il PDF"
+            >Открыть PDF</a
+          >
+        </div>
+      </div>
     </article>
     <article class="live-flight-card admin-wide" id="admin-fleet">
       <div class="admin-title">
@@ -571,4 +647,4 @@
     ><button type="button" data-guide-skip>Пропустить</button>
   </div>
 </dialog>
-<script defer src="../page-shell.js?v=67"></script><script defer src="../site-guide.js?v=67"></script><script defer src="../admin-page.js?v=319"></script><script defer src="../pwa.js?v=67"></script><script type="module" src="../request-status.js?v=276"></script></body></html>
+<script defer src="../page-shell.js?v=67"></script><script defer src="../site-guide.js?v=67"></script><script defer src="../admin-page.js?v=321"></script><script defer src="../pwa.js?v=67"></script><script type="module" src="../request-status.js?v=276"></script></body></html>

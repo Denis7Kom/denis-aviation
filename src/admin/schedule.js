@@ -16,6 +16,7 @@ const text = {
     complete: 'Завершить',
     remove: 'Удалить',
     sure: 'Точно?',
+    prepare: 'Подготовка',
     aboard: 'Кто на борту',
     tickets: 'Билетов',
     back: 'Вернуться',
@@ -55,6 +56,7 @@ const text = {
     complete: 'Complete',
     remove: 'Delete',
     sure: 'Are you sure?',
+    prepare: 'Prepare',
     aboard: 'Who is on board',
     tickets: 'Tickets',
     back: 'Go back',
@@ -94,6 +96,7 @@ const text = {
     complete: 'Completa',
     remove: 'Elimina',
     sure: 'Confermi?',
+    prepare: 'Prepara',
     aboard: 'Chi è a bordo',
     tickets: 'Biglietti',
     back: 'Indietro',
@@ -122,9 +125,9 @@ const text = {
   },
 };
 const actionsOf = {
-  draft: ['edit', 'publish', 'remove'],
-  scheduled: ['edit', 'publish', 'cancel', 'remove'],
-  published: ['edit', 'cancel', 'remove'],
+  draft: ['edit', 'publish', 'prepare', 'remove'],
+  scheduled: ['edit', 'publish', 'prepare', 'cancel', 'remove'],
+  published: ['edit', 'prepare', 'cancel', 'remove'],
   departed: ['complete', 'cancel'],
   completed: ['remove'],
   cancelled: ['remove'],
@@ -141,7 +144,7 @@ const element = (tag, className, content) => {
 };
 
 // «Мои рейсы»: the owner's flight planner (DA-UC-48, DA-UC-49).
-export function createSchedule(card, send, showAboard) {
+export function createSchedule(card, send, { showAboard, prepare }) {
   const find = (name) => card.querySelector('[data-schedule-' + name + ']');
   const [form, list, add, status, back] = ['form', 'list', 'add', 'status', 'back'].map(find);
   const field = form.elements;
@@ -295,6 +298,7 @@ export function createSchedule(card, send, showAboard) {
     node.setAttribute('aria-label', labels[name] + ': ' + route);
     node.addEventListener('click', async () => {
       if (name === 'aboard') return showAboard(flight.id);
+      if (name === 'prepare') return prepare(flight.id, node);
       // The second press confirms what cannot be taken back; tickets are named in a window.
       const asks = name === 'cancel' && flight.tickets;
       if (CONFIRMED.includes(name) && !asks && !node.dataset.sure) {

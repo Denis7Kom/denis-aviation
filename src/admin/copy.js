@@ -43,6 +43,13 @@ export const copy = {
     scheduleAirframe: 'Этого борта больше нет в авиапарке. Обновите страницу.',
     scheduleStored: 'Этот борт на хранении. Сначала верните его в строй в блоке «Авиапарк».',
     scheduleAirframeType: 'Этот борт другого типа. Выберите тип, как у борта.',
+    briefingNoPlan: 'Плана пока нет. Создайте его в SimBrief и возьмите сюда.',
+    briefingPilot: 'Нужен Pilot ID (число) или имя пользователя SimBrief.',
+    briefingRoute: ({ departure, arrival }) =>
+      `Последний план в SimBrief другой: ${departure} → ${arrival}. Создайте план для этого рейса.`,
+    briefingUser: 'SimBrief не нашёл план. Проверьте Pilot ID и что план уже создан.',
+    briefingDown: 'SimBrief сейчас не отвечает. Попробуйте позже.',
+    briefingUnreadable: 'Не удалось прочитать план SimBrief. Создайте его ещё раз.',
     fleetEmpty: 'Самолётов пока нет. Добавьте первый.',
     fleetRegistration:
       'Бортовой номер: латинские буквы и цифры, можно один дефис, например EI-DKO.',
@@ -111,6 +118,13 @@ export const copy = {
     scheduleAirframe: 'This aircraft is no longer in the fleet. Reload the page.',
     scheduleStored: 'This aircraft is in storage. Return it to service in “The fleet” first.',
     scheduleAirframeType: 'This aircraft is of another type. Choose the type of the aircraft.',
+    briefingNoPlan: 'No plan yet. Create it in SimBrief and take it here.',
+    briefingPilot: 'A Pilot ID (a number) or a SimBrief username is needed.',
+    briefingRoute: ({ departure, arrival }) =>
+      `The last plan in SimBrief is another one: ${departure} → ${arrival}. Create a plan for this flight.`,
+    briefingUser: 'SimBrief has found no plan. Check the Pilot ID and that the plan is created.',
+    briefingDown: 'SimBrief does not answer now. Try again later.',
+    briefingUnreadable: 'The SimBrief plan could not be read. Create it once more.',
     fleetEmpty: 'No aircraft yet. Add the first one.',
     fleetRegistration:
       'Registration: Latin letters and digits, one hyphen at most, such as EI-DKO.',
@@ -180,6 +194,14 @@ export const copy = {
     scheduleStored:
       'Questo aereo è in deposito. Prima rimettilo in servizio nel blocco «La flotta».',
     scheduleAirframeType: 'Questo aereo è di un altro tipo. Scegli il tipo dell’aereo.',
+    briefingNoPlan: 'Ancora nessun piano. Crealo in SimBrief e prendilo qui.',
+    briefingPilot: 'Serve il Pilot ID (un numero) o il nome utente SimBrief.',
+    briefingRoute: ({ departure, arrival }) =>
+      `L’ultimo piano in SimBrief è un altro: ${departure} → ${arrival}. Crea un piano per questo volo.`,
+    briefingUser:
+      'SimBrief non ha trovato il piano. Controlla il Pilot ID e che il piano sia creato.',
+    briefingDown: 'SimBrief non risponde. Riprova più tardi.',
+    briefingUnreadable: 'Impossibile leggere il piano SimBrief. Crealo di nuovo.',
     fleetEmpty: 'Ancora nessun aereo. Aggiungi il primo.',
     fleetRegistration:
       'Registrazione: lettere latine e cifre, al massimo un trattino, per esempio EI-DKO.',
@@ -219,6 +241,7 @@ const calm = [
   'clubEmpty',
   'scheduleEmpty',
   'fleetEmpty',
+  'briefingNoPlan',
 ];
 const done = ['ticketCancelled', 'saved', 'resetDone', 'discountSaved'];
 

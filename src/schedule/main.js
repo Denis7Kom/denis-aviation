@@ -2,6 +2,7 @@ import { airportCity } from '../live-flight/city.js';
 import { fetchSchedule } from '../live-flight/sources.js';
 
 const REFRESH = 60_000;
+const DAY = 86_400_000;
 const copy = {
   ru: {
     loading: 'Загружаем расписание…',
@@ -41,7 +42,8 @@ function element(tag, className, content) {
 }
 
 function flightRow(flight, locale, labels) {
-  const { id, departsAt, departure, arrival, aircraft, registration, status, bookable } = flight;
+  const { id, departsAt, departure, arrival, aircraft, registration, status, bookable, arrivesAt } =
+    flight;
   const row = element('li', 'event');
   const place = (code) => {
     const city = airportCity(code, locale);
@@ -49,7 +51,11 @@ function flightRow(flight, locale, labels) {
   };
   const time = element('time', 'event-time', new Date(departsAt).toISOString().slice(11, 16));
   time.dateTime = new Date(departsAt).toISOString();
+  if (arrivesAt) time.append(' – ' + new Date(arrivesAt).toISOString().slice(11, 16));
   time.append(' UTC');
+  // As in the timetable of an airline: the arrival is on the next day.
+  const nights = arrivesAt ? Math.floor(arrivesAt / DAY) - Math.floor(departsAt / DAY) : 0;
+  if (nights) time.append(` (+${nights})`);
   const route = element('span', 'schedule-route', `${place(departure)} → ${place(arrival)}`);
   row.append(time, route);
   if (status === 'cancelled') {
@@ -81,7 +87,7 @@ function render() {
   const weekday = new Intl.DateTimeFormat(locale, { weekday: 'long', timeZone: 'UTC' });
   const days = new Map();
   for (const flight of flights ?? []) {
-    const day = Math.floor(flight.departsAt / 86_400_000);
+    const day = Math.floor(flight.departsAt / DAY);
     days.set(day, [...(days.get(day) ?? []), flight]);
   }
   list.replaceChildren(

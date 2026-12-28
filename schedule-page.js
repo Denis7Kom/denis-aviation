@@ -872,6 +872,7 @@
 
   // src/schedule/main.js
   var REFRESH = 6e4;
+  var DAY = 864e5;
   var copy = {
     ru: {
       loading: "Загружаем расписание…",
@@ -909,7 +910,7 @@
     return node;
   }
   function flightRow(flight, locale, labels) {
-    const { id, departsAt, departure, arrival, aircraft, registration, status, bookable } = flight;
+    const { id, departsAt, departure, arrival, aircraft, registration, status, bookable, arrivesAt } = flight;
     const row = element("li", "event");
     const place = (code) => {
       const city = airportCity(code, locale);
@@ -917,7 +918,10 @@
     };
     const time = element("time", "event-time", new Date(departsAt).toISOString().slice(11, 16));
     time.dateTime = new Date(departsAt).toISOString();
+    if (arrivesAt) time.append(" – " + new Date(arrivesAt).toISOString().slice(11, 16));
     time.append(" UTC");
+    const nights = arrivesAt ? Math.floor(arrivesAt / DAY) - Math.floor(departsAt / DAY) : 0;
+    if (nights) time.append(` (+${nights})`);
     const route = element("span", "schedule-route", `${place(departure)} → ${place(arrival)}`);
     row.append(time, route);
     if (status === "cancelled") {
@@ -945,7 +949,7 @@
     const weekday = new Intl.DateTimeFormat(locale, { weekday: "long", timeZone: "UTC" });
     const days = /* @__PURE__ */ new Map();
     for (const flight of flights ?? []) {
-      const day = Math.floor(flight.departsAt / 864e5);
+      const day = Math.floor(flight.departsAt / DAY);
       days.set(day, [...days.get(day) ?? [], flight]);
     }
     list.replaceChildren(

@@ -74,7 +74,7 @@ export function nextOfSchedule(flights, now) {
         status === 'published' && departsAt > now - 3 * HOUR && departsAt <= now + 24 * HOUR,
     )
     .sort((a, b) => a.departsAt - b.departsAt)[0];
-  return next ? { ...next, callsign: '', arrivesAt: null, unfiled: true } : null;
+  return next ? { ...next, callsign: '', arrivesAt: next.arrivesAt ?? null, unfiled: true } : null;
 }
 
 // Values entered by hand by the administrator for the current flight (DA-FR-131).

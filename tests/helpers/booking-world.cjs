@@ -31,6 +31,7 @@ exports.bookingWorld = async () => {
       connect: async () => store,
       authenticate: async (token) => ({ uid: token, owner: token === 'owner' }),
       now: () => w.now,
+      simbrief: async (pilot) => w.simbrief(pilot),
       plan: (flight, now) => vatsimPlan({ readFeedData: async () => source() })(flight, now),
     });
     w.call = async (path, token, payload) => {
