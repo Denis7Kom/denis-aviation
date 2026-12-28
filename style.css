@@ -7440,6 +7440,14 @@ html:not(.navigation-ready) #menu {
   font-size: clamp(2.5rem, 6vw, 4.6rem);
 }
 @media (max-width: 640px) {
+  /* Three places in a narrow row: a word keeps its whole length (#338). */
+  .podium-holder {
+    padding-inline: 0;
+  }
+  .podium li[data-free] b {
+    font-size: min(14px, 3.9vw);
+    overflow-wrap: normal;
+  }
   .pass-card .pass-wide {
     display: none;
   }
