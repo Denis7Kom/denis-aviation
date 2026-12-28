@@ -5,6 +5,8 @@ import {
   observePrefile,
 } from '../src/live-flight/state.js';
 import { awaitsDeparture } from '../src/flight-lifecycle/phase.js';
+import { plannedDeparture } from '../src/live-flight/eta.js';
+import { SCHEDULE_PATH, adoptedId } from './schedule.js';
 import coordinates from './airport-coordinates.json' with { type: 'json' };
 
 // The site knows only the airports of the pilot's log; a new route needs the full list.
@@ -242,9 +244,34 @@ export function stepNetwork(flight, state, observation, now, allocateId) {
   return { flight: next, state: sample(next.id, observation, 0) };
 }
 
+// A published flight and the live flight are one record (DA-FR-191).
+async function recognised(tx, step, previous, flights, observation) {
+  const { flight, state } = step;
+  if (!flight || !['planned', 'active'].includes(flight.status) || !flights.length) return step;
+  const fresh = flight.id !== previous?.id;
+  if (!fresh && flight.blockOffAt) return step;
+  const [sold] = await tx.get('reservationFlights/' + flight.id);
+  const times = departures(flight, observation);
+  const id = adoptedId({ flights, flight, fresh, sold, times });
+  if (id === flight.id) return step;
+  return {
+    flight: { ...flight, id },
+    state: state?.id === flight.id ? { ...state, id } : state,
+  };
+}
+
 // A flight is queued once, whoever completed it: this service, the collector or the owner by hand.
 const unqueued = (flight, credits) =>
   flight?.status === 'completed' && ![credits?.flight, credits?.queued].includes(flight.id);
+
+const listed = (schedule) => (Array.isArray(schedule?.flights) ? schedule.flights : []);
+
+// The instants at which the feed says that this flight leaves.
+function departures(flight, { data, time }) {
+  if (flight.status === 'planned') return [flight.departsAt];
+  const filed = plannedDeparture(data?.filedDeparture, time);
+  return filed === null ? [time] : [time, filed];
+}
 
 // Follows the owner's flight once a minute while the collector on the owner's computer is
 // silent (DA-FR-145). The collector has better evidence, so its fresh record is never touched.
@@ -257,15 +284,22 @@ export async function trackFlight({ store, feed, now, allocateId = () => crypto.
     const flight = await store.get(CURRENT_PATH);
     const waiting =
       flight?.status === 'completed' && unqueued(flight, await store.get(CREDITS_PATH));
-    if (
-      flight?.status !== 'active' &&
-      !waiting &&
-      stepPlan(flight, plan, now, allocateId) === flight
-    )
-      return 'idle';
+    const next = stepPlan(flight, plan, now, allocateId);
+    if (flight?.status !== 'active' && !waiting && next === flight) {
+      // The owner may publish the flight after its plan was filed (DA-FR-191).
+      const flights =
+        plan && flight?.status === 'planned' ? listed(await store.get(SCHEDULE_PATH)) : [];
+      const times = [flight?.departsAt];
+      if (!flights.length || adoptedId({ flights, flight, times }) === flight.id) return 'idle';
+    }
   }
   return store.transaction(async (tx) => {
-    const [current, state, credits] = await tx.get(CURRENT_PATH, STATE_PATH, CREDITS_PATH);
+    const [current, state, credits, schedule] = await tx.get(
+      CURRENT_PATH,
+      STATE_PATH,
+      CREDITS_PATH,
+      SCHEDULE_PATH,
+    );
     const [archive] = current ? await tx.get(historyPath(current.id)) : [null];
     const flight = current ? { ...current, collector: archive?.collector ?? '' } : null;
     if (
@@ -276,10 +310,11 @@ export async function trackFlight({ store, feed, now, allocateId = () => crypto.
       return { result: 'collector', writes: [] };
     const planned =
       observation.status === 'offline' ? stepPlan(flight, plan, now, allocateId) : flight;
-    const step =
+    const observed =
       planned === flight
         ? stepNetwork(flight, state, observation, now, allocateId)
         : { flight: planned, state };
+    const step = await recognised(tx, observed, flight, listed(schedule), observation);
     const set = (path, exists, data) => (exists ? tx.update(path, data) : tx.create(path, data));
     // Queued in the same transaction, so a completed flight never misses its credits.
     const landed = [step.flight, flight].find((item) => unqueued(item, credits));
@@ -298,9 +333,11 @@ export async function trackFlight({ store, feed, now, allocateId = () => crypto.
     const updatedAt = new Date(now);
     const { collector, ...projection } = step.flight;
     const same = step.flight.id === flight?.id;
+    // A plan filed again returns to the record of its flight.
+    const [record] = same ? [archive] : await tx.get(historyPath(step.flight.id));
     const writes = [
       set(CURRENT_PATH, current, { ...projection, updatedAt }),
-      set(historyPath(step.flight.id), same && archive, { ...projection, collector, updatedAt }),
+      set(historyPath(step.flight.id), record, { ...projection, collector, updatedAt }),
     ];
     if (step.state !== state) writes.push(set(STATE_PATH, state, step.state));
     writes.push(...queue);

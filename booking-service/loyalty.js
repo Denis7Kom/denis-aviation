@@ -12,11 +12,15 @@ export const tiers = [
   ['Elite', 80],
 ];
 
-export function eligibleFlight(ticket, flight) {
+// `flown` is the live flight that was recognised as the flight of the ticket under another id.
+export function eligibleFlight(ticket, flight, flown = '') {
   return (
-    ticket?.id === flight?.id &&
+    Boolean(ticket && flight) &&
+    ticket.status !== 'cancelled' &&
+    (flown || ticket.id) === flight.id &&
     ticket.departure === flight.departure &&
-    ticket.aircraft === flight.aircraft &&
+    // A ticket of the schedule belongs to the flight, whatever type is flown (DA-FR-192).
+    (ticket.scheduled === true || ticket.aircraft === flight.aircraft) &&
     flight.status === 'completed' &&
     flight.phase === 'parked' &&
     flight.arrivalStationary === true &&

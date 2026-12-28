@@ -32,6 +32,12 @@ export function filedMinutes(feed, flight, now) {
   return filedDuration;
 }
 
+// The route of the owner's filed plan while it is in the feed, however late the flight is.
+export const filedRoute = (feed) => {
+  const plan = feed?.prefiles?.find(({ cid }) => cid === OWNER_CID)?.flight_plan;
+  return plan ? plan.departure + '-' + plan.arrival : '';
+};
+
 // The feed is about 1.5 MB, and a free Worker has 10 ms of processor time per run. Only the
 // feed header and the entries of one pilot are parsed; the rest of the text is skipped.
 export function pilotFeed(text, cid) {

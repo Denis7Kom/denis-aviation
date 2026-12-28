@@ -1,0 +1,213 @@
+import { resolveCabinLayout } from '../src/data/cabin-layouts.js';
+import { supportsRoute } from './fare.js';
+
+// Tickets of a published flight (DA-FR-188 to 195). The flight of the schedule and the live flight
+// are one record with one id, so a ticket stays where it was sold.
+const CLASSES = ['first', 'business', 'comfort', 'economy'];
+
+const flightPath = (id) => 'reservationFlights/' + id;
+const seatPath = (id, seat) => flightPath(id) + '/seats/' + seat;
+const ticketPath = (uid, reference) => `reservationUsers/${uid}/tickets/${reference}`;
+const lockPath = (uid, id) => `reservationUsers/${uid}/flights/${id}`;
+const bookingPath = (reference) => 'reservationBookings/' + reference;
+const contactPath = (reference) => 'reservationContacts/' + reference;
+
+// Before a plan is filed a flight sells tickets from its publication to its planned departure.
+export const openForBooking = (flight, now) =>
+  flight?.status === 'published' &&
+  flight.departsAt > now &&
+  Boolean(resolveCabinLayout(flight.aircraft)) &&
+  supportsRoute(flight.departure, flight.arrival);
+
+export function scheduledItinerary({ id, departsAt, departure, arrival, aircraft }) {
+  const { family, version } = resolveCabinLayout(aircraft);
+  // The callsign is known to the owner only until the plan is filed (DA-FR-184).
+  return {
+    id,
+    callsign: '',
+    aircraft,
+    departure,
+    arrival,
+    family,
+    version,
+    departsAt,
+    scheduled: true,
+  };
+}
+
+const position = ({ attributes }) =>
+  ['window', 'aisle'].find((name) => attributes.includes(name)) ?? 'middle';
+const row = ({ seat, id }) => Number.parseInt(seat ?? id, 10);
+
+// The seat of one passenger on another aircraft: the own class first, then the classes below, and
+// only when these are full the nearest class above.
+function seatFor(ticket, free) {
+  const own = CLASSES.indexOf(ticket.cabin);
+  const order = [...CLASSES.slice(own), ...CLASSES.slice(0, own).reverse()];
+  const cabin = order.find((name) => free.some((seat) => seat.cabin === name));
+  const seats = free.filter((seat) => seat.cabin === cabin);
+  const nearest = (list) =>
+    list.toSorted((a, b) => Math.abs(row(a) - row(ticket)) - Math.abs(row(b) - row(ticket)))[0];
+  return (
+    seats.find(({ id }) => id === ticket.seat) ??
+    nearest(seats.filter((seat) => position(seat) === position(ticket))) ??
+    nearest(seats) ??
+    null
+  );
+}
+
+// New seats in the order of purchase; `seat` is null for a passenger who does not fit in.
+export function reseat(tickets, layout, held = []) {
+  const all = layout.sections.flatMap(({ rows }) => rows.flatMap(({ blocks }) => blocks.flat()));
+  const free = all.filter(({ id }) => !held.includes(id));
+  return tickets.map((ticket) => {
+    const seat = seatFor(ticket, free);
+    if (seat) free.splice(free.indexOf(seat), 1);
+    return { ticket, seat };
+  });
+}
+
+const byPurchase = (a, b) =>
+  a.ticket.confirmedAt - b.ticket.confirmedAt || (a.ticket.reference < b.ticket.reference ? -1 : 1);
+
+// The valid tickets of a flight, read inside the transaction that will change them.
+export async function readSales(tx, id) {
+  const [bound] = await tx.get(flightPath(id));
+  if (!bound) return { id, bound: null, seats: [], sold: [] };
+  const seats = await tx.list(flightPath(id) + '/seats');
+  const held = seats.filter(({ uid, reference }) => uid && reference);
+  const documents = held.length
+    ? await tx.get(
+        ...held.map(({ uid, reference }) => ticketPath(uid, reference)),
+        ...held.map(({ reference }) => contactPath(reference)),
+      )
+    : [];
+  const sold = held
+    .map(({ uid }, index) => ({
+      uid,
+      ticket: documents[index],
+      contact: documents[held.length + index],
+    }))
+    .filter(({ ticket }) => ticket && ticket.status !== 'cancelled')
+    .sort(byPurchase);
+  return { id, bound, seats, sold };
+}
+
+const cancelled = (tx, { uid, ticket }, flight, now, cancelReason, more = {}) => [
+  tx.update(ticketPath(uid, ticket.reference), {
+    ...ticket,
+    departsAt: flight.departsAt,
+    status: 'cancelled',
+    cancelledAt: now,
+    cancelReason,
+    ...more,
+  }),
+  tx.update(bookingPath(ticket.reference), { uid, flight: ticket.id, cancelled: true }),
+];
+
+// DA-FR-193: no valid ticket is left on a cancelled flight.
+export function cancelSales(tx, { id, seats, sold }, flight, now) {
+  return [
+    ...sold.flatMap((sale) => [
+      ...cancelled(tx, sale, flight, now, 'flight'),
+      tx.delete(lockPath(sale.uid, id)),
+    ]),
+    ...seats.map((seat) => tx.delete(seatPath(id, seat.id))),
+  ];
+}
+
+// Another route or type without a valid ticket: the flight is sold from the beginning.
+export const forgetSales = (tx, { id, seats }) => [
+  ...seats.map((seat) => tx.delete(seatPath(id, seat.id))),
+  tx.delete(flightPath(id)),
+];
+
+// What another aircraft does to the tickets, for the confirmation of the owner (DA-FR-192).
+export function changeOf({ sold }, aircraft) {
+  const old = sold.filter(({ ticket }) => ticket.aircraft !== aircraft);
+  const kept = sold.filter(({ ticket }) => ticket.aircraft === aircraft);
+  const plan = reseat(
+    old.map(({ ticket }) => ticket),
+    resolveCabinLayout(aircraft),
+    kept.map(({ ticket }) => ticket.seat),
+  ).map((item, index) => ({ ...old[index], seat: item.seat }));
+  return {
+    plan,
+    kept,
+    counts: {
+      tickets: sold.length,
+      moved: plan.filter(({ ticket, seat }) => seat && seat.id !== ticket.seat).length,
+      otherClass: plan.filter(({ ticket, seat }) => seat && seat.cabin !== ticket.cabin).length,
+      cancelled: plan.filter(({ seat }) => !seat).length,
+    },
+  };
+}
+
+// DA-FR-195: every ticket for the former aircraft is cancelled and replaced in one transaction.
+export function replaceSales(tx, sales, flight, now, allocateId = () => crypto.randomUUID()) {
+  const { id, bound, seats } = sales;
+  if (!bound) return [];
+  const { plan, kept } = changeOf(sales, flight.aircraft);
+  const { family, version } = resolveCabinLayout(flight.aircraft);
+  const writes = [
+    tx.update(flightPath(id), { ...bound, aircraft: flight.aircraft, family, version }),
+  ];
+  const taken = new Map();
+  for (const { uid, ticket, seat, contact } of plan) {
+    if (!seat) {
+      writes.push(
+        ...cancelled(tx, { uid, ticket }, flight, now, 'seats'),
+        tx.delete(lockPath(uid, id)),
+      );
+      continue;
+    }
+    const reference = allocateId();
+    writes.push(
+      ...cancelled(tx, { uid, ticket }, flight, now, 'aircraft', { replacedBy: reference }),
+      tx.create(ticketPath(uid, reference), {
+        ...ticket,
+        reference,
+        aircraft: flight.aircraft,
+        family,
+        version,
+        seat: seat.id,
+        cabin: seat.cabin,
+        attributes: seat.attributes,
+        departsAt: flight.departsAt,
+        replaces: ticket.reference,
+        replacedSeat: ticket.seat,
+        replacedCabin: ticket.cabin,
+        replacedAircraft: ticket.aircraft,
+        replacedAt: now,
+      }),
+      tx.create(bookingPath(reference), { uid, flight: id }),
+      tx.update(lockPath(uid, id), { reference }),
+    );
+    if (contact)
+      writes.push(
+        tx.delete(contactPath(ticket.reference)),
+        tx.create(contactPath(reference), contact),
+      );
+    taken.set(seat.id, { seat: seat.id, uid, name: ticket.passenger, reference });
+  }
+  // One write for one seat: it may pass from one passenger to another.
+  const staying = new Set(kept.map(({ ticket }) => ticket.seat));
+  const before = new Set(seats.map((seat) => seat.id));
+  for (const [seat, holder] of taken)
+    writes.push((before.has(seat) ? tx.update : tx.create)(seatPath(id, seat), holder));
+  for (const seat of before)
+    if (!taken.has(seat) && !staying.has(seat)) writes.push(tx.delete(seatPath(id, seat)));
+  return writes;
+}
+
+// A ticket is read with the callsign and the time that are known now (DA-FR-191).
+export function currentTicket(ticket, live, flights) {
+  if (!ticket.scheduled || ticket.status === 'cancelled') return ticket;
+  const flight = flights.find(({ id }) => id === ticket.id);
+  const own = live?.id === ticket.id ? live : null;
+  return {
+    ...ticket,
+    callsign: own?.callsign || ticket.callsign,
+    departsAt: own?.departsAt || flight?.departsAt || ticket.departsAt,
+  };
+}

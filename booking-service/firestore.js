@@ -63,11 +63,12 @@ export function firestore({ project, token, endpoint = 'https://firestore.google
       const result = await request('/' + path);
       return result ? decode(result.fields) : null;
     },
-    async listDocuments(path) {
+    async listDocuments(path, transaction) {
       const documents = [];
       let pageToken = '';
       do {
         const query = new URLSearchParams({ pageSize: '100' });
+        if (transaction) query.set('transaction', transaction);
         if (pageToken) query.set('pageToken', pageToken);
         const result = await request('/' + path + '?' + query);
         documents.push(
@@ -81,6 +82,7 @@ export function firestore({ project, token, endpoint = 'https://firestore.google
       return documents;
     },
     async transaction(run) {
+      const { listDocuments } = this;
       for (let attempt = 0; attempt < 3; attempt++) {
         const { transaction } = await request(':beginTransaction', {});
         const tx = {
@@ -97,6 +99,7 @@ export function firestore({ project, token, endpoint = 'https://firestore.google
             );
             return paths.map((path) => rows.get(name + '/' + path) ?? null);
           },
+          list: (path) => listDocuments(path, transaction),
           create(path, data) {
             return {
               update: { name: name + '/' + path, fields: fields(data) },
@@ -188,6 +191,13 @@ export function firestore({ project, token, endpoint = 'https://firestore.google
         }
       }
       await commitRemoval();
+      const schedule = decode((await request('/flightSchedule/current'))?.fields);
+      // Before the flight a removed ticket frees its seat (DA-FR-194).
+      const coming = new Set(
+        (schedule.flights ?? [])
+          .filter(({ status }) => status === 'published' || status === 'scheduled')
+          .map(({ id }) => id),
+      );
       for (const collection of [
         'tickets',
         'operations',
@@ -209,17 +219,20 @@ export function firestore({ project, token, endpoint = 'https://firestore.google
               ...documents.map((document) => ({
                 delete: name + '/reservationBookings/' + document.name.split('/').at(-1),
               })),
-              // The seat stays taken, without the name of the passenger.
+              // The seat of a flown or live-only flight stays taken, without the name of the passenger.
               ...documents
                 .map((document) => decode(document.fields))
-                .filter((ticket) => ticket.id && ticket.seat)
-                .map((ticket) => ({
-                  update: {
-                    name: `${name}/reservationFlights/${ticket.id}/seats/${ticket.seat}`,
-                    fields: {},
-                  },
-                  updateMask: { fieldPaths: ['name', 'uid'] },
-                })),
+                // The seat of a cancelled ticket may belong to another passenger now.
+                .filter((ticket) => ticket.id && ticket.seat && ticket.status !== 'cancelled')
+                .map((ticket) => {
+                  const seat = `${name}/reservationFlights/${ticket.id}/seats/${ticket.seat}`;
+                  return coming.has(ticket.id)
+                    ? { delete: seat }
+                    : {
+                        update: { name: seat, fields: {} },
+                        updateMask: { fieldPaths: ['name', 'uid', 'reference'] },
+                      };
+                }),
             );
           }
           await commitRemoval(writes);

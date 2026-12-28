@@ -1,12 +1,14 @@
 import { resolveCabinLayout } from '../src/data/cabin-layouts.js';
 import { phasePermitsBooking } from '../src/flight-lifecycle/phase.js';
-import { quoteFare, supportsRoute } from './fare.js';
+import { estimatedMinutes, quoteFare, supportsRoute } from './fare.js';
+import { currentTicket, openForBooking, scheduledItinerary } from './prebooking.js';
 import { trackFlight } from './tracker.js';
-import { readFeed, vatsimPlan } from './vatsim.js';
+import { filedRoute, readFeed, vatsimPlan } from './vatsim.js';
 import { rankTop } from './ranking.js';
 import { firestore } from './firestore.js';
 import { googleAccessToken, lookupIdentity } from './google.js';
 import {
+  SCHEDULE_PATH,
   ScheduleError,
   endFlight,
   ownSchedule,
@@ -14,6 +16,7 @@ import {
   removeFlight,
   saveFlight,
   settleSchedule,
+  withTickets,
 } from './schedule.js';
 import { departureGate } from '../src/flight-lifecycle/gate.js';
 import {
@@ -63,6 +66,89 @@ function currentItinerary(flight, now) {
     version: layout.version,
   };
 }
+
+const listed = (schedule) => (Array.isArray(schedule?.flights) ? schedule.flights : []);
+
+// The live flight under its usual rules. As a flight of the schedule it keeps its planned time.
+async function liveOffer(live, own, now, filedMinutes) {
+  if (own?.status === 'cancelled') throw new BookingError('closed');
+  const itinerary = currentItinerary(live, now);
+  const minutes = await filedMinutes(itinerary);
+  const planned = own ? { departsAt: live.departsAt || own.departsAt, scheduled: true } : {};
+  return { itinerary: { ...itinerary, ...planned }, minutes, open: phasePermitsBooking, of: live };
+}
+
+const scheduledOffer = (flight) => ({
+  itinerary: scheduledItinerary(flight),
+  minutes: estimatedMinutes(flight.departure, flight.arrival),
+  estimated: true,
+  open: openForBooking,
+  of: flight,
+});
+
+// The flight that sells tickets under this id: the live flight with a filed plan, otherwise a
+// published flight before its departure (DA-FR-188, 189).
+async function offer(id, live, flights, now, filedMinutes) {
+  const own = flights.find((flight) => flight.id === (id || live?.id));
+  if (id && id !== live?.id) {
+    if (!openForBooking(own, now)) throw new BookingError('closed');
+    return scheduledOffer(own);
+  }
+  try {
+    return await liveOffer(live, own, now, filedMinutes);
+  } catch (error) {
+    if (!(error instanceof BookingError)) throw error;
+    // A withdrawn plan gives the flight back to the schedule; a moved aircraft or a filed type
+    // without a cabin does not.
+    const filed = error.message === 'unsupported' && (await filedMinutes(live).catch(() => 0));
+    const waiting = live?.status === 'planned' && !filed && openForBooking(own, now) ? own : null;
+    const next = id
+      ? waiting
+      : flights
+          .filter((flight) => openForBooking(flight, now))
+          .filter((flight) => flight === waiting || flight.id !== live?.id)
+          .sort((a, b) => a.departsAt - b.departsAt)[0];
+    if (!next) throw error;
+    return scheduledOffer(next);
+  }
+}
+
+// The flights to choose from above the scheme.
+function choice({ itinerary }, live, flights, now) {
+  const { id, departsAt = 0, departure, arrival, aircraft } = itinerary;
+  const others = flights
+    .filter((flight) => flight.id !== id)
+    .filter((flight) =>
+      flight.id === live?.id
+        ? flight.status === 'published' && phasePermitsBooking(live, now)
+        : openForBooking(flight, now),
+    )
+    .map((flight) => ({
+      id: flight.id,
+      departsAt: flight.departsAt,
+      departure: flight.departure,
+      arrival: flight.arrival,
+      aircraft: flight.aircraft,
+    }));
+  // A live flight outside the schedule stays in the list when another flight is open.
+  const alone = live && live.id !== id && !flights.some((flight) => flight.id === live.id);
+  if (alone && phasePermitsBooking(live, now))
+    others.push({
+      id: live.id,
+      departsAt: live.departsAt ?? 0,
+      departure: live.departure,
+      arrival: live.arrival,
+      aircraft: live.aircraft,
+    });
+  return [{ id, departsAt, departure, arrival, aircraft }, ...others].sort(
+    (a, b) => a.departsAt - b.departsAt,
+  );
+}
+
+const fare = ({ itinerary, minutes, estimated }, seat, settings) => ({
+  ...quoteFare(itinerary.departure, itinerary.arrival, seat, minutes, discountOf(settings)),
+  ...(estimated ? { estimated } : {}),
+});
 
 function checkLayout(itinerary, bound) {
   if (
@@ -161,9 +247,15 @@ async function reserve(store, uid, input, now, filedMinutes) {
   const userPath = 'reservationUsers/' + uid;
   const operationPath = userPath + '/operations/' + input.operation;
   const accountLock = userPath + '/flights/' + input.flight;
+  if (!uuid.test(input.flight)) throw new BookingError('changed');
 
   return store.transaction(async (tx) => {
-    const [operation, flight, removal] = await tx.get(operationPath, currentPath, userPath);
+    const [operation, live, removal, schedule] = await tx.get(
+      operationPath,
+      currentPath,
+      userPath,
+      SCHEDULE_PATH,
+    );
     if (removal?.removing) throw new BookingError('removing');
     if (operation) {
       if (operation.hash !== hash) throw new BookingError('operation');
@@ -172,9 +264,9 @@ async function reserve(store, uid, input, now, filedMinutes) {
       return { result: ticket, writes: [] };
     }
 
-    const itinerary = currentItinerary(flight, now());
+    const sale = await offer(input.flight, live, listed(schedule), now(), filedMinutes);
+    const { itinerary } = sale;
     const seat = selectedSeat(itinerary, input);
-    const minutes = await filedMinutes(itinerary);
     const flightPath = 'reservationFlights/' + itinerary.id;
     const seatPath = flightPath + '/seats/' + seat.id;
     const [bound, account, taken, gates, settings] = await tx.get(
@@ -185,11 +277,11 @@ async function reserve(store, uid, input, now, filedMinutes) {
       settingsPath,
     );
     // Printed on the ticket; the stand is unknown while nobody entered or observed it.
-    const gate = departureGate(itinerary, gates, flight);
+    const gate = departureGate(itinerary, gates, live);
     checkLayout(itinerary, bound);
     if (account) throw new BookingError('alreadyBooked');
     if (taken) throw new BookingError('taken');
-    if (!phasePermitsBooking(flight, now())) throw new BookingError('closed');
+    if (!sale.open(sale.of, now())) throw new BookingError('closed');
 
     const ticket = {
       reference,
@@ -199,7 +291,7 @@ async function reserve(store, uid, input, now, filedMinutes) {
       attributes: seat.attributes,
       passenger: details.display,
       ...(gate ? { gate } : {}),
-      ...quoteFare(itinerary.departure, itinerary.arrival, seat, minutes, discountOf(settings)),
+      ...fare(sale, seat, settings),
       confirmedAt: now(),
     };
     const writes = [
@@ -207,7 +299,7 @@ async function reserve(store, uid, input, now, filedMinutes) {
       tx.create(operationPath, { hash, reference }),
       tx.create(accountLock, { reference }),
       // The name is public on the scheme (DA-FR-178), the uid never leaves the service.
-      tx.create(seatPath, { seat: seat.id, uid, name: details.display }),
+      tx.create(seatPath, { seat: seat.id, uid, name: details.display, reference }),
       tx.create('reservationBookings/' + reference, { uid, flight: itinerary.id }),
     ];
     if (!bound) writes.push(tx.create(flightPath, itinerary));
@@ -234,7 +326,7 @@ export function bookingApi({
   now = Date.now,
   plan = vatsimPlan(),
 } = {}) {
-  let availability;
+  const availability = new Map();
   let board;
   let manualCache = null;
   let scheduleCache = null;
@@ -261,13 +353,21 @@ export function bookingApi({
       headers['access-control-allow-headers'] = 'Authorization, Content-Type';
       return response(null, 204);
     }
-    const { pathname } = new URL(request.url);
+    const { pathname, searchParams } = new URL(request.url);
+    const wanted = searchParams.get('flight') ?? '';
     try {
       if (request.method === 'GET' && pathname === '/availability') {
-        if (availability && now() - availability.at < 3000) return response(availability.value);
+        if (wanted && !uuid.test(wanted)) throw new BookingError('invalid', 400);
+        for (const [id, { at }] of availability) if (now() - at >= 3000) availability.delete(id);
+        if (availability.has(wanted)) return response(availability.get(wanted).value);
         const store = await connect(env);
-        const itinerary = currentItinerary(await store.get(currentPath), now());
-        await filedMinutes(itinerary);
+        const [live, schedule] = await Promise.all([
+          store.get(currentPath),
+          store.get(SCHEDULE_PATH),
+        ]);
+        const flights = listed(schedule);
+        const sale = await offer(wanted, live, flights, now(), filedMinutes);
+        const { itinerary } = sale;
         const flightPath = 'reservationFlights/' + itinerary.id;
         const [bound, seats, settings, hidden] = await Promise.all([
           store.get(flightPath),
@@ -283,8 +383,10 @@ export function bookingApi({
           taken: seats.map(({ id }) => id),
           passengers: Object.fromEntries(named.map(({ id, name }) => [id, name])),
           discountPercent: discountOf(settings),
+          ...(sale.estimated ? { estimatedMinutes: sale.minutes } : {}),
+          flights: choice(sale, live, flights, now()),
         };
-        availability = { value, at: now() };
+        availability.set(wanted, { value, at: now() });
         return response(value);
       }
 
@@ -366,7 +468,7 @@ export function bookingApi({
       }
       if (pathname === '/admin/manifest') {
         if (identity.owner !== true) throw new BookingError('auth', 403);
-        return response(await manifest(store, currentPath));
+        return response(await manifest(store, currentPath, wanted));
       }
       if (pathname === '/admin/passengers') {
         if (identity.owner !== true) throw new BookingError('auth', 403);
@@ -385,7 +487,7 @@ export function bookingApi({
           return response({ discountPercent: discountOf(await store.get(settingsPath)) });
         const result = await saveSettings(store, uid, await body(request), now());
         if (!result) throw new BookingError('invalid', 400);
-        availability = null;
+        availability.clear();
         return response(result);
       }
       if (pathname === '/admin/schedule') {
@@ -396,7 +498,8 @@ export function bookingApi({
         if (!Object.hasOwn(run, input?.action)) throw new BookingError('invalid', 400);
         const result = await run[input.action](store, uid, input, now());
         scheduleCache = null;
-        return response(result);
+        availability.clear();
+        return response({ ...result, flights: await withTickets(store, result.flights) });
       }
       if (pathname === '/admin/top/hide') {
         if (identity.owner !== true) throw new BookingError('auth', 403);
@@ -421,13 +524,23 @@ export function bookingApi({
         if (removal?.removing) throw new BookingError('notFound', 404);
         const ownerTicket = await store.get('reservationUsers/' + uid + '/tickets/' + ticket[1]);
         if (!ownerTicket) throw new BookingError('notFound', 404);
-        return response(ownerTicket);
+        if (!ownerTicket.scheduled) return response(ownerTicket);
+        const [live, schedule] = await Promise.all([
+          store.get(currentPath),
+          store.get(SCHEDULE_PATH),
+        ]);
+        return response(currentTicket(ownerTicket, live, listed(schedule)));
       }
       const input = await body(request);
       if (pathname === '/quote') {
-        const itinerary = currentItinerary(await store.get(currentPath), now());
+        const [live, schedule] = await Promise.all([
+          store.get(currentPath),
+          store.get(SCHEDULE_PATH),
+        ]);
+        if (!uuid.test(input.flight)) throw new BookingError('changed');
+        const sale = await offer(input.flight, live, listed(schedule), now(), filedMinutes);
+        const { itinerary } = sale;
         const seat = selectedSeat(itinerary, input);
-        const minutes = await filedMinutes(itinerary);
         const flightPath = 'reservationFlights/' + itinerary.id;
         const [bound, taken, settings] = await Promise.all([
           store.get(flightPath),
@@ -436,15 +549,14 @@ export function bookingApi({
         ]);
         checkLayout(itinerary, bound);
         if (taken) throw new BookingError('taken');
-        return response(
-          quoteFare(itinerary.departure, itinerary.arrival, seat, minutes, discountOf(settings)),
-        );
+        return response(fare(sale, seat, settings));
       }
       const result = await reserve(store, uid, input, now, filedMinutes);
-      availability = null;
+      availability.clear();
       return response(result);
     } catch (error) {
-      if (error instanceof ScheduleError) return response({ error: error.message }, 400);
+      if (error instanceof ScheduleError)
+        return response({ error: error.message, ...error.details }, 400);
       if (error instanceof BookingError) return response({ error: error.message }, error.status);
       if (['invalid', 'details', 'removing'].includes(error.message))
         return response({ error: error.message }, error.message === 'removing' ? 409 : 400);
@@ -461,9 +573,15 @@ export default {
     if (event.cron === PURGE_CRON) await store.purgeContacts(Date.now());
     else {
       const now = Date.now();
-      const tracked = await trackFlight({ store, feed: readFeed, now });
+      const source = await readFeed();
+      const tracked = await trackFlight({ store, feed: () => source, now });
       try {
-        await settleSchedule({ store, now, observed: tracked !== 'skipped' });
+        await settleSchedule({
+          store,
+          now,
+          observed: tracked !== 'skipped',
+          filed: filedRoute(source),
+        });
       } finally {
         await creditNextTickets(store);
       }
