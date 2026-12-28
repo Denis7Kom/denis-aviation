@@ -4,14 +4,14 @@ Reference: DA-FOS · Version: 0.1.0 · Status: Draft · Issue: #300
 
 DA-FOS is the next large stage of Denis Aviation: one operating system of the airline that joins the personal flight planner, the schedule, pre-booking, the fleet, pre-flight preparation and pilot analytics. The existing Live Flight, the booking service and SkyClub become its components and are not rewritten. Requirement: DA-FR-182 in [RAD](RAD.md).
 
-This page is the map. A stage gets scenarios, use cases and test cases in [RAD](RAD.md) and [TEST_STRATEGY](TEST_STRATEGY.md) first; only then code. Priorities come from the owner's analysis of 28.12.2026 and are proposals until the owner approves them.
+This page is the map. A stage gets scenarios, use cases and test cases in [RAD](RAD.md) and [TEST_STRATEGY](TEST_STRATEGY.md) first; only then code. Priorities come from the owner's analysis of 28.12.2026. The owner approved the documents of stage 1 on the same day; the later stages are proposals.
 
 ## Lifecycle of a flight
 
 1. Create the flight: the owner, in «Админка» (stage 1).
 2. Publish the schedule: the public page «Полёты», part «Расписание» (stage 1).
 3. Pre-booking: passengers choose seats on a published flight (stage 2).
-4. Recognise the flight: a departure in Live Flight is matched with the planned flight by route and time; its completion gives «Выполнен», no departure gives «Пропущен» (stage 1, DA-FR-184). Tickets and hours of passengers use the same match in stage 2 (it also uses DA-FR-152 and DA-FR-181).
+4. Recognise the flight: a departure in Live Flight is matched with the planned flight by route and time; its completion gives «Завершён», no departure gives «Отменён» (stage 1, DA-FR-184). Tickets and hours of passengers use the same match in stage 2 (it also uses DA-FR-152 and DA-FR-181).
 5. Fly the flight: the existing Live Flight and the collector.
 6. Complete: history, statistics, SkyClub hours (existing).
 
@@ -55,11 +55,14 @@ Statistics by aircraft modification and add-on; simulator and network; airport, 
 
 Object names for the code (collection of planned flights, fields) are not invented here: they are proposed in the list of files and functions that the owner approves before any code is written.
 
-## Open decisions for the owner
+## Decisions of the owner (28.12.2026)
 
-1. Order of the next flight: live, then by hand, then VATSIM plan, then schedule (DA-FR-185). Alternative: the schedule above the VATSIM plan.
-2. A flight is recognised by route and a departure within 3 hours of the plan; with no such departure it is «Пропущен» (DA-FR-184). Alternative: another limit, or closing by hand only.
-3. Aircraft type: proposed are only the types of the site (DA-FR-183). Alternative: any ICAO type.
-4. The public schedule shows date, time, route and type; the callsign and the note are for the owner only (DA-FR-184). Alternative: show them too.
-5. Stage 2 and the privacy policy: a notice that booking has opened needs a change of the policy (see RAD, open decisions).
-6. Deployment: stage 1 changes the booking service and the Firestore rules. Merging a pull request deploys neither; the deployment of `denis-aviation-booking` and the publication of the rules each wait for the owner's separate word.
+1. The next flight: live, then by hand, then the VATSIM plan, then the schedule (DA-FR-185).
+2. A flight is recognised by route and a departure within 3 hours of the plan. The final statuses follow airline practice: «Завершён» after the landing, however long the flight lasts (the owner flies up to 12 hours), «Отменён» without a departure (DA-FR-184).
+3. Aircraft types: only the types of the site (DA-FR-183).
+4. The public schedule shows date, time, route and type; the callsign and the note are for the owner only (DA-FR-184).
+
+## Still open
+
+- Stage 2: a notice that booking has opened needs a change of the privacy policy (see RAD, open decisions).
+- Deployment: merging a pull request deploys neither the booking service `denis-aviation-booking` nor the Firestore rules; each waits for the owner's separate word.
