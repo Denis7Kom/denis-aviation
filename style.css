@@ -10635,3 +10635,41 @@ html:not([lang='it']) .policy-note {
     background-image: none;
   }
 }
+
+/* Search over the site: the button stands at the end of the header (DA-FR-232). */
+#search-open {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  color: #cfe3fb;
+  background: #0a1426b3;
+  border: 1px solid #2f609f;
+  border-radius: 50%;
+  cursor: pointer;
+}
+#search-open:hover {
+  background: #12284a;
+}
+#search-open:focus-visible {
+  outline: 2px solid #8ec5ff;
+  outline-offset: 3px;
+}
+html:not(.navigation-ready) #search-open {
+  visibility: hidden;
+}
+@media (min-width: 951px) {
+  .nav-cabinet {
+    width: 186px;
+  }
+  .header-inner > .controls {
+    margin-left: -20px;
+  }
+}
+@media (max-width: 950px) {
+  .header-inner > .controls {
+    display: flex;
+    margin-left: auto;
+  }
+}

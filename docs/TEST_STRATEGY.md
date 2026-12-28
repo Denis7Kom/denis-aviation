@@ -1,6 +1,6 @@
 # Test Case Specification (TCS) and acceptance scenarios
 
-Reference: DA-TCS · Version: 0.2.74 · Status: Draft · Baseline: 3.11.1 / 60456ea5
+Reference: DA-TCS · Version: 0.2.75 · Status: Draft · Baseline: 3.11.1 / 60456ea5
 
 This document specifies tests; it is not a test execution report. All future scenarios are **not executed**. Existing implementation claims in [RAD](RAD.md) are based on code inspection, not proof of deployed behavior. Source and precedence for future requirements: [owner refinements](FUTURE_VATSIM_PASSENGER_EXPERIENCE.md). Record environment, commit, configuration, date, operator, result and sanitized evidence for every run. Do not record credentials, tokens or real passenger data.
 
@@ -231,6 +231,14 @@ The expected results come from DA-SC-67 to 71. PRE-01 to 05 and the service part
 | TCS-ECO-01 | Compute a flight with round rates by hand and by the service; with a plan, without a plan, without block times, without a cabin. | The same revenue, fuel, crew and airports; the flight without a cabin is only counted as such.                                           | DA-FR-226      |
 | TCS-ECO-02 | Read and save the rates as the owner, a passenger and a guest; a comma in a number; an empty, a too small and a too large rate.  | Only the owner; the comma is accepted; a wrong rate is refused and the old ones stay; the fare of a ticket is the same before and after. | DA-FR-227, 228 |
 | TCS-ECO-03 | In «Админка»: no flights, totals, the four groupings, saving and a refusal; RU, EN, IT; phone and desktop; keyboard.             | The totals are the sum of the rows; the texts name the money virtual; nothing overflows.                                                 | DA-FR-228      |
+
+## Search over the site (#351)
+
+| Test       | Steps                                                                                                                                                                         | Expected result                                                                                                                                 | Requirement                |
+| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- |
+| TCS-CMD-01 | Search in RU, EN and IT for a page, a city, an ICAO and an IATA code, an aircraft and a flight; a query in the other layout; «ё» and «е»; a query without results.            | The expected entry is first; every address exists on the site and carries the choice; without results a sentence says so.                       | DA-FR-232                  |
+| TCS-CMD-02 | Open with Ctrl+K in the Latin and the Russian layout and with the button; move with arrows, Home, End; choose; close with Escape and with a press outside; phone and desktop. | The focus is in the field, goes back to the button after closing; the chosen row is announced; rows are at least 44 px high; nothing overflows. | DA-FR-232                  |
+| TCS-CMD-03 | Change the language and the animation in the window; open the page without opening the search; turn the animation off.                                                        | The page follows at once and stays; the file of the search is not read before the first opening; without animation the window appears at once.  | DA-FR-233, DA-NFR-002, 013 |
 
 ## Detailed test case sheets
 

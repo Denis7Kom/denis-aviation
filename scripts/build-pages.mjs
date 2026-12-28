@@ -212,7 +212,7 @@ export async function buildPages({ version, check = false }) {
   ) => `<div class="progress" aria-hidden="true"></div><a class="skip" href="#main" data-en="Skip to content" data-it="Vai al contenuto">К содержанию</a>
 <header><div class="wrap header-inner"><a class="brand" href="${root}" aria-label="Denis Komarov Virtual Aviation — на главную" data-aria-ru="Denis Komarov Virtual Aviation — на главную" data-aria-en="Denis Komarov Virtual Aviation home" data-aria-it="Denis Komarov Virtual Aviation, pagina iniziale"><img src="${root}favicon.svg" width="38" height="38" alt=""><div><strong>DENIS KOMAROV</strong> <small>VIRTUAL AVIATION</small></div></a>
 ${navigation(page, root)}
-<div class="controls"><button id="menu" aria-controls="navigation" aria-expanded="false" aria-label="Меню" data-aria-ru="Меню" data-aria-en="Menu" data-aria-it="Menu">☰</button></div>
+<div class="controls"><button type="button" id="search-open" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K" aria-label="Поиск по сайту" data-aria-ru="Поиск по сайту" data-aria-en="Search the site" data-aria-it="Cerca nel sito"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="m15.5 15.5 5 5" /></svg></button><button id="menu" aria-controls="navigation" aria-expanded="false" aria-label="Меню" data-aria-ru="Меню" data-aria-en="Menu" data-aria-it="Menu">☰</button></div>
 </div></header>`;
 
   const redirectPage = (route) => {
@@ -256,10 +256,10 @@ ${navigation(page, root)}
       .replace(
         'style.css?v=cmel-links-96',
         page === 'account'
-          ? 'style.css?v=account-349'
+          ? 'style.css?v=account-350'
           : page === 'home' || page === 'booking' || page === 'tickets'
-            ? 'style.css?v=booking-349'
-            : 'style.css?v=live-349',
+            ? 'style.css?v=booking-350'
+            : 'style.css?v=live-350',
       );
     const parts = partsOf(page);
     if (!parts.includes('resources'))
@@ -282,7 +282,7 @@ ${navigation(page, root)}
     const script = (src, module = false) =>
       `<script ${module ? 'type="module"' : 'defer'} src="${root}${src}"></script>`;
     const assets = [
-      'page-shell.js?v=67',
+      'page-shell.js?v=350',
       'site-guide.js?v=67',
       ...parts.flatMap((part) => routes[part].scripts ?? []),
       'pwa.js?v=67',

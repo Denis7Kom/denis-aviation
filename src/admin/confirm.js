@@ -1,3 +1,5 @@
+import { enter } from '../motion/enter.ts';
+
 const dialog = document.querySelector('[data-plan-dialog]');
 
 // An official window names what happens to the tickets (DA-FR-192, 193, 198, 199); true when it
@@ -19,6 +21,7 @@ export function confirm({ title, lead, facts, end, sure, back }) {
   );
   dialog.returnValue = '';
   dialog.showModal();
+  enter(dialog);
   return new Promise((resolve) => {
     dialog.addEventListener('close', () => resolve(dialog.returnValue === 'sure'), { once: true });
   });

@@ -92,11 +92,40 @@
   window.DKAviation = {
     read,
     save,
+    setLang,
     setMotion,
     get motion() {
       return motion;
     },
   };
+
+  // Search over the site (DA-FR-232): its file is read at the first opening.
+  const searchFile = new URL('palette.js?v=350', document.currentScript.src).href;
+  let searchReady;
+  async function openSearch() {
+    searchReady ??= new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.src = searchFile;
+      script.addEventListener('load', resolve);
+      script.addEventListener('error', reject);
+      document.head.append(script);
+    });
+    try {
+      await searchReady;
+      document.dispatchEvent(new CustomEvent('aviation:search'));
+    } catch {
+      // Without a connection the menu still works; the next press tries again.
+      searchReady = undefined;
+    }
+  }
+  $('#search-open').addEventListener('click', openSearch);
+  document.addEventListener('keydown', (event) => {
+    // The place of the key, so that it works in the Russian layout too.
+    if (event.code !== 'KeyK' || !(event.ctrlKey || event.metaKey)) return;
+    if (event.altKey || event.shiftKey || event.repeat) return;
+    event.preventDefault();
+    openSearch();
+  });
 
   const nav = $('#navigation');
   const menu = $('#menu');

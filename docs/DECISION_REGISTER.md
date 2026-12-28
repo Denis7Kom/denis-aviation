@@ -1,6 +1,6 @@
 # Architecture decision register
 
-Reference: DA-ADR · Version: 0.1.10 · Status: Draft
+Reference: DA-ADR · Version: 0.1.11 · Status: Draft
 
 Accepted scope means the owner approved inclusion in the specification, not authorization to modify production. Pending decisions require evidence and an explicit choice before dependent implementation.
 
@@ -38,6 +38,23 @@ See [RAD](RAD.md), [owner refinements](FUTURE_VATSIM_PASSENGER_EXPERIENCE.md) an
 
 Existing confirmed records must not be silently overwritten. Owner authorizes issue-based development and review/merge workflow; deployment and billing changes remain separately controlled.
 
+## ADR-16 — Libraries of the effects (accepted 2026-12-28)
+
+The owner asked for named techniques in the existing blocks «where they fit by meaning» and approved the plan on 2026-12-28, without Rive (it needs a file drawn in the Rive editor).
+
+| Library              | Version, licence                | Where                          | How it is read                               |
+| -------------------- | ------------------------------- | ------------------------------ | -------------------------------------------- |
+| TypeScript           | 7.1.2, Apache-2.0               | New modules                    | Only for the check of types; not on the site |
+| Motion, mini version | 15.0.3, MIT                     | Search, windows of the planner | Part of their bundles                        |
+| Lenis                | 1.3.32, MIT                     | Home page, mouse wheel         | Part of the movement bundle                  |
+| ScrollTrigger        | GSAP 3.15.1, GreenSock Standard | Aircraft of the hangar         | When the hangar comes near                   |
+| Three.js             | 0.188.0, MIT                    | Globes of airports and routes  | When a globe comes near                      |
+| MapLibre GL JS       | 6.23.1, BSD-3-Clause            | Replay of a flight             | By the button of the map                     |
+| D3 Force             | 3.0.1, ISC                      | Network in the flight log      | Part of the bundle of the log                |
+| Xterm.js             | 6.0.0, MIT                      | Console of the pilot page      | By the button of the terminal                |
+
+Rules: an effect helps to understand its block; «Анимация» and reduced motion switch it off; without the library the block keeps its content; the versions are pinned; everything is served from the site. CSS `paint()` is not used, because Firefox and Safari do not have it; from CSS Houdini the site takes `@property`.
+
 ## Revision history
 
 | Version | Date       | Change                                                                                                    |
@@ -51,3 +68,4 @@ Existing confirmed records must not be silently overwritten. Owner authorizes is
 | 0.1.7   | 2026-12-22 | ADR-15: registration from the filed plan (#224)                                                           |
 | 0.1.8   | 2026-12-28 | ADR-08: fare formula of #89 and twelve cabins (#291)                                                      |
 | 0.1.9   | 2026-12-28 | ADR-08: another aircraft after booking gives a new seat, fare of a published flight without a plan (#307) |
+| 0.1.11  | 2026-12-28 | Added ADR-16, libraries of the effects (#351)                                                             |

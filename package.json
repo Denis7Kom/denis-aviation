@@ -5,11 +5,12 @@
   "scripts": {
     "build": "node scripts/build.mjs",
     "build:check": "node scripts/build.mjs --check",
-    "format": "prettier --write src scripts tests booking-service booking-config.json aircraft-renderer.js flight-admin.js tools/flight-collector/run.mjs tools/flight-collector/stands.mjs README.md docs .github/workflows .prettierrc.json package.json style.css gallery-data.js QA_CHECKLIST.md",
-    "format:check": "prettier --check src scripts tests booking-service booking-config.json aircraft-renderer.js flight-admin.js tools/flight-collector/run.mjs tools/flight-collector/stands.mjs README.md docs .github/workflows .prettierrc.json package.json style.css gallery-data.js QA_CHECKLIST.md",
+    "format": "prettier --write src scripts tests booking-service booking-config.json aircraft-renderer.js flight-admin.js tools/flight-collector/run.mjs tools/flight-collector/stands.mjs README.md docs .github/workflows .prettierrc.json tsconfig.json package.json style.css gallery-data.js QA_CHECKLIST.md",
+    "format:check": "prettier --check src scripts tests booking-service booking-config.json aircraft-renderer.js flight-admin.js tools/flight-collector/run.mjs tools/flight-collector/stands.mjs README.md docs .github/workflows .prettierrc.json tsconfig.json package.json style.css gallery-data.js QA_CHECKLIST.md",
+    "types": "tsc -p tsconfig.json",
     "test": "node scripts/test.mjs",
     "test:firestore-rules": "bash scripts/test-firestore-rules.sh",
-    "check": "node scripts/check-version.mjs && npm run build:check && npm run format:check && npm test",
+    "check": "node scripts/check-version.mjs && npm run build:check && npm run types && npm run format:check && npm test",
     "dev": "bash -c 'python3 -m http.server 4173 -b 127.0.0.1' --"
   },
   "repository": {
@@ -25,7 +26,9 @@
   "devDependencies": {
     "acorn": "8.19.2",
     "esbuild": "0.28.2",
-    "prettier": "3.10.3"
+    "motion": "15.0.3",
+    "prettier": "3.10.3",
+    "typescript": "7.1.2"
   },
   "private": true,
   "engines": {

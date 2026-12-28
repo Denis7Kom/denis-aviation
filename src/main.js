@@ -3057,6 +3057,12 @@ import {
     if (view === 'wire') $('[data-view="wire"]').click();
     else if (view === 'solid') $('[data-view="solid"]').click();
   }
+  if (hasDestinations) {
+    // The search opens the map with an airport already chosen (DA-FR-232).
+    const code = params.get('airport')?.toUpperCase();
+    const index = airports.findIndex(([icao]) => icao === code);
+    if (index >= 0) selectAirport(index);
+  }
   localizePage();
   if (!motion) {
     longitude = targetLon;

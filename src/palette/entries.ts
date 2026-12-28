@@ -1,0 +1,205 @@
+import { fleet } from '../data/aircraft.js';
+import { airportCity, airportLabel, airportName, routeLabel } from '../data/airport-labels.js';
+import { airports } from '../data/airports.js';
+import { flights } from '../data/flights.js';
+import { pick, type Language, type Words } from '../data/language.ts';
+
+export type Kind = 'page' | 'flight' | 'airport' | 'aircraft' | 'setting';
+export type Setting = { lang: Language } | { motion: boolean };
+export type Entry = {
+  id: string;
+  kind: Kind;
+  title: string;
+  note: string;
+  /** Everything the entry can be found by, in all languages of the site. */
+  words: string[];
+  /** Address from the root of the site; a setting has none. */
+  path?: string;
+  setting?: Setting;
+};
+
+type Place = { path: string; name: Words; words?: string };
+const FLIGHTS: Words = ['Полёты', 'Flights', 'Voli'];
+const CABINET: Words = ['Кабинет', 'Cabinet', 'Area personale'];
+const PILOT: Words = ['О пилоте', 'About', 'Chi sono'];
+
+const places: Array<Place & { part?: Words }> = [
+  { path: './', name: ['Главная', 'Home', 'Home'], words: 'live flight текущий рейс радар' },
+  { path: 'flights/', name: FLIGHTS },
+  {
+    path: 'flights/#schedule',
+    name: ['Расписание рейсов', 'Flight schedule', 'Orario dei voli'],
+    part: FLIGHTS,
+    words: 'timetable табло ближайшие рейсы',
+  },
+  {
+    path: 'flights/#flying',
+    name: ['Виртуальный ангар', 'Virtual hangar', 'Hangar virtuale'],
+    part: FLIGHTS,
+    words: 'fleet flotta флот самолёты aircraft',
+  },
+  {
+    path: 'flights/#logbook',
+    name: ['Журнал полётов', 'Flight log', 'Diario di volo'],
+    part: FLIGHTS,
+    words: 'logbook маршруты routes',
+  },
+  {
+    path: 'flights/#airports',
+    name: ['Аэропорты', 'Airports', 'Aeroporti'],
+    part: FLIGHTS,
+    words: 'география destinations destinazioni карта глобус map hub',
+  },
+  {
+    path: 'flights/#events',
+    name: ['События VATSIM', 'VATSIM events', 'Eventi VATSIM'],
+    part: FLIGHTS,
+    words: 'календарь calendar calendario',
+  },
+  {
+    path: 'flights/#simulation',
+    name: ['Радар-игра', 'Radar game', 'Gioco radar'],
+    part: FLIGHTS,
+    words: 'диспетчер симулятор simulation atc hud',
+  },
+  {
+    path: 'flights/#gallery',
+    name: ['Галерея', 'Gallery', 'Galleria'],
+    part: FLIGHTS,
+    words: 'фото снимки photos foto',
+  },
+  {
+    path: 'tickets/',
+    name: ['Билеты', 'Tickets', 'Biglietti'],
+    words: 'купить билет бронирование место buy booking seat prenotazione posto',
+  },
+  { path: 'account/', name: CABINET, words: 'account аккаунт вход sign in' },
+  {
+    path: 'account/#tickets',
+    name: ['Мои билеты', 'My tickets', 'I miei biglietti'],
+    part: CABINET,
+    words: 'посадочный талон boarding pass',
+  },
+  {
+    path: 'account/#club',
+    name: ['SkyClub', 'SkyClub', 'SkyClub'],
+    part: CABINET,
+    words: 'баллы уровни points tiers punti livelli',
+  },
+  {
+    path: 'account/#profile',
+    name: ['Настройки', 'Settings', 'Impostazioni'],
+    part: CABINET,
+    words: 'уведомления notifications notifiche telegram',
+  },
+  {
+    path: 'requests.html#new-request',
+    name: ['Мои заявки', 'My requests', 'Le mie richieste'],
+    part: CABINET,
+    words: 'совместный полёт joint flight volo insieme',
+  },
+  { path: 'about/', name: PILOT, words: 'денис комаров denis komarov' },
+  {
+    path: 'about/#projects',
+    name: ['Консоль', 'Console', 'Console'],
+    part: PILOT,
+    words: 'терминал terminal код code',
+  },
+  {
+    path: 'about/#resources',
+    name: ['Полезные ссылки', 'Resources', 'Risorse'],
+    part: PILOT,
+    words: 'ресурсы сайты links',
+  },
+  {
+    path: 'about/#contact',
+    name: ['Контакты', 'Contact', 'Contatti'],
+    part: PILOT,
+    words: 'написать почта email',
+  },
+  {
+    path: 'privacy/',
+    name: ['Политика конфиденциальности', 'Privacy policy', 'Informativa sulla privacy'],
+    words: 'данные data dati',
+  },
+];
+
+const LANGUAGES = [
+  ['ru', 'Русский', 'russian russo'],
+  ['en', 'English', 'английский inglese'],
+  ['it', 'Italiano', 'итальянский italian'],
+] as const;
+const LANGUAGE: Words = ['Язык сайта', 'Site language', 'Lingua del sito'];
+const STOP: Words = ['Выключить анимацию', 'Pause animations', 'Metti in pausa le animazioni'];
+const START: Words = ['Включить анимацию', 'Enable animations', 'Attiva le animazioni'];
+const LOOK: Words = ['Вид сайта', 'Look of the site', 'Aspetto del sito'];
+
+const languages: Language[] = ['ru', 'en', 'it'];
+
+export function buildEntries(lang: Language, motion: boolean): Entry[] {
+  const pages = places.map(({ path, name, part, words = '' }): Entry => ({
+    id: 'page-' + path,
+    kind: 'page',
+    title: pick(name, lang),
+    note: part ? pick(part, lang) : '',
+    words: [...name, words],
+    path,
+  }));
+  const log = flights.map((flight, index): Entry => ({
+    id: 'flight-' + index,
+    kind: 'flight',
+    title: routeLabel(flight, lang),
+    note: `${flight.from} → ${flight.to} · ${flight.aircraft}`,
+    words: [
+      ...languages.map((one) => routeLabel(flight, one)),
+      flight.from,
+      flight.to,
+      flight.callsign,
+      flight.aircraft ?? '',
+    ],
+    path: `flights/?route=${index}#logbook`,
+  }));
+  const network = airports.map((airport): Entry => {
+    const [icao, iata] = airport as [string, string];
+    return {
+      id: 'airport-' + icao,
+      kind: 'airport',
+      title: airportLabel(airport, lang),
+      note: `${icao} / ${iata}`,
+      words: [
+        icao,
+        iata,
+        ...languages.flatMap((one) => [airportCity(airport, one), airportName(airport, one)]),
+        airportLabel(airport, lang),
+      ],
+      path: `flights/?airport=${icao}#airports`,
+    };
+  });
+  const hangar = fleet.map(({ code, name }, index): Entry => ({
+    id: 'aircraft-' + code,
+    kind: 'aircraft',
+    title: name,
+    note: code,
+    words: [name, code, name.replace(/\D*(\d+)/, '$1')],
+    path: `flights/?aircraft=${index}#flying`,
+  }));
+  const settings: Entry[] = [
+    ...LANGUAGES.map(([code, name, words]): Entry => ({
+      id: 'lang-' + code,
+      kind: 'setting',
+      title: name,
+      note: pick(LANGUAGE, lang),
+      words: [name, words, ...LANGUAGE],
+      setting: { lang: code },
+    })),
+    {
+      id: 'motion',
+      kind: 'setting',
+      title: pick(motion ? STOP : START, lang),
+      note: pick(LOOK, lang),
+      words: [...STOP, ...START, 'motion'],
+      setting: { motion: !motion },
+    },
+  ];
+  return [...pages, ...log, ...network, ...hangar, ...settings];
+}

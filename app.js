@@ -7562,6 +7562,11 @@
       if (view === "wire") $('[data-view="wire"]').click();
       else if (view === "solid") $('[data-view="solid"]').click();
     }
+    if (hasDestinations) {
+      const code = params.get("airport")?.toUpperCase();
+      const index = airports.findIndex(([icao]) => icao === code);
+      if (index >= 0) selectAirport(index);
+    }
     localizePage();
     if (!motion) {
       longitude = targetLon;

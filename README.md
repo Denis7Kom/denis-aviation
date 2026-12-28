@@ -43,6 +43,7 @@ the Cabinet load the Firebase JavaScript SDK; they and the tickets require a net
 | `npm run build`                | Generate browser bundles and public pages                   |
 | `npm run build:check`          | Fail if generated bundles or pages differ from source       |
 | `npm run format`               | Format the configured source, tests and documentation       |
+| `npm run types`                | Check the types of the TypeScript modules                   |
 | `npm run check`                | Check releases, generated files, formatting and regressions |
 | `npm run test:firestore-rules` | Test Firestore rules against a local emulator               |
 | `npm run dev`                  | Serve the repository on port 4173                           |
