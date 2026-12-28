@@ -52,19 +52,24 @@ export async function fetchSchedule(signal) {
   );
 }
 
-// Individual aircraft of the fleet, or null when the service does not answer (DA-FR-202).
-export async function fetchFleet(signal) {
+async function fetchList(path, name, signal) {
   const base = await serviceAddress(signal);
   if (!base) return null;
-  const result = await fetch(base + '/fleet', {
+  const result = await fetch(base + path, {
     signal,
     credentials: 'omit',
     headers: { Accept: 'application/json' },
   });
   if (!result.ok) return null;
-  const { aircraft } = await result.json();
-  return Array.isArray(aircraft) ? aircraft : null;
+  const { [name]: list } = await result.json();
+  return Array.isArray(list) ? list : null;
 }
+
+// Each list is null when the service does not answer.
+// Individual aircraft of the fleet (DA-FR-202).
+export const fetchFleet = (signal) => fetchList('/fleet', 'aircraft', signal);
+// Completed flights that the site has recorded (DA-FR-210).
+export const fetchLog = (signal) => fetchList('/log', 'flights', signal);
 
 // The nearest published flight within 24 hours, for the home card (DA-FR-185).
 export function nextOfSchedule(flights, now) {

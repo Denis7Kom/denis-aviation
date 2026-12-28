@@ -1,6 +1,6 @@
 # Denis Aviation Flight Operations System (DA-FOS)
 
-Reference: DA-FOS · Version: 0.2.5 · Status: Draft · Issues: #300, #307, #317, #319, #321
+Reference: DA-FOS · Version: 0.2.6 · Status: Draft · Issues: #300, #307, #317, #319, #321, #323
 
 DA-FOS is the next large stage of Denis Aviation: one operating system of the airline that joins the personal flight planner, the schedule, pre-booking, the fleet, pre-flight preparation and pilot analytics. The existing Live Flight, the booking service and SkyClub become its components and are not rewritten. Requirement: DA-FR-182 in [RAD](RAD.md).
 
@@ -25,7 +25,7 @@ The online flight is extended with the stages of planning and pre-booking; its c
 | 2     | Pre-booking of published flights                                             | P0       | Built in #307 (DA-SC-67 to 71, DA-UC-51 to 53, TCS-PRE) |
 | 3     | Fleet with individual aircraft                                               | P1       | Built in #319 (DA-SC-74 to 76, DA-UC-55, 56, FLT)       |
 | 4     | SimBrief integration and pre-flight preparation                              | P1       | Built in #321 (DA-SC-77, 78, DA-UC-57, TCS-BRF)         |
-| 5     | Pilot analytics and the personal log (cuts below)                            | P1       | Not started                                             |
+| 5     | Pilot analytics and the personal log (cuts below)                            | P1       | Built in #323 (DA-SC-79, 80, DA-UC-58, TCS-LOG)         |
 | 6     | Automatic choice of routes                                                   | P1       | Not started                                             |
 | 7     | Chains of flights and transfers; vote for new destinations                   | P2       | Not started                                             |
 | 8     | Replay of flights for passengers                                             | P2       | Not started                                             |
@@ -73,6 +73,12 @@ Code: `booking-service/schedule.js` keeps all flights in one document `flightSch
 
 - SimBrief gives the last plan of a pilot by the Pilot ID, without a key ([documentation](https://developers.navigraph.com/docs/simbrief/fetching-ofp-data)); a new plan is made in SimBrief itself, opened by a link with the values of the flight ([guide](https://forum.navigraph.com/t/dispatch-redirect-guide/5299)). Making plans from our site would need a key of Navigraph and is not used.
 - Code: `booking-service/simbrief.js` reads the plan, `booking-service/briefing.js` keeps it in `flightBriefings/<flight>` and computes the list, `src/admin/briefing.js` is the block of the owner.
+
+## Stage 5 in short (#323)
+
+- The section «Записано в Volanta» keeps the totals of Volanta. Volanta has no public access to its data that we could find, so the site counts its own flights apart from them and the two are never added up.
+- The numbers are computed in the browser from the public log; the service only writes one entry per completed flight. Code: `booking-service/flight-log.js`, `booking-service/night.js`, `src/flight-log/`, `src/admin/flight-log.js`.
+- The landing rate is entered by the owner. Reading it from the simulator needs a new build of the collector's reader on the owner's computer and is still open.
 
 ## Decisions of the owner (28.12.2026)
 

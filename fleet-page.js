@@ -942,18 +942,19 @@
       return null;
     return base.href.replace(/\/$/, "");
   }
-  async function fetchFleet(signal) {
+  async function fetchList(path, name, signal) {
     const base = await serviceAddress(signal);
     if (!base) return null;
-    const result = await fetch(base + "/fleet", {
+    const result = await fetch(base + path, {
       signal,
       credentials: "omit",
       headers: { Accept: "application/json" }
     });
     if (!result.ok) return null;
-    const { aircraft: aircraft2 } = await result.json();
-    return Array.isArray(aircraft2) ? aircraft2 : null;
+    const { [name]: list2 } = await result.json();
+    return Array.isArray(list2) ? list2 : null;
   }
+  var fetchFleet = (signal) => fetchList("/fleet", "aircraft", signal);
 
   // src/fleet/main.js
   var REFRESH = 6e4;

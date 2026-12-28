@@ -1,6 +1,6 @@
 # Test Case Specification (TCS) and acceptance scenarios
 
-Reference: DA-TCS · Version: 0.2.63 · Status: Draft · Baseline: 3.11.1 / 60456ea5
+Reference: DA-TCS · Version: 0.2.64 · Status: Draft · Baseline: 3.11.1 / 60456ea5
 
 This document specifies tests; it is not a test execution report. All future scenarios are **not executed**. Existing implementation claims in [RAD](RAD.md) are based on code inspection, not proof of deployed behavior. Source and precedence for future requirements: [owner refinements](FUTURE_VATSIM_PASSENGER_EXPERIENCE.md). Record environment, commit, configuration, date, operator, result and sanitized evidence for every run. Do not record credentials, tokens or real passenger data.
 
@@ -177,6 +177,15 @@ The expected results come from DA-SC-67 to 71. PRE-01 to 05 and the service part
 | TCS-BRF-02 | Take a plan of LIRN → EGLL; then a plan of EGLL → KJFK, a wrong user, a failure of the network, a broken answer; then change the time, the type and the route of the flight; delete the flight. | The summary has the values of the plan with its units; each failure has its own code and keeps the former plan; the arrival time follows the departure and goes away with another type or route; the plan is deleted with the flight. | DA-FR-206, 208   |
 | TCS-BRF-03 | Prepare a flight where each point of the list is ready, then not ready, then without data; file the plan in VATSIM.                                                                             | Each point has the expected state and its values; the fare of the flight is the same before and after the plan.                                                                                                                       | DA-FR-207, 208   |
 | TCS-BRF-04 | Open «Подготовка» in «Админка»: without a Pilot ID, without a plan, with a plan, with a refusal; RU, EN, IT; phone and desktop; keyboard; open the link to SimBrief; look at the schedule.      | The link carries the values of the flight; the states are told in words, not by color alone; nothing overflows; the schedule shows both times.                                                                                        | DA-FR-205 to 208 |
+
+## Flight log and analytics, DA-FOS stage 5 (#323)
+
+| Test       | Steps                                                                                                                                                                                                 | Expected result                                                                                                                                                     | Requirement    |
+| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
+| TCS-LOG-01 | Start with completed, closed and planned flights in the history; run the minute task; complete a published flight with a plan and tickets, one of them cancelled; run the task again and again.       | Completed flights only, each once; route, times, plan, registration and the number of valid tickets are right; an idle minute writes nothing.                       | DA-FR-209      |
+| TCS-LOG-02 | Compute night time for a flight in daylight, one in the dark and one across dusk; a flight whose start was missed; a diverted flight.                                                                 | Day 0, night the whole time, dusk a part; without reliable times no duration and no night; the distance goes to the real airport of arrival.                        | DA-FR-209, 211 |
+| TCS-LOG-03 | Compute the statistics of a fixed list: on time by 15 minutes and late by 16, with and without a plan, with and without a landing rate; every group.                                                  | The expected numbers, counted by hand; missing values are absent and not zero; an airport and a country are counted once per flight; groups are ordered by flights. | DA-FR-210, 211 |
+| TCS-LOG-04 | Read the log as a guest, change it as a guest, a passenger and the owner, with right and wrong values; open «Полёты» and «Админка», RU, EN, IT, phone and desktop, keyboard; an empty log; no answer. | Only the owner changes it; nothing private is public; wrong values are refused with a sentence; nothing overflows; the block is hidden without flights.             | DA-FR-210, 212 |
 
 ## Detailed test case sheets
 

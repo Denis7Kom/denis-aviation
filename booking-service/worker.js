@@ -23,6 +23,7 @@ import {
 import { briefing, savePilot, takePlan } from './briefing.js';
 import { lastPlan } from './simbrief.js';
 import { FLEET_PATH, publicFleet, removeAircraft, saveAircraft, settleFleet } from './fleet.js';
+import { readLog, saveLogged, settleLog } from './flight-log.js';
 import { departureGate } from '../src/flight-lifecycle/gate.js';
 import {
   discountOf,
@@ -340,6 +341,7 @@ export function bookingApi({
   let manualCache = null;
   let scheduleCache = null;
   let fleetCache = null;
+  let logCache = null;
   // Registration is closed unless the trusted service reads a valid filed plan.
   const filedMinutes = async (itinerary) => {
     const minutes = await plan(itinerary, now());
@@ -422,6 +424,13 @@ export function bookingApi({
         return response(value);
       }
 
+      if (request.method === 'GET' && pathname === '/log') {
+        if (logCache && now() - logCache.at < 60_000) return response(logCache.value);
+        const value = await readLog(await connect(env));
+        logCache = { value, at: now() };
+        return response(value);
+      }
+
       if (request.method === 'GET' && pathname === '/leaderboard') {
         if (board && now() - board.at < 60_000) return response(board.value);
         const store = await connect(env);
@@ -449,6 +458,7 @@ export function bookingApi({
           '/admin/ticket/cancel',
           '/admin/fleet',
           '/admin/briefing',
+          '/admin/log',
           '/admin/top/hide',
           '/admin/flight-data',
           '/admin/settings',
@@ -465,6 +475,7 @@ export function bookingApi({
             pathname === '/admin/schedule' ||
             pathname === '/admin/fleet' ||
             pathname === '/admin/briefing' ||
+            pathname === '/admin/log' ||
             pathname === '/admin/passengers')
         )
       )
@@ -531,6 +542,14 @@ export function bookingApi({
         if (!Object.hasOwn(run, input?.action)) throw new BookingError('invalid', 400);
         const result = await run[input.action](store, uid, input, now());
         fleetCache = null;
+        logCache = null;
+        return response(result);
+      }
+      if (pathname === '/admin/log') {
+        if (identity.owner !== true) throw new BookingError('auth', 403);
+        if (request.method === 'GET') return response(await readLog(store));
+        const result = await saveLogged(store, uid, await body(request), now());
+        logCache = null;
         return response(result);
       }
       if (pathname === '/admin/briefing') {
@@ -635,6 +654,7 @@ export default {
       } finally {
         await creditNextTickets(store);
         await settleFleet({ store, source, now });
+        await settleLog({ store, now });
       }
     }
   },

@@ -43,7 +43,7 @@
 /><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin /><link
   href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap"
   rel="stylesheet"
-/><link rel="stylesheet" href="../style.css?v=live-321" /><link
+/><link rel="stylesheet" href="../style.css?v=live-323" /><link
   rel="stylesheet"
   href="../site-guide.css?v=21"
 /></head>
@@ -668,6 +668,85 @@
           >ПРЕОДОЛЕНО РАССТОЯНИЕ</span
         ><strong><span data-en="329.8k" data-it="329,8 mila">329,8k</span><span>NM</span></strong
         ><small data-en="Nautical miles" data-it="Miglia nautiche">Морские мили</small>
+      </div>
+    </div>
+    <div class="flight-log" data-flight-log hidden>
+      <h3 data-en="Recorded by the site" data-it="Registrato dal sito">Записано сайтом</h3>
+      <p data-flight-log-note role="status" hidden></p>
+      <div data-flight-log-body>
+        <p data-flight-log-since></p>
+        <dl class="flight-log-facts" data-flight-log-facts></dl>
+        <dl class="flight-log-details" data-flight-log-details></dl>
+        <div
+          class="flight-log-groups"
+          role="group"
+          aria-label="Группировка рейсов"
+          data-aria-en="Group the flights"
+          data-aria-it="Raggruppa i voli"
+        >
+          <button
+            class="button"
+            type="button"
+            data-flight-log-group="aircraft"
+            aria-pressed="true"
+            data-en="Aircraft"
+            data-it="Aerei"
+          >
+            Самолёты
+          </button>
+          <button
+            class="button"
+            type="button"
+            data-flight-log-group="addon"
+            aria-pressed="false"
+            data-en="Add-ons"
+            data-it="Add-on"
+          >
+            Аддоны
+          </button>
+          <button
+            class="button"
+            type="button"
+            data-flight-log-group="simulator"
+            aria-pressed="false"
+            data-en="Simulator and network"
+            data-it="Simulatore e rete"
+          >
+            Симулятор и сеть
+          </button>
+          <button
+            class="button"
+            type="button"
+            data-flight-log-group="airport"
+            aria-pressed="false"
+            data-en="Airports"
+            data-it="Aeroporti"
+          >
+            Аэропорты
+          </button>
+          <button
+            class="button"
+            type="button"
+            data-flight-log-group="country"
+            aria-pressed="false"
+            data-en="Countries"
+            data-it="Paesi"
+          >
+            Страны
+          </button>
+          <button
+            class="button"
+            type="button"
+            data-flight-log-group="route"
+            aria-pressed="false"
+            data-en="Routes"
+            data-it="Rotte"
+          >
+            Маршруты
+          </button>
+        </div>
+        <ul class="flight-log-rows" data-flight-log-rows></ul>
+        <p data-flight-log-rest></p>
       </div>
     </div>
     <div class="route-player reveal">
@@ -1496,4 +1575,4 @@
     ><button type="button" data-guide-skip>Пропустить</button>
   </div>
 </dialog>
-<script defer src="../page-shell.js?v=67"></script><script defer src="../site-guide.js?v=67"></script><script defer src="../earth-data.js?v=67"></script><script defer src="../aircraft-renderer.js?v=bank-59"></script><script defer src="../app.js?v=multipage-256"></script><script defer src="../schedule-page.js?v=321"></script><script defer src="../fleet-page.js?v=321"></script><script defer src="../events-page.js?v=246"></script><script defer src="../gallery-data.js?v=photos-43"></script><script defer src="../gallery-page.js?v=67"></script><script defer src="../pwa.js?v=67"></script><script type="module" src="../request-status.js?v=276"></script></body></html>
+<script defer src="../page-shell.js?v=67"></script><script defer src="../site-guide.js?v=67"></script><script defer src="../earth-data.js?v=67"></script><script defer src="../aircraft-renderer.js?v=bank-59"></script><script defer src="../app.js?v=multipage-256"></script><script defer src="../schedule-page.js?v=323"></script><script defer src="../fleet-page.js?v=323"></script><script defer src="../flight-log-page.js?v=323"></script><script defer src="../events-page.js?v=246"></script><script defer src="../gallery-data.js?v=photos-43"></script><script defer src="../gallery-page.js?v=67"></script><script defer src="../pwa.js?v=67"></script><script type="module" src="../request-status.js?v=276"></script></body></html>

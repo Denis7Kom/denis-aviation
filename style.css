@@ -9863,6 +9863,102 @@ form:not([hidden]) ~ .admin-no-gates {
   margin-top: auto;
 }
 
+/* Flights that the site has recorded itself, under the totals of Volanta (DA-FR-210). */
+.flight-log {
+  margin-top: 48px;
+}
+.flight-log h3 {
+  margin: 0 0 12px;
+  font-size: 30px;
+  line-height: 1.2;
+}
+.flight-log p {
+  max-width: 640px;
+  margin: 0 0 24px;
+  color: #c0cfe2;
+  font-size: 16px;
+  line-height: 1.6;
+}
+.flight-log-facts,
+.flight-log-details {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 24px 16px;
+  margin: 0 0 32px;
+}
+.flight-log-details {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: 0 32px;
+}
+.flight-log-details > div {
+  padding-block: 14px;
+  border-top: 1px solid #1c3150;
+}
+.flight-log dt {
+  color: #9bacc4;
+  font-size: 15px;
+}
+.flight-log dd {
+  margin: 4px 0 0;
+  font-size: 17px;
+  line-height: 1.4;
+}
+.flight-log-facts dd {
+  font-size: clamp(24px, 3vw, 32px);
+  line-height: 1.2;
+}
+.flight-log-groups {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 20px;
+}
+.flight-log-groups .button {
+  min-height: 44px;
+  padding: 8px 16px;
+  font-size: 14px;
+}
+.flight-log-groups .button[aria-pressed='true'] {
+  border-color: var(--blue);
+  background: #14305a;
+  color: #fff;
+}
+.flight-log-rows {
+  display: grid;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  font-size: 16px;
+  list-style: none;
+}
+.flight-log-rows li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px 16px;
+}
+.flight-log-rows li > span:not(.flight-log-bar) {
+  color: #b9cbe2;
+}
+.flight-log-bar {
+  flex: 0 0 100%;
+  height: 8px;
+  border-radius: 4px;
+  background: #13233b;
+}
+.flight-log-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 4px;
+  background: var(--blue);
+}
+.flight-log [data-flight-log-rest]:empty {
+  display: none;
+}
+.flight-log-rows + p {
+  margin: 16px 0 0;
+}
+
 /* Tickets of published flights (DA-FR-188 to 196). */
 #schedule .event:has(.schedule-buy) {
   grid-template-columns: 132px minmax(0, 1fr) auto auto;

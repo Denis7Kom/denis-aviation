@@ -4,6 +4,7 @@ import { createAboard } from './aboard.js';
 import { createBriefing } from './briefing.js';
 import { copy, language, note } from './copy.js';
 import { createFleet } from './fleet.js';
+import { createFlightLog } from './flight-log.js';
 import { createReview } from './review.js';
 import { createSchedule } from './schedule.js';
 
@@ -40,10 +41,18 @@ const schedule = createSchedule(
   (input) => api('/admin/schedule', input),
   { showAboard: watch, prepare: briefing.open },
 );
+const flightLog = createFlightLog(
+  root.querySelector('#admin-log'),
+  () => api('/admin/log'),
+  (input) => api('/admin/log', input),
+);
 const fleet = createFleet(
   root.querySelector('#admin-fleet'),
   (input) => api('/admin/fleet', input),
-  schedule.setFleet,
+  (aircraft) => {
+    schedule.setFleet(aircraft);
+    flightLog.setFleet(aircraft);
+  },
 );
 let gates = null;
 let endpoint = '';
@@ -267,10 +276,12 @@ function open(user) {
   aboard.wait();
   schedule.wait();
   fleet.wait();
+  flightLog.wait();
   briefing.close();
   loadAboard(id);
   loadSchedule(id);
   loadFleet(id);
+  flightLog.load(() => id === generation);
   loadDiscount(id);
   loadFlightData(id);
   loadClub(id);
@@ -322,6 +333,7 @@ new MutationObserver(() => {
   aboard.render();
   schedule.render();
   fleet.render();
+  flightLog.render();
   briefing.render();
   renderClub();
 }).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });

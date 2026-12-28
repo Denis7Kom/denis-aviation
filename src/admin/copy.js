@@ -60,6 +60,10 @@ export const copy = {
     fleetFull: 'В авиапарке 100 самолётов. Удалите лишний.',
     fleetPlanned: 'Самолёт в полёте или назначен на будущий рейс. Сначала уберите его с рейса.',
     fleetGone: 'Этого самолёта уже нет. Обновите страницу.',
+    logEmpty: 'Завершённых рейсов пока нет. Рейс появится здесь сам после посадки.',
+    logLanding: 'Скорость касания: целое число от 1 до 3000 фут/мин, например 184.',
+    logAirframe: 'Самолёт другого типа. Выберите борт того же типа, что и в рейсе.',
+    logGone: 'Этого рейса нет в журнале. Обновите страницу.',
     scheduleTime: 'Проверьте дату и время: время UTC, не дальше года вперёд.',
     scheduleAirport:
       'Такого аэропорта нет в списке. Нужен код ИКАО из четырёх букв, например LIRN.',
@@ -135,6 +139,10 @@ export const copy = {
     fleetFull: 'There are 100 aircraft in the fleet. Delete one first.',
     fleetPlanned: 'The aircraft is flying or has a coming flight. Take it off the flight first.',
     fleetGone: 'This aircraft no longer exists. Reload the page.',
+    logEmpty: 'No completed flights yet. A flight appears here by itself after the landing.',
+    logLanding: 'Landing rate: a whole number from 1 to 3000 ft/min, such as 184.',
+    logAirframe: 'The aircraft is of another type. Choose one of the type of the flight.',
+    logGone: 'This flight is not in the log. Reload the page.',
     scheduleTime: 'Check the date and time: UTC, at most a year ahead.',
     scheduleAirport: 'This airport is not in the list. Use a four-letter ICAO code such as LIRN.',
     scheduleSame: 'Departure and arrival must be different airports.',
@@ -212,6 +220,10 @@ export const copy = {
     fleetFull: 'Nella flotta ci sono 100 aerei. Prima eliminane uno.',
     fleetPlanned: 'L’aereo è in volo o ha un volo futuro. Prima toglilo dal volo.',
     fleetGone: 'Questo aereo non esiste più. Ricarica la pagina.',
+    logEmpty: 'Ancora nessun volo completato. Il volo compare qui da solo dopo l’atterraggio.',
+    logLanding: 'Velocità di contatto: un intero da 1 a 3000 ft/min, per esempio 184.',
+    logAirframe: 'L’aereo è di un altro tipo. Scegline uno del tipo del volo.',
+    logGone: 'Questo volo non è nel diario. Ricarica la pagina.',
     scheduleTime: 'Controlla data e ora: UTC, al massimo un anno in avanti.',
     scheduleAirport:
       'Aeroporto non in elenco. Usa un codice ICAO di quattro lettere, per esempio LIRN.',
@@ -241,6 +253,7 @@ const calm = [
   'clubEmpty',
   'scheduleEmpty',
   'fleetEmpty',
+  'logEmpty',
   'briefingNoPlan',
 ];
 const done = ['ticketCancelled', 'saved', 'resetDone', 'discountSaved'];

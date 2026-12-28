@@ -43,7 +43,7 @@
 /><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin /><link
   href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap"
   rel="stylesheet"
-/><link rel="stylesheet" href="../style.css?v=live-321" /><link
+/><link rel="stylesheet" href="../style.css?v=live-323" /><link
   rel="stylesheet"
   href="../site-guide.css?v=21"
 /></head>
@@ -333,6 +333,22 @@
           ><input name="name" maxlength="40"
         /></label>
         <label
+          ><span data-en="Add-on, if any" data-it="Add-on, se c’è">Аддон, если есть</span
+          ><input name="addon" maxlength="40" placeholder="Fenix A321"
+        /></label>
+        <label
+          ><span data-en="Simulator" data-it="Simulatore">Симулятор</span
+          ><select name="simulator">
+            <option value="" data-en="Not given" data-it="Non indicato">Не указан</option>
+            <option value="MSFS 2024">MSFS 2024</option>
+            <option value="MSFS 2020">MSFS 2020</option>
+            <option value="X-Plane 12">X-Plane 12</option>
+            <option value="X-Plane 11">X-Plane 11</option>
+            <option value="Prepar3D">Prepar3D</option>
+            <option value="FSX">FSX</option>
+          </select></label
+        >
+        <label
           ><span data-en="Flight time, hours:minutes" data-it="Ore di volo, ore:minuti"
             >Налёт, часы:минуты</span
           ><input name="hours" maxlength="8" placeholder="41:20"
@@ -359,6 +375,48 @@
       </form>
       <p data-fleet-status role="status"></p>
       <ul class="plans" data-fleet-list></ul>
+    </article>
+    <article class="live-flight-card admin-wide" id="admin-log">
+      <h2 data-en="Flight log" data-it="Diario dei voli">Журнал полётов</h2>
+      <p
+        data-en="A completed flight comes here by itself. Add the landing rate, and the aircraft if its registration was not in the VATSIM plan: the statistics on the Flights page will count them."
+        data-it="Un volo completato arriva qui da solo. Aggiungi la velocità di contatto e l’aereo, se la registrazione non era nel piano VATSIM: le statistiche della pagina Voli ne terranno conto."
+      >
+        Завершённый рейс попадает сюда сам. Добавьте скорость касания, а если бортового номера не
+        было в плане VATSIM, то и самолёт: статистика на странице «Полёты» их учтёт.
+      </p>
+      <form class="plan-form" data-log-form hidden novalidate autocomplete="off">
+        <h3 class="admin-wide" data-log-title></h3>
+        <label
+          ><span data-en="Landing rate, ft/min" data-it="Velocità di contatto, ft/min"
+            >Скорость касания, фут/мин</span
+          ><input name="landingRate" inputmode="numeric" maxlength="5" placeholder="184"
+        /></label>
+        <label
+          ><span data-en="Aircraft of the fleet" data-it="Aereo della flotta">Борт авиапарка</span
+          ><select name="airframe"></select
+        ></label>
+        <div class="admin-buttons admin-wide">
+          <button class="button primary" type="submit" data-en="Save" data-it="Salva">
+            Сохранить
+          </button>
+          <button class="button" type="button" data-log-back data-en="Close" data-it="Chiudi">
+            Закрыть
+          </button>
+        </div>
+      </form>
+      <p data-log-status role="status"></p>
+      <ul class="plans" data-log-list></ul>
+      <button
+        class="button"
+        type="button"
+        data-log-more
+        data-en="Show more"
+        data-it="Mostra altri"
+        hidden
+      >
+        Показать ещё
+      </button>
     </article>
     <dialog
       class="plan-dialog"
@@ -647,4 +705,4 @@
     ><button type="button" data-guide-skip>Пропустить</button>
   </div>
 </dialog>
-<script defer src="../page-shell.js?v=67"></script><script defer src="../site-guide.js?v=67"></script><script defer src="../admin-page.js?v=321"></script><script defer src="../pwa.js?v=67"></script><script type="module" src="../request-status.js?v=276"></script></body></html>
+<script defer src="../page-shell.js?v=67"></script><script defer src="../site-guide.js?v=67"></script><script defer src="../admin-page.js?v=323"></script><script defer src="../pwa.js?v=67"></script><script type="module" src="../request-status.js?v=276"></script></body></html>

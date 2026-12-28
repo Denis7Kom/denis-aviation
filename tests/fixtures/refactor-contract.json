@@ -17,12 +17,9 @@
     "dffe668dbbf62514728574c32ebc29506b1d9ce7e3ab5f7092b4d7fae7d6e164",
     "f71f7b3017b260ff2d75bdf797e6aee4787ba8ae2eb317dcd5ce4e9fe05cd801"
   ],
-  "static": { "index.html": "04e8f6f8f2fba3741fd7447cbd8531a26d63ee57dc415ea019cfee94d8a991ed" },
+  "static": { "index.html": "162848ae286dcf2b35f2d4271002673205bc7a2f255a182f895cddefad6ca47d" },
   "renderer": "9b5054080a9bd04374c321fb9dcf3abd7d0e48489a64dff9c076ab42f87a4245",
-  "stylesheet": "f1ea8ecbf85198913781af7a69566a2a01d31074ee5f6bec49fe0849b115793e",
+  "stylesheet": "390d5cbf548cb9427dbfe169d3267e8de0b59b0c7a95dbf6fc866548b84ef99b",
   "gallery": "5dfe94faa660912a70a26a1d4f45d43e7b3687f731fffbd75da925bfdfd07e86",
-  "reviewedChange": {
-    "date": "2026-12-28",
-    "scope": "Preparation of a flight with SimBrief for Issue 321"
-  }
+  "reviewedChange": { "date": "2026-12-28", "scope": "Flight log and analytics for Issue 323" }
 }

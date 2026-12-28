@@ -8,6 +8,7 @@ export const FLEET_PATH = 'fleet/current';
 const CURRENT_PATH = 'liveFlight/current';
 const LIMIT = 100;
 const LOG = 10;
+const SIMULATORS = ['', 'MSFS 2024', 'MSFS 2020', 'X-Plane 12', 'X-Plane 11', 'Prepar3D', 'FSX'];
 const MINUTE = 60_000;
 
 const refuse = (code) => {
@@ -64,7 +65,16 @@ function step(fleet, live, followed, airframe, now) {
   if (!known && next.aircraft.length >= LIMIT) return next;
   const added = {
     ...{ id, registration: airframe.registration, aircraft: live.aircraft, name: '' },
-    ...{ stored: false, location: departure, durationMs: 0, flights: 0, lastFlightAt: 0, log: [] },
+    ...{
+      addon: '',
+      simulator: '',
+      stored: false,
+      location: departure,
+      durationMs: 0,
+      flights: 0,
+      lastFlightAt: 0,
+      log: [],
+    },
     createdAt: now,
   };
   return {
@@ -148,10 +158,13 @@ function read(input) {
   if (!Object.hasOwn(coordinates.airports, location)) refuse('airport');
   const name = clean(input.name);
   const count = clean(input.flights) || '0';
-  if (name.length > 40) refuse('invalid');
+  const addon = clean(input.addon);
+  const simulator = clean(input.simulator);
+  if (name.length > 40 || addon.length > 40 || !SIMULATORS.includes(simulator)) refuse('invalid');
   if (!/^\d{1,5}$/.test(count)) refuse('flights');
   return {
-    ...{ registration, aircraft, name, location, stored: input.stored === true },
+    ...{ registration, aircraft, name, addon, simulator },
+    ...{ location, stored: input.stored === true },
     ...{ durationMs: hours(input.hours), flights: Number(count) },
   };
 }

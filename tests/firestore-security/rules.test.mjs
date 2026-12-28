@@ -134,6 +134,7 @@ try {
       ['flightSchedule', 'current'],
       ['fleet', 'current'],
       ['flightBriefings', 'pilot'],
+      ['flightLog', 'current'],
       ['reservationUsers', 'alice', 'journeys', 'flight-1'],
       ['reservationUsers', 'alice', 'ledger', 'flight-1-1'],
     ]) {

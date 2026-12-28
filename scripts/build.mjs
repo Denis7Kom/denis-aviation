@@ -17,6 +17,7 @@ const result = await build({
     'admin-page': 'src/admin/main.js',
     'events-page': 'src/events/main.js',
     'fleet-page': 'src/fleet/main.js',
+    'flight-log-page': 'src/flight-log/main.js',
     'schedule-page': 'src/schedule/main.js',
     'home-radar': 'src/home/radar.js',
   },

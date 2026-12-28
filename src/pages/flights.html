@@ -609,6 +609,85 @@
         ><small data-en="Nautical miles" data-it="Miglia nautiche">Морские мили</small>
       </div>
     </div>
+    <div class="flight-log" data-flight-log hidden>
+      <h3 data-en="Recorded by the site" data-it="Registrato dal sito">Записано сайтом</h3>
+      <p data-flight-log-note role="status" hidden></p>
+      <div data-flight-log-body>
+        <p data-flight-log-since></p>
+        <dl class="flight-log-facts" data-flight-log-facts></dl>
+        <dl class="flight-log-details" data-flight-log-details></dl>
+        <div
+          class="flight-log-groups"
+          role="group"
+          aria-label="Группировка рейсов"
+          data-aria-en="Group the flights"
+          data-aria-it="Raggruppa i voli"
+        >
+          <button
+            class="button"
+            type="button"
+            data-flight-log-group="aircraft"
+            aria-pressed="true"
+            data-en="Aircraft"
+            data-it="Aerei"
+          >
+            Самолёты
+          </button>
+          <button
+            class="button"
+            type="button"
+            data-flight-log-group="addon"
+            aria-pressed="false"
+            data-en="Add-ons"
+            data-it="Add-on"
+          >
+            Аддоны
+          </button>
+          <button
+            class="button"
+            type="button"
+            data-flight-log-group="simulator"
+            aria-pressed="false"
+            data-en="Simulator and network"
+            data-it="Simulatore e rete"
+          >
+            Симулятор и сеть
+          </button>
+          <button
+            class="button"
+            type="button"
+            data-flight-log-group="airport"
+            aria-pressed="false"
+            data-en="Airports"
+            data-it="Aeroporti"
+          >
+            Аэропорты
+          </button>
+          <button
+            class="button"
+            type="button"
+            data-flight-log-group="country"
+            aria-pressed="false"
+            data-en="Countries"
+            data-it="Paesi"
+          >
+            Страны
+          </button>
+          <button
+            class="button"
+            type="button"
+            data-flight-log-group="route"
+            aria-pressed="false"
+            data-en="Routes"
+            data-it="Rotte"
+          >
+            Маршруты
+          </button>
+        </div>
+        <ul class="flight-log-rows" data-flight-log-rows></ul>
+        <p data-flight-log-rest></p>
+      </div>
+    </div>
     <div class="route-player reveal">
       <div class="route-visual">
         <div class="route-kicker"><span>ROUTE REPLAY</span><span id="route-state"></span></div>
