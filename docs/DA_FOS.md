@@ -1,6 +1,6 @@
 # Denis Aviation Flight Operations System (DA-FOS)
 
-Reference: DA-FOS · Version: 0.1.0 · Status: Draft · Issue: #300
+Reference: DA-FOS · Version: 0.2.0 · Status: Draft · Issues: #300, #307
 
 DA-FOS is the next large stage of Denis Aviation: one operating system of the airline that joins the personal flight planner, the schedule, pre-booking, the fleet, pre-flight preparation and pilot analytics. The existing Live Flight, the booking service and SkyClub become its components and are not rewritten. Requirement: DA-FR-182 in [RAD](RAD.md).
 
@@ -19,17 +19,17 @@ The online flight is extended with the stages of planning and pre-booking; its c
 
 ## Stages
 
-| Stage | Content                                                    | Priority | Status                                                    |
-| ----- | ---------------------------------------------------------- | -------- | --------------------------------------------------------- |
-| 1     | Flight planner, schedule, next flight from the schedule    | P0       | Built in #300 (DA-SC-62 to 65, DA-UC-48 to 50, PLAN)      |
-| 2     | Pre-booking of published flights                           | P0       | Not started: needs its own scenarios; touches the booking |
-| 3     | Fleet with individual aircraft                             | P1       | Not started                                               |
-| 4     | SimBrief integration and pre-flight preparation            | P1       | Not started                                               |
-| 5     | Pilot analytics and the personal log (cuts below)          | P1       | Not started                                               |
-| 6     | Automatic choice of routes                                 | P1       | Not started                                               |
-| 7     | Chains of flights and transfers; vote for new destinations | P2       | Not started                                               |
-| 8     | Replay of flights for passengers                           | P2       | Not started                                               |
-| 9     | Virtual view from the seat; virtual economy                | P3, P4   | Not started                                               |
+| Stage | Content                                                    | Priority | Status                                                           |
+| ----- | ---------------------------------------------------------- | -------- | ---------------------------------------------------------------- |
+| 1     | Flight planner, schedule, next flight from the schedule    | P0       | Built in #300 (DA-SC-62 to 65, DA-UC-48 to 50, PLAN)             |
+| 2     | Pre-booking of published flights                           | P0       | Documents proposed in #307 (DA-SC-67 to 71, DA-UC-51 to 53, PRE) |
+| 3     | Fleet with individual aircraft                             | P1       | Not started                                                      |
+| 4     | SimBrief integration and pre-flight preparation            | P1       | Not started                                                      |
+| 5     | Pilot analytics and the personal log (cuts below)          | P1       | Not started                                                      |
+| 6     | Automatic choice of routes                                 | P1       | Not started                                                      |
+| 7     | Chains of flights and transfers; vote for new destinations | P2       | Not started                                                      |
+| 8     | Replay of flights for passengers                           | P2       | Not started                                                      |
+| 9     | Virtual view from the seat; virtual economy                | P3, P4   | Not started                                                      |
 
 ## What exists in the repository (checked 28.12.2026, main c09f10b)
 
@@ -55,6 +55,14 @@ Statistics by aircraft modification and add-on; simulator and network; airport, 
 
 Code: `booking-service/schedule.js` keeps all flights in one document `flightSchedule/current` (one read a minute instead of one per flight); `src/admin/schedule.js` is the block of the owner, `src/schedule/main.js` the public part.
 
+## Stage 2 in short (#307)
+
+- Tickets of a published flight are sold from its publication, without a plan in VATSIM (DA-FR-188, 189).
+- The published flight and the live flight are one record, so tickets need no transfer and hours are credited as today (DA-FR-191).
+- A cancelled flight cancels its tickets (DA-FR-193).
+
+Not in stage 2: cancellation of a ticket by the passenger, and notices of a cancelled or changed flight (needs a change of the privacy policy).
+
 ## Decisions of the owner (28.12.2026)
 
 1. The next flight: live, then the VATSIM plan, then the schedule (DA-FR-185). The flight entered by hand is a line of the live flight only.
@@ -62,8 +70,11 @@ Code: `booking-service/schedule.js` keeps all flights in one document `flightSch
 3. Aircraft types: only the types of the site (DA-FR-183).
 4. The public schedule shows date, time, route and type; the callsign and the note are for the owner only (DA-FR-184).
 5. The owner cancels a flight by hand, as an airline does; the mark «Отменён» stays in public until the planned departure (DA-FR-184).
+6. Another aircraft after the sale: the service seats the passengers again in the same class, then in the class below; a ticket is cancelled only when there are more passengers than seats (DA-FR-192).
+7. The fare without a filed plan uses the estimated block time, distance / 830 km/h + 30 minutes, for published flights only; the rule of #89 stays for every other flight (DA-FR-190).
+8. A change of aircraft cancels the old ticket and puts a new one, «Замена рейса», below it, with a realistic animation (DA-FR-195, 196).
 
 ## Still open
 
-- Stage 2: a notice that booking has opened needs a change of the privacy policy (see RAD, open decisions).
+- A notice that booking has opened, or that a booked flight is cancelled or changed, needs a change of the privacy policy (see RAD, open decisions).
 - Deployment: merging a pull request deploys neither the booking service `denis-aviation-booking` nor the Firestore rules; each waits for the owner's separate word.
