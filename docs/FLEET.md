@@ -1,25 +1,27 @@
 # Fleet catalog and cabin configuration
 
-Reference: DA-FLEET · Version: 0.1.0 · Status: Review draft
+Reference: DA-FLEET · Version: 0.1.1 · Status: Review draft
 
 ## Current renderer catalog
 
 Source: [src/data/aircraft.js](../src/data/aircraft.js) at baseline 3.11.1 / 60456ea5. The values below are stored renderer parameters, not independently verified certified aircraft specifications.
 
-| Persistent index | Code | Aircraft         | Length parameter | Span parameter |
-| ---------------- | ---- | ---------------- | ---------------- | -------------- |
-| 0                | B77W | Boeing 777-300ER | 73.9             | 64.8           |
-| 1                | A339 | Airbus A330-900  | 63.7             | 64             |
-| 2                | A333 | Airbus A330-300  | 63.7             | 60.3           |
-| 3                | A35K | Airbus A350-1000 | 73.8             | 64.75          |
-| 4                | B737 | Boeing 737-700   | 33.63            | 35.8           |
-| 5                | A321 | Airbus A321-200  | 44.51            | 34.1           |
+| Persistent index | Code                                         | Aircraft                                                   | Length parameter           | Span parameter |
+| ---------------- | -------------------------------------------- | ---------------------------------------------------------- | -------------------------- | -------------- |
+| 0                | B77W                                         | Boeing 777-300ER                                           | 73.9                       | 64.8           |
+| 1                | A339                                         | Airbus A330-900                                            | 63.7                       | 64             |
+| 2                | A333                                         | Airbus A330-300                                            | 63.7                       | 60.3           |
+| 3                | A35K                                         | Airbus A350-1000                                           | 73.8                       | 64.75          |
+| 4                | E190                                         | Embraer E-Jets, Airbus A220, CRJ and civil Cessna aircraft | Added with the real cabins |
+| B737             | Boeing 737-100 to 737-700, 737 MAX 7         | Initial                                                    |
+| B737-900         | Boeing 737-800, 737-900, 737 MAX 8, 9 and 10 | Added with the real cabins                                 |
+| 5                | A321                                         | Airbus A321-200                                            | 44.51                      | 34.1           |
 
 Existing indices are persistent flight-log references: append new renderer models instead of reordering them. Preserve the existing geometry and renderer invariants in [architecture](architecture.md).
 
 ## Cabin configuration
 
-Booking templates are independent of the existing 3D renderer catalog and its persistent indices. A family template means an original top-view fuselage and one standardized fictional seating plan, not an airline-specific replica. Preserve the actual reported aircraft variant in flight records, while selecting the matching shared template automatically. Do not expose implementation grouping in passenger-facing labels. A318/A319/A320 share the A320 template; a B737-800 uses the B737 template; an A330-900 uses A330.
+Booking templates are independent of the existing 3D renderer catalog and its persistent indices. A family template means an original top-view fuselage and one standardized fictional seating plan, not an airline-specific replica. Preserve the actual reported aircraft variant in flight records, while selecting the matching shared template automatically. Do not expose implementation grouping in passenger-facing labels. A318/A319/A320 share the A320 template; a B737-800 uses the long B737-900 template; an A330-900 uses A330.
 
 | Cabin template | Aircraft variants / families to map (verified aliases at implementation) | Release scope |
 | -------------- | ------------------------------------------------------------------------ | ------------- |
@@ -50,4 +52,4 @@ The Home live panel offers a class filter, a visual map and a native seat list w
 
 ### Pricing policy
 
-The base fictional fare is distance-based. See [RAD](RAD.md#34-passenger-booking-business-rules) for the approved premium hierarchy, non-stacking rule and approved numerical parameters.
+The base fictional fare counts the distance and the filed duration (#89). See [RAD](RAD.md#34-passenger-booking-business-rules) for the approved premium hierarchy, non-stacking rule and approved numerical parameters.

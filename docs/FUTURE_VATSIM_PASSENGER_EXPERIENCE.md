@@ -133,6 +133,8 @@ These decisions supersede conflicting earlier proposals. Specification only; do 
 
 ## Owner approval — numeric fare and booking cutoff (2026-12-20)
 
+> Superseded on 2026-12-21 (#89): the fare also counts the filed duration, (great-circle distance (km) × EUR 0.07 + filed minutes × EUR 0.50) × class factor × highest seat factor. The factors in force are in [RAD](RAD.md#34-passenger-booking-business-rules). The text below is the record of the first decision.
+
 Supersedes earlier pending/proposed values. Approved fictional fare = great-circle distance between origin and destination airports (km) × EUR 0.07/km × class factor × highest applicable seat factor. Class factors: Economy 1.00, Comfort 1.50, Business 3.00, First 6.00. Seat factors: Standard/Aisle 1.00, Window 1.05, Exit Row 1.10, Extra Legroom 1.20. No stacking or additional premiums. Apply 100% discount; payable total EUR 0. Distance does not change with actual route deviations. Validate airport coordinate data and rounding in implementation.
 
 Booking automatically closes at the start of taxi-out, immediately after pushback. No manual early closure. Aircraft substitution after reservations remains a deferred decision: no automatic expiry, reassignment or cancellation approved. Owner approves merging the documentation and proceeding issue-by-issue through separate branches, passing checks and PRs referencing Closes #issue. Do not treat unresolved requirements as implemented.

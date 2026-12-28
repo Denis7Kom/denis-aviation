@@ -1,6 +1,6 @@
 # Interface control document
 
-Reference: DA-ICD · Version: 0.1.1 · Status: Draft  
+Reference: DA-ICD · Version: 0.1.2 · Status: Draft  
 Baseline: 3.11.1 / 60456ea5. Future contracts are conceptual and are not implemented or approved API schemas.
 
 ## Existing integration boundaries
@@ -45,4 +45,4 @@ For every future contract, define authentication, authorization, payload schema,
 
 Separate public data from personal booking and manifest data. Apply authorization at the trusted boundary, not by hiding controls. Keep secret values in an approved secret store and never in client bundles, documents or issue comments. Third-party terms, data retention, deletion and deployment costs require review. See [data model](DATA_MODEL.md), [RAD](RAD.md) and [test strategy](TEST_STRATEGY.md).
 
-Booking eligibility remains available through pushback where otherwise eligible, with automatic closure at start of taxi-out; no manual open/close override. Normalize reported type to an approved family template. Maximum applicable seat premium only; no stacking. Approved numbers in RAD; EUR 0.07/km great-circle distance, total EUR 0.
+Booking eligibility remains available through pushback where otherwise eligible, with automatic closure at start of taxi-out; no manual open/close override. Normalize reported type to an approved family template. Maximum applicable seat premium only; no stacking. Approved numbers in RAD; fare (great-circle distance (km) × EUR 0.07 + filed minutes × EUR 0.50) × class factor × highest seat factor (#89), payable total EUR 0 at the full discount.

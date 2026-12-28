@@ -1,6 +1,6 @@
 # Data model and ownership
 
-Reference: DA-DATA · Version: 0.1.0 · Status: Draft  
+Reference: DA-DATA · Version: 0.1.1 · Status: Draft  
 AS-IS baseline: 3.11.1 / 60456ea5. TO-BE is a conceptual proposal, not a deployed schema.
 
 ## Existing request data
@@ -59,7 +59,7 @@ erDiagram
 
 This diagram represents logical relationships only; it does not prescribe tables, Firestore paths or cascade deletion behavior. See [acceptance scenarios](TEST_STRATEGY.md) and [roadmap](ROADMAP_TRACEABILITY.md).
 
-Owner refinements (2026-12-20): resolve actual reported type to one of eight family templates in FLEET, retaining type separately. Enforce unique active reservation per account/flight as well as flight/seat. Ticket viewing is initial scope, passenger amendments/cancellation deferred. A change of aircraft must not overwrite an existing booking snapshot; substitution outcome/expiry remains pending. Private optional email is not part of public ranking or manifest views beyond authorized need. The schema remains conceptual.
+Owner refinements (2026-12-20): resolve actual reported type to one of twelve family templates in FLEET, retaining type separately. Enforce unique active reservation per account/flight as well as flight/seat. Ticket viewing is initial scope, passenger amendments/cancellation deferred. A change of aircraft must not overwrite an existing booking snapshot; substitution outcome/expiry remains pending. Private optional email is not part of public ranking or manifest views beyond authorized need. The schema remains conceptual.
 
 ## Issue #71 additive implementation
 

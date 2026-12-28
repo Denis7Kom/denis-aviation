@@ -1,40 +1,116 @@
 # Changelog
 
-Published versions and release history are maintained in [GitHub Releases](https://github.com/Denis7Kom/denis-aviation/releases). This file records the documentation baseline and subsequent notable changes without reconstructing unverified historical releases.
+The complete list of changes of each version, with its pull requests, is in [GitHub Releases](https://github.com/Denis7Kom/denis-aviation/releases). This file tells in short what each published version brought. Versions are published automatically; a patch without a visible change is only in Releases.
 
-## Unreleased — passenger account and SkyClub
+## 4.23.x — 2026-12-28
 
-- Add a private passenger account with tickets, completed journeys, verified full-flight hours, tier progress and visited-airport map.
-- Record one credit per eligible booked flight, with owner-reviewed corrections and immutable reversal events. Hold incomplete timing evidence for review.
+- The silhouette of the aircraft is in sight at once, the seats light up from the nose to the tail (#288).
+- Fixed: the collector no longer loses a flight at cruise speed because the VATSIM feed is late (#292).
 
-## Unreleased — reservation service
+## 4.22.0 — 2026-12-22
 
-- Add a private simulator ticket flow, atomic seat reservation service, server fare calculation and deployment controls.
+- One beige ticket from the form to the PDF, with movement while it is issued (#285).
 
-## Unreleased — cabin maps
+## 4.21.0 — 2026-12-22
 
-- Preview eight localized, versioned cabin layouts based on the aircraft type reported by VATSIM. Inspect seat classes and attributes using the map or the seat list.
+- Names of passengers on the taken seats; privacy policy 2.1 (#282).
 
-## Unreleased — flight lifecycle and gates
+## 4.20.0 — 2026-12-22
 
-- Add an owner-paired MSFS 2020 collector, protected lifecycle and gate records, and labelled fallback phase estimates on the live panel.
+- Administrator page «Админка»: the aircraft with its passengers and all tools of the owner (#279).
 
-## Unreleased — live flight
+## 4.19.0 — 2026-12-22
 
-- Add a localized VATSIM live panel with status and telemetry, verified audio frequencies, phase-dependent METAR, and a dated total from the owner’s VATSIM pilot history.
+- The name from the ticket is remembered for the next one; the nickname field is gone (#277).
 
-## Unreleased — multipage navigation
+## 4.18.0 — 2026-12-22
 
-- Separate the public portfolio into directory pages with shared RU/EN/IT navigation, page metadata and links from the former Home fragments.
-- Keep the existing request service URL and register the service worker across public pages for offline navigation.
+- New order of the Cabinet: journeys and tiers, tickets and requests, settings (#273).
 
-## Unreleased — documentation baseline
+## 4.17.0 and 4.17.1 — 2026-12-22
 
-- English engineering documentation for the existing application and approved future scope.
-- Architecture and accessibility specifications, static visual concepts, acceptance scenarios and traceability.
-- Repository governance, shared agent instructions, issue/PR templates, support and review guidance.
+- A control tower instead of the radar game on Home (#267), withdrawn the same day; the radar is back (#270).
 
-This is documentation only; the future passenger features are not implemented and no new application version is asserted.
+## 4.16.0 and 4.16.1 — 2026-12-22
+
+- Land on the Home map, a small radar game, the privacy policy in English (#262, #264).
+
+## 4.15.0 — 2026-12-22
+
+- The arrival estimate counts climb, descent and approach (#259).
+
+## 4.14.0 and 4.14.1 — 2026-12-22
+
+- Cabins after the Boeing 737-500 and 787-10 (#254); readable small text (#257).
+
+## 4.13.0 — 2026-12-22
+
+- Two Boeing 737 cabins, new drawing of seats and aircraft (#250).
+
+## 4.12.0 — 2026-12-22
+
+- The aircraft at sunset when nobody flies, the podium above the clouds, tiers as a climb (#236, #238, #241).
+- Own cabin for every aircraft family (#243, #245).
+- Controllers, ATIS, diversions and the calendar of VATSIM events (#247).
+
+## 4.11.0 — 2026-12-22
+
+- Seat scheme of the whole aircraft, tearing ticket, weather in words (#228, #231).
+- Gates and ticket discount set by the owner (#233).
+
+## 4.10.0 — 2026-12-22
+
+- Tickets for a planned flight, podium of passengers (#225).
+
+## 4.9.0 and 4.9.1 — 2026-12-22
+
+- Flight, booking and top passengers as one block (#219); ranking by hours, credited right after the landing (#222).
+
+## 4.8.0 — 2026-12-22
+
+- The nearest planned flight from the filed plan (#216).
+
+## 4.7.0 and 4.7.1 — 2026-12-22
+
+- The email provider stays active in quiet months (#210); layout of the Cabinet (#213).
+
+## 4.6.0 — 2026-12-22
+
+- Booking and club hours follow the VATSIM feed without the program on the owner's computer (#192).
+- Ticket as a boarding pass with PDF and by email, notification channels (#199, #203, #207).
+- Requests page in the style of the site (#191).
+
+## 4.2.0 to 4.5.0 — 2026-12-21
+
+- Privacy policy and consent, Telegram for passengers, notices about gates (#154, #155, #157).
+- Sections as long pages, new Home, «Игра», SkyClub and administrator panel (#164, #166, #168, #170, #172).
+- Menu item «Билеты», SkyClub podium, live card and boarding pass in one style (#181, #184, #189).
+
+## 4.1.0 — 2026-12-21
+
+- Navigation after the approved mockup E (#151).
+
+## 4.0.0 — 2026-12-21
+
+- Five sections with a personal Cabinet menu, Home order, «Симуляция», administrator panel (#133, #136, #138, #140, #142, #144). See the [release notes](docs/RELEASE_NOTES_4_0.md).
+- Telegram alerts show the details of the request (#131).
+
+## 3.13.0 and 3.13.1 — 2026-12-21
+
+- Fare by distance and filed duration; no plan, no registration (#107).
+- Planned, estimated and actual arrival times, route summary, pilot hours (#106, #115).
+- Recovery of own tickets, top three passengers (#110, #112).
+- Cabins of the Boeing 747 and Airbus A380 (#117); booking under the live flight on Home (#119).
+- Node.js 24; one failed push no longer blocks the others; the notifier is deployed with the site (#97, #124, #126).
+
+## 3.12.0 — 2026-12-20
+
+- Separate pages with common RU/EN/IT navigation and offline support (#76).
+- VATSIM live flight with radio, METAR and pilot hours (#77).
+- MSFS 2020 collector, flight phases and gates (#78).
+- Cabin maps, reservation service and private tickets (#80, #81).
+- Passenger account, SkyClub hours, tiers and visited airports (#82).
+- Engineering documentation, repository rules and templates (#65).
 
 ## 3.11.1 — 2026-12-15
 

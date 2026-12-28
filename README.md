@@ -1,7 +1,8 @@
 # Denis Komarov — Aviation
 
-Personal aviation portfolio with six procedural aircraft, an interactive flight network,
-a recorded flight log, a local flight-control demo and a flight-request page.
+Personal site of a VATSIM pilot: the live flight, simulator tickets with a seat scheme, a passenger
+club, the recorded flight log, six procedural aircraft, a flight game and flight requests.
+Tickets are a game: the price is fictional and nothing is paid.
 
 [Open the website](https://denis7kom.github.io/denis-aviation/)
 
@@ -9,12 +10,13 @@ a recorded flight log, a local flight-control demo and a flight-request page.
 
 **Highlights**
 
-- **Live flight.** Home shows the current VATSIM flight as a route summary (departure, arrival and phase), available radio and airport weather; the recorded VATSIM pilot hours appear in the experience block. [Data sources and refresh](docs/LIVE_FLIGHT_SOURCE_REVIEW.md). The [owner’s collector guide](docs/FLIGHT_COLLECTOR.md) covers simulator phase and gates.
-- **Passenger account.** The account page shows private simulator tickets, completed journeys, SkyClub hours and visited airports. The server credits only verified full-flight time; see [account design and recovery](docs/PASSENGER_ACCOUNT.md).
-
+- **Live flight.** Home shows the current or the nearest planned VATSIM flight with its phase, arrival estimate, radio, controllers and airport weather. The booking service follows the flight from the public VATSIM feed. [Data sources and refresh](docs/LIVE_FLIGHT_SOURCE_REVIEW.md). An optional [collector for MSFS 2020](docs/FLIGHT_COLLECTOR.md) adds stands and exact block times.
+- **Tickets.** The passenger chooses a seat on the scheme of the aircraft (twelve [cabins](docs/CABIN_LAYOUTS_DESIGN.md)) and gets a boarding pass, also as PDF and by email. The [booking service](docs/BOOKING_SERVICE.md) counts the fare and keeps each seat for one passenger.
+- **Cabinet and SkyClub.** Private tickets, journeys, hours, tiers and visited airports. The server credits only verified full-flight time; see [account design and recovery](docs/PASSENGER_ACCOUNT.md).
+- **Administrator page.** The owner sees the aircraft with its passengers, sets gates and the discount, answers requests and corrects flights.
 - **Aircraft renderer.** Six procedural aircraft drawn with WebGL, with a depth-buffered 2D canvas fallback when WebGL is off ([`aircraft-renderer.js`](aircraft-renderer.js)).
 - **Flight requests.** Firebase Authentication and Cloud Firestore. Access rules are tested in the Firestore emulator and in CI ([`firestore.rules`](firestore.rules), [verification](#verification)).
-- **Notifications.** A Cloudflare Worker implements new-request Telegram alerts; live delivery is reported broken (issue #66) ([`telegram-notifier`](telegram-notifier/README.md)).
+- **Notifications.** A Cloudflare Worker sends new requests to the owner's Telegram; the owner confirmed the delivery on 21 December 2026 (issue #66, closed). Passengers choose Telegram, email or browser push. The browser push still waits for a check with a signed-in account (issues #48, #50 and #51) ([`telegram-notifier`](telegram-notifier/README.md)).
 - **Security review.** Findings, fixes and remaining deployment checks are written down ([`docs/security-review.md`](docs/security-review.md)).
 - **Offline-ready.** Web app manifest and service worker ([`sw.js`](sw.js)).
 
@@ -31,9 +33,8 @@ npm run dev
 ```
 
 Open `http://localhost:4173`. GitHub Pages serves the committed static files; the
-published website does not need Node.js at runtime. The request page loads the Firebase
-JavaScript SDK and uses Firebase Authentication and Cloud Firestore; it requires a network
-connection and the corresponding Firebase configuration. The site also uses hosted fonts.
+published website does not need Node.js at runtime. Sign-in, requests and
+the Cabinet load the Firebase JavaScript SDK; they and the tickets require a network connection. The site also uses hosted fonts.
 
 ## Commands
 
@@ -47,12 +48,12 @@ connection and the corresponding Firebase configuration. The site also uses host
 | `npm run dev`                  | Serve the repository on port 4173                           |
 
 Run `npm run build` after editing `src/` and commit the source with the generated bundles and HTML.
-Edit the templates and JavaScript sources directly. See the [multipage route and cache guide](docs/MULTIPAGE_NAVIGATION.md). The separate `requests.js` file is served directly; it is
-not generated from `src/`.
+Edit the templates and JavaScript sources directly. See the [multipage route and cache guide](docs/MULTIPAGE_NAVIGATION.md). The files `requests.js`, `request-status.js` and
+`flight-admin.js` are sources that are served directly; they are not generated from `src/`.
 
 ## Versioning
 
-Automatic stable versioning began at `3.5.0`; the documentation baseline is `3.11.1`. On a successful main-branch CI run,
+Automatic stable versioning began at `3.5.0`. What each version brought is in the [changelog](CHANGELOG.md). On a successful main-branch CI run,
 version automation classifies commits since the previous automatic release. A
 `feat:` commit increases MINOR, `fix:` and other user-facing changes increase PATCH,
 and `type!:` or a `BREAKING CHANGE:` footer increases MAJOR. The highest change
@@ -76,18 +77,28 @@ CI run handles the outstanding changes.
 src/
   main.js                Fleet, airport network, flight replay and flight demo
   pages/                 Page templates, route registry and command console
+  home/                  First screen, map and radar game of Home
+  live-flight/           VATSIM feed, weather, controllers and arrival estimate
+  flight-lifecycle/      Phases of the flight, gates and their Firestore records
+  booking/               Seat scheme, ticket and boarding pass
+  account/               Cabinet, SkyClub, sign-in and settings
+  admin/                 Administrator page
+  events/                Calendar of VATSIM events
   aircraft/geometry.js   Airframe profiles, meshes and lamp attachment geometry
   data/aircraft.js       Fleet definitions with stable indices
-  data/airports.js       Airport data and hub/favourite classification
+  data/                  Airports, flights, cabins and fare factors
 scripts/                 Build and test entry points
 tests/                  Geometry, rendering and flight-simulation regressions
-requests.html           Flight-request form and administrator panel
+requests.html           Flight requests of the passenger and of the administrator
 requests.js             Firebase authentication, request handling and browser alerts
 requests.css            Flight-request page styles
 firestore.rules         Version-controlled Firestore rules; deploy separately in Firebase
-telegram-notifier/      Separate scheduled Cloudflare Worker and D1 state
+booking-service/        Cloudflare Worker of tickets, club and flight tracking; deployed by hand
+telegram-notifier/      Scheduled notices (Telegram, email, push) with D1 state; deployed with the site
+tools/flight-collector/ Optional MSFS 2020 collector for the owner's computer
+vendor/gsap/            Animation library, kept in the repository
 aircraft-renderer.js    WebGL, depth-buffer fallback and cached wireframe renderer
-app.js, console-page.js Generated browser bundles
+app.js, *-page.js       Generated browser bundles
 index.html              Published Home page
 */index.html            Published directory pages
 page-shell.js           Shared public navigation, locale and motion behavior
@@ -104,7 +115,7 @@ describes access rules, the browser alert and its limitations in Russian. The se
 
 ## Engineering documentation
 
-See the [documentation index](docs/README.md), [contribution workflow](CONTRIBUTING.md), [working agreement](docs/TEAM_CONTRACT.md), [Scrum-inspired process](docs/SCRUM.md), [accessibility target](ACCESSIBILITY.md), and [support guidance](SUPPORT.md). Passenger features remain in the specification and roadmap.
+See the [documentation index](docs/README.md), [contribution workflow](CONTRIBUTING.md), [working agreement](docs/TEAM_CONTRACT.md), [Scrum-inspired process](docs/SCRUM.md), [accessibility target](ACCESSIBILITY.md), and [support guidance](SUPPORT.md). Requirements start in the [RAD](docs/RAD.md); open work is in the [issues](https://github.com/Denis7Kom/denis-aviation/issues).
 
 ## Verification
 

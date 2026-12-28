@@ -1,6 +1,6 @@
 # User and administrator guide
 
-Reference: DA-MAN · Version: 0.1.0 · Status: Draft
+Reference: DA-MAN · Version: 0.1.1 · Status: Draft
 
 This guide describes repository-supported behavior in version 3.11.1. Current deployment and exact UI text require browser verification. The future passenger system is not available merely because it appears in the specification.
 
@@ -24,7 +24,7 @@ Sign in with the administrator's account and press **Админка** in the Cab
 
 Use the request administration view to review requests, change allowed statuses, add comments and communicate with the requester. Do not use an ordinary account to test administrator functions with real data. Handle request content and contact details privately.
 
-Telegram alerts are currently reported broken. Follow [release and operations guide](RELEASE.md) and issue #66 for diagnosis, and #47–51 for browser-push reliability. A successful response from a provider is not by itself proof of a displayed browser notification. Confirm any test with dedicated authorized accounts and test requests.
+Telegram alerts about new requests work: the owner confirmed the delivery on 21 December 2026 (issue #66 is closed). If an alert does not come, follow the [release and operations guide](RELEASE.md) and the [Worker guide](../telegram-notifier/README.md); see #47–51 for browser-push reliability. A successful response from a provider is not by itself proof of a displayed browser notification. Confirm any test with dedicated authorized accounts and test requests.
 
 ## Planned passenger workflow
 

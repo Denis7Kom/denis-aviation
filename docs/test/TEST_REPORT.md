@@ -110,3 +110,10 @@ The eight [approved layouts](../CABIN_LAYOUTS_DESIGN.md) passed TCS-BOOK-01 and 
 - Measured age of the positions in the public feed at the moment of reading: 24–39 s.
 - On the owner's computer the reader compiled with the installed MSFS 2020 SDK. Without a running simulator it ended with its message and code 1.
 - Not executed: a real flight with MSFS 2020 and GSX. The stands of a real scenery and the pushback signal of the installed GSX version remain unconfirmed.
+
+## Issue #291 — cabins and published services (2026-12-28)
+
+- TCS-BOOK-13: the page of tickets drew all 59 supported aircraft codes in Chromium at 1440 and 390 px, 11,715 seats at each width. Every seat of the data was drawn inside the aircraft, no two seats overlapped, the first, middle and last seat of each deck could be chosen, the page had no horizontal overflow and no script errors. The answers of the service were substituted.
+- In one picture of the VATSIM feed (28 December, 1,444 flight plans) 87 % of the plans had a type with a cabin. The most frequent types without one: GLEX, A343, A346, MD11, B752. For them the page says that the aircraft is not supported and sells no ticket.
+- The published Firestore rules match `firestore.rules` by SHA-256 after their publication on 28 December. Anonymous reads: `liveFlight/current` allowed; bookings, flight history, tracker, manual flight data and the administrator's log refused.
+- Not executed: a purchase with a real account on a real flight.
