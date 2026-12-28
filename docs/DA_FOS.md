@@ -22,7 +22,7 @@ The online flight is extended with the stages of planning and pre-booking; its c
 | Stage | Content                                                    | Priority | Status                                                           |
 | ----- | ---------------------------------------------------------- | -------- | ---------------------------------------------------------------- |
 | 1     | Flight planner, schedule, next flight from the schedule    | P0       | Built in #300 (DA-SC-62 to 65, DA-UC-48 to 50, PLAN)             |
-| 2     | Pre-booking of published flights                           | P0       | Documents proposed in #307 (DA-SC-67 to 70, DA-UC-51 to 53, PRE) |
+| 2     | Pre-booking of published flights                           | P0       | Documents proposed in #307 (DA-SC-67 to 71, DA-UC-51 to 53, PRE) |
 | 3     | Fleet with individual aircraft                             | P1       | Not started                                                      |
 | 4     | SimBrief integration and pre-flight preparation            | P1       | Not started                                                      |
 | 5     | Pilot analytics and the personal log (cuts below)          | P1       | Not started                                                      |
@@ -72,6 +72,7 @@ Not in stage 2: cancellation of a ticket by the passenger, and notices of a canc
 5. The owner cancels a flight by hand, as an airline does; the mark «Отменён» stays in public until the planned departure (DA-FR-184).
 6. Another aircraft after the sale: the service seats the passengers again in the same class, then in the class below; a ticket is cancelled only when there are more passengers than seats (DA-FR-192).
 7. The fare without a filed plan uses the estimated block time, distance / 830 km/h + 30 minutes, for published flights only; the rule of #89 stays for every other flight (DA-FR-190).
+8. A change of aircraft cancels the old ticket and puts a new one, «Замена рейса», below it, with a realistic animation (DA-FR-195, 196).
 
 ## Still open
 
