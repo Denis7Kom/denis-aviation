@@ -7,7 +7,7 @@ import { CREDITS_PATH } from './tracker.js';
 // The structured log of completed flights (DA-FR-209 to 212). It is one document; a small second
 // one remembers the last flight, so that a minute without a landing does not read the whole log.
 export const LOG_PATH = 'flightLog/current';
-const STATE_PATH = 'flightLog/state';
+export const STATE_PATH = 'flightLog/state';
 const HISTORY = 'flightHistory';
 const LIMIT = 1500;
 const HARDEST = 3000;

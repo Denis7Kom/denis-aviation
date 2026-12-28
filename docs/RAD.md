@@ -3,7 +3,7 @@
 | Field     | Value                     |
 | --------- | ------------------------- |
 | Reference | DA-RAD                    |
-| Version   | 0.2.87                    |
+| Version   | 0.2.88                    |
 | 0.2.38    | 2026-12-21                | Ticket as a boarding pass in the style of the owner's GitHub card and a PDF file: DA-SC-33, DA-UC-34, DA-FR-146, DA-FR-119, DA-FR-143 (#202) |
 | Date      | 2026-12-20                |
 | Owner     | Denis7Kom                 |
@@ -16,6 +16,7 @@
 | -------- | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 0.1.0    | 2026-12-19 | Existing feature inventory and future scope                                                                                                                                                                                                                                                                           |
 | 0.2.48   | 2026-12-22 | Weather report without the airport code in its text; cities of large airports outside the log: DA-FR-106, DA-FR-143 (#230)                                                                                                                                                                                            |
+| 0.2.88   | 2026-12-28 | The minute task of the booking service within the limit of a free Worker: DA-NFR-011 (#336)                                                                                                                                                                                                                           |
 | 0.2.87   | 2026-12-28 | DA-FOS, stage 9, virtual economy of the airline for the owner: DA-SC-89, 90, DA-UC-64, DA-FR-226 to 228 (#331)                                                                                                                                                                                                        |
 | 0.2.86   | 2026-12-28 | DA-FOS, stage 8, replay of a flight for its passengers: DA-SC-87, 88, DA-UC-63, DA-FR-222 to 225 (#329)                                                                                                                                                                                                               |
 | 0.2.85   | 2026-12-28 | DA-FOS, stage 7, chains of flights, transfers and the vote for the next destination; policy 2.4: DA-SC-83 to 86, DA-UC-60 to 62, DA-FR-216 to 221 (#327)                                                                                                                                                              |
@@ -343,18 +344,19 @@ I = implemented in repository, P = partially implemented, F = planned, U = propo
 
 ### 3.2 Nonfunctional requirements
 
-| ID         | Requirement                                                                             |
-| ---------- | --------------------------------------------------------------------------------------- |
-| DA-NFR-001 | Preserve RU/EN/IT parity and accessible keyboard/mobile operation                       |
-| DA-NFR-002 | Respect reduced motion and lazy-load expensive assets                                   |
-| DA-NFR-003 | Enforce authorization in trusted backend/rules, not UI                                  |
-| DA-NFR-004 | Protect personal data, credentials and notification subscriptions                       |
-| DA-NFR-005 | Use atomic reservations, idempotency, server timestamps and audit records               |
-| DA-NFR-006 | Distinguish stale, missing and estimated external data                                  |
-| DA-NFR-007 | Preserve existing routes, PWA scope, cache updates and functionality                    |
-| DA-NFR-008 | No real payment; natural aviation terminology with concise footer and ticket disclaimer |
-| DA-NFR-009 | Verify API terms, asset licensing and service quotas before adoption                    |
-| DA-NFR-010 | Require traceable tests and owner-approved PRs                                          |
+| ID         | Requirement                                                                                                                                                                                            |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| DA-NFR-001 | Preserve RU/EN/IT parity and accessible keyboard/mobile operation                                                                                                                                      |
+| DA-NFR-002 | Respect reduced motion and lazy-load expensive assets                                                                                                                                                  |
+| DA-NFR-003 | Enforce authorization in trusted backend/rules, not UI                                                                                                                                                 |
+| DA-NFR-004 | Protect personal data, credentials and notification subscriptions                                                                                                                                      |
+| DA-NFR-005 | Use atomic reservations, idempotency, server timestamps and audit records                                                                                                                              |
+| DA-NFR-006 | Distinguish stale, missing and estimated external data                                                                                                                                                 |
+| DA-NFR-007 | Preserve existing routes, PWA scope, cache updates and functionality                                                                                                                                   |
+| DA-NFR-008 | No real payment; natural aviation terminology with concise footer and ticket disclaimer                                                                                                                |
+| DA-NFR-009 | Verify API terms, asset licensing and service quotas before adoption                                                                                                                                   |
+| DA-NFR-010 | Require traceable tests and owner-approved PRs                                                                                                                                                         |
+| DA-NFR-011 | The minute task of the booking service fits the 10 ms of processor time of a free Worker: only the entries of the pilot are decoded from the feed, the documents of a minute are read with one request |
 
 | Quality category  | Measurable acceptance / unresolved threshold                                                                                                                         |
 | ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

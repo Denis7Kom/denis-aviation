@@ -1,3 +1,4 @@
+import { Buffer } from 'node:buffer';
 import { OWNER_CID, observeNetwork, observePrefile } from '../src/live-flight/state.js';
 
 const FEED = 'https://data.vatsim.net/v3/vatsim-data.json';
@@ -38,31 +39,34 @@ export const filedRoute = (feed) => {
   return plan ? plan.departure + '-' + plan.arrival : '';
 };
 
-// The feed is about 1.5 MB, and a free Worker has 10 ms of processor time per run. Only the
-// feed header and the entries of one pilot are parsed; the rest of the text is skipped.
-export function pilotFeed(text, cid) {
+// The feed is about 2.4 MB, and a free Worker has 10 ms of processor time per run. The bytes are
+// searched as Latin-1, where one byte is one character, so nothing is decoded but the entries of
+// one pilot. The sections after the pilots are short and are looked for from the end.
+export function pilotFeed(bytes, cid) {
+  const text = Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength).latin1Slice();
   const start = text.indexOf('"pilots":[');
-  const end = text.indexOf('"controllers":[', start);
+  const end = text.lastIndexOf('"controllers":[');
   const header = /"update_timestamp":"([^"]{1,40})"/.exec(text.slice(0, start));
-  if (start < 0 || end < 0 || !header) throw new Error('VATSIM feed format');
+  if (start < 0 || end < start || !header) throw new Error('VATSIM feed format');
   const mark = '{"cid":' + cid + ',';
+  const utf8 = new TextDecoder();
   const entries = (from, to) => {
+    const section = text.slice(from, to);
     const found = [];
-    for (let at = text.indexOf(mark, from); at >= 0 && at < to; at = text.indexOf(mark, at + 1)) {
-      const next = text.indexOf('{"cid":', at + 1);
-      const last = next < 0 || next > to;
-      const stop = last ? text.lastIndexOf(']', to) : text.lastIndexOf(',', next);
-      found.push(JSON.parse(text.slice(at, stop)));
+    for (let at = section.indexOf(mark); at >= 0; at = section.indexOf(mark, at + 1)) {
+      const next = section.indexOf('{"cid":', at + 1);
+      const stop = next < 0 ? section.lastIndexOf(']') : section.lastIndexOf(',', next);
+      found.push(JSON.parse(utf8.decode(bytes.subarray(from + at, from + stop))));
     }
     return found;
   };
-  const planned = text.indexOf('"prefiles":[', end);
-  const plannedEnd = text.indexOf('"facilities":[', planned);
+  const planned = text.lastIndexOf('"prefiles":[');
+  const plannedEnd = text.lastIndexOf('"facilities":[');
   return {
     general: { update_timestamp: header[1] },
     pilots: entries(start, end),
     // Without this section only planned flights are unknown; a live flight is still followed.
-    prefiles: planned < 0 || plannedEnd < 0 ? [] : entries(planned, plannedEnd),
+    prefiles: planned < end || plannedEnd < planned ? [] : entries(planned, plannedEnd),
   };
 }
 
@@ -72,7 +76,7 @@ export async function readFeed() {
     signal: AbortSignal.timeout(TIMEOUT_MS),
   });
   if (!response.ok) throw new Error('VATSIM HTTP ' + response.status);
-  return pilotFeed(await response.text(), OWNER_CID);
+  return pilotFeed(new Uint8Array(await response.arrayBuffer()), OWNER_CID);
 }
 
 // Returns an async reader of the filed duration. The feed is shared and cached
