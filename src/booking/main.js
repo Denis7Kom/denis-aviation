@@ -293,7 +293,8 @@ function renderJourney() {
   const text = copy();
   const place = journey.length > 1 ? journey.indexOf(ticket?.id ?? itinerary?.id) : -1;
   const legs = journey.map(knownFlight);
-  const names = legs.every(Boolean) ? [legs[0].departure, ...legs.map((leg) => leg.arrival)] : [];
+  const known = place >= 0 && legs.every(Boolean);
+  const names = known ? [legs[0].departure, ...legs.map((leg) => leg.arrival)] : [];
   journeyNode.hidden = place < 0;
   journeyNode.textContent =
     place < 0
