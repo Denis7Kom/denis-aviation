@@ -121,3 +121,4 @@ Accessibility requirements DA-A11Y-01–10 and cases A11Y-01–10 extend DA-NFR-
 - #284: DA-SC-57 → DA-UC-34 → TCS-PASS-03, DA-FR-179; one beige ticket, GSAP from `vendor/gsap/`.
 - #287: DA-SC-58 → DA-UC-40 → TCS-BOOK-19, DA-FR-180.
 - #290: DA-SC-59 → DA-UC-47 → TCS-TRACK-07, DA-FR-181.
+- #295: DA-SC-60 → DA-UC-40 → TCS-BOOK-13, DA-FR-169.

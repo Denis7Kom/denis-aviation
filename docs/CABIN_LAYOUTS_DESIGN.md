@@ -23,6 +23,8 @@ E190, A320, A321 and A380 keep the rows, the seats of each class and the toilets
 
 The 737-800 and the MAX 8 (39.5 m) have the cabin of the 737-900 (42.1 m), because the 737-500 is only 31 m long.
 
+By the owner's decision of 28.12.2026 (#295) three more types use a cabin that exists: the Airbus A340 that of the A330 (one fuselage; the drawing has four engines), the MD-11 that of the 777-200, the Boeing 757 that of the B737-900 (both have six seats across). The drawing of the MD-11 has no third engine in the tail.
+
 The small cabin E190 serves every aircraft below the B737, whatever its real size: E-Jets, A220, CRJ and every civil Cessna. All of them are drawn as the Embraer 190, with the engines under the wing.
 
 Chosen by the project, because the source text does not give it:
@@ -58,13 +60,13 @@ The outermost seats by the fuselage have the window attribute. Seats beside an a
 | -------- | ----------------------------------------------------------------------------------------------------- |
 | E190     | E170, E75S, E75L, E190, E195, E290, E295, BCS1, BCS3, CRJ1, CRJ2, CRJ7, CRJ9, CRJX; Cessna: see below |
 | B737     | B731, B732, B733, B734, B735, B736, B737, B37M                                                        |
-| B737-900 | B738, B739, B38M, B39M, B3XM                                                                          |
-| B777-200 | B772, B77L                                                                                            |
+| B737-900 | B738, B739, B38M, B39M, B3XM, B752, B753                                                              |
+| B777-200 | B772, B77L, MD11                                                                                      |
 | B777-300 | B773, B77W                                                                                            |
 | B787     | B788, B789, B78X                                                                                      |
 | A320     | A318, A319, A320, A19N, A20N                                                                          |
 | A321     | A321, A21N                                                                                            |
-| A330     | A332, A333, A338, A339                                                                                |
+| A330     | A332, A333, A338, A339; with four engines A342, A343, A345, A346                                      |
 | A350     | A359, A35K                                                                                            |
 | B747     | B741, B742, B743, B744, B748, B74S                                                                    |
 | A380     | A388                                                                                                  |
