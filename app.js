@@ -6976,10 +6976,12 @@
       });
     }
     $("#example-fleet")?.addEventListener("change", renderSampleFlights);
-    $("#example-routes")?.addEventListener("click", (event) => {
-      const button = event.target.closest("button[data-route]");
-      if (button) selectFlight(Number(button.dataset.route));
-    });
+    $$("#example-routes, [data-route-network]").forEach(
+      (box) => box.addEventListener("click", (event) => {
+        const button = event.target.closest("button[data-route]");
+        if (button) selectFlight(Number(button.dataset.route));
+      })
+    );
     function routePlan(f) {
       if (f.plan) return f.plan;
       const points = [f.a, ...f.via, f.b], distances = [0];

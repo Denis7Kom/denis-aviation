@@ -1,6 +1,7 @@
 import { aircraftName } from '../data/aircraft-types.js';
 import { flightTime, placeName } from '../data/airframe-words.js';
 import { fetchLog } from '../live-flight/sources.js';
+import { createNetwork } from './network.ts';
 import { groupBy, groups, summary } from './statistics.js';
 
 const REFRESH = 5 * 60_000;
@@ -78,6 +79,7 @@ const [since, note, body, facts, details, rows, rest] = [
   ...['since', 'note', 'body', 'facts', 'details', 'rows', 'rest'].map(find),
 ];
 const choices = [...root.querySelectorAll('[data-flight-log-group]')];
+const connect = createNetwork(document.querySelector('[data-route-network]'));
 let flights = null;
 let failed = false;
 let loading = false;
@@ -171,6 +173,7 @@ async function load() {
   loading = false;
   failed = !fresh;
   flights = fresh ?? flights;
+  connect(flights ?? []);
   render();
 }
 
@@ -186,6 +189,7 @@ new IntersectionObserver(
   (entries, observer) => {
     if (!entries.some(({ isIntersecting }) => isIntersecting)) return;
     observer.disconnect();
+    connect([]);
     load();
     setInterval(load, REFRESH);
   },

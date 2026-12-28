@@ -10636,6 +10636,155 @@ html:not([lang='it']) .policy-note {
 }
 
 /* Virtual economy in «Админка» (DA-FR-228). */
+/* How the airports are connected (#355). */
+.route-network {
+  display: grid;
+  grid-template: auto 1fr / minmax(0, 1.7fr) minmax(280px, 1fr);
+  gap: 0 32px;
+  margin-top: 30px;
+  padding: 25px;
+  background: #080e18;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}
+.route-network[hidden] {
+  display: none;
+}
+.route-network h3 {
+  margin: 0;
+  font-size: 22px;
+}
+.network-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 22px;
+  align-items: center;
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+.network-key span::before {
+  display: inline-block;
+  width: 26px;
+  margin-right: 9px;
+  vertical-align: 4px;
+  border-top: 2px solid #73baff;
+  content: '';
+}
+.network-key .is-sample::before {
+  border-top: 2px dashed #7d9bb8;
+}
+.route-network svg {
+  display: block;
+  width: 100%;
+  height: 440px;
+  margin-top: 16px;
+}
+.network-line {
+  stroke: #73baff;
+  stroke-width: 2;
+  opacity: 0.6;
+}
+.network-line.is-sample {
+  stroke: #7d9bb8;
+  stroke-width: 1.5;
+  stroke-dasharray: 5 6;
+}
+.network-line.is-near {
+  stroke: #f5bb68;
+  opacity: 1;
+}
+.network-airport {
+  cursor: pointer;
+}
+.network-touch {
+  fill: transparent;
+}
+.network-point {
+  fill: #73baff;
+  stroke: #080e18;
+  stroke-width: 2;
+}
+.network-name {
+  fill: #b9c6d8;
+  font-size: 13px;
+  font-weight: 700;
+  text-anchor: middle;
+  paint-order: stroke;
+  stroke: #080e18;
+  stroke-width: 4px;
+}
+.network-airport.is-near .network-name {
+  fill: #fff;
+}
+.network-airport.is-chosen .network-point {
+  fill: #f5bb68;
+}
+.network-side {
+  align-self: center;
+}
+.network-side label {
+  display: grid;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.network-side select {
+  width: 100%;
+  min-height: 46px;
+  padding: 0 14px;
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+  background: #0d1626;
+  border: 1px solid #73baff55;
+  border-radius: 10px;
+}
+.network-side ul {
+  display: grid;
+  gap: 8px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.network-route {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  min-height: 48px;
+  padding: 10px 14px;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  background: #0d1626;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+button.network-route {
+  cursor: pointer;
+}
+button.network-route:hover,
+button.network-route[aria-pressed='true'] {
+  border-color: #f5bb68;
+}
+.network-route strong {
+  font-size: 15px;
+}
+.network-route span,
+.network-side p {
+  color: var(--muted);
+  font-size: 13px;
+}
+.network-side p {
+  margin: 14px 0 0;
+}
+@media (max-width: 900px) {
+  .route-network {
+    grid-template: none / minmax(0, 1fr);
+    gap: 10px;
+    padding: 20px 17px;
+  }
+}
 #admin-economy .flight-log {
   width: 100%;
 }

@@ -2,12 +2,13 @@
 
 Parts of these packages are inside the bundles of the site ([ADR-16](../docs/DECISION_REGISTER.md)). They keep their own licences; the versions are pinned in `package.json` and `package-lock.json`.
 
-| Package                                                          | Version | Licence      | Bundle                                               |
-| ---------------------------------------------------------------- | ------- | ------------ | ---------------------------------------------------- |
-| Three.js (`three`)                                               | 0.188.0 | MIT          | `globe-scene.js`                                     |
-| Motion (`motion`, `framer-motion`, `motion-dom`, `motion-utils`) | 15.0.3  | MIT          | `palette.js`, `admin-page.js`                        |
-| Lenis (`lenis`)                                                  | 1.3.32  | MIT          | `home-motion.js`                                     |
-| MapLibre GL JS (`maplibre-gl`)                                   | 6.23.1  | BSD-3-Clause | `replay-map.js`, `maplibre-gl/maplibre-gl-worker.js` |
+| Package                                                          | Version                    | Licence      | Bundle                                               |
+| ---------------------------------------------------------------- | -------------------------- | ------------ | ---------------------------------------------------- |
+| Three.js (`three`)                                               | 0.188.0                    | MIT          | `globe-scene.js`                                     |
+| Motion (`motion`, `framer-motion`, `motion-dom`, `motion-utils`) | 15.0.3                     | MIT          | `palette.js`, `admin-page.js`                        |
+| Lenis (`lenis`)                                                  | 1.3.32                     | MIT          | `home-motion.js`                                     |
+| MapLibre GL JS (`maplibre-gl`)                                   | 6.23.1                     | BSD-3-Clause | `replay-map.js`, `maplibre-gl/maplibre-gl-worker.js` |
+| D3 Force (`d3-force`, `d3-dispatch`, `d3-quadtree`, `d3-timer`)  | 3.0.1, 3.0.2, 3.0.2, 3.0.2 | ISC          | `flight-log-page.js`                                 |
 
 The texts for MapLibre GL JS and the packages inside it are in [maplibre-gl/LICENSES.txt](maplibre-gl/LICENSES.txt).
 
@@ -75,4 +76,22 @@ Permission is hereby granted, free of charge, to any person obtaining a copy of 
 The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
 
 THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+```
+
+## d3-force, d3-dispatch, d3-quadtree, d3-timer
+
+```text
+Copyright 2010-2026 Mike Bostock
+
+Permission to use, copy, modify, and/or distribute this software for any purpose
+with or without fee is hereby granted, provided that the above copyright notice
+and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH
+REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND
+FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT,
+INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS
+OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER
+TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
+THIS SOFTWARE.
 ```

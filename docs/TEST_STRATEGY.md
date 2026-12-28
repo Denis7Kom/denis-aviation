@@ -1,6 +1,6 @@
 # Test Case Specification (TCS) and acceptance scenarios
 
-Reference: DA-TCS · Version: 0.2.78 · Status: Draft · Baseline: 3.11.1 / 60456ea5
+Reference: DA-TCS · Version: 0.2.79 · Status: Draft · Baseline: 3.11.1 / 60456ea5
 
 This document specifies tests; it is not a test execution report. All future scenarios are **not executed**. Existing implementation claims in [RAD](RAD.md) are based on code inspection, not proof of deployed behavior. Source and precedence for future requirements: [owner refinements](FUTURE_VATSIM_PASSENGER_EXPERIENCE.md). Record environment, commit, configuration, date, operator, result and sanitized evidence for every run. Do not record credentials, tokens or real passenger data.
 
@@ -263,6 +263,13 @@ The expected results come from DA-SC-67 to 71. PRE-01 to 05 and the service part
 | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
 | TCS-RPL-05 | Compute the parts, the gaps, the flown way, the bounds and the course of made records, also over the 180th meridian; look for the library in the first load.            | The flown way has no part without data; the course east is 90°; the library is absent from the pages and from the installation; the worker is the one of the package.             | DA-FR-240, 241 |
 | TCS-RPL-06 | Open the map, move, zoom, turn, play, go back, close during the opening; block the file of the map and of its worker; phone and desktop; RU, EN, IT; watch the network. | The aircraft stands at the same moment on both pictures; only files of the site are read; after a failure the drawing is there with a line of text; no map is left after closing. | DA-FR-240, 241 |
+
+## Network of airports (#355)
+
+| Test       | Steps                                                                                                                                                           | Expected result                                                                                                                                                            | Requirement    |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
+| TCS-NET-01 | Build the network of made flights: both directions, the same route twice, an example that was flown later, a flight without an airport and one back to its own. | One line for a pair, the count is of flown ones only, a flown route is no example, broken ones are absent, airports are ordered by routes.                                 | DA-FR-242      |
+| TCS-NET-02 | 320, 390, 820 and 1440 px; RU, EN, IT; press and drag an airport; choose by keyboard; start a route; turn the animation off; change the language.               | Names do not cover each other, nothing overflows, the drawing and the words show the same airport, the globe plays the route, without motion the places are ready at once. | DA-FR-242, 243 |
 
 ## Detailed test case sheets
 

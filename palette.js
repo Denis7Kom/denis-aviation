@@ -2118,7 +2118,7 @@
   ];
   var KINDS = {
     page: ["Страницы", "Pages", "Pagine"],
-    flight: ["Рейсы из журнала", "Flights of the log", "Voli del diario"],
+    flight: ["Маршруты", "Routes", "Rotte"],
     airport: ["Аэропорты", "Airports", "Aeroporti"],
     aircraft: ["Самолёты", "Aircraft", "Aerei"],
     setting: ["Настройки сайта", "Site settings", "Impostazioni del sito"]
