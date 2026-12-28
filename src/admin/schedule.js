@@ -151,6 +151,24 @@ export function createSchedule(card, send, showAboard) {
     ...Object.entries(aircraftTypes).map(([code, name]) => new Option(name + ' · ' + code, code)),
   );
 
+  // The type follows the aircraft, and another type takes the aircraft off (DA-FR-203).
+  let fleet = [];
+  field.airframe.addEventListener('change', () => {
+    const item = fleet.find(({ id }) => id === field.airframe.value);
+    if (item) chooseType(item.aircraft);
+  });
+  field.aircraft.addEventListener('change', () => {
+    const item = fleet.find(({ id }) => id === field.airframe.value);
+    if (item && item.aircraft !== field.aircraft.value) field.airframe.value = '';
+  });
+
+  // A type saved by its code only is kept, not replaced by the first of the list.
+  function chooseType(code) {
+    if (![...field.aircraft.options].some(({ value }) => value === code))
+      field.aircraft.append(new Option(code, code));
+    field.aircraft.value = code;
+  }
+
   function close() {
     editing = '';
     form.hidden = true;
@@ -161,11 +179,10 @@ export function createSchedule(card, send, showAboard) {
     form.reset();
     editing = flight?.id ?? '';
     if (flight) {
-      // A type saved by its code only is kept, not replaced by the first of the list.
-      if (!Object.hasOwn(aircraftTypes, flight.aircraft))
-        field.aircraft.append(new Option(flight.aircraft, flight.aircraft));
-      for (const name of ['departure', 'arrival', 'aircraft', 'callsign', 'note', 'status'])
+      chooseType(flight.aircraft);
+      for (const name of ['departure', 'arrival', 'callsign', 'note', 'status'])
         field[name].value = flight[name];
+      field.airframe.value = flight.airframe ?? '';
       field.date.value = stamp(flight.departsAt).slice(0, 10);
       field.time.value = stamp(flight.departsAt).slice(11, 16);
     }
@@ -223,7 +240,11 @@ export function createSchedule(card, send, showAboard) {
       const result = await send({ action, ...input });
       flights = result.flights;
       if (action === 'save' || input.id === editing) close();
-      note(status, result.overlap ? 'scheduleOverlap' : done);
+      note(
+        status,
+        result.away ? 'scheduleAway' : result.overlap ? 'scheduleOverlap' : done,
+        result,
+      );
       render();
       return true;
     } catch (error) {
@@ -304,7 +325,7 @@ export function createSchedule(card, send, showAboard) {
         const row = element('li', 'plan', '');
         row.dataset.state = state;
         const when = day.format(departsAt) + ' · ' + stamp(departsAt).slice(11, 16) + ' UTC';
-        const extra = [aircraftName(aircraft), callsign, flight.note];
+        const extra = [aircraftName(aircraft), flight.registration, callsign, flight.note];
         const buttons = element('div', 'admin-buttons', '');
         const names = [...actionsOf[state], ...(flight.tickets ? ['aboard'] : [])];
         buttons.append(...names.map((name) => button(name, flight, labels)));
@@ -350,6 +371,15 @@ export function createSchedule(card, send, showAboard) {
       note(status, '');
       render();
     },
+    setFleet(aircraft) {
+      fleet = aircraft;
+      const chosen = field.airframe.value;
+      const options = fleet
+        .filter(({ state, id }) => state !== 'stored' || id === chosen)
+        .map(({ id, registration, aircraft: code }) => new Option(`${registration} · ${code}`, id));
+      field.airframe.replaceChildren(field.airframe.options[0], ...options);
+      field.airframe.value = chosen;
+    },
     fail: () => note(status, 'partDown'),
   };
 }
@@ -366,4 +396,7 @@ const scheduleErrors = {
   full: 'scheduleFull',
   sold: 'scheduleSold',
   soldRoute: 'scheduleSoldRoute',
+  airframe: 'scheduleAirframe',
+  stored: 'scheduleStored',
+  airframeType: 'scheduleAirframeType',
 };

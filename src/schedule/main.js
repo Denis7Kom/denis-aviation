@@ -41,7 +41,7 @@ function element(tag, className, content) {
 }
 
 function flightRow(flight, locale, labels) {
-  const { id, departsAt, departure, arrival, aircraft, status, bookable } = flight;
+  const { id, departsAt, departure, arrival, aircraft, registration, status, bookable } = flight;
   const row = element('li', 'event');
   const place = (code) => {
     const city = airportCity(code, locale);
@@ -55,7 +55,10 @@ function flightRow(flight, locale, labels) {
   if (status === 'cancelled') {
     row.classList.add('schedule-cancelled');
     row.append(element('span', 'schedule-mark', labels.cancelled));
-  } else row.append(element('span', 'schedule-type', aircraft));
+  } else
+    row.append(
+      element('span', 'schedule-type', [aircraft, registration].filter(Boolean).join(' · ')),
+    );
   if (bookable) {
     // DA-FR-189: the page of tickets opens with this flight.
     const buy = element('a', 'button primary schedule-buy', labels.buy);

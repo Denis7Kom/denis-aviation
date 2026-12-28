@@ -62,11 +62,11 @@
         </button>
       </div>
       <p
-        data-en="Visitors see only published flights: the date, the time, the route and the type. The callsign and the note are for you."
-        data-it="I visitatori vedono solo i voli pubblicati: data, ora, rotta e tipo. Il nominativo e la nota sono solo per te."
+        data-en="Visitors see only published flights: the date, the time, the route, the type and the registration. The callsign and the note are for you."
+        data-it="I visitatori vedono solo i voli pubblicati: data, ora, rotta, tipo e registrazione. Il nominativo e la nota sono solo per te."
       >
-        Посетители видят только опубликованные рейсы: дату, время, маршрут и тип. Позывной и заметка
-        только для вас.
+        Посетители видят только опубликованные рейсы: дату, время, маршрут, тип и бортовой номер.
+        Позывной и заметка только для вас.
       </p>
       <form class="plan-form" data-schedule-form hidden novalidate autocomplete="off">
         <label
@@ -97,7 +97,14 @@
             required
         /></label>
         <label
-          ><span data-en="Aircraft" data-it="Aereo">Самолёт</span
+          ><span data-en="Aircraft of the fleet" data-it="Aereo della flotta"
+            >Борт из авиапарка</span
+          ><select name="airframe">
+            <option value="" data-en="Not chosen" data-it="Non scelto">Не выбран</option>
+          </select></label
+        >
+        <label
+          ><span data-en="Aircraft type" data-it="Tipo di aereo">Тип самолёта</span
           ><select name="aircraft"></select
         ></label>
         <label
@@ -139,6 +146,82 @@
       </form>
       <p data-schedule-status role="status"></p>
       <ul class="plans" data-schedule-list></ul>
+    </article>
+    <article class="live-flight-card admin-wide" id="admin-fleet">
+      <div class="admin-title">
+        <h2 data-en="The fleet" data-it="La flotta">Авиапарк</h2>
+        <button
+          class="button primary"
+          type="button"
+          data-fleet-add
+          data-en="Add an aircraft"
+          data-it="Aggiungi aereo"
+        >
+          Добавить самолёт
+        </button>
+      </div>
+      <p
+        data-en="An aircraft appears here by itself after the first flight with its registration in the VATSIM plan. Aircraft from Volanta can be added by hand."
+        data-it="Un aereo compare qui da solo dopo il primo volo con la sua registrazione nel piano VATSIM. Gli aerei di Volanta si possono aggiungere a mano."
+      >
+        Самолёт появляется здесь сам после первого полёта, если его бортовой номер есть в плане
+        VATSIM. Самолёты из Volanta можно добавить вручную.
+      </p>
+      <form class="plan-form" data-fleet-form hidden novalidate autocomplete="off">
+        <label
+          ><span data-en="Registration" data-it="Registrazione">Бортовой номер</span
+          ><input
+            name="registration"
+            maxlength="11"
+            placeholder="EI-DKO"
+            autocapitalize="characters"
+            required
+        /></label>
+        <label
+          ><span data-en="Aircraft type" data-it="Tipo di aereo">Тип самолёта</span
+          ><select name="aircraft"></select
+        ></label>
+        <label
+          ><span data-en="Where it stands, ICAO code" data-it="Dove si trova, codice ICAO"
+            >Где стоит, код ИКАО</span
+          ><input
+            name="location"
+            maxlength="4"
+            placeholder="LIRN"
+            autocapitalize="characters"
+            required
+        /></label>
+        <label
+          ><span data-en="Name, if any" data-it="Nome, se c’è">Имя, если есть</span
+          ><input name="name" maxlength="40"
+        /></label>
+        <label
+          ><span data-en="Flight time, hours:minutes" data-it="Ore di volo, ore:minuti"
+            >Налёт, часы:минуты</span
+          ><input name="hours" maxlength="8" placeholder="41:20"
+        /></label>
+        <label
+          ><span data-en="Number of flights" data-it="Numero di voli">Сколько рейсов</span
+          ><input name="flights" inputmode="numeric" maxlength="5" placeholder="6"
+        /></label>
+        <label
+          ><span data-en="State" data-it="Stato">Состояние</span
+          ><select name="stored">
+            <option value="" data-en="In service" data-it="In servizio">В строю</option>
+            <option value="yes" data-en="In storage" data-it="In deposito">На хранении</option>
+          </select></label
+        >
+        <div class="admin-buttons admin-wide">
+          <button class="button primary" type="submit" data-en="Save" data-it="Salva">
+            Сохранить
+          </button>
+          <button class="button" type="button" data-fleet-back data-en="Close" data-it="Chiudi">
+            Закрыть
+          </button>
+        </div>
+      </form>
+      <p data-fleet-status role="status"></p>
+      <ul class="plans" data-fleet-list></ul>
     </article>
     <dialog
       class="plan-dialog"

@@ -20,6 +20,7 @@ import {
   settleSchedule,
   withTickets,
 } from './schedule.js';
+import { FLEET_PATH, publicFleet, removeAircraft, saveAircraft, settleFleet } from './fleet.js';
 import { departureGate } from '../src/flight-lifecycle/gate.js';
 import {
   discountOf,
@@ -330,6 +331,7 @@ export function bookingApi({
   let board;
   let manualCache = null;
   let scheduleCache = null;
+  let fleetCache = null;
   // Registration is closed unless the trusted service reads a valid filed plan.
   const filedMinutes = async (itinerary) => {
     const minutes = await plan(itinerary, now());
@@ -405,6 +407,13 @@ export function bookingApi({
         return response(value);
       }
 
+      if (request.method === 'GET' && pathname === '/fleet') {
+        if (fleetCache && now() - fleetCache.at < 60_000) return response(fleetCache.value);
+        const value = publicFleet(await (await connect(env)).get(FLEET_PATH));
+        fleetCache = { value, at: now() };
+        return response(value);
+      }
+
       if (request.method === 'GET' && pathname === '/leaderboard') {
         if (board && now() - board.at < 60_000) return response(board.value);
         const store = await connect(env);
@@ -430,6 +439,7 @@ export function bookingApi({
           '/account/reconcile',
           '/admin/review',
           '/admin/ticket/cancel',
+          '/admin/fleet',
           '/admin/top/hide',
           '/admin/flight-data',
           '/admin/settings',
@@ -444,6 +454,7 @@ export function bookingApi({
             pathname === '/admin/manifest' ||
             pathname === '/admin/settings' ||
             pathname === '/admin/schedule' ||
+            pathname === '/admin/fleet' ||
             pathname === '/admin/passengers')
         )
       )
@@ -501,6 +512,16 @@ export function bookingApi({
         scheduleCache = null;
         availability.clear();
         return response({ ...result, flights: await withTickets(store, result.flights) });
+      }
+      if (pathname === '/admin/fleet') {
+        if (identity.owner !== true) throw new BookingError('auth', 403);
+        if (request.method === 'GET') return response(publicFleet(await store.get(FLEET_PATH)));
+        const input = await body(request);
+        const run = { save: saveAircraft, remove: removeAircraft };
+        if (!Object.hasOwn(run, input?.action)) throw new BookingError('invalid', 400);
+        const result = await run[input.action](store, uid, input, now());
+        fleetCache = null;
+        return response(result);
       }
       if (pathname === '/admin/ticket/cancel') {
         if (identity.owner !== true) throw new BookingError('auth', 403);
@@ -591,6 +612,7 @@ export default {
         });
       } finally {
         await creditNextTickets(store);
+        await settleFleet({ store, source, now });
       }
     }
   },

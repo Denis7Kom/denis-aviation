@@ -1,6 +1,6 @@
 # Denis Aviation Flight Operations System (DA-FOS)
 
-Reference: DA-FOS · Version: 0.2.3 · Status: Draft · Issues: #300, #307
+Reference: DA-FOS · Version: 0.2.4 · Status: Draft · Issues: #300, #307, #317, #319
 
 DA-FOS is the next large stage of Denis Aviation: one operating system of the airline that joins the personal flight planner, the schedule, pre-booking, the fleet, pre-flight preparation and pilot analytics. The existing Live Flight, the booking service and SkyClub become its components and are not rewritten. Requirement: DA-FR-182 in [RAD](RAD.md).
 
@@ -19,17 +19,17 @@ The online flight is extended with the stages of planning and pre-booking; its c
 
 ## Stages
 
-| Stage | Content                                                    | Priority | Status                                                  |
-| ----- | ---------------------------------------------------------- | -------- | ------------------------------------------------------- |
-| 1     | Flight planner, schedule, next flight from the schedule    | P0       | Built in #300 (DA-SC-62 to 65, DA-UC-48 to 50, PLAN)    |
-| 2     | Pre-booking of published flights                           | P0       | Built in #307 (DA-SC-67 to 71, DA-UC-51 to 53, TCS-PRE) |
-| 3     | Fleet with individual aircraft                             | P1       | Not started                                             |
-| 4     | SimBrief integration and pre-flight preparation            | P1       | Not started                                             |
-| 5     | Pilot analytics and the personal log (cuts below)          | P1       | Not started                                             |
-| 6     | Automatic choice of routes                                 | P1       | Not started                                             |
-| 7     | Chains of flights and transfers; vote for new destinations | P2       | Not started                                             |
-| 8     | Replay of flights for passengers                           | P2       | Not started                                             |
-| 9     | Virtual view from the seat; virtual economy                | P3, P4   | Not started                                             |
+| Stage | Content                                                                      | Priority | Status                                                  |
+| ----- | ---------------------------------------------------------------------------- | -------- | ------------------------------------------------------- |
+| 1     | Flight planner, schedule, next flight from the schedule                      | P0       | Built in #300 (DA-SC-62 to 65, DA-UC-48 to 50, PLAN)    |
+| 2     | Pre-booking of published flights                                             | P0       | Built in #307 (DA-SC-67 to 71, DA-UC-51 to 53, TCS-PRE) |
+| 3     | Fleet with individual aircraft                                               | P1       | Built in #319 (DA-SC-74 to 76, DA-UC-55, 56, FLT)       |
+| 4     | SimBrief integration and pre-flight preparation                              | P1       | Not started                                             |
+| 5     | Pilot analytics and the personal log (cuts below)                            | P1       | Not started                                             |
+| 6     | Automatic choice of routes                                                   | P1       | Not started                                             |
+| 7     | Chains of flights and transfers; vote for new destinations                   | P2       | Not started                                             |
+| 8     | Replay of flights for passengers                                             | P2       | Not started                                             |
+| 9     | Virtual economy; the view from the seat is dropped by the owner (28.12.2026) | P4       | Not started                                             |
 
 ## What exists in the repository (checked 28.12.2026, main c09f10b)
 
@@ -38,7 +38,7 @@ The online flight is extended with the stages of planning and pre-booking; its c
 | One current flight                 | `liveFlight/current`, followed from the VATSIM feed or the collector (`booking-service/tracker.js`)              |
 | Next flight                        | By hand in «Админка» (`/admin/flight-data`, DA-FR-130) or from the pre-filed VATSIM plan (DA-FR-152)             |
 | Own calendar of flights            | Not found                                                                                                        |
-| Individual aircraft                | Not found: only types (renderer and cabin templates, [FLEET](FLEET.md))                                          |
+| Individual aircraft                | Since #319: `booking-service/fleet.js`; before only types (renderer and cabin templates, [FLEET](FLEET.md))      |
 | Series of flights                  | Not found                                                                                                        |
 | Separate backend and authorisation | Not needed: the planner is a block of «Админка» and uses the owner's identity of the booking service (DA-FR-186) |
 
@@ -63,6 +63,12 @@ Code: `booking-service/schedule.js` keeps all flights in one document `flightSch
 - A replaced ticket, a cancelled flight and a new departure time are announced in every channel that is on (DA-FR-197, #314; DA-FR-198, #317).
 - Only the administrator cancels a ticket, in «Кто на борту»; a passenger cannot (DA-FR-199, #317).
 
+## Stage 3 in short (#319)
+
+- On the base of Volanta: an aircraft is made by its first flight, follows its flights by itself and has a location, hours and a history (DA-FR-200, 201). Volanta has no public access to its data that we could find, so the values it already holds are entered once by hand (DA-FR-204).
+- The registration comes from the filed plan: SimBrief writes it as `REG/` in the remarks. On 28.12.2026 1902 of 2015 pilots in the VATSIM feed had it.
+- Code: `booking-service/fleet.js` keeps the fleet in one document `fleet/current`; `src/fleet/main.js` is the public part, `src/admin/fleet.js` the block of the owner.
+
 ## Decisions of the owner (28.12.2026)
 
 1. The next flight: live, then the VATSIM plan, then the schedule (DA-FR-185). The flight entered by hand is a line of the live flight only.
@@ -74,6 +80,7 @@ Code: `booking-service/schedule.js` keeps all flights in one document `flightSch
 7. The fare without a filed plan uses the estimated block time, distance / 830 km/h + 30 minutes, for published flights only; the rule of #89 stays for every other flight (DA-FR-190).
 8. A change of aircraft cancels the old ticket and puts a new one, «Замена рейса», below it, with a realistic animation (DA-FR-195, 196).
 9. A passenger does not cancel a ticket; the administrator can (DA-FR-199).
+10. Sources of the later stages: the fleet follows the site and Volanta; stage 4 uses SimBrief; stage 5 joins what the site has; stage 6 uses the service where2fly; stages 7 to 9 follow, without the view from the seat.
 
 ## Still open
 
