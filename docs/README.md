@@ -17,6 +17,7 @@ Start with [engineering baseline](ENGINEERING_BASELINE.md). Existing functionali
 | [Security review before 4.0.0](SECURITY_REVIEW_4_0.md)               | Self-review of the 4.0.0 changes: verified, not verified, accepted limits                            |
 | [Release notes 4.0](RELEASE_NOTES_4_0.md)                            | What changed in 4.0 and what to check after deployment                                               |
 | [Roadmap and traceability](ROADMAP_TRACEABILITY.md)                  | Proposed work packages, dependencies and requirement mappings                                        |
+| [DA-FOS](DA_FOS.md)                                                  | Map of the Flight Operations System: stages, priorities, what exists                                 |
 | [Test strategy](TEST_STRATEGY.md)                                    | Proposed acceptance, security and regression cases                                                   |
 | [Future passenger experience](FUTURE_VATSIM_PASSENGER_EXPERIENCE.md) | Chronological owner refinements; latest explicit refinements supersede earlier conflicting proposals |
 | [Repository workflow](../AGENTS.md)                                  | Issue, branch, PR, verification and security rules                                                   |
