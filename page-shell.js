@@ -137,7 +137,7 @@
     // On a phone the shade behind the sheet belongs to <details> itself.
     if (event.target === explore || !explore.contains(event.target)) closeMenu();
   });
-  // The guide closes the menu that opened it (DA-FR-252).
+  // The guide closes the menu that opened it (DA-FR-255).
   document.addEventListener('aviation:guide', closeMenu);
 
   // Blocks above the target of a link are filled after the page opens: the target keeps its place

@@ -19,7 +19,7 @@
   ],
   "static": { "index.html": "d2b2481694ec630ce78d2b00497313c6d25339ecade9ff07e9bd3ea4fb2254ef" },
   "renderer": "9b5054080a9bd04374c321fb9dcf3abd7d0e48489a64dff9c076ab42f87a4245",
-  "stylesheet": "a546dc3f8732a626864dfc592acdbd04264eb064c496bf292fdfb2f756c4509c",
+  "stylesheet": "bc63681bd81740b13d6cac08c593b0838239ec989e3760db3cce5f6738d98cde",
   "gallery": "5dfe94faa660912a70a26a1d4f45d43e7b3687f731fffbd75da925bfdfd07e86",
   "reviewedChange": { "date": "2026-12-28", "scope": "requests list" }
 }

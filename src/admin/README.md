@@ -3,6 +3,7 @@
 The page of the administrator, `/admin/` (DA-FR-130, DA-FR-177). Bundled by `npm run build` into the root `admin-page.js`.
 
 - `main.js`: sign-in, flight data, discount, SkyClub passengers, refresh every minute.
+- `panel.js`: the side panel, one section at a time, counters and the summary (DA-FR-252, 253).
 - `aboard.js`: the aircraft with the passengers; the drawing is `src/booking/seat-map.js` in its manifest mode.
 - `review.js`: correction of a flown ticket.
 - `schedule.js`: «Мои рейсы», the flight planner of the owner (DA-FR-183, DA-FR-186).

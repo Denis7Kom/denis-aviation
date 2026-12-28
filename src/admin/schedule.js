@@ -169,7 +169,7 @@ const element = (tag, className, content) => {
 };
 
 // «Мои рейсы»: the owner's flight planner (DA-UC-48, DA-UC-49).
-export function createSchedule(card, send, { showAboard, prepare }) {
+export function createSchedule(card, send, { showAboard, prepare, changed }) {
   const find = (name) => card.querySelector('[data-schedule-' + name + ']');
   const [form, list, add, status, back] = ['form', 'list', 'add', 'status', 'back'].map(find);
   const field = form.elements;
@@ -410,6 +410,7 @@ export function createSchedule(card, send, { showAboard, prepare }) {
     );
     if (!flights.length && !status.dataset.note) note(status, 'scheduleEmpty');
     else if (flights.length && status.dataset.note === 'scheduleEmpty') note(status, '');
+    changed(flights);
   }
 
   add.addEventListener('click', () => open());
