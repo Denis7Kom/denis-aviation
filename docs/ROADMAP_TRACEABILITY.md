@@ -136,3 +136,4 @@ Accessibility requirements DA-A11Y-01–10 and cases A11Y-01–10 extend DA-NFR-
 - #329: DA-SC-87, DA-SC-88 → DA-UC-63 → TCS-RPL-01 to TCS-RPL-04, DA-FR-222 to 225; `booking-service/flight-track.js`, `src/replay/track.js`, `src/replay/player.js`, `tests/replay.cjs`.
 - #331: DA-SC-89, DA-SC-90 → DA-UC-64 → TCS-ECO-01 to TCS-ECO-03, DA-FR-226 to 228; `booking-service/economy.js`, `src/admin/economy.js`, `tests/economy.cjs`.
 - #339: DA-FR-156, DA-FR-218 → TCS-BOOK-20; `src/booking/main.js`, `tests/booking-start.cjs`.
+- #348: DA-FR-127, DA-NFR-001 → TCS-NAV-07; `style.css`, `tests/list-arrows.cjs`.
