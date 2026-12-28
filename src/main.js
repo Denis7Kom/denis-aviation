@@ -1140,7 +1140,38 @@ import {
     }
     return earthContext.getImageData(0, 0, 1440, 720).data;
   }
+  // The Earth of Three.js is read when a globe comes near; until then, without WebGL and with a
+  // request to save data the flat drawing below stays (DA-FR-238).
+  let earthScene = null;
+  function readEarthScene() {
+    const script = document.createElement('script');
+    script.src = document.body.dataset.siteRoot + 'globe-scene.js?v=350';
+    script.addEventListener('load', () => {
+      try {
+        earthScene = window.DKEarth(window.DK_LAND ?? []);
+      } catch {
+        return;
+      }
+      if (ready) draw();
+    });
+    document.head.append(script);
+  }
+  const globePanels = $$('#globe, #route-globe');
+  if (globePanels.length && 'IntersectionObserver' in window && !navigator.connection?.saveData) {
+    const near = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some(({ isIntersecting }) => isIntersecting)) return;
+        near.disconnect();
+        readEarthScene();
+      },
+      { rootMargin: '400px' },
+    );
+    globePanels.forEach((panel) => near.observe(panel));
+  }
   function drawEarth(c, cx, cy, r, lat, lon, key) {
+    // The map of airports shows day and night of this minute, a flight of the log does not.
+    const view = { x: cx, y: cy, radius: r, latitude: lat, longitude: lon, now: key === 'bases' };
+    if (earthScene?.(c, view)) return;
     earthPixels ??= sampleEarthTexture();
     let cache = earthCache.get(key);
     if (!cache) {

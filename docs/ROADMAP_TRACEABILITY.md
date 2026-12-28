@@ -142,5 +142,6 @@ Accessibility requirements DA-A11Y-01–10 and cases A11Y-01–10 extend DA-NFR-
 - #344: DA-SC-92 → DA-UC-58 → TCS-LOG-05, DA-FR-231; `tools/flight-collector/landing.mjs`, `SimReader.cs`, `src/flight-lifecycle/phase.js`, `firestore.rules`, `booking-service/flight-log.js`.
 - #351: DA-SC-93 → DA-UC-66 → TCS-CMD-01 to TCS-CMD-03, DA-FR-232, 233, DA-NFR-012, 013; `src/palette/`, `src/motion/enter.ts`, `tsconfig.json`, `page-shell.js`, `tests/palette.cjs`.
 - #352: DA-SC-94, DA-SC-95 → DA-UC-67 → TCS-MOV-01 to TCS-MOV-04, DA-FR-234 to 237; `src/motion/`, `vendor/gsap/`, `style.css`, `scripts/build-pages.mjs`, `src/live-flight/main.js`, `page-shell.js`, `tests/movement.cjs`.
+- #353: DA-SC-96 → DA-UC-68 → TCS-GLB-01 to TCS-GLB-03, DA-FR-238, 239; `src/globe/`, `src/main.js`, `vendor/LICENSES.md`, `tests/globe.cjs`.
 - #48: DA-FR-147 → TCS-NOT-15; `src/account/channels.js`, `tests/push-switch.cjs`.
 - #336: DA-NFR-011 → TCS-TRACK-09; `booking-service/vatsim.js`, `booking-service/firestore.js`, `tests/network-tracker.cjs`.
