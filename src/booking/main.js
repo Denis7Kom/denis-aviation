@@ -161,12 +161,17 @@ function node(tag, text = '', className = '') {
 const PLAN_RETRY = 20_000;
 const beforeOpening = ['closed', 'noPlan'];
 const quietStates = ['', 'opening', 'loading', 'pending', 'closed', 'noPlan'];
+const shownMessage = () =>
+  docked?.dataset.flight === 'planned' && beforeOpening.includes(message) ? 'opening' : message;
+// DA-FR-180: the silhouette of an aircraft holds the place of the scheme and the message.
+const waiting = () =>
+  !itinerary && !ticket && ['loading', 'opening'].includes(shownMessage()) && !docked?.hidden;
 function statusText(id) {
   message = id;
-  const shown = docked?.dataset.flight === 'planned' && beforeOpening.includes(id) ? 'opening' : id;
+  const shown = shownMessage();
   status.textContent = shown ? (copy()[shown] ?? copy().unavailable) : '';
-  // The button shows the wait; the words are for a screen reader and do not move the ticket.
-  status.classList.toggle('sr-only', shown === 'pending');
+  // The button or the silhouette shows the wait; the words are for a screen reader.
+  status.classList.toggle('sr-only', shown === 'pending' || waiting());
   status.dataset.tone = quietStates.includes(shown) ? '' : 'error';
 }
 
@@ -342,9 +347,10 @@ function renderDraft() {
 function render() {
   if (docked) docked.hidden = [undefined, 'none'].includes(docked.dataset.flight);
   const open = Boolean(itinerary && !ticket);
-  mapNode.hidden = !open;
-  lead.hidden = !open;
-  scheme.show(open ? layout() : null, taken, seat?.id ?? '', locale());
+  const wait = waiting() ? copy()[shownMessage()] : '';
+  lead.hidden = !open && !wait;
+  if (wait) scheme.wait(wait, locale());
+  else scheme.show(open ? layout() : null, taken, seat?.id ?? '', locale(), itinerary?.id);
   form.hidden = !open || !seat;
   if (!form.hidden) renderDraft();
   statusText(message);

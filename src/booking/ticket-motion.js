@@ -15,7 +15,7 @@ const TIMING = {
   fall: 0.6,
   print: 1,
 };
-const still = () =>
+export const still = () =>
   matchMedia('(prefers-reduced-motion: reduce)').matches ||
   document.documentElement.classList.contains('motion-off');
 
