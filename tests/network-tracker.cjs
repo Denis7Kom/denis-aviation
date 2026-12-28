@@ -266,6 +266,30 @@ const { readFileSync } = require('node:fs');
   assert.deepEqual(pc.store.commits, [
     ['liveFlight/current', 'flightHistory/' + flight.id, STATE_PATH],
   ]);
+
+  // TCS-TRACK-08: a flight completed by the collector is credited without opening the cabinet.
+  for (const offline of [true, false]) {
+    const done = { ...parked, id: 'b0b12c34-6d78-4123-a4f6-000000000001', autoArrivalGate: 'A12' };
+    const landed = session({
+      'liveFlight/current': done,
+      ['flightHistory/' + done.id]: { ...done, collector: 'pc' },
+      'reservationBookings/r1': { uid: 'u1', flight: done.id },
+      'reservationUsers/u1/tickets/r1': { ...ticket, id: done.id, reference: 'r1' },
+      'reservationUsers/u1/profile/current': { nickname: 'P1' },
+    });
+    const after = Math.ceil((done.telemetryTime - start) / MINUTE) + 1;
+    const stand = offline ? [] : [[ULLI, 0, 80]];
+    await landed.at(after, stand);
+    assert.equal(await creditNextTickets(landed.store), 1);
+    const journey = landed.store.documents.get('reservationUsers/u1/journeys/' + done.id);
+    assert.equal(journey.durationMs, done.blockOnAt - done.blockOffAt);
+    const { length } = landed.store.commits;
+    await landed.at(after + 1, stand);
+    assert.equal(await creditNextTickets(landed.store), 0);
+    assert.equal(landed.store.commits.length, length, 'queued once');
+    assert.deepEqual(landed.current(), done, 'the record of the collector is not changed');
+  }
+
   const idle = session();
   await idle.at(0, []);
   assert.equal(idle.store.commits.length, 0);

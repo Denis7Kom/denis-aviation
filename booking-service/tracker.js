@@ -242,6 +242,10 @@ export function stepNetwork(flight, state, observation, now, allocateId) {
   return { flight: next, state: sample(next.id, observation, 0) };
 }
 
+// A flight is queued once, whoever completed it: this service, the collector or the owner by hand.
+const unqueued = (flight, credits) =>
+  flight?.status === 'completed' && ![credits?.flight, credits?.queued].includes(flight.id);
+
 // Follows the owner's flight once a minute while the collector on the owner's computer is
 // silent (DA-FR-145). The collector has better evidence, so its fresh record is never touched.
 export async function trackFlight({ store, feed, now, allocateId = () => crypto.randomUUID() }) {
@@ -251,7 +255,13 @@ export async function trackFlight({ store, feed, now, allocateId = () => crypto.
   if (!['live', 'offline'].includes(observation.status)) return 'skipped';
   if (observation.status === 'offline') {
     const flight = await store.get(CURRENT_PATH);
-    if (flight?.status !== 'active' && stepPlan(flight, plan, now, allocateId) === flight)
+    const waiting =
+      flight?.status === 'completed' && unqueued(flight, await store.get(CREDITS_PATH));
+    if (
+      flight?.status !== 'active' &&
+      !waiting &&
+      stepPlan(flight, plan, now, allocateId) === flight
+    )
       return 'idle';
   }
   return store.transaction(async (tx) => {
@@ -270,22 +280,30 @@ export async function trackFlight({ store, feed, now, allocateId = () => crypto.
       planned === flight
         ? stepNetwork(flight, state, observation, now, allocateId)
         : { flight: planned, state };
-    if (step.flight === flight) return { result: 'unchanged', writes: [] };
+    const set = (path, exists, data) => (exists ? tx.update(path, data) : tx.create(path, data));
+    // Queued in the same transaction, so a completed flight never misses its credits.
+    const landed = [step.flight, flight].find((item) => unqueued(item, credits));
+    const queue = landed
+      ? [
+          set(CREDITS_PATH, credits, {
+            flight: landed.id,
+            queued: landed.id,
+            after: '',
+            attempts: 0,
+          }),
+        ]
+      : [];
+    if (step.flight === flight) return { result: landed ? 'queued' : 'unchanged', writes: queue };
 
     const updatedAt = new Date(now);
     const { collector, ...projection } = step.flight;
-    const set = (path, exists, data) => (exists ? tx.update(path, data) : tx.create(path, data));
     const same = step.flight.id === flight?.id;
     const writes = [
       set(CURRENT_PATH, current, { ...projection, updatedAt }),
       set(historyPath(step.flight.id), same && archive, { ...projection, collector, updatedAt }),
     ];
     if (step.state !== state) writes.push(set(STATE_PATH, state, step.state));
-    // Queued in the same transaction, so a completed flight never misses its credits.
-    if (step.flight.status === 'completed') {
-      const queue = { flight: step.flight.id, after: '', attempts: 0 };
-      writes.push(set(CREDITS_PATH, credits, queue));
-    }
+    writes.push(...queue);
     // A flight left behind by a new one ends without a completion.
     if (!same && ['active', 'planned'].includes(archive?.status))
       writes.push(tx.update(historyPath(flight.id), { ...uncertain(archive), updatedAt }));
