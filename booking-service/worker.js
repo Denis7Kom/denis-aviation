@@ -2,7 +2,7 @@ import { resolveCabinLayout } from '../src/data/cabin-layouts.js';
 import { phasePermitsBooking } from '../src/flight-lifecycle/phase.js';
 import { estimatedMinutes, quoteFare, supportsRoute } from './fare.js';
 import { dailyHours } from './pilot-hours.js';
-import { currentTicket, openForBooking, scheduledItinerary } from './prebooking.js';
+import { currentTicket, departureOf, openForBooking, scheduledItinerary } from './prebooking.js';
 import { CREDITS_PATH, trackFlight } from './tracker.js';
 import { filedRoute, readFeed, vatsimPlan } from './vatsim.js';
 import { rankTop } from './ranking.js';
@@ -30,7 +30,13 @@ import { searchAirports } from './where2fly.js';
 import { FLEET_PATH, publicFleet, removeAircraft, saveAircraft, settleFleet } from './fleet.js';
 import { STATE_PATH, readLog, saveLogged, settleLog } from './flight-log.js';
 import { readEconomy, saveRates } from './economy.js';
-import { fillChecklist, listChecklists, readChecklist, released } from './checklist.js';
+import {
+  fillChecklist,
+  listChecklists,
+  readChecklist,
+  released,
+  releasedFlight,
+} from './checklist.js';
 import {
   STAFF_PATH,
   answerInvitation,
@@ -102,10 +108,15 @@ function currentItinerary(flight, now) {
 
 // The live flight under its usual rules. As a flight of the schedule it keeps its planned time.
 async function liveOffer(live, own, now, filedMinutes) {
-  if (own?.status === 'cancelled') throw new BookingError('closed');
+  // A flight that is not public is never sold, whatever is filed (DA-FR-330).
+  if (own && !['published', 'departed'].includes(own.status)) throw new BookingError('closed');
   const itinerary = currentItinerary(live, now);
   const minutes = await filedMinutes(itinerary);
-  const planned = own ? { departsAt: live.departsAt || own.departsAt, scheduled: true } : {};
+  const planned = own
+    ? { departsAt: departureOf(own, live), scheduled: true }
+    : live.departsAt
+      ? { departsAt: live.departsAt }
+      : {};
   return { itinerary: { ...itinerary, ...planned }, minutes, open: phasePermitsBooking, of: live };
 }
 
@@ -119,7 +130,18 @@ const scheduledOffer = (flight) => ({
 
 // The flight that sells tickets under this id: the live flight with a filed plan, otherwise a
 // published flight before its departure (DA-FR-188, 189).
-async function offer(id, live, flights, now, filedMinutes) {
+async function offer(id, live, flights, now, filedMinutes, ready = new Set()) {
+  // The release closes the sale (DA-FR-335).
+  if (ready.has(id || live?.id)) {
+    if (id) throw new BookingError('closed');
+    return offer(
+      '',
+      null,
+      flights.filter((flight) => !ready.has(flight.id)),
+      now,
+      filedMinutes,
+    );
+  }
   const own = flights.find((flight) => flight.id === (id || live?.id));
   if (id && id !== live?.id) {
     if (!openForBooking(own, now)) throw new BookingError('closed');
@@ -136,7 +158,7 @@ async function offer(id, live, flights, now, filedMinutes) {
     const next = id
       ? waiting
       : flights
-          .filter((flight) => openForBooking(flight, now))
+          .filter((flight) => openForBooking(flight, now) && !ready.has(flight.id))
           .filter((flight) => flight === waiting || flight.id !== live?.id)
           .sort((a, b) => a.departsAt - b.departsAt)[0];
     if (!next) throw error;
@@ -145,10 +167,10 @@ async function offer(id, live, flights, now, filedMinutes) {
 }
 
 // The flights to choose from above the scheme.
-function choice({ itinerary }, live, flights, now) {
+function choice({ itinerary }, live, flights, now, ready) {
   const { id, departsAt = 0, departure, arrival, aircraft } = itinerary;
   const others = flights
-    .filter((flight) => flight.id !== id)
+    .filter((flight) => flight.id !== id && !ready.has(flight.id))
     .filter((flight) =>
       flight.id === live?.id
         ? flight.status === 'published' && phasePermitsBooking(live, now)
@@ -295,8 +317,11 @@ async function reserve(store, uid, input, now, filedMinutes) {
       return { result: ticket, writes: [] };
     }
 
-    const sale = await offer(input.flight, live, listed(schedule), now(), filedMinutes);
+    const flights = listed(schedule);
+    const sale = await offer(input.flight, live, flights, now(), filedMinutes);
     const { itinerary } = sale;
+    const planned = flights.find(({ id }) => id === itinerary.id);
+    if (await releasedFlight(tx, planned)) throw new BookingError('closed');
     const seat = selectedSeat(itinerary, input);
     const flightPath = 'reservationFlights/' + itinerary.id;
     const seatPath = flightPath + '/seats/' + seat.id;
@@ -374,6 +399,8 @@ export function bookingApi({
     if (!Number.isInteger(minutes)) throw new BookingError('noPlan');
     return minutes;
   };
+  // Is the plan of this live flight still filed?
+  const filed = async (live) => Number.isInteger(await plan(live, now()));
   return async (request, env) => {
     const origin = request.headers.get('origin');
     const allowed = (env.BOOKING_ORIGINS ?? '').split(',').map((item) => item.trim());
@@ -404,7 +431,8 @@ export function bookingApi({
           store.get(SCHEDULE_PATH),
         ]);
         const flights = listed(schedule);
-        const sale = await offer(wanted, live, flights, now(), filedMinutes);
+        const ready = await released(store);
+        const sale = await offer(wanted, live, flights, now(), filedMinutes, ready);
         const { itinerary } = sale;
         const flightPath = 'reservationFlights/' + itinerary.id;
         const [bound, seats, settings, hidden] = await Promise.all([
@@ -422,7 +450,7 @@ export function bookingApi({
           passengers: Object.fromEntries(named.map(({ id, name }) => [id, name])),
           discountPercent: discountOf(settings),
           ...(sale.estimated ? { estimatedMinutes: sale.minutes } : {}),
-          flights: choice(sale, live, flights, now()),
+          flights: choice(sale, live, flights, now(), ready),
         };
         availability.set(wanted, { value, at: now() });
         return response(value);
@@ -439,7 +467,8 @@ export function bookingApi({
         if (scheduleCache && now() - scheduleCache.at < 30_000)
           return response(scheduleCache.value);
         const store = await connect(env);
-        const [value, ready] = await Promise.all([publicSchedule(store, now()), released(store)]);
+        const ready = await released(store);
+        const value = await publicSchedule(store, now(), { ready, filed });
         // Passengers see the mark and nothing else of the checklist (DA-FR-288).
         for (const flight of value.flights)
           if (flight.status === 'published' && ready.has(flight.id)) flight.released = true;
@@ -603,7 +632,10 @@ export function bookingApi({
           ? { uid, name: 'Denis Komarov', rights: RIGHTS }
           : { uid, name: member.name, rights: member.rights };
         const result = await fillChecklist(store, by, input, now());
-        if (input.action !== 'save') scheduleCache = null;
+        if (input.action !== 'save') {
+          scheduleCache = null;
+          availability.clear();
+        }
         return response(result);
       }
       if (pathname === '/account/reconcile') return response(await reconcileAccount(store, uid));
@@ -638,14 +670,14 @@ export function bookingApi({
         return response(result);
       }
       if (pathname === '/admin/schedule') {
-        if (request.method === 'GET') return response(await ownSchedule(store));
+        if (request.method === 'GET') return response(await ownSchedule(store, now()));
         const input = await body(request);
         const run = { save: saveFlight, end: endFlight, remove: removeFlight };
         if (!Object.hasOwn(run, input?.action)) throw new BookingError('invalid', 400);
-        const result = await run[input.action](store, uid, input, now());
+        const result = await run[input.action](store, uid, input, now(), { filed });
         scheduleCache = null;
         availability.clear();
-        return response({ ...result, flights: await ownFlights(store, result.flights) });
+        return response({ ...result, flights: await ownFlights(store, result.flights, now()) });
       }
       if (pathname === '/admin/fleet') {
         if (request.method === 'GET') return response(publicFleet(await store.get(FLEET_PATH)));

@@ -1,10 +1,56 @@
 import { voteRows, voteState, voteWords } from '../data/vote-words.js';
+import { confirm } from './confirm.js';
 import { language, note } from './copy.js';
 
 const text = {
-  ru: { plan: 'Запланировать', end: 'Завершить голосование', remove: 'Удалить', sure: 'Точно?' },
-  en: { plan: 'Plan it', end: 'End the vote', remove: 'Delete', sure: 'Are you sure?' },
-  it: { plan: 'Pianifica', end: 'Chiudi la votazione', remove: 'Elimina', sure: 'Confermi?' },
+  ru: {
+    ...{ plan: 'Запланировать', end: 'Завершить голосование', remove: 'Удалить' },
+    back: 'Вернуться',
+    windows: {
+      end: {
+        title: 'Завершение голосования',
+        end: 'Голосовать больше будет нельзя, пассажиры увидят итог. Открыть это голосование снова нельзя.',
+        sure: 'Завершить голосование',
+      },
+      remove: {
+        title: 'Удаление голосования',
+        end: 'Голосование и все голоса исчезнут с сайта. Вернуть их нельзя.',
+        sure: 'Удалить голосование',
+      },
+    },
+  },
+  en: {
+    ...{ plan: 'Plan it', end: 'End the vote', remove: 'Delete' },
+    back: 'Go back',
+    windows: {
+      end: {
+        title: 'End of the vote',
+        end: 'Nobody can vote any more and passengers see the result. This vote cannot be opened again.',
+        sure: 'End the vote',
+      },
+      remove: {
+        title: 'Deletion of the vote',
+        end: 'The vote and all its votes leave the site. They cannot be brought back.',
+        sure: 'Delete the vote',
+      },
+    },
+  },
+  it: {
+    ...{ plan: 'Pianifica', end: 'Chiudi la votazione', remove: 'Elimina' },
+    back: 'Indietro',
+    windows: {
+      end: {
+        title: 'Chiusura della votazione',
+        end: 'Non si potrà più votare e i passeggeri vedranno il risultato. Questa votazione non si può riaprire.',
+        sure: 'Chiudi la votazione',
+      },
+      remove: {
+        title: 'Eliminazione della votazione',
+        end: 'La votazione e tutti i voti spariscono dal sito. Non si possono recuperare.',
+        sure: 'Elimina la votazione',
+      },
+    },
+  },
 };
 const errors = {
   ...{ voteCount: 'voteCount', voteTwice: 'voteCount', airport: 'scheduleAirport' },
@@ -47,13 +93,8 @@ export function createVote(card, { read, send, plan }) {
     const labels = text[language()];
     const node = element('button', 'button', labels[action]);
     node.type = 'button';
-    node.addEventListener('click', () => {
-      // The second press confirms what cannot be taken back.
-      if (node.dataset.sure) return run({ action });
-      node.dataset.sure = 'true';
-      node.textContent = labels.sure;
-      node.setAttribute('aria-label', `${labels[action]}. ${labels.sure}`);
-      node.addEventListener('blur', render, { once: true });
+    node.addEventListener('click', async () => {
+      if (await confirm({ ...labels.windows[action], back: labels.back })) run({ action });
     });
     return node;
   }

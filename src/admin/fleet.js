@@ -1,11 +1,39 @@
 import { aircraftName, aircraftTypes } from '../data/aircraft-types.js';
 import { airframeWords, flightTime, placeName } from '../data/airframe-words.js';
+import { confirm } from './confirm.js';
 import { language, note } from './copy.js';
 
 const text = {
-  ru: { edit: 'Изменить', remove: 'Удалить', sure: 'Точно?' },
-  en: { edit: 'Edit', remove: 'Delete', sure: 'Are you sure?' },
-  it: { edit: 'Modifica', remove: 'Elimina', sure: 'Confermi?' },
+  ru: {
+    edit: 'Изменить',
+    remove: 'Удалить',
+    window: {
+      title: 'Удаление борта',
+      end: 'Борт исчезнет из авиапарка. Записи о прошлых рейсах останутся. Вернуть его можно, только добавив заново.',
+      sure: 'Удалить борт',
+      back: 'Вернуться',
+    },
+  },
+  en: {
+    edit: 'Edit',
+    remove: 'Delete',
+    window: {
+      title: 'Deletion of the aircraft',
+      end: 'The aircraft leaves the fleet. Records of past flights stay. To have it back you add it again.',
+      sure: 'Delete the aircraft',
+      back: 'Go back',
+    },
+  },
+  it: {
+    edit: 'Modifica',
+    remove: 'Elimina',
+    window: {
+      title: 'Eliminazione dell’aereo',
+      end: 'L’aereo lascia la flotta. I voli passati restano registrati. Per riaverlo bisogna aggiungerlo di nuovo.',
+      sure: 'Elimina l’aereo',
+      back: 'Indietro',
+    },
+  },
 };
 const errors = {
   registration: 'fleetRegistration',
@@ -111,18 +139,10 @@ export function createFleet(card, send, changed) {
         const buttons = element('div', 'admin-buttons', '');
         buttons.append(
           button('edit', item, labels, () => open(item)),
-          button('remove', item, labels, async (node) => {
-            if (node.dataset.sure) {
-              if (await run('remove', { id: item.id })) add.focus();
-              return;
-            }
-            node.dataset.sure = 'true';
-            node.textContent = labels.sure;
-            node.setAttribute(
-              'aria-label',
-              `${labels.remove}: ${item.registration}. ${labels.sure}`,
-            );
-            node.addEventListener('blur', render, { once: true });
+          button('remove', item, labels, async () => {
+            const lead = `${item.registration}, ${aircraftName(item.aircraft)}.`;
+            if (!(await confirm({ ...labels.window, lead }))) return;
+            if (await run('remove', { id: item.id })) add.focus();
           }),
         );
         row.append(

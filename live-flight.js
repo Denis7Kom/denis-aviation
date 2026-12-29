@@ -1480,7 +1480,7 @@
     return flight2?.status === "planned" && Number.isSafeInteger(flight2.departsAt) && now <= flight2.departsAt + PLAN_KEPT;
   }
   function phasePermitsBooking(flight2, now) {
-    if (awaitsDeparture(flight2, now)) return true;
+    if (awaitsDeparture(flight2, now)) return !flight2.boardingClosed;
     return flight2?.status === "active" && !flight2.boardingClosed && recent(flight2.telemetryTime, now, TELEMETRY_MAX_AGE) && DEPARTURE_PHASES.includes(flight2.phase);
   }
   function stationaryArrival(flight2, observation2) {

@@ -151,7 +151,21 @@ const { readFileSync } = require('node:fs');
   assert.equal(dropped.current().timingReliable, true);
   await dropped.at(23, []);
   assert.equal(dropped.current().status, 'uncertain');
-  assert.equal(dropped.current().timingReliable, false);
+  assert.equal(dropped.current().timingReliable, true, 'the first movement was seen');
+  // TCS-LOGIC-07: 40 minutes later it is still the same flight in the air (DA-FR-333).
+  const later = start + 51 * MINUTE;
+  await dropped.at(52, [[between(0.8), 450, 34000, { logon: later }]]);
+  assert.deepEqual([dropped.current().id, dropped.current().status], [id, 'active']);
+
+  // Seen again on the ground after the silence: nobody has seen the landing, the owner decides.
+  const unseen = session();
+  await fly(unseen, 9);
+  const lostId = unseen.current().id;
+  await unseen.at(40, []);
+  await unseen.at(41, [[ULLI, 0, 80, { logon: start + 40 * MINUTE }]]);
+  assert.equal(unseen.current().id, lostId);
+  assert.equal(unseen.current().status, 'uncertain');
+  assert.equal(unseen.store.documents.get('flightHistory/' + lostId).status, 'uncertain');
 
   const air = session();
   await air.at(0, [[between(0.5), 450, 34000]]);

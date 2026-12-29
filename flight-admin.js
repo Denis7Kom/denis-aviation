@@ -197,9 +197,9 @@ export function createFlightAdmin(shell, db, firestore, isAdmin) {
         });
       });
       message(
-        'Полёт закрыт без подтверждённого завершения',
-        'Flight closed without completion',
-        'Volo chiuso senza completamento',
+        'Полёт закрыт. Засчитать часы или нет, решите кнопкой «Завершить» в «Моих рейсах»',
+        'The flight is closed. Decide about the hours with “Complete” in “My flights”',
+        'Volo chiuso. Decidi se contare le ore con «Completa» in «I miei voli»',
       );
     } catch {
       message(
