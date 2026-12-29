@@ -2121,7 +2121,7 @@ async function start() {
     } catch (_) {
       serviceConfig = {};
     }
-    // The form does not wait for the push service (DA-FR-330).
+    // The form does not wait for the push service (DA-FR-340).
     const pushReady = readWorkerPushConfig().then(renderPushStatus);
     if (serviceConfig.secureApi === true) {
       const functionsSdk =

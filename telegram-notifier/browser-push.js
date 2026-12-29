@@ -91,7 +91,7 @@ export async function handleBrowserPush(request, env, fetcher = fetch, authorize
     }
     const language = ['ru', 'en', 'it'].includes(data.language) ? data.language : 'ru';
     if (route === '/push/test') return await sendTest(env, data.token, account, fetcher, authorize);
-    // The device belongs to the account that is signed in on it now (DA-FR-332): what waits for the
+    // The device belongs to the account that is signed in on it now (DA-FR-342): what waits for the
     // former one must not be shown to the new one.
     await env.DB.prepare(
       `DELETE FROM browser_delivery WHERE token = ?
@@ -139,7 +139,7 @@ const sendMessage = (fetcher, token, device, data, ttl) =>
     signal: AbortSignal.timeout(10000),
   });
 
-// A notice that the passenger asks for to see that this device gets them (DA-FR-333).
+// A notice that the passenger asks for to see that this device gets them (DA-FR-343).
 async function sendTest(env, device, account, fetcher, authorize) {
   const own = await env.DB.prepare(
     'SELECT language FROM browser_devices WHERE token = ? AND uid = ?',

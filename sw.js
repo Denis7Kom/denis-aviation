@@ -22,7 +22,7 @@ const PUBLIC_ROUTES = [
 ];
 // A page is kept under one name: with or without index.html, without the words after «?».
 const pageFile = (route) => './' + route + (route.endsWith('.html') ? '' : 'index.html');
-// How long a saved page may wait for the network (DA-FR-331).
+// How long a saved page may wait for the network (DA-FR-341).
 const PATIENCE = 3000;
 const SHELL = [
   ...PUBLIC_ROUTES.map(pageFile),

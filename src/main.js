@@ -862,7 +862,7 @@ import {
     if (!planeMeshes.has(key)) planeMeshes.set(key, buildPlane(a, wireframe));
     return planeMeshes.get(key);
   }
-  // The first model is built after the page is on the screen (DA-FR-334).
+  // The first model is built after the page is on the screen (DA-FR-344).
   let faces = null,
     hangarOpen = false,
     planeDrawRequest = 0;

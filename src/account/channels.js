@@ -97,7 +97,7 @@ const push = {
     if (!on) await forget().catch(() => {});
     return { on };
   },
-  // A real notice to this device, so that the passenger sees that messages come (DA-FR-333).
+  // A real notice to this device, so that the passenger sees that messages come (DA-FR-343).
   async test({ user, app, language }) {
     const { token } = await deviceToken(app);
     await notifier(user, '/push/device', { token, language });
