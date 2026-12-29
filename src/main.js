@@ -17,6 +17,7 @@ import { fleetLink, savedAircraft } from './pages/fleet-links.js';
 import { correction } from './data/game-words.js';
 import { controlHint } from './data/hangar-words.js';
 import { bindModelGestures } from './aircraft/model-gestures.js';
+import { bindLargeModel } from './aircraft/large-model.js';
 import {
   airframe,
   wingGeometry,
@@ -26,6 +27,7 @@ import {
   buildPlane,
   smoothStep,
   aircraftView,
+  aircraftDetail,
   aircraftViews,
 } from './aircraft/geometry.js';
 
@@ -1106,10 +1108,11 @@ import {
         viewPitch = Math.max(-1.2, Math.min(Math.PI / 2 - 0.25, nextPitch));
         $('#rotation').value = Math.round(angle / D);
         visualAngle = angle;
+        if (!motion) visualZoom = modelTarget().zoom * zoom;
         requestPlaneDraw();
       },
       zoom: (value) => {
-        zoom = Math.max(0.8, Math.min(1.75, value));
+        zoom = Math.max(0.8, Math.min(3, value));
         $('#model-zoom').value = Math.round(zoom * 100);
         visualZoom = modelTarget().zoom * zoom;
         autoTurnResume = phase + 7000;
@@ -1118,6 +1121,15 @@ import {
       dragging: (active) => {
         dragging = active;
         autoTurnResume = active ? Infinity : phase + 7000;
+      },
+    });
+  if (model && $('#hangar-large'))
+    bindLargeModel({
+      dialog: $('#hangar-large'),
+      opener: $('#hangar-large-open'),
+      onChange: () => {
+        if (!motion) snapModel();
+        requestPlaneDraw();
       },
     });
   // The page turns the aircraft while the hangar scrolls by (DA-FR-235).
@@ -2604,39 +2616,17 @@ import {
     if (!motion) snapModel();
   }
   function modelPitch() {
-    return fixedView()?.pitch ?? (detail === 'gear' ? -0.32 : detail === 'cockpit' ? 0.3 : 0.25);
+    return modelTarget().pitch;
   }
   function modelTarget() {
     const fixed = fixedView();
     if (fixed) return fixed;
-    return detail === 'cockpit'
-      ? {
-          focus: [
-            0,
-            0.65,
-            -fleet[aircraftIndex].len / 2 + (airframe(fleet[aircraftIndex]).narrow ? 3.1 : 4.6),
-          ],
-          zoom: airframe(fleet[aircraftIndex]).narrow ? 4.1 : 3,
-        }
-      : detail === 'engines'
-        ? {
-            focus: [
-              airframe(fleet[aircraftIndex]).ex,
-              airframe(fleet[aircraftIndex]).engineY || -3.25,
-              airframe(fleet[aircraftIndex]).ez + 2.5,
-            ],
-            zoom: 2.25,
-          }
-        : detail === 'gear'
-          ? {
-              focus: [
-                0,
-                airframe(fleet[aircraftIndex]).narrow ? -1.8 : -3.2,
-                airframe(fleet[aircraftIndex]).narrow ? airframe(fleet[aircraftIndex]).gearZ : 5.8,
-              ],
-              zoom: airframe(fleet[aircraftIndex]).narrow ? 3.0 : 2.15,
-            }
-          : { focus: [0, 0, 0], zoom: airframe(fleet[aircraftIndex]).narrow ? 1.45 : 1 };
+    const target = aircraftDetail(detail, fleet[aircraftIndex]);
+    if (detail !== 'all' || !model?.w || !model.h) return target;
+    // The overview takes the whole stage: seen from the side an aircraft is low, from above it is long.
+    const tall = 34 + 42 * Math.sin(target.pitch + viewPitch) ** 2,
+      fit = Math.min(model.w / 94, model.h / tall) / Math.min(model.w / 94, model.h / 51);
+    return { ...target, zoom: target.zoom * fit };
   }
   function snapModel() {
     gearPosition = gearDown ? 1 : 0;
@@ -2678,9 +2668,7 @@ import {
       detail = b.dataset.detail;
       viewPitch = 0;
       autoTurnResume = phase + 3000;
-      angle =
-        fixedView()?.angle ??
-        (detail === 'engines' ? -12 : detail === 'cockpit' ? 20 : detail === 'gear' ? 35 : 26) * D;
+      angle = fixedView()?.angle ?? modelTarget().angle * D;
       $('#rotation').value = Math.round(angle / D);
       pressDetail();
       if (!motion) snapModel();

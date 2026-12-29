@@ -11788,3 +11788,114 @@ a.schedule-type,
     opacity: 0.45;
   }
 }
+
+/* A larger stage and the hangar over the whole screen (DA-FR-310). */
+@media (min-width: 1000px) {
+  .model-wrap {
+    min-height: clamp(420px, 62svh, 640px);
+  }
+}
+.hangar-top .mode-group {
+  margin-left: auto;
+}
+.hangar-large-open,
+.hangar-large-head button {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 10px 16px;
+  border: 1px solid #2c4468;
+  border-radius: 12px;
+  background: transparent;
+  color: #dbe8f8;
+  font: 600 13px/1.2 var(--sans);
+}
+.hangar-large-open:hover,
+.hangar-large-head button:hover {
+  border-color: #8cc4ff;
+}
+.hangar-large {
+  width: 100vw;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  color: var(--ink);
+  background: #080e18;
+}
+.hangar-large-screen {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  height: 100%;
+  background: radial-gradient(ellipse at 50% 42%, #12304d, #080e18 68%);
+}
+.hangar-large-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 24px;
+}
+.hangar-large-head h2 {
+  flex: 1;
+  margin: 0;
+  font-size: 24px;
+  line-height: 1.2;
+}
+.hangar-large-model {
+  display: grid;
+  min-height: 0;
+}
+.hangar-large .model-wrap {
+  min-height: 0;
+}
+.hangar-large .hangar-tools {
+  gap: 14px 24px;
+  margin: 0;
+  padding: 14px 24px 18px;
+  border-width: 1px 0 0;
+  border-radius: 0;
+}
+@media (min-width: 1100px) {
+  .hangar-large .hangar-tools {
+    grid-template-columns: auto auto minmax(160px, 1fr);
+  }
+}
+@media (max-width: 650px) {
+  .hangar-top {
+    flex-wrap: wrap;
+  }
+  .hangar-large-open {
+    width: 100%;
+  }
+  .hangar-large-head {
+    padding: 8px 16px;
+  }
+  .hangar-large-head h2 {
+    font-size: 18px;
+  }
+  .hangar-large-screen {
+    grid-template-rows: auto minmax(0, 1fr) minmax(0, 40%);
+  }
+  .hangar-large-tools {
+    overflow-y: auto;
+  }
+}
+/* A phone on its side: the controls stand beside the aircraft. */
+@media (max-height: 560px) and (min-width: 560px) {
+  .hangar-large-screen {
+    grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) 280px;
+  }
+  .hangar-large-head {
+    grid-column: 1 / -1;
+    padding-block: 6px;
+  }
+  .hangar-large-tools {
+    overflow-y: auto;
+  }
+  .hangar-large .hangar-tools {
+    grid-template-columns: minmax(0, 1fr);
+    border-width: 0 0 0 1px;
+  }
+}
