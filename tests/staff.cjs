@@ -140,7 +140,7 @@ const { bookingWorld } = require('./helpers/booking-world.cjs');
   const requests = (input, user = 'marco') => w.call('/admin/requests', user, input);
   const { data } = await requests();
   assert.deepEqual([data.requests.length, data.requests[0].id], [1, 'r1']);
-  assert.ok(!JSON.stringify(data).includes('example.org'));
+  assert.ok(!/@/.test(JSON.stringify(data)), 'no email address of the applicant');
   for (const status of ['confirmed', 'completed', 'cancelled', 'new', 'deleted'])
     assert.equal(await error(requests({ id: 'r1', status })), 'invalid');
   assert.equal(await error(requests({ id: 'r2', status: 'declined' })), 'requestClosed');
