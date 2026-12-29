@@ -5,7 +5,7 @@
   height: clamp(145px, 19vw, 210px);
   object-fit: cover;
   object-position: center;
-  background: rgb(var(--slate-6b));
+  background: rgb(var(--slate-5));
   margin-top: 12px;
   border: 1px solid rgb(var(--slate-27));
   opacity: 0.94;
@@ -84,7 +84,7 @@
   border-radius: 999px;
   padding: 10px 16px;
   color: rgb(var(--slate-83));
-  background: rgb(var(--slate-6b));
+  background: rgb(var(--slate-9));
   font:
     600 13px Manrope,
     sans-serif;
@@ -96,7 +96,7 @@
   color: rgb(var(--white));
 }
 .gallery-filters button[aria-pressed='true'] {
-  color: rgb(var(--slate-6b));
+  color: rgb(var(--slate-5));
   background: rgb(var(--blue-84));
   border-color: rgb(var(--blue-84));
 }
@@ -118,7 +118,7 @@
   padding: 0;
   border: 1px solid rgb(var(--slate-33));
   border-radius: 8px;
-  background: rgb(var(--slate-6b));
+  background: rgb(var(--slate-9));
   text-align: left;
   color: rgb(var(--slate-96));
   cursor: pointer;
@@ -192,7 +192,7 @@
   align-items: center;
   border: 1px solid rgb(var(--slate-39));
   border-radius: 999px;
-  background: rgb(var(--slate-10));
+  background: rgb(var(--slate-9c));
   color: rgb(var(--slate-95));
   padding: 10px 16px;
   margin: 0 0 22px;
@@ -250,7 +250,7 @@
   overflow: hidden;
   border: 1px solid rgb(var(--slate-33));
   border-radius: 8px;
-  background: rgb(var(--slate-6b));
+  background: rgb(var(--slate-9));
 }
 .aviation-photo img {
   display: block;
@@ -343,7 +343,7 @@
 }
 @supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
   #gallery-dialog {
-    background: rgb(var(--slate-10) / 0.84);
+    background: rgb(var(--slate-9) / 0.84);
     -webkit-backdrop-filter: blur(16px) saturate(1.9);
     backdrop-filter: blur(16px) saturate(1.9);
   }
@@ -416,7 +416,7 @@
   padding: 24px 28px;
   border: 1px solid rgb(var(--blue-55));
   border-radius: 22px;
-  background: rgb(var(--slate-12));
+  background: rgb(var(--blue-13));
   box-shadow: 0 24px 60px rgb(var(--black) / 0.667);
 }
 .site-guide .guide-step {
@@ -509,7 +509,7 @@
   padding: 0 20px;
   border: 1px solid rgb(var(--blue-37));
   border-radius: 14px;
-  background: rgb(var(--slate-12));
+  background: rgb(var(--slate-9b));
   color: rgb(var(--slate-96));
   font:
     700 14px Manrope,
@@ -549,7 +549,7 @@
   padding: 18px 20px;
   border: 1px solid rgb(var(--blue-37));
   border-radius: 20px;
-  background: rgb(var(--slate-12) / 0.95);
+  background: rgb(var(--blue-13) / 0.95);
   box-shadow: 0 18px 50px rgb(var(--black) / 0.667);
 }
 .guide-invite p {
@@ -565,7 +565,7 @@
     bottom: calc(82px + env(safe-area-inset-bottom));
   }
 }
-/* The element with the focus stops above the invitation, and the last links of a page too (DA-FR-304). */
+/* The element with the focus stops above the invitation, and the last links of a page too (DA-FR-308). */
 html:has(.guide-invite) {
   scroll-padding-bottom: 190px;
 }
@@ -579,10 +579,6 @@ body:has(.guide-invite) > footer {
   body:has(.guide-invite) > footer {
     padding-bottom: calc(240px + env(safe-area-inset-bottom));
   }
-}
-/* The open menu of the cabinet comes first: the invitation waits until it is closed (DA-FR-304). */
-body:has(.nav-cabinet[open]) .guide-invite {
-  visibility: hidden;
 }
 @media (max-width: 700px) {
   .guide-card {

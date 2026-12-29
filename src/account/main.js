@@ -1,16 +1,17 @@
+import { airportCity } from '../live-flight/city.js';
 import { flightTime, placeName } from '../data/airframe-words.js';
 import { POLICY_VERSION } from '../data/policy-version.js';
 import { replayWords } from '../data/replay-words.js';
 import { skyclubPoints } from '../data/skyclub-points.js';
 import { notificationChannels } from './channels.js';
 import { notifier } from './notifier.js';
-import { requestList } from './requests.js';
+import { requestCard } from './requests.js';
 import { passengerName } from '../booking/recovery.js';
 import { loadMotion, replacePass } from '../booking/ticket-motion.js';
 import { ticketView } from '../booking/ticket-view.js';
 import { scrollBox } from '../scroll-box.ts';
 import { createReplay } from '../replay/player.js';
-import { formerTicket, seenReplacements, ticketGroups } from './tickets.js';
+import { formerTicket, nearestTicket, seenReplacements, ticketGroups } from './tickets.js';
 
 const root = document.querySelector('.passenger-account');
 const status = root.querySelector('[data-account-status]');
@@ -28,6 +29,9 @@ const removal = root.querySelector('[data-booking-removal]');
 const dataStatus = root.querySelector('[data-account-data-status]');
 const waits = [...root.querySelectorAll('[data-account-wait]')];
 const ticketsBox = root.querySelector('[data-tickets-box]');
+const cabinetTop = root.querySelector('[data-cabinet-top]');
+const nearest = root.querySelector('[data-nearest-ticket]');
+const tierLine = root.querySelector('[data-cabinet-tier]');
 let endpoint = '';
 let user = null;
 let generation = 0;
@@ -46,6 +50,9 @@ const copy = {
     unavailable: 'Личный кабинет сейчас недоступен. Попробуйте позже.',
     hour: 'ч',
     noTickets: 'Пока нет билетов.',
+    noFlight: 'Предстоящих рейсов нет.',
+    toSchedule: 'К расписанию',
+    openPass: 'Открыть талон',
     seat: 'Место',
     booked: 'оформлен',
     ticketActive: 'Подтверждён',
@@ -80,6 +87,9 @@ const copy = {
     unavailable: 'The account is unavailable. Try again later.',
     hour: 'h',
     noTickets: 'No tickets yet.',
+    noFlight: 'No coming flights.',
+    toSchedule: 'To the schedule',
+    openPass: 'Open the pass',
     seat: 'Seat',
     booked: 'booked',
     ticketActive: 'Confirmed',
@@ -114,6 +124,9 @@ const copy = {
     unavailable: 'L’account non è disponibile. Riprova più tardi.',
     hour: 'h',
     noTickets: 'Non ci sono ancora biglietti.',
+    noFlight: 'Nessun volo in programma.',
+    toSchedule: 'All’orario',
+    openPass: 'Apri la carta',
     seat: 'Posto',
     booked: 'emesso',
     ticketActive: 'Confermato',
@@ -153,6 +166,7 @@ function setStatus(key) {
     wait.textContent = wait.hidden ? '' : t(key);
     wait.dataset.tone = status.dataset.tone;
   }
+  renderNearest();
 }
 const node = (tag, value = '') => {
   const element = document.createElement(tag);
@@ -228,6 +242,56 @@ function renderMap(airports) {
   holder.append(svg);
 }
 
+const departureTime = (milliseconds) => {
+  const day = new Intl.DateTimeFormat(language(), {
+    day: 'numeric',
+    month: 'short',
+    timeZone: 'UTC',
+  });
+  return `${day.format(milliseconds)}, ${new Date(milliseconds).toISOString().slice(11, 16)} UTC`;
+};
+
+const city = (code) => airportCity(code, language()) || code;
+
+// The ticket of the next flight at the top of the cabinet (DA-FR-303).
+function renderNearest() {
+  nearest.replaceChildren();
+  if (!lastData) {
+    const code = status.dataset.code;
+    const line = node('p', code && code !== 'auth' ? t(code) : '');
+    line.dataset.tone = status.dataset.tone;
+    nearest.append(line);
+    return;
+  }
+  const ticket = nearestTicket(lastData.tickets, lastData.journeys, Date.now());
+  if (!ticket) {
+    const link = node('a', t('toSchedule'));
+    link.className = 'button';
+    link.href = '../flights/#schedule';
+    nearest.append(node('strong', t('noFlight')), link);
+    return;
+  }
+  const open = node('button', t('openPass'));
+  open.type = 'button';
+  open.className = 'button primary';
+  open.dataset.ticketReference = ticket.reference;
+  nearest.append(
+    node('strong', [ticket.departure, ticket.arrival].map(city).join(' → ')),
+    node(
+      'p',
+      [
+        ticket.callsign,
+        `${ticket.departure} → ${ticket.arrival}`,
+        `${t('seat')} ${ticket.seat}`,
+        departureTime(ticket.departsAt),
+      ]
+        .filter(Boolean)
+        .join(' · '),
+    ),
+    open,
+  );
+}
+
 // The way from the passenger's hours to the next step of the climb (DA-FR-167).
 function markNextTier(summary) {
   const line = document.querySelector?.('[data-club-next]');
@@ -258,6 +322,8 @@ function render(data) {
   markNextTier(data.summary);
   root.querySelector('[data-account-nickname]').textContent = passengerName(data) || 'SkyClub';
   root.querySelector('[data-account-tier]').textContent = data.summary.tier;
+  tierLine.textContent = `SkyClub ${data.summary.tier}`;
+  renderNearest();
   root.querySelector('[data-account-progress]').textContent = data.summary.nextTier
     ? `${t('next')}: ${hours(Math.max(0, data.summary.nextTierAtMs - data.summary.durationMs))} ${t('hour')} · ${data.summary.nextTier}`
     : t('elite');
@@ -307,11 +373,6 @@ function render(data) {
   // Coming flights first, and a replaced ticket right above the one issued instead (DA-FR-195).
   const groups = ticketGroups(data.tickets, data.journeys, Date.now());
   const day = new Intl.DateTimeFormat(language(), { day: 'numeric', month: 'short' });
-  const departure = new Intl.DateTimeFormat(language(), {
-    day: 'numeric',
-    month: 'short',
-    timeZone: 'UTC',
-  });
   for (const ticket of groups.flat()) {
     const journey = data.journeys.find((item) => item.reference === ticket.reference);
     const route = `${ticket.departure} → ${ticket.arrival}`;
@@ -322,7 +383,7 @@ function render(data) {
       node(
         'span',
         ticket.departsAt
-          ? `${departure.format(ticket.departsAt)}, ${new Date(ticket.departsAt).toISOString().slice(11, 16)} UTC · ${t('seat')} ${ticket.seat}`
+          ? `${departureTime(ticket.departsAt)} · ${t('seat')} ${ticket.seat}`
           : `${t('seat')} ${ticket.seat} · ${t('booked')} ${day.format(ticket.confirmedAt)}`,
       ),
     );
@@ -382,13 +443,15 @@ function renderTicket() {
   showTicket.replace(replacePass);
 }
 
-root.querySelector('[data-account-tickets]').addEventListener('click', (event) => {
+function openTicket(event) {
   const reference = event.target.closest('button')?.dataset.ticketReference;
   if (!reference) return;
   opened = reference;
   renderTicket();
   ticketNode.focus();
-});
+}
+for (const place of [nearest, root.querySelector('[data-account-tickets]')])
+  place.addEventListener('click', openTicket);
 
 scrollBox(ticketsBox, root.querySelector('[data-account-tickets]'));
 
@@ -499,7 +562,7 @@ telegramSwitch.addEventListener('click', async () => {
   }
 });
 
-const requests = requestList(root, () => language());
+const requests = requestCard(root.querySelector('[data-newest-request]'), () => language());
 
 async function refresh() {
   const id = generation;
@@ -509,7 +572,8 @@ async function refresh() {
   if (data.consentVersion !== POLICY_VERSION)
     await api('/account/consent', { version: POLICY_VERSION }).catch(() => {});
   if (id !== generation) return;
-  // The menu shows «Админка» to a member of the staff on this device too.
+  // «Админка» stands at the top for a member of the staff, on this device from now on.
+  if (data.staff) root.querySelector('[data-cabinet-admin]').hidden = false;
   try {
     if (data.staff) localStorage.setItem('dk-aviation-staff', user.uid);
     else localStorage.removeItem('dk-aviation-staff');
@@ -573,6 +637,8 @@ async function start() {
     showPrivate(false);
     // Signed in: no guest texts, even while the data loads or the service is down.
     for (const hint of guestHints) hint.hidden = Boolean(current);
+    cabinetTop.hidden = !current;
+    tierLine.textContent = '';
     markCurrentTier(null);
     markNextTier(null);
     root.querySelector('[data-account-statistics]').replaceChildren();

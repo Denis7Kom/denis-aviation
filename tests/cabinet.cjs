@@ -4,18 +4,24 @@ const vm = require('node:vm');
 
 // DA-FR-175 / TCS-NAV-05 (#272): order of the cabinet, switches, quiet removal, requests.
 const html = fs.readFileSync('account/index.html', 'utf8');
-const order = ['overview', 'club', 'tickets', 'requests', 'profile', 'notifications'].map((id) =>
-  html.indexOf(`id="${id}"`),
-);
+const order = [
+  'nearest-title',
+  'requests',
+  'overview',
+  'club',
+  'tickets',
+  'profile',
+  'notifications',
+].map((id) => html.indexOf(`id="${id}"`));
 assert.ok(
   order.every((place, index) => place > 0 && (index === 0 || place > order[index - 1])),
-  'journeys, tiers, tickets, requests, settings',
+  'nearest ticket and newest request, journeys, tiers, tickets, settings',
 );
 assert.ok(!html.includes('Пока нет завершённых рейсов'), 'no note about missing journeys');
 assert.equal(
   (html.split('<main')[1].match(/role="switch"/g) || []).length,
-  4,
-  'three channels and the topic of new flights',
+  5,
+  'three channels, the topic of new flights and the animation',
 );
 assert.equal((html.match(/id="booking-data"/g) || []).length, 1);
 const removal = html.slice(html.indexOf('<details id="booking-data"'));
@@ -43,11 +49,7 @@ const element = (tag) => ({
   },
 });
 const storage = new Map();
-const nodes = {
-  '[data-account-requests]': element('ul'),
-  '[data-requests-status]': element('p'),
-  '[data-requests-more]': element('a'),
-};
+const card = element('div');
 const listeners = [];
 let stopped = 0;
 const sdk = {
@@ -73,7 +75,7 @@ const context = vm.createContext({
   document: { createElement: element },
   localStorage: { getItem: (key) => storage.get(key) ?? null },
 });
-vm.runInContext(source + '\nglobalThis.requestList = requestList;', context);
+vm.runInContext(source + '\nglobalThis.requestCard = requestCard;', context);
 const settle = () => new Promise((resolve) => setImmediate(resolve));
 const snapshot = (items) => ({ docs: items.map((item) => ({ id: item.id, data: () => item })) });
 const texts = (node) => [node.textContent, ...node.children.flatMap(texts)].filter(Boolean);
@@ -91,62 +93,79 @@ const request = (id, seconds, rest = {}) => ({
 
 (async () => {
   let language = 'ru';
-  const list = context.requestList(
-    { querySelector: (selector) => nodes[selector] },
-    () => language,
-  );
-  const rows = () => nodes['[data-account-requests]'].children;
-  const status = nodes['[data-requests-status]'];
+  const list = context.requestCard(card, () => language);
+  const has = (text) => texts(card).includes(text);
+  const links = () => card.children.at(-1).children.map(({ href }) => href);
   list.show({ uid: 'anna' }, {});
-  assert.match(status.textContent, /Загружаем/);
+  assert.match(card.children[0].textContent, /Загружаем/);
   await settle();
   assert.deepEqual([...listeners[0].query.rest[0]], ['owner', '==', 'anna'], 'own requests only');
 
+  // DA-SC-132: nothing sent yet.
   listeners[0].next(snapshot([]));
-  assert.match(status.textContent, /Пока нет заявок/);
+  assert.match(card.children[0].textContent, /Пока нет заявок/);
+  assert.deepEqual(links(), ['../requests.html#new-request']);
 
   listeners[0].next(
     snapshot([request('old', 1, { type: 'atc', status: 'review' }), request('fresh', 2)]),
   );
-  assert.equal(status.textContent, '');
-  assert.equal(rows().length, 2);
-  assert.ok(texts(rows()[0]).includes('Подтверждена'), 'newest first, with its status');
-  assert.ok(texts(rows()[0]).some((text) => /28 дек.*20:00 \(UTC\)/.test(text)));
-  assert.ok(texts(rows()[1]).includes('Рассматривается'));
-  assert.equal(nodes['[data-requests-more]'].hidden, true);
-  assert.equal(rows()[0].children[2].href, '../requests.html?request=fresh');
+  assert.ok(has('Подтверждена'), 'the newest, with its status');
+  assert.ok(!has('Рассматривается'), 'one request only');
+  assert.ok(texts(card).some((text) => /28 дек.*20:00 \(UTC\)/.test(text)));
+  assert.deepEqual(links(), ['../requests.html?request=fresh', '../requests.html#new-request']);
 
   // A reply is new until the requests page marks the message as read; own messages never are.
-  const chat = listeners.find(({ query }) => query.path === 'flightRequests/fresh/messages');
-  chat.next(snapshot([{ id: 'm1', authorUid: 'denis' }]));
-  assert.ok(texts(rows()[0]).includes('Новый ответ'));
+  const chat = (id) =>
+    listeners.find(({ query }) => query.path === `flightRequests/${id}/messages`);
+  chat('fresh').next(snapshot([{ id: 'm1', authorUid: 'denis' }]));
+  assert.ok(has('Новый ответ') && has('Открыть ответ'));
   storage.set('dk-message-read-v1:anna:fresh', 'm1');
   list.draw();
-  assert.ok(!texts(rows()[0]).includes('Новый ответ'));
-  chat.next(snapshot([{ id: 'm2', authorUid: 'anna' }]));
-  assert.ok(!texts(rows()[0]).includes('Новый ответ'));
+  assert.ok(!has('Новый ответ') && has('Открыть заявку'));
+  chat('fresh').next(snapshot([{ id: 'm2', authorUid: 'anna' }]));
+  assert.ok(!has('Новый ответ'));
+  // An unread reply to an earlier request is not hidden by a newer request.
+  chat('old').next(snapshot([{ id: 'm3', authorUid: 'denis' }]));
+  assert.equal(links()[0], '../requests.html?request=old');
+  chat('old').next(snapshot([]));
+  assert.equal(links()[0], '../requests.html?request=fresh');
 
   language = 'it';
   list.draw();
-  assert.ok(texts(rows()[0]).includes('Confermata'));
-
-  listeners[0].next(snapshot([1, 2, 3, 4, 5].map((n) => request('r' + n, n))));
-  assert.equal(rows().length, 4, 'the first four');
-  assert.equal(nodes['[data-requests-more]'].hidden, false);
+  assert.ok(has('Confermata'));
 
   // Another account sees nothing of the first one, late answers included.
   const before = stopped;
   list.show({ uid: 'marco' }, {});
-  assert.equal(rows().length, 0);
+  assert.ok(!has('LIRF → LFPG'));
   assert.ok(stopped > before);
   listeners[0].next(snapshot([request('fresh', 2)]));
-  assert.equal(rows().length, 0);
+  assert.ok(!has('LIRF → LFPG'));
   await settle();
   listeners.at(-1).fail();
-  assert.equal(status.dataset.tone, 'error');
+  assert.equal(card.children[0].dataset.tone, 'error');
   list.show(null, {});
-  assert.equal(status.textContent, '');
-  console.log('PASS: cabinet order, switches, quiet removal and own requests with unread replies');
+  assert.equal(card.children.length, 0);
+
+  // DA-FR-303 / TCS-NAV-12: the nearest ticket is of a flight still to come.
+  const { nearestTicket } = await import('../src/account/tickets.js');
+  const now = Date.UTC(2026, 11, 29, 12);
+  const ticket = (reference, hours, rest) => ({
+    reference,
+    departsAt: now + hours * 3600_000,
+    status: 'confirmed',
+    ...rest,
+  });
+  const tickets = [
+    ticket('later', 90),
+    ticket('cancelled', 5, { status: 'cancelled' }),
+    ticket('flown', -3),
+    ticket('past', -60),
+    ticket('next', 30),
+  ];
+  assert.equal(nearestTicket(tickets, [{ reference: 'flown' }], now).reference, 'next');
+  assert.equal(nearestTicket(tickets.slice(1, 4), [{ reference: 'flown' }], now), null);
+  console.log('PASS: cabinet order, switches, quiet removal, nearest ticket and newest request');
 })().catch((error) => {
   console.error(error);
   process.exit(1);

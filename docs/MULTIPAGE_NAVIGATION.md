@@ -51,3 +51,19 @@ Den (21.12.2026) removed the second row of tabs. Each section is one long page:
 - «Кабинет» (`account/`): overview, requests (`#requests`), tickets (`#tickets`), profile (`#profile`).
 
 The route registry marks the parts with `parts` (a page may list itself to set its own place in the order); the build joins their fragments and scripts into the parent page and writes a small redirect page at each old address (`fleet/` → `flights/#flying`, `destinations/` → `flights/#airports`, `gallery/` → `flights/#gallery`, `resources/` → `about/#resources`, `contact/` → `about/#contact`, `privacy/` → `about/#privacy`). The redirect page keeps its search parameters and fragment and has a plain link for browsers without scripts. Its script is the same on every redirect page and reads the target from the `meta refresh` tag, so no route value is written into code (#175). The flight scripts start each part by the `data-parts` list of the page, not by its name.
+
+## One button, one place, one name (#415)
+
+Owner, 29.12.2026: four tiles of the «Кабинет» menu led to two pages, and different buttons led to the same place. «Кабинет» was a menu and a page at once, and the menu repeated the contents of the page.
+
+| Control                | Before                                               | After                                                            |
+| ---------------------- | ---------------------------------------------------- | ---------------------------------------------------------------- |
+| «Кабинет»              | Menu with four tiles                                 | `account/`; the nearest ticket and the newest request at the top |
+| Requests               | «Мои заявки» in the menu, the cabinet and the search | «Полететь вместе» everywhere, `requests.html`                    |
+| Site guide             | Menu and «Справка»                                   | «Справка» and the invitation                                     |
+| Language               | Menu                                                 | Header                                                           |
+| Animation              | Menu                                                 | «Настройки» in `account/`                                        |
+| «Админка», signing out | Menu                                                 | Top of `account/`                                                |
+| Bottom bar             | Home, Flights, Aircraft, Routes, Cabinet             | Flights, Aircraft, Routes, Game, Cabinet                         |
+
+No address changes. The page of requests keeps the form and the list on one screen (DA-FR-256).

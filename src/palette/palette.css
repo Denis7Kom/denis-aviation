@@ -60,7 +60,7 @@
   cursor: pointer;
 }
 .palette-close:hover {
-  background: rgb(var(--blue-16));
+  background: rgb(var(--blue-17));
 }
 .palette-close:focus-visible {
   outline: 2px solid rgb(var(--blue-77));

@@ -116,11 +116,7 @@ export function drop(bar: HTMLElement, { items, chosen, hover, drag }: Options):
       'click',
       (event) => {
         // The browser may send its own click after the finger has led the drop.
-        if (
-          event.isTrusted &&
-          Date.now() < quietUntil &&
-          !(event.target as Element).closest('.cabinet-menu')
-        ) {
+        if (event.isTrusted && Date.now() < quietUntil) {
           event.preventDefault();
           event.stopPropagation();
         }

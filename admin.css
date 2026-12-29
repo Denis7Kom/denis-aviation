@@ -16,7 +16,7 @@
   padding: 12px 16px;
   border: 1px solid rgb(var(--blue-22));
   border-radius: 14px;
-  background: rgb(var(--slate-12));
+  background: rgb(var(--slate-8));
   color: var(--ink);
   font: inherit;
   text-align: left;
@@ -569,7 +569,7 @@
   padding: 10px 14px;
   border: 1px solid transparent;
   border-radius: 16px;
-  background: rgb(var(--slate-12));
+  background: rgb(var(--slate-8));
   color: var(--ink);
   font: inherit;
   text-align: left;
@@ -634,7 +634,7 @@
   padding: 14px;
   border: 1.5px solid rgb(var(--blue-22));
   border-radius: 16px;
-  background: rgb(var(--slate-12));
+  background: rgb(var(--slate-8));
   color: var(--ink);
   font: inherit;
   text-align: left;
@@ -673,7 +673,7 @@
   padding: 28px;
   border: 1px solid rgb(var(--blue-37));
   border-radius: 24px;
-  background: rgb(var(--slate-12));
+  background: rgb(var(--slate-8));
 }
 .staff-invited > small {
   color: rgb(var(--blue-77));
@@ -723,7 +723,7 @@
   padding: 18px;
   border: 1px solid rgb(var(--blue-22));
   border-radius: 16px;
-  background: rgb(var(--slate-12));
+  background: rgb(var(--slate-8));
 }
 .staff-requests li > div:first-child {
   display: grid;
@@ -808,9 +808,9 @@ body:has(.admin-panel)::before {
   background:
     radial-gradient(70% 60% at 88% -8%, rgb(var(--blue-42) / 0.5), rgb(var(--blue-42) / 0)),
     radial-gradient(60% 50% at -6% 104%, rgb(var(--orange-36) / 0.36), rgb(var(--orange-36) / 0)),
-    linear-gradient(90deg, rgb(var(--slate-6) / 0.9), rgb(var(--slate-6) / 0) 28%),
+    linear-gradient(90deg, rgb(var(--slate-8) / 0.9), rgb(var(--slate-8) / 0) 28%),
     url('assets/airway-chart.svg') 50% 0 / cover no-repeat,
-    linear-gradient(170deg, rgb(var(--slate-12)), rgb(var(--slate-5)) 58%, rgb(var(--slate-4)));
+    linear-gradient(170deg, rgb(var(--slate-9b)), rgb(var(--slate-5b)) 58%, rgb(var(--slate-4)));
   content: '';
 }
 @media (forced-colors: active), (prefers-contrast: more) {

@@ -2,8 +2,7 @@
 // page opens that page and goes on there. Without this file the site is complete.
 (() => {
   const dialog = document.getElementById('site-guide');
-  const open = document.getElementById('guide-open');
-  if (!dialog || !open || typeof dialog.showModal !== 'function') return;
+  if (!dialog || typeof dialog.showModal !== 'function') return;
   const root = document.body.dataset.siteRoot;
   const DAY = 86_400_000;
   // How long the invitation of the home page stays hidden.
@@ -97,7 +96,7 @@
     },
     {
       path: 'account/',
-      target: ['#overview'],
+      target: ['[data-cabinet-top]', '#overview'],
       ru: ['Кабинет', 'Всё ваше здесь', 'Билеты, баллы SkyClub, заявки и уведомления.'],
       en: ['Cabinet', 'Everything of yours', 'Tickets, SkyClub Points, requests and notices.'],
       it: [
@@ -124,7 +123,7 @@
   const still = () => document.documentElement.classList.contains('motion-off');
   let index = 0;
   let lit = null;
-  let opener = open;
+  let opener = null;
   let frame = 0;
 
   const track = $('[data-guide-stops]');
@@ -222,7 +221,6 @@
 
   function run(start, from = start) {
     hideInvite();
-    document.dispatchEvent(new CustomEvent('aviation:guide'));
     index = start;
     render();
     track.style.setProperty('--at', from);
@@ -239,8 +237,8 @@
     $('[data-guide-next]').focus({ preventScroll: true });
   }
 
-  function begin() {
-    opener = open.closest('details')?.querySelector('summary') ?? open;
+  function begin({ currentTarget }) {
+    opener = currentTarget;
     const here = document.body.dataset.page;
     if (here === 'home') return run(0);
     store(session, stepKey, '0,0');
@@ -300,8 +298,6 @@
     document.body.append(invite);
   }
 
-  open.hidden = false;
-  open.addEventListener('click', begin);
   for (const start of document.querySelectorAll('[data-guide-start]')) {
     start.hidden = false;
     start.addEventListener('click', begin);

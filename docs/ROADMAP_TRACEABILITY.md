@@ -165,6 +165,7 @@ Accessibility requirements DA-A11Y-01–10 and cases A11Y-01–10 extend DA-NFR-
 - #407: DA-SC-124 to 127 → DA-UC-84, 85 → TCS-SPEED-01, 02, TCS-HOURS-01, TCS-HINT-01, TCS-TIES-01, DA-FR-295 to 299; `aircraft-renderer.js`, `src/globe/scene.ts`, `sw.js`, `src/live-flight/pilot-history.js`, `booking-service/worker.js`, `src/fleet/ties.js`, `src/data/game-words.js`, `src/data/hangar-words.js`, `tests/measured-polish.cjs`, `tests/pwa.cjs`.
 - #410: DA-SC-125 → DA-UC-84 → TCS-HOURS-01, DA-FR-296; `booking-service/pilot-hours.js`, `tests/measured-polish.cjs`.
 - #412: DA-SC-128 → DA-UC-84 → TCS-SPEED-03, 04, DA-FR-300, 301; `style.css`, `vendor/fonts`, `src/schedule/main.js`, `src/vote/main.js`, `tests/steady-pages.cjs`.
-- #417: DA-SC-129, 130 → DA-UC-84, 86 → TCS-COLOUR-01, 02, TCS-FIT-01, DA-FR-302 to 304; `style.css`, `site-guide.css`, `touch.css`, `docs/DESIGN_SYSTEM.md`, `docs/ACCESSIBILITY_SPEC.md`, `tests/colour-tokens.cjs`.
 - #48: DA-FR-147 → TCS-NOT-15; `src/account/channels.js`, `tests/push-switch.cjs`.
 - #336: DA-NFR-011 → TCS-TRACK-09; `booking-service/vatsim.js`, `booking-service/firestore.js`, `tests/network-tracker.cjs`.
+- #415: DA-SC-129 to 132 → DA-UC-71, 74 → TCS-NAV-11 to 13, DA-FR-302 to 305: `scripts/build-pages.mjs`, `page-shell.js`, `request-status.js`, `src/pages/account.html`, `src/account/`, `src/palette/entries.ts`.
+- #417: DA-SC-133, 134 → DA-UC-84, 86 → TCS-COLOUR-01, 02, TCS-FIT-01, DA-FR-306 to 308; `style.css`, `site-guide.css`, `touch.css`, `docs/DESIGN_SYSTEM.md`, `docs/ACCESSIBILITY_SPEC.md`, `tests/colour-tokens.cjs`.

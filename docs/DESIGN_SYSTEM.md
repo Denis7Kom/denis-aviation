@@ -1,24 +1,24 @@
 # Design system
 
-Reference: DA-DS · Version: 0.2.0 · Status: Describes release 4.38.1 with #417 · Date: 2026-12-29
+Reference: DA-DS · Version: 0.2.0 · Status: Describes the release with #417 · Date: 2026-12-29
 
 This document describes the look of the site as it is built. The rules live in the style sheets; the [accessibility specification](ACCESSIBILITY_SPEC.md) has the limits that they must keep.
 
 ## Colours
 
-The palette is one block at the start of [style.css](../style.css) and the only place with colour values (DA-FR-302). A name is a family and the lightness from 0 (black) to 100 (white); a letter tells two colours of the same lightness apart. The value is red, green and blue, so that a rule adds its own opacity:
+The palette is one block at the start of [style.css](../style.css) and the only place with colour values (DA-FR-306). A name is a family and the lightness from 0 (black) to 100 (white); a letter tells two colours of the same lightness apart. The value is red, green and blue, so that a rule adds its own opacity:
 
 ```css
 color: rgb(var(--blue-77));
-background: rgb(var(--slate-12) / 0.8);
+background: rgb(var(--slate-11) / 0.8);
 ```
 
 | Family | Colours | Lightness | Use                                  |
 | ------ | ------- | --------- | ------------------------------------ |
 | white  | 1       |           | Highlights and rims of glass         |
 | black  | 1       |           | Shadows                              |
-| slate  | 70      | 2–96      | Backgrounds, surfaces, text, borders |
-| blue   | 47      | 16–86     | Accent, buttons, links, active state |
+| slate  | 69      | 2–96      | Backgrounds, surfaces, text, borders |
+| blue   | 48      | 13–86     | Accent, buttons, links, active state |
 | violet | 15      | 5–86      | Dusk skies, tiers                    |
 | rose   | 7       | 10–76     | Errors, livery                       |
 | red    | 17      | 29–84     | Danger, cancelled                    |
@@ -80,7 +80,7 @@ Body text is 15 px. No text is below 10 px (DA-FR-174), and `--text-min` raises 
 
 Glass (DA-FR-268 to 271) lies only on controls and windows; cards with data stay calm. `style.css` keeps opaque colours for a browser without blur and for visitors who ask for less transparency or more contrast.
 
-Movement explains a block and is never needed to read it. «Анимация» in the menu and the system setting for reduced motion switch it off.
+Movement explains a block and is never needed to read it. «Анимация» in «Настройки» and the system setting for reduced motion switch it off.
 
 ## Components
 
@@ -89,14 +89,15 @@ Movement explains a block and is never needed to read it. «Анимация» i
 | Button         | `.button`                         | Default, `.primary`, `.danger`, `.text`; hover, focus, disabled      |
 | Switch         | `.switch`                         | On, off; role `switch`                                               |
 | Main menu      | `body > header`, `#navigation`    | Top bar; bottom bar below 951 px; current page                       |
-| Cabinet menu   | `.nav-cabinet`, `.cabinet-menu`   | Guest, signed in; closes on Escape and returns the focus             |
+| Cabinet button | `.nav-cabinet`                    | Guest, photo and first name of the signed-in user                    |
+| Language list  | `.language`                       | Closed, open, current language; closes on Escape                     |
 | Search window  | `palette.css`                     | Empty, results, nothing found                                        |
 | Current flight | `.flight-card`                    | Idle, planned, in the air, landed, data unavailable                  |
 | Cabin and seat | `.booking-scheme`, `.seat`        | Free, taken, chosen, by class. Draw it only inside `.booking-scheme` |
 | Ticket         | `.air-ticket`, boarding pass      | Form, issued, cancelled                                              |
 | Hint           | `.globe-hint`, hint of the hangar | Shown until the control is used                                      |
 | Long list      | `.scroll-box`                     | Scrolls inside its block, fades at the hidden edge                   |
-| Guide          | `.guide-invite`, `.guide-card`    | Invitation, stop; waits while the cabinet menu is open               |
+| Guide          | `.guide-invite`, `.guide-card`    | Invitation, stop                                                     |
 
 ## Pages
 
@@ -108,7 +109,7 @@ Movement explains a block and is never needed to read it. «Анимация» i
 | `destinations/` | Airports, flight log, SID and STAR                           |
 | `game/`         | Radar game and controller guides                             |
 | `about/`        | Help, pilot, console, links, contacts                        |
-| `account/`      | Cabinet and SkyClub                                          |
+| `account/`      | Cabinet: tickets, settings, SkyClub                          |
 | `requests.html` | Requests and chat                                            |
 | `admin/`        | «Админка» for the staff                                      |
 | `privacy/`      | Privacy policy                                               |

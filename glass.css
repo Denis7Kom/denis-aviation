@@ -3,11 +3,11 @@
    can blur and the visitor has not asked for solid colours. Cards with data stay calm. */
 :root {
   --glass-tint:
-    linear-gradient(rgb(var(--slate-87b) / 0.18), rgb(var(--slate-87b) / 0.05)),
-    rgb(var(--slate-12) / 0.5);
+    linear-gradient(rgb(var(--slate-87) / 0.18), rgb(var(--slate-87) / 0.05)),
+    rgb(var(--slate-8) / 0.5);
   --glass-dense:
-    linear-gradient(160deg, rgb(var(--slate-87b) / 0.14), rgb(var(--slate-87b) / 0.03) 45%),
-    rgb(var(--slate-7b) / 0.68);
+    linear-gradient(160deg, rgb(var(--slate-87) / 0.14), rgb(var(--slate-87) / 0.03) 45%),
+    rgb(var(--slate-9b) / 0.68);
   --glass-blur: blur(12px) saturate(2) brightness(0.7);
   --glass-thick: blur(28px) saturate(2) brightness(0.5);
   --glass-strip: blur(10px) brightness(0.75);
@@ -41,8 +41,8 @@
 /* Solid colours for those who ask for them; a browser that does not know the question keeps the glass. */
 @media (prefers-reduced-transparency: reduce) {
   :root {
-    --glass-tint: rgb(var(--slate-12));
-    --glass-dense: rgb(var(--slate-12));
+    --glass-tint: rgb(var(--slate-9b));
+    --glass-dense: rgb(var(--slate-9b));
     --glass-blur: none;
     --glass-thick: none;
     --glass-strip: none;
@@ -85,21 +85,7 @@
   box-shadow: var(--glass-rim);
   content: '';
 }
-.languages {
-  position: relative;
-  isolation: isolate;
-}
-.languages .glass-drop {
-  border-radius: 8px;
-}
-.languages .glass-drop::before {
-  background: rgb(var(--blue-77));
-}
-.languages:has([data-at]) button[aria-pressed='true'] {
-  background: none;
-}
-#navigation:has(.glass-drop[data-at])
-  :is(.nav-links a[aria-current='page'], .nav-cabinet:is([open], [aria-current='page']) summary) {
+#navigation:has(.glass-drop[data-at]) :is(.nav-links a, .nav-cabinet)[aria-current='page'] {
   background: none;
   box-shadow: none;
 }
@@ -111,7 +97,7 @@
     background: none;
     pointer-events: none;
   }
-  body > header :is(a, button, summary, .cabinet-menu, .nav-links) {
+  body > header :is(a, button, summary, .languages, .nav-links) {
     pointer-events: auto;
   }
   body > header::before {
@@ -126,8 +112,9 @@
     content: '';
   }
   #search-open,
+  .language summary,
   #help-open,
-  .cabinet-menu,
+  .languages,
   dialog.palette,
   .guide-card,
   .guide-invite,
@@ -139,7 +126,7 @@
     backdrop-filter: var(--glass-blur);
   }
   /* Windows carry more text, so their glass is thicker. */
-  .cabinet-menu,
+  .languages,
   dialog.palette,
   .guide-card,
   .guide-invite,
@@ -149,36 +136,21 @@
     backdrop-filter: var(--glass-thick);
   }
   #search-open:hover,
+  .language summary:hover,
+  .language[open] summary,
   #help-open:is(:hover, [aria-current='page']) {
     border-color: transparent;
-    background: rgb(var(--blue-31) / 0.65);
+    background: rgb(var(--blue-32) / 0.65);
   }
   dialog.palette::backdrop,
   .plan-dialog::backdrop {
     background: rgb(var(--slate-2) / 0.55);
   }
-  #navigation .cabinet-tiles a,
-  #navigation .cabinet-admin {
-    border-color: transparent;
-    background: rgb(var(--blue-77) / 0.08);
-    box-shadow: inset 0 0 0 1px rgb(var(--slate-87b) / 0.14);
-  }
-  .cabinet-tiles a:hover,
-  #navigation :is(.menu-link, .cabinet-tiles a):hover,
-  .cabinet-signout:hover {
-    border-color: transparent;
-    background: rgb(var(--blue-77) / 0.18);
-  }
   /* Small captions stay readable over a white ticket or a photo of clouds. */
-  .cabinet-menu small,
-  .cabinet-menu .languages button:not([aria-pressed='true']),
   dialog.palette :is(small, p, .palette-keys),
   .guide-card :is(.guide-step, li),
   .brand small {
     color: rgb(var(--slate-83));
-  }
-  .cabinet-menu .languages {
-    background: rgb(var(--black) / 0.3);
   }
   .palette .palette-mark {
     background: rgb(var(--blue-60b) / 0.32);
@@ -212,17 +184,16 @@
   }
   @media (min-width: 951px) {
     .nav-links,
-    .nav-cabinet summary {
+    .nav-cabinet {
       border-color: transparent;
       background: var(--glass-tint);
       box-shadow: var(--glass-rim), var(--glass-drop);
       -webkit-backdrop-filter: var(--glass-blur);
       backdrop-filter: var(--glass-blur);
     }
-    .nav-cabinet summary:hover,
-    .nav-cabinet[open] summary {
+    .nav-cabinet:is(:hover, [aria-current='page']) {
       border-color: transparent;
-      background: rgb(var(--blue-31) / 0.65);
+      background: rgb(var(--blue-32) / 0.65);
     }
   }
   @media (max-width: 950px) {
@@ -249,18 +220,9 @@
       content: '';
     }
     .nav-links a,
-    .nav-cabinet summary {
+    .nav-cabinet {
       border-radius: 27px;
       color: rgb(var(--slate-83));
-    }
-    .nav-cabinet[open]::before {
-      background: rgb(var(--slate-2) / 0.6);
-    }
-    .cabinet-menu {
-      bottom: calc(100% + 10px);
-      max-height: calc(100dvh - 104px - env(safe-area-inset-bottom));
-      border-width: 1px;
-      border-radius: 28px;
     }
     /* The end of the page fades under the floating menu. */
     body::after {
@@ -277,11 +239,6 @@
     }
     .guide-invite {
       bottom: calc(92px + env(safe-area-inset-bottom));
-    }
-  }
-  @media (min-width: 601px) and (max-width: 950px) {
-    .cabinet-menu {
-      right: 0;
     }
   }
   /* The knob of a switch is a drop; under the finger it turns into clear glass. */
@@ -309,6 +266,7 @@
   }
   /* The light on the rim follows the pointer (glass.js gives its place). */
   #search-open,
+  .language summary,
   #help-open {
     position: relative;
   }
@@ -353,7 +311,7 @@
       background 0.2s;
   }
   /* A pressed button gives way and springs back. */
-  html:not(.motion-off) :is(.button, #search-open, #help-open, .nav-cabinet summary) {
+  html:not(.motion-off) :is(.button, #search-open, .language summary, #help-open, .nav-cabinet) {
     transition:
       scale 0.45s var(--spring),
       transform 0.15s,
@@ -361,19 +319,14 @@
       border-color 0.15s;
   }
   html:not(.motion-off)
-    :is(.button:not(:disabled), #search-open, #help-open, .nav-cabinet summary):active {
+    :is(.button:not(:disabled), #search-open, .language summary, #help-open, .nav-cabinet):active {
     scale: 0.95;
     transition-duration: 0.12s;
   }
-  /* The menu grows out of its button. */
-  html:not(.motion-off) .nav-cabinet[open] .cabinet-menu {
-    transform-origin: calc(100% - 40px) 0;
-    animation: glass-grow 0.5s var(--spring);
-  }
-  @media (max-width: 950px) {
-    html:not(.motion-off) .nav-cabinet[open] .cabinet-menu {
-      transform-origin: calc(100% - 40px) 100%;
-    }
+  /* The list grows out of its button. */
+  html:not(.motion-off) .language[open] .languages {
+    transform-origin: calc(100% - 22px) 0;
+    animation: glass-grow 0.4s var(--spring);
   }
   html:not(.motion-off) .plan-dialog[open] {
     animation: glass-grow 0.45s var(--spring);
@@ -403,7 +356,7 @@
 /* A finger that leads the drop does not scroll the page. */
 @media (max-width: 950px) {
   #navigation > .nav-links a,
-  #navigation > .nav-cabinet summary {
+  #navigation > .nav-cabinet {
     touch-action: none;
   }
 }

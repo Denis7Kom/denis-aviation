@@ -1,4 +1,4 @@
-// DA-FR-302, 304 / TCS-COLOUR-01, TCS-FIT-01 (#417): one palette, no colour outside it, no name without a value.
+// DA-FR-306, 308 / TCS-COLOUR-01, TCS-FIT-01 (#417): one palette, no colour outside it, no name without a value.
 const assert = require('node:assert/strict');
 const { readFileSync, readdirSync } = require('node:fs');
 
@@ -60,8 +60,5 @@ assert.doesNotMatch(
 );
 assert.match(style, /\.globe-hint \{\s*position: static;\s*width: fit-content;/);
 assert.match(style, /scroll-padding-bottom: calc\(92px/);
-assert.match(
-  read('site-guide.css'),
-  /body:has\(\.nav-cabinet\[open\]\) \.guide-invite \{\s*visibility: hidden;/,
-);
+assert.match(read('site-guide.css'), /html:has\(\.guide-invite\) \{\s*scroll-padding-bottom/);
 console.log(`PASS: ${palette.size} colours of the palette, none outside it`);

@@ -1,10 +1,20 @@
+const comingFlight = (journeys, now) => {
+  const flown = new Set(journeys.map(({ reference }) => reference));
+  return ({ departsAt, status, reference }) =>
+    status !== 'cancelled' && departsAt > now - DAY && !flown.has(reference);
+};
+
+// The ticket of the next flight, for the top of the cabinet (DA-FR-303).
+export const nearestTicket = (tickets, journeys, now) =>
+  tickets
+    .filter(comingFlight(journeys, now))
+    .sort((left, right) => left.departsAt - right.departsAt)[0] ?? null;
+
 // The order of tickets in the cabinet: coming flights by departure, then the others, newest first
 // (DA-FR-189). A cancelled ticket stands right above the one issued instead of it (DA-FR-195).
 export function ticketGroups(tickets, journeys, now) {
+  const coming = comingFlight(journeys, now);
   const later = new Map(tickets.filter(({ replaces }) => replaces).map((t) => [t.replaces, t]));
-  const flown = new Set(journeys.map(({ reference }) => reference));
-  const coming = ({ departsAt, status, reference }) =>
-    status !== 'cancelled' && departsAt > now - DAY && !flown.has(reference);
   return tickets
     .filter(({ replaces }) => !tickets.some(({ reference }) => reference === replaces))
     .map((first) => {

@@ -1466,7 +1466,7 @@
       bar.addEventListener(
         "click",
         (event) => {
-          if (event.isTrusted && Date.now() < quietUntil && !event.target.closest(".cabinet-menu")) {
+          if (event.isTrusted && Date.now() < quietUntil) {
             event.preventDefault();
             event.stopPropagation();
           }
@@ -1553,26 +1553,16 @@
   var nav = document.querySelector("#navigation");
   var links = nav.querySelector(".nav-links");
   var cabinet = nav.querySelector(".nav-cabinet");
-  var summary = cabinet.querySelector("summary");
-  var languages = nav.querySelector(".languages");
   var current = () => links.querySelector('a[aria-current="page"]');
   var phone = matchMedia("(max-width: 950px)");
   drop(links, { items: "a", chosen: () => phone.matches ? null : current(), hover: true });
   var bottom = drop(nav, {
-    items: ".nav-links a, .nav-cabinet summary",
-    chosen: () => {
-      if (!phone.matches) return null;
-      return cabinet.open || cabinet.hasAttribute("aria-current") ? summary : current();
-    },
+    items: ".nav-links a, .nav-cabinet",
+    chosen: () => phone.matches ? nav.querySelector('a[aria-current="page"]') : null,
     drag: true
   });
-  cabinet.addEventListener("toggle", bottom);
+  new MutationObserver(bottom).observe(cabinet, { attributeFilter: ["aria-current"] });
   window.addEventListener("pageshow", bottom);
-  var language = drop(languages, {
-    items: "button",
-    chosen: () => languages.querySelector('[aria-pressed="true"]')
-  });
-  document.addEventListener("aviation:language", language);
   for (const tabs of document.querySelectorAll(".procedure-tabs")) {
     const chosen = drop(tabs, {
       items: '[role="tab"]',
@@ -1600,8 +1590,8 @@
     document.body.append(svg);
     for (const node of [
       links,
-      summary,
-      ...document.querySelectorAll("#search-open, #help-open")
+      cabinet,
+      ...document.querySelectorAll("#search-open, .language summary, #help-open")
     ])
       lens(node, svg);
     root.dataset.lens = "";
@@ -1612,7 +1602,7 @@
       "pointermove",
       (event) => {
         const pane = event.target.closest?.(
-          ".nav-links, .nav-cabinet summary, #help-open, #search-open, .cabinet-menu"
+          ".nav-links, .nav-cabinet, #help-open, #search-open, .language summary"
         );
         if (lit !== pane) lit?.removeAttribute("data-lit");
         lit = pane && window.DKAviation.motion ? pane : null;

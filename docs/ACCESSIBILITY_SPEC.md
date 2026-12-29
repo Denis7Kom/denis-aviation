@@ -48,16 +48,16 @@ Run automated accessibility scans on representative pages and states, then manua
 
 ## Run of 2026-12-29 (#417)
 
-Chromium, a guest, Russian, ten pages at 1440 and 390 px, and on Home also the open cabinet menu and the search window. Reduced motion was on, other hosts were closed.
+Chromium, a guest, Russian, ten pages at 1440 and 390 px, and on Home also the open language list and the search window. Reduced motion was on, other hosts were closed.
 
-| Case              | Result                                                                                                                                                                                                                                |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A11Y-01           | axe-core: no violations of its WCAG 2.2 A and AA rules except one kind, see below. Partly executed: the headings were not read by hand                                                                                                |
-| A11Y-02           | Tab goes through every page to its end, no trap, a visible mark on each stop. The skip link, Escape and the return of the focus work in the menu and the search window. Fixed: the bottom menu could cover the element with the focus |
-| A11Y-03           | Texts over pictures, gradients and glass measured by the pixels behind them. Fixed: comment of the console 4.0, number of the aircraft 4.1, note of SkyClub 3.4, labels of gallery folders on a phone                                 |
-| A11Y-04           | No page is wider than the screen at 320 px. Fixed: «Маршруты» was 426 px wide. Text at 200 % and text spacing not executed                                                                                                            |
-| A11Y-09           | The run itself used reduced motion. Pause and stop not executed                                                                                                                                                                       |
-| A11Y-05 to 08, 10 | Not executed beyond the rules of axe-core                                                                                                                                                                                             |
+| Case              | Result                                                                                                                                                                                                                                        |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A11Y-01           | axe-core: no violations of its WCAG 2.2 A and AA rules except one kind, see below. Partly executed: the headings were not read by hand                                                                                                        |
+| A11Y-02           | Tab goes through every page to its end, no trap, a visible mark on each stop. The skip link, Escape and the return of the focus work in the language list and the search window. Fixed: the bottom bar could cover the element with the focus |
+| A11Y-03           | Texts over pictures, gradients and glass measured by the pixels behind them. Fixed: comment of the console 4.0, number of the aircraft 4.1, note of SkyClub 3.4, labels of gallery folders on a phone                                         |
+| A11Y-04           | No page is wider than the screen at 320 px. Fixed: «Маршруты» was 426 px wide. Text at 200 % and text spacing not executed                                                                                                                    |
+| A11Y-09           | The run itself used reduced motion. Pause and stop not executed                                                                                                                                                                               |
+| A11Y-05 to 08, 10 | Not executed beyond the rules of axe-core                                                                                                                                                                                                     |
 
 Known and left: axe-core reports `label-content-name-mismatch` (2.5.3) for the search button, because the hint «Ctrl K» is on the button and not in its name, and for the link of requests, whose name joins its two lines with a full stop. Decorations below 4.5:1: three dots of the console, the label «NIGHT FLIGHT» on the first screen, hidden from screen readers.
 

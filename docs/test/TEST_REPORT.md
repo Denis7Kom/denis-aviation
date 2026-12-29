@@ -120,7 +120,7 @@ The eight [approved layouts](../CABIN_LAYOUTS_DESIGN.md) passed TCS-BOOK-01 and 
 
 ## Issue #417 — palette, contrast and measurements (2026-12-29)
 
-- TCS-COLOUR-01: every declaration of nine style sheets was compared with 4.38.1. Selectors, properties and opacity are equal; the largest colour difference is ΔE00 2.5. Full-page pictures of ten pages at 1440 and 390 px have equal sizes, and the largest difference of a pixel is 4.8, where layers add up. The later contrast and phone fixes are deliberate changes and are not in this comparison.
+- TCS-COLOUR-01: every declaration of nine style sheets was compared with main at 4193e11. Selectors, properties and opacity are equal; the largest colour difference is ΔE00 2.5. Full-page pictures of ten pages at 1440 and 390 px have equal sizes, and the largest difference of a pixel is 4.8, where layers add up. The later contrast and phone fixes are deliberate changes and are not in this comparison.
 - TCS-COLOUR-02 and TCS-FIT-01: see the [accessibility specification](../ACCESSIBILITY_SPEC.md).
 - `style.css` grew from 45.5 to 47 KB as sent (gzip).
 
