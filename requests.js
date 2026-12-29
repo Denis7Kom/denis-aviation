@@ -339,6 +339,7 @@ function announceVisitorChanges(snapshot) {
           const alert = new Notification(text('Статус заявки изменён', 'Request status changed'), {
             body: formatVisitorUpdate(update),
             icon: 'favicon.svg',
+            image: 'assets/notices/status.jpg',
           });
           alert.onclick = () => {
             alert.close();
@@ -500,6 +501,7 @@ function announceNewRequests(snapshot) {
           const alert = new Notification(text('Новая заявка на сайте', 'New request on the site'), {
             body: formatRequestDetails(item.data()),
             icon: 'favicon.svg',
+            image: 'assets/notices/status.jpg',
           });
           alert.onclick = () => {
             alert.close();
@@ -525,6 +527,7 @@ function announceNewRequests(snapshot) {
             const alert = new Notification(text('Заявка отменена', 'Request cancelled'), {
               body: formatRequestDetails(data),
               icon: 'favicon.svg',
+              image: 'assets/notices/cancelled.jpg',
             });
             alert.onclick = () => {
               alert.close();
@@ -758,6 +761,7 @@ function syncMessageWatchers(snapshot) {
               const alert = new Notification(text('Новое сообщение', 'New message'), {
                 body: `${data.body}\n${formatVisitorUpdate(entry.request)}`,
                 icon: 'favicon.svg',
+                image: 'assets/notices/message.jpg',
                 tag: `request-message-${item.id}`,
               });
               alert.onclick = () => {

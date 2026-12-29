@@ -319,17 +319,17 @@ ${navigation(page, root)}
       .replace(
         'style.css?v=cmel-links-96',
         page === 'account'
-          ? 'style.css?v=account-433'
+          ? 'style.css?v=account-437'
           : page === 'home' || page === 'flights'
-            ? 'style.css?v=booking-433'
-            : 'style.css?v=live-433',
+            ? 'style.css?v=booking-437'
+            : 'style.css?v=live-437',
       );
     const parts = partsOf(page);
     if (!parts.includes('resources'))
       pageHead = pageHead.replace(/<link[^>]*aviation-resources\.css[^>]*>/, '');
-    if (page === 'home') pageHead += `<link rel="stylesheet" href="./home.css?v=433">`;
-    if (page === 'admin') pageHead += `<link rel="stylesheet" href="${root}admin.css?v=433">`;
-    pageHead += `<link rel="stylesheet" href="${root}glass.css?v=433">`;
+    if (page === 'home') pageHead += `<link rel="stylesheet" href="./home.css?v=437">`;
+    if (page === 'admin') pageHead += `<link rel="stylesheet" href="${root}admin.css?v=437">`;
+    pageHead += `<link rel="stylesheet" href="${root}glass.css?v=437">`;
     if (page !== 'home') {
       const title = escape(route.label[1] + ' — Denis Aviation');
       pageHead = pageHead
@@ -348,9 +348,9 @@ ${navigation(page, root)}
     const script = (src, module = false) =>
       `<script ${module ? 'type="module"' : 'defer'} src="${root}${src}"></script>`;
     const assets = [
-      'page-shell.js?v=433',
-      'glass.js?v=433',
-      'site-guide.js?v=433',
+      'page-shell.js?v=437',
+      'glass.js?v=437',
+      'site-guide.js?v=437',
       ...parts.flatMap((part) => (routes[part] ?? pieces[part]).scripts ?? []),
       'pwa.js?v=67',
     ].filter(
@@ -379,7 +379,7 @@ ${navigation(page, root)}
 ${siteHeader(page, root)}
 <main id="main" tabindex="-1">${heading}${main.trim().replaceAll('{{root}}', root)}</main>
 ${publicFooter}${guide.trim()}
-${assets.map((src) => script(src)).join('')}${script('request-status.js?v=433', true)}</body></html>
+${assets.map((src) => script(src)).join('')}${script('request-status.js?v=437', true)}</body></html>
 `,
     );
   }

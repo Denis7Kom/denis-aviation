@@ -76,6 +76,7 @@ async function main() {
   const sent = [];
   let updates = [];
   let blocked = false;
+  let noPictures = false;
   const fetcher = async (url, options = {}) => {
     if (url.includes('identitytoolkit')) {
       const { idToken } = JSON.parse(options.body);
@@ -90,7 +91,9 @@ async function main() {
     }
     const body = JSON.parse(options.body);
     if (blocked && body.chat_id === '100') return new Response('{}', { status: 403 });
-    sent.push([body.chat_id, body.text]);
+    // TCS-NOT-17: a notice is a photo with words; without the photo the words still arrive.
+    if (noPictures && url.endsWith('/sendPhoto')) return new Response('{}', { status: 400 });
+    sent.push([body.chat_id, body.caption ?? body.text, body]);
     return Response.json({ ok: true });
   };
   const link = (id, action, Origin = origin) =>
@@ -157,12 +160,28 @@ async function main() {
   ]);
   await runPassengerTelegram(env, fetcher);
   assert.deepEqual(
-    sent.splice(0).map(([chat, text]) => [chat, text.split('\n')[0]]),
+    sent.map(([chat, text]) => [chat, text]),
     [
-      ['100', 'Статус вашей заявки изменён: подтверждена.'],
-      ['100', 'Новый ответ по вашей заявке: Подтверждаю, 20:30'],
+      ['100', '<b>📋 Статус заявки изменён</b>\n\nСтатус вашей заявки изменён: подтверждена.'],
+      ['100', '<b>💬 Новый ответ по заявке</b>\n\nНовый ответ по вашей заявке: Подтверждаю, 20:30'],
     ],
   );
+  const [status, message] = sent.splice(0).map(([, , body]) => body);
+  assert.ok(status.photo.endsWith('/denis-aviation/assets/notices/status.jpg'));
+  assert.ok(message.photo.endsWith('/denis-aviation/assets/notices/message.jpg'));
+  assert.equal(status.parse_mode, 'HTML');
+  const [[button]] = status.reply_markup.inline_keyboard;
+  assert.equal(button.text, 'Открыть заявки');
+  assert.ok(button.url.endsWith('/requests.html#list-panel'));
+
+  // Telegram could not get the picture: the words go alone, the chat stays linked.
+  noPictures = true;
+  await db.batch([queueTelegram(db, 'r1', 'message', 'ben', 'admin', '<b>&')]);
+  await runPassengerTelegram(env, fetcher);
+  noPictures = false;
+  const [[, words, plain]] = sent.splice(0);
+  assert.ok(words.endsWith('&lt;b&gt;&amp;') && !plain.photo, 'escaped words without the photo');
+  assert.deepEqual(await (await link('b', 'status')).json(), { linked: true });
   await runPassengerTelegram(env, fetcher);
   assert.deepEqual(sent, [], 'no duplicates');
   assert.ok(

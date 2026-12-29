@@ -54,8 +54,10 @@ export async function getDocument(token, path, fetcher) {
   return response.json();
 }
 
-// Bookings of a flight: the passenger's account and the ticket number.
-export async function bookingsOf(token, flightId, fetcher) {
+// Bookings of one flight or of a list of up to 30: the passenger's account, the ticket number and
+// the flight.
+export async function bookingsOf(token, flights, fetcher) {
+  const several = Array.isArray(flights);
   const response = await fetcher(`https://firestore.googleapis.com/v1/${BASE}:runQuery`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
@@ -65,8 +67,10 @@ export async function bookingsOf(token, flightId, fetcher) {
         where: {
           fieldFilter: {
             field: { fieldPath: 'flight' },
-            op: 'EQUAL',
-            value: { stringValue: flightId },
+            op: several ? 'IN' : 'EQUAL',
+            value: several
+              ? { arrayValue: { values: flights.map((id) => ({ stringValue: id })) } }
+              : { stringValue: flights },
           },
         },
       },
@@ -80,6 +84,7 @@ export async function bookingsOf(token, flightId, fetcher) {
       .filter((row) => row.document && !row.document.fields?.cancelled?.booleanValue)
       .map(({ document }) => ({
         uid: text(document, 'uid'),
+        flight: text(document, 'flight'),
         reference: document.name.split('/').at(-1),
       }))
       .filter(({ uid }) => /^[A-Za-z0-9_-]{1,128}$/.test(uid))

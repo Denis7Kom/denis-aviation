@@ -1,9 +1,10 @@
 // Passenger Telegram channel (DA-FR-135, DA-FR-136, DA-FR-138).
 // A signed-in passenger asks for a single-use code, opens the bot link and presses Start.
 // The cron run reads the bot's updates, links the chat to the account and later delivers the
-// queued notices. Nothing about a passenger's contact or email is ever sent to Telegram.
+// queued notices. Nothing about a passenger's contact or email is ever sent to a passenger's chat.
 import { accountFor, json, ORIGIN } from './browser-push.js';
-import { noticeContent, SITE } from './notice-text.js';
+import { escapeHtml, noticeContent, SITE } from './notice-text.js';
+import { OWNER_CHAT } from './notices.js';
 
 const CODE_TTL_MS = 15 * 60 * 1000;
 const SEND_LIMIT = 10;
@@ -40,9 +41,41 @@ export async function ensureTelegramTables(db) {
   prepared.add(db);
 }
 
+// Telegram allows a caption of 1024 characters under a photo.
+const CAPTION_MAX = 1024;
+
+// The words under the picture, in the HTML of Telegram (DA-FR-311).
 export function noticeText(kind, detail = '') {
-  const { body, url } = noticeContent(kind, detail);
-  return `${body}\n${url}`;
+  const { sign, title, body, change } = noticeContent(kind, detail);
+  const [before, now] = change ?? [];
+  return [
+    `<b>${sign} ${escapeHtml(title)}</b>`,
+    ...(now ? [`${before ? `<s>${escapeHtml(before)}</s> → ` : ''}<b>${escapeHtml(now)}</b>`] : []),
+    escapeHtml(body),
+  ].join('\n\n');
+}
+
+// A photo with words and one button. A picture that Telegram cannot get must not hold the notice
+// back: then only the words are sent, and the second answer speaks of the chat itself.
+export async function sendCard(env, fetcher, chatId, { picture, html, action, url }) {
+  const card = {
+    chat_id: chatId,
+    parse_mode: 'HTML',
+    reply_markup: { inline_keyboard: [[{ text: action, url }]] },
+  };
+  if (html.length <= CAPTION_MAX) {
+    const response = await telegram(env, fetcher, 'sendPhoto', {
+      ...card,
+      photo: picture,
+      caption: html,
+    });
+    if (response?.status !== 400) return response;
+  }
+  return telegram(env, fetcher, 'sendMessage', {
+    ...card,
+    text: html,
+    link_preview_options: { is_disabled: true },
+  });
 }
 
 // Queues a notice for the owner of a request when a chat is linked; the actor never notifies themselves.
@@ -204,17 +237,19 @@ async function sendPending(env, fetcher) {
   const db = env.DB;
   const { results } = await db
     .prepare(
-      `SELECT telegram_delivery.*, telegram_links.chat_id
-       FROM telegram_delivery JOIN telegram_links USING (uid) ORDER BY id LIMIT ?`,
+      `SELECT * FROM (
+         SELECT telegram_delivery.*,
+           CASE telegram_delivery.uid WHEN ? THEN ? ELSE telegram_links.chat_id END AS chat_id
+         FROM telegram_delivery LEFT JOIN telegram_links USING (uid)
+       ) WHERE chat_id IS NOT NULL ORDER BY id LIMIT ?`,
     )
-    .bind(SEND_LIMIT)
+    .bind(OWNER_CHAT, env.TELEGRAM_CHAT_ID?.trim() || null, SEND_LIMIT)
     .all();
   let failure;
   for (const item of results) {
-    const response = await telegram(env, fetcher, 'sendMessage', {
-      chat_id: item.chat_id,
-      text: noticeText(item.kind, item.detail),
-      disable_web_page_preview: true,
+    const response = await sendCard(env, fetcher, item.chat_id, {
+      ...noticeContent(item.kind, item.detail),
+      html: noticeText(item.kind, item.detail),
     });
     if (response?.ok) {
       await db.prepare('DELETE FROM telegram_delivery WHERE id = ?').bind(item.id).run();

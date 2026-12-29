@@ -1234,7 +1234,7 @@
   }
 
   // src/data/policy-version.js
-  var POLICY_VERSION = "2.7";
+  var POLICY_VERSION = "2.8";
 
   // src/vote/account.js
   async function connectAccount(onUser) {
@@ -1274,6 +1274,93 @@
   }
   var acceptPolicy = (base2, user2) => request(base2, "/account/consent", user2, { version: POLICY_VERSION }).catch(() => {
   });
+
+  // src/vote/choice.js
+  function withChoice(vote2, former, airport) {
+    if (former === airport) return vote2;
+    const change = { [former]: -1, [airport]: 1 };
+    return {
+      ...vote2,
+      options: vote2.options.map((option) => ({
+        ...option,
+        votes: Math.max(0, option.votes + (change[option.airport] ?? 0))
+      }))
+    };
+  }
+
+  // src/vote/rows.js
+  var DURATION = 800;
+  var still = matchMedia("(prefers-reduced-motion: reduce)");
+  var settle = (part) => 1 - (1 - part) ** 4;
+  function element(tag, className) {
+    const node = document.createElement(tag);
+    node.className = className;
+    return node;
+  }
+  function createRow(airport) {
+    const node = element("li", "vote-option");
+    const place = element("strong", "");
+    const share = element("span", "vote-share");
+    const bar = element("span", "vote-bar");
+    const count = element("small", "");
+    const mark = element("span", "vote-mark");
+    const button = element("button", "button");
+    button.type = "button";
+    button.dataset.airport = airport;
+    node.append(place, share, bar, count, mark, button);
+    let shown = null;
+    let frame = 0;
+    function countTo(percent) {
+      cancelAnimationFrame(frame);
+      const from = shown;
+      const show = (value) => {
+        shown = value;
+        share.textContent = `${Math.round(value)} %`;
+      };
+      if (from === null || from === percent || still.matches) return show(percent);
+      const start = performance.now();
+      const step = (now) => {
+        const part = Math.min(Math.max((now - start) / DURATION, 0), 1);
+        show(from + (percent - from) * settle(part));
+        if (part < 1) frame = requestAnimationFrame(step);
+      };
+      frame = requestAnimationFrame(step);
+    }
+    return {
+      node,
+      update({ name, percent, votes, note, winner, own, sending: sending2, action, ready }) {
+        place.textContent = name;
+        countTo(percent);
+        bar.style.setProperty("--share", percent / 100);
+        count.textContent = votes;
+        mark.textContent = note;
+        mark.hidden = !note;
+        node.toggleAttribute("data-winner", winner);
+        node.toggleAttribute("data-own", own);
+        node.toggleAttribute("data-sending", sending2);
+        button.hidden = !action;
+        button.disabled = !ready;
+        if (!action) return;
+        const changed = button.textContent && button.textContent !== action;
+        button.textContent = action;
+        button.setAttribute("aria-pressed", String(own));
+        button.setAttribute("aria-label", `${action}: ${name}`);
+        if (changed && !still.matches)
+          button.animate({ opacity: [0.3, 1] }, { duration: 400, easing: "ease-out" });
+      }
+    };
+  }
+  function createRows(list2) {
+    let rows = /* @__PURE__ */ new Map();
+    return (items) => {
+      const same = rows.size === items.length && items.every(({ airport }, i) => [...rows.keys()][i] === airport);
+      if (!same) {
+        rows = new Map(items.map(({ airport }) => [airport, createRow(airport)]));
+        list2.replaceChildren(...[...rows.values()].map(({ node }) => node));
+      }
+      for (const item of items) rows.get(item.airport).update(item);
+    };
+  }
 
   // src/vote/main.js
   var REFRESH = 6e4;
@@ -1318,48 +1405,37 @@
   var message = "";
   var near = false;
   var busy = false;
+  var sending = "";
+  var showRows = createRows(list);
   var locale = () => Object.hasOwn(copy, document.documentElement.lang) ? document.documentElement.lang : "ru";
-  function element(tag, className, content) {
-    const node = document.createElement(tag);
-    node.className = className;
-    node.textContent = content;
-    return node;
-  }
-  function optionRow({ airport, place, percent, votes, winner }) {
+  function card({ airport, place, percent, votes, winner }) {
     const labels = copy[locale()];
-    const row = element("li", "vote-option", "");
     const own = airport === mine;
-    const share = element("span", "vote-share", `${percent} %`);
-    const bar = element("span", "vote-bar", "");
-    bar.style.setProperty("--share", percent + "%");
-    row.append(element("strong", "", place), share, bar);
-    row.append(element("small", "", voteWords[locale()].votes(votes)));
-    if (winner) {
-      row.dataset.winner = "";
-      row.append(element("span", "vote-mark", voteWords[locale()].winner));
-    } else if (vote.closed && own) row.append(element("span", "vote-mark", labels.chosen));
-    if (vote.closed) return row;
-    const button = element("button", "button", own ? labels.chosen : labels.choose);
-    button.type = "button";
-    button.dataset.airport = airport;
-    button.setAttribute("aria-pressed", String(own));
-    button.setAttribute("aria-label", `${button.textContent}: ${place}`);
-    button.disabled = busy || !signIn;
-    row.append(button);
-    return row;
+    const words = voteWords[locale()];
+    return {
+      airport,
+      name: place,
+      percent,
+      votes: words.votes(votes),
+      note: winner ? words.winner : vote.closed && own ? labels.chosen : "",
+      winner,
+      own,
+      sending: airport === sending,
+      action: vote.closed ? "" : own ? labels.chosen : labels.choose,
+      // The sign-in window opens only from a press, so its code must be there already.
+      ready: Boolean(signIn)
+    };
   }
   function render() {
     root.hidden = !vote;
     if (!vote) return;
-    const focused = root.contains(document.activeElement) && document.activeElement.dataset.airport;
     lead.hidden = vote.closed;
     hint.hidden = vote.closed || Boolean(user);
-    list.replaceChildren(...voteRows(vote, locale()).map(optionRow));
+    showRows(voteRows(vote, locale()).map(card));
     state.textContent = voteState(vote, locale());
     const words = message ? copy[locale()][message] : "";
     if (status.textContent !== words) status.textContent = words;
     status.dataset.tone = ["", "saved"].includes(message) ? "" : "error";
-    if (focused) list.querySelector(`[data-airport="${focused}"]`)?.focus();
   }
   async function readMine() {
     const choice = user ? await request(base, "/vote/mine", user).catch(() => null) : null;
@@ -1391,8 +1467,14 @@
     return true;
   }
   async function choose(airport) {
+    const before = user && { vote, mine };
     busy = true;
+    sending = airport;
     message = "";
+    if (before) {
+      vote = withChoice(vote, mine, airport);
+      mine = airport;
+    }
     render();
     try {
       if (!user) {
@@ -1405,12 +1487,13 @@
       mine = result.airport;
       message = "saved";
     } catch (error) {
+      if (before) ({ vote, mine } = before);
       message = Object.hasOwn(copy.ru, error.message) ? error.message : "failed";
     }
     busy = false;
+    sending = "";
     if (["voteEnded", "voteGone"].includes(message)) await load();
     render();
-    list.querySelector(`[data-airport="${airport}"]`)?.focus();
   }
   list.addEventListener("click", (event) => {
     const { airport } = event.target.closest("button")?.dataset ?? {};

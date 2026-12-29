@@ -106,9 +106,12 @@ async function main() {
   assert.equal(queued().telegram.length, 2, 'replay of the same change sends nothing');
   assert.match(
     noticeText('gate', 'departure|IBE6251|B14|B12'),
-    /^Рейс IBE6251: гейт вылета B14 \(был B12\)\n/,
+    /<s>B12<\/s> → <b>B14<\/b>\n\nРейс IBE6251: гейт вылета B14 \(был B12\)$/,
   );
-  assert.match(noticeText('gate', 'arrival|IBE6251|A4|'), /^Рейс IBE6251: гейт прилёта A4\n/);
+  assert.match(
+    noticeText('gate', 'arrival|IBE6251|A4|'),
+    /<b>A4<\/b>\n\nРейс IBE6251: гейт прилёта A4$/,
+  );
 
   gates = { fields: { ...gates.fields, plannedArrivalGate: { stringValue: 'A4' } } };
   await scanGates(db, 'token', fetcher, flight);
