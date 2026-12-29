@@ -176,5 +176,6 @@ Accessibility requirements DA-A11Y-01–10 and cases A11Y-01–10 extend DA-NFR-
 - #432: DA-FR-279; `src/pages/footer.html`, `tests/navigation-structure.cjs`.
 - #429: DA-SC-136, 137 → DA-UC-87 → TCS-NOT-16, 17, DA-FR-149, 310, 311; `telegram-notifier/`, `sw.js`, `requests.js`, `assets/notices/`, `tests/purchase-notices.cjs`.
 - #434: DA-SC-86 → DA-UC-62 → TCS-VOT-04, DA-FR-221; `src/vote/main.js`, `src/vote/rows.js`, `src/vote/choice.js`, `style.css`, `tests/vote.cjs`.
+- #440: DA-SC-104 → DA-UC-73 → TCS-ADM-05, DA-FR-252; `admin.css`.
 - Hangar references and views: DA-SC-138, 139 → DA-UC-88 → TCS-HANGAR-01, 02, DA-FR-314, 315; `docs/FLEET.md`, `src/aircraft/geometry.js`, `aircraft-renderer.js`, `src/main.js`, `style.css`, `src/pages/fleet.html`, `tests/aircraft-views.cjs`, `tests/aircraft-depth.cjs`.
 - Hangar over the whole screen: DA-SC-140, 141 → DA-UC-89 → TCS-HANGAR-03 to 05, DA-FR-316 to 319; `src/aircraft/large-model.js`, `src/aircraft/geometry.js`, `aircraft-renderer.js`, `src/main.js`, `style.css`, `src/pages/fleet.html`, `tests/aircraft-large.cjs`.
