@@ -554,8 +554,17 @@ export function bookingApi({
       if (pathname === '/account') {
         const [data, staff] = await Promise.all([accountData(store, uid), store.get(STAFF_PATH)]);
         const coming = data.tickets.filter((item) => item.scheduled && item.status !== 'cancelled');
-        const ready = coming.length ? await released(store) : new Set();
-        for (const item of coming) if (ready.has(item.id)) item.released = true;
+        const ready = coming.length ? await released(store) : new Map();
+        // The passenger sees who has released the own flight (DA-FR-322).
+        for (const item of coming) {
+          const signed = ready.get(item.id);
+          if (signed)
+            Object.assign(item, {
+              released: true,
+              releasedAt: signed.at,
+              releasedBy: signed.name,
+            });
+        }
         return response({ ...data, owner, staff: Boolean(memberOf(staff, uid)) });
       }
       if (pathname === '/staff/invitation')

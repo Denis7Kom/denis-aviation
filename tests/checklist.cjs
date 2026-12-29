@@ -43,7 +43,9 @@ const { bookingWorld } = require('./helpers/booking-world.cjs');
       const row = (await w.call('/schedule')).data.flights.find(({ id }) => id === flight.id);
       const [ticket] = await w.tickets('anna');
       assert.equal(row.released, ticket.released);
-      assert.ok(!/Marco|remark|aboard|8600/.test(JSON.stringify(row) + JSON.stringify(ticket)));
+      assert.ok(!/Marco|remark|aboard|8600/.test(JSON.stringify(row)));
+      // The name stands only on the ticket (DA-FR-322).
+      assert.ok(!/remark|aboard|8600/.test(JSON.stringify(ticket)));
       return row.released === true;
     };
     return { w, flight, plan, read, send, full, visible };

@@ -115,7 +115,7 @@ Code: `booking-service/schedule.js` keeps all flights in one document `flightSch
 5. The owner cancels a flight by hand, as an airline does; the mark «Отменён» stays in public until the planned departure (DA-FR-184).
 6. Another aircraft after the sale: the service seats the passengers again in the same class, then in the class below; a ticket is cancelled only when there are more passengers than seats (DA-FR-192).
 7. The fare without a filed plan uses the estimated block time, distance / 830 km/h + 30 minutes, for published flights only; the rule of #89 stays for every other flight (DA-FR-190).
-8. A change of aircraft cancels the old ticket and puts a new one, «Замена рейса», below it, with a realistic animation (DA-FR-195, 196).
+8. A change of aircraft cancels the old ticket and puts a new one, «Замена борта», below it, with a realistic animation (DA-FR-195, 196).
 9. A passenger does not cancel a ticket; the administrator can (DA-FR-199).
 10. Sources of the later stages: the fleet follows the site and Volanta; stage 4 uses SimBrief; stage 5 joins what the site has; stage 6 uses the service where2fly; stages 7 to 9 follow, without the view from the seat.
 
