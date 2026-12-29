@@ -20,7 +20,14 @@ const labels = {
     confirmed: 'ПОДТВЕРЖДЁН',
     arrived: 'ПРИБЫЛ',
     cancelled: 'ОТМЕНЁН',
-    replaced: 'ЗАМЕНА РЕЙСА',
+    replaced: 'ЗАМЕНА БОРТА',
+    released: 'ВЫЛЕТ РАЗРЕШЁН',
+    reasons: {
+      flight: 'РЕЙС ОТМЕНЁН АВИАКОМПАНИЕЙ',
+      admin: 'ОТМЕНЁН АДМИНИСТРАЦИЕЙ',
+      seats: 'НЕ ХВАТИЛО МЕСТ',
+      aircraft: 'ЗАМЕНА БОРТА',
+    },
     economy: 'Эконом',
     comfort: 'Комфорт',
     business: 'Бизнес',
@@ -45,7 +52,14 @@ const labels = {
     confirmed: 'CONFIRMED',
     arrived: 'ARRIVED',
     cancelled: 'CANCELLED',
-    replaced: 'FLIGHT CHANGE',
+    replaced: 'NEW AIRCRAFT',
+    released: 'CLEARED TO DEPART',
+    reasons: {
+      flight: 'FLIGHT CANCELLED BY THE AIRLINE',
+      admin: 'CANCELLED BY ADMINISTRATION',
+      seats: 'NO SEAT LEFT',
+      aircraft: 'CHANGE OF AIRCRAFT',
+    },
     economy: 'Economy',
     comfort: 'Comfort',
     business: 'Business',
@@ -70,7 +84,14 @@ const labels = {
     confirmed: 'CONFERMATO',
     arrived: 'ARRIVATO',
     cancelled: 'ANNULLATO',
-    replaced: 'CAMBIO VOLO',
+    replaced: 'CAMBIO AEREO',
+    released: 'PARTENZA AUTORIZZATA',
+    reasons: {
+      flight: 'VOLO CANCELLATO DALLA COMPAGNIA',
+      admin: 'ANNULLATO DALL’AMMINISTRAZIONE',
+      seats: 'NESSUN POSTO LIBERO',
+      aircraft: 'CAMBIO DI AEROMOBILE',
+    },
     economy: 'Economy',
     comfort: 'Comfort',
     business: 'Business',
@@ -183,6 +204,24 @@ function stamp(x, y, turn, color, lines, order) {
   );
 }
 
+// The mark of a decision of the airline: what, why, the signature and the time (UTC).
+function signedStamp(x, y, turn, color, { word, detail, by, at }, order) {
+  return (
+    `<g transform="translate(${x} ${y}) rotate(${turn})"><g class="pass-stamp" style="--order:${order}">` +
+    `<rect x="-66" y="-42" width="132" height="84" rx="4" fill="${colors.paper}" fill-opacity=".8" stroke="${color}" stroke-width="3"/>` +
+    `<rect x="-61" y="-37" width="122" height="74" rx="2" fill="none" stroke="${color}"/>` +
+    write(0, -20, word, { color, middle: true, bold: true, size: 14, width: 112 }) +
+    write(0, -3, detail, { color, middle: true, bold: true, size: 12, width: 112 }) +
+    write(0, 16, by, {
+      ...{ color, middle: true, font: SERIF, italic: true, size: 17 },
+      ...{ width: 116, smallest: 9 },
+    }) +
+    `<path d="M-48 21H48" stroke="${color}" stroke-width=".8"/>` +
+    write(0, 32, at, { color, middle: true, size: 10, width: 112 }) +
+    '</g></g>'
+  );
+}
+
 function duration(minutes, text) {
   if (!Number.isInteger(minutes)) return '—';
   const hours = Math.floor(minutes / 60);
@@ -194,6 +233,21 @@ const calendar = (locale, time, options) =>
     .format(time)
     .replace(/\s*г\.$/, '');
 
+// Decisions of the airline are signed with its name, a release with the name of who has checked the
+// flight (DA-FR-320 to 322).
+const AIRLINE = 'Denis Aviation';
+function signature(locale, word, detail, at, by) {
+  const date = at ? calendar(locale, at, { day: 'numeric', month: 'short' }) : '';
+  const time = at ? ` ${new Date(at).toISOString().slice(11, 16)} UTC` : '';
+  return { word, detail, by: by || AIRLINE, at: date + time };
+}
+
+// The last change of the aircraft: another registration, or the type of a reissued ticket.
+function aircraftChange({ airframeChange, replaces, replacedAircraft, replacedAt, aircraft }) {
+  if (airframeChange) return airframeChange;
+  return replaces ? { from: replacedAircraft, to: aircraft, at: replacedAt } : null;
+}
+
 export function passFacts(ticket, language, { gate = '', arrived = false } = {}) {
   const text = labels[language] ?? labels.ru;
   const locale = labels[language] ? language : 'ru';
@@ -203,6 +257,9 @@ export function passFacts(ticket, language, { gate = '', arrived = false } = {})
     maximumFractionDigits: 0,
   });
   const { departsAt } = ticket;
+  const cancelled = ticket.status === 'cancelled';
+  const change = aircraftChange(ticket);
+  const sign = (...mark) => signature(locale, ...mark);
   const clock = departsAt ? new Date(departsAt).toISOString().slice(11, 16) + ' UTC' : '';
   // A ticket without a planned time was bought at the gate, on the day of the flight.
   const day = departsAt || ticket.confirmedAt;
@@ -212,8 +269,26 @@ export function passFacts(ticket, language, { gate = '', arrived = false } = {})
   return {
     text,
     arrived,
-    cancelled: ticket.status === 'cancelled',
-    replaced: Boolean(ticket.replaces),
+    cancelled:
+      cancelled &&
+      sign(
+        text.cancelled,
+        text.reasons[ticket.cancelReason] ?? text.reasons.flight,
+        ticket.cancelledAt,
+      ),
+    replaced:
+      change &&
+      sign(text.replaced, change.from ? `${change.from} → ${change.to}` : change.to, change.at),
+    released:
+      Boolean(ticket.released) &&
+      sign(
+        text.released,
+        ticket.callsign
+          ? `${ticket.departure} · ${ticket.callsign}`
+          : `${ticket.departure} → ${ticket.arrival}`,
+        ticket.releasedAt,
+        ticket.releasedBy,
+      ),
     departure: ticket.departure,
     arrival: ticket.arrival,
     from: airportCity(ticket.departure, locale),
@@ -246,8 +321,10 @@ function caption(facts) {
       (key) => `${text[key]}: ${facts[key]}`,
     ),
     `${text.ticket} ${facts.number}`,
-    facts.cancelled ? text.cancelled : facts.arrived ? text.arrived : text.confirmed,
-    ...(facts.replaced ? [text.replaced] : []),
+    ...(facts.cancelled ? [] : [facts.arrived ? text.arrived : text.confirmed]),
+    ...[facts.cancelled, facts.replaced, !facts.cancelled && facts.released]
+      .filter(Boolean)
+      .map(({ word, detail, by, at }) => [word, detail, by, at].filter(Boolean).join(', ')),
   ].join('. ');
 }
 
@@ -295,29 +372,38 @@ const stubField = (x, y, label, value, width, fact) =>
   write(x, y, label, { color: colors.muted, spacing: 2, width }) +
   write(x, y + 26, value, { size: 22, color: colors.ink, font: SERIF, width, fact });
 
-// One stamp stands in the middle; two share the place.
+// One stamp stands in the middle; the last two share the place (DA-FR-322).
 function stamps(facts, one, left, right) {
   const { text } = facts;
   const mark = facts.callsign === '—' ? facts.arrival : facts.callsign;
   const print = ([x, y, turn], color, airport, word, order) =>
     stamp(x, y, turn, color, [airport, mark, word], order);
   const first = (place) => print(place, colors.red, facts.departure, text.confirmed, 0);
-  if (facts.arrived)
-    return first(left) + print(right, colors.green, facts.arrival, text.arrived, 1);
+  const signed = (place, color, mark, order) => signedStamp(...place, color, mark, order);
+  const all = [(place, order) => print(place, colors.red, facts.departure, text.confirmed, order)];
   if (facts.replaced)
-    return (
-      first(left) +
-      `<g class="pass-swap">${print(right, colors.blue, facts.departure, text.replaced, 1)}</g>`
+    all.push(
+      (place, order) =>
+        `<g class="pass-swap">${signed(place, colors.blue, facts.replaced, order)}</g>`,
     );
+  if (facts.released && !facts.cancelled)
+    all.push((place, order) => signed(place, colors.green, facts.released, order));
+  if (facts.arrived)
+    all.push((place, order) => print(place, colors.green, facts.arrival, text.arrived, order));
+  if (all.length > 1) return all.at(-2)(left, 0) + all.at(-1)(right, 1);
   return first(one);
 }
 
 // The mark of a cancelled ticket lies over the whole pass, body and stub (DA-FR-195).
-const voidStamp = (x, y, turn, word) =>
+const voidStamp = (x, y, turn, { word, detail, by, at }) =>
   `<g transform="translate(${x} ${y}) rotate(${turn})"><g class="pass-stamp pass-void">` +
-  `<rect x="-150" y="-40" width="300" height="80" rx="8" fill="${colors.paper}" fill-opacity=".72" stroke="${colors.red}" stroke-width="6"/>` +
-  `<rect x="-141" y="-31" width="282" height="62" rx="4" fill="none" stroke="${colors.red}" stroke-width="1.5"/>` +
-  write(0, 14, word, { size: 42, color: colors.red, middle: true, bold: true, width: 262 }) +
+  `<rect x="-165" y="-62" width="330" height="124" rx="8" fill="${colors.paper}" fill-opacity=".93" stroke="${colors.red}" stroke-width="6"/>` +
+  `<rect x="-156" y="-53" width="312" height="106" rx="4" fill="none" stroke="${colors.red}" stroke-width="1.5"/>` +
+  write(0, -12, word, { size: 42, color: colors.red, middle: true, bold: true, width: 280 }) +
+  write(0, 10, detail, { size: 15, color: colors.red, middle: true, bold: true, width: 290 }) +
+  `<path d="M-140 22H140" stroke="${colors.red}" stroke-width="1"/>` +
+  write(-140, 42, by, { size: 20, color: colors.red, font: SERIF, italic: true, width: 130 }) +
+  write(140, 41, at, { size: 12, color: colors.red, end: true, width: 142 }) +
   '</g></g>';
 
 // Where the torn stub of a cancelled ticket lies: the shift and the turn about the last fibre.
@@ -368,7 +454,7 @@ function wide(facts, id) {
         arc: 'M206 126 Q336 30 456 120',
         plane: '456 120) rotate(37',
       }) +
-      stamps(facts, [336, 166, -8], [270, 168, -8], [403, 172, 6]) +
+      stamps(facts, [336, 166, -8], [264, 166, -8], [408, 172, 6]) +
       `<path d="M36 218H636" stroke="${colors.line}"/>` +
       rows
         .map(([x, key, width, accent]) => field(x, 244, text[key], facts[key], width, accent, key))
@@ -440,7 +526,7 @@ function tall(facts, id) {
           );
         })
         .join('') +
-      stamps(facts, [190, 458, -8], [104, 458, -8], [268, 460, 6]) +
+      stamps(facts, [190, 458, -8], [104, 456, -8], [270, 458, 6]) +
       `<path d="M0 511H380" stroke="${colors.muted}" stroke-dasharray="3 6"/>`,
     stub:
       `<rect y="512" width="380" height="160" fill="${colors.stub}"/>` +
@@ -467,7 +553,7 @@ export function passSvg(facts, { layout = 'wide', scale = 1, outline = false } =
   const clip = `clip-path="url(#${id}card)"`;
   const torn = facts.cancelled ? ` transform="${tornAt(TORN[layout])}"` : '';
   const mark = facts.cancelled
-    ? voidStamp(...(layout === 'tall' ? [190, 290, -14] : [420, 196, -9]), facts.text.cancelled)
+    ? voidStamp(...(layout === 'tall' ? [190, 290, -14] : [420, 196, -9]), facts.cancelled)
     : '';
   // The stub lies under the ticket, so it can come out from behind it.
   return (

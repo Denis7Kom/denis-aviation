@@ -4,11 +4,13 @@ import { awaitsDeparture, phasePermitsBooking } from '../src/flight-lifecycle/ph
 import { arrivesAt, journeys, lostConnection } from './connections.js';
 import { FLEET_PATH, assign } from './fleet.js';
 import {
+  airframeChange,
   cancelSale,
   cancelSales,
   changeOf,
   currentTicket,
   forgetSales,
+  markSales,
   moveSales,
   openForBooking,
   readSale,
@@ -115,9 +117,11 @@ async function changeSales(tx, previous, flight, input, now) {
     return forget('soldRoute');
   if (flight.status !== 'published' && previous.status !== flight.status) return forget('sold');
   if (previous.aircraft === flight.aircraft) {
-    if (!tickets || previous.departsAt === flight.departsAt) return [];
+    if (!tickets) return [];
+    const change = airframeChange(previous, flight, now);
+    if (previous.departsAt === flight.departsAt) return change ? markSales(tx, sales, change) : [];
     confirm(input, { tickets });
-    return moveSales(tx, sales, previous, flight, now);
+    return moveSales(tx, sales, previous, flight, now, change ?? {});
   }
   if (!tickets) return forget();
   confirm(input, changeOf(sales, flight.aircraft).counts);

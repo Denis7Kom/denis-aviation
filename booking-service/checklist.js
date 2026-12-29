@@ -193,23 +193,27 @@ export async function fillChecklist(store, by, input, now) {
   });
 }
 
-// The flights whose release is valid now (DA-FR-287, 288). Without a signature it costs one read.
+// The flights whose release is valid now, each with who has signed it and when (DA-FR-287, 288). It
+// stays valid on the way (DA-FR-322). Without a signature it costs one read.
 export async function released(store) {
   const signed = sheetsOf(await store.get(CHECKLIST_PATH)).filter(
     ({ signed }) => signed && !signed.void,
   );
-  if (!signed.length) return new Set();
+  if (!signed.length) return new Map();
   const flights = listed(await store.get(SCHEDULE_PATH));
   const valid = await Promise.all(
     signed.map(async (sheet) => {
       const flight = flights.find(({ id }) => id === sheet.id);
-      if (!AWAITING.includes(flight?.status)) return '';
+      if (![...AWAITING, 'departed'].includes(flight?.status)) return null;
       const [plan, seats] = await Promise.all([
         store.get(briefingPath(sheet.id)),
         store.listDocuments(seatsPath(sheet.id)),
       ]);
-      return changed(sheet.signed, signedFor(flight, seats.length, plan)).length ? '' : sheet.id;
+      const { at, name } = sheet.signed;
+      return changed(sheet.signed, signedFor(flight, seats.length, plan)).length
+        ? null
+        : [sheet.id, { at, name }];
     }),
   );
-  return new Set(valid.filter(Boolean));
+  return new Map(valid.filter(Boolean));
 }

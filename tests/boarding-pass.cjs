@@ -52,9 +52,9 @@ const assert = require('node:assert/strict');
   // TCS-PRE-07: the marks of a cancelled ticket and of the one issued instead, before a callsign.
   const planned = { ...ticket, callsign: '', departsAt: Date.parse('2027-01-10T14:00:00Z') };
   for (const [language, cancelled, replaced] of [
-    ['ru', 'ОТМЕНЁН', 'ЗАМЕНА РЕЙСА'],
-    ['en', 'CANCELLED', 'FLIGHT CHANGE'],
-    ['it', 'ANNULLATO', 'CAMBIO VOLO'],
+    ['ru', 'ОТМЕНЁН', 'ЗАМЕНА БОРТА'],
+    ['en', 'CANCELLED', 'NEW AIRCRAFT'],
+    ['it', 'ANNULLATO', 'CAMBIO AEREO'],
   ])
     for (const layout of ['wide', 'tall']) {
       const draw = (more) => passSvg(passFacts({ ...planned, ...more }, language), { layout });

@@ -143,7 +143,7 @@ const UNTOLD = 60_000;
 const TOLD = 6 * UNTOLD;
 
 // DA-FR-198: the tickets stay and hold the new time; the notifier finds the former one.
-export async function moveSales(tx, { id, sold }, previous, flight, now) {
+export async function moveSales(tx, { id, sold }, previous, flight, now, change = {}) {
   const bookings = await tx.get(...sold.map(({ ticket }) => bookingPath(ticket.reference)));
   return sold.flatMap(({ uid, ticket }, index) => {
     const { changedAt, movedFrom } = bookings[index] ?? {};
@@ -151,7 +151,11 @@ export async function moveSales(tx, { id, sold }, previous, flight, now) {
     const back = movedFrom === flight.departsAt;
     const former = age < (back ? UNTOLD : TOLD) ? movedFrom : previous.departsAt;
     return [
-      tx.update(ticketPath(uid, ticket.reference), { ...ticket, departsAt: flight.departsAt }),
+      tx.update(ticketPath(uid, ticket.reference), {
+        ...ticket,
+        ...change,
+        departsAt: flight.departsAt,
+      }),
       tx.update(bookingPath(ticket.reference), {
         ...{ uid, flight: id },
         ...(former === flight.departsAt ? {} : { changedAt: now, movedFrom: former }),
@@ -159,6 +163,16 @@ export async function moveSales(tx, { id, sold }, previous, flight, now) {
     ];
   });
 }
+
+// DA-FR-321: another aircraft of the same type. The ticket keeps the last change for its stamp.
+export const airframeChange = (previous, flight, now) =>
+  previous.registration && flight.registration && previous.registration !== flight.registration
+    ? { airframeChange: { from: previous.registration, to: flight.registration, at: now } }
+    : null;
+export const markSales = (tx, { sold }, change) =>
+  sold.map(({ uid, ticket }) =>
+    tx.update(ticketPath(uid, ticket.reference), { ...ticket, ...change }),
+  );
 
 // Another route or type without a valid ticket: the flight is sold from the beginning.
 export const forgetSales = (tx, { id, seats }) => [
@@ -199,7 +213,9 @@ export function replaceSales(tx, sales, flight, now, previous = flight) {
     tx.update(flightPath(id), { ...bound, aircraft: flight.aircraft, family, version }),
   ];
   const taken = new Map();
-  for (const { uid, ticket, seat, contact } of plan) {
+  for (const { uid, ticket: sale, seat, contact } of plan) {
+    // The change of the type is the last one now.
+    const { airframeChange: _, ...ticket } = sale;
     if (!seat) {
       writes.push(
         ...cancelled(tx, { uid, ticket }, flight, now, 'seats'),

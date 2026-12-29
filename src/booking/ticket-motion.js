@@ -395,8 +395,9 @@ export async function replacePass(pair) {
     .to(head, { opacity: 0, duration: 0.12 })
     .add(fly(gsap, after), 'print+=0.3')
     .add(growBars(gsap, after), 'print+=0.75')
-    .add(flaps, '-=0.25')
-    .add(hit(gsap, fresh, swap, 12), '-=0.1');
+    .add(flaps, '-=0.25');
+  // A ticket first opened after the arrival has no room for this stamp (DA-FR-322).
+  if (swap) run.add(hit(gsap, fresh, swap, 12), '-=0.1');
   // The initial frame is drawn at once: the old ticket is still valid, the new one is not there.
   run.progress(0.0001).progress(0);
   const skip = () => run.progress(1);
