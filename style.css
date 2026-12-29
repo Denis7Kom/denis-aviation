@@ -11120,11 +11120,6 @@ html:not(.navigation-ready) #search-open {
 :is(#globe, #route-globe)[data-held] {
   cursor: grabbing;
 }
-:is(#globe, #route-globe):focus-visible {
-  outline: 2px solid #8ec5ff;
-  outline-offset: -2px;
-  border-radius: 18px;
-}
 .globe-hint {
   position: absolute;
   right: 10px;
@@ -11239,11 +11234,6 @@ html:not(.navigation-ready) #search-open {
 }
 .route-chart [data-still] .chart-plane {
   opacity: 0;
-}
-.route-charts-note {
-  margin: 12px 4px 0;
-  color: #9bacc4;
-  font-size: 13px;
 }
 @media (max-width: 760px) {
   /* One chart at a time: the part that is being flown opens by itself. */

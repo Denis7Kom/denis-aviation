@@ -79,19 +79,6 @@ export function turnable(canvas: HTMLElement, options: Options) {
   };
   canvas.addEventListener('pointerup', release);
   canvas.addEventListener('pointercancel', release);
-  canvas.addEventListener('keydown', (event) => {
-    const way = {
-      ArrowLeft: [40, 0],
-      ArrowRight: [-40, 0],
-      ArrowUp: [0, 40],
-      ArrowDown: [0, -40],
-    }[event.key];
-    if (!way || event.ctrlKey || event.metaKey || event.altKey) return;
-    event.preventDefault();
-    taken();
-    push(centre, way[0]!, way[1]!, radius());
-    draw();
-  });
   return {
     /** The globe is being turned or still rolls: its frames are drawn here. */
     busy: () => frame !== 0,

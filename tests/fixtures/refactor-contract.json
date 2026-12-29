@@ -19,7 +19,7 @@
   ],
   "static": { "index.html": "93d56714f11287fecc6e5360680acfdfffa258b5a3ac41ae3e8c31af17a1bdd7" },
   "renderer": "9b5054080a9bd04374c321fb9dcf3abd7d0e48489a64dff9c076ab42f87a4245",
-  "stylesheet": "d037886985428f16c4a43ca15d55149a7de35b47d61b030c1af629cc386c2323",
+  "stylesheet": "9f309eebc34b787ba46a7c32b5e951b49ba967f5406cadac4ad7b30646188acf",
   "gallery": "5dfe94faa660912a70a26a1d4f45d43e7b3687f731fffbd75da925bfdfd07e86",
   "reviewedChange": { "date": "2026-12-28", "scope": "#391: controls and smooth movement" }
 }
