@@ -1902,6 +1902,20 @@ ${table}
         if (item.door) doors.push([(l + next2) / 2, 10]);
       } else {
         const pitch = (next2 - l) / item.rows.length;
+        const suite = isSuite(item.cabin);
+        const settle = (lane, count2) => {
+          const [a0, a1] = sides[lane];
+          const own = Math.min((a0 - a1) / count2, seat2 * (suite ? 1.9 : 1.32));
+          if (lane === 0) return [a0, own];
+          if (lane === sides.length - 1) return [a1 + own * count2, own];
+          return [(a0 + a1) / 2 + own * count2 / 2, own];
+        };
+        const taken2 = (row) => sides.map((side, lane) => {
+          const count2 = row.blocks[lane].length || Math.max(...item.rows.map(({ blocks }) => blocks[lane].length));
+          if (!count2) return side;
+          const [start2, own] = settle(lane, count2);
+          return [start2, start2 - own * count2];
+        });
         item.rows.forEach((row, index) => {
           const l0 = l + index * pitch;
           const l1 = l0 + pitch;
@@ -1910,12 +1924,7 @@ ${table}
             const [a0, a1] = sides[lane];
             if (row.wc[lane]) rooms += cell("wc", l0 - 2, l1 + 2, [a0, a1]);
             if (!block.length) return;
-            const suite = isSuite(item.cabin);
-            const room2 = (a0 - a1) / block.length;
-            const own = Math.min(room2, seat2 * (suite ? 1.9 : 1.32));
-            let start2 = (a0 + a1) / 2 + own * block.length / 2;
-            if (lane === 0) start2 = a0;
-            if (lane === sides.length - 1) start2 = a1 + own * block.length;
+            const [start2, own] = settle(lane, block.length);
             block.forEach((data, column) => {
               const place2 = frame(l0, l1, start2 - column * own, start2 - (column + 1) * own);
               const centre = wide2 && lanes.length === 3 && lane === 1;
@@ -1935,8 +1944,11 @@ ${table}
               seats.push({ seat: data, suite, art, ...place2 });
             });
           });
-          const [x, y] = point((l0 + l1) / 2, (sides[0][1] + sides[1][0]) / 2);
-          numbers += `<text x="${x.toFixed(1)}" y="${(y + 4).toFixed(1)}">${row.number}</text>`;
+          const edges = taken2(row);
+          edges.slice(1).forEach(([facing], lane) => {
+            const [x, y] = point((l0 + l1) / 2, (edges[lane][1] + facing) / 2);
+            numbers += `<text x="${x.toFixed(1)}" y="${(y + 4).toFixed(1)}">${row.number}</text>`;
+          });
           const special = ROWS.find(
             (id) => row.blocks.flat().some(({ attributes }) => attributes.includes(id))
           );

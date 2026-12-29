@@ -166,6 +166,26 @@ export function drawDeck(source, { tall, width, close = false }) {
       if (item.door) doors.push([(l + next) / 2, 10]);
     } else {
       const pitch = (next - l) / item.rows.length;
+      const suite = isSuite(item.cabin);
+      // Where the seats of a lane begin and how wide one is. Seats of a side lane keep to the
+      // window, those of the centre lane to the centre line.
+      const settle = (lane, count) => {
+        const [a0, a1] = sides[lane];
+        const own = Math.min((a0 - a1) / count, seat * (suite ? 1.9 : 1.32));
+        if (lane === 0) return [a0, own];
+        if (lane === sides.length - 1) return [a1 + own * count, own];
+        return [(a0 + a1) / 2 + (own * count) / 2, own];
+      };
+      // What each lane takes up. A row without seats there is as wide as the others of its cabin.
+      const taken = (row) =>
+        sides.map((side, lane) => {
+          const count =
+            row.blocks[lane].length ||
+            Math.max(...item.rows.map(({ blocks }) => blocks[lane].length));
+          if (!count) return side;
+          const [start, own] = settle(lane, count);
+          return [start, start - own * count];
+        });
       item.rows.forEach((row, index) => {
         const l0 = l + index * pitch;
         const l1 = l0 + pitch;
@@ -174,13 +194,7 @@ export function drawDeck(source, { tall, width, close = false }) {
           const [a0, a1] = sides[lane];
           if (row.wc[lane]) rooms += cell('wc', l0 - 2, l1 + 2, [a0, a1]);
           if (!block.length) return;
-          const suite = isSuite(item.cabin);
-          const room = (a0 - a1) / block.length;
-          const own = Math.min(room, seat * (suite ? 1.9 : 1.32));
-          // Seats of a side lane keep to the window, those of the centre lane to the centre line.
-          let start = (a0 + a1) / 2 + (own * block.length) / 2;
-          if (lane === 0) start = a0;
-          if (lane === sides.length - 1) start = a1 + own * block.length;
+          const [start, own] = settle(lane, block.length);
           block.forEach((data, column) => {
             const place = frame(l0, l1, start - column * own, start - (column + 1) * own);
             // Where the chair stands in its cabin: by the window or by the aisle.
@@ -201,8 +215,12 @@ export function drawDeck(source, { tall, width, close = false }) {
             seats.push({ seat: data, suite, art, ...place });
           });
         });
-        const [x, y] = point((l0 + l1) / 2, (sides[0][1] + sides[1][0]) / 2);
-        numbers += `<text x="${x.toFixed(1)}" y="${(y + 4).toFixed(1)}">${row.number}</text>`;
+        // The number of the row, in the middle of every aisle (DA-FR-292).
+        const edges = taken(row);
+        edges.slice(1).forEach(([facing], lane) => {
+          const [x, y] = point((l0 + l1) / 2, (edges[lane][1] + facing) / 2);
+          numbers += `<text x="${x.toFixed(1)}" y="${(y + 4).toFixed(1)}">${row.number}</text>`;
+        });
         // A special row has its sign on the hull in place of the window.
         const special = ROWS.find((id) =>
           row.blocks.flat().some(({ attributes }) => attributes.includes(id)),
