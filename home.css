@@ -182,14 +182,15 @@
 }
 .hangar-types li {
   display: grid;
-  grid-template-rows: 42px auto;
+  grid-template-rows: 46px auto;
   gap: 6px;
-  place-items: center;
+  place-items: end center;
   font: 13px/1.3 var(--mono);
   letter-spacing: -0.02em;
 }
+/* The yellow of an aircraft on a flight tracker. */
 .plane-icon {
-  fill: #8fc4f5;
+  fill: #ffcd3c;
 }
 .explore-pair {
   display: grid;

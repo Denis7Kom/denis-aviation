@@ -43,17 +43,26 @@ const plural = (n, [one, few, many]) =>
     : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20)
       ? few
       : many;
-// One plain aircraft from above in two standard sizes, small and large (DA-FR-261): the right half
-// and its mirror image.
+// Three standard aircraft from above, as on a flight tracker (DA-FR-261): the right half of each and
+// its mirror image. The large one has long wings, the small one has no engines drawn.
 const planeIcon = {
-  small: { size: 26, wing: 'L22.5 16.5V18.8L14 16.4' },
-  large: { size: 42, wing: 'L23.6 17.4V19.4L14 16.2' },
+  large: {
+    size: 46,
+    half: 'M15.9 1H16C17.4 1 18.1 3 18.1 5.4V10.6L20.2 12.3V10.9Q20.2 9.9 21.3 9.9T22.4 10.9V14.1L31.2 21.3V23.4L18.1 19.2L17.6 26.2L22.4 29.4V31L16 29.6H15.9Z',
+  },
+  medium: {
+    size: 36,
+    half: 'M15.9 1.6H16C17.3 1.6 17.9 3.4 17.9 5.4V11.8L19.8 13.1V11.7Q19.8 10.6 20.9 10.6T22 11.7V14.6L29 19.4V21.4L17.9 18.5L17.4 25.6L22 28.4V30.2L16 28.8H15.9Z',
+  },
+  small: {
+    size: 27,
+    half: 'M15.9 2H16C17.7 2 18.5 3.8 18.5 6V11.8L29 18V20.8L18.5 18.8L17.9 25.4L22.8 28.2V30.6L16 29.2H15.9Z',
+  },
 };
 function hangarTile() {
-  const icon = (kind = 'small') => {
-    const { size, wing } = planeIcon[kind];
-    const half = `<path d="M11.9 1H12C13.3 1 14 2.6 14 4.6V9.6${wing}L13.4 20.2L16.6 22.4V23.9L12 22.9H11.9Z"`;
-    return `<svg class="plane-icon" width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true">${half} />${half} transform="matrix(-1 0 0 1 24 0)" /></svg>`;
+  const icon = (kind) => {
+    const { size, half } = planeIcon[kind];
+    return `<svg class="plane-icon" width="${size}" height="${size}" viewBox="0 0 32 32" aria-hidden="true"><path d="${half}" /><path d="${half}" transform="matrix(-1 0 0 1 32 0)" /></svg>`;
   };
   return `<ul class="hangar-types">${hangarTypes.map(([name, kind]) => `<li>${icon(kind)}${name}</li>`).join('')}</ul>`;
 }
