@@ -37,7 +37,11 @@ exports.bookingWorld = async () => {
     const source = () => ({ general: { update_timestamp: stamp(w.now) }, ...w.feed });
     const api = bookingApi({
       connect: async () => store,
-      authenticate: async (token) => ({ uid: token, owner: token === 'owner' }),
+      authenticate: async (token) => ({
+        uid: token,
+        owner: token === 'owner',
+        google: token !== 'mail',
+      }),
       now: () => w.now,
       simbrief: async (pilot) => w.simbrief(pilot),
       where2fly: async (asked, key) => w.where2fly(asked, key),

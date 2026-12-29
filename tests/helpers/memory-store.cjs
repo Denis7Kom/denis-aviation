@@ -19,7 +19,10 @@ exports.memoryStore = (documents = {}) => {
       store.reads++;
       return read(path);
     },
+    getAll: async (paths) => paths.map(read),
     listDocuments: async (path) => list(path),
+    findDocuments: async (path, field, values) =>
+      list(path).filter((row) => values.includes(row[field])),
     async transaction(run) {
       for (let attempt = 0; attempt < 3; attempt++) {
         const seen = new Map();
@@ -32,6 +35,7 @@ exports.memoryStore = (documents = {}) => {
           list: async (path) => look(path + '/*', () => list(path)),
           create: (path, data) => ({ path, data, exists: false }),
           update: (path, data) => ({ path, data, exists: true }),
+          patch: (path, data) => ({ path, data: { ...read(path), ...data }, exists: true }),
           delete: (path) => ({ path, exists: true }),
         });
         await store.beforeCommit?.(writes);

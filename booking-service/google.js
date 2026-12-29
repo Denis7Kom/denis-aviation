@@ -32,15 +32,12 @@ export async function lookupIdentity(token, env) {
   } catch {
     // The verified account may still be used for passenger operations.
   }
+  const google =
+    user.emailVerified === true &&
+    claims?.sub === uid &&
+    claims?.firebase?.sign_in_provider === 'google.com';
   return typeof uid === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(uid)
-    ? {
-        uid,
-        owner:
-          user.email === 'deniska7best@gmail.com' &&
-          user.emailVerified === true &&
-          claims?.sub === uid &&
-          claims?.firebase?.sign_in_provider === 'google.com',
-      }
+    ? { uid, google, owner: google && user.email === 'deniska7best@gmail.com' }
     : null;
 }
 

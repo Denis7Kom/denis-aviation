@@ -7,7 +7,9 @@ export class FirestoreError extends Error {
 }
 
 function value(item) {
-  if (typeof item === 'number') return { integerValue: String(item) };
+  if (item === null) return { nullValue: null };
+  if (typeof item === 'number')
+    return Number.isInteger(item) ? { integerValue: String(item) } : { doubleValue: item };
   if (typeof item === 'boolean') return { booleanValue: item };
   if (typeof item === 'string') return { stringValue: item };
   if (item instanceof Date) return { timestampValue: item.toISOString() };
@@ -16,11 +18,16 @@ function value(item) {
 }
 
 function fields(data) {
-  return Object.fromEntries(Object.entries(data).map(([key, item]) => [key, value(item)]));
+  return Object.fromEntries(
+    Object.entries(data)
+      .filter(([, item]) => item !== undefined)
+      .map(([key, item]) => [key, value(item)]),
+  );
 }
 
 function unpack(item) {
   if ('integerValue' in item) return Number(item.integerValue);
+  if ('doubleValue' in item) return Number(item.doubleValue);
   if ('arrayValue' in item) return (item.arrayValue.values ?? []).map(unpack);
   if ('mapValue' in item) return decode(item.mapValue.fields);
   return item.stringValue ?? item.booleanValue ?? item.timestampValue ?? null;
@@ -94,6 +101,22 @@ export function firestore({ project, token, endpoint = 'https://firestore.google
       } while (pageToken);
       return documents;
     },
+    // Documents of a collection whose field has one of the values, at most 200.
+    async findDocuments(collectionId, field, values) {
+      const rows = await request(':runQuery', {
+        structuredQuery: {
+          from: [{ collectionId }],
+          where: { fieldFilter: { field: { fieldPath: field }, op: 'IN', value: value(values) } },
+          limit: 200,
+        },
+      });
+      return rows
+        .filter(({ document }) => document)
+        .map(({ document }) => ({
+          id: document.name.split('/').at(-1),
+          ...decode(document.fields),
+        }));
+    },
     async transaction(run) {
       for (let attempt = 0; attempt < 3; attempt++) {
         const { transaction } = await request(':beginTransaction', {});
@@ -130,6 +153,14 @@ export function firestore({ project, token, endpoint = 'https://firestore.google
           update(path, data) {
             return {
               update: { name: name + '/' + path, fields: fields(data) },
+              currentDocument: { exists: true },
+            };
+          },
+          // Only the named fields; the types of the others stay as they are.
+          patch(path, data) {
+            return {
+              update: { name: name + '/' + path, fields: fields(data) },
+              updateMask: { fieldPaths: Object.keys(data) },
               currentDocument: { exists: true },
             };
           },
