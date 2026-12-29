@@ -45,7 +45,8 @@
   let motion = !reduced.matches && read(motionKey) !== 'off';
   function motionText() {
     root.classList.toggle('motion-off', !motion);
-    $('#motion').setAttribute('aria-checked', String(motion));
+    // The switch stands in the settings of the cabinet (DA-FR-304).
+    $('#motion')?.setAttribute('aria-checked', String(motion));
   }
   function setMotion(on, persist = true) {
     motion = on;
@@ -57,7 +58,7 @@
   $$('[data-lang]').forEach((button) =>
     button.addEventListener('click', () => setLang(button.dataset.lang)),
   );
-  $('#motion').addEventListener('click', () => setMotion(!motion));
+  $('#motion')?.addEventListener('click', () => setMotion(!motion));
   reduced.addEventListener('change', () =>
     setMotion(!reduced.matches && read(motionKey) !== 'off', false),
   );
@@ -93,7 +94,7 @@
   };
 
   // Search over the site (DA-FR-232): its file is read at the first opening.
-  const searchFile = new URL('palette.js?v=366', document.currentScript.src).href;
+  const searchFile = new URL('palette.js?v=415', document.currentScript.src).href;
   let searchReady;
   async function openSearch() {
     searchReady ??= new Promise((resolve, reject) => {
@@ -121,25 +122,29 @@
     openSearch();
   });
 
-  const nav = $('#navigation');
-  const explore = nav.querySelector('details');
-  function closeMenu() {
-    explore.open = false;
-  }
+  // The list of languages closes after a choice, by Escape and by a press beside it (DA-FR-304).
+  const languageMenu = $('.language');
+  const languageButton = languageMenu.querySelector('summary');
   root.classList.add('navigation-ready');
-  nav.querySelectorAll('a').forEach((link) => link.addEventListener('click', closeMenu));
+  function closeLanguages() {
+    if (languageMenu.contains(document.activeElement)) languageButton.focus();
+    languageMenu.open = false;
+  }
+  languageMenu.addEventListener('click', (event) => {
+    if (event.target.closest('[data-lang]')) closeLanguages();
+  });
   document.addEventListener('keydown', (event) => {
-    if (event.key !== 'Escape' || event.defaultPrevented || !explore.open) return;
-    closeMenu();
-    explore.querySelector('summary').focus();
+    if (event.key !== 'Escape' || event.defaultPrevented || !languageMenu.open) return;
+    closeLanguages();
     event.preventDefault();
   });
   document.addEventListener('click', (event) => {
-    // On a phone the shade behind the sheet belongs to <details> itself.
-    if (event.target === explore || !explore.contains(event.target)) closeMenu();
+    if (!languageMenu.contains(event.target)) languageMenu.open = false;
   });
-  // The guide closes the menu that opened it (DA-FR-257).
-  document.addEventListener('aviation:guide', closeMenu);
+  languageMenu.addEventListener('focusout', (event) => {
+    if (event.relatedTarget && !languageMenu.contains(event.relatedTarget))
+      languageMenu.open = false;
+  });
 
   // Blocks above the target of a link are filled after the page opens: the target keeps its place
   // until the visitor moves the page (DA-FR-232).

@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
 
-// TCS-NAV-07 (#348): the Cabinet button is as wide as its content without the help of <details>,
+// TCS-NAV-07 (#348): the Cabinet button is as wide as its content at every width of the name,
 // and no list keeps the arrow of the browser, which sticks to the edge of the field.
 const css = readFileSync('style.css', 'utf8');
 const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([, selector, body]) => ({
@@ -12,7 +12,7 @@ const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([, selector, body]
   body,
 }));
 const button = rules
-  .filter(({ selectors }) => selectors.join() === '.nav-cabinet summary')
+  .filter(({ selectors }) => selectors.join() === '.nav-cabinet')
   .map(({ body }) => body)
   .join('');
 assert.match(button, /width: fit-content/);

@@ -2,7 +2,7 @@ const assert = require('node:assert/strict');
 const { readFileSync, existsSync } = require('node:fs');
 
 // DA-FR-127 / DA-FR-139 / TCS-NAV-01, TCS-NAV-02 (#376): four equal sections, «Главная» and «Справка»,
-// the Cabinet menu holds the account, requests, tickets, profile, language and animation controls,
+// one control for one place, the language in the header (#415),
 // no second row of tabs, each section is one long page and every previous address still works.
 const pages = [
   'index.html',
@@ -39,47 +39,35 @@ inOrder('fleet/index.html', ['flying', 'gallery']);
 inOrder('destinations/index.html', ['airports', 'logbook']);
 inOrder('game/index.html', ['simulation']);
 inOrder('about/index.html', ['help', 'about', 'projects', 'resources', 'contact']);
-inOrder('account/index.html', ['overview', 'club', 'tickets', 'requests', 'profile']);
+inOrder('account/index.html', ['requests', 'overview', 'club', 'tickets', 'profile']);
 const navigation = (html) => html.match(/<nav id="navigation"[\s\S]*?<\/nav>/)[0];
 let first;
 for (const page of pages) {
   assert.ok(existsSync(page), `${page} still exists`);
   const nav = navigation(readFileSync(page, 'utf8'));
-  const top = nav.match(/<details class="nav-cabinet/g) || [];
-  assert.equal(top.length, 1, `${page}: only the Cabinet is a dropdown`);
-  assert.equal(
-    (nav.match(/<a\s[^>]*href="(\.\/|\.\.\/)"/g) || []).length,
-    1,
-    `${page}: one home link`,
+  // DA-FR-302 / TCS-NAV-11 (#415): every control opens its own place, «Кабинет» without a menu.
+  const root = page.includes('/') ? '../' : './';
+  const targets = [...nav.matchAll(/<a\s[^>]*href="([^"]+)"/g)].map(([, href]) => href);
+  assert.deepEqual(
+    targets,
+    ['flights/', 'fleet/', 'destinations/', 'game/', 'account/'].map((path) => root + path),
+    `${page}: four sections and the cabinet`,
   );
-  for (const target of ['flights/', 'fleet/', 'destinations/', 'game/'])
-    assert.ok(
-      nav.includes(`href="${page.includes('/') ? '../' : './'}${target}"`),
-      `${page}: link to ${target}`,
-    );
-  const cabinet = nav.slice(nav.indexOf('nav-cabinet'));
-  for (const needle of [
-    'id="request-status-link"',
-    'data-lang="ru"',
-    'data-lang="en"',
-    'data-lang="it"',
-    'id="motion"',
-    'id="guide-open"',
-    'account/',
-    '#tickets',
-    '#profile',
-  ])
-    assert.ok(cabinet.includes(needle), `${page}: Cabinet menu has ${needle}`);
+  assert.doesNotMatch(nav, /<details|<button/, `${page}: no menu in the navigation`);
   const html = readFileSync(page, 'utf8');
+  const header = html.slice(html.indexOf('<header'), html.indexOf('</header>'));
+  const places = [...header.matchAll(/<a\s[^>]*href="([^"]+)"/g)].map(([, href]) => href);
+  assert.equal(new Set(places).size, places.length, `${page}: no two controls open one page`);
+  // DA-FR-304: the language in the header, the animation in the cabinet only.
+  assert.deepEqual(
+    [...header.matchAll(/data-lang="(\w+)"/g)].map(([, code]) => code),
+    ['ru', 'en', 'it'],
+  );
+  assert.equal((html.match(/data-lang="ru"/g) || []).length, 1, `${page}: one language switch`);
+  assert.equal(html.includes('id="motion"'), page === 'account/index.html', page);
   assert.ok(html.includes('id="help-open"'), `${page}: the button of the help page`);
   assert.ok(!html.includes('footer-links'), `${page}: no row of links at the bottom`);
-  const headerEnd = html.indexOf('</header>');
   assert.ok(!html.includes('section-tabs'), `${page}: no second row of tabs`);
-  assert.ok(headerEnd > 0, `${page}: header`);
-  assert.ok(
-    (html.match(/data-lang="ru"/g) || []).length === 1,
-    `${page}: language buttons live only in the Cabinet menu`,
-  );
   const base = new URL(page, 'https://example.invalid/site/');
   const same = nav
     .replace(/href="([^"]*)"/g, (_, href) => {
@@ -107,15 +95,13 @@ assert.ok(existsSync('requests.html'), 'requests.html still exists');
   assert.equal(requests.split('<header').length - 1, 1);
   assert.equal(requests.split('<main').length - 1, 1);
   assert.doesNotMatch(requests, /request-site-nav|<!-- site-/);
-  for (const id of ['motion', 'search-open', 'year', 'login', 'send'])
+  for (const id of ['search-open', 'year', 'login', 'send'])
     assert.match(requests, new RegExp('id="' + id + '"'), id);
   // DA-FR-256: the form and the list share the page, nothing hides one of them.
   assert.ok(requests.indexOf('id="new-request"') < requests.indexOf('id="list-panel"'));
   assert.doesNotMatch(readFileSync('requests.css', 'utf8'), /data-view/);
 }
-console.log(
-  'PASS: four-link navigation with the Cabinet menu; sections are long pages; old addresses redirect',
-);
+console.log('PASS: one control for one place; sections are long pages; old addresses redirect');
 
 // DA-FR-142 / TCS-NAV-03 (#179): the club podium continues «Мои рейсы».
 const account = readFileSync('account/index.html', 'utf8');
@@ -130,3 +116,16 @@ assert.ok(
   readFileSync('about/index.html', 'utf8').includes('id="resources"'),
   'resources stay in the help page',
 );
+
+// DA-FR-302: a place has one name in the header, on its page and in the search.
+const named = (html) => html.match(/<h1 class="sr-only"[^>]*>([^<]+)</)[1];
+assert.equal(named(account), 'Кабинет');
+const entries = readFileSync('src/palette/entries.ts', 'utf8');
+assert.equal(entries.match(/path: 'requests\.html/g).length, 1, 'one entry of the requests page');
+for (const [file, text] of [
+  ['requests.html', /<title>Полететь вместе/],
+  ['account/index.html', /Полететь\s+вместе/],
+  ['index.html', /Полететь вместе/],
+  ['flights/index.html', /ПОЛЕТЕТЬ ВМЕСТЕ/],
+])
+  assert.match(readFileSync(file, 'utf8'), text, file);

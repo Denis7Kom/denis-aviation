@@ -76,21 +76,7 @@
   box-shadow: var(--glass-rim);
   content: '';
 }
-.languages {
-  position: relative;
-  isolation: isolate;
-}
-.languages .glass-drop {
-  border-radius: 8px;
-}
-.languages .glass-drop::before {
-  background: #8cc4ff;
-}
-.languages:has([data-at]) button[aria-pressed='true'] {
-  background: none;
-}
-#navigation:has(.glass-drop[data-at])
-  :is(.nav-links a[aria-current='page'], .nav-cabinet:is([open], [aria-current='page']) summary) {
+#navigation:has(.glass-drop[data-at]) :is(.nav-links a, .nav-cabinet)[aria-current='page'] {
   background: none;
   box-shadow: none;
 }
@@ -102,7 +88,7 @@
     background: none;
     pointer-events: none;
   }
-  body > header :is(a, button, summary, .cabinet-menu, .nav-links) {
+  body > header :is(a, button, summary, .languages, .nav-links) {
     pointer-events: auto;
   }
   body > header::before {
@@ -117,8 +103,9 @@
     content: '';
   }
   #search-open,
+  .language summary,
   #help-open,
-  .cabinet-menu,
+  .languages,
   dialog.palette,
   .guide-card,
   .guide-invite,
@@ -130,7 +117,7 @@
     backdrop-filter: var(--glass-blur);
   }
   /* Windows carry more text, so their glass is thicker. */
-  .cabinet-menu,
+  .languages,
   dialog.palette,
   .guide-card,
   .guide-invite,
@@ -140,6 +127,8 @@
     backdrop-filter: var(--glass-thick);
   }
   #search-open:hover,
+  .language summary:hover,
+  .language[open] summary,
   #help-open:is(:hover, [aria-current='page']) {
     border-color: transparent;
     background: #24508aa6;
@@ -148,28 +137,11 @@
   .plan-dialog::backdrop {
     background: #02050b8c;
   }
-  #navigation .cabinet-tiles a,
-  #navigation .cabinet-admin {
-    border-color: transparent;
-    background: #8cc4ff14;
-    box-shadow: inset 0 0 0 1px #c4ddff24;
-  }
-  .cabinet-tiles a:hover,
-  #navigation :is(.menu-link, .cabinet-tiles a):hover,
-  .cabinet-signout:hover {
-    border-color: transparent;
-    background: #8cc4ff2e;
-  }
   /* Small captions stay readable over a white ticket or a photo of clouds. */
-  .cabinet-menu small,
-  .cabinet-menu .languages button:not([aria-pressed='true']),
   dialog.palette :is(small, p, .palette-keys),
   .guide-card :is(.guide-step, li),
   .brand small {
     color: #c3d2e6;
-  }
-  .cabinet-menu .languages {
-    background: #0000004d;
   }
   .palette .palette-mark {
     background: #4f93e052;
@@ -203,15 +175,14 @@
   }
   @media (min-width: 951px) {
     .nav-links,
-    .nav-cabinet summary {
+    .nav-cabinet {
       border-color: transparent;
       background: var(--glass-tint);
       box-shadow: var(--glass-rim), var(--glass-drop);
       -webkit-backdrop-filter: var(--glass-blur);
       backdrop-filter: var(--glass-blur);
     }
-    .nav-cabinet summary:hover,
-    .nav-cabinet[open] summary {
+    .nav-cabinet:is(:hover, [aria-current='page']) {
       border-color: transparent;
       background: #24508aa6;
     }
@@ -240,18 +211,9 @@
       content: '';
     }
     .nav-links a,
-    .nav-cabinet summary {
+    .nav-cabinet {
       border-radius: 27px;
       color: #c3d2e6;
-    }
-    .nav-cabinet[open]::before {
-      background: #02050b99;
-    }
-    .cabinet-menu {
-      bottom: calc(100% + 10px);
-      max-height: calc(100dvh - 104px - env(safe-area-inset-bottom));
-      border-width: 1px;
-      border-radius: 28px;
     }
     /* The end of the page fades under the floating menu. */
     body::after {
@@ -268,11 +230,6 @@
     }
     .guide-invite {
       bottom: calc(92px + env(safe-area-inset-bottom));
-    }
-  }
-  @media (min-width: 601px) and (max-width: 950px) {
-    .cabinet-menu {
-      right: 0;
     }
   }
   /* The knob of a switch is a drop; under the finger it turns into clear glass. */
@@ -300,6 +257,7 @@
   }
   /* The light on the rim follows the pointer (glass.js gives its place). */
   #search-open,
+  .language summary,
   #help-open {
     position: relative;
   }
@@ -340,7 +298,7 @@
       background 0.2s;
   }
   /* A pressed button gives way and springs back. */
-  html:not(.motion-off) :is(.button, #search-open, #help-open, .nav-cabinet summary) {
+  html:not(.motion-off) :is(.button, #search-open, .language summary, #help-open, .nav-cabinet) {
     transition:
       scale 0.45s var(--spring),
       transform 0.15s,
@@ -348,19 +306,14 @@
       border-color 0.15s;
   }
   html:not(.motion-off)
-    :is(.button:not(:disabled), #search-open, #help-open, .nav-cabinet summary):active {
+    :is(.button:not(:disabled), #search-open, .language summary, #help-open, .nav-cabinet):active {
     scale: 0.95;
     transition-duration: 0.12s;
   }
-  /* The menu grows out of its button. */
-  html:not(.motion-off) .nav-cabinet[open] .cabinet-menu {
-    transform-origin: calc(100% - 40px) 0;
-    animation: glass-grow 0.5s var(--spring);
-  }
-  @media (max-width: 950px) {
-    html:not(.motion-off) .nav-cabinet[open] .cabinet-menu {
-      transform-origin: calc(100% - 40px) 100%;
-    }
+  /* The list grows out of its button. */
+  html:not(.motion-off) .language[open] .languages {
+    transform-origin: calc(100% - 22px) 0;
+    animation: glass-grow 0.4s var(--spring);
   }
   html:not(.motion-off) .plan-dialog[open] {
     animation: glass-grow 0.45s var(--spring);
@@ -390,7 +343,7 @@
 /* A finger that leads the drop does not scroll the page. */
 @media (max-width: 950px) {
   #navigation > .nav-links a,
-  #navigation > .nav-cabinet summary {
+  #navigation > .nav-cabinet {
     touch-action: none;
   }
 }

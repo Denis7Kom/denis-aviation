@@ -1,114 +1,89 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
-const statusLink = {
-  listeners: {},
-  addEventListener(name, cb) {
-    this.listeners[name] = cb;
+
+// DA-FR-248, 303 / TCS-NAV-08, 12: the signed-in person on the button and at the top of the cabinet.
+const element = () => ({
+  hidden: true,
+  textContent: '',
+  children: [],
+  setAttribute() {},
+  addEventListener(name, call) {
+    this[name] = call;
   },
-  dataset: {},
-  setAttribute(name, value) {
-    this[name] = value;
+  append(...nodes) {
+    this.children.push(...nodes);
   },
-};
-let authChanged,
-  received,
-  stopped = 0,
-  languageChanged;
-const caption = { textContent: '' };
-const root = { lang: 'ru' };
+  replaceChildren(...nodes) {
+    this.children = nodes;
+  },
+});
+const parts = Object.fromEntries(
+  ['face', 'name', 'admin', 'signout'].map((name) => [`[data-cabinet-${name}]`, element()]),
+);
+const person = { hidden: true, querySelector: (selector) => parts[selector] };
+const storage = new Map();
+let authChanged;
+let signedOut = 0;
 const context = vm.createContext({
   URL,
+  localStorage: { getItem: (key) => storage.get(key) ?? null },
   document: {
-    documentElement: root,
-    querySelector: (selector) =>
-      selector === '.nav-cabinet'
-        ? null
-        : selector === '#request-status-link'
-          ? statusLink
-          : caption,
-    body: { dataset: {} },
-  },
-  MutationObserver: class {
-    constructor(cb) {
-      languageChanged = cb;
-    }
-    observe() {}
+    querySelector: (selector) => (selector === '[data-cabinet-person]' ? person : null),
+    createElement: element,
   },
   appSdk: { getApps: () => [], initializeApp: () => ({}) },
   authSdk: {
     getAuth: () => ({}),
-    onAuthStateChanged: (_auth, cb) => {
-      authChanged = cb;
+    onAuthStateChanged: (_auth, call) => {
+      authChanged = call;
     },
-  },
-  fs: {
-    getFirestore: () => ({}),
-    collection: (...args) => args,
-    where: (...args) => args,
-    query: (...args) => args,
-    onSnapshot: (_query, next) => {
-      received = next;
-      return () => stopped++;
-    },
+    signOut: () => signedOut++,
   },
 });
-const source = fs
-  .readFileSync('request-status.js', 'utf8')
-  .replace(
-    /const \[appSdk, authSdk, fs\] = await Promise.all\(\[[\s\S]*?\]\);/,
-    'const {appSdk,authSdk,fs}=globalThis;',
-  );
-vm.runInContext(source, context);
-const item = (id, status, ms) => ({
-  id,
-  data: () => ({
-    status,
-    createdAt: {
-      seconds: Math.floor(ms / 1000),
-      nanoseconds: (ms % 1000) * 1000000,
-      toMillis: () => ms,
-    },
-  }),
-});
-// DA-FR-177: «Админка» is in the menu of the owner only.
-const isOwner = vm.runInContext('isOwner', context);
+const file = fs.readFileSync('request-status.js', 'utf8');
+assert.doesNotMatch(file, /firestore/i, 'no request is read on every page');
+vm.runInContext(
+  file.replace(
+    /const \[appSdk, authSdk\] = await Promise.all\(\[[\s\S]*?\]\);/,
+    'const { appSdk, authSdk } = globalThis;',
+  ),
+  context,
+);
+
 const owner = {
+  uid: 'denis',
+  displayName: 'Denis Komarov',
   email: 'deniska7best@gmail.com',
   emailVerified: true,
   providerData: [{ providerId: 'google.com' }],
 };
+// DA-FR-177: «Админка» for the owner and the staff only.
+const isOwner = vm.runInContext('isOwner', context);
 assert.equal(isOwner(owner), true);
 assert.equal(isOwner({ ...owner, email: 'other@example.com' }), false);
 assert.equal(isOwner({ ...owner, emailVerified: false }), false);
 assert.equal(isOwner({ ...owner, providerData: [{ providerId: 'password' }] }), false);
 assert.equal(isOwner({ uid: 'alice' }), false);
-assert.equal(statusLink.dataset.status, 'none');
-authChanged({ uid: 'alice' });
-const oldCallback = received;
-received({
-  docs: [item('older', 'new', Date.now() - 1000), item('latest', 'confirmed', Date.now())],
-});
-assert.equal(statusLink.dataset.status, 'confirmed');
-root.lang = 'it';
-languageChanged();
-assert.equal(statusLink['aria-label'], 'Le mie richieste. Ultima: Confermata');
-assert.equal(caption.textContent, 'Ultima: Confermata');
-received({ docs: [item('expired', 'review', Date.now() - 366 * 86400000)] });
-assert.equal(
-  statusLink.dataset.status,
-  'review',
-  'Old requests remain available without automatic retention',
-);
+
+authChanged(owner);
+assert.equal(person.hidden, false);
+assert.equal(parts['[data-cabinet-name]'].textContent, 'Denis Komarov');
+assert.equal(parts['[data-cabinet-admin]'].hidden, false);
+parts['[data-cabinet-signout]'].click();
+assert.equal(signedOut, 1);
+authChanged({ uid: 'alice', email: 'alice@example.com' });
+assert.equal(parts['[data-cabinet-name]'].textContent, 'alice@example.com');
+assert.equal(parts['[data-cabinet-admin]'].hidden, true);
+storage.set('dk-aviation-staff', 'alice');
+authChanged({ uid: 'alice', email: 'alice@example.com' });
+assert.equal(parts['[data-cabinet-admin]'].hidden, false, 'a member of the staff');
 authChanged(null);
-assert.equal(stopped, 1);
-oldCallback({ docs: [item('private', 'declined', Date.now())] });
-assert.equal(
-  statusLink.dataset.status,
-  'none',
-  'Stale account snapshot cannot restore private status',
-);
-// DA-FR-248 / TCS-NAV-08: only the photo of a Google account, never another address.
+assert.equal(person.hidden, true);
+assert.equal(parts['[data-cabinet-name]'].textContent, '', 'nothing of the former account stays');
+assert.equal(parts['[data-cabinet-face]'].children.length, 0);
+
+// Only the photo of a Google account, never another address.
 const photoOf = vm.runInContext('photoOf', context);
 assert.equal(
   photoOf('https://lh3.googleusercontent.com/a/abc=s96-c'),
@@ -123,4 +98,4 @@ for (const address of [
   'javascript:alert(1)',
 ])
   assert.equal(photoOf(address), '', String(address));
-console.log('PASS: navbar newest status, translation, old requests and account isolation');
+console.log('PASS: the signed-in person, «Админка» only for the owner and the staff, own photo');

@@ -1,7 +1,9 @@
-// «Мои заявки» of the cabinet: the newest requests of the signed-in user with their status and
-// unread replies (DA-FR-175). The full list and the chat stay on the requests page.
+// The card «Полететь вместе» at the top of the cabinet: the newest request of the signed-in user, or
+// the newest one with an unread reply (DA-FR-303). The full list, the form and the chat stay on the
+// requests page.
 const SDK = 'https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js';
-const ROWS = 4;
+// So many of the newest requests are watched for replies.
+const WATCHED = 4;
 const labels = {
   ru: {
     flight: 'Совместный полёт',
@@ -13,7 +15,9 @@ const labels = {
     completed: 'Завершена',
     cancelled: 'Отменена',
     reply: 'Новый ответ',
-    open: 'Открыть',
+    open: 'Открыть заявку',
+    answer: 'Открыть ответ',
+    offer: 'Новая заявка',
     loading: 'Загружаем заявки…',
     empty: 'Пока нет заявок. Предложите совместный полёт или сессию с диспетчером.',
     down: 'Не удалось загрузить заявки. Обновите страницу.',
@@ -28,7 +32,9 @@ const labels = {
     completed: 'Completed',
     cancelled: 'Cancelled',
     reply: 'New reply',
-    open: 'Open',
+    open: 'Open the request',
+    answer: 'Open the reply',
+    offer: 'New request',
     loading: 'Loading requests…',
     empty: 'No requests yet. Propose a joint flight or an ATC session.',
     down: 'Could not load the requests. Refresh the page.',
@@ -43,7 +49,9 @@ const labels = {
     completed: 'Completata',
     cancelled: 'Annullata',
     reply: 'Nuova risposta',
-    open: 'Apri',
+    open: 'Apri la richiesta',
+    answer: 'Apri la risposta',
+    offer: 'Nuova richiesta',
     loading: 'Caricamento delle richieste…',
     empty: 'Ancora nessuna richiesta. Proponi un volo insieme o una sessione ATC.',
     down: 'Impossibile caricare le richieste. Aggiorna la pagina.',
@@ -87,10 +95,7 @@ function node(tag, text = '', className = '') {
   return element;
 }
 
-export function requestList(root, language) {
-  const list = root.querySelector('[data-account-requests]');
-  const status = root.querySelector('[data-requests-status]');
-  const more = root.querySelector('[data-requests-more]');
+export function requestCard(card, language) {
   const replies = new Map(); // request id → { id, authorUid } of its last message
   let watchers = new Map();
   let stop = null;
@@ -98,33 +103,51 @@ export function requestList(root, language) {
   let items = [];
   let code = '';
 
+  function unread({ id }) {
+    const last = replies.get(id);
+    return Boolean(last) && last.authorUid !== uid && last.id !== readMark(uid, id);
+  }
+
+  function link(text, address, primary) {
+    const button = node('a', text, primary ? 'button primary' : 'button');
+    button.href = `../requests.html${address}`;
+    return button;
+  }
+
   function draw() {
     const text = labels[language()];
-    status.textContent = code ? text[code] : '';
-    status.dataset.tone = code === 'down' ? 'error' : '';
-    more.hidden = items.length <= ROWS;
-    list.replaceChildren(
-      ...items.slice(0, ROWS).map((request) => {
-        const row = node('li');
-        const title = `${text[request.type] ?? text.flight} · ${request.route}`;
-        const line = node('div');
-        line.append(node('strong', title), node('span', requestTime(request, language())));
-        const last = replies.get(request.id);
-        const chips = node('div', '', 'row-chips');
-        if (last && last.authorUid !== uid && last.id !== readMark(uid, request.id)) {
-          const reply = node('span', text.reply, 'chip');
-          reply.dataset.tone = 'reply';
-          chips.append(reply);
-        }
-        const chip = node('span', text[request.status] ?? request.status, 'chip');
-        chip.dataset.tone = tones[request.status] ?? '';
-        chips.append(chip);
-        const open = node('a', text.open, 'button');
-        open.href = `../requests.html?request=${encodeURIComponent(request.id)}`;
-        open.setAttribute('aria-label', `${text.open}: ${title}`);
-        row.append(line, chips, open);
-        return row;
-      }),
+    const buttons = node('div', '', 'row-buttons');
+    if (code) {
+      const line = node('p', text[code]);
+      line.dataset.tone = code === 'down' ? 'error' : '';
+      buttons.append(link(text.offer, '#new-request'));
+      card.replaceChildren(line, ...(code === 'empty' ? [buttons] : []));
+      return;
+    }
+    const request = items.slice(0, WATCHED).find(unread) ?? items[0];
+    if (!request) return card.replaceChildren();
+    const chips = node('div', '', 'row-chips');
+    const state = node('span', text[request.status] ?? request.status, 'chip');
+    state.dataset.tone = tones[request.status] ?? '';
+    chips.append(state);
+    if (unread(request)) {
+      const reply = node('span', text.reply, 'chip');
+      reply.dataset.tone = 'reply';
+      chips.append(reply);
+    }
+    buttons.append(
+      link(
+        unread(request) ? text.answer : text.open,
+        `?request=${encodeURIComponent(request.id)}`,
+        true,
+      ),
+      link(text.offer, '#new-request'),
+    );
+    card.replaceChildren(
+      node('strong', request.route),
+      node('p', `${text[request.type] ?? text.flight} · ${requestTime(request, language())}`),
+      chips,
+      buttons,
     );
   }
 
@@ -139,7 +162,7 @@ export function requestList(root, language) {
   }
 
   function watchReplies(sdk, db, owner) {
-    const shown = new Set(items.slice(0, ROWS).map(({ id }) => id));
+    const shown = new Set(items.slice(0, WATCHED).map(({ id }) => id));
     for (const [id, end] of watchers)
       if (!shown.has(id)) {
         end();
