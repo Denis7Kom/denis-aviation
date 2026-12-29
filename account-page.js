@@ -1186,6 +1186,55 @@
     };
   }
 
+  // src/account/loading.js
+  var SVG = "http://www.w3.org/2000/svg";
+  var ARC = "M31.4 76.8A200 200 0 0 1 288.6 76.8";
+  var AIRCRAFT = "M21 16v-2l-8-5V3.5C13 2.7 12.3 2 11.5 2S10 2.7 10 3.5V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5l8 2.5z";
+  function shape(tag, attributes, ...children) {
+    const element2 = document.createElementNS(SVG, tag);
+    for (const [name, value] of Object.entries(attributes)) element2.setAttribute(name, value);
+    element2.append(...children);
+    return element2;
+  }
+  function span(className, ...children) {
+    const element2 = document.createElement("span");
+    element2.className = className;
+    element2.append(...children);
+    return element2;
+  }
+  function flightLoader(title, detail) {
+    const drawing = shape(
+      "svg",
+      { viewBox: "0 0 320 96", "aria-hidden": "true", focusable: "false" },
+      shape("path", { class: "loader-route", d: ARC }),
+      shape("path", { class: "loader-flown", d: ARC, pathLength: "100" }),
+      shape("circle", { class: "loader-airport", cx: "31.4", cy: "76.8", r: "4.5" }),
+      shape("circle", { class: "loader-airport", cx: "288.6", cy: "76.8", r: "4.5" }),
+      shape(
+        "g",
+        { class: "loader-aircraft" },
+        shape("path", {
+          d: AIRCRAFT,
+          transform: "translate(160 30) rotate(90) translate(-11.5 -12)"
+        })
+      )
+    );
+    const loader = span(
+      "flight-loader",
+      drawing,
+      span("loader-title", title),
+      " ",
+      span("loader-detail", detail)
+    );
+    loader.setAttribute("aria-hidden", "true");
+    return loader;
+  }
+  function waitingLines() {
+    const lines = span("waiting-lines", span(""), span(""), span(""));
+    lines.setAttribute("aria-hidden", "true");
+    return lines;
+  }
+
   // src/account/requests.js
   var SDK2 = "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
   var WATCHED = 4;
@@ -1203,7 +1252,6 @@
       open: "Открыть заявку",
       answer: "Открыть ответ",
       offer: "Новая заявка",
-      loading: "Загружаем заявки…",
       empty: "Пока нет заявок. Предложите совместный полёт или сессию с диспетчером.",
       down: "Не удалось загрузить заявки. Обновите страницу."
     },
@@ -1220,7 +1268,6 @@
       open: "Open the request",
       answer: "Open the reply",
       offer: "New request",
-      loading: "Loading requests…",
       empty: "No requests yet. Propose a joint flight or an ATC session.",
       down: "Could not load the requests. Refresh the page."
     },
@@ -1237,7 +1284,6 @@
       open: "Apri la richiesta",
       answer: "Apri la risposta",
       offer: "Nuova richiesta",
-      loading: "Caricamento delle richieste…",
       empty: "Ancora nessuna richiesta. Proponi un volo insieme o una sessione ATC.",
       down: "Impossibile caricare le richieste. Aggiorna la pagina."
     }
@@ -1289,6 +1335,7 @@
     function draw2() {
       const text = labels2[language2()];
       const buttons = node("div", "", "row-buttons");
+      if (code === "loading") return card.replaceChildren(waitingLines());
       if (code) {
         const line2 = node("p", text[code]);
         line2.dataset.tone = code === "down" ? "error" : "";
@@ -2840,7 +2887,8 @@ ${table}
       transfer: "Пересадка",
       tgWait: "Нажмите Start в Telegram. Подключение подтверждается в течение 5 минут.",
       tgDown: "Сервис уведомлений недоступен. Попробуйте позже.",
-      loading: "Загружаем ваш аккаунт…",
+      loading: "Готовим ваш кабинет",
+      loadingDetail: "Билеты, часы и уровень SkyClub уже на подходе",
       auth: "Войдите через Google, чтобы открыть аккаунт.",
       unavailable: "Личный кабинет сейчас недоступен. Попробуйте позже.",
       hour: "ч",
@@ -2877,7 +2925,8 @@ ${table}
       transfer: "Transfer",
       tgWait: "Press Start in Telegram. The connection is confirmed within 5 minutes.",
       tgDown: "The notification service is unavailable. Try again later.",
-      loading: "Loading your account…",
+      loading: "Getting your cabinet ready",
+      loadingDetail: "Your tickets, hours and SkyClub tier are on approach",
       auth: "Sign in with Google to open your account.",
       unavailable: "The account is unavailable. Try again later.",
       hour: "h",
@@ -2914,7 +2963,8 @@ ${table}
       transfer: "Scalo",
       tgWait: "Premi Start in Telegram. Il collegamento viene confermato entro 5 minuti.",
       tgDown: "Il servizio di notifica non è disponibile. Riprova più tardi.",
-      loading: "Caricamento del tuo account…",
+      loading: "Prepariamo la tua area personale",
+      loadingDetail: "Biglietti, ore e livello SkyClub sono in avvicinamento",
       auth: "Accedi con Google per aprire il tuo account.",
       unavailable: "L’account non è disponibile. Riprova più tardi.",
       hour: "h",
@@ -2951,12 +3001,20 @@ ${table}
   var t = (key) => copy[language()][key] ?? copy[language()].unavailable;
   var label = (key) => copy[language()][key];
   function setStatus(key) {
+    const drawn = key + language();
+    if (key === "loading" && status.dataset.drawn === drawn) return;
+    status.dataset.drawn = drawn;
     status.dataset.code = key;
-    status.textContent = key ? t(key) : "";
+    if (key === "loading") {
+      const words = node3("span", t(key));
+      words.className = "sr-only";
+      status.replaceChildren(words, waitingLines());
+    } else status.textContent = key ? t(key) : "";
     status.dataset.tone = ["", "loading", "saved", "auth"].includes(key) ? "" : "error";
     for (const wait of waits) {
       wait.hidden = Boolean(lastData) || ["", "auth"].includes(key);
-      wait.textContent = wait.hidden ? "" : t(key);
+      if (key === "loading") wait.replaceChildren(waitingLines());
+      else wait.textContent = wait.hidden ? "" : t(key);
       wait.dataset.tone = status.dataset.tone;
     }
     renderNearest();
@@ -3041,6 +3099,7 @@ ${table}
     nearest.replaceChildren();
     if (!lastData) {
       const code = status.dataset.code;
+      if (code === "loading") return nearest.append(flightLoader(t(code), t("loadingDetail")));
       const line2 = node3("p", code && code !== "auth" ? t(code) : "");
       line2.dataset.tone = status.dataset.tone;
       nearest.append(line2);
@@ -3408,6 +3467,7 @@ ${table}
       }
     });
   }
+  setStatus("loading");
   start().catch(() => {
     setStatus("unavailable");
     requests.unavailable();

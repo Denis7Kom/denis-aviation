@@ -4,6 +4,7 @@ import { POLICY_VERSION } from '../data/policy-version.js';
 import { replayWords } from '../data/replay-words.js';
 import { skyclubPoints } from '../data/skyclub-points.js';
 import { notificationChannels } from './channels.js';
+import { flightLoader, waitingLines } from './loading.js';
 import { notifier } from './notifier.js';
 import { requestCard } from './requests.js';
 import { passengerName } from '../booking/recovery.js';
@@ -45,7 +46,8 @@ const copy = {
     transfer: 'Пересадка',
     tgWait: 'Нажмите Start в Telegram. Подключение подтверждается в течение 5 минут.',
     tgDown: 'Сервис уведомлений недоступен. Попробуйте позже.',
-    loading: 'Загружаем ваш аккаунт…',
+    loading: 'Готовим ваш кабинет',
+    loadingDetail: 'Билеты, часы и уровень SkyClub уже на подходе',
     auth: 'Войдите через Google, чтобы открыть аккаунт.',
     unavailable: 'Личный кабинет сейчас недоступен. Попробуйте позже.',
     hour: 'ч',
@@ -82,7 +84,8 @@ const copy = {
     transfer: 'Transfer',
     tgWait: 'Press Start in Telegram. The connection is confirmed within 5 minutes.',
     tgDown: 'The notification service is unavailable. Try again later.',
-    loading: 'Loading your account…',
+    loading: 'Getting your cabinet ready',
+    loadingDetail: 'Your tickets, hours and SkyClub tier are on approach',
     auth: 'Sign in with Google to open your account.',
     unavailable: 'The account is unavailable. Try again later.',
     hour: 'h',
@@ -119,7 +122,8 @@ const copy = {
     transfer: 'Scalo',
     tgWait: 'Premi Start in Telegram. Il collegamento viene confermato entro 5 minuti.',
     tgDown: 'Il servizio di notifica non è disponibile. Riprova più tardi.',
-    loading: 'Caricamento del tuo account…',
+    loading: 'Prepariamo la tua area personale',
+    loadingDetail: 'Biglietti, ore e livello SkyClub sono in avvicinamento',
     auth: 'Accedi con Google per aprire il tuo account.',
     unavailable: 'L’account non è disponibile. Riprova più tardi.',
     hour: 'h',
@@ -157,13 +161,22 @@ const replay = createReplay((id) => api('/replay?flight=' + encodeURIComponent(i
 const t = (key) => copy[language()][key] ?? copy[language()].unavailable;
 const label = (key) => copy[language()][key];
 function setStatus(key) {
+  // The same words again would start the movement from the beginning.
+  const drawn = key + language();
+  if (key === 'loading' && status.dataset.drawn === drawn) return;
+  status.dataset.drawn = drawn;
   status.dataset.code = key;
-  status.textContent = key ? t(key) : '';
+  if (key === 'loading') {
+    const words = node('span', t(key));
+    words.className = 'sr-only';
+    status.replaceChildren(words, waitingLines());
+  } else status.textContent = key ? t(key) : '';
   status.dataset.tone = ['', 'loading', 'saved', 'auth'].includes(key) ? '' : 'error';
   // Without data the cards of tickets and settings say why they are empty.
   for (const wait of waits) {
     wait.hidden = Boolean(lastData) || ['', 'auth'].includes(key);
-    wait.textContent = wait.hidden ? '' : t(key);
+    if (key === 'loading') wait.replaceChildren(waitingLines());
+    else wait.textContent = wait.hidden ? '' : t(key);
     wait.dataset.tone = status.dataset.tone;
   }
   renderNearest();
@@ -258,6 +271,7 @@ function renderNearest() {
   nearest.replaceChildren();
   if (!lastData) {
     const code = status.dataset.code;
+    if (code === 'loading') return nearest.append(flightLoader(t(code), t('loadingDetail')));
     const line = node('p', code && code !== 'auth' ? t(code) : '');
     line.dataset.tone = status.dataset.tone;
     nearest.append(line);
@@ -666,6 +680,7 @@ async function start() {
   });
 }
 
+setStatus('loading');
 start().catch(() => {
   setStatus('unavailable');
   requests.unavailable();
