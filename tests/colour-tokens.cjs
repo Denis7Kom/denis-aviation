@@ -25,7 +25,8 @@ for (const [name, value] of palette)
 
 const used = new Set();
 for (const file of files) {
-  const css = clean(read(file)).replace(file === 'style.css' ? block : /$^/, '');
+  const whole = clean(read(file));
+  const css = file === 'style.css' ? whole.replace(block, '') : whole;
   // Only values are read: a selector such as #faq is not a colour.
   for (const [, property, value] of css.matchAll(/([\w-]+)\s*:\s*([^;{}]+)(?=[;}])/g)) {
     assert.doesNotMatch(
