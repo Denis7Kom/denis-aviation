@@ -27,7 +27,11 @@ function open({ permission = 'granted', opted = false, down = false } = {}) {
   const root = {
     querySelector(selector) {
       return (rows[selector] ??= {
-        nodes: { '[data-channel-state]': element(), button: element() },
+        nodes: {
+          '[data-channel-state]': element(),
+          button: element(),
+          '[data-channel-test]': element(),
+        },
         querySelector(inner) {
           return this.nodes[inner];
         },
@@ -57,6 +61,7 @@ function open({ permission = 'granted', opted = false, down = false } = {}) {
     NOTIFIER: 'https://notifier.example',
     fetch: async () => Response.json({ vapidKey: 'key' }),
     notifier: async (user, path, data) => {
+      if (path === '/push/test') return (calls.push(['test', data.token]), {});
       if (path !== '/push/device') return { available: true, enabled: false };
       if (state.down) throw new Error('notifier');
       calls.push([user.uid, { ...data }]);
@@ -73,11 +78,15 @@ function open({ permission = 'granted', opted = false, down = false } = {}) {
     language: () => 'ru',
     context: () => ({ user: { uid: 'anna' }, app: {}, language: 'ru' }),
   });
-  const { button, '[data-channel-state]': line } =
-    root.querySelector('[data-channel="push"]').nodes;
+  const {
+    button,
+    '[data-channel-state]': line,
+    '[data-channel-test]': test,
+  } = root.querySelector('[data-channel="push"]').nodes;
   const settle = () => new Promise((resolve) => setTimeout(resolve, 5));
   return {
-    ...{ calls, state, storage, line, button },
+    ...{ calls, state, storage, line, button, test },
+    check: async () => (test.click(), await settle()),
     on: () => button.attributes['aria-checked'],
     refresh: async () => (channels.refresh(), await settle()),
     press: async () => (button.click(), await settle()),
@@ -114,6 +123,21 @@ function open({ permission = 'granted', opted = false, down = false } = {}) {
   down.state.down = false;
   await down.refresh();
   assert.deepEqual([down.on(), down.line.textContent], ['true', '']);
+
+  // TCS-NOT-19: the button is there only while push is on, and says what to do if nothing comes.
+  const checked = open({ permission: 'default' });
+  await checked.refresh();
+  assert.equal(checked.test.hidden, true);
+  await checked.press();
+  assert.equal(checked.test.hidden, false);
+  await checked.check();
+  assert.deepEqual(checked.calls.at(-1), ['test', 'token-1']);
+  assert.match(checked.line.textContent, /Отправлено/);
+  assert.equal(checked.on(), 'true');
+  checked.state.down = true;
+  await checked.check();
+  assert.match(checked.line.textContent, /недоступен/);
+  assert.equal(checked.test.disabled, false, 'it can be pressed again');
 
   const denied = open({ opted: true, permission: 'denied' });
   await denied.refresh();

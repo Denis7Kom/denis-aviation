@@ -371,17 +371,17 @@ ${navigation(page, root)}
       .replace(
         'style.css?v=cmel-links-96',
         page === 'account'
-          ? 'style.css?v=account-447'
+          ? 'style.css?v=account-450'
           : page === 'home' || page === 'flights'
-            ? 'style.css?v=booking-447'
-            : 'style.css?v=live-447',
+            ? 'style.css?v=booking-450'
+            : 'style.css?v=live-450',
       );
     const parts = partsOf(page);
     if (!resources[page])
       pageHead = pageHead.replace(/<link[^>]*aviation-resources\.css[^>]*>/, '');
-    if (page === 'home') pageHead += `<link rel="stylesheet" href="./home.css?v=447">`;
+    if (page === 'home') pageHead += `<link rel="stylesheet" href="./home.css?v=450">`;
     if (page === 'admin') pageHead += `<link rel="stylesheet" href="${root}admin.css?v=440">`;
-    pageHead += `<link rel="stylesheet" href="${root}glass.css?v=447">`;
+    pageHead += `<link rel="stylesheet" href="${root}glass.css?v=450">`;
     if (page !== 'home') {
       const title = escape(route.label[1] + ' — Denis Aviation');
       pageHead = pageHead
@@ -400,9 +400,9 @@ ${navigation(page, root)}
     const script = (src, module = false) =>
       `<script ${module ? 'type="module"' : 'defer'} src="${root}${src}"></script>`;
     const assets = [
-      'page-shell.js?v=447',
-      'glass.js?v=447',
-      'site-guide.js?v=447',
+      'page-shell.js?v=450',
+      'glass.js?v=450',
+      'site-guide.js?v=450',
       ...parts.flatMap((part) => (routes[part] ?? pieces[part]).scripts ?? []),
       'pwa.js?v=67',
     ].filter(
@@ -431,7 +431,7 @@ ${navigation(page, root)}
 ${siteHeader(page, root)}
 <main id="main" tabindex="-1">${heading}${main.trim().replaceAll('{{root}}', root)}</main>
 ${publicFooter}${guide.trim()}
-${assets.map((src) => script(src)).join('')}${script('request-status.js?v=447', true)}</body></html>
+${assets.map((src) => script(src)).join('')}${script('request-status.js?v=450', true)}</body></html>
 `,
     );
   }
