@@ -67,6 +67,11 @@ for (const page of pages) {
   assert.equal(html.includes('id="motion"'), page === 'account/index.html', page);
   assert.ok(html.includes('id="help-open"'), `${page}: the button of the help page`);
   assert.ok(!html.includes('footer-links'), `${page}: no row of links at the bottom`);
+  assert.match(
+    html,
+    />\s*ВИРТУАЛЬНАЯ АВИАЦИЯ\s*</,
+    `${page}: the caption at the bottom, nothing after it`,
+  );
   assert.ok(!html.includes('section-tabs'), `${page}: no second row of tabs`);
   const base = new URL(page, 'https://example.invalid/site/');
   const same = nav
