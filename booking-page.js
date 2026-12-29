@@ -1449,10 +1449,10 @@
   }
   function write(x, y, value, options = {}) {
     const { size = 13, color, font = MONO, width, end, middle, spacing, bold, italic } = options;
-    const { fact } = options;
+    const { fact, ink: ink2 } = options;
     const ratio = font === MONO ? 0.602 : 0.66;
     const fitted = width ? fit(value, width, size, options.smallest ?? 10, ratio + (spacing ?? 0) / size) : { value, size };
-    return `<text x="${x}" y="${y}" font-family="${font}" font-size="${fitted.size}" fill="${color}"` + (end ? ' text-anchor="end"' : middle ? ' text-anchor="middle"' : "") + (spacing ? ` letter-spacing="${spacing}"` : "") + (bold ? ' font-weight="700"' : "") + (italic ? ' font-style="italic"' : "") + (fact ? ` data-fact="${fact}"` : "") + `>${escape(fitted.value)}</text>`;
+    return `<text x="${x}" y="${y}" font-family="${font}" font-size="${fitted.size}" fill="${color}"` + (end ? ' text-anchor="end"' : middle ? ' text-anchor="middle"' : "") + (spacing ? ` letter-spacing="${spacing}"` : "") + (bold ? ' font-weight="700"' : "") + (italic ? ' font-style="italic"' : "") + (fact ? ` data-fact="${fact}"` : "") + (ink2 ? ` class="pass-${ink2}"` : "") + `>${escape(fitted.value)}</text>`;
   }
   var CODE128 = "212222222122222221121223121322131222122213122312132212221213221312231212112232122132122231113222123122123221223211221132221231213212223112312131311222321122321221312212322112322211212123212321232121111323131123131321112313132113132311211313231113231311112133112331132131113123113321133121313121211331231131213113213311213131311123311321331121312113312311332111314111221411431111111224111422121124121421141122141221112214112412122114122411142112142211241211221114413111241112134111111242121142121241114212124112124211411212421112421211212141214121412121111143111341131141114113114311411113411311113141114131311141411131211412211214211232";
   var STOP = "2331112";
@@ -1490,11 +1490,11 @@
     const [top2, middle, bottom] = lines;
     return `<g transform="translate(${x} ${y}) rotate(${turn})"><g class="pass-stamp" style="--order:${order}"><rect x="-62" y="-34" width="124" height="68" rx="4" fill="none" stroke="${color}" stroke-width="3"/><rect x="-57" y="-29" width="114" height="58" rx="2" fill="none" stroke="${color}"/>` + write(0, -12, top2, { color, middle: true, bold: true, spacing: 2 }) + write(0, 6, middle, { color, middle: true, bold: true, size: 16, width: 104 }) + write(0, 22, bottom, { color, middle: true, bold: true, width: 104 }) + "</g></g>";
   }
-  function signedStamp(x, y, turn, color, { word, detail, by, at }, order) {
-    return `<g transform="translate(${x} ${y}) rotate(${turn})"><g class="pass-stamp" style="--order:${order}"><rect x="-66" y="-42" width="132" height="84" rx="4" fill="${colors.paper}" fill-opacity=".8" stroke="${color}" stroke-width="3"/><rect x="-61" y="-37" width="122" height="74" rx="2" fill="none" stroke="${color}"/>` + write(0, -20, word, { color, middle: true, bold: true, size: 14, width: 112 }) + write(0, -3, detail, { color, middle: true, bold: true, size: 12, width: 112 }) + write(0, 16, by, {
+  function signedStamp(x, y, turn, color, kind, { word, detail, by, at }, order) {
+    return `<g transform="translate(${x} ${y}) rotate(${turn})"><g class="pass-stamp" data-stamp="${kind}" style="--order:${order}"><rect x="-66" y="-42" width="132" height="84" rx="4" fill="${colors.paper}" fill-opacity=".8" stroke="${color}" stroke-width="3"/><rect x="-61" y="-37" width="122" height="74" rx="2" fill="none" stroke="${color}"/>` + write(0, -20, word, { color, middle: true, bold: true, size: 14, width: 112 }) + write(0, -3, detail, { color, middle: true, bold: true, size: 12, width: 112 }) + write(0, 16, by, {
       ...{ color, middle: true, font: SERIF, italic: true, size: 17 },
-      ...{ width: 116, smallest: 9 }
-    }) + `<path d="M-48 21H48" stroke="${color}" stroke-width=".8"/>` + write(0, 32, at, { color, middle: true, size: 10, width: 112 }) + "</g></g>";
+      ...{ width: 116, smallest: 9, ink: "name" }
+    }) + `<path d="M-48 21H48" stroke="${color}" stroke-width=".8"/>` + write(0, 32, at, { color, middle: true, size: 10, width: 112, ink: "time" }) + "</g></g>";
   }
   function duration(minutes, text) {
     if (!Number.isInteger(minutes)) return "—";
@@ -1603,20 +1603,23 @@
     const mark = facts.callsign === "—" ? facts.arrival : facts.callsign;
     const print = ([x, y, turn], color, airport, word, order) => stamp(x, y, turn, color, [airport, mark, word], order);
     const first = (place2) => print(place2, colors.red, facts.departure, text.confirmed, 0);
-    const signed = (place2, color, mark2, order) => signedStamp(...place2, color, mark2, order);
+    const signed = (place2, color, kind, order) => signedStamp(...place2, color, kind, facts[kind], order);
     const all = [(place2, order) => print(place2, colors.red, facts.departure, text.confirmed, order)];
     if (facts.replaced)
       all.push(
-        (place2, order) => `<g class="pass-swap">${signed(place2, colors.blue, facts.replaced, order)}</g>`
+        (place2, order) => `<g class="pass-swap">${signed(place2, colors.blue, "replaced", order)}</g>`
       );
     if (facts.released && !facts.cancelled)
-      all.push((place2, order) => signed(place2, colors.green, facts.released, order));
+      all.push((place2, order) => signed(place2, colors.green, "released", order));
     if (facts.arrived)
       all.push((place2, order) => print(place2, colors.green, facts.arrival, text.arrived, order));
     if (all.length > 1) return all.at(-2)(left, 0) + all.at(-1)(right, 1);
     return first(one);
   }
-  var voidStamp = (x, y, turn, { word, detail, by, at }) => `<g transform="translate(${x} ${y}) rotate(${turn})"><g class="pass-stamp pass-void"><rect x="-165" y="-62" width="330" height="124" rx="8" fill="${colors.paper}" fill-opacity=".93" stroke="${colors.red}" stroke-width="6"/><rect x="-156" y="-53" width="312" height="106" rx="4" fill="none" stroke="${colors.red}" stroke-width="1.5"/>` + write(0, -12, word, { size: 42, color: colors.red, middle: true, bold: true, width: 280 }) + write(0, 10, detail, { size: 15, color: colors.red, middle: true, bold: true, width: 290 }) + `<path d="M-140 22H140" stroke="${colors.red}" stroke-width="1"/>` + write(-140, 42, by, { size: 20, color: colors.red, font: SERIF, italic: true, width: 130 }) + write(140, 41, at, { size: 12, color: colors.red, end: true, width: 142 }) + "</g></g>";
+  var voidStamp = (x, y, turn, { word, detail, by, at }) => `<g transform="translate(${x} ${y}) rotate(${turn})"><g class="pass-stamp pass-void" data-stamp="cancelled"><rect x="-165" y="-62" width="330" height="124" rx="8" fill="${colors.paper}" fill-opacity=".93" stroke="${colors.red}" stroke-width="6"/><rect x="-156" y="-53" width="312" height="106" rx="4" fill="none" stroke="${colors.red}" stroke-width="1.5"/>` + write(0, -12, word, { size: 42, color: colors.red, middle: true, bold: true, width: 280 }) + write(0, 10, detail, { size: 15, color: colors.red, middle: true, bold: true, width: 290 }) + `<path d="M-140 22H140" stroke="${colors.red}" stroke-width="1"/>` + write(-140, 42, by, {
+    ...{ size: 20, color: colors.red, font: SERIF, italic: true },
+    ...{ width: 130, ink: "name" }
+  }) + write(140, 41, at, { size: 12, color: colors.red, end: true, width: 142, ink: "time" }) + "</g></g>";
   var TORN = {
     wide: { x: 7, y: 5, turn: 1.6, pivot: [672, 348] },
     tall: { x: 0, y: 10, turn: 1.4, pivot: [0, 512] }
@@ -2398,16 +2401,101 @@ ${table}
     card.dataset.moving = "";
     const stub = picture2.querySelector(".pass-stub");
     const tall2 = picture2.classList.contains("pass-tall");
+    const signed = picture2.querySelectorAll("[data-stamp]");
     picture2.querySelector(".pass-fly").setAttribute("opacity", 0);
     try {
       await gsap.timeline().from(picture2, { opacity: 0, y: 14, duration: 0.3, ease: "power3.out" }).from(stub, {
         [tall2 ? "y" : "x"]: tall2 ? -160 : -228,
         duration: TIMING.print,
         ease: "steps(14)"
-      }).add(fly(gsap, picture2), "<").add(growBars(gsap, picture2), "-=0.35").add(strike(gsap, picture2.querySelectorAll(".pass-stamp")), "-=0.2");
+      }).add(fly(gsap, picture2), "<").add(growBars(gsap, picture2), "-=0.35").add(strike(gsap, picture2.querySelectorAll(".pass-stamp")), "-=0.2").add([...signed].map((mark) => ink(gsap, mark)));
     } finally {
+      gsap.set(picture2.querySelectorAll(INK), { clearProps: "all" });
       picture2.querySelector(".pass-fly").removeAttribute("opacity");
       gsap.set([picture2, stub], { clearProps: "transform,opacity" });
+      card.dataset.settled = "";
+      delete card.dataset.moving;
+    }
+  }
+  var CHANGE = {
+    look: 0.25,
+    strike: 0.22,
+    write: 0.65,
+    time: 0.2,
+    wait: 3e3,
+    recoil: 0.55,
+    tear: 0.75,
+    fade: 0.45,
+    print: 1.15,
+    flap: 0.075
+  };
+  var shownPicture = (card) => [...card.children].find((item) => item.getBoundingClientRect().width > 0);
+  var INK = ".pass-name, .pass-time";
+  function ink(gsap, mark) {
+    return gsap.timeline().fromTo(
+      mark.querySelector(".pass-name"),
+      { clipPath: "inset(-30% 100% -40% -5%)" },
+      { clipPath: "inset(-30% -8% -40% -5%)", duration: CHANGE.write, ease: "sine.inOut" }
+    ).fromTo(
+      mark.querySelector(".pass-time"),
+      { opacity: 0 },
+      { opacity: 1, duration: CHANGE.time, ease: "none" }
+    );
+  }
+  function hit(gsap, card, mark, turn) {
+    return gsap.timeline().fromTo(
+      mark,
+      { scale: 2.6, rotation: turn, opacity: 0 },
+      { scale: 0.94, rotation: 0, opacity: 1, duration: CHANGE.strike, ease: "power4.in" }
+    ).to(card, { y: 9, rotation: turn / 12, duration: 0.045, ease: "power2.out" }).to(mark, { scale: 1, duration: 0.12, ease: "power1.out" }, "<").to(card, { y: 0, rotation: 0, duration: CHANGE.recoil, ease: "elastic.out(1.1, .35)" });
+  }
+  function inSight(card, signal) {
+    return new Promise((resolve) => {
+      const seen = new IntersectionObserver(
+        ([entry]) => {
+          const { height } = entry.intersectionRect;
+          if (entry.intersectionRatio < 0.5 && height < innerHeight / 2) return;
+          seen.disconnect();
+          resolve();
+        },
+        { threshold: [0.1, 0.2, 0.3, 0.4, 0.5] }
+      );
+      seen.observe(card);
+      signal.addEventListener("abort", () => {
+        seen.disconnect();
+        resolve();
+      });
+    });
+  }
+  async function signPass(card, kinds, signal) {
+    const marks = [...shownPicture(card)?.querySelectorAll("[data-stamp]") ?? []].filter(
+      (mark) => kinds.includes(mark.dataset.stamp)
+    );
+    if (still() || !marks.length) return;
+    card.dataset.moving = "";
+    for (const mark of marks) mark.dataset.awaited = "";
+    let run;
+    const skip = () => run?.progress(1);
+    try {
+      await Promise.race([loadMotion(), new Promise((resolve) => setTimeout(resolve, CHANGE.wait))]);
+      const gsap = engine();
+      if (!gsap || signal.aborted) return;
+      await inSight(card, signal);
+      if (signal.aborted) return;
+      run = gsap.timeline({ paused: true }).to({}, { duration: CHANGE.look });
+      for (const mark of marks)
+        run.add(hit(gsap, card, mark, mark.dataset.stamp === "cancelled" ? -14 : 12)).add(ink(gsap, mark), "-=0.45");
+      run.progress(1e-4).progress(0);
+      for (const mark of marks) delete mark.dataset.awaited;
+      card.addEventListener("pointerdown", skip);
+      signal.addEventListener("abort", skip);
+      await run.play().then();
+      gsap.set([card, ...marks, ...card.querySelectorAll(INK)], {
+        clearProps: "transform,opacity,clipPath"
+      });
+    } finally {
+      card.removeEventListener("pointerdown", skip);
+      for (const mark of marks) delete mark.dataset.awaited;
       card.dataset.settled = "";
       delete card.dataset.moving;
     }
@@ -3145,16 +3233,42 @@ ${table}
     ]);
     return departureGate(ticket2, gates, flight) || (ticket2.gate ?? "");
   }
+  var signedStamps = ({ reference: reference2, status: status2, ...ticket2 }) => Object.entries({
+    cancelled: status2 === "cancelled" && (ticket2.cancelledAt ?? 0),
+    replaced: ticket2.airframeChange?.at ?? (ticket2.replaces ? ticket2.replacedAt ?? 0 : false),
+    released: Boolean(ticket2.released) && (ticket2.releasedAt ?? 0)
+  }).filter(([, at]) => at !== false).map(([kind, at]) => ({ kind, key: `${reference2}:${kind}:${at}` }));
+  function seenStamps(name = "dk-seen-stamps") {
+    let seen = [];
+    try {
+      const saved = JSON.parse(localStorage.getItem(name));
+      if (Array.isArray(saved)) seen = saved;
+    } catch {
+    }
+    return function take(ticket2) {
+      const fresh = signedStamps(ticket2).filter(({ key }) => !seen.includes(key));
+      if (!fresh.length) return [];
+      seen = [...seen, ...fresh.map(({ key }) => key)].slice(-150);
+      try {
+        localStorage.setItem(name, JSON.stringify(seen));
+      } catch {
+      }
+      return fresh.map(({ kind }) => kind);
+    };
+  }
   function ticketView(container) {
     const gates = /* @__PURE__ */ new Map();
     let drawn = "";
     let shown = null;
     let movement = Promise.resolve();
     let settled = "";
+    let signing = null;
+    const takeStamps = seenStamps();
     function show(ticket2, language, journeys2 = [], former = null) {
       container.hidden = !ticket2;
       shown = ticket2 ? [ticket2, language, journeys2, former] : null;
       if (!ticket2) {
+        signing?.abort();
         container.replaceChildren();
         drawn = "";
         settled = "";
@@ -3179,6 +3293,7 @@ ${table}
       const state = JSON.stringify([ticket2.reference, language, facts, before]);
       if (state === drawn) return;
       drawn = state;
+      signing?.abort();
       const text = labels3[language];
       const rows = node2("dl", "", "ticket-details");
       for (const [label, value] of [
@@ -3224,12 +3339,26 @@ ${table}
       news.hidden = !news.textContent;
     }
     show.print = (play) => {
+      signing?.abort();
+      takeStamps(shown[0]);
       movement = play(container.querySelector(".pass-card")).catch(() => {
       });
     };
     show.replace = (play) => {
       const pair = container.querySelector(".pass-pair");
-      if (pair) movement = play(pair).catch(() => {
+      if (!pair) return;
+      takeStamps(shown[0]);
+      movement = play(pair).catch(() => {
+      });
+    };
+    show.sign = (play) => {
+      const kinds = shown ? takeStamps(shown[0]) : [];
+      if (!kinds.length) return;
+      signing?.abort();
+      signing = new AbortController();
+      const { signal } = signing;
+      const card = [...container.querySelectorAll(".pass-card")].at(-1);
+      movement = Promise.resolve().then(() => signal.aborted || play(card, kinds, signal)).catch(() => {
       });
     };
     return show;
@@ -3484,6 +3613,7 @@ ${table}
   }
   function renderTicket() {
     showTicket(ticket, locale(), journeys);
+    showTicket.sign(signPass);
   }
   var ownTicket = (id) => tickets.find((item) => item.id === id && item.status !== "cancelled");
   var knownFlight = (id) => id === itinerary?.id ? itinerary : flights.find((flight) => flight.id === id) ?? ownTicket(id);
