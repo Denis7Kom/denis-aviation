@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
 
-// TCS-HANGAR-01 and 02: DA-FR-306, 307.
+// TCS-HANGAR-01 and 02: DA-FR-314, 315.
 (async () => {
   const { aircraftView, aircraftViews, buildPlane } = await import('../src/aircraft/geometry.js');
   const { fleet } = await import('../src/data/aircraft.js');

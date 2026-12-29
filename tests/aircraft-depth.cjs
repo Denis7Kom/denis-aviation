@@ -80,7 +80,7 @@ for (const kind of ['spoiler', 'aileron', 'elevator']) {
   });
   assert(calls > 0, `${kind} must be transformed in software rendering`);
 }
-// DA-FR-307: without perspective a nearer plane covers a further one of the same size exactly.
+// DA-FR-315: without perspective a nearer plane covers a further one of the same size exactly.
 const plane = (z, color) => ({ p: blue.p.map(([x, y]) => [x, y, z]), color });
 const parallel = { ...options, perspective: 0 };
 const covered = () => {
