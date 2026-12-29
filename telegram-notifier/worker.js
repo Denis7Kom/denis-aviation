@@ -2,7 +2,8 @@ import { handleBrowserPush, runBrowserPush } from './browser-push.js';
 import { emailReady, handleEmailChannel, sendPendingEmail } from './email.js';
 import { handleForget } from './forget.js';
 import { handleSaleTopic } from './sale-notices.js';
-import { handleTelegramLink, runPassengerTelegram } from './passenger-telegram.js';
+import { escapeHtml, noticeContent } from './notice-text.js';
+import { handleTelegramLink, runPassengerTelegram, sendCard } from './passenger-telegram.js';
 
 // Scheduled notification worker. It reads the request fields to build the administrator's
 // Telegram message (owner decision, #130); nothing is written to the state database except the cursor.
@@ -163,9 +164,9 @@ async function getRequests(token, cursor, fetcher) {
 }
 
 export function requestMessage(details = {}) {
-  const lines = ['Новая заявка на сайте.'];
+  const lines = ['<b>📋 Новая заявка на сайте</b>', ''];
   const add = (label, value) => {
-    if (value) lines.push(`${label}: ${value}`);
+    if (value) lines.push(`${label}: <b>${escapeHtml(value)}</b>`);
   };
   add('Тип', TYPES[details.type] || details.type);
   add('Сеть', details.network);
@@ -177,27 +178,17 @@ export function requestMessage(details = {}) {
   add('Статус', STATUSES[details.status] || details.status);
   const notes = details.notes || '';
   add('Заметки', notes.length > NOTES_MAX ? `${notes.slice(0, NOTES_MAX)}…` : notes);
-  lines.push(LINK);
   return lines.join('\n');
 }
 
 async function sendTelegram(env, fetcher, details) {
-  let response;
-  try {
-    response = await fetcher(`https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/sendMessage`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        chat_id: env.TELEGRAM_CHAT_ID,
-        text: requestMessage(details),
-        disable_web_page_preview: true,
-      }),
-      signal: AbortSignal.timeout(15000),
-    });
-  } catch (_) {
-    // Some fetch errors include the request URL; never expose the bot token in logs.
-    throw new Error('Telegram connection failed');
-  }
+  const response = await sendCard(env, fetcher, env.TELEGRAM_CHAT_ID, {
+    picture: noticeContent('request').picture,
+    html: requestMessage(details),
+    action: 'Открыть заявки',
+    url: LINK,
+  });
+  if (!response) throw new Error('Telegram connection failed');
   if (!response.ok) throw new Error(`Telegram request failed (${response.status})`);
   let result;
   try {

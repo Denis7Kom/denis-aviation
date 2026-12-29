@@ -1,7 +1,7 @@
 // Email channel (DA-FR-147). Letters go only to the verified address of the Google account that
 // switched the channel on, through Brevo. Without its two secrets the channel is not offered.
 import { accountFor, json, ORIGIN } from './browser-push.js';
-import { noticeContent, SITE } from './notice-text.js';
+import { escapeHtml as escape, noticeContent, SITE } from './notice-text.js';
 import { ensureNoticeTable } from './notices.js';
 
 const SEND_LIMIT = 8;
@@ -76,9 +76,6 @@ export async function handleEmailChannel(request, env, fetcher = fetch) {
   }
 }
 
-const entities = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
-const escape = (value) => String(value ?? '').replace(/[&<>"']/g, (sign) => entities[sign]);
-
 const footer = {
   ru: ['Вы получили это письмо, потому что включили почту в профиле.', 'Отключить уведомления'],
   en: ['You receive this letter because email is on in your profile.', 'Turn notifications off'],
@@ -105,8 +102,17 @@ function pass({ from, to, fields }) {
   );
 }
 
+// What changed, the former value struck through: a gate, a time or an aircraft.
+const changed = ([before, now], accent) =>
+  `<p style="margin:18px 0 0;padding:14px 18px;background:#F5EEE3;border-radius:12px;${MONO};font-size:20px;line-height:1.5;color:#1B1416">` +
+  (before
+    ? `<span style="color:#5E534C;text-decoration:line-through">${escape(before)}</span> &rarr; `
+    : '') +
+  `<strong style="color:${accent}">${escape(now)}</strong></p>`;
+
 export function letter(kind, detail, language) {
   const content = noticeContent(kind, detail, language);
+  const { title, body, action, url, accent, change } = content;
   const [reason, off] = footer[language] ?? footer.ru;
   const profile = SITE + 'account/#profile';
   const facts = content.pass
@@ -114,15 +120,24 @@ export function letter(kind, detail, language) {
       content.pass.fields.map(([label, value]) => `${label}: ${value}`).join('\n')
     : '';
   return {
-    subject: content.title,
-    textContent: `${content.title}\n\n${content.body}${facts}\n\n${content.action}: ${content.url}\n\n${reason}\n${off}: ${profile}`,
+    subject: title,
+    textContent: `${title}\n\n${body}${facts}\n\n${action}: ${url}\n\n${reason}\n${off}: ${profile}`,
     htmlContent:
-      `<!doctype html><html lang="${escape(language)}"><body style="margin:0;background:#FCF8F1"><div style="max-width:560px;margin:0 auto;padding:24px 16px;font-family:Arial,sans-serif;color:#1B1416">` +
-      `<p style="${MONO};font-size:12px;letter-spacing:2px;color:#5E534C;margin:0 0 12px">DENIS AVIATION</p>` +
-      `<h1 style="font-size:22px;margin:0 0 10px">${escape(content.title)}</h1><p style="font-size:16px;line-height:1.5;margin:0">${escape(content.body)}</p>` +
+      `<!doctype html><html lang="${escape(language)}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="color-scheme" content="light only"><title>${escape(title)}</title></head>` +
+      '<body style="margin:0;background:#EFE7DA;font-family:Arial,sans-serif;color:#1B1416">' +
+      // The first line that a mail program shows next to the subject.
+      `<div style="display:none;max-height:0;overflow:hidden">${escape(body)}</div>` +
+      '<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:24px 12px">' +
+      '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#FFFDF8;border-radius:18px;overflow:hidden">' +
+      `<tr><td style="padding:16px 28px;background:#0B1D3A;${MONO};font-size:13px;letter-spacing:3px;color:#FFFDF8">&#9992; DENIS AVIATION</td></tr>` +
+      // The heading below says the same as the picture: a screen reader does not read it twice.
+      `<tr><td style="line-height:0;border-bottom:5px solid ${accent}"><img src="${content.picture}" width="600" alt="" style="display:block;width:100%;height:auto;border:0"></td></tr>` +
+      `<tr><td align="left" style="padding:26px 28px 30px"><h1 style="font-size:24px;line-height:1.25;margin:0 0 12px">${escape(title)}</h1>` +
+      `<p style="font-size:16px;line-height:1.55;margin:0">${escape(body).replaceAll('\n', '<br>')}</p>` +
+      (change ? changed(change, accent) : '') +
       (content.pass ? pass(content.pass) : '') +
-      `<p style="margin:20px 0"><a href="${content.url}" style="display:inline-block;padding:14px 22px;border-radius:12px;background:#1A55B0;color:#fff;text-decoration:none;font-weight:bold">${escape(content.action)}</a></p>` +
-      `<p style="font-size:12px;color:#5E534C">${escape(reason)} <a href="${profile}" style="color:#1A55B0">${escape(off)}</a></p></div></body></html>`,
+      `<p style="margin:24px 0 0"><a href="${url}" style="display:inline-block;padding:15px 26px;border-radius:12px;background:${accent};color:#ffffff;font-size:16px;text-decoration:none;font-weight:bold">${escape(action)}</a></p></td></tr></table>` +
+      `<p style="max-width:600px;margin:16px auto 0;font-size:12px;line-height:1.5;color:#5E534C">${escape(reason)} <a href="${profile}" style="color:#1A55B0">${escape(off)}</a></p></td></tr></table></body></html>`,
   };
 }
 

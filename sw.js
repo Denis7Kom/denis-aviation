@@ -27,43 +27,43 @@ const SHELL = [
   './vendor/fonts/manrope-cyrillic.woff2',
   './vendor/fonts/plex-mono-latin-400.woff2',
   './vendor/fonts/plex-mono-cyrillic-400.woff2',
-  './style.css?v=live-434',
-  './style.css?v=booking-434',
-  './style.css?v=account-434',
-  './home.css?v=434',
-  './touch.css?v=434',
-  './glass.css?v=434',
-  './glass.js?v=434',
-  './home-board.js?v=434',
+  './style.css?v=live-438',
+  './style.css?v=booking-438',
+  './style.css?v=account-438',
+  './home.css?v=438',
+  './touch.css?v=438',
+  './glass.css?v=438',
+  './glass.js?v=438',
+  './home-board.js?v=438',
   './site-guide.css?v=23',
   './aviation-resources.css?v=3',
-  './site-guide.js?v=434',
+  './site-guide.js?v=438',
   './photo-slideshow.js?v=67',
   './gallery-data.js?v=photos-43',
-  './aircraft-renderer.js?v=light-434',
-  './app.js?v=434',
+  './aircraft-renderer.js?v=light-438',
+  './app.js?v=438',
   './pwa.js?v=67',
-  './page-shell.js?v=434',
-  './palette.js?v=434',
-  './home-motion.js?v=434',
-  './flights-motion.js?v=434',
+  './page-shell.js?v=438',
+  './palette.js?v=438',
+  './home-motion.js?v=438',
+  './flights-motion.js?v=438',
   './home-sky.js?v=67',
-  './live-flight.js?v=434',
+  './live-flight.js?v=438',
   './events-page.js?v=246',
-  './schedule-page.js?v=434',
-  './vote-page.js?v=434',
-  './fleet-page.js?v=434',
-  './flight-log-page.js?v=434',
+  './schedule-page.js?v=438',
+  './vote-page.js?v=438',
+  './fleet-page.js?v=438',
+  './flight-log-page.js?v=438',
   './home-radar.js?v=269',
-  './booking-page.js?v=434',
-  './account-page.js?v=434',
-  './console-page.js?v=434',
+  './booking-page.js?v=438',
+  './account-page.js?v=438',
+  './console-page.js?v=438',
   './legacy-navigation.js?v=67',
   './earth-data.js?v=67',
   './gallery-page.js?v=67',
   './contact-page.js?v=67',
-  './request-view.js?v=434',
-  './request-status.js?v=434',
+  './request-view.js?v=438',
+  './request-status.js?v=438',
 
   './assets/apron-at-sunset.webp',
   './assets/podium-sky.webp',
@@ -234,6 +234,7 @@ self.addEventListener('push', (event) => {
     },
     gate: { ru: 'Смена гейта', en: 'Gate change', it: 'Cambio di gate' },
     ticket: { ru: 'Ваш билет', en: 'Your ticket', it: 'Il tuo biglietto' },
+    purchase: { ru: 'Куплен билет', en: 'Ticket bought', it: 'Biglietto acquistato' },
     registration: {
       ru: 'Регистрация открыта',
       en: 'Registration is open',
@@ -267,7 +268,7 @@ self.addEventListener('push', (event) => {
   const word = gate && (gateWord[gate[0]] || gateWord.departure);
   let flight = null;
   const changes = ['aircraft', 'time', 'cancelled'];
-  if (['ticket', 'registration', 'sale', ...changes].includes(data.kind)) {
+  if (['ticket', 'purchase', 'registration', 'sale', ...changes].includes(data.kind)) {
     try {
       flight = JSON.parse(data.detail);
     } catch (_) {
@@ -277,18 +278,22 @@ self.addEventListener('push', (event) => {
   const named = titles[flight?.reason === 'admin' ? 'ticketCancelled' : data.kind];
   const title = 'Denis Aviation · ' + (named[data.language] || named.ru);
   const place = { ru: 'место', en: 'seat', it: 'posto' };
+  const sold = { ru: 'продано билетов', en: 'tickets sold', it: 'biglietti venduti' };
   const changed =
     flight && changes.includes(data.kind) && flightChange(data.kind, flight, data.language);
   const about =
     changed ||
     (data.kind === 'sale' && salesList(flight, data.language)) ||
     (flight &&
-      `${flight.callsign}: ${flight.departure} → ${flight.arrival}` +
+      // A flight of the schedule has no callsign until its plan is filed.
+      `${flight.callsign ? flight.callsign + ': ' : ''}${flight.departure} → ${flight.arrival}` +
         (flight.seat ? `, ${place[data.language] || place.ru} ${flight.seat}` : '') +
-        (flight.gate ? `, ${{ ru: 'гейт' }[data.language] || 'gate'} ${flight.gate}` : ''));
+        (flight.gate ? `, ${{ ru: 'гейт' }[data.language] || 'gate'} ${flight.gate}` : '') +
+        (flight.sold ? `, ${sold[data.language] || sold.ru}: ${flight.sold}` : ''));
   const targets = {
     gate: './',
     ticket: './account/#tickets',
+    purchase: './admin/',
     aircraft: './account/#tickets',
     time: './account/#tickets',
     cancelled: flight?.reason === 'admin' ? './account/#tickets' : './flights/#schedule',
@@ -307,9 +312,15 @@ self.addEventListener('push', (event) => {
         : data.language === 'en'
           ? 'Open requests to see what changed.'
           : 'Открой заявки, чтобы посмотреть изменения.';
+  // The picture tells the kind of the notice (DA-FR-311): the names of telegram-notifier/notice-text.js.
+  const lost = data.kind === 'aircraft' && !flight.seat;
+  const picture = lost ? 'cancelled' : data.kind === 'request' ? 'status' : data.kind;
+  const open = { ru: 'Открыть', en: 'Open', it: 'Apri' };
   event.waitUntil(
     self.registration.showNotification(title, {
       body,
+      image: new URL(`./assets/notices/${picture}.jpg`, self.registration.scope).href,
+      actions: [{ action: 'open', title: open[data.language] || open.ru }],
       icon: new URL('./assets/icons/icon-192.png', self.registration.scope).href,
       tag: `aviation-${data.kind}-${data.requestId || 'requests'}`,
       // Without it a second reply on the same request replaces the first one silently.
