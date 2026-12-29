@@ -173,3 +173,4 @@ Accessibility requirements DA-A11Y-01–10 and cases A11Y-01–10 extend DA-NFR-
 - #422: DA-SC-82 → DA-UC-59 → TCS-RTE-03, DA-FR-215; `src/pages/admin.html`, `admin.css`, `tests/route-finder.cjs`.
 - #424: DA-SC-135 → DA-UC-71 → TCS-NAV-14, DA-FR-309; `src/account/loading.js`, `src/account/main.js`, `src/account/requests.js`, `style.css`, `tests/cabinet.cjs`.
 - #428: DA-UC-71 → TCS-NAV-05, DA-FR-154, 303; `src/pages/account.html`, `style.css`, `tests/cabinet.cjs`.
+- #432: DA-FR-279; `src/pages/footer.html`, `tests/navigation-structure.cjs`.
