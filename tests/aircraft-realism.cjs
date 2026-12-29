@@ -6,6 +6,7 @@ const { functionSource: fn, declarationSource } = require('./helpers/application
 const ctx = { Math, D: Math.PI / 180, fanAngle: 0, gearPosition: 1, flapPosition: 0 };
 vm.createContext(ctx);
 vm.runInContext(declarationSource('fleet'), ctx);
+vm.runInContext(declarationSource('liveryMarks'), ctx);
 for (const n of [
   'airframe',
   'wingGeometry',
@@ -51,7 +52,7 @@ for (const a of vm.runInContext('fleet', ctx)) {
         s = ctx.fuselageSection(a, p[2]);
       const v = (p[1] - s.center) / (s.radius * s.vertical),
         gap =
-          a.code === 'B737' && Math.abs(v) < 1
+          a.code.startsWith('B73') && Math.abs(v) < 1
             ? Math.abs(p[0]) - Math.abs(ctx.fuselageSection(a, p[2], Math.asin(v))[0])
             : Math.hypot(p[0], (p[1] - s.center) / s.vertical) - s.radius;
       clearance = Math.min(clearance, gap);

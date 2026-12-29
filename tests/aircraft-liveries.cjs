@@ -7,6 +7,12 @@ const assert = require('node:assert/strict');
     ['A333', '74,84,95'],
     ['A321', '20,21,22'],
     ['B737', '250,252,247'],
+    ['A339', '24,28,30'],
+    ['A332', '74,84,95'],
+    ['A35K', '250,252,247'],
+    ['B738', '250,252,247'],
+    ['E190', '0,104,64'],
+    ['CRJ7', '20,45,98'],
   ]) {
     const aircraft = fleet.find((item) => item.code === code);
     const solid = buildPlane(aircraft);
@@ -24,7 +30,7 @@ const assert = require('node:assert/strict');
       `${code} airline colour`,
     );
     assert(!buildPlane(aircraft, true).some((face) => face.part?.marking === 'livery'));
-    if (code === 'A321' || code === 'B737') {
+    if (code === 'A321' || code.startsWith('B73')) {
       const engine = solid.filter((face) => face.part?.marking === 'engine-livery');
       for (const side of [-1, 1])
         assert(
@@ -35,7 +41,7 @@ const assert = require('node:assert/strict');
         !buildPlane(aircraft, true).some((face) => face.part?.marking === 'engine-livery'),
         'wireframe omits engine paint',
       );
-      if (code === 'B737')
+      if (code.startsWith('B73'))
         assert(
           engine.some((face) => face.color.join(',') === '206,35,48'),
           'S7 red engine badge',

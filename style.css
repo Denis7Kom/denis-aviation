@@ -1041,7 +1041,7 @@ body > header {
 #model-index {
   position: absolute;
   left: 27px;
-  top: 0;
+  top: 12px;
   font: max(10px, var(--text-min, 0px)) var(--mono);
   color: rgb(var(--slate-63));
   pointer-events: none;
