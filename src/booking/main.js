@@ -9,6 +9,7 @@ import {
   loadMotion,
   printPass,
   scanTicket,
+  signPass,
   tearTicket,
   turnLetters,
 } from './ticket-motion.js';
@@ -286,6 +287,7 @@ function renderFlights() {
 
 function renderTicket() {
   showTicket(ticket, locale(), journeys);
+  showTicket.sign(signPass);
 }
 
 const ownTicket = (id) => tickets.find((item) => item.id === id && item.status !== 'cancelled');

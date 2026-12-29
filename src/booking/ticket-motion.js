@@ -225,6 +225,7 @@ export async function printPass(card) {
   card.dataset.moving = '';
   const stub = picture.querySelector('.pass-stub');
   const tall = picture.classList.contains('pass-tall');
+  const signed = picture.querySelectorAll('[data-stamp]');
   picture.querySelector('.pass-fly').setAttribute('opacity', 0);
   try {
     await gsap
@@ -237,8 +238,10 @@ export async function printPass(card) {
       })
       .add(fly(gsap, picture), '<')
       .add(growBars(gsap, picture), '-=0.35')
-      .add(strike(gsap, picture.querySelectorAll('.pass-stamp')), '-=0.2');
+      .add(strike(gsap, picture.querySelectorAll('.pass-stamp')), '-=0.2')
+      .add([...signed].map((mark) => ink(gsap, mark)));
   } finally {
+    gsap.set(picture.querySelectorAll(INK), { clearProps: 'all' });
     picture.querySelector('.pass-fly').removeAttribute('opacity');
     gsap.set([picture, stub], { clearProps: 'transform,opacity' });
     // The entrance of the style sheet must not follow this one.
@@ -250,6 +253,9 @@ export async function printPass(card) {
 const CHANGE = {
   look: 0.25,
   strike: 0.22,
+  write: 0.65,
+  time: 0.2,
+  wait: 3000,
   recoil: 0.55,
   tear: 0.75,
   fade: 0.45,
@@ -258,6 +264,23 @@ const CHANGE = {
 };
 const shownPicture = (card) =>
   [...card.children].find((item) => item.getBoundingClientRect().width > 0);
+
+// The name is written from left to right as with a pen, then the time is put (DA-FR-326).
+const INK = '.pass-name, .pass-time';
+function ink(gsap, mark) {
+  return gsap
+    .timeline()
+    .fromTo(
+      mark.querySelector('.pass-name'),
+      { clipPath: 'inset(-30% 100% -40% -5%)' },
+      { clipPath: 'inset(-30% -8% -40% -5%)', duration: CHANGE.write, ease: 'sine.inOut' },
+    )
+    .fromTo(
+      mark.querySelector('.pass-time'),
+      { opacity: 0 },
+      { opacity: 1, duration: CHANGE.time, ease: 'none' },
+    );
+}
 
 // A rubber stamp comes down with its weight: the ink lands, the ticket jumps and settles.
 function hit(gsap, card, mark, turn) {
@@ -373,13 +396,14 @@ export async function replacePass(pair) {
     .set([...bits, head], { opacity: 0 })
     .add(hit(gsap, old, before.querySelector('.pass-void'), -14), CHANGE.look)
     .add(tearOff(gsap, before, bits), '-=0.3')
+    .add(ink(gsap, before.querySelector('.pass-void')), CHANGE.look + CHANGE.strike + 0.1)
     .fromTo(
       paper,
       { opacity: 1, filter: 'grayscale(0)' },
       { opacity: 0.55, filter: 'grayscale(.75)', duration: CHANGE.fade, ease: 'power1.inOut' },
       '-=0.75',
     )
-    .addLabel('print', '-=0.35')
+    .addLabel('print', '-=0.6')
     .fromTo(
       after,
       { clipPath: 'inset(0% 0% 100% 0%)', y: -34 },
@@ -397,7 +421,7 @@ export async function replacePass(pair) {
     .add(growBars(gsap, after), 'print+=0.75')
     .add(flaps, '-=0.25');
   // A ticket first opened after the arrival has no room for this stamp (DA-FR-322).
-  if (swap) run.add(hit(gsap, fresh, swap, 12), '-=0.1');
+  if (swap) run.add(hit(gsap, fresh, swap, 12), '-=0.1').add(ink(gsap, swap), '-=0.55');
   // The initial frame is drawn at once: the old ticket is still valid, the new one is not there.
   run.progress(0.0001).progress(0);
   const skip = () => run.progress(1);
@@ -428,7 +452,9 @@ export async function replacePass(pair) {
     pair.removeEventListener('pointerdown', skip);
     document.removeEventListener('keydown', key);
     for (const item of [...bits, head]) item.remove();
-    gsap.set([...cards, before, after, ...paper], { clearProps: 'all' });
+    gsap.set([...cards, before, after, ...paper, ...pair.querySelectorAll(INK)], {
+      clearProps: 'all',
+    });
     before
       .querySelector('.pass-stub')
       .setAttribute(
@@ -436,5 +462,64 @@ export async function replacePass(pair) {
         tornAt(TORN[before.classList.contains('pass-tall') ? 'tall' : 'wide']),
       );
     for (const card of cards) delete card.dataset.moving;
+  }
+}
+
+// Resolves when enough of the card is in sight, or when the movement is no longer wanted.
+function inSight(card, signal) {
+  return new Promise((resolve) => {
+    const seen = new IntersectionObserver(
+      ([entry]) => {
+        const { height } = entry.intersectionRect;
+        if (entry.intersectionRatio < 0.5 && height < innerHeight / 2) return;
+        seen.disconnect();
+        resolve();
+      },
+      { threshold: [0.1, 0.2, 0.3, 0.4, 0.5] },
+    );
+    seen.observe(card);
+    signal.addEventListener('abort', () => {
+      seen.disconnect();
+      resolve();
+    });
+  });
+}
+
+// DA-FR-326: the new signed stamps strike the ticket one after another, each is signed and dated. A
+// press on the ticket or a new drawing of it (`signal`) leaves the end state.
+export async function signPass(card, kinds, signal) {
+  const marks = [...(shownPicture(card)?.querySelectorAll('[data-stamp]') ?? [])].filter((mark) =>
+    kinds.includes(mark.dataset.stamp),
+  );
+  if (still() || !marks.length) return;
+  card.dataset.moving = '';
+  for (const mark of marks) mark.dataset.awaited = '';
+  let run;
+  const skip = () => run?.progress(1);
+  try {
+    // A slow network must not keep a stamp from the passenger.
+    await Promise.race([loadMotion(), new Promise((resolve) => setTimeout(resolve, CHANGE.wait))]);
+    const gsap = engine();
+    if (!gsap || signal.aborted) return;
+    await inSight(card, signal);
+    if (signal.aborted) return;
+    run = gsap.timeline({ paused: true }).to({}, { duration: CHANGE.look });
+    for (const mark of marks)
+      run
+        .add(hit(gsap, card, mark, mark.dataset.stamp === 'cancelled' ? -14 : 12))
+        .add(ink(gsap, mark), '-=0.45');
+    run.progress(0.0001).progress(0);
+    for (const mark of marks) delete mark.dataset.awaited;
+    card.addEventListener('pointerdown', skip);
+    signal.addEventListener('abort', skip);
+    await run.play().then();
+    gsap.set([card, ...marks, ...card.querySelectorAll(INK)], {
+      clearProps: 'transform,opacity,clipPath',
+    });
+  } finally {
+    card.removeEventListener('pointerdown', skip);
+    for (const mark of marks) delete mark.dataset.awaited;
+    card.dataset.settled = '';
+    delete card.dataset.moving;
   }
 }

@@ -7322,6 +7322,10 @@ body[data-page='resources'] .resources-page {
   transform-box: fill-box;
   transform-origin: center;
 }
+/* A new signed stamp waits for its movement (DA-FR-326). */
+.pass-stamp[data-awaited] {
+  visibility: hidden;
+}
 @keyframes pass-bar {
   0%,
   5.5% {
@@ -9860,7 +9864,7 @@ form:not([hidden]) ~ .admin-no-gates {
   margin: 0 0 18px;
 }
 /* The falling stamp is larger than the ticket: it must not widen the page. */
-.booking-ticket:has(.pass-pair) {
+.booking-ticket:has(.pass-pair, .pass-card[data-moving]) {
   overflow: clip;
 }
 .pass-pair {
