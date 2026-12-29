@@ -328,7 +328,7 @@ ${navigation(page, root)}
     if (!parts.includes('resources'))
       pageHead = pageHead.replace(/<link[^>]*aviation-resources\.css[^>]*>/, '');
     if (page === 'home') pageHead += `<link rel="stylesheet" href="./home.css?v=437">`;
-    if (page === 'admin') pageHead += `<link rel="stylesheet" href="${root}admin.css?v=437">`;
+    if (page === 'admin') pageHead += `<link rel="stylesheet" href="${root}admin.css?v=440">`;
     pageHead += `<link rel="stylesheet" href="${root}glass.css?v=437">`;
     if (page !== 'home') {
       const title = escape(route.label[1] + ' — Denis Aviation');
