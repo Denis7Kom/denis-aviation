@@ -38,7 +38,9 @@ export const copy = {
     hiddenLabel: 'скрыт',
     clubEmpty: 'Пассажиров пока нет.',
     saveFailed: 'Не удалось сохранить. Попробуйте ещё раз.',
-    flightFailed: 'Не удалось сохранить. Проверьте время (ЧЧ:ММ) и что рейс запланирован.',
+    flightTime: 'Введите время прилёта в формате ЧЧ:ММ, например 17:20.',
+    flightNone:
+      'Сейчас нет рейса, к которому можно добавить данные. Сохранить их можно, когда рейс появится в VATSIM.',
     saved: 'Сохранено.',
     resetDone: 'Все данные снова берутся из VATSIM.',
     discountSaved: 'Скидка сохранена.',
@@ -141,7 +143,9 @@ export const copy = {
     hiddenLabel: 'hidden',
     clubEmpty: 'No passengers yet.',
     saveFailed: 'Could not save. Try again.',
-    flightFailed: 'Could not save. Check the time (HH:MM) and that a flight is planned.',
+    flightTime: 'Enter the arrival time as HH:MM, for example 17:20.',
+    flightNone:
+      'There is no flight to add the data to now. You can save it once the flight appears in VATSIM.',
     saved: 'Saved.',
     resetDone: 'Everything comes from VATSIM again.',
     discountSaved: 'Discount saved.',
@@ -244,8 +248,9 @@ export const copy = {
     hiddenLabel: 'nascosto',
     clubEmpty: 'Ancora nessun passeggero.',
     saveFailed: 'Salvataggio non riuscito. Riprova.',
-    flightFailed:
-      'Salvataggio non riuscito. Controlla l’ora (HH:MM) e che ci sia un volo previsto.',
+    flightTime: 'Inserisci l’ora di arrivo nel formato HH:MM, per esempio 17:20.',
+    flightNone:
+      'Ora non c’è un volo a cui aggiungere i dati. Potrai salvarli quando il volo comparirà in VATSIM.',
     saved: 'Salvato.',
     resetDone: 'Tutto viene di nuovo da VATSIM.',
     discountSaved: 'Sconto salvato.',

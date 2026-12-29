@@ -169,3 +169,4 @@ Accessibility requirements DA-A11Y-01–10 and cases A11Y-01–10 extend DA-NFR-
 - #336: DA-NFR-011 → TCS-TRACK-09; `booking-service/vatsim.js`, `booking-service/firestore.js`, `tests/network-tracker.cjs`.
 - #415: DA-SC-129 to 132 → DA-UC-71, 74 → TCS-NAV-11 to 13, DA-FR-302 to 305: `scripts/build-pages.mjs`, `page-shell.js`, `request-status.js`, `src/pages/account.html`, `src/account/`, `src/palette/entries.ts`.
 - #417: DA-SC-133, 134 → DA-UC-84, 86 → TCS-COLOUR-01, 02, TCS-FIT-01, DA-FR-306 to 308; `style.css`, `site-guide.css`, `touch.css`, `docs/DESIGN_SYSTEM.md`, `docs/ACCESSIBILITY_SPEC.md`, `tests/colour-tokens.cjs`.
+- #420: DA-SC-19 → DA-UC-26 → TCS-ADM-01, DA-FR-131; `src/admin/flight-data.js`, `src/admin/main.js`, `src/admin/copy.js`, `tests/admin-flight-data.cjs`.

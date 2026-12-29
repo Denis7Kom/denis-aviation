@@ -98,6 +98,19 @@ const assert = require('node:assert/strict');
   assert.equal(logs()[1].previous.note, 'Slot delay');
   time = 80_000;
   assert.deepEqual((await call('/flight-manual')).data, {});
+  // Without a current flight the service refuses with one code, and the page names that cause (#420).
+  rows.delete('liveFlight/current');
+  time = 100_000;
+  const refused = await call('/admin/flight-data', 'owner', { note: 'Slot delay' });
+  assert.equal(refused.status, 400);
+  const page = await import('../src/admin/flight-data.js');
+  assert.equal(page.refusalNote(refused.data.error), 'flightNone');
+  assert.equal(page.refusalNote('denied'), 'denied');
+  assert.equal(page.refusalNote(undefined), 'saveFailed');
+  for (const value of ['', ' 17:20 ', '00:00', '23:59']) assert.equal(page.isClock(value), true);
+  for (const value of ['25:70', '9:30', 'soon']) assert.equal(page.isClock(value), false);
+  rows.set('liveFlight/current', { id: flight });
+
   // TCS-BOOK-12: only the owner saves a discount of 0 to 100 percent.
   assert.equal((await call('/admin/settings', 'owner')).data.discountPercent, 100);
   assert.equal((await call('/admin/settings', 'guest', { discountPercent: 50 })).status, 403);
