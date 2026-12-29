@@ -3242,7 +3242,8 @@
       hiddenLabel: "скрыт",
       clubEmpty: "Пассажиров пока нет.",
       saveFailed: "Не удалось сохранить. Попробуйте ещё раз.",
-      flightFailed: "Не удалось сохранить. Проверьте время (ЧЧ:ММ) и что рейс запланирован.",
+      flightTime: "Введите время прилёта в формате ЧЧ:ММ, например 17:20.",
+      flightNone: "Сейчас нет рейса, к которому можно добавить данные. Сохранить их можно, когда рейс появится в VATSIM.",
       saved: "Сохранено.",
       resetDone: "Все данные снова берутся из VATSIM.",
       discountSaved: "Скидка сохранена.",
@@ -3335,7 +3336,8 @@
       hiddenLabel: "hidden",
       clubEmpty: "No passengers yet.",
       saveFailed: "Could not save. Try again.",
-      flightFailed: "Could not save. Check the time (HH:MM) and that a flight is planned.",
+      flightTime: "Enter the arrival time as HH:MM, for example 17:20.",
+      flightNone: "There is no flight to add the data to now. You can save it once the flight appears in VATSIM.",
       saved: "Saved.",
       resetDone: "Everything comes from VATSIM again.",
       discountSaved: "Discount saved.",
@@ -3428,7 +3430,8 @@
       hiddenLabel: "nascosto",
       clubEmpty: "Ancora nessun passeggero.",
       saveFailed: "Salvataggio non riuscito. Riprova.",
-      flightFailed: "Salvataggio non riuscito. Controlla l’ora (HH:MM) e che ci sia un volo previsto.",
+      flightTime: "Inserisci l’ora di arrivo nel formato HH:MM, per esempio 17:20.",
+      flightNone: "Ora non c’è un volo a cui aggiungere i dati. Potrai salvarli quando il volo comparirà in VATSIM.",
       saved: "Salvato.",
       resetDone: "Tutto viene di nuovo da VATSIM.",
       discountSaved: "Sconto salvato.",
@@ -5088,6 +5091,11 @@
     };
   }
 
+  // src/admin/flight-data.js
+  var clock2 = /^([01]\d|2[0-3]):[0-5]\d$/;
+  var isClock = (value) => !value.trim() || clock2.test(value.trim());
+  var refusalNote = (code) => code === "invalid" ? "flightNone" : code === "denied" ? "denied" : "saveFailed";
+
   // src/data/replay-words.js
   var replayWords = {
     ru: {
@@ -5565,7 +5573,7 @@
   var PROFILE = 72;
   var still2 = matchMedia("(prefers-reduced-motion: reduce)");
   var moves = () => !still2.matches && !document.documentElement.classList.contains("motion-off");
-  var clock2 = (time2) => new Date(time2).toISOString().slice(11, 16);
+  var clock3 = (time2) => new Date(time2).toISOString().slice(11, 16);
   var library;
   function readLibrary() {
     library ??= new Promise((resolve, reject) => {
@@ -5645,7 +5653,7 @@
       const moveProfile = drawProfile(profile, flight, { width, height: PROFILE });
       const happened = events(flight);
       const chips = happened.map(({ name, seconds }) => {
-        const text9 = `${words.events[name]}, ${clock2(flight.start + seconds * 1e3)}`;
+        const text9 = `${words.events[name]}, ${clock3(flight.start + seconds * 1e3)}`;
         return button("button", text9, () => {
           pause();
           go(seconds);
@@ -5694,7 +5702,7 @@
         moveMap(now2);
         moveProfile(now2);
         world?.move(now2);
-        const time2 = clock2(flight.start + current2 * 1e3);
+        const time2 = clock3(flight.start + current2 * 1e3);
         const texts = [
           time2,
           words.phases[now2.phase],
@@ -7955,13 +7963,20 @@
       await api("/admin/flight-data", payload);
       if (payload.reset) flightForm.reset();
       note(flightStatus, done2);
-    } catch {
-      note(flightStatus, "flightFailed");
+    } catch (error) {
+      note(flightStatus, refusalNote(error.message));
     }
   }
   search.addEventListener("input", renderClub);
   flightForm.addEventListener("submit", (event) => {
     event.preventDefault();
+    const time2 = flightForm.elements.estimatedArrival;
+    const valid = isClock(time2.value);
+    time2.setAttribute("aria-invalid", String(!valid));
+    if (!valid) {
+      time2.focus();
+      return note(flightStatus, "flightTime");
+    }
     saveFlight(Object.fromEntries(new FormData(flightForm)), "saved");
   });
   find("flight-reset").addEventListener("click", () => saveFlight({ reset: true }, "resetDone"));

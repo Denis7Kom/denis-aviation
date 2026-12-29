@@ -818,3 +818,26 @@ body:has(.admin-panel)::before {
     display: none;
   }
 }
+
+/* A section that cannot be used yet: a banner across its form (DA-FR-215). */
+.admin-off {
+  display: grid;
+}
+.admin-off > * {
+  grid-area: 1 / 1;
+}
+.admin-off > [inert] {
+  opacity: 0.3;
+}
+.admin-panel .admin-off-banner {
+  z-index: 1;
+  place-self: start stretch;
+  margin: 76px 0 0;
+  padding: 18px 16px;
+  border-block: 1px solid #ffc578;
+  background: #2a1d0cf2;
+  color: #ffd9a3;
+  font-size: 22px;
+  font-weight: 700;
+  text-align: center;
+}

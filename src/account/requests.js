@@ -1,6 +1,8 @@
 // The card «Полететь вместе» at the top of the cabinet: the newest request of the signed-in user, or
 // the newest one with an unread reply (DA-FR-303). The full list, the form and the chat stay on the
 // requests page.
+import { waitingLines } from './loading.js';
+
 const SDK = 'https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js';
 // So many of the newest requests are watched for replies.
 const WATCHED = 4;
@@ -18,7 +20,6 @@ const labels = {
     open: 'Открыть заявку',
     answer: 'Открыть ответ',
     offer: 'Новая заявка',
-    loading: 'Загружаем заявки…',
     empty: 'Пока нет заявок. Предложите совместный полёт или сессию с диспетчером.',
     down: 'Не удалось загрузить заявки. Обновите страницу.',
   },
@@ -35,7 +36,6 @@ const labels = {
     open: 'Open the request',
     answer: 'Open the reply',
     offer: 'New request',
-    loading: 'Loading requests…',
     empty: 'No requests yet. Propose a joint flight or an ATC session.',
     down: 'Could not load the requests. Refresh the page.',
   },
@@ -52,7 +52,6 @@ const labels = {
     open: 'Apri la richiesta',
     answer: 'Apri la risposta',
     offer: 'Nuova richiesta',
-    loading: 'Caricamento delle richieste…',
     empty: 'Ancora nessuna richiesta. Proponi un volo insieme o una sessione ATC.',
     down: 'Impossibile caricare le richieste. Aggiorna la pagina.',
   },
@@ -117,6 +116,7 @@ export function requestCard(card, language) {
   function draw() {
     const text = labels[language()];
     const buttons = node('div', '', 'row-buttons');
+    if (code === 'loading') return card.replaceChildren(waitingLines());
     if (code) {
       const line = node('p', text[code]);
       line.dataset.tone = code === 'down' ? 'error' : '';
