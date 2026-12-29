@@ -122,7 +122,7 @@
     openSearch();
   });
 
-  // The lists of the header, languages (DA-FR-304) and the profile (DA-FR-312), close after a choice,
+  // The lists of the header, languages (DA-FR-304) and the profile (DA-FR-320), close after a choice,
   // by Escape and by a press beside them.
   root.classList.add('navigation-ready');
   for (const menu of $$('.language, .profile')) {

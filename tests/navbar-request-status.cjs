@@ -82,7 +82,7 @@ assert.equal(isOwner({ ...owner, emailVerified: false }), false);
 assert.equal(isOwner({ ...owner, providerData: [{ providerId: 'password' }] }), false);
 assert.equal(isOwner({ uid: 'alice' }), false);
 
-// DA-FR-312 / TCS-NAV-15: the menu of a person, the tier of this account only.
+// DA-FR-320 / TCS-NAV-15: the menu of a person, the tier of this account only.
 tab.set('dk-aviation-tier', 'denis Gold');
 authChanged(owner);
 const item = (name) => items[`[data-profile-${name}]`];

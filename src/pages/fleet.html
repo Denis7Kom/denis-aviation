@@ -109,6 +109,16 @@
               КАРКАС
             </button>
           </div>
+          <button
+            type="button"
+            id="hangar-large-open"
+            class="hangar-large-open"
+            aria-haspopup="dialog"
+            data-en="FULL SCREEN"
+            data-it="SCHERMO INTERO"
+          >
+            ВО ВЕСЬ ЭКРАН
+          </button>
         </div>
         <div class="model-wrap">
           <span id="model-index">B77W / 01</span
@@ -156,10 +166,28 @@
           <span data-en="OVERVIEW" data-it="PANORAMICA">ОБЩИЙ ВИД</span></button
         ><button data-detail="cockpit" aria-pressed="false">
           <span data-en="COCKPIT" data-it="CABINA">КАБИНА</span></button
+        ><button data-detail="wing" aria-pressed="false">
+          <span data-en="WING" data-it="ALA">КРЫЛО</span></button
         ><button data-detail="engines" aria-pressed="false">
           <span data-en="ENGINES" data-it="MOTORI">ДВИГАТЕЛИ</span></button
         ><button data-detail="gear" aria-pressed="false">
           <span data-en="LANDING GEAR" data-it="CARRELLO">ШАССИ</span>
+        </button>
+      </div>
+      <div
+        class="mode-group fixed-views"
+        role="group"
+        aria-label="Фиксированные виды"
+        data-aria-ru="Фиксированные виды"
+        data-aria-en="Fixed views"
+        data-aria-it="Viste fisse"
+      >
+        <button data-detail="side" aria-pressed="false">
+          <span data-en="SIDE" data-it="DI LATO">СБОКУ</span></button
+        ><button data-detail="top" aria-pressed="false">
+          <span data-en="TOP" data-it="DALL’ALTO">СВЕРХУ</span></button
+        ><button data-detail="front" aria-pressed="false">
+          <span data-en="FRONT" data-it="DI FRONTE">СПЕРЕДИ</span>
         </button>
       </div>
       <label
@@ -168,7 +196,7 @@
           id="model-zoom"
           type="range"
           min="80"
-          max="175"
+          max="300"
           value="100"
           aria-label="Масштаб модели"
           data-aria-ru="Масштаб модели"
@@ -300,4 +328,32 @@
       </div>
     </div>
   </div>
+  <dialog id="hangar-large" class="hangar-large" aria-labelledby="hangar-large-title">
+    <div class="hangar-large-screen">
+      <div class="hangar-large-head">
+        <h2 id="hangar-large-title"></h2>
+        <button
+          type="button"
+          data-large-prev
+          aria-label="Предыдущий самолёт"
+          data-aria-ru="Предыдущий самолёт"
+          data-aria-en="Previous aircraft"
+          data-aria-it="Aereo precedente"
+        >
+          ←</button
+        ><button
+          type="button"
+          data-large-next
+          aria-label="Следующий самолёт"
+          data-aria-ru="Следующий самолёт"
+          data-aria-en="Next aircraft"
+          data-aria-it="Aereo successivo"
+        >
+          →</button
+        ><button type="button" data-large-close data-en="CLOSE" data-it="CHIUDI">ЗАКРЫТЬ</button>
+      </div>
+      <div class="hangar-large-model" data-large-model></div>
+      <div class="hangar-large-tools" data-large-tools></div>
+    </div>
+  </dialog>
 </section>

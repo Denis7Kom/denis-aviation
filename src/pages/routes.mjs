@@ -44,7 +44,7 @@ export const routes = {
     path: 'admin/',
     label: ['Админ-панель', 'Admin panel', 'Pannello admin'],
     description: 'Owner-only administrator panel: tickets and manifest of the current flight.',
-    scripts: ['earth-data.js?v=67', 'admin-page.js?v=420'],
+    scripts: ['earth-data.js?v=67', 'admin-page.js?v=444'],
   },
   privacy: {
     path: 'privacy/',
@@ -67,7 +67,7 @@ export const routes = {
     description: 'Explore the aircraft in the interactive virtual hangar and the photo gallery.',
     parts: ['gallery'],
     scripts: [
-      'aircraft-renderer.js?v=bank-60',
+      'aircraft-renderer.js?v=light-438',
       'app.js?v=444',
       'fleet-page.js?v=444',
       'flights-motion.js?v=444',

@@ -81,7 +81,8 @@
             z = p[2] - o.focus[2],
             xx = x * ca + z * sa,
             zz = -x * sa + z * ca,
-            perspective = 155 / (155 + zz * cp - y * sp);
+            // 1 is the usual perspective, 0 a parallel projection (DA-FR-315).
+            perspective = 155 / (155 + (o.perspective ?? 1) * (zz * cp - y * sp));
           q[i * 2] = o.width / 2 + xx * o.scale * perspective;
           q[i * 2 + 1] = o.height * 0.48 + (-y * cp - zz * sp) * o.scale * perspective;
         }
@@ -176,7 +177,7 @@
             for (let k = 1; k < ids.length - 1; k++)
               triangles.push({ indices: [ids[0], ids[k], ids[k + 1]], gear });
           }
-          projected = new Float64Array(vertices.length * 6);
+          projected = new Float64Array(vertices.length * 7);
         }
         const ca = Math.cos(o.angle),
           sa = Math.sin(o.angle),
@@ -196,8 +197,8 @@
             ],
             x = v[0] * ca + v[2] * sa,
             z = -v[0] * sa + v[2] * ca,
-            d = 155 + z * cp - v[1] * sp,
-            inv = 1 / d;
+            away = z * cp - v[1] * sp,
+            inv = 1 / (155 + (o.perspective ?? 1) * away);
           let n = f.n;
           if (f.dynamic) {
             const np = o.transform(
@@ -210,20 +211,27 @@
           if (n.reduce((s, x, i) => s + x * eye[i], 0) < 0) n = n.map((x) => -x);
           const key = Math.max(0, (-0.4 * n[0] + 0.85 * n[1] - 0.5 * n[2]) / 1.064),
             fill = Math.max(0, (0.75 * n[0] + 0.25 * n[1] + 0.4 * n[2]) / 0.887),
-            light = 0.34 + 0.48 * key + 0.13 * fill + 0.1 * (0.5 + 0.5 * n[1]);
+            light =
+              0.34 +
+              0.48 * key +
+              0.13 * fill +
+              0.1 * (0.5 + 0.5 * n[1]) +
+              0.16 * Math.max(0, -n[1]);
           projected.set(
             [
               width / 2 + x * o.scale * 155 * inv * ratio,
               height * 0.48 - (v[1] * cp + z * sp) * o.scale * 155 * inv * ratio,
-              inv,
+              // The order of depth is linear on the screen with and without perspective.
+              (400 - away) * inv,
               ...f.color.map((c) => Math.min(255, c * light) * inv),
+              inv,
             ],
-            i * 6,
+            i * 7,
           );
         }
         for (const { indices, gear } of triangles) {
           if (gear && o.gear <= 0.005) continue;
-          const [a, b, c] = indices.map((i) => projected.subarray(i * 6, i * 6 + 6)),
+          const [a, b, c] = indices.map((i) => projected.subarray(i * 7, i * 7 + 7)),
             den = (b[1] - c[1]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[1] - c[1]);
           if (Math.abs(den) < 0.00001) continue;
           const x0 = Math.max(0, Math.ceil(Math.min(a[0], b[0], c[0]) - 0.5)),
@@ -244,10 +252,11 @@
                 index = y * width + x;
               if (z <= depth[index]) continue;
               depth[index] = z;
+              const inv = u * a[6] + v * b[6] + w * c[6];
               const k = index * 4;
-              pixels.data[k] = (u * a[3] + v * b[3] + w * c[3]) / z;
-              pixels.data[k + 1] = (u * a[4] + v * b[4] + w * c[4]) / z;
-              pixels.data[k + 2] = (u * a[5] + v * b[5] + w * c[5]) / z;
+              pixels.data[k] = (u * a[3] + v * b[3] + w * c[3]) / inv;
+              pixels.data[k + 1] = (u * a[4] + v * b[4] + w * c[4]) / inv;
+              pixels.data[k + 2] = (u * a[5] + v * b[5] + w * c[5]) / inv;
               pixels.data[k + 3] = 255;
             }
           }
@@ -286,6 +295,7 @@
       uniform vec2 elevation;
       uniform vec2 roll;
       uniform float scale;
+      uniform float perspective;
       varying vec3 vNormal;
       varying vec3 vColor;
       varying vec3 vView;
@@ -297,10 +307,10 @@
         float z = -p.x * rotation.y + p.z * rotation.x;
         float y = p.y * elevation.x + z * elevation.y;
         float depth = z * elevation.x - p.y * elevation.y;
-        float w = 155.0 + depth;
+        float w = 155.0 + depth * perspective;
         gl_Position = vec4(x * scale * 310.0 / viewport.x,
           y * scale * 310.0 / viewport.y + .04 * w,
-          (320.0 + 20.0) / (320.0 - 20.0) * w - 2.0 * 320.0 * 20.0 / (320.0 - 20.0), w);
+          (320.0 + 20.0) / (320.0 - 20.0) * depth + 133.0 * perspective, w);
         vNormal = vec3(normal.x * roll.x - normal.y * roll.y, normal.x * roll.y + normal.y * roll.x, normal.z);
         vColor = color;
         vMaterial = material;
@@ -328,7 +338,15 @@
         float shine = mix(38.0, 110.0, glass);
         float highlight = pow(max(0.0, dot(n, normalize(key + view))), shine);
         float fresnel = pow(1.0 - max(0.0, dot(n, view)), 4.0);
-        vec3 lit = vColor * (.34 + .48 * diffuse + .13 * bounce + .1 * sky);
+        // Light from the apron keeps the belly and the gear readable (DA-FR-318).
+        float ground = max(0.0, -n.y);
+        vec3 lit = vColor * (.34 + .48 * diffuse + .13 * bounce + .1 * sky + .16 * ground);
+        // What a smooth skin mirrors: the apron below, a bright horizon, the sky above.
+        float up = reflect(-view, n).y;
+        vec3 mirrored = mix(vec3(.24, .25, .27), vec3(.9, .92, .94), smoothstep(-.35, .08, up));
+        mirrored = mix(mirrored, vec3(.56, .62, .69), smoothstep(.08, .8, up));
+        lit = mix(lit, vColor * mirrored * 1.25, metal * .45);
+        lit += mirrored * fresnel * (1.0 - glass) * .22;
         lit += vec3(.86, .92, 1.0) * highlight * (.14 + metal * .25 + glass * .35);
         lit += vec3(.1, .22, .32) * fresnel * glass * .45;
         gl_FragColor = vec4(lit, 1.0);
@@ -358,7 +376,7 @@
       gl.getAttribLocation(program, name),
     );
     const uniforms = Object.fromEntries(
-      ['focus', 'viewport', 'rotation', 'elevation', 'roll', 'scale'].map((name) => [
+      ['focus', 'viewport', 'rotation', 'elevation', 'roll', 'scale', 'perspective'].map((name) => [
         name,
         gl.getUniformLocation(program, name),
       ]),
@@ -485,6 +503,7 @@
         gl.uniform2f(uniforms.elevation, Math.cos(pitch), Math.sin(pitch));
         gl.uniform2f(uniforms.roll, Math.cos(options.roll || 0), Math.sin(options.roll || 0));
         gl.uniform1f(uniforms.scale, scale);
+        gl.uniform1f(uniforms.perspective, options.perspective ?? 1);
         const fresh = source !== faces;
         if (fresh) {
           if (mesh) Object.values(mesh).forEach((g) => gl.deleteBuffer(g.buffer));

@@ -160,7 +160,7 @@ function homeExplore(fragment, gallery, land) {
     .replace('{{radar-ticks}}', ticks)
     .replace('<!--home-gallery-->', photos);
 }
-// The links at the end of a section (DA-FR-314): one group, or several under a common title.
+// The links at the end of a section (DA-FR-322): one group, or several under a common title.
 function resourceLinks(page) {
   const groups = resources[page];
   if (!groups) return '';
@@ -282,7 +282,7 @@ export async function buildPages({ version, check = false }) {
   const icon = (name) =>
     `<svg class="nav-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[name]}</svg>`;
 
-  // The menu of the profile (DA-FR-312): each item leads to its own part. request-status.js shows
+  // The menu of the profile (DA-FR-320): each item leads to its own part. request-status.js shows
   // the items of the signed-in person.
   function profileMenu(root, current) {
     const item = (path, words, attrs = '') =>

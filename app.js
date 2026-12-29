@@ -1809,6 +1809,53 @@
     );
   }
 
+  // src/aircraft/large-model.js
+  function bindLargeModel({ dialog, opener, onChange = () => {
+  } }) {
+    const screen = dialog.querySelector(".hangar-large-screen"), parts = [
+      [document.querySelector(".model-wrap"), dialog.querySelector("[data-large-model]")],
+      [document.querySelector(".hangar-tools"), dialog.querySelector("[data-large-tools]")]
+    ].map(([node, place]) => ({ node, place, gap: document.createElement("div") }));
+    const choices = [...document.querySelectorAll(".fleet-btn")];
+    const chosen = () => choices.findIndex((b) => b.getAttribute("aria-pressed") === "true");
+    const title = dialog.querySelector("#hangar-large-title");
+    function name() {
+      title.textContent = choices[chosen()]?.querySelector("strong").textContent || "";
+    }
+    for (const [selector, step] of [
+      ["[data-large-prev]", -1],
+      ["[data-large-next]", 1]
+    ])
+      dialog.querySelector(selector).addEventListener("click", () => {
+        choices[(chosen() + step + choices.length) % choices.length].click();
+        name();
+      });
+    opener.addEventListener("click", () => {
+      for (const { node, place, gap } of parts) {
+        gap.style.height = node.getBoundingClientRect().height + "px";
+        node.before(gap);
+        node.classList.add("visible");
+        place.append(node);
+      }
+      name();
+      dialog.showModal();
+      Promise.resolve(screen.requestFullscreen?.()).catch(() => {
+      });
+      onChange();
+    });
+    dialog.querySelector("[data-large-close]").addEventListener("click", () => dialog.close());
+    document.addEventListener("fullscreenchange", () => {
+      if (!document.fullscreenElement && dialog.open) dialog.close();
+    });
+    dialog.addEventListener("close", async () => {
+      for (const { node, gap } of parts) gap.replaceWith(node);
+      onChange();
+      if (document.fullscreenElement === screen) await document.exitFullscreen().catch(() => {
+      });
+      opener.focus({ preventScroll: true });
+    });
+  }
+
   // src/aircraft/geometry.js
   function airframe(a) {
     if (!airframe.specs)
@@ -2290,7 +2337,7 @@
       return { point: anchor.map((x2, i) => x2 + normal[i] * 0.018), normal };
     }
     for (const sign of [-1, 1]) {
-      const side = sign < 0 ? "left" : "right";
+      const side = sign > 0 ? "left" : "right";
       const tipMount = (f) => {
         const mount = wingMount(q[0] - 0.035, f, 1);
         return {
@@ -2303,7 +2350,7 @@
         "nav-" + side,
         navMount.point,
         [sign * 0.65, 0.12, -0.45],
-        sign < 0 ? "#ff4358" : "#57e58a",
+        side === "left" ? "#ff4358" : "#57e58a",
         "navigation"
       );
       lamps.at(-1).housingNormal = navMount.normal;
@@ -5889,6 +5936,60 @@
   function smoothStep(t) {
     return t * t * (3 - 2 * t);
   }
+  var aircraftViews = {
+    side: { angle: Math.PI / 2, pitch: 0, across: 2, up: 1 },
+    top: { angle: Math.PI / 2, pitch: Math.PI / 2, across: 2, up: 0 },
+    front: { angle: 0, pitch: 0, across: 0, up: 1 }
+  };
+  function aircraftView(name, faces) {
+    const { angle: angle2, pitch, across, up } = aircraftViews[name];
+    const low = [Infinity, Infinity, Infinity];
+    const high = [-Infinity, -Infinity, -Infinity];
+    for (const { p } of faces)
+      for (const point of p)
+        for (let i = 0; i < 3; i++) {
+          low[i] = Math.min(low[i], point[i]);
+          high[i] = Math.max(high[i], point[i]);
+        }
+    const zoom = Math.min(80 / (high[across] - low[across]), 42 / (high[up] - low[up]));
+    return { angle: angle2, pitch, zoom, focus: low.map((v, i) => (v + high[i]) / 2) };
+  }
+  function aircraftDetail(name, a) {
+    const spec = airframe(a), { stations } = wingGeometry(a), tip = stations.at(-1);
+    const zoom = (width, height) => Math.min(94 / width, 51 / height);
+    switch (name) {
+      case "cockpit":
+        return {
+          angle: 32,
+          pitch: 0.22,
+          focus: [0, 0.1 * a.r, -a.len / 2 + 1.5 * a.r],
+          zoom: zoom(6 * a.r, 3.6 * a.r)
+        };
+      case "wing":
+        return {
+          angle: 24,
+          pitch: 0.62,
+          focus: [tip[0] * 0.56, tip[1] * 0.5, (stations[0][2] + tip[2] + tip[3]) / 2],
+          zoom: zoom(tip[0] * 1.3, tip[0] * 0.8)
+        };
+      case "engines":
+        return {
+          angle: 34,
+          pitch: 0.12,
+          focus: [spec.ex, spec.engineY || -3.25, spec.ez + 1.6 * spec.engine],
+          zoom: zoom(8 * spec.engine, 4.6 * spec.engine)
+        };
+      case "gear":
+        return {
+          angle: 35,
+          pitch: -0.2,
+          focus: [0, spec.ground * 0.72, spec.gearZ],
+          zoom: zoom(spec.gearX * 4.4, spec.gearX * 2.6)
+        };
+      default:
+        return { angle: 26, pitch: 0.25, focus: [0, 0, 0], zoom: spec.narrow ? 1.45 : 1 };
+    }
+  }
 
   // src/main.js
   (() => {
@@ -5903,7 +6004,7 @@
     const params = new URLSearchParams(location.search);
     let lang = document.documentElement.lang;
     let motion = window.DKAviation.motion;
-    let aircraftIndex = 0, airportIndex = 0, tabIndex = 0, wire = false, angle2 = 26 * D, viewPitch = 0, dragging = false;
+    let aircraftIndex = 0, airportIndex = 0, tabIndex = 0, wire = false, angle2 = 26 * D, viewPitch = 0, visualPitch = 0.25, visualPerspective = 1, dragging = false;
     let phase = 0, raf = 0, last = 0, bank = 0, targetBank = 0, targetLon = null, targetLat = null;
     const airportView = { latitude: 40.3, longitude: 37.4125 }, routeView = { latitude: 0, longitude: 0 };
     let flightIndex = 0, routeProgress = 0, routePlaying = false, routeInView = false, routeManualPause = false, routeArrivalHold = 0;
@@ -6432,10 +6533,7 @@
       }
       const c = begin(model);
       if (!c) return;
-      const w = model.w, h = model.h, rot = visualAngle, ca = Math.cos(rot), sa = Math.sin(rot), pitch2 = Math.max(
-        -1.15,
-        Math.min(1.15, (detail === "gear" ? -0.32 : detail === "cockpit" ? 0.3 : 0.25) + viewPitch)
-      ), scale = Math.min(w / 94, h / 51) * visualZoom;
+      const w = model.w, h = model.h, rot = visualAngle, ca = Math.cos(rot), sa = Math.sin(rot), pitch2 = Math.max(-1.15, Math.min(Math.PI / 2, visualPitch + viewPitch)), scale = Math.min(w / 94, h / 51) * visualZoom;
       const bank2 = 0;
       function bankPoint(point) {
         return [
@@ -6446,7 +6544,7 @@
       }
       function project(point) {
         const p = bankPoint(point).map((v, i) => v - visualFocus[i]);
-        const x = p[0] * ca + p[2] * sa, z = -p[0] * sa + p[2] * ca, depth = z * Math.cos(pitch2) - p[1] * Math.sin(pitch2), perspective = 155 / (155 + depth);
+        const x = p[0] * ca + p[2] * sa, z = -p[0] * sa + p[2] * ca, depth = z * Math.cos(pitch2) - p[1] * Math.sin(pitch2), perspective = 155 / (155 + depth * visualPerspective);
         return [
           w / 2 + x * scale * perspective,
           h * 0.48 + (-p[1] * Math.cos(pitch2) - z * Math.sin(pitch2)) * scale * perspective,
@@ -6530,6 +6628,7 @@
         roll: bank2,
         scale,
         focus: visualFocus,
+        perspective: visualPerspective,
         gear: gearPosition,
         pose: [gearPosition, flapPosition, speedbrakePosition].join(),
         transform: (p, part) => articulatedPoint(p, part, fleet[aircraftIndex])
@@ -6601,22 +6700,30 @@
     );
     $("#rotation")?.addEventListener("input", (e) => {
       autoTurnResume = phase + 7e3;
+      leaveFixedView();
       angle2 = +e.target.value * D;
       visualAngle = angle2;
       requestPlaneDraw();
     });
     if (model)
       bindModelGestures(model.el, {
-        read: () => ({ angle: angle2, pitch: viewPitch, zoom }),
+        read: () => ({
+          angle: angle2,
+          // A gesture that begins in a fixed view goes on from its direction.
+          pitch: fixedView() ? visualPitch - 0.25 : viewPitch,
+          zoom
+        }),
         rotate: (nextAngle, nextPitch) => {
+          leaveFixedView();
           angle2 = ((nextAngle + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI;
-          viewPitch = Math.max(-1.2, Math.min(0.65, nextPitch));
+          viewPitch = Math.max(-1.2, Math.min(Math.PI / 2 - 0.25, nextPitch));
           $("#rotation").value = Math.round(angle2 / D);
           visualAngle = angle2;
+          if (!motion) visualZoom = modelTarget().zoom * zoom;
           requestPlaneDraw();
         },
         zoom: (value) => {
-          zoom = Math.max(0.8, Math.min(1.75, value));
+          zoom = Math.max(0.8, Math.min(3, value));
           $("#model-zoom").value = Math.round(zoom * 100);
           visualZoom = modelTarget().zoom * zoom;
           autoTurnResume = phase + 7e3;
@@ -6625,6 +6732,15 @@
         dragging: (active) => {
           dragging = active;
           autoTurnResume = active ? Infinity : phase + 7e3;
+        }
+      });
+    if (model && $("#hangar-large"))
+      bindLargeModel({
+        dialog: $("#hangar-large"),
+        opener: $("#hangar-large-open"),
+        onChange: () => {
+          if (!motion) snapModel();
+          requestPlaneDraw();
         }
       });
     document.addEventListener("aviation:turn", ({ detail: degrees }) => {
@@ -7799,29 +7915,37 @@
         box.append(b);
       }
     }
+    const viewCache = /* @__PURE__ */ new Map();
+    function fixedView() {
+      if (!aircraftViews[detail]) return null;
+      const { code } = fleet[aircraftIndex], key = code + ":" + detail;
+      if (!viewCache.has(key))
+        viewCache.set(key, aircraftView(detail, getPlaneMesh(fleet[aircraftIndex])));
+      return viewCache.get(key);
+    }
+    function pressDetail() {
+      $$("[data-detail]").forEach(
+        (n) => n.setAttribute("aria-pressed", String(n.dataset.detail === detail))
+      );
+    }
+    function leaveFixedView() {
+      if (!fixedView()) return;
+      detail = "all";
+      viewPitch = visualPitch - 0.25;
+      visualPitch = 0.25;
+      pressDetail();
+      if (!motion) snapModel();
+    }
+    function modelPitch() {
+      return modelTarget().pitch;
+    }
     function modelTarget() {
-      return detail === "cockpit" ? {
-        focus: [
-          0,
-          0.65,
-          -fleet[aircraftIndex].len / 2 + (airframe(fleet[aircraftIndex]).narrow ? 3.1 : 4.6)
-        ],
-        zoom: airframe(fleet[aircraftIndex]).narrow ? 4.1 : 3
-      } : detail === "engines" ? {
-        focus: [
-          airframe(fleet[aircraftIndex]).ex,
-          airframe(fleet[aircraftIndex]).engineY || -3.25,
-          airframe(fleet[aircraftIndex]).ez + 2.5
-        ],
-        zoom: 2.25
-      } : detail === "gear" ? {
-        focus: [
-          0,
-          airframe(fleet[aircraftIndex]).narrow ? -1.8 : -3.2,
-          airframe(fleet[aircraftIndex]).narrow ? airframe(fleet[aircraftIndex]).gearZ : 5.8
-        ],
-        zoom: airframe(fleet[aircraftIndex]).narrow ? 3 : 2.15
-      } : { focus: [0, 0, 0], zoom: airframe(fleet[aircraftIndex]).narrow ? 1.45 : 1 };
+      const fixed = fixedView();
+      if (fixed) return fixed;
+      const target = aircraftDetail(detail, fleet[aircraftIndex]);
+      if (detail !== "all" || !model?.w || !model.h) return target;
+      const tall = 34 + 42 * Math.sin(target.pitch + viewPitch) ** 2, fit = Math.min(model.w / 94, model.h / tall) / Math.min(model.w / 94, model.h / 51);
+      return { ...target, zoom: target.zoom * fit };
     }
     function snapModel() {
       gearPosition = gearDown ? 1 : 0;
@@ -7832,6 +7956,8 @@
       visualZoom = t.zoom * zoom;
       visualFocus = [...t.focus];
       visualAngle = angle2;
+      visualPitch = modelPitch();
+      visualPerspective = fixedView() ? 0 : 1;
     }
     function updateModel(dt) {
       if (!model.visible) return;
@@ -7850,6 +7976,8 @@
       const t = modelTarget(), s = Math.min(dt / 220, 1);
       visualZoom += (t.zoom * zoom - visualZoom) * s;
       visualFocus = visualFocus.map((v, i) => v + (t.focus[i] - v) * s);
+      visualPitch += (modelPitch() - visualPitch) * s;
+      visualPerspective += ((fixedView() ? 0 : 1) - visualPerspective) * s;
       visualAngle += ((angle2 - visualAngle + Math.PI * 3) % (Math.PI * 2) - Math.PI) * s;
     }
     $$("[data-detail]").forEach(
@@ -7857,9 +7985,9 @@
         detail = b.dataset.detail;
         viewPitch = 0;
         autoTurnResume = phase + 3e3;
-        angle2 = (detail === "engines" ? -12 : detail === "cockpit" ? 20 : detail === "gear" ? 35 : 26) * D;
+        angle2 = fixedView()?.angle ?? modelTarget().angle * D;
         $("#rotation").value = Math.round(angle2 / D);
-        $$("[data-detail]").forEach((n) => n.setAttribute("aria-pressed", String(n === b)));
+        pressDetail();
         if (!motion) snapModel();
         drawPlane();
       })

@@ -1,5 +1,5 @@
 // The signed-in person on the «Кабинет» button of every page and at the top of the cabinet
-// (DA-FR-247, 248, 303), and in the menu under the button (DA-FR-312).
+// (DA-FR-247, 248, 303), and in the menu under the button (DA-FR-320).
 const config = {
   apiKey: 'AIzaSyDNhB8EMckVFlh3r2hSJr9KRZv6Pjlv65w',
   authDomain: 'denis-komarov---aviation.firebaseapp.com',

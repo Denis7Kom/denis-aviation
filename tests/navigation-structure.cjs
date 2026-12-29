@@ -179,7 +179,7 @@ for (const [path, ids] of Object.entries({
 }))
   for (const id of ids) assert.equal(links[id], path, id);
 
-// DA-FR-314 / TCS-NAV-17 (#444): each link to another site stands once, in its own section.
+// DA-FR-322 / TCS-NAV-17 (#444): each link to another site stands once, in its own section.
 (async () => {
   const { resources } = await import('../src/data/resources.mjs');
   const addresses = [];

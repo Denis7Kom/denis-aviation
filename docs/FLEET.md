@@ -1,6 +1,6 @@
 # Fleet catalog and cabin configuration
 
-Reference: DA-FLEET · Version: 0.1.1 · Status: Review draft
+Reference: DA-FLEET · Version: 0.1.3 · Status: Review draft
 
 ## Current renderer catalog
 
@@ -18,6 +18,38 @@ Source: [src/data/aircraft.js](../src/data/aircraft.js) at baseline 3.11.1 / 604
 | 5                | A321                                                     | Airbus A321-200                                            | 44.51                      | 34.1           |
 
 Existing indices are persistent flight-log references: append new renderer models instead of reordering them. Preserve the existing geometry and renderer invariants in [architecture](architecture.md).
+
+## References of the models
+
+What each model of the hangar is compared with (DA-FR-314). A photograph is opened at its source and is not copied into the repository. Dimensions below were read on 2026-12-29 in the linked articles; the documents of the manufacturers ([Airbus](https://www.aircraft.airbus.com/en/customer-care/fleet-wide-care/airport-operations-and-aircraft-characteristics/aircraft-characteristics), [Boeing](https://www.boeing.com/commercial/airports/plan-manuals)) have the last word and have **not** been read yet.
+
+| Code | Shape: length and span in metres                                                                                     | Livery                                                                                                                            | Reference aircraft                                                                                                                                                | Known differences and open checks                                                                                                                                                                                                         |
+| ---- | -------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| B77W | 73.86 and 64.80 ([source](https://en.wikipedia.org/wiki/Boeing_777))                                                 | Aeroflot, real                                                                                                                    | [RA-73131](https://www.jetphotos.com/photo/11137831)                                                                                                              | None recorded                                                                                                                                                                                                                             |
+| A339 | 63.69 and 64.00 ([source](https://en.wikipedia.org/wiki/Airbus_A330neo))                                             | Aeroflot, own combination: no A330-900 was found in [its fleet](https://en.wikipedia.org/wiki/Aeroflot_fleet)                     | Shape: any A330-900. Paint: Aeroflot A330-300                                                                                                                     | The livery cannot be checked against a real A330-900 and is to be replaced by Condor «Island», green stripes, real: [D-ANRA](https://simpleflying.com/condor-2nd-airbus-a330neo-delivery/)                                                |
+| A333 | 63.66 or 63.69 and 60.30 ([source](https://en.wikipedia.org/wiki/Airbus_A330))                                       | American, real until 2020                                                                                                         | [N270AY](https://simpleflying.com/american-airlines-airbus-a330-update-2023/)                                                                                     | Leaves the choice in the hangar for the A330-200                                                                                                                                                                                          |
+| A35K | 73.79 and 64.75 ([source](https://en.wikipedia.org/wiki/Airbus_A350))                                                | American, own combination: [the order was cancelled in 2018](https://simpleflying.com/why-american-airlines-ditched-airbus-a350/) | Shape: any A350-1000. Paint: American A330                                                                                                                        | The livery cannot be checked against a real A350-1000 and is to be replaced by the centenary livery of Lufthansa, real: [D-AIFA](https://newsroom.lufthansagroup.com/en/lufthansas-first-airbus-a350-1000-arrives-with-a-special-livery/) |
+| B737 | 33.63, span not found ([source](https://en.wikipedia.org/wiki/Boeing_737_Next_Generation))                           | S7, own combination as far as known: [the history of its fleet](https://simpleflying.com/s7-airlines-history/) names no 737-700   | Paint: S7 737-800 [RA-73667](https://www.planespotters.net/airframe/boeing-737-800-ra-73667-s7-airlines/ejnook)                                                   | Leaves the choice in the hangar for the 737-800                                                                                                                                                                                           |
+| A321 | 44.51 and 35.80 with sharklets ([source](https://en.wikipedia.org/wiki/Airbus_A321)); the model has fences and 34.10 | Spirit, real                                                                                                                      | [N587NK](https://www.jetphotos.com/info/A32X-2476) for the shape, [N657NK](https://www.airteamimages.com/airbus-a321_N657NK_spirit-airlines_377327) for the paint | The model names CFM56-5B; [one source](https://theflight.info/airbus-a321-200-spirit-airlines-photos-and-description-of-the-plane/) gives IAE V2533-A5 for Spirit. Whether an A321 with fences wore the yellow livery is open             |
+
+On 2026-12-29 the owner chose real liveries for the A330-900 (Condor) and the A350-1000 (Lufthansa, 100 years). They come with the new types; photographs are to be compared before painting.
+
+Seen in the close views on 2026-12-29, by eye and without photographs, and not corrected yet:
+
+- large letters of the liveries have stepped edges, and the cabin windows are hexagons;
+- the nose of the Boeing 737 has creases under the windscreen;
+- the pylons of the Boeing 737 and the Airbus A321 look long and thin.
+
+The red and green navigation lights stood on the wrong wings and are corrected (DA-FR-319).
+
+Planned models, appended after index 5:
+
+| Code | Aircraft            | Livery                           | Reference aircraft                                                                                                                                                                                      |
+| ---- | ------------------- | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A332 | Airbus A330-200     | American, real until 2020        | [N279AY](https://simpleflying.com/american-airlines-airbus-a330-update-2023/)                                                                                                                           |
+| B738 | Boeing 737-800      | S7, real                         | [RA-73667](https://www.planespotters.net/airframe/boeing-737-800-ra-73667-s7-airlines/ejnook)                                                                                                           |
+| E190 | Embraer E190        | Alitalia, real from 2011 to 2021 | [EI-RNB](https://www.airhistory.net/photo/514548/EI-RNB); EI-RND wore the SkyTeam livery                                                                                                                |
+| CRJ7 | Bombardier CRJ700ER | Delta Connection, real           | N641CA of SkyWest, as named in [this repaint](https://forum.aerosoft.com/index.php?/files/file/5042-crj700er-delta-connection-n641ca-operated-by-skywest-airlines/); a photograph is still to be chosen |
 
 ## Cabin configuration
 

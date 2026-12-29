@@ -592,7 +592,8 @@ export function aircraftLightLayout(a) {
   }
 
   for (const sign of [-1, 1]) {
-    const side = sign < 0 ? 'left' : 'right';
+    // The nose is at negative z, so that the left wing of the pilot is at positive x (DA-FR-319).
+    const side = sign > 0 ? 'left' : 'right';
     const tipMount = (f) => {
       const mount = wingMount(q[0] - 0.035, f, 1);
       return {
@@ -607,7 +608,7 @@ export function aircraftLightLayout(a) {
       'nav-' + side,
       navMount.point,
       [sign * 0.65, 0.12, -0.45],
-      sign < 0 ? '#ff4358' : '#57e58a',
+      side === 'left' ? '#ff4358' : '#57e58a',
       'navigation',
     );
     lamps.at(-1).housingNormal = navMount.normal;
@@ -4685,4 +4686,67 @@ export function buildPlane(a, wireframe = false) {
 
 export function smoothStep(t) {
   return t * t * (3 - 2 * t);
+}
+
+/** Fixed views for comparing a model with a reference: the nose points left, or at the viewer. */
+export const aircraftViews = {
+  side: { angle: Math.PI / 2, pitch: 0, across: 2, up: 1 },
+  top: { angle: Math.PI / 2, pitch: Math.PI / 2, across: 2, up: 0 },
+  front: { angle: 0, pitch: 0, across: 0, up: 1 },
+};
+/** Direction, centre and zoom that show the whole aircraft in a fixed view (DA-FR-315). */
+export function aircraftView(name, faces) {
+  const { angle, pitch, across, up } = aircraftViews[name];
+  const low = [Infinity, Infinity, Infinity];
+  const high = [-Infinity, -Infinity, -Infinity];
+  for (const { p } of faces)
+    for (const point of p)
+      for (let i = 0; i < 3; i++) {
+        low[i] = Math.min(low[i], point[i]);
+        high[i] = Math.max(high[i], point[i]);
+      }
+  // At zoom 1 the drawing shows at least 94 by 51 metres; the margin leaves room around it.
+  const zoom = Math.min(80 / (high[across] - low[across]), 42 / (high[up] - low[up]));
+  return { angle, pitch, zoom, focus: low.map((v, i) => (v + high[i]) / 2) };
+}
+
+/** Close views of one part. Focus and zoom come from the size of the aircraft (DA-FR-317). */
+export function aircraftDetail(name, a) {
+  const spec = airframe(a),
+    { stations } = wingGeometry(a),
+    tip = stations.at(-1);
+  // At zoom 1 the drawing shows at least 94 by 51 metres.
+  const zoom = (width, height) => Math.min(94 / width, 51 / height);
+  switch (name) {
+    case 'cockpit':
+      return {
+        angle: 32,
+        pitch: 0.22,
+        focus: [0, 0.1 * a.r, -a.len / 2 + 1.5 * a.r],
+        zoom: zoom(6 * a.r, 3.6 * a.r),
+      };
+    case 'wing':
+      return {
+        angle: 24,
+        pitch: 0.62,
+        focus: [tip[0] * 0.56, tip[1] * 0.5, (stations[0][2] + tip[2] + tip[3]) / 2],
+        zoom: zoom(tip[0] * 1.3, tip[0] * 0.8),
+      };
+    case 'engines':
+      return {
+        angle: 34,
+        pitch: 0.12,
+        focus: [spec.ex, spec.engineY || -3.25, spec.ez + 1.6 * spec.engine],
+        zoom: zoom(8 * spec.engine, 4.6 * spec.engine),
+      };
+    case 'gear':
+      return {
+        angle: 35,
+        pitch: -0.2,
+        focus: [0, spec.ground * 0.72, spec.gearZ],
+        zoom: zoom(spec.gearX * 4.4, spec.gearX * 2.6),
+      };
+    default:
+      return { angle: 26, pitch: 0.25, focus: [0, 0, 0], zoom: spec.narrow ? 1.45 : 1 };
+  }
 }

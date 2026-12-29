@@ -589,7 +589,7 @@ async function refresh() {
   // «Админка» stands at the top for a member of the staff, on this device from now on.
   if (data.staff) root.querySelector('[data-cabinet-admin]').hidden = false;
   try {
-    // The menu of the profile shows the tier while this tab is open (DA-FR-312).
+    // The menu of the profile shows the tier while this tab is open (DA-FR-320).
     sessionStorage.setItem('dk-aviation-tier', `${user.uid} ${data.summary.tier}`);
     if (data.staff) localStorage.setItem('dk-aviation-staff', user.uid);
     else localStorage.removeItem('dk-aviation-staff');
