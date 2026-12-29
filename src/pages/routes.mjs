@@ -66,7 +66,7 @@ export const routes = {
     description: 'Explore the aircraft in the interactive virtual hangar and the photo gallery.',
     parts: ['gallery'],
     scripts: [
-      'aircraft-renderer.js?v=bank-60',
+      'aircraft-renderer.js?v=parallel-416',
       'app.js?v=416',
       'fleet-page.js?v=416',
       'flights-motion.js?v=416',

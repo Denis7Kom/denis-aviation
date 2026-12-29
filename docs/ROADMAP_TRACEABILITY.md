@@ -168,4 +168,4 @@ Accessibility requirements DA-A11Y-01–10 and cases A11Y-01–10 extend DA-NFR-
 - #48: DA-FR-147 → TCS-NOT-15; `src/account/channels.js`, `tests/push-switch.cjs`.
 - #336: DA-NFR-011 → TCS-TRACK-09; `booking-service/vatsim.js`, `booking-service/firestore.js`, `tests/network-tracker.cjs`.
 - #415: DA-SC-129 to 132 → DA-UC-71, 74 → TCS-NAV-11 to 13, DA-FR-302 to 305: `scripts/build-pages.mjs`, `page-shell.js`, `request-status.js`, `src/pages/account.html`, `src/account/`, `src/palette/entries.ts`.
-- Hangar references and views: DA-SC-133, 134 → DA-UC-86 → TCS-HANGAR-01, 02, DA-FR-306, 307; `docs/FLEET.md`, `src/aircraft/geometry.js`, `src/main.js`, `src/pages/fleet.html`, `tests/aircraft-views.cjs`.
+- Hangar references and views: DA-SC-133, 134 → DA-UC-86 → TCS-HANGAR-01, 02, DA-FR-306, 307; `docs/FLEET.md`, `src/aircraft/geometry.js`, `aircraft-renderer.js`, `src/main.js`, `style.css`, `src/pages/fleet.html`, `tests/aircraft-views.cjs`, `tests/aircraft-depth.cjs`.

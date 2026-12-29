@@ -52,6 +52,7 @@ import {
     angle = 26 * D,
     viewPitch = 0,
     visualPitch = 0.25,
+    visualPerspective = 1,
     dragging = false;
   let phase = 0,
     raf = 0,
@@ -897,7 +898,7 @@ import {
       const x = p[0] * ca + p[2] * sa,
         z = -p[0] * sa + p[2] * ca,
         depth = z * Math.cos(pitch) - p[1] * Math.sin(pitch),
-        perspective = 155 / (155 + depth);
+        perspective = 155 / (155 + depth * visualPerspective);
       return [
         w / 2 + x * scale * perspective,
         h * 0.48 + (-p[1] * Math.cos(pitch) - z * Math.sin(pitch)) * scale * perspective,
@@ -996,6 +997,7 @@ import {
       roll: bank,
       scale,
       focus: visualFocus,
+      perspective: visualPerspective,
       gear: gearPosition,
       pose: [gearPosition, flapPosition, speedbrakePosition].join(),
       transform: (p, part) => articulatedPoint(p, part, fleet[aircraftIndex]),
@@ -2646,6 +2648,7 @@ import {
     visualFocus = [...t.focus];
     visualAngle = angle;
     visualPitch = modelPitch();
+    visualPerspective = fixedView() ? 0 : 1;
   }
   function updateModel(dt) {
     if (!model.visible) return;
@@ -2667,6 +2670,7 @@ import {
     visualZoom += (t.zoom * zoom - visualZoom) * s;
     visualFocus = visualFocus.map((v, i) => v + (t.focus[i] - v) * s);
     visualPitch += (modelPitch() - visualPitch) * s;
+    visualPerspective += ((fixedView() ? 0 : 1) - visualPerspective) * s;
     visualAngle += (((angle - visualAngle + Math.PI * 3) % (Math.PI * 2)) - Math.PI) * s;
   }
   $$('[data-detail]').forEach((b) =>

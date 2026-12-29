@@ -1,7 +1,7 @@
 // Increase the cache version when changing the pre-cached app shell. Photos are not in it: each one
 // is kept after it has been seen (DA-FR-297).
 const CACHE_PREFIX = 'denis-aviation-';
-const CACHE_NAME = `${CACHE_PREFIX}release-4.38.1`;
+const CACHE_NAME = `${CACHE_PREFIX}release-4.39.0`;
 const PUBLIC_ROUTES = [
   '',
   'flights/',
@@ -40,7 +40,7 @@ const SHELL = [
   './site-guide.js?v=416',
   './photo-slideshow.js?v=67',
   './gallery-data.js?v=photos-43',
-  './aircraft-renderer.js?v=bank-60',
+  './aircraft-renderer.js?v=parallel-416',
   './app.js?v=416',
   './pwa.js?v=67',
   './page-shell.js?v=416',

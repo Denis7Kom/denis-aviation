@@ -5,14 +5,13 @@ const { readFileSync } = require('node:fs');
 (async () => {
   const { aircraftView, aircraftViews, buildPlane } = await import('../src/aircraft/geometry.js');
   const { fleet } = await import('../src/data/aircraft.js');
-  // The same projection as in the hangar, for a stage of 94 by 51 metres at zoom 1.
+  // The same parallel projection as in the hangar, for a stage of 94 by 51 metres at zoom 1.
   const project = (point, { angle, pitch, focus, zoom }) => {
     const [x, y, z] = point.map((v, i) => v - focus[i]);
     const across = x * Math.cos(angle) + z * Math.sin(angle);
     const away = -x * Math.sin(angle) + z * Math.cos(angle);
     const depth = away * Math.cos(pitch) - y * Math.sin(pitch);
-    const size = (zoom * 155) / (155 + depth);
-    return [across * size, (y * Math.cos(pitch) + away * Math.sin(pitch)) * size, depth];
+    return [across * zoom, (y * Math.cos(pitch) + away * Math.sin(pitch)) * zoom, depth];
   };
   for (const aircraft of fleet) {
     const faces = buildPlane(aircraft);

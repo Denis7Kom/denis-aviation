@@ -2964,6 +2964,9 @@ canvas {
     padding: 10px 8px;
     white-space: normal;
   }
+  .hangar-tools .fixed-views {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
   .aircraft-actions {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));

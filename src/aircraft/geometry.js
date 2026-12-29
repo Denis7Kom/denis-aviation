@@ -4704,7 +4704,7 @@ export function aircraftView(name, faces) {
         low[i] = Math.min(low[i], point[i]);
         high[i] = Math.max(high[i], point[i]);
       }
-  // At zoom 1 the drawing shows at least 94 by 51 metres; the margin leaves room for perspective.
+  // At zoom 1 the drawing shows at least 94 by 51 metres; the margin leaves room around it.
   const zoom = Math.min(80 / (high[across] - low[across]), 42 / (high[up] - low[up]));
   return { angle, pitch, zoom, focus: low.map((v, i) => (v + high[i]) / 2) };
 }

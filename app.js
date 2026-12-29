@@ -5921,7 +5921,7 @@
     const params = new URLSearchParams(location.search);
     let lang = document.documentElement.lang;
     let motion = window.DKAviation.motion;
-    let aircraftIndex = 0, airportIndex = 0, tabIndex = 0, wire = false, angle2 = 26 * D, viewPitch = 0, visualPitch = 0.25, dragging = false;
+    let aircraftIndex = 0, airportIndex = 0, tabIndex = 0, wire = false, angle2 = 26 * D, viewPitch = 0, visualPitch = 0.25, visualPerspective = 1, dragging = false;
     let phase = 0, raf = 0, last = 0, bank = 0, targetBank = 0, targetLon = null, targetLat = null;
     const airportView = { latitude: 40.3, longitude: 37.4125 }, routeView = { latitude: 0, longitude: 0 };
     let flightIndex = 0, routeProgress = 0, routePlaying = false, routeInView = false, routeManualPause = false, routeArrivalHold = 0;
@@ -6461,7 +6461,7 @@
       }
       function project(point) {
         const p = bankPoint(point).map((v, i) => v - visualFocus[i]);
-        const x = p[0] * ca + p[2] * sa, z = -p[0] * sa + p[2] * ca, depth = z * Math.cos(pitch2) - p[1] * Math.sin(pitch2), perspective = 155 / (155 + depth);
+        const x = p[0] * ca + p[2] * sa, z = -p[0] * sa + p[2] * ca, depth = z * Math.cos(pitch2) - p[1] * Math.sin(pitch2), perspective = 155 / (155 + depth * visualPerspective);
         return [
           w / 2 + x * scale * perspective,
           h * 0.48 + (-p[1] * Math.cos(pitch2) - z * Math.sin(pitch2)) * scale * perspective,
@@ -6545,6 +6545,7 @@
         roll: bank2,
         scale,
         focus: visualFocus,
+        perspective: visualPerspective,
         gear: gearPosition,
         pose: [gearPosition, flapPosition, speedbrakePosition].join(),
         transform: (p, part) => articulatedPoint(p, part, fleet[aircraftIndex])
@@ -7881,6 +7882,7 @@
       visualFocus = [...t.focus];
       visualAngle = angle2;
       visualPitch = modelPitch();
+      visualPerspective = fixedView() ? 0 : 1;
     }
     function updateModel(dt) {
       if (!model.visible) return;
@@ -7900,6 +7902,7 @@
       visualZoom += (t.zoom * zoom - visualZoom) * s;
       visualFocus = visualFocus.map((v, i) => v + (t.focus[i] - v) * s);
       visualPitch += (modelPitch() - visualPitch) * s;
+      visualPerspective += ((fixedView() ? 0 : 1) - visualPerspective) * s;
       visualAngle += ((angle2 - visualAngle + Math.PI * 3) % (Math.PI * 2) - Math.PI) * s;
     }
     $$("[data-detail]").forEach(
