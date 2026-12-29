@@ -11480,3 +11480,113 @@ html:not(.navigation-ready) #search-open {
     transform: translateY(18px);
   }
 }
+
+/* What the pressed control does, the cabin and the next flights of the chosen aircraft (#407). */
+.hint-line {
+  flex: 1 0 100%;
+  grid-column: 1 / -1;
+  /* Three lines on a phone and one on a wide page: another text does not move the controls. */
+  min-height: 1.6em;
+  margin: 0 0 8px;
+  color: #c3d2e6;
+  font: 14px/1.6 var(--sans);
+}
+.fleet-ties {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: 16px;
+  margin-top: 16px;
+}
+.fleet-ties[hidden] {
+  display: none;
+}
+.fleet-ties > section {
+  --inside: clamp(14px, 4vw, 24px);
+  min-width: 0;
+  padding: 24px var(--inside);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+.fleet-ties:has(details[open]) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.fleet-ties > section:has(details[open]) .ties-classes {
+  display: none;
+}
+#airports .radar-explainer,
+.fleet-ties .radar-explainer,
+.fleet-ties .radar-explainer summary,
+#airports .radar-explainer summary {
+  font-size: 14px;
+}
+.fleet-ties h3 {
+  margin: 0 0 8px;
+  font-size: 22px;
+}
+.fleet-ties p {
+  margin: 0 0 12px;
+  color: #a9bbd3;
+  font: 14px/1.6 var(--sans);
+}
+.fleet-ties ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ties-classes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.ties-classes li {
+  padding: 8px 14px;
+  border: 1px solid #29456d;
+  border-radius: 99px;
+  font-size: 14px;
+}
+.ties-flights li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.ties-flights strong {
+  flex: 1 1 180px;
+}
+.ties-flights time {
+  color: #a9bbd3;
+  font-size: 14px;
+}
+.fleet-ties > section > .button {
+  margin-top: 16px;
+}
+.fleet-ties .aircraft-viewport {
+  --bleed: var(--inside);
+  margin-block: 16px;
+}
+a.schedule-type,
+[data-ticket-field='aircraft'] a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+@media (max-width: 700px) {
+  .hint-line {
+    min-height: 6.4em;
+  }
+}
+.game-steps {
+  margin: 0 0 12px;
+  padding-left: 20px;
+  color: #c3d2e6;
+  font: 14px/1.6 var(--sans);
+}
+.game-steps li + li {
+  margin-top: 6px;
+}
+.rotate-control input,
+#route-scrub {
+  min-height: 44px;
+}

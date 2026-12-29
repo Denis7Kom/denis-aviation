@@ -14,6 +14,8 @@ import { flightPath, SID_ENDS, STAR_BEGINS } from './routes/path.ts';
 import { scrollBox } from './scroll-box.ts';
 import { routeCharts } from './routes/charts.ts';
 import { fleetLink, savedAircraft } from './pages/fleet-links.js';
+import { correction } from './data/game-words.js';
+import { controlHint } from './data/hangar-words.js';
 import { bindModelGestures } from './aircraft/model-gestures.js';
 import {
   airframe,
@@ -53,10 +55,10 @@ import {
     last = 0,
     bank = 0,
     targetBank = 0,
-    targetLon = 37.4125,
-    targetLat = 40.3;
+    targetLon = null,
+    targetLat = null;
   // Where the two globes look; the hand and the choice of a place change the same numbers.
-  const airportView = { latitude: 30, longitude: -20 },
+  const airportView = { latitude: 40.3, longitude: 37.4125 },
     routeView = { latitude: 0, longitude: 0 };
   let flightIndex = 0,
     routeProgress = 0,
@@ -516,6 +518,7 @@ import {
     if (hasFleet) {
       modelText();
       articulationText();
+      hangarHint();
       fleetLog();
     }
     if (hasLog) {
@@ -994,6 +997,7 @@ import {
       scale,
       focus: visualFocus,
       gear: gearPosition,
+      pose: [gearPosition, flapPosition, speedbrakePosition].join(),
       transform: (p, part) => articulatedPoint(p, part, fleet[aircraftIndex]),
     });
     model.el.dataset.renderer = rendered ? renderer.mode : 'canvas';
@@ -1147,7 +1151,7 @@ import {
   let earthScene = null;
   function readEarthScene() {
     const script = document.createElement('script');
-    script.src = document.body.dataset.siteRoot + 'globe-scene.js?v=365';
+    script.src = document.body.dataset.siteRoot + 'globe-scene.js?v=366';
     script.addEventListener('load', () => {
       try {
         earthScene = window.DKEarth(window.DK_LAND ?? []);
@@ -2163,7 +2167,7 @@ import {
       up = targetLat - airportView.latitude;
     airportView.longitude += across * share;
     airportView.latitude += up * share;
-    if (Math.abs(across) + Math.abs(up) < 0.04) targetLon = targetLat = null;
+    if (Math.abs(across) + Math.abs(up) < 0.12) targetLon = targetLat = null;
     if (globe.visible) drawGlobe();
   }
   function tick(t) {
@@ -2695,10 +2699,18 @@ import {
   }
   $('#gear-toggle')?.addEventListener('click', () => {
     gearDown = !gearDown;
+    hangarHint('gear');
     if (!motion) snapModel();
     articulationText();
     drawPlane();
   });
+  let hintOf = 'start';
+  function hangarHint(control = hintOf) {
+    hintOf = control;
+    const line = $('#control-hint');
+    if (line.textContent !== controlHint(control, lang))
+      line.textContent = controlHint(control, lang);
+  }
   function configureFlaps() {
     const settings =
       fleet[aircraftIndex].code === 'B737'
@@ -2723,6 +2735,7 @@ import {
     const button = event.target.closest('button[data-flap]');
     if (!button) return;
     flapTarget = Number(button.dataset.flap);
+    hangarHint('flaps');
     $$('#flaps-choices button').forEach((item) =>
       item.setAttribute('aria-pressed', String(item === button)),
     );
@@ -2733,6 +2746,7 @@ import {
     const button = event.target.closest('button[data-speedbrake]');
     if (!button) return;
     speedbrakeTarget = Number(button.dataset.speedbrake);
+    hangarHint('speedbrake');
     $$('#speedbrake-choices button').forEach((item) =>
       item.setAttribute('aria-pressed', String(item === button)),
     );
@@ -2742,6 +2756,7 @@ import {
   if (hasFleet) configureFlaps();
   $('#lights-toggle')?.addEventListener('click', () => {
     lightsOn = !lightsOn;
+    hangarHint('lights');
     articulationText();
     drawPlane();
   });
@@ -2994,10 +3009,11 @@ import {
         : 'ПАУЗА';
     $('#game-pause').setAttribute('aria-pressed', String(gamePaused));
     $('#game-targets').hidden = !active;
-    for (const [key, value, unit] of [
-      ['heading', command.heading + '°', 'HDG'],
-      ['altitude', command.altitude + ' FT', 'ALT'],
-      ['speed', command.speed + ' KT', 'IAS'],
+    $('#game-steps').hidden = gameState !== 'idle';
+    for (const [key, value, off] of [
+      ['heading', command.heading + '°', ((command.heading - heading + 540) % 360) - 180],
+      ['altitude', command.altitude + ' FT', command.altitude - altitude],
+      ['speed', command.speed + ' KT', command.speed - airspeed],
     ]) {
       const el = $('#game-' + key);
       el.querySelector('strong').textContent = value;
@@ -3008,11 +3024,7 @@ import {
             ? 'IN TOLLERANZA'
             : 'ON TARGET'
           : 'В ДОПУСКЕ'
-        : en
-          ? lang === 'it'
-            ? 'CORREGGI'
-            : 'ADJUST'
-          : 'СКОРРЕКТИРУЙ';
+        : correction(key, off, lang);
     }
     $('#game-hold').value = gameHold;
     $('#game-hold-label').textContent =

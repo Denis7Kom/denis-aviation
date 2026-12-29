@@ -227,7 +227,7 @@ export function initials(name) {
   return letters.slice(0, 2).join('').toUpperCase();
 }
 
-function drawKey(layout, locale, manifest) {
+function drawKey(layout, locale, manifest, view) {
   const text = labels[locale];
   const rooms = new Set(layout.decks.flatMap(({ plan }) => plan.flatMap(({ room }) => room ?? [])));
   const seats = seatsOf(layout);
@@ -238,11 +238,13 @@ function drawKey(layout, locale, manifest) {
           ['aboard', text.occupied],
           ['free', text.free],
         ]
-      : [
-          ['chosen', text.chosen],
-          ['taken', text.occupied],
-          ['named', text.pressToSee],
-        ]),
+      : view
+        ? []
+        : [
+            ['chosen', text.chosen],
+            ['taken', text.occupied],
+            ['named', text.pressToSee],
+          ]),
     ['exit', text.exit],
     ['wc', text.wc],
     ['galley', text.galley],
@@ -275,7 +277,8 @@ function drawKey(layout, locale, manifest) {
 // The manifest of the administrator (DA-FR-177) turns the choice around: `taken` is a map from the
 // seat to the passenger, a taken seat can be pressed and a free one cannot. In the booking the map
 // holds the public names (DA-FR-178): a named seat shows who sits there and is never chosen.
-export function createSeatMap(root, choose, { manifest = false } = {}) {
+// The hangar only shows the cabin (`view`): a pressed seat tells about itself (DA-FR-299).
+export function createSeatMap(root, choose, { manifest = false, view = false } = {}) {
   let buttons = [];
   let layout = null;
   let locale = 'ru';
@@ -443,10 +446,11 @@ export function createSeatMap(root, choose, { manifest = false } = {}) {
   // The full name over the seat, inside the edges of the aircraft.
   function showName(button) {
     if (!bubble) return;
-    const name = button ? taken.get(button.value) : '';
+    const about = view ? button?.dataset.about : '';
+    const name = button ? about || taken.get(button.value) : '';
     bubble.hidden = !name;
     if (!name) return;
-    bubble.textContent = button.value + ', ' + name;
+    bubble.textContent = about || button.value + ', ' + name;
     const half = bubble.offsetWidth / 2 + 6;
     const middle = button.offsetLeft + button.offsetWidth / 2;
     const above = button.offsetTop - bubble.offsetHeight - 6;
@@ -472,7 +476,7 @@ export function createSeatMap(root, choose, { manifest = false } = {}) {
       if (shown) button.setAttribute('aria-disabled', 'true');
       else button.removeAttribute('aria-disabled');
       button.lastElementChild.textContent = name ? initials(name) : button.value.replace(/\d+/, '');
-      button.setAttribute('aria-pressed', String(button.value === chosen));
+      if (!view) button.setAttribute('aria-pressed', String(button.value === chosen));
       button.setAttribute(
         'aria-label',
         button.dataset.about +
@@ -492,7 +496,7 @@ export function createSeatMap(root, choose, { manifest = false } = {}) {
     const button = event.target.closest('.seat');
     if (!button || button.disabled) return showName(null);
     if (button.hasAttribute('data-named')) return showName(button);
-    showName(manifest ? button : null);
+    showName(manifest || view ? button : null);
     choose(button.value);
   });
   for (const [event, shown] of [
@@ -590,7 +594,7 @@ export function createSeatMap(root, choose, { manifest = false } = {}) {
         viewport.setAttribute('aria-label', labels[locale].scheme);
         if (!manifest) root.append(drawLegend(layout, locale));
         if (layout.decks.length > 1) root.append(drawDecks());
-        root.append(viewport, drawKey(layout, locale, manifest));
+        root.append(viewport, drawKey(layout, locale, manifest, view));
         // The administrator starts on the deck where somebody sits.
         const busy =
           manifest && layout.decks.find((item) => deckSeats(item).some(({ id }) => taken.has(id)));

@@ -15,6 +15,7 @@ import {
   fetchNetwork,
   fetchSchedule,
   nextOfSchedule,
+  fetchPilotMinutes,
   fetchPlaces,
   fetchRadio,
   fetchMetar,
@@ -52,6 +53,7 @@ const bookingBlock = document.querySelector('#booking-block');
 const details = root.querySelector('[data-flight-details]');
 const radioNode = root.querySelector('[data-flight-radio]');
 const hoursStat = document.querySelector('[data-vatsim-hours]');
+let { pilotMinutes } = pilotHours;
 const phaseNode = root.querySelector('[data-route-phase]');
 const routeNode = root.querySelector('[data-flight-route]');
 const moreNode = root.querySelector('[data-flight-more]');
@@ -548,7 +550,7 @@ function render() {
     format.format(minutes % 60) +
     ' ' +
     labels.minute;
-  const hours = recordedHours(pilotHours.pilotMinutes);
+  const hours = recordedHours(pilotMinutes);
   if (hoursStat && hours !== null) hoursStat.textContent = format.format(hours);
   const number = (value, units) => (value === null ? '' : format.format(value) + units);
   const shown = scheduled ? 'planned' : observation.status;
@@ -818,3 +820,11 @@ document.addEventListener('visibilitychange', () => {
 });
 render();
 schedule(0);
+if (hoursStat)
+  fetchPilotMinutes(pilotMinutes, AbortSignal.timeout(20_000))
+    .then((minutes) => {
+      if (minutes === null) return;
+      pilotMinutes = minutes;
+      render();
+    })
+    .catch(() => {});

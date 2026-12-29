@@ -183,6 +183,7 @@
         data-aria-en="Aircraft systems"
         data-aria-it="Sistemi dell’aeromobile"
       >
+        <p class="hint-line" id="control-hint" role="status"></p>
         <button id="gear-toggle" class="button" aria-pressed="false" aria-controls="aircraft">
           <span class="control-name">ШАССИ</span><output>УБРАНЫ</output>
         </button>
@@ -235,6 +236,39 @@
         <p id="fleet-log-description"></p>
       </div>
       <div id="fleet-log-flights"></div>
+    </div>
+    <div class="fleet-ties" data-aircraft-ties hidden>
+      <section aria-labelledby="fleet-cabin-title">
+        <h3 id="fleet-cabin-title" data-en="Cabin" data-it="Cabina">Салон</h3>
+        <p data-ties-seats></p>
+        <ul class="ties-classes" data-ties-classes></ul>
+        <details class="radar-explainer" data-ties-scheme>
+          <summary data-en="Show the seat map" data-it="Mostra la mappa dei posti">
+            Показать схему салона
+          </summary>
+          <p
+            data-en="Press a seat to read its class, place and price against an ordinary seat."
+            data-it="Premi un posto per leggerne classe, posizione e prezzo rispetto a un posto normale."
+          >
+            Нажмите на кресло: увидите класс, расположение и цену относительно обычного места.
+          </p>
+          <div class="booking-scheme" data-ties-map></div>
+        </details>
+      </section>
+      <section aria-labelledby="fleet-next-title">
+        <h3 id="fleet-next-title" data-en="Next flights" data-it="Prossimi voli">
+          Ближайшие рейсы
+        </h3>
+        <p data-ties-note role="status"></p>
+        <ul class="ties-flights" data-ties-flights></ul>
+        <a
+          class="button"
+          href="{{root}}flights/#schedule"
+          data-en="Full schedule"
+          data-it="Orario completo"
+          >Всё расписание</a
+        >
+      </section>
     </div>
     <div class="airframes" data-airframes hidden>
       <h3 data-en="The fleet" data-it="La flotta">Авиапарк</h3>

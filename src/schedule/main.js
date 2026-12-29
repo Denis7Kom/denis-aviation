@@ -1,4 +1,5 @@
 import { flightTime, placeName } from '../data/airframe-words.js';
+import { aircraftMark } from '../pages/fleet-links.js';
 import { fetchTimetable } from '../live-flight/sources.js';
 
 const REFRESH = 60_000;
@@ -13,6 +14,7 @@ const copy = {
     released: 'Допущен к вылету',
     buyAll: 'Купить билеты',
     transfer: 'пересадка',
+    hangar: 'Самолёт и салон в ангаре',
   },
   en: {
     loading: 'Loading the schedule…',
@@ -23,6 +25,7 @@ const copy = {
     released: 'Released for departure',
     buyAll: 'Buy tickets',
     transfer: 'transfer',
+    hangar: 'Aircraft and cabin in the hangar',
   },
   it: {
     loading: 'Caricamento dell’orario…',
@@ -33,6 +36,7 @@ const copy = {
     released: 'Autorizzato alla partenza',
     buyAll: 'Compra i biglietti',
     transfer: 'scalo',
+    hangar: 'Aereo e cabina nell’hangar',
   },
 };
 const root = document.querySelector('[data-flight-schedule]');
@@ -52,9 +56,15 @@ function element(tag, className, content) {
   return node;
 }
 
+function typeMark({ aircraft, registration }, labels) {
+  const name = [aircraft, registration].filter(Boolean).join(' · ');
+  const mark = aircraftMark(aircraft, labels.hangar, name);
+  mark.className = 'schedule-type';
+  return mark;
+}
+
 function flightRow(flight, locale, labels) {
-  const { id, departsAt, departure, arrival, aircraft, registration, status, bookable, arrivesAt } =
-    flight;
+  const { id, departsAt, departure, arrival, status, bookable, arrivesAt } = flight;
   const row = element('li', 'event');
   const place = (code) => placeName(code, locale);
   const time = element('time', 'event-time', new Date(departsAt).toISOString().slice(11, 16));
@@ -69,10 +79,7 @@ function flightRow(flight, locale, labels) {
   if (status === 'cancelled') {
     row.classList.add('schedule-cancelled');
     row.append(element('span', 'schedule-mark', labels.cancelled));
-  } else
-    row.append(
-      element('span', 'schedule-type', [aircraft, registration].filter(Boolean).join(' · ')),
-    );
+  } else row.append(typeMark(flight, labels));
   // The mark of the supervisor, without the name (DA-FR-288).
   if (flight.released) route.append(element('small', 'released', labels.released));
   if (bookable) {

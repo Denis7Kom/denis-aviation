@@ -334,18 +334,18 @@
       return seats.map((letter, column) => {
         const lastBlock = block === groups.length - 1;
         const lastColumn = column === seats.length - 1;
-        const window = block === 0 && column === 0 || lastBlock && lastColumn;
+        const window2 = block === 0 && column === 0 || lastBlock && lastColumn;
         const aisle = block > 0 && column === 0 || !lastBlock && lastColumn;
         const attributes = [];
-        if (window) attributes.push("window");
+        if (window2) attributes.push("window");
         if (aisle) attributes.push("aisle");
-        if (!window && !aisle) attributes.push("standard");
+        if (!window2 && !aisle) attributes.push("standard");
         if (exit) attributes.push("exit");
         if (exit || cabin === "comfort") attributes.push("extraLegroom");
         if (quiet) attributes.push("quiet");
         if (cabin === "business" && letters === "A/DG/K") {
-          if (window && number % 2) attributes.push("solo");
-          if (!window && number % 2 === 0) attributes.push("pair");
+          if (window2 && number % 2) attributes.push("solo");
+          if (!window2 && number % 2 === 0) attributes.push("pair");
         }
         return { id: number + letter, cabin, attributes };
       });
@@ -407,6 +407,32 @@
   function resolveCabinLayout(reportedAircraft) {
     if (typeof reportedAircraft !== "string") return null;
     return cabinByCode.get(reportedAircraft.trim().toUpperCase()) ?? null;
+  }
+
+  // src/data/aircraft.js
+  var fleet = [
+    { code: "B77W", name: "Boeing 777-300ER", len: 73.9, span: 64.8, r: 3.1, winglet: 0 },
+    { code: "A339", name: "Airbus A330-900", len: 63.7, span: 64, r: 2.82, winglet: 3 },
+    { code: "A333", name: "Airbus A330-300", len: 63.7, span: 60.3, r: 2.82, winglet: 1.4 },
+    { code: "A35K", name: "Airbus A350-1000", len: 73.8, span: 64.75, r: 2.98, winglet: 3.4 },
+    { code: "B737", name: "Boeing 737-700", len: 33.63, span: 35.8, r: 1.88, winglet: 2.4 },
+    { code: "A321", name: "Airbus A321-200", len: 44.51, span: 34.1, r: 1.975, winglet: 0.75 }
+  ];
+
+  // src/pages/fleet-links.js
+  function fleetLink(index, view) {
+    const query = new URLSearchParams({ aircraft: index });
+    if (view) query.set("view", view);
+    return (document.body?.dataset.siteRoot ?? "../") + "fleet/?" + query + "#flying";
+  }
+  function aircraftMark(aircraft, words, name = aircraft) {
+    const model = fleet.findIndex(({ code }) => code === aircraft);
+    const mark = document.createElement(model < 0 ? "span" : "a");
+    mark.textContent = name;
+    if (model < 0) return mark;
+    mark.href = fleetLink(model);
+    mark.setAttribute("aria-label", `${words}: ${name}`);
+    return mark;
   }
 
   // src/data/airport-cities.js
@@ -2544,7 +2570,7 @@ ${table}
     const letters = words[1] ? words.slice(0, 2).map((word) => Array.from(word)[0]) : Array.from(name);
     return letters.slice(0, 2).join("").toUpperCase();
   }
-  function drawKey(layout2, locale2, manifest) {
+  function drawKey(layout2, locale2, manifest, view) {
     const text = labels2[locale2];
     const rooms = new Set(layout2.decks.flatMap(({ plan }) => plan.flatMap(({ room: room2 }) => room2 ?? [])));
     const seats = seatsOf(layout2);
@@ -2553,7 +2579,7 @@ ${table}
       ...manifest ? [
         ["aboard", text.occupied],
         ["free", text.free]
-      ] : [
+      ] : view ? [] : [
         ["chosen", text.chosen],
         ["taken", text.occupied],
         ["named", text.pressToSee]
@@ -2584,7 +2610,7 @@ ${table}
     }
     return list;
   }
-  function createSeatMap(root2, choose, { manifest = false } = {}) {
+  function createSeatMap(root2, choose, { manifest = false, view = false } = {}) {
     let buttons = [];
     let layout2 = null;
     let locale2 = "ru";
@@ -2734,10 +2760,11 @@ ${table}
     }
     function showName(button) {
       if (!bubble) return;
-      const name = button ? taken2.get(button.value) : "";
+      const about = view ? button?.dataset.about : "";
+      const name = button ? about || taken2.get(button.value) : "";
       bubble.hidden = !name;
       if (!name) return;
-      bubble.textContent = button.value + ", " + name;
+      bubble.textContent = about || button.value + ", " + name;
       const half = bubble.offsetWidth / 2 + 6;
       const middle = button.offsetLeft + button.offsetWidth / 2;
       const above = button.offsetTop - bubble.offsetHeight - 6;
@@ -2760,7 +2787,7 @@ ${table}
         if (shown) button.setAttribute("aria-disabled", "true");
         else button.removeAttribute("aria-disabled");
         button.lastElementChild.textContent = name ? initials(name) : button.value.replace(/\d+/, "");
-        button.setAttribute("aria-pressed", String(button.value === chosen));
+        if (!view) button.setAttribute("aria-pressed", String(button.value === chosen));
         button.setAttribute(
           "aria-label",
           button.dataset.about + (occupied ? ", " + (manifest ? name : labels2[locale2].taken + (name ? ": " + name : "")) : "")
@@ -2776,7 +2803,7 @@ ${table}
       const button = event.target.closest(".seat");
       if (!button || button.disabled) return showName(null);
       if (button.hasAttribute("data-named")) return showName(button);
-      showName(manifest ? button : null);
+      showName(manifest || view ? button : null);
       choose(button.value);
     });
     for (const [event, shown] of [
@@ -2869,7 +2896,7 @@ ${table}
           viewport.setAttribute("aria-label", labels2[locale2].scheme);
           if (!manifest) root2.append(drawLegend(layout2, locale2));
           if (layout2.decks.length > 1) root2.append(drawDecks());
-          root2.append(viewport, drawKey(layout2, locale2, manifest));
+          root2.append(viewport, drawKey(layout2, locale2, manifest, view));
           const busy2 = manifest && layout2.decks.find((item) => deckSeats(item).some(({ id }) => taken2.has(id)));
           showDeck((own || busy2 || layout2.decks[0]).deck);
           if (!manifest && flight !== waved && !still()) wave();
@@ -3189,6 +3216,7 @@ ${table}
       details: "Напишите имя или ник. Проверьте адрес почты, если указали его.",
       operation: "Эта попытка уже использована. Откройте подтверждённый билет.",
       loading: "Проверяем рейс…",
+      hangar: "Самолёт и салон в ангаре",
       pending: "Проверяем бронирование…",
       uncertain: "Ответ не получен. Нажмите повторно, чтобы проверить ту же бронь."
     },
@@ -3225,6 +3253,7 @@ ${table}
       details: "Enter a name or a nickname. Check the email address if entered.",
       operation: "This attempt has already been used. Open your confirmed ticket.",
       loading: "Checking flight…",
+      hangar: "Aircraft and cabin in the hangar",
       pending: "Checking reservation…",
       uncertain: "No response received. Try again to check the same reservation."
     },
@@ -3261,6 +3290,7 @@ ${table}
       details: "Inserisci un nome o un soprannome. Verifica l’indirizzo email se inserito.",
       operation: "Questo tentativo è già stato utilizzato. Apri il biglietto confermato.",
       loading: "Verifica del volo…",
+      hangar: "Aereo e cabina nell’hangar",
       pending: "Verifica della prenotazione…",
       uncertain: "Risposta non ricevuta. Riprova per verificare la stessa prenotazione."
     }
@@ -3521,7 +3551,9 @@ ${table}
     turnLetters(field2("cabin"), facts.cabin);
     field2("callsign").textContent = itinerary.callsign || "—";
     field2("number").textContent = seat.id;
-    field2("aircraft").textContent = itinerary.aircraft;
+    const type = field2("aircraft");
+    const mark = aircraftMark(itinerary.aircraft, text.hangar);
+    if (type.innerHTML !== mark.outerHTML) type.replaceChildren(mark);
     field2("place").textContent = facts.place;
     field2("stub-cabin").textContent = facts.cabin;
     field2("fare").hidden = !fare;

@@ -30,7 +30,8 @@ const response = (body) => ({
 const cache = {
   async addAll(urls) {
     assert.equal(new Set(urls.map(resolve)).size, urls.length, 'Duplicate precache entries');
-    for (const url of urls) {
+    for (const { url, cache: mode } of urls) {
+      assert.equal(mode, 'no-cache', 'An old copy of the browser is not stored');
       assert(existsSync(url.split('?')[0]), 'Missing offline resource ' + url);
       entries.set(resolve(url), response(`cached ${url}`));
     }
@@ -81,6 +82,11 @@ vm.runInNewContext(readFileSync('sw.js', 'utf8'), {
   self,
   caches,
   URL,
+  Request: class {
+    constructor(url, options) {
+      Object.assign(this, { url }, options);
+    }
+  },
   Response: { error: () => ({ ok: false }) },
   fetch: async () => {
     if (offline) throw new Error('offline');
@@ -96,11 +102,13 @@ vm.runInNewContext(readFileSync('sw.js', 'utf8'), {
   });
   await task;
   assert(entries.has(resolve('./index.html')), 'Entry page is cached');
-  for (const src of [
-    'style.css?v=live-365',
-    'app.js?v=365',
-    'assets/gallery/delta-flight-02.webp',
-  ]) {
+  // DA-FR-297: photos and the administrator page are not downloaded in advance.
+  const stored = [...entries.keys()];
+  assert(
+    !stored.some((url) => /assets\/gallery\/|admin-page/.test(url)),
+    'Heavy files wait for their use',
+  );
+  for (const src of ['style.css?v=live-366', 'app.js?v=366', 'assets/apron-at-sunset.webp']) {
     assert(entries.has(resolve(src)), `Missing offline resource ${src}`);
     assert(existsSync(src.split('?')[0]));
   }
@@ -128,7 +136,17 @@ vm.runInNewContext(readFileSync('sw.js', 'utf8'), {
     destination: 'document',
   };
   assert.equal((await handle(navigation)).body, 'network');
+  const file = (path, destination) =>
+    handle({ method: 'GET', mode: 'no-cors', url: resolve(path), destination });
+  assert.equal((await file('./app.js?v=366', 'script')).body, 'cached ./app.js?v=366');
+  assert.equal((await file('./vendor/gsap/gsap.min.js', 'script')).body, 'network');
+  assert.equal((await file('./assets/gallery/moment-23.webp', 'image')).body, 'network');
   offline = true;
+  assert.equal(
+    (await file('./assets/gallery/moment-23.webp', 'image')).body,
+    'network',
+    'A photo that was seen stays offline',
+  );
   assert.equal(
     (await handle(navigation)).body,
     'network',
@@ -139,7 +157,7 @@ vm.runInNewContext(readFileSync('sw.js', 'utf8'), {
       await handle({
         method: 'GET',
         mode: 'cors',
-        url: resolve('./app.js?v=365'),
+        url: resolve('./app.js?v=366'),
         destination: 'script',
       })
     ).ok,

@@ -23,15 +23,16 @@ const MINUTE = 60_000;
 // Red is land, green is its coast.
 function groundTexture(land: Land): CanvasTexture {
   const canvas = document.createElement('canvas');
-  canvas.width = 4096;
-  canvas.height = 2048;
+  // A phone shows a small globe: a quarter of the texture is as sharp there.
+  canvas.width = Math.min(innerWidth, innerHeight) < 700 ? 2048 : 4096;
+  canvas.height = canvas.width / 2;
   const context = canvas.getContext('2d')!;
   context.fillStyle = '#000';
   context.fillRect(0, 0, canvas.width, canvas.height);
   const unit = canvas.width / 360;
   context.fillStyle = '#f00';
   context.strokeStyle = '#ff0';
-  context.lineWidth = 2.4;
+  context.lineWidth = 0.21 * unit;
   for (const polygon of land) {
     context.beginPath();
     for (const ring of polygon) {
@@ -108,6 +109,11 @@ export function createEarth(
   let minute = 0;
   let noon = new Vector3();
   let lost = false;
+  // A still globe is one picture: the shader runs again only for another view (DA-FR-295).
+  const stills = new WeakMap<
+    HTMLCanvasElement,
+    { view: string; picture: HTMLCanvasElement | null }
+  >();
   renderer.domElement.addEventListener('webglcontextlost', () => (lost = true));
 
   return (context, { x, y, radius, latitude, longitude, now }) => {
@@ -117,11 +123,19 @@ export function createEarth(
       size = wanted;
       renderer.setSize(size, size, false);
     }
+    const current = now ? Math.floor(Date.now() / MINUTE) : 0;
+    const view = [size, wanted, latitude, longitude, current].join();
+    const half = radius * EDGE;
+    const copy = (picture: HTMLCanvasElement) => {
+      context.drawImage(picture, x - half, y - half, 2 * half, 2 * half);
+      return true;
+    };
+    const still = stills.get(context.canvas);
+    if (still?.view === view && still.picture) return copy(still.picture);
     // The chosen place comes to the middle: first around the axis, then up or down.
     earth.rotation.set(latitude * DEGREE, -Math.PI / 2 - longitude * DEGREE, 0);
     earth.updateMatrixWorld();
     if (now) {
-      const current = Math.floor(Date.now() / MINUTE);
       if (current !== minute) {
         minute = current;
         const point = subsolarPoint(current * MINUTE);
@@ -136,8 +150,14 @@ export function createEarth(
         .transformDirection(earth.matrixWorld.clone().invert());
     }
     renderer.render(scene, camera);
-    const half = radius * EDGE;
-    context.drawImage(renderer.domElement, x - half, y - half, 2 * half, 2 * half);
-    return true;
+    // A moving globe is not kept: the second frame of the same view says that it stands still.
+    let picture: HTMLCanvasElement | null = null;
+    if (still?.view === view) {
+      picture = document.createElement('canvas');
+      picture.width = picture.height = size;
+      picture.getContext('2d')!.drawImage(renderer.domElement, 0, 0);
+    }
+    stills.set(context.canvas, { view, picture });
+    return copy(renderer.domElement);
   };
 }

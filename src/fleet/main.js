@@ -2,6 +2,7 @@ import { aircraftName } from '../data/aircraft-types.js';
 import { fleet as models } from '../data/aircraft.js';
 import { airframeWords, flightTime, placeName } from '../data/airframe-words.js';
 import { fetchFleet } from '../live-flight/sources.js';
+import './ties.js';
 
 const REFRESH = 60_000;
 const copy = {

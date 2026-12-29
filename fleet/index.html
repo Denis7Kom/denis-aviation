@@ -46,13 +46,13 @@
 /><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin /><link
   href="https://fonts.googleapis.com/css2?family=Manrope:wght@400..800&family=IBM+Plex+Mono:wght@400;500&display=swap"
   rel="stylesheet"
-/><link rel="stylesheet" href="../style.css?v=live-365" /><link
+/><link rel="stylesheet" href="../style.css?v=live-366" /><link
   rel="stylesheet"
   href="../site-guide.css?v=22"
 /><link
   rel="stylesheet"
-  href="../touch.css?v=365"
-/><link rel="stylesheet" href="../glass.css?v=365"></head>
+  href="../touch.css?v=366"
+/><link rel="stylesheet" href="../glass.css?v=366"></head>
 <body data-page="fleet" data-parts="fleet gallery" data-site-root="../" data-title-ru="Самолёты — Denis Aviation" data-title-en="Aircraft — Denis Aviation" data-title-it="Aerei — Denis Aviation">
 <div class="progress" aria-hidden="true"></div><a class="skip" href="#main" data-en="Skip to content" data-it="Vai al contenuto">К содержанию</a>
 <header><div class="wrap header-inner"><a class="brand" href="../" aria-label="Denis Komarov Virtual Aviation — на главную" data-aria-ru="Denis Komarov Virtual Aviation — на главную" data-aria-en="Denis Komarov Virtual Aviation home" data-aria-it="Denis Komarov Virtual Aviation, pagina iniziale"><img src="../favicon.svg" width="38" height="38" alt=""><div><strong>DENIS KOMAROV</strong> <small>VIRTUAL AVIATION</small></div></a>
@@ -251,6 +251,7 @@
         data-aria-en="Aircraft systems"
         data-aria-it="Sistemi dell’aeromobile"
       >
+        <p class="hint-line" id="control-hint" role="status"></p>
         <button id="gear-toggle" class="button" aria-pressed="false" aria-controls="aircraft">
           <span class="control-name">ШАССИ</span><output>УБРАНЫ</output>
         </button>
@@ -303,6 +304,39 @@
         <p id="fleet-log-description"></p>
       </div>
       <div id="fleet-log-flights"></div>
+    </div>
+    <div class="fleet-ties" data-aircraft-ties hidden>
+      <section aria-labelledby="fleet-cabin-title">
+        <h3 id="fleet-cabin-title" data-en="Cabin" data-it="Cabina">Салон</h3>
+        <p data-ties-seats></p>
+        <ul class="ties-classes" data-ties-classes></ul>
+        <details class="radar-explainer" data-ties-scheme>
+          <summary data-en="Show the seat map" data-it="Mostra la mappa dei posti">
+            Показать схему салона
+          </summary>
+          <p
+            data-en="Press a seat to read its class, place and price against an ordinary seat."
+            data-it="Premi un posto per leggerne classe, posizione e prezzo rispetto a un posto normale."
+          >
+            Нажмите на кресло: увидите класс, расположение и цену относительно обычного места.
+          </p>
+          <div class="booking-scheme" data-ties-map></div>
+        </details>
+      </section>
+      <section aria-labelledby="fleet-next-title">
+        <h3 id="fleet-next-title" data-en="Next flights" data-it="Prossimi voli">
+          Ближайшие рейсы
+        </h3>
+        <p data-ties-note role="status"></p>
+        <ul class="ties-flights" data-ties-flights></ul>
+        <a
+          class="button"
+          href="../flights/#schedule"
+          data-en="Full schedule"
+          data-it="Orario completo"
+          >Всё расписание</a
+        >
+      </section>
     </div>
     <div class="airframes" data-airframes hidden>
       <h3 data-en="The fleet" data-it="La flotta">Авиапарк</h3>
@@ -573,4 +607,4 @@
     </div>
   </div>
 </dialog>
-<script defer src="../page-shell.js?v=365"></script><script defer src="../glass.js?v=365"></script><script defer src="../site-guide.js?v=365"></script><script defer src="../aircraft-renderer.js?v=bank-59"></script><script defer src="../app.js?v=365"></script><script defer src="../fleet-page.js?v=365"></script><script defer src="../flights-motion.js?v=365"></script><script defer src="../gallery-data.js?v=photos-43"></script><script defer src="../gallery-page.js?v=67"></script><script defer src="../pwa.js?v=67"></script><script type="module" src="../request-status.js?v=365"></script></body></html>
+<script defer src="../page-shell.js?v=366"></script><script defer src="../glass.js?v=366"></script><script defer src="../site-guide.js?v=366"></script><script defer src="../aircraft-renderer.js?v=bank-60"></script><script defer src="../app.js?v=366"></script><script defer src="../fleet-page.js?v=366"></script><script defer src="../flights-motion.js?v=366"></script><script defer src="../gallery-data.js?v=photos-43"></script><script defer src="../gallery-page.js?v=67"></script><script defer src="../pwa.js?v=67"></script><script type="module" src="../request-status.js?v=366"></script></body></html>

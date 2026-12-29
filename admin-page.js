@@ -2125,7 +2125,7 @@
     const letters = words[1] ? words.slice(0, 2).map((word) => Array.from(word)[0]) : Array.from(name);
     return letters.slice(0, 2).join("").toUpperCase();
   }
-  function drawKey(layout, locale, manifest) {
+  function drawKey(layout, locale, manifest, view) {
     const text9 = labels[locale];
     const rooms = new Set(layout.decks.flatMap(({ plan: plan2 }) => plan2.flatMap(({ room: room2 }) => room2 ?? [])));
     const seats = seatsOf(layout);
@@ -2134,7 +2134,7 @@
       ...manifest ? [
         ["aboard", text9.occupied],
         ["free", text9.free]
-      ] : [
+      ] : view ? [] : [
         ["chosen", text9.chosen],
         ["taken", text9.occupied],
         ["named", text9.pressToSee]
@@ -2165,7 +2165,7 @@
     }
     return list;
   }
-  function createSeatMap(root2, choose, { manifest = false } = {}) {
+  function createSeatMap(root2, choose, { manifest = false, view = false } = {}) {
     let buttons = [];
     let layout = null;
     let locale = "ru";
@@ -2315,10 +2315,11 @@
     }
     function showName(button2) {
       if (!bubble) return;
-      const name = button2 ? taken.get(button2.value) : "";
+      const about = view ? button2?.dataset.about : "";
+      const name = button2 ? about || taken.get(button2.value) : "";
       bubble.hidden = !name;
       if (!name) return;
-      bubble.textContent = button2.value + ", " + name;
+      bubble.textContent = about || button2.value + ", " + name;
       const half = bubble.offsetWidth / 2 + 6;
       const middle = button2.offsetLeft + button2.offsetWidth / 2;
       const above = button2.offsetTop - bubble.offsetHeight - 6;
@@ -2341,7 +2342,7 @@
         if (shown) button2.setAttribute("aria-disabled", "true");
         else button2.removeAttribute("aria-disabled");
         button2.lastElementChild.textContent = name ? initials(name) : button2.value.replace(/\d+/, "");
-        button2.setAttribute("aria-pressed", String(button2.value === chosen));
+        if (!view) button2.setAttribute("aria-pressed", String(button2.value === chosen));
         button2.setAttribute(
           "aria-label",
           button2.dataset.about + (occupied ? ", " + (manifest ? name : labels[locale].taken + (name ? ": " + name : "")) : "")
@@ -2357,7 +2358,7 @@
       const button2 = event.target.closest(".seat");
       if (!button2 || button2.disabled) return showName(null);
       if (button2.hasAttribute("data-named")) return showName(button2);
-      showName(manifest ? button2 : null);
+      showName(manifest || view ? button2 : null);
       choose(button2.value);
     });
     for (const [event, shown] of [
@@ -2450,7 +2451,7 @@
           viewport.setAttribute("aria-label", labels[locale].scheme);
           if (!manifest) root2.append(drawLegend(layout, locale));
           if (layout.decks.length > 1) root2.append(drawDecks());
-          root2.append(viewport, drawKey(layout, locale, manifest));
+          root2.append(viewport, drawKey(layout, locale, manifest, view));
           const busy = manifest && layout.decks.find((item) => deckSeats(item).some(({ id }) => taken.has(id)));
           showDeck((own || busy || layout.decks[0]).deck);
           if (!manifest && flight !== waved && !still()) wave();

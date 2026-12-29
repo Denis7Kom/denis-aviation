@@ -904,6 +904,32 @@
     return city ? `${city} (${code})` : code;
   }
 
+  // src/data/aircraft.js
+  var fleet = [
+    { code: "B77W", name: "Boeing 777-300ER", len: 73.9, span: 64.8, r: 3.1, winglet: 0 },
+    { code: "A339", name: "Airbus A330-900", len: 63.7, span: 64, r: 2.82, winglet: 3 },
+    { code: "A333", name: "Airbus A330-300", len: 63.7, span: 60.3, r: 2.82, winglet: 1.4 },
+    { code: "A35K", name: "Airbus A350-1000", len: 73.8, span: 64.75, r: 2.98, winglet: 3.4 },
+    { code: "B737", name: "Boeing 737-700", len: 33.63, span: 35.8, r: 1.88, winglet: 2.4 },
+    { code: "A321", name: "Airbus A321-200", len: 44.51, span: 34.1, r: 1.975, winglet: 0.75 }
+  ];
+
+  // src/pages/fleet-links.js
+  function fleetLink(index, view) {
+    const query = new URLSearchParams({ aircraft: index });
+    if (view) query.set("view", view);
+    return (document.body?.dataset.siteRoot ?? "../") + "fleet/?" + query + "#flying";
+  }
+  function aircraftMark(aircraft, words, name = aircraft) {
+    const model = fleet.findIndex(({ code }) => code === aircraft);
+    const mark = document.createElement(model < 0 ? "span" : "a");
+    mark.textContent = name;
+    if (model < 0) return mark;
+    mark.href = fleetLink(model);
+    mark.setAttribute("aria-label", `${words}: ${name}`);
+    return mark;
+  }
+
   // src/live-flight/state.js
   var MINUTE = 6e4;
   var HOUR = 60 * MINUTE;
@@ -957,7 +983,8 @@
       buy: "Купить билет",
       released: "Допущен к вылету",
       buyAll: "Купить билеты",
-      transfer: "пересадка"
+      transfer: "пересадка",
+      hangar: "Самолёт и салон в ангаре"
     },
     en: {
       loading: "Loading the schedule…",
@@ -967,7 +994,8 @@
       buy: "Buy a ticket",
       released: "Released for departure",
       buyAll: "Buy tickets",
-      transfer: "transfer"
+      transfer: "transfer",
+      hangar: "Aircraft and cabin in the hangar"
     },
     it: {
       loading: "Caricamento dell’orario…",
@@ -977,7 +1005,8 @@
       buy: "Compra il biglietto",
       released: "Autorizzato alla partenza",
       buyAll: "Compra i biglietti",
-      transfer: "scalo"
+      transfer: "scalo",
+      hangar: "Aereo e cabina nell’hangar"
     }
   };
   var root = document.querySelector("[data-flight-schedule]");
@@ -995,8 +1024,14 @@
     if (content) node.textContent = content;
     return node;
   }
+  function typeMark({ aircraft, registration }, labels) {
+    const name = [aircraft, registration].filter(Boolean).join(" · ");
+    const mark = aircraftMark(aircraft, labels.hangar, name);
+    mark.className = "schedule-type";
+    return mark;
+  }
   function flightRow(flight, locale, labels) {
-    const { id, departsAt, departure, arrival, aircraft, registration, status, bookable, arrivesAt } = flight;
+    const { id, departsAt, departure, arrival, status, bookable, arrivesAt } = flight;
     const row = element("li", "event");
     const place = (code) => placeName(code, locale);
     const time = element("time", "event-time", new Date(departsAt).toISOString().slice(11, 16));
@@ -1010,10 +1045,7 @@
     if (status === "cancelled") {
       row.classList.add("schedule-cancelled");
       row.append(element("span", "schedule-mark", labels.cancelled));
-    } else
-      row.append(
-        element("span", "schedule-type", [aircraft, registration].filter(Boolean).join(" · "))
-      );
+    } else row.append(typeMark(flight, labels));
     if (flight.released) route.append(element("small", "released", labels.released));
     if (bookable) {
       const buy = element("a", "button primary schedule-buy", labels.buy);
