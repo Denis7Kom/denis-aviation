@@ -103,6 +103,13 @@ export const copy = {
       `На этот рейс продано билетов: ${tickets}. Маршрут изменить нельзя: отмените рейс и создайте новый.`,
     scheduleSold: ({ tickets }) =>
       `На этот рейс продано билетов: ${tickets}. Его нельзя снять с продажи или удалить, можно только отменить.`,
+    scheduleFiledType: ({ aircraft }) =>
+      `В VATSIM подан план с типом ${aircraft}. Сначала измените тип в плане VATSIM, потом здесь.`,
+    scheduleFlying: 'VATSIM видит этот полёт. Он завершится сам, часы начислятся после прилёта.',
+    schedulePublished: 'Рейс опубликован. Сначала снимите его с публикации или отмените.',
+    scheduleCrediting:
+      'Пассажирам начисляются часы за этот рейс. Удалите его через несколько минут.',
+    scheduleArrival: 'Проверьте время прилёта: UTC, после начала движения и не позже этой минуты.',
   },
   en: {
     loading: 'Loading…',
@@ -209,6 +216,12 @@ export const copy = {
       `Tickets sold for this flight: ${tickets}. The route cannot change: cancel the flight and make a new one.`,
     scheduleSold: ({ tickets }) =>
       `Tickets sold for this flight: ${tickets}. It cannot be withdrawn or deleted, only cancelled.`,
+    scheduleFiledType: ({ aircraft }) =>
+      `The plan filed in VATSIM has the type ${aircraft}. Change the plan in VATSIM first, then here.`,
+    scheduleFlying: 'VATSIM sees this flight. It ends by itself, and the hours come after arrival.',
+    schedulePublished: 'The flight is published. Withdraw or cancel it first.',
+    scheduleCrediting: 'The hours of this flight are being credited. Delete it in a few minutes.',
+    scheduleArrival: 'Check the arrival time: UTC, after the first movement and not in the future.',
   },
   it: {
     loading: 'Caricamento…',
@@ -315,6 +328,12 @@ export const copy = {
       `Biglietti venduti per questo volo: ${tickets}. La rotta non può cambiare: cancella il volo e creane uno nuovo.`,
     scheduleSold: ({ tickets }) =>
       `Biglietti venduti per questo volo: ${tickets}. Non si può ritirare o eliminare, solo cancellare.`,
+    scheduleFiledType: ({ aircraft }) =>
+      `Il piano inviato a VATSIM ha il tipo ${aircraft}. Cambia prima il piano in VATSIM, poi qui.`,
+    scheduleFlying: 'VATSIM vede questo volo. Finirà da solo e le ore arriveranno dopo l’arrivo.',
+    schedulePublished: 'Il volo è pubblicato. Prima ritiralo o cancellalo.',
+    scheduleCrediting: 'Le ore di questo volo sono in accredito. Eliminalo tra qualche minuto.',
+    scheduleArrival: 'Controlla l’orario di arrivo: UTC, dopo il primo movimento e non nel futuro.',
   },
 };
 export const language = () =>

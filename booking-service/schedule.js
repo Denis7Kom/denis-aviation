@@ -3,6 +3,7 @@ import { resolveCabinLayout } from '../src/data/cabin-layouts.js';
 import { awaitsDeparture, phasePermitsBooking } from '../src/flight-lifecycle/phase.js';
 import { arrivesAt, journeys, lostConnection } from './connections.js';
 import { FLEET_PATH, assign } from './fleet.js';
+import { CREDITS_PATH, NETWORK_OBSERVER, RECONNECT_MS } from './tracker.js';
 import {
   airframeChange,
   cancelSale,
@@ -22,6 +23,7 @@ import {
 // is read every minute, and a document per flight would use up the free quota of reads.
 export const SCHEDULE_PATH = 'flightSchedule/current';
 const CURRENT_PATH = 'liveFlight/current';
+const historyPath = (id) => 'flightHistory/' + id;
 const HOUR = 3600_000;
 const MATCH_WINDOW = 3 * HOUR;
 const FOLLOWED_FOR = 48 * HOUR;
@@ -74,6 +76,40 @@ function read(input, now) {
   if (note.length > 120 || !EDITABLE.includes(input.status)) refuse('invalid');
   return { departsAt, departure, arrival, aircraft, callsign, note, status: input.status };
 }
+
+// The live flight that stands under the id of a flight of the schedule and has not moved yet.
+const tiedTo = (id, live) =>
+  live?.id === id && ['planned', 'active'].includes(live.status) && !live.blockOffAt ? live : null;
+
+// The plan in VATSIM stays as it is when the owner changes the flight. These writes take the plan
+// off the sale; with another id it no longer belongs to the flight (DA-FR-330, 331).
+async function offSale(tx, live, now, id = live.id) {
+  const [archive] = await tx.get(historyPath(live.id));
+  const closed = { id, boardingClosed: true, updatedAt: new Date(now) };
+  const writes = [tx.update(CURRENT_PATH, { ...live, ...closed })];
+  if (id === live.id) {
+    if (archive) writes.push(tx.update(historyPath(id), { ...archive, ...closed }));
+    return writes;
+  }
+  writes.push(tx.create(historyPath(id), { ...(archive ?? live), ...closed }));
+  if (archive)
+    writes.push(
+      tx.update(historyPath(live.id), {
+        ...archive,
+        status: 'uncertain',
+        timingReliable: false,
+        updatedAt: new Date(now),
+      }),
+    );
+  return writes;
+}
+
+// A departed flight that VATSIM still sees, or has seen landing: it ends by itself (DA-FR-332).
+const flying = (flight, live, now) =>
+  flight.status === 'departed' &&
+  live?.id === flight.flight &&
+  (live.status === 'completed' ||
+    (live.status === 'active' && now - live.telemetryTime <= RECONNECT_MS));
 
 const overlaps = (flight, flights) =>
   flights.some(
@@ -128,7 +164,13 @@ async function changeSales(tx, previous, flight, input, now) {
   return replaceSales(tx, sales, flight, now, previous);
 }
 
-export async function saveFlight(store, owner, input, now, allocateId = () => crypto.randomUUID()) {
+export async function saveFlight(
+  store,
+  owner,
+  input,
+  now,
+  { allocateId = () => crypto.randomUUID(), filed = async () => true } = {},
+) {
   const value = read(input, now);
   const id = input.id ? clean(input.id) : allocateId();
   return change(store, owner, now, async (flights, tx) => {
@@ -139,6 +181,27 @@ export async function saveFlight(store, owner, input, now, allocateId = () => cr
     // A late flight keeps its time while its other details are changed.
     const kept = AWAITING.includes(previous?.status) && previous.departsAt === value.departsAt;
     if (value.status !== 'draft' && value.departsAt <= now && !kept) refuse('past');
+    const [current] = previous ? await tx.get(CURRENT_PATH) : [];
+    const live = tiedTo(id, current);
+    // Another route, or a time far from the plan, makes the plan another flight (DA-FR-331).
+    const parted =
+      live &&
+      (live.departure !== value.departure ||
+        live.arrival !== value.arrival ||
+        Math.abs(value.departsAt - (live.departsAt || now)) > MATCH_WINDOW) &&
+      ['departsAt', 'departure', 'arrival'].some((key) => previous[key] !== value[key]);
+    // The type of the filed plan is the one that is flown: it would come back in a minute.
+    if (
+      live &&
+      !parted &&
+      value.aircraft !== previous.aircraft &&
+      value.aircraft !== live.aircraft &&
+      resolveCabinLayout(live.aircraft) &&
+      (live.status === 'active' || (await filed(live)))
+    )
+      refuse('filedType', { aircraft: live.aircraft });
+    const moved = live && !parted && previous.departsAt !== value.departsAt;
+    const filedAt = parted ? 0 : moved ? live.departsAt : previous?.filedAt;
     const airframe = clean(input.airframe);
     const [fleet] = airframe ? await tx.get(FLEET_PATH) : [];
     // The block time of the plan stays while the route and the type stay (DA-FR-208).
@@ -147,6 +210,7 @@ export async function saveFlight(store, owner, input, now, allocateId = () => cr
     );
     const bare = {
       ...{ id, createdAt: previous?.createdAt ?? now, ...value },
+      ...(filedAt ? { filedAt } : {}),
       ...(same && previous.blockMinutes ? { blockMinutes: previous.blockMinutes } : {}),
     };
     const { flight, away } = assign(fleet, flights, bare, airframe);
@@ -161,9 +225,41 @@ export async function saveFlight(store, owner, input, now, allocateId = () => cr
         ...(away ? { away } : {}),
         ...(lost ? { lost } : {}),
       },
-      writes: await changeSales(tx, previous, flight, input, now),
+      writes: [
+        ...(await changeSales(tx, previous, flight, input, now)),
+        ...(parted ? await offSale(tx, live, now, crypto.randomUUID()) : []),
+      ],
     };
   });
+}
+
+// The landing that the owner names after a lost connection completes the record of the flight, and
+// the tickets are credited in the usual way (DA-FR-334).
+async function land(tx, flight, live, onAt, now) {
+  const off = flight.departedAt;
+  if (!Number.isSafeInteger(onAt) || onAt <= off || onAt > now || onAt > off + 24 * HOUR)
+    refuse('arrival');
+  const [record, credits] = await tx.get(historyPath(flight.flight), CREDITS_PATH);
+  if (!record) refuse('notFound');
+  const landed = {
+    status: 'completed',
+    phase: 'parked',
+    arrivalStationary: true,
+    timingReliable: true,
+    blockOffAt: off,
+    blockOnAt: onAt,
+    telemetryTime: onAt,
+    updatedAt: new Date(now),
+  };
+  const queue = { flight: flight.flight, queued: flight.flight, after: '', attempts: 0 };
+  return [
+    tx.update(historyPath(flight.flight), { ...record, ...landed, collector: NETWORK_OBSERVER }),
+    ...(live?.id === flight.flight ? [tx.update(CURRENT_PATH, { ...live, ...landed })] : []),
+    // While another flight is credited, these hours come when the passenger opens the cabinet.
+    ...(credits?.flight
+      ? []
+      : [credits ? tx.update(CREDITS_PATH, queue) : tx.create(CREDITS_PATH, queue)]),
+  ];
 }
 
 // The owner ends a flight: «Отменить рейс», or «Завершить» when Live Flight has lost its end.
@@ -175,13 +271,16 @@ export async function endFlight(store, owner, input, now) {
     const flight = flights.find(({ id }) => id === input.id);
     if (!flight) refuse('notFound');
     if (!from.includes(flight.status)) refuse('closed');
+    const [live] = await tx.get(CURRENT_PATH);
+    if (flying(flight, live, now)) refuse('flying');
     const ended = { ...flight, status, wasPublic: flight.status === 'published' };
     let writes = [];
     if (status === 'cancelled') {
       const sales = await readSales(tx, flight.id);
       if (sales.sold.length) confirm(input, { tickets: sales.sold.length });
       writes = cancelSales(tx, sales, flight, now);
-    }
+    } else if (input.blockOnAt !== undefined)
+      writes = await land(tx, flight, live, input.blockOnAt, now);
     return {
       writes,
       flights: flights.map((other) => (other === flight ? ended : other)),
@@ -199,9 +298,21 @@ export async function removeFlight(store, owner, input, now) {
       const { sold } = await readSales(tx, flight.id);
       if (sold.length) refuse('sold', { tickets: sold.length });
     }
-    const [plan] = await tx.get(briefingPath(flight.id));
+    // A public flight is first withdrawn or cancelled, so that nobody loses it without a word.
+    if (['published', 'departed'].includes(flight.status)) refuse(flight.status);
+    const [plan, current, credits] = await tx.get(
+      briefingPath(flight.id),
+      CURRENT_PATH,
+      CREDITS_PATH,
+    );
+    // The hours find their flight through this record.
+    if (credits?.flight && credits.flight === flight.flight) refuse('crediting');
+    const live = tiedTo(flight.id, current);
     return {
-      writes: plan ? [tx.delete(briefingPath(flight.id))] : [],
+      writes: [
+        ...(plan ? [tx.delete(briefingPath(flight.id))] : []),
+        ...(live ? await offSale(tx, live, now) : []),
+      ],
       flights: flights.filter(({ id }) => id !== input.id),
       action: 'schedule-remove',
       target: input.id,
@@ -257,32 +368,47 @@ export async function withTickets(store, flights) {
 }
 
 // The planner also shows when a flight arrives and where the next one goes on (DA-FR-216).
-export const ownFlights = async (store, flights) =>
-  (await withTickets(store, flights)).map((flight) => ({
+export async function ownFlights(store, flights, now) {
+  const live = await store.get(CURRENT_PATH);
+  return (await withTickets(store, flights)).map((flight) => ({
     ...flight,
     arrivesAt: arrivesAt(flight),
+    // While it is true the flight ends by itself, and the page offers no way to end it.
+    ...(flying(flight, live, now) ? { flying: true } : {}),
   }));
+}
 
-export const ownSchedule = async (store) => ({
-  flights: await ownFlights(store, listed(await store.get(SCHEDULE_PATH))),
+export const ownSchedule = async (store, now) => ({
+  flights: await ownFlights(store, listed(await store.get(SCHEDULE_PATH)), now),
 });
 
 // What a visitor may know: no draft, no scheduled flight, no callsign and no note.
-export async function publicSchedule(store, now) {
+export async function publicSchedule(
+  store,
+  now,
+  { ready = new Set(), filed = async () => true } = {},
+) {
   const live = await store.get(CURRENT_PATH);
+  const known = listed(await store.get(SCHEDULE_PATH));
+  const own = known.find(({ id }) => id === live?.id);
+  // After the planned time only the plan in VATSIM keeps the sale open (DA-FR-337).
+  const late = own && !openForBooking(own, now) && phasePermitsBooking(live, now);
+  const sold = late && (await filed(live));
   // With a filed plan the tickets are sold until the taxi-out (DA-FR-188).
   const bookable = (flight) => {
+    if (ready.has(flight.id)) return false;
     if (flight.id !== live?.id) return openForBooking(flight, now);
     // A filed type without a cabin stops the sale (DA-FR-192).
     return (
       flight.status === 'published' &&
       Boolean(resolveCabinLayout(live.aircraft)) &&
-      (openForBooking(flight, now) || phasePermitsBooking(live, now))
+      (openForBooking(flight, now) || sold)
     );
   };
-  const shown = listed(await store.get(SCHEDULE_PATH)).filter(
-    ({ status, wasPublic, departsAt }) =>
-      (status === 'published' && departsAt > now - MATCH_WINDOW) ||
+  const shown = known.filter(
+    ({ id, status, wasPublic, departsAt }) =>
+      // A late flight that waits for its departure stays in the list.
+      (status === 'published' && (departsAt > now - MATCH_WINDOW || Boolean(tiedTo(id, live)))) ||
       (status === 'cancelled' && wasPublic === true && departsAt > now),
   );
   const flights = shown.map((flight) => {
@@ -326,7 +452,8 @@ export function adoptedId({ flights, flight, fresh, sold, times }) {
 function planOf(live, flights) {
   if (!live?.blockOffAt || flights.some(({ flight }) => flight === live.id)) return null;
   const own = flights.find(({ id }) => id === live.id);
-  if (own) return AWAITING.includes(own.status) ? own : null;
+  // A flight withdrawn after its plan was filed is still the one that is flown.
+  if (own) return EDITABLE.includes(own.status) ? own : null;
   const arrival = live.divertedFrom || live.arrival;
   const distance = ({ departsAt }) => Math.abs(live.blockOffAt - departsAt);
   return (
@@ -344,7 +471,8 @@ function planOf(live, flights) {
   );
 }
 
-const over = (record) => ['completed', 'closed'].includes(record?.status);
+// A flight closed without a landing waits for the owner: with hours or without (DA-FR-334).
+const over = (record) => record?.status === 'completed';
 
 // Another type takes the aircraft of the fleet and the block time of the plan off the flight
 // (DA-FR-203, 208).
@@ -366,7 +494,11 @@ function advance(flights, live, records, now, { observed, filed }) {
   return flights.map((flight) => {
     const own = flight.id === live?.id && AWAITING.includes(flight.status);
     const changed =
-      own && ['planned', 'active'].includes(live.status) && resolveCabinLayout(live.aircraft);
+      own &&
+      // A withdrawn plan changes nothing any more.
+      (live.status === 'active' ||
+        (live.status === 'planned' && filed === live.departure + '-' + live.arrival)) &&
+      resolveCabinLayout(live.aircraft);
     const aircraft = changed ? live.aircraft : flight.aircraft;
     if (flight === departing)
       return {
@@ -401,7 +533,9 @@ export async function settleSchedule({ store, now, observed = true, filed = '' }
   const due = known.some(
     (flight) =>
       followed(flight) ||
-      (AWAITING.includes(flight.status) && flight.departsAt - now <= PLAN_AHEAD),
+      (AWAITING.includes(flight.status) && flight.departsAt - now <= PLAN_AHEAD) ||
+      // A withdrawn flight whose plan stays filed may be flown (DA-FR-330).
+      (flight.status === 'draft' && Math.abs(flight.departsAt - now) <= PLAN_AHEAD),
   );
   if (!due) return 'idle';
   const live = await store.get(CURRENT_PATH);

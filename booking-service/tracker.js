@@ -26,7 +26,9 @@ const NEAR_AIRPORT_NM = 4;
 const PUSHBACK_MAX_KT = 5;
 const TAXI_MAX_KT = 45;
 const COLLECTOR_FRESH_MS = 2 * MINUTE;
-const RECONNECT_MS = 10 * MINUTE;
+export const RECONNECT_MS = 10 * MINUTE;
+// The longest silence in the air after which the same flight goes on (DA-FR-333).
+const SILENCE_MS = 12 * 60 * MINUTE;
 const PARKED_AFTER_MS = 5 * MINUTE;
 const OFFLINE_CONFIRM_MS = 2 * MINUTE;
 const CLIMB_RATE = 300;
@@ -143,7 +145,7 @@ export function stepPlan(flight, plan, now, allocateId) {
     departure: plan.departure,
     arrival: plan.arrival,
     aircraft: plan.aircraft,
-    boardingClosed: false,
+    boardingClosed: kept && flight.boardingClosed === true,
     telemetryTime: now,
     departsAt: plan.departsAt,
     collector: NETWORK_OBSERVER,
@@ -169,7 +171,17 @@ function continues(flight, observation) {
     flight.callsign === data.callsign &&
     flight.departure === data.departure &&
     flight.arrival === data.arrival;
-  if (flight.logon !== data.logon) return sameRoute && time - flight.telemetryTime <= RECONNECT_MS;
+  if (flight.logon !== data.logon) {
+    const silence = time - flight.telemetryTime;
+    // After a longer silence the flight goes on only in the air, away from the departure airport:
+    // on the ground it may be a new attempt, or a landing that nobody has seen (DA-FR-333).
+    const flying =
+      flight.blockOffAt > 0 &&
+      ARRIVING.includes(flight.phase) &&
+      data.speed > TAXI_MAX_KT &&
+      distanceTo(data.departure, data) > NEAR_AIRPORT_NM;
+    return sameRoute && (silence <= RECONNECT_MS || (flying && silence <= SILENCE_MS));
+  }
   // Before the aircraft moves, another plan is another flight: tickets are bound to the plan.
   const unmoved = !flight.blockOffAt;
   if (unmoved && !(sameRoute && flight.aircraft === data.aircraft)) return false;
@@ -192,7 +204,9 @@ export function stepNetwork(flight, state, observation, now, allocateId) {
     const silence = observation.time - flight.telemetryTime;
     if (known.stationarySince && silence >= OFFLINE_CONFIRM_MS)
       return { flight: parked(flight, known.stationarySince), state };
-    return { flight: silence > RECONNECT_MS ? uncertain(flight) : flight, state };
+    // The first movement was seen: its time stays good when the flight goes on (DA-FR-333).
+    const lost = { ...uncertain(flight), timingReliable: flight.timingReliable };
+    return { flight: silence > RECONNECT_MS ? lost : flight, state };
   }
   if (observation.status !== 'live' || !trackable(observation)) return { flight, state };
 
@@ -240,6 +254,7 @@ export function stepNetwork(flight, state, observation, now, allocateId) {
   // Tickets sold for the filed plan stay valid when the owner connects with the same plan.
   const announced = awaitsDeparture(flight, now) && samePlan(flight, data);
   const next = begin(observation, announced ? flight.id : allocateId());
+  if (next && announced && flight.boardingClosed) next.boardingClosed = true;
   if (!next || (flight?.logon === data.logon && next.phase !== 'gate')) return { flight, state };
   return { flight: next, state: sample(next.id, observation, 0) };
 }
@@ -255,7 +270,8 @@ async function recognised(tx, step, previous, flights, observation) {
   const id = adoptedId({ flights, flight, fresh, sold, times });
   if (id === flight.id) return step;
   return {
-    flight: { ...flight, id },
+    // A flight taken off the sale leaves no trace on the next one.
+    flight: { ...flight, id, boardingClosed: Boolean(flight.blockOffAt) && flight.boardingClosed },
     state: state?.id === flight.id ? { ...state, id } : state,
   };
 }

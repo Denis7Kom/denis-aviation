@@ -75,8 +75,11 @@ service cloud.firestore {
       allow update: if signedIn()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
         && (
-          (admin() && resource.data.status != 'cancelled'
-            && request.resource.data.status in ['new','review','confirmed','declined','completed'])
+          (admin() && (
+            (resource.data.status == 'new' && request.resource.data.status in ['review','confirmed','declined'])
+            || (resource.data.status == 'review' && request.resource.data.status in ['confirmed','declined'])
+            || (resource.data.status == 'confirmed' && request.resource.data.status in ['review','declined','completed'])
+            || (resource.data.status == 'declined' && request.resource.data.status == 'review')))
           || (resource.data.owner == request.auth.uid
             && resource.data.status in ['new','review','confirmed']
             && request.resource.data.status == 'cancelled')

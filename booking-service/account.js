@@ -255,7 +255,8 @@ export async function reviewJourney(store, actor, input, now) {
       input.action === 'correct' &&
       (!Number.isSafeInteger(start) ||
         !Number.isSafeInteger(end) ||
-        start < flight.logon ||
+        // After a reconnection the login is later than the departure.
+        start < Math.min(flight.logon, flight.blockOffAt || flight.logon) ||
         end <= start ||
         end > flight.telemetryTime)
     )
