@@ -8,7 +8,7 @@ import { flightLoader, waitingLines } from './loading.js';
 import { notifier } from './notifier.js';
 import { requestCard } from './requests.js';
 import { passengerName } from '../booking/recovery.js';
-import { loadMotion, replacePass } from '../booking/ticket-motion.js';
+import { loadMotion, replacePass, signPass } from '../booking/ticket-motion.js';
 import { ticketView } from '../booking/ticket-view.js';
 import { scrollBox } from '../scroll-box.ts';
 import { createReplay } from '../replay/player.js';
@@ -451,7 +451,7 @@ function renderTicket() {
   const ticket = lastData?.tickets.find((item) => item.reference === opened);
   const former = formerTicket(ticket, lastData?.tickets);
   showTicket(ticket ?? null, language(), lastData?.journeys, former);
-  if (!former || !replacements.isNew(ticket)) return;
+  if (!former || !replacements.isNew(ticket)) return showTicket.sign(signPass);
   // Once per replacement on this device (DA-FR-196).
   replacements.add(ticket);
   showTicket.replace(replacePass);

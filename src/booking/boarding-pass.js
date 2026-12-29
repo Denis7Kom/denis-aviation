@@ -127,7 +127,7 @@ function fit(value, width, size, smallest, ratio) {
 
 function write(x, y, value, options = {}) {
   const { size = 13, color, font = MONO, width, end, middle, spacing, bold, italic } = options;
-  const { fact } = options;
+  const { fact, ink } = options;
   const ratio = font === MONO ? 0.602 : 0.66;
   const fitted = width
     ? fit(value, width, size, options.smallest ?? 10, ratio + (spacing ?? 0) / size)
@@ -139,6 +139,7 @@ function write(x, y, value, options = {}) {
     (bold ? ' font-weight="700"' : '') +
     (italic ? ' font-style="italic"' : '') +
     (fact ? ` data-fact="${fact}"` : '') +
+    (ink ? ` class="pass-${ink}"` : '') +
     `>${escape(fitted.value)}</text>`
   );
 }
@@ -201,20 +202,21 @@ function stamp(x, y, turn, color, lines, order) {
   );
 }
 
-// The mark of a decision of the airline: what, why, the signature and the time (UTC).
-function signedStamp(x, y, turn, color, { word, detail, by, at }, order) {
+// The mark of a decision of the airline: what, why, the signature and the time (UTC). The name and
+// the time are written after the stamp has landed (DA-FR-323).
+function signedStamp(x, y, turn, color, kind, { word, detail, by, at }, order) {
   return (
-    `<g transform="translate(${x} ${y}) rotate(${turn})"><g class="pass-stamp" style="--order:${order}">` +
+    `<g transform="translate(${x} ${y}) rotate(${turn})"><g class="pass-stamp" data-stamp="${kind}" style="--order:${order}">` +
     `<rect x="-66" y="-42" width="132" height="84" rx="4" fill="${colors.paper}" fill-opacity=".8" stroke="${color}" stroke-width="3"/>` +
     `<rect x="-61" y="-37" width="122" height="74" rx="2" fill="none" stroke="${color}"/>` +
     write(0, -20, word, { color, middle: true, bold: true, size: 14, width: 112 }) +
     write(0, -3, detail, { color, middle: true, bold: true, size: 12, width: 112 }) +
     write(0, 16, by, {
       ...{ color, middle: true, font: SERIF, italic: true, size: 17 },
-      ...{ width: 116, smallest: 9 },
+      ...{ width: 116, smallest: 9, ink: 'name' },
     }) +
     `<path d="M-48 21H48" stroke="${color}" stroke-width=".8"/>` +
-    write(0, 32, at, { color, middle: true, size: 10, width: 112 }) +
+    write(0, 32, at, { color, middle: true, size: 10, width: 112, ink: 'time' }) +
     '</g></g>'
   );
 }
@@ -376,15 +378,15 @@ function stamps(facts, one, left, right) {
   const print = ([x, y, turn], color, airport, word, order) =>
     stamp(x, y, turn, color, [airport, mark, word], order);
   const first = (place) => print(place, colors.red, facts.departure, text.confirmed, 0);
-  const signed = (place, color, mark, order) => signedStamp(...place, color, mark, order);
+  const signed = (place, color, kind, order) =>
+    signedStamp(...place, color, kind, facts[kind], order);
   const all = [(place, order) => print(place, colors.red, facts.departure, text.confirmed, order)];
   if (facts.replaced)
     all.push(
-      (place, order) =>
-        `<g class="pass-swap">${signed(place, colors.blue, facts.replaced, order)}</g>`,
+      (place, order) => `<g class="pass-swap">${signed(place, colors.blue, 'replaced', order)}</g>`,
     );
   if (facts.released && !facts.cancelled)
-    all.push((place, order) => signed(place, colors.green, facts.released, order));
+    all.push((place, order) => signed(place, colors.green, 'released', order));
   if (facts.arrived)
     all.push((place, order) => print(place, colors.green, facts.arrival, text.arrived, order));
   if (all.length > 1) return all.at(-2)(left, 0) + all.at(-1)(right, 1);
@@ -393,14 +395,17 @@ function stamps(facts, one, left, right) {
 
 // The mark of a cancelled ticket lies over the whole pass, body and stub (DA-FR-195).
 const voidStamp = (x, y, turn, { word, detail, by, at }) =>
-  `<g transform="translate(${x} ${y}) rotate(${turn})"><g class="pass-stamp pass-void">` +
+  `<g transform="translate(${x} ${y}) rotate(${turn})"><g class="pass-stamp pass-void" data-stamp="cancelled">` +
   `<rect x="-165" y="-62" width="330" height="124" rx="8" fill="${colors.paper}" fill-opacity=".93" stroke="${colors.red}" stroke-width="6"/>` +
   `<rect x="-156" y="-53" width="312" height="106" rx="4" fill="none" stroke="${colors.red}" stroke-width="1.5"/>` +
   write(0, -12, word, { size: 42, color: colors.red, middle: true, bold: true, width: 280 }) +
   write(0, 10, detail, { size: 15, color: colors.red, middle: true, bold: true, width: 290 }) +
   `<path d="M-140 22H140" stroke="${colors.red}" stroke-width="1"/>` +
-  write(-140, 42, by, { size: 20, color: colors.red, font: SERIF, italic: true, width: 130 }) +
-  write(140, 41, at, { size: 12, color: colors.red, end: true, width: 142 }) +
+  write(-140, 42, by, {
+    ...{ size: 20, color: colors.red, font: SERIF, italic: true },
+    ...{ width: 130, ink: 'name' },
+  }) +
+  write(140, 41, at, { size: 12, color: colors.red, end: true, width: 142, ink: 'time' }) +
   '</g></g>';
 
 // Where the torn stub of a cancelled ticket lies: the shift and the turn about the last fibre.

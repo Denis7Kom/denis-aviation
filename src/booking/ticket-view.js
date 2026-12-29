@@ -114,6 +114,39 @@ async function readGate(ticket) {
   return departureGate(ticket, gates, flight) || (ticket.gate ?? '');
 }
 
+// The signed stamps of a ticket, each with the time it was put: a second release is a new stamp.
+const signedStamps = ({ reference, status, ...ticket }) =>
+  Object.entries({
+    cancelled: status === 'cancelled' && (ticket.cancelledAt ?? 0),
+    replaced: ticket.airframeChange?.at ?? (ticket.replaces ? (ticket.replacedAt ?? 0) : false),
+    released: Boolean(ticket.released) && (ticket.releasedAt ?? 0),
+  })
+    .filter(([, at]) => at !== false)
+    .map(([kind, at]) => ({ kind, key: `${reference}:${kind}:${at}` }));
+
+// The stamps whose movement has already been played on this device (DA-FR-323).
+export function seenStamps(name = 'dk-seen-stamps') {
+  let seen = [];
+  try {
+    const saved = JSON.parse(localStorage.getItem(name));
+    if (Array.isArray(saved)) seen = saved;
+  } catch {
+    // Without the storage a stamp is played again after a reload.
+  }
+  // Gives the kinds of the stamps that are new here and remembers them.
+  return function take(ticket) {
+    const fresh = signedStamps(ticket).filter(({ key }) => !seen.includes(key));
+    if (!fresh.length) return [];
+    seen = [...seen, ...fresh.map(({ key }) => key)].slice(-150);
+    try {
+      localStorage.setItem(name, JSON.stringify(seen));
+    } catch {
+      // See above.
+    }
+    return fresh.map(({ kind }) => kind);
+  };
+}
+
 // Shows one ticket in `container`: the boarding pass, the fare and the download button. The ticket
 // that replaced another one stands under the cancelled one (DA-FR-195).
 export function ticketView(container) {
@@ -122,11 +155,14 @@ export function ticketView(container) {
   let shown = null;
   let movement = Promise.resolve();
   let settled = '';
+  let signing = null;
+  const takeStamps = seenStamps();
 
   function show(ticket, language, journeys = [], former = null) {
     container.hidden = !ticket;
     shown = ticket ? [ticket, language, journeys, former] : null;
     if (!ticket) {
+      signing?.abort();
       container.replaceChildren();
       drawn = '';
       settled = '';
@@ -155,6 +191,7 @@ export function ticketView(container) {
     const state = JSON.stringify([ticket.reference, language, facts, before]);
     if (state === drawn) return;
     drawn = state;
+    signing?.abort();
     const text = labels[language];
     const rows = node('dl', '', 'ticket-details');
     for (const [label, value] of [
@@ -213,12 +250,29 @@ export function ticketView(container) {
   }
   // Plays the issue of the ticket that is shown now (DA-FR-179).
   show.print = (play) => {
+    signing?.abort();
+    takeStamps(shown[0]);
     movement = play(container.querySelector('.pass-card')).catch(() => {});
   };
   // Plays the replacement of the ticket that is shown now (DA-FR-196).
   show.replace = (play) => {
     const pair = container.querySelector('.pass-pair');
-    if (pair) movement = play(pair).catch(() => {});
+    if (!pair) return;
+    takeStamps(shown[0]);
+    movement = play(pair).catch(() => {});
+  };
+  // Puts the signed stamps the passenger has not seen yet (DA-FR-323).
+  show.sign = (play) => {
+    const kinds = shown ? takeStamps(shown[0]) : [];
+    if (!kinds.length) return;
+    signing?.abort();
+    signing = new AbortController();
+    const { signal } = signing;
+    const card = [...container.querySelectorAll('.pass-card')].at(-1);
+    // The issue of a ticket (`print`) that follows at once takes the place of this movement.
+    movement = Promise.resolve()
+      .then(() => signal.aborted || play(card, kinds, signal))
+      .catch(() => {});
   };
   return show;
 }
