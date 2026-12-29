@@ -97,7 +97,7 @@ function card(item, locale, labels) {
   );
   node.dataset.state = item.state;
   if (last) node.append(logOf(item, locale, labels));
-  const index = models.findIndex(({ code }) => code === item.aircraft);
+  const index = models.findIndex(({ code, next }) => code === item.aircraft && !next);
   if (index >= 0) {
     const button = element('button', 'button', labels.model);
     button.type = 'button';

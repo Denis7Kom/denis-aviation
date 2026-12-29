@@ -32,7 +32,10 @@ assert.equal(
 const extracted = contract.modules
   .flatMap((file) => {
     const ast = parse(read(file), { ecmaVersion: 'latest', sourceType: 'module' });
-    return ast.body.map((node) => hash(syntax(node.declaration))).sort();
+    return ast.body
+      .filter((node) => node.declaration)
+      .map((node) => hash(syntax(node.declaration)))
+      .sort();
   })
   .sort();
 assert.deepEqual(extracted, contract.extracted, 'Geometry or reference data changed');

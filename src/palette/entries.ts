@@ -189,14 +189,20 @@ export function buildEntries(lang: Language, motion: boolean): Entry[] {
       path: `destinations/?airport=${icao}#airports`,
     };
   });
-  const hangar = fleet.map(({ code, name }, index): Entry => ({
-    id: 'aircraft-' + code,
-    kind: 'aircraft',
-    title: name,
-    note: code,
-    words: [name, code, name.replace(/\D*(\d+)/, '$1')],
-    path: `fleet/?aircraft=${index}#flying`,
-  }));
+  const hangar = fleet.flatMap(({ code, name, next }, index): Entry[] =>
+    next
+      ? []
+      : [
+          {
+            id: 'aircraft-' + code,
+            kind: 'aircraft',
+            title: name,
+            note: code,
+            words: [name, code, name.replace(/\D*(\d+)/, '$1')],
+            path: `fleet/?aircraft=${index}#flying`,
+          },
+        ],
+  );
   const settings: Entry[] = [
     ...LANGUAGES.map(([code, name, words]): Entry => ({
       id: 'lang-' + code,

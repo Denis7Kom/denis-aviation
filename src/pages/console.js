@@ -31,13 +31,16 @@ import { fleetLink, savedAircraft } from './fleet-links.js';
     'b777-300er': 0,
     'a330-900': 1,
     a339: 1,
-    'a330-300': 2,
-    a333: 2,
+    'a330-200': 6,
+    a332: 6,
     'a350-1000': 3,
     a35k: 3,
-    b737: 4,
-    'b737-700': 4,
-    'b737-7': 4,
+    b737: 7,
+    b738: 7,
+    'b737-800': 7,
+    e190: 8,
+    crj7: 9,
+    crj700: 9,
     a321: 5,
     'a321-200': 5,
   };
@@ -67,8 +70,8 @@ import { fleetLink, savedAircraft } from './fleet-links.js';
     let reply = '',
       error = false;
     const consoleItalian = {
-      'help — commands\npilot — profile\nflights — flight log\nhangar [b777 | a330-900 | a330-300 | a350-1000 | b737-700 | a321-200]\nfly RJFF BIKF — explore a flight\nwireframe — solid / wireframe\nmotion on | off — animations\nhud — control your aircraft\nclear — clear console':
-        'help — comandi\npilot — profilo\nflights — voli\nhangar [b777 | a330-900 | a330-300 | a350-1000 | b737-700 | a321-200]\nfly RJFF BIKF — mostra un volo\nwireframe — solido / wireframe\nmotion on | off — animazioni\nhud — controllo dell’aereo\nclear — pulisci la console',
+      'help — commands\npilot — profile\nflights — flight log\nhangar [b777 | a330-900 | a330-200 | a350-1000 | b737-800 | a321-200 | e190 | crj700]\nfly RJFF BIKF — explore a flight\nwireframe — solid / wireframe\nmotion on | off — animations\nhud — control your aircraft\nclear — clear console':
+        'help — comandi\npilot — profilo\nflights — voli\nhangar [b777 | a330-900 | a330-200 | a350-1000 | b737-800 | a321-200 | e190 | crj700]\nfly RJFF BIKF — mostra un volo\nwireframe — solido / wireframe\nmotion on | off — animazioni\nhud — controllo dell’aereo\nclear — pulisci la console',
       'Console cleared.': 'Console pulita.',
       'Aircraft not found. Type help.': 'Aeromobile non trovato. Digita help.',
       'hangar opened': 'hangar aperto',
@@ -86,8 +89,8 @@ import { fleetLink, savedAircraft } from './fleet-links.js';
     }
     if (cmd === 'help' && !parts.length)
       reply = say(
-        'help — команды\npilot — профиль\nflights — рейсы\nhangar [b777 | a330-900 | a330-300 | a350-1000 | b737-700 | a321-200]\nfly RJFF BIKF — показать рейс\nwireframe — объём / каркас\nmotion on | off — анимации\nhud — управление самолётом\nclear — очистить консоль',
-        'help — commands\npilot — profile\nflights — flight log\nhangar [b777 | a330-900 | a330-300 | a350-1000 | b737-700 | a321-200]\nfly RJFF BIKF — explore a flight\nwireframe — solid / wireframe\nmotion on | off — animations\nhud — control your aircraft\nclear — clear console',
+        'help — команды\npilot — профиль\nflights — рейсы\nhangar [b777 | a330-900 | a330-200 | a350-1000 | b737-800 | a321-200 | e190 | crj700]\nfly RJFF BIKF — показать рейс\nwireframe — объём / каркас\nmotion on | off — анимации\nhud — управление самолётом\nclear — очистить консоль',
+        'help — commands\npilot — profile\nflights — flight log\nhangar [b777 | a330-900 | a330-200 | a350-1000 | b737-800 | a321-200 | e190 | crj700]\nfly RJFF BIKF — explore a flight\nwireframe — solid / wireframe\nmotion on | off — animations\nhud — control your aircraft\nclear — clear console',
       );
     else if (cmd === 'pilot' && !parts.length)
       reply =

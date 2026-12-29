@@ -727,10 +727,15 @@
   var fleet = [
     { code: "B77W", name: "Boeing 777-300ER", len: 73.9, span: 64.8, r: 3.1, winglet: 0 },
     { code: "A339", name: "Airbus A330-900", len: 63.7, span: 64, r: 2.82, winglet: 3 },
-    { code: "A333", name: "Airbus A330-300", len: 63.7, span: 60.3, r: 2.82, winglet: 1.4 },
+    { code: "A333", name: "Airbus A330-300", len: 63.7, span: 60.3, r: 2.82, winglet: 1.4, next: 6 },
     { code: "A35K", name: "Airbus A350-1000", len: 73.8, span: 64.75, r: 2.98, winglet: 3.4 },
-    { code: "B737", name: "Boeing 737-700", len: 33.63, span: 35.8, r: 1.88, winglet: 2.4 },
-    { code: "A321", name: "Airbus A321-200", len: 44.51, span: 34.1, r: 1.975, winglet: 0.75 }
+    { code: "B737", name: "Boeing 737-700", len: 33.63, span: 35.8, r: 1.88, winglet: 2.4, next: 7 },
+    { code: "A321", name: "Airbus A321-200", len: 44.51, span: 34.1, r: 1.975, winglet: 0.75 },
+    { code: "A332", name: "Airbus A330-200", len: 58.8, span: 60.3, r: 2.82, winglet: 1.4 },
+    { code: "B738", name: "Boeing 737-800", len: 39.47, span: 35.8, r: 1.88, winglet: 2.4 },
+    { code: "E190", name: "Embraer E190", len: 36.24, span: 28.72, r: 1.505, winglet: 1.9 },
+    // The published 32.3 m reach to the tips of the tailplane; the fuselage is about a metre shorter.
+    { code: "CRJ7", name: "Bombardier CRJ700ER", len: 31.2, span: 23.24, r: 1.345, winglet: 1.6 }
   ];
 
   // src/data/airports.js
@@ -2067,14 +2072,18 @@
         path: `destinations/?airport=${icao}#airports`
       };
     });
-    const hangar = fleet.map(({ code, name }, index) => ({
-      id: "aircraft-" + code,
-      kind: "aircraft",
-      title: name,
-      note: code,
-      words: [name, code, name.replace(/\D*(\d+)/, "$1")],
-      path: `fleet/?aircraft=${index}#flying`
-    }));
+    const hangar = fleet.flatMap(
+      ({ code, name, next }, index) => next ? [] : [
+        {
+          id: "aircraft-" + code,
+          kind: "aircraft",
+          title: name,
+          note: code,
+          words: [name, code, name.replace(/\D*(\d+)/, "$1")],
+          path: `fleet/?aircraft=${index}#flying`
+        }
+      ]
+    );
     const settings = [
       ...LANGUAGES.map(([code, name, words]) => ({
         id: "lang-" + code,

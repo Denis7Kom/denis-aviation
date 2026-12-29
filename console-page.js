@@ -5,11 +5,17 @@
   var fleet = [
     { code: "B77W", name: "Boeing 777-300ER", len: 73.9, span: 64.8, r: 3.1, winglet: 0 },
     { code: "A339", name: "Airbus A330-900", len: 63.7, span: 64, r: 2.82, winglet: 3 },
-    { code: "A333", name: "Airbus A330-300", len: 63.7, span: 60.3, r: 2.82, winglet: 1.4 },
+    { code: "A333", name: "Airbus A330-300", len: 63.7, span: 60.3, r: 2.82, winglet: 1.4, next: 6 },
     { code: "A35K", name: "Airbus A350-1000", len: 73.8, span: 64.75, r: 2.98, winglet: 3.4 },
-    { code: "B737", name: "Boeing 737-700", len: 33.63, span: 35.8, r: 1.88, winglet: 2.4 },
-    { code: "A321", name: "Airbus A321-200", len: 44.51, span: 34.1, r: 1.975, winglet: 0.75 }
+    { code: "B737", name: "Boeing 737-700", len: 33.63, span: 35.8, r: 1.88, winglet: 2.4, next: 7 },
+    { code: "A321", name: "Airbus A321-200", len: 44.51, span: 34.1, r: 1.975, winglet: 0.75 },
+    { code: "A332", name: "Airbus A330-200", len: 58.8, span: 60.3, r: 2.82, winglet: 1.4 },
+    { code: "B738", name: "Boeing 737-800", len: 39.47, span: 35.8, r: 1.88, winglet: 2.4 },
+    { code: "E190", name: "Embraer E190", len: 36.24, span: 28.72, r: 1.505, winglet: 1.9 },
+    // The published 32.3 m reach to the tips of the tailplane; the fuselage is about a metre shorter.
+    { code: "CRJ7", name: "Bombardier CRJ700ER", len: 31.2, span: 23.24, r: 1.345, winglet: 1.6 }
   ];
+  var hangarIndex = (index) => fleet[index]?.next ?? (fleet[index] ? index : 0);
 
   // src/data/sample-flights.js
   var sampleFlights = [
@@ -302,8 +308,7 @@
     return (document.body?.dataset.siteRoot ?? "../") + "fleet/?" + query + "#flying";
   }
   function savedAircraft() {
-    const index = Number(window.DKAviation.read("dk-aviation-aircraft"));
-    return Number.isInteger(index) && fleet[index] ? index : 0;
+    return hangarIndex(Number(window.DKAviation.read("dk-aviation-aircraft")));
   }
 
   // src/pages/console.js
@@ -332,13 +337,16 @@
       "b777-300er": 0,
       "a330-900": 1,
       a339: 1,
-      "a330-300": 2,
-      a333: 2,
+      "a330-200": 6,
+      a332: 6,
       "a350-1000": 3,
       a35k: 3,
-      b737: 4,
-      "b737-700": 4,
-      "b737-7": 4,
+      b737: 7,
+      b738: 7,
+      "b737-800": 7,
+      e190: 8,
+      crj7: 9,
+      crj700: 9,
       a321: 5,
       "a321-200": 5
     };
@@ -365,7 +373,7 @@
       const parts = text.toLowerCase().split(/\s+/), cmd = parts.shift();
       let reply = "", error = false;
       const consoleItalian = {
-        "help — commands\npilot — profile\nflights — flight log\nhangar [b777 | a330-900 | a330-300 | a350-1000 | b737-700 | a321-200]\nfly RJFF BIKF — explore a flight\nwireframe — solid / wireframe\nmotion on | off — animations\nhud — control your aircraft\nclear — clear console": "help — comandi\npilot — profilo\nflights — voli\nhangar [b777 | a330-900 | a330-300 | a350-1000 | b737-700 | a321-200]\nfly RJFF BIKF — mostra un volo\nwireframe — solido / wireframe\nmotion on | off — animazioni\nhud — controllo dell’aereo\nclear — pulisci la console",
+        "help — commands\npilot — profile\nflights — flight log\nhangar [b777 | a330-900 | a330-200 | a350-1000 | b737-800 | a321-200 | e190 | crj700]\nfly RJFF BIKF — explore a flight\nwireframe — solid / wireframe\nmotion on | off — animations\nhud — control your aircraft\nclear — clear console": "help — comandi\npilot — profilo\nflights — voli\nhangar [b777 | a330-900 | a330-200 | a350-1000 | b737-800 | a321-200 | e190 | crj700]\nfly RJFF BIKF — mostra un volo\nwireframe — solido / wireframe\nmotion on | off — animazioni\nhud — controllo dell’aereo\nclear — pulisci la console",
         "Console cleared.": "Console pulita.",
         "Aircraft not found. Type help.": "Aeromobile non trovato. Digita help.",
         "hangar opened": "hangar aperto",
@@ -382,8 +390,8 @@
       }
       if (cmd === "help" && !parts.length)
         reply = say(
-          "help — команды\npilot — профиль\nflights — рейсы\nhangar [b777 | a330-900 | a330-300 | a350-1000 | b737-700 | a321-200]\nfly RJFF BIKF — показать рейс\nwireframe — объём / каркас\nmotion on | off — анимации\nhud — управление самолётом\nclear — очистить консоль",
-          "help — commands\npilot — profile\nflights — flight log\nhangar [b777 | a330-900 | a330-300 | a350-1000 | b737-700 | a321-200]\nfly RJFF BIKF — explore a flight\nwireframe — solid / wireframe\nmotion on | off — animations\nhud — control your aircraft\nclear — clear console"
+          "help — команды\npilot — профиль\nflights — рейсы\nhangar [b777 | a330-900 | a330-200 | a350-1000 | b737-800 | a321-200 | e190 | crj700]\nfly RJFF BIKF — показать рейс\nwireframe — объём / каркас\nmotion on | off — анимации\nhud — управление самолётом\nclear — очистить консоль",
+          "help — commands\npilot — profile\nflights — flight log\nhangar [b777 | a330-900 | a330-200 | a350-1000 | b737-800 | a321-200 | e190 | crj700]\nfly RJFF BIKF — explore a flight\nwireframe — solid / wireframe\nmotion on | off — animations\nhud — control your aircraft\nclear — clear console"
         );
       else if (cmd === "pilot" && !parts.length)
         reply = "Denis Komarov / VATSIM " + recordedHours(pilot_hours_default.pilotMinutes) + " h / Infinite Flight 1250+ h / VATRUS";
