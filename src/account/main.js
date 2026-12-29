@@ -64,7 +64,7 @@ const copy = {
     reversed: 'Начисление отменено',
     cancelled: 'Отменён',
     released: 'Допущен к вылету',
-    replaced: 'Замена рейса',
+    replaced: 'Замена борта',
     flights: 'Завершённые рейсы',
     hours: 'Часы полёта',
     distance: 'Расстояние, км',
@@ -102,7 +102,7 @@ const copy = {
     reversed: 'Credit reversed',
     cancelled: 'Cancelled',
     released: 'Released for departure',
-    replaced: 'Flight change',
+    replaced: 'New aircraft',
     flights: 'Completed flights',
     hours: 'Flight hours',
     distance: 'Distance, km',
@@ -140,7 +140,7 @@ const copy = {
     reversed: 'Accredito annullato',
     cancelled: 'Annullato',
     released: 'Autorizzato alla partenza',
-    replaced: 'Cambio volo',
+    replaced: 'Cambio aereo',
     flights: 'Voli completati',
     hours: 'Ore di volo',
     distance: 'Distanza, km',
@@ -411,7 +411,7 @@ function render(data) {
     const chip = node(
       'span',
       t(
-        state === 'pending' && ticket.replaces
+        state === 'pending' && (ticket.replaces || ticket.airframeChange)
           ? 'replaced'
           : ({ pending: 'ticketActive', credited: 'ticketFlown' }[state] ?? state),
       ),
@@ -424,7 +424,7 @@ function render(data) {
     open.className = 'button';
     open.setAttribute('aria-label', `${t('openTicket')}: ${route}, ${ticket.seat}`);
     open.dataset.ticketReference = ticket.reference;
-    // Only the fact of the release, without who has signed it (DA-FR-288).
+    // The fact of the release; who has signed it stands on the ticket itself (DA-FR-322).
     if (ticket.released && state === 'pending') {
       const mark = node('small', t('released'));
       mark.className = 'released';

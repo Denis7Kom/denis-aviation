@@ -21,6 +21,8 @@ const labels = {
     aircraft: 'Билет отменён в связи с заменой воздушного судна. Взамен оформлен новый билет.',
     change: (from, to) =>
       `В связи с заменой воздушного судна (${from} на ${to}) ваш билет переоформлен без доплаты.`,
+    airframe: ({ from, to }) =>
+      `Рейс выполнит другой борт: ${to} вместо ${from}. Билет и место остаются прежними.`,
     sameSeat: (seat) => `Место сохранено: ${seat}.`,
     newSeat: (from, to) => `Новое место: ${to}, ранее ${from}.`,
   },
@@ -43,6 +45,8 @@ const labels = {
       'This ticket has been cancelled due to a change of aircraft. A new ticket has been issued.',
     change: (from, to) =>
       `Due to a change of aircraft (${from} to ${to}) your ticket has been reissued at no extra cost.`,
+    airframe: ({ from, to }) =>
+      `Another aircraft will operate the flight: ${to} instead of ${from}. Your ticket and seat stay the same.`,
     sameSeat: (seat) => `Your seat is unchanged: ${seat}.`,
     newSeat: (from, to) => `New seat: ${to}, previously ${from}.`,
   },
@@ -64,6 +68,8 @@ const labels = {
     aircraft: 'Biglietto annullato per cambio di aeromobile. È stato emesso un nuovo biglietto.',
     change: (from, to) =>
       `Per un cambio di aeromobile (da ${from} a ${to}) il tuo biglietto è stato riemesso senza costi aggiuntivi.`,
+    airframe: ({ from, to }) =>
+      `Il volo sarà operato da un altro aereo: ${to} al posto di ${from}. Biglietto e posto restano invariati.`,
     sameSeat: (seat) => `Il posto è invariato: ${seat}.`,
     newSeat: (from, to) => `Nuovo posto: ${to}, prima ${from}.`,
   },
@@ -200,7 +206,9 @@ export function ticketView(container) {
           (place(before) === place(facts)
             ? text.sameSeat(place(facts))
             : text.newSeat(place(before), place(facts)))
-        : '';
+        : ticket.airframeChange
+          ? text.airframe(ticket.airframeChange)
+          : '';
     news.hidden = !news.textContent;
   }
   // Plays the issue of the ticket that is shown now (DA-FR-179).

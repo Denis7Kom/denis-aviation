@@ -6717,9 +6717,9 @@
           "p",
           {},
           say3(
-            "Имена пассажиров и заявки нельзя передавать другим. Ваши действия записываются в закрытый журнал. Принимая приглашение, вы соглашаетесь с ",
-            "Names of passengers and requests must not be passed on. Your actions are written to a closed log. By accepting you agree to the ",
-            "I nomi dei passeggeri e le richieste non vanno condivisi. Le tue azioni finiscono in un registro chiuso. Accettando approvi l’"
+            "Имена пассажиров и заявки нельзя передавать другим. Ваши действия записываются в закрытый журнал. Если вы допустите рейс, ваше имя увидят его пассажиры. Принимая приглашение, вы соглашаетесь с ",
+            "Names of passengers and requests must not be passed on. Your actions are written to a closed log. If you release a flight, its passengers see your name. By accepting you agree to the ",
+            "I nomi dei passeggeri e le richieste non vanno condivisi. Le tue azioni finiscono in un registro chiuso. Se autorizzi un volo, i suoi passeggeri vedono il tuo nome. Accettando approvi l’"
           ),
           policy,
           "."
