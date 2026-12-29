@@ -44,7 +44,7 @@ export async function ensureTelegramTables(db) {
 // Telegram allows a caption of 1024 characters under a photo.
 const CAPTION_MAX = 1024;
 
-// The words under the picture, in the HTML of Telegram (DA-FR-307).
+// The words under the picture, in the HTML of Telegram (DA-FR-311).
 export function noticeText(kind, detail = '') {
   const { sign, title, body, change } = noticeContent(kind, detail);
   const [before, now] = change ?? [];

@@ -2,16 +2,25 @@
    style.css keeps opaque colours for every browser; this file puts glass over them where the browser
    can blur and the visitor has not asked for solid colours. Cards with data stay calm. */
 :root {
-  --glass-tint: linear-gradient(#bcd9ff2e, #bcd9ff0d), #0d1c3380;
-  --glass-dense: linear-gradient(160deg, #bcd9ff24, #bcd9ff08 45%), #0b1830ad;
+  --glass-tint:
+    linear-gradient(rgb(var(--slate-87) / 0.18), rgb(var(--slate-87) / 0.05)),
+    rgb(var(--slate-8) / 0.5);
+  --glass-dense:
+    linear-gradient(160deg, rgb(var(--slate-87) / 0.14), rgb(var(--slate-87) / 0.03) 45%),
+    rgb(var(--slate-9b) / 0.68);
   --glass-blur: blur(12px) saturate(2) brightness(0.7);
   --glass-thick: blur(28px) saturate(2) brightness(0.5);
   --glass-strip: blur(10px) brightness(0.75);
-  --glass-shade: linear-gradient(#050a12d9, #050a12b0 55%, #050a1200);
+  --glass-shade: linear-gradient(
+    rgb(var(--slate-2) / 0.85),
+    rgb(var(--slate-2) / 0.69) 55%,
+    rgb(var(--slate-2) / 0)
+  );
   --glass-rim:
-    inset 0 1px 1px -0.5px #ffffffa6, inset 0 -1px 1px -0.5px #ffffff57,
-    inset 1px 0 1px -0.5px #ffffff33, inset -1px 0 1px -0.5px #ffffff33;
-  --glass-drop: 0 10px 30px -8px #000000a6, 0 0 0 0.5px #00000080;
+    inset 0 1px 1px -0.5px rgb(var(--white) / 0.65),
+    inset 0 -1px 1px -0.5px rgb(var(--white) / 0.34),
+    inset 1px 0 1px -0.5px rgb(var(--white) / 0.2), inset -1px 0 1px -0.5px rgb(var(--white) / 0.2);
+  --glass-drop: 0 10px 30px -8px rgb(var(--black) / 0.65), 0 0 0 0.5px rgb(var(--black) / 0.5);
   /* A spring: a little past the place and back. */
   --spring: linear(
     0,
@@ -32,23 +41,23 @@
 /* Solid colours for those who ask for them; a browser that does not know the question keeps the glass. */
 @media (prefers-reduced-transparency: reduce) {
   :root {
-    --glass-tint: #0f1d34;
-    --glass-dense: #0f1d34;
+    --glass-tint: rgb(var(--slate-9b));
+    --glass-dense: rgb(var(--slate-9b));
     --glass-blur: none;
     --glass-thick: none;
     --glass-strip: none;
-    --glass-shade: #050a12;
+    --glass-shade: rgb(var(--slate-2));
   }
 }
 @media (prefers-contrast: more) {
   :root {
-    --glass-tint: #0a1424;
-    --glass-dense: #0a1424;
+    --glass-tint: rgb(var(--slate-8));
+    --glass-dense: rgb(var(--slate-8));
     --glass-blur: none;
     --glass-thick: none;
     --glass-strip: none;
-    --glass-shade: #050a12;
-    --glass-rim: inset 0 0 0 1px #a9cdf8;
+    --glass-shade: rgb(var(--slate-2));
+    --glass-rim: inset 0 0 0 1px rgb(var(--blue-79));
   }
 }
 
@@ -72,7 +81,7 @@
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  background: linear-gradient(#5f9de047, #3f7cc43d);
+  background: linear-gradient(rgb(var(--blue-63) / 0.28), rgb(var(--blue-51) / 0.24));
   box-shadow: var(--glass-rim);
   content: '';
 }
@@ -98,8 +107,8 @@
     background: var(--glass-shade);
     -webkit-backdrop-filter: var(--glass-strip);
     backdrop-filter: var(--glass-strip);
-    -webkit-mask: linear-gradient(#000 64%, #0000);
-    mask: linear-gradient(#000 64%, #0000);
+    -webkit-mask: linear-gradient(rgb(var(--black)) 64%, rgb(var(--black) / 0));
+    mask: linear-gradient(rgb(var(--black)) 64%, rgb(var(--black) / 0));
     content: '';
   }
   #search-open,
@@ -131,27 +140,27 @@
   .language[open] summary,
   #help-open:is(:hover, [aria-current='page']) {
     border-color: transparent;
-    background: #24508aa6;
+    background: rgb(var(--blue-32) / 0.65);
   }
   dialog.palette::backdrop,
   .plan-dialog::backdrop {
-    background: #02050b8c;
+    background: rgb(var(--slate-2) / 0.55);
   }
   /* Small captions stay readable over a white ticket or a photo of clouds. */
   dialog.palette :is(small, p, .palette-keys),
   .guide-card :is(.guide-step, li),
   .brand small {
-    color: #c3d2e6;
+    color: rgb(var(--slate-83));
   }
   .palette .palette-mark {
-    background: #4f93e052;
+    background: rgb(var(--blue-60b) / 0.32);
     box-shadow: var(--glass-rim);
   }
   /* Secondary buttons: a thin pane without blur, so that a long page costs nothing. */
   .button:not(.primary, .text, .danger, :disabled),
   .guide-actions button:not([data-guide-next], [data-guide-stop]) {
-    border-color: #a9cdf83d;
-    background: linear-gradient(#a9cdf824, #a9cdf80f);
+    border-color: rgb(var(--blue-79) / 0.24);
+    background: linear-gradient(rgb(var(--blue-79) / 0.14), rgb(var(--blue-79) / 0.06));
     box-shadow: var(--glass-rim);
   }
   .hero .button:not(.primary, .text) {
@@ -159,19 +168,19 @@
     backdrop-filter: blur(10px) saturate(1.6) brightness(0.7);
   }
   .button:not(.primary, .text, .danger, :disabled):hover {
-    background: linear-gradient(#a9cdf83d, #a9cdf81f);
+    background: linear-gradient(rgb(var(--blue-79) / 0.24), rgb(var(--blue-79) / 0.12));
   }
   .button.primary:not(:disabled),
   .guide-actions [data-guide-next],
   .guide-invite p + button {
-    background: linear-gradient(#b4d9ff, #7dbbfb);
+    background: linear-gradient(rgb(var(--blue-86)), rgb(var(--blue-74)));
     box-shadow:
-      inset 0 1px 1px -0.5px #fff,
-      inset 0 -2px 4px -2px #ffffffb3,
-      0 8px 22px -10px #5aa8f5b3;
+      inset 0 1px 1px -0.5px rgb(var(--white)),
+      inset 0 -2px 4px -2px rgb(var(--white) / 0.7),
+      0 8px 22px -10px rgb(var(--blue-70) / 0.7);
   }
   .button.primary:not(:disabled):hover {
-    background: linear-gradient(#cbe5ff, #97caff);
+    background: linear-gradient(rgb(var(--slate-90b)), rgb(var(--blue-79b)));
   }
   @media (min-width: 951px) {
     .nav-links,
@@ -184,7 +193,7 @@
     }
     .nav-cabinet:is(:hover, [aria-current='page']) {
       border-color: transparent;
-      background: #24508aa6;
+      background: rgb(var(--blue-32) / 0.65);
     }
   }
   @media (max-width: 950px) {
@@ -213,7 +222,7 @@
     .nav-links a,
     .nav-cabinet {
       border-radius: 27px;
-      color: #c3d2e6;
+      color: rgb(var(--slate-83));
     }
     /* The end of the page fades under the floating menu. */
     body::after {
@@ -221,7 +230,7 @@
       inset: auto 0 0;
       z-index: 29;
       height: calc(92px + env(safe-area-inset-bottom));
-      background: linear-gradient(#05080e00, #05080ed9);
+      background: linear-gradient(rgb(var(--slate-2) / 0), rgb(var(--slate-2) / 0.85));
       pointer-events: none;
       content: '';
     }
@@ -238,21 +247,21 @@
     width: 28px;
     height: 24px;
     border-radius: 99px;
-    box-shadow: 0 1px 4px #0006;
+    box-shadow: 0 1px 4px rgb(var(--black) / 0.4);
   }
   .switch[aria-checked='true']::after {
-    background: #fff;
+    background: rgb(var(--white));
     transform: translateX(16px);
   }
   .switch[aria-checked='true']::before {
-    border-color: #62b0ff;
-    background: #3f8fe0;
+    border-color: rgb(var(--blue-70));
+    background: rgb(var(--blue-60b));
   }
   .switch:not(:disabled):active::after {
-    background: #ffffff59;
+    background: rgb(var(--white) / 0.35);
     box-shadow:
       var(--glass-rim),
-      0 2px 8px #0008;
+      0 2px 8px rgb(var(--black) / 0.533);
     scale: 1.25;
   }
   /* The light on the rim follows the pointer (glass.js gives its place). */
@@ -265,7 +274,11 @@
     position: absolute;
     inset: 0;
     border-radius: inherit;
-    background: radial-gradient(circle 90px at var(--lx) var(--ly), #ffffff2e, #fff0);
+    background: radial-gradient(
+      circle 90px at var(--lx) var(--ly),
+      rgb(var(--white) / 0.18),
+      rgb(var(--white) / 0)
+    );
     pointer-events: none;
     content: '';
   }
@@ -288,7 +301,7 @@
       background 0.2s;
   }
   html:not(.motion-off) .glass-drop[data-held]::before {
-    background: linear-gradient(#cfe5ff4d, #9cc8ff2e);
+    background: linear-gradient(rgb(var(--slate-90b) / 0.3), rgb(var(--blue-79b) / 0.18));
     scale: 1.08 1.14;
   }
   html:not(.motion-off) .switch::after {

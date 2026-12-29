@@ -168,8 +168,9 @@ Accessibility requirements DA-A11Y-01–10 and cases A11Y-01–10 extend DA-NFR-
 - #48: DA-FR-147 → TCS-NOT-15; `src/account/channels.js`, `tests/push-switch.cjs`.
 - #336: DA-NFR-011 → TCS-TRACK-09; `booking-service/vatsim.js`, `booking-service/firestore.js`, `tests/network-tracker.cjs`.
 - #415: DA-SC-129 to 132 → DA-UC-71, 74 → TCS-NAV-11 to 13, DA-FR-302 to 305: `scripts/build-pages.mjs`, `page-shell.js`, `request-status.js`, `src/pages/account.html`, `src/account/`, `src/palette/entries.ts`.
+- #417: DA-SC-133, 134 → DA-UC-84, 86 → TCS-COLOUR-01, 02, TCS-FIT-01, DA-FR-306 to 308; `style.css`, `site-guide.css`, `touch.css`, `docs/DESIGN_SYSTEM.md`, `docs/ACCESSIBILITY_SPEC.md`, `tests/colour-tokens.cjs`.
 - #420: DA-SC-19 → DA-UC-26 → TCS-ADM-01, DA-FR-131; `src/admin/flight-data.js`, `src/admin/main.js`, `src/admin/copy.js`, `tests/admin-flight-data.cjs`.
 - #422: DA-SC-82 → DA-UC-59 → TCS-RTE-03, DA-FR-215; `src/pages/admin.html`, `admin.css`, `tests/route-finder.cjs`.
 - #424: DA-SC-135 → DA-UC-71 → TCS-NAV-14, DA-FR-309; `src/account/loading.js`, `src/account/main.js`, `src/account/requests.js`, `style.css`, `tests/cabinet.cjs`.
 - #428: DA-UC-71 → TCS-NAV-05, DA-FR-154, 303; `src/pages/account.html`, `style.css`, `tests/cabinet.cjs`.
-- #429: DA-SC-133, 134 → DA-UC-86 → TCS-NOT-16, 17, DA-FR-149, 306, 307; `telegram-notifier/`, `sw.js`, `requests.js`, `assets/notices/`, `tests/purchase-notices.cjs`.
+- #429: DA-SC-136, 137 → DA-UC-87 → TCS-NOT-16, 17, DA-FR-149, 310, 311; `telegram-notifier/`, `sw.js`, `requests.js`, `assets/notices/`, `tests/purchase-notices.cjs`.

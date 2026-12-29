@@ -35,8 +35,8 @@ const SHELL = [
   './glass.css?v=431',
   './glass.js?v=431',
   './home-board.js?v=431',
-  './site-guide.css?v=22',
-  './aviation-resources.css?v=2',
+  './site-guide.css?v=23',
+  './aviation-resources.css?v=3',
   './site-guide.js?v=431',
   './photo-slideshow.js?v=67',
   './gallery-data.js?v=photos-43',
@@ -312,7 +312,7 @@ self.addEventListener('push', (event) => {
         : data.language === 'en'
           ? 'Open requests to see what changed.'
           : 'Открой заявки, чтобы посмотреть изменения.';
-  // The picture tells the kind of the notice (DA-FR-307): the names of telegram-notifier/notice-text.js.
+  // The picture tells the kind of the notice (DA-FR-311): the names of telegram-notifier/notice-text.js.
   const lost = data.kind === 'aircraft' && !flight.seat;
   const picture = lost ? 'cancelled' : data.kind === 'request' ? 'status' : data.kind;
   const open = { ru: 'Открыть', en: 'Open', it: 'Apri' };

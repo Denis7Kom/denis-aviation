@@ -24,7 +24,7 @@ async function announceRegistration(db, flight, gate, now) {
   await once(db, id, noticeForAll(db, flight.id, 'registration', detail), now);
 }
 
-// The passenger gets the ticket, the owner hears that it was bought (DA-FR-149, DA-FR-306).
+// The passenger gets the ticket, the owner hears that it was bought (DA-FR-149, DA-FR-310).
 // `flights` maps the flight that is on now and the published ones to their departure gates.
 async function announceTickets(db, token, flights, fetcher, now, left) {
   if (!flights.size) return;

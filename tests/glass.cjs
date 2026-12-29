@@ -15,7 +15,11 @@ for (const question of ['prefers-reduced-transparency: reduce', 'prefers-contras
   assert.ok(start >= 0, question);
   const answer = css.slice(start, css.indexOf('\n}\n', start));
   for (const name of ['tint', 'dense', 'shade'])
-    assert.match(answer, new RegExp(`--glass-${name}: #[\\da-f]{6};`), `${question}: ${name}`);
+    assert.match(
+      answer,
+      new RegExp(`--glass-${name}: rgb\\(var\\(--[\\w-]+\\)\\);`),
+      `${question}: ${name}`,
+    );
   for (const name of ['blur', 'thick', 'strip'])
     assert.match(answer, new RegExp(`--glass-${name}: none;`), `${question}: ${name}`);
 }

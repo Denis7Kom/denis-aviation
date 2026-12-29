@@ -3,7 +3,7 @@ const { readFileSync, readdirSync, statSync } = require('node:fs');
 const vm = require('node:vm');
 const { memoryD1 } = require('./helpers/memory-d1.cjs');
 
-// DA-FR-306, 307 / TCS-NOT-16, 17: the owner hears of every ticket; every notice has its picture.
+// DA-FR-310, 311 / TCS-NOT-16, 17: the owner hears of every ticket; every notice has its picture.
 async function main() {
   const { scanFlight } = await import('../telegram-notifier/flight-notices.js');
   const { runBrowserPush } = await import('../telegram-notifier/browser-push.js');

@@ -10,8 +10,8 @@ const rule = (selector) => {
 };
 assert.match(rule('.button'), /min-height: 48px/);
 assert.match(rule('.button'), /border-radius: 12px/);
-assert.match(rule('.button.primary'), /background: #8cc4ff/);
-assert.match(rule('.button.danger'), /color: #ff9b92/);
+assert.match(rule('.button.primary'), /background: rgb\(var\(--blue-77\)\)/);
+assert.match(rule('.button.danger'), /color: rgb\(var\(--red-74\)\)/);
 assert.ok(css.includes('.button:disabled'), 'disabled kind exists');
 
 // The data removal lives in the cabinet (#218).

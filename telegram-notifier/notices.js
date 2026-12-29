@@ -45,7 +45,7 @@ export function noticeForTopic(db, topic, subject, kind, detail) {
 // account identifier has no `@`.
 export const OWNER_CHAT = '@owner';
 
-// What the owner is told as the administrator (DA-FR-306): the chat of the requests, the devices
+// What the owner is told as the administrator (DA-FR-310): the chat of the requests, the devices
 // registered under the administrator's account and, when it is on, the letters to it.
 export function noticeForOwner(db, subject, kind, detail) {
   return [

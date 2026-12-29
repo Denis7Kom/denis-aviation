@@ -4,7 +4,7 @@ import { aircraftName } from '../src/data/aircraft-types.js';
 export const SITE = 'https://denis7kom.github.io/denis-aviation/';
 const REPLY_MAX = 150;
 
-// The picture tells the kind of a notice before a word is read (DA-FR-307); sw.js has the same names.
+// The picture tells the kind of a notice before a word is read (DA-FR-311); sw.js has the same names.
 // `sign` opens the Telegram message, `accent` is the line and the button of the letter.
 const looks = {
   ticket: { sign: '🎫', accent: '#1A55B0' },
