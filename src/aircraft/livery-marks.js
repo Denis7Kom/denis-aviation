@@ -1,5 +1,5 @@
 /**
- * Letters and signs of the liveries with even edges (DA-FR-325): width, height and the outline as
+ * Letters and signs of the liveries with even edges (DA-FR-352): width, height and the outline as
  * bands one under another. A band is described by its upper and lower edge, and an edge by three
  * numbers: how far down it lies and where it starts and ends across. Edges that continue one another
  * are separated by commas, the first in full and the others as differences; semicolons part the runs.

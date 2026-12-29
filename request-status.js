@@ -1,5 +1,5 @@
 // The signed-in person on the «Кабинет» button of every page and at the top of the cabinet
-// (DA-FR-247, 248, 303).
+// (DA-FR-247, 248, 303), and in the menu under the button (DA-FR-323).
 const config = {
   apiKey: 'AIzaSyDNhB8EMckVFlh3r2hSJr9KRZv6Pjlv65w',
   authDomain: 'denis-komarov---aviation.firebaseapp.com',
@@ -8,6 +8,7 @@ const config = {
   messagingSenderId: '700960122590',
 };
 const cabinet = document.querySelector('.nav-cabinet');
+const menu = document.querySelector('.profile-menu');
 const person = document.querySelector('[data-cabinet-person]');
 // Who sees the «Админка» item (DA-FR-177). The server and the database rules check the owner again.
 const isOwner = (user) =>
@@ -23,7 +24,7 @@ function isStaff(user) {
     return false;
   }
 }
-let signedIn = null; // { name, email, photo, admin, signOut }
+let signedIn = null; // { user, name, email, photo, admin, signOut }
 // The photo of the Google account comes straight from Google and is not stored (DA-FR-248).
 function photoOf(address) {
   try {
@@ -56,19 +57,46 @@ function face() {
   avatar.append(photo);
   return avatar;
 }
+// The nearest ticket is read when a signed-in person reaches for the menu, not on every page.
+let ticketReady;
+function loadTicket() {
+  ticketReady ??= new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = document.body.dataset.siteRoot + 'profile-ticket.js?v=450';
+    script.addEventListener('load', resolve);
+    script.addEventListener('error', reject);
+    document.head.append(script);
+  });
+  return ticketReady;
+}
+async function askTicket() {
+  if (!signedIn && !ticketReady) return;
+  try {
+    await loadTicket();
+    document.dispatchEvent(new CustomEvent('aviation:profile', { detail: signedIn?.user ?? null }));
+  } catch {
+    // Without a connection the links still work; the next press tries again.
+    ticketReady = undefined;
+  }
+}
+function renderMenu() {
+  if (!menu) return;
+  const part = (name) => menu.querySelector(`[data-profile-${name}]`);
+  part('signed').hidden = !signedIn;
+  part('guest').hidden = !!signedIn;
+  part('face').replaceChildren(...(signedIn ? [face()] : []));
+  part('name').textContent = signedIn?.name || signedIn?.email || '';
+  part('admin').hidden = !signedIn?.admin;
+}
 function renderCabinet() {
   if (cabinet) {
-    for (const old of cabinet.querySelectorAll('.cabinet-avatar, .cabinet-name')) old.remove();
+    for (const old of cabinet.querySelectorAll('.cabinet-avatar')) old.remove();
     cabinet.toggleAttribute('data-signed', !!signedIn);
     if (signedIn) {
-      const name = document.createElement('span');
-      name.className = 'cabinet-name';
-      name.textContent = (signedIn.name || signedIn.email).split(/[\s@]+/)[0];
-      const label = cabinet.querySelector('.cabinet-label');
-      label.before(face());
-      label.after(name);
+      cabinet.querySelector('.cabinet-label').before(face());
     }
   }
+  renderMenu();
   if (!person) return;
   person.hidden = !signedIn;
   person.querySelector('[data-cabinet-face]').replaceChildren(...(signedIn ? [face()] : []));
@@ -78,6 +106,12 @@ function renderCabinet() {
 person
   ?.querySelector('[data-cabinet-signout]')
   .addEventListener('click', () => signedIn?.signOut());
+menu?.parentElement.addEventListener('toggle', ({ target }) => {
+  renderMenu();
+  if (target.open) askTicket();
+});
+cabinet?.addEventListener('pointerenter', askTicket);
+menu?.querySelector('[data-profile-signout]').addEventListener('click', () => signedIn?.signOut());
 (async () => {
   try {
     const [appSdk, authSdk] = await Promise.all([
@@ -89,6 +123,7 @@ person
     authSdk.onAuthStateChanged(auth, (user) => {
       signedIn = user
         ? {
+            user,
             name: user.displayName || '',
             email: user.email || '',
             photo: photoOf(user.photoURL),
@@ -97,6 +132,8 @@ person
           }
         : null;
       renderCabinet();
+      // The ticket of the former account leaves the menu; an open menu asks for the new one.
+      if (ticketReady || menu?.parentElement.open) askTicket();
     });
   } catch {
     // Without the sign-in service the button still opens the cabinet.

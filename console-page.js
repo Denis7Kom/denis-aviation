@@ -315,6 +315,7 @@
   (() => {
     const $ = (selector) => document.querySelector(selector);
     const $$ = (selector) => [...document.querySelectorAll(selector)];
+    const { siteRoot } = document.body.dataset;
     const { read, setMotion } = window.DKAviation;
     const commandInput = $("#console-input"), commandOutput = $("#console-output");
     const commandHistory = [];
@@ -417,7 +418,7 @@
             "Flight not in logbook. Type flights."
           );
         } else {
-          location.assign("../destinations/?route=" + i + "#logbook");
+          location.assign(siteRoot + "destinations/?route=" + i + "#logbook");
           reply = flights[i][lang === "it" ? "en" : lang] + " / " + flights[i].duration;
         }
       } else if (cmd === "wireframe" && !parts.length) {
@@ -428,7 +429,7 @@
         setMotion(parts[0] === "on");
         reply = "MOTION " + parts[0].toUpperCase();
       } else if (cmd === "hud" && !parts.length) {
-        location.assign("../game/#atc");
+        location.assign(siteRoot + "game/#atc");
         reply = say(
           "AFL246 связан с радаром. Крен меняет курс; тангаж — высоту.",
           "AFL246 is linked to radar. Bank changes heading; pitch changes altitude."

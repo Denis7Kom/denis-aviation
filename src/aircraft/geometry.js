@@ -229,7 +229,7 @@ export function airframe(a) {
     };
   const s = airframe.specs[a.code];
   // The wing, its engines and the main gear keep their distance from each other and stand where
-  // the wheelbase puts them (DA-FR-326).
+  // the wheelbase puts them (DA-FR-353).
   if (s.wingZ && !s.nose) {
     s.ez += s.wingZ;
     s.gearZ += s.wingZ;
@@ -1094,7 +1094,7 @@ export function buildPlane(a, wireframe = false) {
       AEROFLOT: [24, 51, 105],
       American: [226, 231, 236],
     }[airline],
-    // A door is only an outline, so that the paint and the letters run through it (DA-FR-324).
+    // A door is only an outline, so that the paint and the letters run through it (DA-FR-351).
     outlineColor = airline === 'Lufthansa' ? [150, 165, 190] : [87, 103, 120],
     wingColor = [150, 171, 194],
     dark = [12, 27, 44],
@@ -1161,7 +1161,7 @@ export function buildPlane(a, wireframe = false) {
     ];
   }
   // Paint is cut out of the skin itself: a convex outline in the side view, metres from the nose and
-  // height, is projected on the given faces and lies just above them (DA-FR-324).
+  // height, is projected on the given faces and lies just above them (DA-FR-351).
   function paint(targets, outline, color, lift = 0.012, side = 0) {
     if (wireframe) return;
     const shape = outline.map(([d, y]) => [d - half, y]);
@@ -2351,7 +2351,7 @@ export function buildPlane(a, wireframe = false) {
       engineWing = p.map((v, i) => v + t * (q[i] - v));
     }
     // The pylon is a lofted body with a rounded nose and a thin tail. Under a wing it stands on the
-    // cowling, at the tail of a fuselage it lies between the skin and the cowling (DA-FR-327).
+    // cowling, at the tail of a fuselage it lies between the skin and the cowling (DA-FR-354).
     const width = spec.narrow ? 0.19 : 0.33,
       profile = [
         [0, 0],

@@ -3354,6 +3354,11 @@ ${table}
   }
   for (const place2 of [nearest, root.querySelector("[data-account-tickets]")])
     place2.addEventListener("click", openTicket);
+  function openLinked() {
+    if (location.hash !== "#ticket" || !lastData) return;
+    nearest.querySelector("[data-ticket-reference]")?.click();
+  }
+  window.addEventListener("hashchange", openLinked);
   scrollBox(ticketsBox, root.querySelector("[data-account-tickets]"));
   function setDataStatus(key) {
     dataStatus.dataset.code = key;
@@ -3478,6 +3483,7 @@ ${table}
       if (id !== generation) return;
     }
     render(data);
+    openLinked();
     telegramRefresh();
     channels.refresh();
     setStatus("");

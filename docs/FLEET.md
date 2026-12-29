@@ -42,7 +42,7 @@ What each model of the hangar is compared with (DA-FR-314). A photograph is open
 
 Letters are drawn from Manrope, the typeface of the site, and from the earlier marks; they are not the typefaces of the airlines.
 
-Corrected on 2026-12-29 (DA-FR-325 to 327): stepped edges of the letters, hexagonal cabin windows, long and thin pylons, and the wings of the Boeing 777-300ER, A330 and A350, which stood about five metres too far aft. The place was read on a straight side photograph of the A330-200; the wheelbase of the Boeing 777-300ER, 31.2 m, is confirmed by a table of ICAO. The wheelbases used for the A330-200 (22.2 m), A330-900 (25.4 m) and A350-1000 (32.5 m) are **not** confirmed by a document yet.
+Corrected on 2026-12-29 (DA-FR-352 to 354): stepped edges of the letters, hexagonal cabin windows, long and thin pylons, and the wings of the Boeing 777-300ER, A330 and A350, which stood about five metres too far aft. The place was read on a straight side photograph of the A330-200; the wheelbase of the Boeing 777-300ER, 31.2 m, is confirmed by a table of ICAO. The wheelbases used for the A330-200 (22.2 m), A330-900 (25.4 m) and A350-1000 (32.5 m) are **not** confirmed by a document yet.
 
 Still open: the nose of the Boeing 737 has creases under the windscreen; the documents of the manufacturers could not be opened.
 

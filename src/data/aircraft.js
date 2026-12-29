@@ -1,6 +1,6 @@
 /**
  * Fleet indices are persistent references in the flight log. Append; do not reorder.
- * `next` marks a model that is no longer shown in the hangar (DA-FR-323).
+ * `next` marks a model that is no longer shown in the hangar (DA-FR-350).
  */
 export const fleet = [
   { code: 'B77W', name: 'Boeing 777-300ER', len: 73.9, span: 64.8, r: 3.1, winglet: 0 },

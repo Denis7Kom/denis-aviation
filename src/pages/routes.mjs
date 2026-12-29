@@ -3,14 +3,15 @@ export const routes = {
     path: './',
     label: ['Главная', 'Home', 'Home'],
     description: 'Denis Komarov’s virtual aviation portfolio and flight experience.',
+    parts: ['pilot', 'contact'],
     scripts: [
       'photo-slideshow.js?v=67',
       'home-sky.js?v=67',
-      'live-flight.js?v=450',
-      'booking-page.js?v=450',
+      'live-flight.js?v=452',
+      'booking-page.js?v=452',
       'home-radar.js?v=269',
-      'home-board.js?v=450',
-      'home-motion.js?v=450',
+      'home-board.js?v=452',
+      'home-motion.js?v=452',
     ],
   },
   booking: {
@@ -18,7 +19,7 @@ export const routes = {
     redirect: 'flights/#sim-reservations',
     label: ['Бронирование', 'Booking', 'Prenotazione'],
     description: 'Reserve a simulator flight seat and view your private ticket.',
-    scripts: ['booking-page.js?v=450'],
+    scripts: ['booking-page.js?v=452'],
   },
   // The address of messages sent before the four sections (DA-FR-254).
   tickets: {
@@ -37,39 +38,39 @@ export const routes = {
     path: 'account/',
     label: ['Кабинет', 'Cabinet', 'Area personale'],
     description: 'SkyClub tiers, private simulator tickets and completed journeys.',
-    scripts: ['earth-data.js?v=67', 'account-page.js?v=450'],
+    scripts: ['earth-data.js?v=67', 'account-page.js?v=452'],
   },
   admin: {
     path: 'admin/',
     label: ['Админ-панель', 'Admin panel', 'Pannello admin'],
     description: 'Owner-only administrator panel: tickets and manifest of the current flight.',
-    scripts: ['earth-data.js?v=67', 'admin-page.js?v=450'],
+    scripts: ['earth-data.js?v=67', 'admin-page.js?v=452'],
   },
   privacy: {
     path: 'privacy/',
     label: ['Политика конфиденциальности', 'Privacy policy', 'Informativa sulla privacy'],
     description: 'Privacy and notification policy of the Denis Aviation site.',
   },
-  // Four sections of the site (DA-FR-254): flights, aircraft, routes and the game.
+  // Four sections of the site (DA-FR-254): flights, aircraft, routes and the simulation.
   flights: {
     path: 'flights/',
     label: ['Рейсы', 'Flights', 'Voli'],
     description:
       'Flight schedule, tickets, the vote for the next destination, VATSIM events and joint flights.',
     // One long page (#162): the parts below are joined in this order after the page itself.
-    parts: ['booking', 'events', 'together'],
-    scripts: ['schedule-page.js?v=450', 'vote-page.js?v=450', 'flights-motion.js?v=450'],
+    parts: ['booking', 'ticket-help', 'events', 'together'],
+    scripts: ['schedule-page.js?v=452', 'vote-page.js?v=452', 'flights-motion.js?v=452'],
   },
   fleet: {
     path: 'fleet/',
-    label: ['Самолёты', 'Aircraft', 'Aerei'],
+    label: ['Ангар', 'Hangar', 'Hangar'],
     description: 'Explore the aircraft in the interactive virtual hangar and the photo gallery.',
     parts: ['gallery'],
     scripts: [
       'aircraft-renderer.js?v=light-438',
-      'app.js?v=450',
-      'fleet-page.js?v=450',
-      'flights-motion.js?v=450',
+      'app.js?v=452',
+      'fleet-page.js?v=452',
+      'flights-motion.js?v=452',
     ],
   },
   destinations: {
@@ -77,13 +78,13 @@ export const routes = {
     label: ['Маршруты', 'Routes', 'Rotte'],
     description: 'The map of airports, the flight log with route replay and links of the airports.',
     parts: ['logbook'],
-    scripts: ['earth-data.js?v=67', 'app.js?v=450'],
+    scripts: ['earth-data.js?v=67', 'app.js?v=452'],
   },
   game: {
     path: 'game/',
-    label: ['Игра', 'Game', 'Gioco'],
+    label: ['Симуляция', 'Simulation', 'Simulazione'],
     description: 'Fly the aircraft by instruments and keep the traffic apart on the radar.',
-    scripts: ['app.js?v=450'],
+    scripts: ['app.js?v=452'],
   },
   gallery: {
     path: 'gallery/',
@@ -95,19 +96,17 @@ export const routes = {
   about: {
     path: 'about/',
     label: ['Справка', 'Help', 'Aiuto'],
-    description: 'How to buy a ticket, the pilot, aviation projects, resources and contacts.',
-    parts: ['help', 'about', 'resources', 'contact'],
-    scripts: ['console-page.js?v=450'],
+    description: 'General help: tickets, the guide, contacts, useful links and the privacy policy.',
   },
   resources: {
     path: 'resources/',
-    redirect: 'about/#resources',
+    redirect: 'game/#resources',
     label: ['Ресурсы', 'Resources', 'Risorse'],
     description: 'Aviation references, simulation resources and links to online networks.',
   },
   contact: {
     path: 'contact/',
-    redirect: 'about/#contact',
+    redirect: '#contact',
     label: ['Контакты', 'Contact', 'Contatti'],
     description: 'Contact Denis Komarov.',
   },
@@ -115,10 +114,12 @@ export const routes = {
 
 // Parts without an address of their own: a fragment of src/pages and its scripts.
 export const parts = {
-  logbook: { scripts: ['flight-log-page.js?v=450'] },
+  logbook: { scripts: ['flight-log-page.js?v=452'] },
   events: { scripts: ['events-page.js?v=246'] },
   together: { scripts: ['photo-slideshow.js?v=67', 'contact-page.js?v=67'] },
-  help: {},
+  // The pilot, the certificates and the projects at the end of the home page (DA-FR-255).
+  pilot: { scripts: ['console-page.js?v=452'] },
+  'ticket-help': {},
 };
 
 export const requestPath = 'requests.html';
