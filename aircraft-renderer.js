@@ -81,7 +81,7 @@
             z = p[2] - o.focus[2],
             xx = x * ca + z * sa,
             zz = -x * sa + z * ca,
-            // 1 is the usual perspective, 0 a parallel projection (DA-FR-307).
+            // 1 is the usual perspective, 0 a parallel projection (DA-FR-315).
             perspective = 155 / (155 + (o.perspective ?? 1) * (zz * cp - y * sp));
           q[i * 2] = o.width / 2 + xx * o.scale * perspective;
           q[i * 2 + 1] = o.height * 0.48 + (-y * cp - zz * sp) * o.scale * perspective;

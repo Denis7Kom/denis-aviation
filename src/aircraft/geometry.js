@@ -4693,7 +4693,7 @@ export const aircraftViews = {
   top: { angle: Math.PI / 2, pitch: Math.PI / 2, across: 2, up: 0 },
   front: { angle: 0, pitch: 0, across: 0, up: 1 },
 };
-/** Direction, centre and zoom that show the whole aircraft in a fixed view (DA-FR-307). */
+/** Direction, centre and zoom that show the whole aircraft in a fixed view (DA-FR-315). */
 export function aircraftView(name, faces) {
   const { angle, pitch, across, up } = aircraftViews[name];
   const low = [Infinity, Infinity, Infinity];
