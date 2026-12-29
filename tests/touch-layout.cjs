@@ -1,0 +1,34 @@
+const assert = require('node:assert/strict');
+const { existsSync, readFileSync, statSync } = require('node:fs');
+
+// DA-FR-263 to 267 / TCS-TOUCH-01, TCS-SEC-03: touch layouts, lighter photos and the script policy.
+const pages = ['', 'flights/', 'fleet/', 'destinations/', 'game/', 'about/', 'account/', 'admin/'];
+for (const file of [...pages.map((path) => `${path}index.html`), 'requests.html']) {
+  const html = readFileSync(file, 'utf8');
+  const [, policy] = html.match(/http-equiv="Content-Security-Policy"\s+content="([^"]+)"/);
+  assert.ok(html.indexOf('Content-Security-Policy') < html.indexOf('<script'), `${file}: order`);
+  const rules = Object.fromEntries(
+    policy.split('; ').map((rule) => [rule.split(' ')[0], rule.split(' ').slice(1)]),
+  );
+  assert.deepEqual(rules['script-src'], [
+    "'self'",
+    new URL('https://www.gstatic.com').origin,
+    new URL('https://apis.google.com').origin,
+  ]);
+  assert.deepEqual(rules['object-src'], ["'none'"]);
+  // The policy stops scripts written into the page, so the page must have none.
+  for (const [, attributes] of html.matchAll(/<script\b([^>]*)>/g))
+    assert.match(attributes, /\bsrc=|type="application\/json"/, `${file}: ${attributes}`);
+  assert.match(html, /touch\.css\?v=/, file);
+  for (const [, small] of html.matchAll(/srcset="(?:\.\.?\/)?(assets\/small\/[^ ]+) 960w/g)) {
+    assert.ok(existsSync(small), small);
+    assert.ok(statSync(small).size < 110_000, `${small} is light`);
+  }
+}
+const css = readFileSync('touch.css', 'utf8');
+for (const [, query] of css.matchAll(/@media ([^{]+)\{/g))
+  assert.match(query, /hover: none/, 'a mouse keeps its layout');
+assert.match(css, /--text-min: 12px/);
+assert.match(css, /max-width: 640px/);
+assert.match(css, /min-width: 641px/);
+console.log('PASS: touch layouts, lighter photos, scripts only from the site and Google');

@@ -1,0 +1,115 @@
+/* Touch screens: phones up to 640 px, tablets from 641 px (DA-FR-263 to 265). A mouse keeps the
+   layout of style.css. */
+@media (hover: none), (pointer: coarse) {
+  :root {
+    --text-min: 12px;
+  }
+  /* Fixed places: the bottom menu, seats on the cabin plan and the labels of the globe. */
+  header #navigation,
+  .cabin-map,
+  .seat {
+    --text-min: 0px;
+  }
+  /* Whatever is pressed is at least 44 px high. */
+  .brand,
+  .explore-more,
+  .explore-head a,
+  .scroll-cue,
+  footer .wrap a,
+  #route-hangar {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px !important;
+  }
+  .nav-links a,
+  .request-from a,
+  .request-views a,
+  .route-select,
+  .aviation-resources .resource-card,
+  .radar-explainer summary,
+  #radar-target {
+    min-height: 44px !important;
+  }
+  .radar-explainer summary {
+    line-height: 44px;
+  }
+  /* Safari on iPhone enlarges the page when a field has smaller text. */
+  input:not([type='checkbox'], [type='radio'], [type='range']),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+  input[type='range'] {
+    min-height: 32px;
+  }
+  /* Keys of a keyboard mean nothing here. */
+  .game-keys {
+    display: none;
+  }
+  .game-record {
+    grid-template-columns: 1fr auto;
+    align-items: center;
+  }
+  .game-record p {
+    grid-column: 1 / -1;
+  }
+  #radar-target {
+    width: min(100%, 300px);
+    max-width: none;
+  }
+  /* A press answers at once, without the grey flash of the browser. */
+  a,
+  button,
+  summary,
+  label {
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+  .button:active,
+  .explore-tile:active,
+  .fleet-btn:active,
+  .resource-card:active {
+    filter: brightness(1.2);
+  }
+}
+
+/* Phones */
+@media (hover: none) and (max-width: 640px), (pointer: coarse) and (max-width: 640px) {
+  .gallery-folder small {
+    letter-spacing: 0;
+  }
+}
+
+/* Tablets, upright and lying */
+@media (hover: none) and (min-width: 641px), (pointer: coarse) and (min-width: 641px) {
+  .deck-screens {
+    grid-template-columns: 1.1fr 1fr;
+  }
+  .display + .display {
+    border-top: 0;
+    border-left: 1px solid var(--line);
+  }
+  .display canvas {
+    aspect-ratio: 0.8;
+  }
+  .account-statistics > :last-child:nth-child(3n + 1) {
+    grid-column: 1 / -1;
+  }
+  .cabinet-grid {
+    grid-template-rows: auto 1fr;
+  }
+  body {
+    font-size: 17px;
+  }
+}
+
+/* A phone on its side: the menus take less of the low screen. */
+@media (hover: none) and (max-height: 480px) and (orientation: landscape) {
+  header .header-inner {
+    height: 56px;
+    min-height: 0;
+  }
+  header #navigation a {
+    padding-block: 4px;
+  }
+}

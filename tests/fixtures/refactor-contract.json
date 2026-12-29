@@ -1,7 +1,7 @@
 {
   "baseline": "4da04ba03ba70897377c9b3502065f1b1c1fa3a6",
   "modules": ["src/aircraft/geometry.js", "src/data/airports.js", "src/data/aircraft.js"],
-  "shell": "f0519f4fc7cccd1dc51b0b0fff89b9fff11daf2912349b6f1b86ac8298f6f5fa",
+  "shell": "ae2ade06fc1694503ff11059fef11f346fc36f294d21255854aa8c5cac0572b8",
   "extracted": [
     "07fee7655fba18c7b1a8ce7a76040f5ede09e960e9fdf10b2453931fe842f710",
     "2f66b0217ee3e29662cc2114778886b7af165c88d9f54b359daf0ece33622563",
@@ -17,9 +17,9 @@
     "dffe668dbbf62514728574c32ebc29506b1d9ce7e3ab5f7092b4d7fae7d6e164",
     "f71f7b3017b260ff2d75bdf797e6aee4787ba8ae2eb317dcd5ce4e9fe05cd801"
   ],
-  "static": { "index.html": "00d174647293889596c6348f9a12f5c5803cf02b02ae60c5c86c6d7d9e9975d8" },
+  "static": { "index.html": "874a6e860ba21525ee55aa312b6a6719370014ffa42750c4b763d5f0213e7e80" },
   "renderer": "9b5054080a9bd04374c321fb9dcf3abd7d0e48489a64dff9c076ab42f87a4245",
-  "stylesheet": "705d4aaf521c2cdbdf55f838c54edd21b9eb2350238e7bb1ced0387ed23c601f",
+  "stylesheet": "7bb10bd96ae5f0a1e7761231f346d76148e8d151c2b5a7fead141b2d4c6d1e93",
   "gallery": "5dfe94faa660912a70a26a1d4f45d43e7b3687f731fffbd75da925bfdfd07e86",
-  "reviewedChange": { "date": "2026-12-28", "scope": "#380: home scenes" }
+  "reviewedChange": { "date": "2026-12-28", "scope": "#382: phones and tablets" }
 }

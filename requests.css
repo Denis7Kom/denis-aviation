@@ -410,7 +410,7 @@
   }
   .admin-alert-heading > span {
     color: var(--lime);
-    font-size: 10px;
+    font-size: max(10px, var(--text-min, 0px));
   }
   #admin-alert-count {
     color: var(--ink);
