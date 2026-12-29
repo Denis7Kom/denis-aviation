@@ -177,3 +177,4 @@ Accessibility requirements DA-A11Y-01–10 and cases A11Y-01–10 extend DA-NFR-
 - #429: DA-SC-136, 137 → DA-UC-87 → TCS-NOT-16, 17, DA-FR-149, 310, 311; `telegram-notifier/`, `sw.js`, `requests.js`, `assets/notices/`, `tests/purchase-notices.cjs`.
 - #434: DA-SC-86 → DA-UC-62 → TCS-VOT-04, DA-FR-221; `src/vote/main.js`, `src/vote/rows.js`, `src/vote/choice.js`, `style.css`, `tests/vote.cjs`.
 - #440: DA-SC-104 → DA-UC-73 → TCS-ADM-05, DA-FR-252; `admin.css`.
+- #444: DA-SC-138 to 142 → DA-UC-71, 74 → TCS-NAV-15 to 17, TCS-FOOTER-01, DA-FR-247, 254, 255, 257, 279, 302, 305, 312 to 314; `scripts/build-pages.mjs`, `src/data/resources.mjs`, `src/pages/`, `page-shell.js`, `request-status.js`, `src/palette/entries.ts`, `style.css`, `glass.css`, `tests/navigation-structure.cjs`.

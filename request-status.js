@@ -1,5 +1,5 @@
 // The signed-in person on the «Кабинет» button of every page and at the top of the cabinet
-// (DA-FR-247, 248, 303).
+// (DA-FR-247, 248, 303), and in the menu under the button (DA-FR-312).
 const config = {
   apiKey: 'AIzaSyDNhB8EMckVFlh3r2hSJr9KRZv6Pjlv65w',
   authDomain: 'denis-komarov---aviation.firebaseapp.com',
@@ -8,6 +8,7 @@ const config = {
   messagingSenderId: '700960122590',
 };
 const cabinet = document.querySelector('.nav-cabinet');
+const menu = document.querySelector('.profile-menu');
 const person = document.querySelector('[data-cabinet-person]');
 // Who sees the «Админка» item (DA-FR-177). The server and the database rules check the owner again.
 const isOwner = (user) =>
@@ -23,7 +24,7 @@ function isStaff(user) {
     return false;
   }
 }
-let signedIn = null; // { name, email, photo, admin, signOut }
+let signedIn = null; // { uid, name, email, photo, admin, signOut }
 // The photo of the Google account comes straight from Google and is not stored (DA-FR-248).
 function photoOf(address) {
   try {
@@ -56,19 +57,41 @@ function face() {
   avatar.append(photo);
   return avatar;
 }
+// The tier is known after «Кабинет» has been open in this tab; nothing is read for the menu.
+function knownTier() {
+  try {
+    const [uid, tier] = (sessionStorage.getItem('dk-aviation-tier') ?? '').split(' ');
+    return tier && uid === signedIn?.uid ? `SkyClub ${tier}` : '';
+  } catch {
+    return '';
+  }
+}
+function forgetTier() {
+  try {
+    sessionStorage.removeItem('dk-aviation-tier');
+  } catch {
+    /* Storage is optional. */
+  }
+}
+function renderMenu() {
+  if (!menu) return;
+  const part = (name) => menu.querySelector(`[data-profile-${name}]`);
+  part('signed').hidden = !signedIn;
+  part('guest').hidden = !!signedIn;
+  part('face').replaceChildren(...(signedIn ? [face()] : []));
+  part('name').textContent = signedIn?.name || signedIn?.email || '';
+  part('tier').textContent = knownTier();
+  part('admin').hidden = !signedIn?.admin;
+}
 function renderCabinet() {
   if (cabinet) {
-    for (const old of cabinet.querySelectorAll('.cabinet-avatar, .cabinet-name')) old.remove();
+    for (const old of cabinet.querySelectorAll('.cabinet-avatar')) old.remove();
     cabinet.toggleAttribute('data-signed', !!signedIn);
     if (signedIn) {
-      const name = document.createElement('span');
-      name.className = 'cabinet-name';
-      name.textContent = (signedIn.name || signedIn.email).split(/[\s@]+/)[0];
-      const label = cabinet.querySelector('.cabinet-label');
-      label.before(face());
-      label.after(name);
+      cabinet.querySelector('.cabinet-label').before(face());
     }
   }
+  renderMenu();
   if (!person) return;
   person.hidden = !signedIn;
   person.querySelector('[data-cabinet-face]').replaceChildren(...(signedIn ? [face()] : []));
@@ -78,6 +101,8 @@ function renderCabinet() {
 person
   ?.querySelector('[data-cabinet-signout]')
   .addEventListener('click', () => signedIn?.signOut());
+menu?.parentElement.addEventListener('toggle', renderMenu);
+menu?.querySelector('[data-profile-signout]').addEventListener('click', () => signedIn?.signOut());
 (async () => {
   try {
     const [appSdk, authSdk] = await Promise.all([
@@ -89,6 +114,7 @@ person
     authSdk.onAuthStateChanged(auth, (user) => {
       signedIn = user
         ? {
+            uid: user.uid,
             name: user.displayName || '',
             email: user.email || '',
             photo: photoOf(user.photoURL),
@@ -96,6 +122,7 @@ person
             signOut: () => authSdk.signOut(auth),
           }
         : null;
+      if (!user) forgetTier();
       renderCabinet();
     });
   } catch {

@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict');
 const { readFileSync, existsSync } = require('node:fs');
 
-// DA-FR-127 / DA-FR-139 / TCS-NAV-01, TCS-NAV-02 (#376): four equal sections, «Главная» and «Справка»,
+// DA-FR-127 / DA-FR-139 / TCS-NAV-01, TCS-NAV-02 (#376): four equal sections, the menu of the profile (#444),
 // one control for one place, the language in the header (#415),
 // no second row of tabs, each section is one long page and every previous address still works.
 const pages = [
@@ -18,8 +18,8 @@ const redirects = {
   'tickets/index.html': '../flights/#sim-reservations',
   'skyclub/index.html': '../account/#club',
   'gallery/index.html': '../fleet/#gallery',
-  'resources/index.html': '../about/#resources',
-  'contact/index.html': '../about/#contact',
+  'resources/index.html': '../game/#resources',
+  'contact/index.html': '../#contact',
 };
 for (const [page, target] of Object.entries(redirects)) {
   const html = readFileSync(page, 'utf8');
@@ -34,30 +34,68 @@ const inOrder = (page, list) => {
     `${page}: parts in order ${list.join(', ')}`,
   );
 };
-inOrder('flights/index.html', ['schedule', 'sim-reservations', 'events', 'booking']);
-inOrder('fleet/index.html', ['flying', 'gallery']);
-inOrder('destinations/index.html', ['airports', 'logbook']);
-inOrder('game/index.html', ['simulation']);
-inOrder('about/index.html', ['help', 'about', 'projects', 'resources', 'contact']);
+inOrder('index.html', [
+  'live-flight',
+  'site-intro',
+  'about',
+  'gsx-documents',
+  'projects',
+  'contact',
+]);
+inOrder('flights/index.html', [
+  'schedule',
+  'sim-reservations',
+  'how-to-buy',
+  'events',
+  'booking',
+  'planning-links',
+]);
+inOrder('fleet/index.html', ['flying', 'gallery', 'resource-ref']);
+inOrder('destinations/index.html', ['airports', 'logbook', 'resource-nav']);
+inOrder('game/index.html', [
+  'simulation',
+  'resources',
+  'resource-net',
+  'resource-sim',
+  'resource-reg',
+]);
+inOrder('about/index.html', ['help']);
 inOrder('account/index.html', ['requests', 'overview', 'club', 'tickets', 'profile']);
 const navigation = (html) => html.match(/<nav id="navigation"[\s\S]*?<\/nav>/)[0];
 let first;
 for (const page of pages) {
   assert.ok(existsSync(page), `${page} still exists`);
   const nav = navigation(readFileSync(page, 'utf8'));
-  // DA-FR-302 / TCS-NAV-11 (#415): every control opens its own place, «Кабинет» without a menu.
+  // DA-FR-302, 312 / TCS-NAV-11, 15 (#444): every control opens its own place.
   const root = page.includes('/') ? '../' : './';
   const targets = [...nav.matchAll(/<a\s[^>]*href="([^"]+)"/g)].map(([, href]) => href);
   assert.deepEqual(
     targets,
-    ['flights/', 'fleet/', 'destinations/', 'game/', 'account/'].map((path) => root + path),
-    `${page}: four sections and the cabinet`,
+    [
+      'flights/',
+      'fleet/',
+      'destinations/',
+      'game/',
+      'account/',
+      'account/#tickets',
+      'account/#overview',
+      'requests.html#list-panel',
+      'account/#club',
+      'account/#profile',
+      'admin/',
+      'account/#overview',
+      'account/#club',
+    ].map((path) => root + path),
+    `${page}: four sections, the items of a signed-in person and of a guest`,
   );
-  assert.doesNotMatch(nav, /<details|<button/, `${page}: no menu in the navigation`);
+  assert.match(nav, /data-profile-signed\s+hidden/, `${page}: a guest is the first state`);
+  assert.match(nav, /data-profile-admin\s+hidden/);
+  assert.doesNotMatch(nav, /data-lang|search/, `${page}: the menu repeats no control`);
   const html = readFileSync(page, 'utf8');
   const header = html.slice(html.indexOf('<header'), html.indexOf('</header>'));
-  const places = [...header.matchAll(/<a\s[^>]*href="([^"]+)"/g)].map(([, href]) => href);
-  assert.equal(new Set(places).size, places.length, `${page}: no two controls open one page`);
+  const signed = header.replace(/<div data-profile-guest[\s\S]*?<\/div>/, '');
+  const places = [...signed.matchAll(/<a\s[^>]*href="([^"]+)"/g)].map(([, href]) => href);
+  assert.equal(new Set(places).size, places.length, `${page}: no two controls open one place`);
   // DA-FR-304: the language in the header, the animation in the cabinet only.
   assert.deepEqual(
     [...header.matchAll(/data-lang="(\w+)"/g)].map(([, code]) => code),
@@ -65,8 +103,18 @@ for (const page of pages) {
   );
   assert.equal((html.match(/data-lang="ru"/g) || []).length, 1, `${page}: one language switch`);
   assert.equal(html.includes('id="motion"'), page === 'account/index.html', page);
-  assert.ok(html.includes('id="help-open"'), `${page}: the button of the help page`);
-  assert.ok(!html.includes('footer-links'), `${page}: no row of links at the bottom`);
+  assert.ok(!html.includes('help-open'), `${page}: no button of help in the header`);
+  // DA-FR-279 / TCS-FOOTER-01.
+  const footer = html.slice(html.lastIndexOf('<footer>'));
+  assert.deepEqual(
+    [...footer.matchAll(/<a\s[^>]*href="([^"]+)"/g)].map(([, href]) => href),
+    [
+      root + 'about/',
+      root + '#contact',
+      root + 'privacy/',
+      'https://github.com/Denis7Kom/denis-aviation',
+    ],
+  );
   assert.match(
     html,
     />\s*ВИРТУАЛЬНАЯ АВИАЦИЯ\s*</,
@@ -117,10 +165,43 @@ for (const tier of ['Explorer', 'Bronze', 'Silver', 'Gold', 'Platinum', 'Diamond
 assert.ok(club.includes('Летайте чаще — поднимайтесь по уровням'), 'club headline');
 assert.ok(readFileSync('index.html', 'utf8').includes('href="account/#club"'), 'home club tile');
 assert.ok(!readFileSync('index.html', 'utf8').includes('href="skyclub/"'), 'no SkyClub menu item');
-assert.ok(
-  readFileSync('about/index.html', 'utf8').includes('id="resources"'),
-  'resources stay in the help page',
+
+// DA-FR-255 / TCS-NAV-16 (#444): every former anchor of the help page leads to its new place.
+const links = JSON.parse(
+  readFileSync('about/index.html', 'utf8').match(/id="legacy-links"[^>]*>([^<]+)</)[1],
 );
+for (const [path, ids] of Object.entries({
+  '../': ['about', 'gsx-documents', 'projects', 'console-form', 'contact'],
+  '../flights/': ['booking', 'how-to-buy'],
+  '../game/': ['resources', 'resource-net', 'resource-sim', 'resource-reg'],
+  '../destinations/': ['resource-nav'],
+  '../fleet/': ['resource-ref'],
+}))
+  for (const id of ids) assert.equal(links[id], path, id);
+
+// DA-FR-314 / TCS-NAV-17 (#444): each link to another site stands once, in its own section.
+(async () => {
+  const { resources } = await import('../src/data/resources.mjs');
+  const addresses = [];
+  for (const [page, groups] of Object.entries(resources)) {
+    const html = readFileSync(page + '/index.html', 'utf8');
+    assert.match(html, /aviation-resources\.css/);
+    assert.equal(html.match(/class="resource-note"/g)?.length, 1, `${page}: one note`);
+    for (const [name, address, about] of groups.flatMap((group) => group.links)) {
+      assert.ok(html.includes(`href="${address}"`), `${page}: ${name}`);
+      assert.equal(about.length, 3);
+      addresses.push(address);
+    }
+  }
+  assert.equal(addresses.length, 20);
+  assert.equal(new Set(addresses).size, 20);
+  assert.equal(
+    readFileSync('flights/index.html', 'utf8').includes('id="live-flight"'),
+    false,
+    'the current flight is not repeated',
+  );
+  console.log('PASS: the parts of the help page stand in their sections');
+})();
 
 // DA-FR-302: a place has one name in the header, on its page and in the search.
 const named = (html) => html.match(/<h1 class="sr-only"[^>]*>([^<]+)</)[1];

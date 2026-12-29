@@ -3386,6 +3386,7 @@ ${table}
     if (id !== generation) return;
     if (data.staff) root.querySelector("[data-cabinet-admin]").hidden = false;
     try {
+      sessionStorage.setItem("dk-aviation-tier", `${user.uid} ${data.summary.tier}`);
       if (data.staff) localStorage.setItem("dk-aviation-staff", user.uid);
       else localStorage.removeItem("dk-aviation-staff");
     } catch {
