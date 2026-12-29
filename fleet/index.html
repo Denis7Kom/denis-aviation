@@ -52,13 +52,13 @@
   as="font"
   type="font/woff2"
   crossorigin
-/><link rel="stylesheet" href="../style.css?v=live-437" /><link
+/><link rel="stylesheet" href="../style.css?v=live-438" /><link
   rel="stylesheet"
   href="../site-guide.css?v=23"
 /><link
   rel="stylesheet"
-  href="../touch.css?v=437"
-/><link rel="stylesheet" href="../glass.css?v=437"></head>
+  href="../touch.css?v=438"
+/><link rel="stylesheet" href="../glass.css?v=438"></head>
 <body data-page="fleet" data-parts="fleet gallery" data-site-root="../" data-title-ru="Самолёты — Denis Aviation" data-title-en="Aircraft — Denis Aviation" data-title-it="Aerei — Denis Aviation">
 <div class="progress" aria-hidden="true"></div><a class="skip" href="#main" data-en="Skip to content" data-it="Vai al contenuto">К содержанию</a>
 <header><div class="wrap header-inner"><a class="brand" href="../" aria-label="Denis Komarov Virtual Aviation — на главную" data-aria-ru="Denis Komarov Virtual Aviation — на главную" data-aria-en="Denis Komarov Virtual Aviation home" data-aria-it="Denis Komarov Virtual Aviation, pagina iniziale"><img src="../favicon.svg" width="38" height="38" alt=""><div><strong>DENIS KOMAROV</strong> <small>VIRTUAL AVIATION</small></div></a>
@@ -182,6 +182,16 @@
               КАРКАС
             </button>
           </div>
+          <button
+            type="button"
+            id="hangar-large-open"
+            class="hangar-large-open"
+            aria-haspopup="dialog"
+            data-en="FULL SCREEN"
+            data-it="SCHERMO INTERO"
+          >
+            ВО ВЕСЬ ЭКРАН
+          </button>
         </div>
         <div class="model-wrap">
           <span id="model-index">B77W / 01</span
@@ -229,6 +239,8 @@
           <span data-en="OVERVIEW" data-it="PANORAMICA">ОБЩИЙ ВИД</span></button
         ><button data-detail="cockpit" aria-pressed="false">
           <span data-en="COCKPIT" data-it="CABINA">КАБИНА</span></button
+        ><button data-detail="wing" aria-pressed="false">
+          <span data-en="WING" data-it="ALA">КРЫЛО</span></button
         ><button data-detail="engines" aria-pressed="false">
           <span data-en="ENGINES" data-it="MOTORI">ДВИГАТЕЛИ</span></button
         ><button data-detail="gear" aria-pressed="false">
@@ -257,7 +269,7 @@
           id="model-zoom"
           type="range"
           min="80"
-          max="175"
+          max="300"
           value="100"
           aria-label="Масштаб модели"
           data-aria-ru="Масштаб модели"
@@ -389,6 +401,34 @@
       </div>
     </div>
   </div>
+  <dialog id="hangar-large" class="hangar-large" aria-labelledby="hangar-large-title">
+    <div class="hangar-large-screen">
+      <div class="hangar-large-head">
+        <h2 id="hangar-large-title"></h2>
+        <button
+          type="button"
+          data-large-prev
+          aria-label="Предыдущий самолёт"
+          data-aria-ru="Предыдущий самолёт"
+          data-aria-en="Previous aircraft"
+          data-aria-it="Aereo precedente"
+        >
+          ←</button
+        ><button
+          type="button"
+          data-large-next
+          aria-label="Следующий самолёт"
+          data-aria-ru="Следующий самолёт"
+          data-aria-en="Next aircraft"
+          data-aria-it="Aereo successivo"
+        >
+          →</button
+        ><button type="button" data-large-close data-en="CLOSE" data-it="CHIUDI">ЗАКРЫТЬ</button>
+      </div>
+      <div class="hangar-large-model" data-large-model></div>
+      <div class="hangar-large-tools" data-large-tools></div>
+    </div>
+  </dialog>
 </section>
 
 <section class="section gallery" id="gallery">
@@ -625,4 +665,4 @@
     </div>
   </div>
 </dialog>
-<script defer src="../page-shell.js?v=437"></script><script defer src="../glass.js?v=437"></script><script defer src="../site-guide.js?v=437"></script><script defer src="../aircraft-renderer.js?v=parallel-437"></script><script defer src="../app.js?v=437"></script><script defer src="../fleet-page.js?v=437"></script><script defer src="../flights-motion.js?v=437"></script><script defer src="../gallery-data.js?v=photos-43"></script><script defer src="../gallery-page.js?v=67"></script><script defer src="../pwa.js?v=67"></script><script type="module" src="../request-status.js?v=437"></script></body></html>
+<script defer src="../page-shell.js?v=438"></script><script defer src="../glass.js?v=438"></script><script defer src="../site-guide.js?v=438"></script><script defer src="../aircraft-renderer.js?v=light-438"></script><script defer src="../app.js?v=438"></script><script defer src="../fleet-page.js?v=438"></script><script defer src="../flights-motion.js?v=438"></script><script defer src="../gallery-data.js?v=photos-43"></script><script defer src="../gallery-page.js?v=67"></script><script defer src="../pwa.js?v=67"></script><script type="module" src="../request-status.js?v=438"></script></body></html>

@@ -1,6 +1,6 @@
 # Fleet catalog and cabin configuration
 
-Reference: DA-FLEET · Version: 0.1.2 · Status: Review draft
+Reference: DA-FLEET · Version: 0.1.3 · Status: Review draft
 
 ## Current renderer catalog
 
@@ -34,7 +34,13 @@ What each model of the hangar is compared with (DA-FR-314). A photograph is open
 
 On 2026-12-29 the owner chose real liveries for the A330-900 (Condor) and the A350-1000 (Lufthansa, 100 years). They come with the new types; photographs are to be compared before painting.
 
-Seen in the fixed views on 2026-12-29 and not corrected yet: the red and green navigation lights stand on the wrong wings (red belongs on the left wing of the aircraft).
+Seen in the close views on 2026-12-29, by eye and without photographs, and not corrected yet:
+
+- large letters of the liveries have stepped edges, and the cabin windows are hexagons;
+- the nose of the Boeing 737 has creases under the windscreen;
+- the pylons of the Boeing 737 and the Airbus A321 look long and thin.
+
+The red and green navigation lights stood on the wrong wings and are corrected (DA-FR-319).
 
 Planned models, appended after index 5:
 

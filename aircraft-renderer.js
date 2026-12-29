@@ -211,7 +211,12 @@
           if (n.reduce((s, x, i) => s + x * eye[i], 0) < 0) n = n.map((x) => -x);
           const key = Math.max(0, (-0.4 * n[0] + 0.85 * n[1] - 0.5 * n[2]) / 1.064),
             fill = Math.max(0, (0.75 * n[0] + 0.25 * n[1] + 0.4 * n[2]) / 0.887),
-            light = 0.34 + 0.48 * key + 0.13 * fill + 0.1 * (0.5 + 0.5 * n[1]);
+            light =
+              0.34 +
+              0.48 * key +
+              0.13 * fill +
+              0.1 * (0.5 + 0.5 * n[1]) +
+              0.16 * Math.max(0, -n[1]);
           projected.set(
             [
               width / 2 + x * o.scale * 155 * inv * ratio,
@@ -333,7 +338,15 @@
         float shine = mix(38.0, 110.0, glass);
         float highlight = pow(max(0.0, dot(n, normalize(key + view))), shine);
         float fresnel = pow(1.0 - max(0.0, dot(n, view)), 4.0);
-        vec3 lit = vColor * (.34 + .48 * diffuse + .13 * bounce + .1 * sky);
+        // Light from the apron keeps the belly and the gear readable (DA-FR-318).
+        float ground = max(0.0, -n.y);
+        vec3 lit = vColor * (.34 + .48 * diffuse + .13 * bounce + .1 * sky + .16 * ground);
+        // What a smooth skin mirrors: the apron below, a bright horizon, the sky above.
+        float up = reflect(-view, n).y;
+        vec3 mirrored = mix(vec3(.24, .25, .27), vec3(.9, .92, .94), smoothstep(-.35, .08, up));
+        mirrored = mix(mirrored, vec3(.56, .62, .69), smoothstep(.08, .8, up));
+        lit = mix(lit, vColor * mirrored * 1.25, metal * .45);
+        lit += mirrored * fresnel * (1.0 - glass) * .22;
         lit += vec3(.86, .92, 1.0) * highlight * (.14 + metal * .25 + glass * .35);
         lit += vec3(.1, .22, .32) * fresnel * glass * .45;
         gl_FragColor = vec4(lit, 1.0);
