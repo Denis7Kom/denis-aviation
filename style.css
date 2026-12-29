@@ -7484,22 +7484,6 @@ body[data-page='resources'] .resources-page {
 .explore-list span {
   color: #9bacc4;
 }
-.explore-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.explore-chips li {
-  min-width: 64px;
-  padding: 8px 12px;
-  border: 1px solid #1f3757;
-  border-radius: 10px;
-  font: 13px var(--mono);
-  text-align: center;
-}
 .explore-mini-map {
   width: 100%;
   border: 1px solid #16263f;

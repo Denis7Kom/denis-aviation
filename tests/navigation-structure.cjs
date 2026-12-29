@@ -109,6 +109,9 @@ assert.ok(existsSync('requests.html'), 'requests.html still exists');
   assert.doesNotMatch(requests, /request-site-nav|<!-- site-/);
   for (const id of ['motion', 'search-open', 'year', 'login', 'send'])
     assert.match(requests, new RegExp('id="' + id + '"'), id);
+  // DA-FR-256: the form and the list share the page, nothing hides one of them.
+  assert.ok(requests.indexOf('id="new-request"') < requests.indexOf('id="list-panel"'));
+  assert.doesNotMatch(readFileSync('requests.css', 'utf8'), /data-view/);
 }
 console.log(
   'PASS: four-link navigation with the Cabinet menu; sections are long pages; old addresses redirect',

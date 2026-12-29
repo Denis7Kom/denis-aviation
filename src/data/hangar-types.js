@@ -1,0 +1,23 @@
+/** Captions of the hangar tile on the home page, in the words of the owner (DA-FR-261). */
+export const hangarTypes = [
+  ['A318', 'medium'],
+  ['A319', 'medium'],
+  ['A320', 'medium'],
+  ['A321', 'medium'],
+  ['A330', 'large'],
+  ['A350', 'large'],
+  ['A380', 'large'],
+  ['B737', 'medium'],
+  ['B747', 'large'],
+  ['B767', 'large'],
+  ['B777', 'large'],
+  ['B787', 'large'],
+  ['E170', 'small'],
+  ['E175', 'small'],
+  ['E190', 'small'],
+  ['E195', 'small'],
+  ['CRJ550ER', 'small'],
+  ['CRJ750', 'small'],
+  ['CRJ900ER', 'small'],
+  ['CRJ1000ER', 'small'],
+];

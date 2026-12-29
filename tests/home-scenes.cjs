@@ -12,13 +12,11 @@ const place = (needle) => {
 };
 assert.ok(place('id="live-flight"') < place('data-departures'));
 assert.ok(place('data-departures') < place('class="trip"'));
-assert.ok(place('class="trip"') < place('class="fleet-scale"'));
-assert.ok(place('class="fleet-scale"') < place('class="tiers-path"'));
+assert.ok(place('class="trip"') < place('class="hangar-types"'));
+assert.ok(place('class="hangar-types"') < place('class="tiers-path"'));
 const steps = home.match(/<ol class="trip-steps">[\s\S]*?<\/ol>/)[0];
 assert.equal(steps.match(/<li>/g).length, 4);
 assert.equal(steps.match(/data-it="/g).length, 8, 'heading and text in three languages');
-const drawn = home.match(/class="fleet-scale"[\s\S]*?<\/svg>/)[0];
-assert.equal(drawn.match(/--order/g).length, 6, 'six aircraft');
 const motion = css.indexOf('@media (prefers-reduced-motion: no-preference)');
 assert.ok(motion > 0 && !/animation(-name)?:/.test(css.slice(0, motion)), 'still by default');
 assert.ok(!css.includes('@property'));
