@@ -956,24 +956,6 @@ body > header {
   letter-spacing: 1px;
   color: var(--lime);
 }
-.procedure-tabs {
-  display: flex;
-  border-bottom: 1px solid var(--line);
-  margin-top: 25px;
-}
-.procedure-tabs button {
-  flex: 1;
-  padding: 14px 6px;
-  text-align: left;
-  font: max(10px, var(--text-min, 0px)) var(--mono);
-  background: none;
-  color: #8ca1bd;
-  border-bottom: 1px solid transparent;
-}
-.procedure-tabs button[aria-selected='true'] {
-  border-color: var(--blue);
-  color: var(--blue);
-}
 .procedure-panel {
   padding-top: 15px;
   min-height: 95px;
@@ -3495,40 +3477,11 @@ canvas {
   color: #b6dfff;
   user-select: all;
 }
-.atc-callsign button {
-  min-height: 44px;
-  padding: 9px 0;
-  background: transparent;
-  color: #91b4d5;
-  font: max(10px, var(--text-min, 0px)) var(--mono);
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
 .atc-copy-status {
   display: block;
   min-height: 18px;
   font: max(10px, var(--text-min, 0px))/1.5 var(--mono);
   color: var(--lime);
-}
-.atc-invitation .procedure-tabs {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  margin: 0;
-  border-top: 1px solid var(--line);
-}
-.atc-invitation .procedure-tabs button {
-  min-height: 53px;
-  min-width: 0;
-  padding: 13px 6px;
-  white-space: normal;
-  overflow-wrap: anywhere;
-  font: max(10px, var(--text-min, 0px))/1.5 var(--mono);
-  letter-spacing: 0.2px;
-  text-align: center;
-}
-.atc-invitation .procedure-tabs button[aria-selected='true'] {
-  background: #73baff09;
-  color: #a3d4ff;
 }
 .atc-invitation .procedure-panel {
   padding: 22px;
@@ -3557,25 +3510,6 @@ canvas {
 .atc-status-label small {
   font-size: max(10px, var(--text-min, 0px));
   color: #879eb7;
-}
-.atc-invitation .button {
-  display: inline-flex;
-  justify-content: center;
-  align-items: center;
-  min-height: 44px;
-  width: 100%;
-  padding: 11px 12px;
-  text-align: center;
-  white-space: normal;
-  font: max(10px, var(--text-min, 0px))/1.6 var(--mono);
-  letter-spacing: 0.4px;
-  border-color: #73baff60;
-  color: #bbdfff;
-  background: transparent;
-}
-.atc-invitation .button:hover {
-  background: #73baff12;
-  border-color: #9acaff;
 }
 .atc-invitation .procedure-panel .atc-source-note {
   font: max(10px, var(--text-min, 0px))/1.8 var(--mono);
@@ -3649,11 +3583,6 @@ canvas {
   .atc-callsign strong {
     font-size: 27px;
   }
-  .atc-invitation .procedure-tabs button {
-    font-size: max(10px, var(--text-min, 0px));
-    min-height: 54px;
-    padding: 11px 5px;
-  }
   .atc-invitation .procedure-panel {
     padding: 20px 16px;
     min-height: 300px;
@@ -3672,20 +3601,6 @@ canvas {
 }
 .atc-invitation [data-atc-panel] {
   display: flow-root;
-}
-.atc-invitation .procedure-tabs button {
-  transition:
-    color 0.18s ease,
-    background-color 0.18s ease,
-    border-color 0.18s ease;
-}
-.motion-off .atc-invitation .procedure-tabs button {
-  transition: none;
-}
-@media (prefers-reduced-motion: reduce) {
-  .atc-invitation .procedure-tabs button {
-    transition: none;
-  }
 }
 
 /* Pilot challenge reuses the instrument and radar simulation. */
@@ -4574,10 +4489,6 @@ body.motion-off .radar-switch:after {
 .deck-grid > div {
   min-width: 0;
 }
-.atc-invitation .procedure-tabs button {
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
 @media (max-width: 760px) {
   .deck-grid {
     grid-template-columns: minmax(0, 1fr);
@@ -5044,9 +4955,6 @@ body.motion-off .radar-switch:after {
   flex: 1 1 260px;
   font-size: 0.78rem;
   margin: 0;
-}
-.atc-request-link {
-  margin: 0.7rem 0.7rem 0 0;
 }
 @media (max-width: 600px) {
   #example-routes,
@@ -8413,25 +8321,6 @@ body[data-page='resources'] .resources-page {
   flex: 1;
   min-width: 0;
 }
-.atc-invitation .procedure-tabs {
-  gap: 10px;
-  padding: 16px 22px 0;
-  border-bottom: 0;
-}
-.atc-invitation .procedure-tabs button {
-  min-height: 48px;
-  padding: 12px 10px;
-  border: 1px solid #2c4468;
-  border-radius: 12px;
-  color: #dbe8f8;
-  font: 600 14px/1.3 var(--sans);
-  letter-spacing: 0;
-}
-.atc-invitation .procedure-tabs button[aria-selected='true'] {
-  border-color: #8cc4ff;
-  background: #8cc4ff24;
-  color: #fff;
-}
 .atc-invitation {
   border-radius: 16px;
 }
@@ -8444,10 +8333,6 @@ body[data-page='resources'] .resources-page {
   .hangar-tools .aircraft-actions {
     display: grid;
     gap: 16px 10px;
-  }
-  .atc-invitation .procedure-tabs {
-    grid-template-columns: minmax(0, 1fr);
-    padding: 16px 16px 0;
   }
   .hangar-tools .surface-choices {
     display: grid;
@@ -9668,12 +9553,8 @@ input[type='range'] {
 .credential-documents .credential-document span,
 .console-shortcuts button,
 .contact .contact-telegram span,
-.atc-invitation .button,
 .booking-link span {
   font-size: 13px;
-}
-.atc-invitation [data-atc-panel] > .button {
-  max-width: 420px;
 }
 @media (max-width: 760px) {
   /* The text of the globe stands above and below it, not on it. */
@@ -9689,15 +9570,6 @@ input[type='range'] {
   .globe-panel > canvas {
     height: auto;
     aspect-ratio: 1;
-  }
-}
-.atc-invitation [data-atc-panel] > .atc-primary-link {
-  margin-right: 12px;
-}
-@media (max-width: 650px) {
-  .atc-invitation [data-atc-panel] > .button {
-    max-width: none;
-    margin-right: 0;
   }
 }
 
@@ -11185,24 +11057,6 @@ html:not(.navigation-ready) #search-open {
   outline: 2px solid #8ec5ff;
   outline-offset: 2px;
 }
-.footer-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 24px;
-  padding-top: 22px;
-}
-.footer-links a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 40px;
-  color: #b9c8de;
-  font-size: 13px;
-  text-decoration: none;
-}
-.footer-links a:hover {
-  color: #fff;
-  text-decoration: underline;
-}
 @media (max-width: 950px) {
   .help-grid {
     grid-template-columns: minmax(0, 1fr);
@@ -11419,5 +11273,223 @@ html:not(.navigation-ready) #search-open {
     position: static;
     width: max-content;
     margin: 0 auto 12px;
+  }
+}
+
+/* Every kind of control of the controller has its own look (DA-FR-277): a link is a row with a tile,
+   a tab is a part of one switch, the main action is filled, the second one is outlined. */
+.atc-links {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 24px;
+}
+.atc-link {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  min-height: 68px;
+  padding: 10px 16px 10px 10px;
+  border-radius: 18px;
+  background: #0d1a2e;
+  color: #eef4ff;
+  text-decoration: none;
+  transition:
+    background-color 0.3s,
+    transform 0.3s;
+}
+.atc-link svg,
+.atc-invitation :is(.atc-go, .atc-plan, .atc-callsign button) svg {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.atc-link-tile {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 13px;
+  background: #ffc5781f;
+  color: #ffc578;
+}
+.atc-link--blog .atc-link-tile {
+  background: #b9a2ff24;
+  color: #cbb9ff;
+}
+.atc-link-text {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.atc-link b {
+  font: 600 15px/1.3 var(--sans);
+}
+.atc-link small {
+  color: #a9bad2;
+  font: 500 13px/1.35 var(--sans);
+}
+.atc-link .atc-link-out {
+  width: 20px;
+  height: 20px;
+  margin-left: auto;
+  color: #8ea6c4;
+  transition: transform 0.3s;
+}
+.atc-link:hover {
+  background: #14253f;
+}
+.atc-link:hover .atc-link-out {
+  transform: translate(3px, -3px);
+}
+.atc-callsign button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 16px;
+  border-radius: 99px;
+  background: #ffffff12;
+  color: #dbe8f8;
+  font: 600 14px/1.3 var(--sans);
+}
+.atc-callsign button svg {
+  width: 18px;
+  height: 18px;
+}
+.atc-callsign button:hover {
+  background: #ffffff24;
+}
+.procedure-tabs {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  isolation: isolate;
+  margin: 4px 22px 0;
+  padding: 4px;
+  border-radius: 16px;
+  background: #02060d;
+  box-shadow: inset 0 0 0 1px #1d3150;
+}
+.procedure-tabs button {
+  min-width: 0;
+  min-height: 44px;
+  padding: 10px 8px;
+  border-radius: 12px;
+  background: none;
+  color: #a9bad2;
+  font: 600 14px/1.25 var(--sans);
+  text-align: center;
+  transition: color 0.3s;
+}
+.procedure-tabs button:hover,
+.procedure-tabs button[aria-selected='true'] {
+  color: #fff;
+}
+.procedure-tabs button[aria-selected='true'] {
+  background: #29436a;
+}
+.procedure-tabs:has(.glass-drop[data-at]) button[aria-selected='true'] {
+  background: none;
+}
+.procedure-tabs .glass-drop {
+  border-radius: 12px;
+}
+.atc-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 20px 0 4px;
+}
+.atc-invitation :is(.atc-go, .atc-plan) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 12px 22px;
+  border-radius: 14px;
+  font: 600 15px/1.3 var(--sans);
+  text-decoration: none;
+  transition:
+    background-color 0.3s,
+    box-shadow 0.3s;
+}
+.atc-invitation .atc-go {
+  background: linear-gradient(#b5daff, #86bdfb);
+  color: #06182e;
+  box-shadow: 0 12px 30px -16px #8cc4ff;
+}
+.atc-invitation .atc-go:hover {
+  background: linear-gradient(#cbe5ff, #9ccaff);
+}
+.atc-invitation .atc-plan {
+  box-shadow: inset 0 0 0 1.5px #8fdc6a;
+  color: #c2ff8a;
+}
+.atc-invitation .atc-plan:hover {
+  background: #c2ff8a1a;
+}
+:is(.atc-link, .atc-go, .atc-plan, .atc-callsign button, .procedure-tabs button):focus-visible {
+  outline: 2px solid #8ec5ff;
+  outline-offset: 2px;
+}
+@media (max-width: 900px) {
+  .atc-links {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+}
+@media (max-width: 650px) {
+  .procedure-tabs {
+    grid-template-columns: 0.8fr 1.25fr 1.15fr;
+    margin: 4px 12px 0;
+  }
+  .procedure-tabs button {
+    padding: 10px 3px;
+    font-size: 13px;
+  }
+  .atc-invitation :is(.atc-go, .atc-plan) {
+    width: 100%;
+  }
+}
+
+/* Smooth movement on every page (DA-FR-278). «Анимация» and the setting of the system stop it. */
+.reveal {
+  transition:
+    opacity 0.9s cubic-bezier(0.2, 0.7, 0.2, 1),
+    transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.motion-off) {
+    interpolate-size: allow-keywords;
+  }
+  html:not(.motion-off) main details::details-content {
+    height: 0;
+    overflow: clip;
+    transition:
+      height 0.45s cubic-bezier(0.2, 0.8, 0.2, 1),
+      content-visibility 0.45s allow-discrete;
+  }
+  html:not(.motion-off) main details[open]::details-content {
+    height: auto;
+  }
+  /* The rows of a list come one after another. */
+  html:not(.motion-off) .comes {
+    animation: comes 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
+    animation-delay: calc(var(--turn, 0) * 60ms);
+  }
+}
+@keyframes comes {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
   }
 }

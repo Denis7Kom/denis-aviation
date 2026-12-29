@@ -6,7 +6,7 @@ Parts of these packages are inside the bundles of the site ([ADR-16](../docs/DEC
 | ---------------------------------------------------------------- | -------------------------- | ------------ | ---------------------------------------------------- |
 | Three.js (`three`)                                               | 0.188.0                    | MIT          | `globe-scene.js`                                     |
 | Motion (`motion`, `framer-motion`, `motion-dom`, `motion-utils`) | 15.0.3                     | MIT          | `palette.js`, `admin-page.js`                        |
-| Lenis (`lenis`)                                                  | 1.3.32                     | MIT          | `home-motion.js`                                     |
+| Lenis (`lenis`)                                                  | 1.3.32                     | MIT          | `glass.js`                                           |
 | MapLibre GL JS (`maplibre-gl`)                                   | 6.23.1                     | BSD-3-Clause | `replay-map.js`, `maplibre-gl/maplibre-gl-worker.js` |
 | D3 Force (`d3-force`, `d3-dispatch`, `d3-quadtree`, `d3-timer`)  | 3.0.1, 3.0.2, 3.0.2, 3.0.2 | ISC          | `flight-log-page.js`                                 |
 | Xterm.js (`@xterm/xterm`)                                        | 6.0.0                      | MIT          | `console-terminal.js`                                |

@@ -1,3 +1,5 @@
+import { arrivals } from '../motion/arrive.ts';
+import { softWheel } from '../motion/wheel.ts';
 import { drop } from './drop.ts';
 import { lens } from './lens.ts';
 
@@ -27,6 +29,21 @@ const language = drop(languages, {
   chosen: () => languages.querySelector<HTMLElement>('[aria-pressed="true"]'),
 });
 document.addEventListener('aviation:language', language);
+
+// The switch of the controller block: its tabs are chosen by a press and by the arrow keys (DA-FR-277).
+for (const tabs of document.querySelectorAll<HTMLElement>('.procedure-tabs')) {
+  const chosen = drop(tabs, {
+    items: '[role="tab"]',
+    chosen: () => tabs.querySelector<HTMLElement>('[aria-selected="true"]'),
+  });
+  new MutationObserver(chosen).observe(tabs, {
+    subtree: true,
+    attributeFilter: ['aria-selected'],
+  });
+}
+
+softWheel();
+arrivals();
 
 // Bending at the edge. Only Chromium draws an SVG filter under an element; Firefox would leave the pane
 // empty, so the engine is asked by name. Phones keep the blur alone: bending costs them battery.

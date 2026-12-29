@@ -6113,8 +6113,7 @@
       });
       panel.setAttribute("aria-labelledby", "tab-" + i);
       const to = panel.getBoundingClientRect().height, incoming = contents.find((p) => !p.hidden);
-      if (!changed || !motion || reduced.matches || document.hidden || typeof panel.animate !== "function")
-        return;
+      if (!changed || !motion || document.hidden || typeof panel.animate !== "function") return;
       panel.classList.add("is-transitioning");
       const heightAnimation = panel.animate([{ height: from + "px" }, { height: to + "px" }], {
         duration: 320,
@@ -6598,7 +6597,7 @@
     let earthScene = null;
     function readEarthScene() {
       const script = document.createElement("script");
-      script.src = document.body.dataset.siteRoot + "globe-scene.js?v=360";
+      script.src = document.body.dataset.siteRoot + "globe-scene.js?v=361";
       script.addEventListener("load", () => {
         try {
           earthScene = window.DKEarth(window.DK_LAND ?? []);
