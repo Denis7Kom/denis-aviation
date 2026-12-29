@@ -309,7 +309,20 @@ try {
   await assertFails(updateDoc(path(notVerified, 'bob-new'), { status: 'review' }));
   await assertFails(updateDoc(path(wrongProvider, 'bob-new'), { status: 'review' }));
   await assertSucceeds(updateDoc(path(noEmail, 'no-email-new'), { status: 'cancelled' }));
-  await assertSucceeds(updateDoc(path(admin, 'bob-new'), { status: 'confirmed' }));
+  // DA-FR-338: forward, a declined request back into review, and «Завершена» is final.
+  for (const [status, allowed] of [
+    ['completed', false],
+    ['confirmed', true],
+    ['new', false],
+    ['declined', true],
+    ['confirmed', false],
+    ['review', true],
+    ['new', false],
+    ['confirmed', true],
+    ['completed', true],
+    ['review', false],
+  ])
+    await (allowed ? assertSucceeds : assertFails)(updateDoc(path(admin, 'bob-new'), { status }));
   await assertFails(deleteDoc(path(admin, 'bob-new')));
   await assertFails(getDoc(doc(alice, 'other', 'private')));
 

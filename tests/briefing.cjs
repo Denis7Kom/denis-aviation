@@ -101,6 +101,8 @@ const { simbriefPlan } = require('./helpers/simbrief-plan.cjs');
     await w.admin('save', same);
     assert.equal((await shown()).arrivesAt, undefined, 'the time does not come back by itself');
     assert.ok(w.rows.has('flightBriefings/' + id));
+    assert.equal((await w.admin('remove', { id })).data.error, 'published');
+    await w.admin('save', { ...same, status: 'draft' });
     assert.equal((await w.admin('remove', { id })).status, 200);
     assert.ok(!w.rows.has('flightBriefings/' + id));
     assert.ok(w.rows.has('flightBriefings/pilot'));

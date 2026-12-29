@@ -315,7 +315,8 @@ export function awaitsDeparture(flight, now) {
 
 // Registration is open from the filed plan until the aircraft starts to taxi.
 export function phasePermitsBooking(flight, now) {
-  if (awaitsDeparture(flight, now)) return true;
+  // The owner may have taken the flight of this plan off the sale (DA-FR-330).
+  if (awaitsDeparture(flight, now)) return !flight.boardingClosed;
   return (
     flight?.status === 'active' &&
     !flight.boardingClosed &&

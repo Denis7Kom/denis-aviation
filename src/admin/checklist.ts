@@ -111,7 +111,7 @@ const CHANGED: Record<string, Words> = {
   route: ['маршрут', 'route', 'rotta'],
   type: ['тип самолёта', 'aircraft type', 'tipo di aereo'],
   registration: ['борт', 'registration', 'marche'],
-  tickets: ['число билетов', 'number of tickets', 'numero di biglietti'],
+  tickets: ['список билетов', 'list of tickets', 'elenco dei biglietti'],
   plan: ['план полёта', 'flight plan', 'piano di volo'],
 };
 const STATES: Record<Row['state'], Words> = {

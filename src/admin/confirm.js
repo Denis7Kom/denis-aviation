@@ -1,10 +1,17 @@
 import { enter } from '../motion/enter.ts';
 
 const dialog = document.querySelector('[data-plan-dialog]');
+// The second press of a double one falls on the window that has just opened: it answers nothing.
+const SETTLE_MS = 500;
+let opened = 0;
+dialog.querySelector('form').addEventListener('submit', (event) => {
+  if (performance.now() - opened < SETTLE_MS) event.preventDefault();
+});
 
-// An official window names what happens to the tickets (DA-FR-192, 193, 198, 199); true when it
-// is confirmed. «Вернуться» and Escape change nothing.
-export function confirm({ title, lead, facts, end, sure, back }) {
+// An official window names what happens (DA-FR-192, 193, 198, 199, 336); true when it is confirmed.
+// «Вернуться» and Escape change nothing. With `moment` the window also asks for a time in UTC, which
+// may stay empty: then the answer is { time } or false.
+export function confirm({ title, lead = '', facts = [], end, sure, back, moment }) {
   const part = (name) => dialog.querySelector('[data-plan-' + name + ']');
   const texts = { title, lead, end, sure, back };
   for (const [name, value] of Object.entries(texts)) part(name).textContent = value;
@@ -19,10 +26,26 @@ export function confirm({ title, lead, facts, end, sure, back }) {
       return row;
     }),
   );
+  const field = part('moment');
+  const input = field.querySelector('input');
+  field.hidden = !moment;
+  input.disabled = !moment;
+  input.value = '';
+  if (moment) {
+    field.querySelector('span').textContent = moment.label;
+    for (const edge of ['min', 'max'])
+      input[edge] = new Date(moment[edge]).toISOString().slice(0, 16);
+  }
   dialog.returnValue = '';
   dialog.showModal();
+  opened = performance.now();
   enter(dialog);
   return new Promise((resolve) => {
-    dialog.addEventListener('close', () => resolve(dialog.returnValue === 'sure'), { once: true });
+    const answer = () => {
+      const agreed = dialog.returnValue === 'sure';
+      if (!agreed || !moment) return resolve(agreed);
+      resolve({ time: input.value ? Date.parse(input.value.slice(0, 16) + ':00Z') : 0 });
+    };
+    dialog.addEventListener('close', answer, { once: true });
   });
 }
