@@ -1198,6 +1198,483 @@
     ...sampleFlights
   ];
 
+  // src/data/runways.js
+  var runways = {
+    BIKF: ["10", 90, "28"],
+    EGLL: ["09L", 90, "27R"],
+    KATL: ["08L", 90, "26R"],
+    KJFK: ["04L", 31, "22R"],
+    KLAX: ["07L", 83, "25R"],
+    LEBL: ["06L", 66, "24R"],
+    LIPZ: ["04R", 42, "22L"],
+    LIRF: ["16L", 163, "34R"],
+    LIRN: ["06", 58, "24"],
+    LMML: ["13", 132, "31"],
+    LTBA: ["05", 59, "23"],
+    OMDB: ["12L", 121, "30R"],
+    PHNL: ["08L", 90, "26R"],
+    RJFF: ["16L", 150, "34R"],
+    ULLI: ["10L", 106, "28R"],
+    UUEE: ["06L", 75, "24R"],
+    VHHH: ["07L", 74, "25R"],
+    WSSS: ["02L", 23, "20R"],
+    YSSY: ["16R", 168, "34L"],
+    ZSPD: ["16L", 162, "34R"]
+  };
+
+  // src/globe/turn.ts
+  var POLE = 82;
+  var SLOWS = 420;
+  var DEGREE = 180 / Math.PI;
+  function push(centre, across, down, radius) {
+    const squeeze = Math.max(0.35, Math.cos(centre.latitude / DEGREE));
+    const longitude = centre.longitude - across / radius / squeeze * DEGREE;
+    centre.longitude = ((longitude + 180) % 360 + 360) % 360 - 180;
+    centre.latitude = Math.max(-POLE, Math.min(POLE, centre.latitude + down / radius * DEGREE));
+  }
+  function turnable(canvas, options) {
+    const { centre, radius, draw, taken } = options;
+    let hand = null;
+    let [x, y, moved, frame, last] = [0, 0, 0, 0, 0];
+    const speed = { across: 0, down: 0 };
+    const waiting = { across: 0, down: 0 };
+    function step(now) {
+      frame = 0;
+      const passed = Math.min(50, now - last || 16);
+      last = now;
+      if (hand !== null) {
+        push(centre, waiting.across, waiting.down, radius());
+        const mix = 0.35;
+        speed.across += (waiting.across / passed - speed.across) * mix;
+        speed.down += (waiting.down / passed - speed.down) * mix;
+        waiting.across = waiting.down = 0;
+      } else {
+        push(centre, speed.across * passed, speed.down * passed, radius());
+        const slower = Math.exp(-passed / SLOWS);
+        speed.across *= slower;
+        speed.down *= slower;
+      }
+      draw();
+      if (hand !== null || Math.hypot(speed.across, speed.down) > 0.012) next();
+    }
+    function next() {
+      frame ||= requestAnimationFrame(step);
+    }
+    canvas.addEventListener("pointerdown", (event) => {
+      if (event.button || !event.isPrimary) return;
+      hand = event.pointerId;
+      [x, y, moved] = [event.clientX, event.clientY, 0];
+      speed.across = speed.down = 0;
+    });
+    canvas.addEventListener("pointermove", (event) => {
+      if (event.pointerId !== hand) return;
+      const [across, down] = [event.clientX - x, event.clientY - y];
+      moved += Math.hypot(across, down);
+      if (moved < 5) return;
+      if (!canvas.dataset.held) {
+        canvas.dataset.held = "1";
+        canvas.setPointerCapture(hand);
+        last = performance.now();
+        taken();
+      }
+      [x, y] = [event.clientX, event.clientY];
+      waiting.across += across;
+      waiting.down += down;
+      next();
+    });
+    const release = (event) => {
+      if (event.pointerId !== hand) return;
+      hand = null;
+      delete canvas.dataset.held;
+      if (!window.DKAviation.motion) speed.across = speed.down = 0;
+    };
+    canvas.addEventListener("pointerup", release);
+    canvas.addEventListener("pointercancel", release);
+    canvas.addEventListener("keydown", (event) => {
+      const way = {
+        ArrowLeft: [40, 0],
+        ArrowRight: [-40, 0],
+        ArrowUp: [0, 40],
+        ArrowDown: [0, -40]
+      }[event.key];
+      if (!way || event.ctrlKey || event.metaKey || event.altKey) return;
+      event.preventDefault();
+      taken();
+      push(centre, way[0], way[1], radius());
+      draw();
+    });
+    return {
+      /** The globe is being turned or still rolls: its frames are drawn here. */
+      busy: () => frame !== 0,
+      /** A press that has turned the globe is not a choice of a place. */
+      dragged: () => moved >= 5,
+      stop() {
+        speed.across = speed.down = 0;
+      }
+    };
+  }
+
+  // src/routes/procedures.ts
+  var RADIAN = Math.PI / 180;
+  var TURN = 4;
+  var wrap = (angle2) => ((angle2 + 180) % 360 + 360) % 360 - 180;
+  var go = ([east, north], heading, miles) => [
+    east + miles * Math.sin(heading * RADIAN),
+    north + miles * Math.cos(heading * RADIAN)
+  ];
+  var between = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
+  function bearing([lat1, lon1], [lat2, lon2]) {
+    const [a, b, turn] = [lat1 * RADIAN, lat2 * RADIAN, (lon2 - lon1) * RADIAN];
+    const east = Math.sin(turn) * Math.cos(b);
+    const north = Math.cos(a) * Math.sin(b) - Math.sin(a) * Math.cos(b) * Math.cos(turn);
+    return (Math.atan2(east, north) / RADIAN + 360) % 360;
+  }
+  function toPlace([latitude, longitude], [east, north]) {
+    return [latitude + north / 60, longitude + east / 60 / Math.cos(latitude * RADIAN)];
+  }
+  function fly(corners, levels) {
+    const way = [corners[0]];
+    const marks = [0];
+    for (let i = 1; i < corners.length - 1; i++) {
+      const [before, corner, after] = [corners[i - 1], corners[i], corners[i + 1]];
+      const part = (end3) => {
+        const share = Math.min(TURN, between(corner, end3) / 2) / between(corner, end3);
+        return [corner[0] + (end3[0] - corner[0]) * share, corner[1] + (end3[1] - corner[1]) * share];
+      };
+      const [start, end2] = [part(before), part(after)];
+      for (let k = 0; k <= 10; k++) {
+        const t = k / 10;
+        const mix = (n) => (1 - t) ** 2 * start[n] + 2 * t * (1 - t) * corner[n] + t ** 2 * end2[n];
+        const point = [mix(0), mix(1)];
+        if (between(way.at(-1), point) > 1e-3) way.push(point);
+        if (k === 5) marks.push(way.length - 1);
+      }
+    }
+    way.push(corners.at(-1));
+    marks.push(way.length - 1);
+    const done = [0];
+    for (let i = 1; i < way.length; i++) done.push(done[i - 1] + between(way[i - 1], way[i]));
+    const length = done.at(-1);
+    return {
+      way,
+      length,
+      fixes: marks.map((index, i) => ({
+        at: done[index] / length,
+        point: way[index],
+        level: levels[i]
+      }))
+    };
+  }
+  var end = ([low, heading, high], useLow) => useLow ? { runway: low, heading } : { runway: high, heading: (heading + 180) % 360 };
+  function departure(runway, course) {
+    const chosen = end(runway, Math.abs(wrap(course - runway[1])) <= 90);
+    const turn = wrap(course - chosen.heading);
+    const side = turn < 0 ? -1 : 1;
+    const start = [0, 0];
+    const climb = go(start, chosen.heading, 7);
+    const first = go(climb, chosen.heading + turn / 2 + side * 38, 10);
+    const second = go(first, course - side * 24, 12);
+    return {
+      ...chosen,
+      ...fly(
+        [start, climb, first, second, go(second, course, 13)],
+        ["RWY", "3 000 FT", "6 000 FT", "FL100", "FL180"]
+      )
+    };
+  }
+  function arrival(runway, course) {
+    const chosen = end(runway, Math.abs(wrap(course - runway[1])) > 90);
+    const { heading } = chosen;
+    const entry = go([0, 0], course, -44);
+    const across = entry[0] * Math.cos(heading * RADIAN) - entry[1] * Math.sin(heading * RADIAN);
+    const side = heading + (across < 0 ? -90 : 90);
+    const abeam = go(go([0, 0], side, 8), heading, 12);
+    const base = go(go([0, 0], side, 8), heading, -15);
+    const final = go([0, 0], heading, -15);
+    const middle = [(entry[0] + abeam[0]) / 2, (entry[1] + abeam[1]) / 2];
+    const bend = go(middle, side, 5);
+    return {
+      ...chosen,
+      ...fly(
+        [entry, bend, abeam, base, final, [0, 0]],
+        ["FL240", "FL120", "6 000 FT", "4 000 FT", "3 000 FT", "RWY"]
+      )
+    };
+  }
+
+  // src/routes/path.ts
+  var SID_ENDS = 0.2;
+  var STAR_BEGINS = 0.76;
+  var RADIAN2 = Math.PI / 180;
+  var toVector = ([latitude, longitude]) => [
+    Math.cos(latitude * RADIAN2) * Math.cos(longitude * RADIAN2),
+    Math.sin(latitude * RADIAN2),
+    Math.cos(latitude * RADIAN2) * Math.sin(longitude * RADIAN2)
+  ];
+  var angle = (a, b) => Math.acos(Math.max(-1, Math.min(1, a[0] * b[0] + a[1] * b[1] + a[2] * b[2])));
+  function between2(from, to, share) {
+    const [a, b] = [toVector(from), toVector(to)];
+    const whole = angle(a, b);
+    if (whole < 1e-6) return from;
+    const [p, q] = [Math.sin((1 - share) * whole), Math.sin(share * whole)];
+    const [x, y, z] = a.map((value, i) => (value * p + b[i] * q) / Math.sin(whole));
+    return [Math.asin(Math.max(-1, Math.min(1, y))) / RADIAN2, Math.atan2(z, x) / RADIAN2];
+  }
+  function along(places) {
+    const vectors = places.map(toVector);
+    const done = [0];
+    for (let i = 1; i < places.length; i++)
+      done.push(done[i - 1] + angle(vectors[i - 1], vectors[i]));
+    return {
+      at(share) {
+        const wanted = Math.max(0, Math.min(1, share)) * done.at(-1);
+        let i = 1;
+        while (i < places.length - 1 && wanted > done[i]) i++;
+        const leg = done[i] - done[i - 1];
+        return between2(places[i - 1], places[i], leg ? (wanted - done[i - 1]) / leg : 0);
+      },
+      share: (place) => done[places.indexOf(place)] / done.at(-1)
+    };
+  }
+  function withFixes(places) {
+    const points = [];
+    places.forEach((place, i) => {
+      points.push({ place, name: `WP${String(i + 1).padStart(2, "0")}` });
+      const next = places[i + 1];
+      if (!next) return;
+      const [latitude, longitude] = between2(place, next, 0.52);
+      const aside = (i % 2 ? -1 : 1) * Math.min(1.1, Math.abs(next[1] - place[1]) * 0.05 + 0.35);
+      points.push({ place: [latitude + aside, longitude], name: "" });
+    });
+    return points;
+  }
+  function flightPath(flight, runways2) {
+    const { a, b, via } = flight;
+    const sid = departure(runways2[flight.from], bearing(a, via[0] ?? b));
+    const star = arrival(runways2[flight.to], (bearing(b, via.at(-1) ?? a) + 180) % 360);
+    const points = withFixes(via);
+    const out = sid.way.map((point) => toPlace(a, point));
+    const back = star.way.map((point) => toPlace(b, point));
+    const ways = [
+      along(out),
+      along([out.at(-1), ...points.map(({ place }) => place), back[0]]),
+      along(back)
+    ];
+    return {
+      sid,
+      star,
+      points,
+      at(progress) {
+        if (progress <= SID_ENDS) return ways[0].at(progress / SID_ENDS);
+        if (progress >= STAR_BEGINS) return ways[2].at((progress - STAR_BEGINS) / (1 - STAR_BEGINS));
+        return ways[1].at((progress - SID_ENDS) / (STAR_BEGINS - SID_ENDS));
+      },
+      passed: (place) => SID_ENDS + ways[1].share(place) * (STAR_BEGINS - SID_ENDS)
+    };
+  }
+
+  // src/scroll-box.ts
+  function scrollBox(box, list) {
+    const check = () => {
+      const long = box.scrollHeight > box.clientHeight + 1;
+      box.toggleAttribute("data-long", long);
+      if (long) box.tabIndex = 0;
+      else box.removeAttribute("tabindex");
+      box.toggleAttribute("data-end", box.scrollTop + box.clientHeight >= box.scrollHeight - 2);
+      box.toggleAttribute("data-start", box.scrollTop <= 2);
+    };
+    box.addEventListener("scroll", check, { passive: true });
+    const sizes = new ResizeObserver(check);
+    sizes.observe(box);
+    sizes.observe(list);
+    check();
+  }
+
+  // src/data/language.ts
+  var language = () => {
+    const { lang } = document.documentElement;
+    return lang === "en" || lang === "it" ? lang : "ru";
+  };
+  var pick = ([ru, en, it], lang) => ({ ru, en, it })[lang];
+
+  // src/routes/charts.ts
+  var SVG = "http://www.w3.org/2000/svg";
+  var [WIDTH, HEIGHT] = [360, 220];
+  var TITLES = [
+    ["SID", ["Выход из зоны аэропорта", "Standard departure", "Partenza strumentale"]],
+    ["EN ROUTE", ["Полёт по маршруту", "En route", "In rotta"]],
+    ["STAR", ["Прибытие и заход", "Arrival and approach", "Arrivo e avvicinamento"]]
+  ];
+  var LEVELS = [
+    ["Набор", "Climb", "Salita"],
+    ["Крейсерский полёт", "Cruise", "Crociera"],
+    ["Снижение", "Descent", "Discesa"]
+  ];
+  var LINE = [
+    [16, 176],
+    [92, 74],
+    [150, 74],
+    [172, 58],
+    [252, 58],
+    [344, 176]
+  ];
+  function shape(name, attributes, text = "") {
+    const node = document.createElementNS(SVG, name);
+    for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, String(value));
+    if (text) node.textContent = text;
+    return node;
+  }
+  var PLANE = "M10 0-6-6-3 0-6 6Z";
+  function withPlane(svg, line) {
+    const flown = shape("path", { d: line, class: "chart-flown", pathLength: 1 });
+    const plane = shape("path", { d: PLANE, class: "chart-plane" });
+    svg.append(shape("path", { d: line, class: "chart-line" }), flown, plane);
+    let length = 0;
+    return {
+      svg,
+      move(share) {
+        length ||= flown.getTotalLength();
+        if (!length) return;
+        const at = Math.max(0, Math.min(1, share));
+        const here = flown.getPointAtLength(at * length);
+        const back = flown.getPointAtLength(Math.max(0, at * length - 1));
+        const next = flown.getPointAtLength(Math.min(length, at * length + 1));
+        const turn = Math.atan2(next.y - back.y, next.x - back.x) * 180 / Math.PI;
+        flown.style.strokeDashoffset = String(1 - at);
+        plane.setAttribute("transform", `translate(${here.x} ${here.y}) rotate(${turn})`);
+        svg.toggleAttribute("data-still", share <= 0 || share >= 1);
+      }
+    };
+  }
+  function plan(procedure, airport) {
+    const svg = shape("svg", { viewBox: `0 0 ${WIDTH} ${HEIGHT}`, "aria-hidden": "true" });
+    const easts = procedure.way.map(([east2]) => east2);
+    const norths = procedure.way.map(([, north2]) => north2);
+    const [west, east, south, north] = [
+      Math.min(...easts),
+      Math.max(...easts),
+      Math.min(...norths),
+      Math.max(...norths)
+    ];
+    const scale = Math.min(
+      (WIDTH - 150) / (east - west || 1),
+      (HEIGHT - 72) / (north - south || 1),
+      9
+    );
+    const place = ([x, y]) => [
+      WIDTH / 2 + (x - (west + east) / 2) * scale,
+      HEIGHT / 2 - (y - (south + north) / 2) * scale
+    ];
+    const field = place([0, 0]);
+    for (const miles of [10, 20, 30])
+      svg.append(
+        shape("circle", { cx: field[0], cy: field[1], r: miles * scale, class: "chart-ring" })
+      );
+    svg.append(
+      shape("path", { d: "M338 34V14m-4 6 4-6 4 6", class: "chart-north" }),
+      shape("text", { x: 338, y: 46, "text-anchor": "middle" }, "N"),
+      shape("rect", {
+        x: -13,
+        y: -2.5,
+        width: 26,
+        height: 5,
+        rx: 1,
+        class: "chart-runway",
+        transform: `translate(${field[0]} ${field[1]}) rotate(${procedure.heading - 90})`
+      })
+    );
+    const line = procedure.way.map(
+      (point, i) => `${i ? "L" : "M"}${place(point).map((n) => n.toFixed(1))}`
+    );
+    const chart = withPlane(svg, line.join(""));
+    const middle = place([(west + east) / 2, (south + north) / 2]);
+    for (const { point, level } of procedure.fixes) {
+      const [x, y] = place(point);
+      const onField = level === "RWY";
+      const right = x >= middle[0];
+      if (!onField)
+        svg.append(shape("path", { d: `M${x} ${y - 5}l5 5-5 5-5-5Z`, class: "chart-fix" }));
+      svg.append(
+        shape(
+          "text",
+          {
+            x: x + (right ? 11 : -11),
+            y: y + (onField ? y > middle[1] ? 18 : -10 : 4),
+            "text-anchor": right ? "start" : "end",
+            class: onField ? "chart-name" : ""
+          },
+          onField ? `${airport} ${procedure.runway}` : level
+        )
+      );
+    }
+    return chart;
+  }
+  function profile() {
+    const svg = shape("svg", { viewBox: `0 0 ${WIDTH} ${HEIGHT}`, "aria-hidden": "true" });
+    for (const y of [58, 97, 136])
+      svg.append(shape("path", { d: `M16 ${y}H344`, class: "chart-ring" }));
+    svg.append(shape("path", { d: "M8 178H352", class: "chart-north" }));
+    const chart = withPlane(svg, `M${LINE.map((point) => point.join(" ")).join("L")}`);
+    for (const [name, x, y] of [
+      ["T/C", 92, 62],
+      ["T/D", 252, 46]
+    ])
+      svg.append(
+        shape("circle", { cx: x, cy: y + 12, r: 3.5, class: "chart-fix" }),
+        shape("text", { x, y, "text-anchor": "middle", class: "chart-name" }, name)
+      );
+    [46, 172, 312].forEach(
+      (x, i) => svg.append(shape("text", { x, y: 200, "text-anchor": "middle", "data-level": i }))
+    );
+    return chart;
+  }
+  function routeCharts(box, jump) {
+    const cards = TITLES.map(([code], index) => {
+      const card = document.createElement("article");
+      card.className = "route-chart";
+      const button = document.createElement("button");
+      button.type = "button";
+      const [name, words] = [document.createElement("b"), document.createElement("span")];
+      name.textContent = code;
+      button.append(name, words);
+      button.addEventListener(
+        "click",
+        () => jump([0, SID_ENDS + 1e-3, STAR_BEGINS + 1e-3][index])
+      );
+      const body = document.createElement("div");
+      card.append(button, body);
+      return { card, button, words, body };
+    });
+    box.replaceChildren(...cards.map(({ card }) => card));
+    let charts = [];
+    let phase = -1;
+    const translate = () => {
+      cards.forEach(({ words }, i) => words.textContent = pick(TITLES[i][1], language()));
+      for (const node of box.querySelectorAll("[data-level]"))
+        node.textContent = pick(LEVELS[Number(node.dataset.level)], language());
+    };
+    return {
+      translate,
+      show(path, from, to) {
+        charts = [plan(path.sid, from), profile(), plan(path.star, to)];
+        cards.forEach(({ body }, i) => body.replaceChildren(charts[i].svg));
+        translate();
+      },
+      move(progress) {
+        charts[0]?.move(progress / SID_ENDS);
+        charts[1]?.move(progress);
+        charts[2]?.move((progress - STAR_BEGINS) / (1 - STAR_BEGINS));
+        const now = progress < SID_ENDS ? 0 : progress < STAR_BEGINS ? 1 : 2;
+        if (now === phase) return;
+        phase = now;
+        cards.forEach(({ card, button }, i) => {
+          card.toggleAttribute("data-now", i === now);
+          button.setAttribute("aria-pressed", String(i === now));
+        });
+      }
+    };
+  }
+
   // src/pages/fleet-links.js
   function fleetLink(index, view) {
     const query = new URLSearchParams({ aircraft: index });
@@ -1713,19 +2190,19 @@
       }
       return [Math.sign(Math.cos(theta)) * xx * r / q.radius, q.center + v * r * q.vertical, z];
     }
-    const d = Math.max(0, Math.min(a.len, z + a.len / 2)), spec = airframe(a), profile = spec.aft && d >= spec.tailStart ? spec.aft : spec.nose;
+    const d = Math.max(0, Math.min(a.len, z + a.len / 2)), spec = airframe(a), profile2 = spec.aft && d >= spec.tailStart ? spec.aft : spec.nose;
     if (d < spec.noseLength || spec.aft && d >= spec.tailStart) {
       let i = 1;
-      while (i < profile.length - 1 && d > profile[i][0]) i++;
-      const p = profile[i - 1], q = profile[i], h = q[0] - p[0], u = (d - p[0]) / h, t2 = i === 1 && profile === spec.nose ? Math.sqrt(u) : u;
+      while (i < profile2.length - 1 && d > profile2[i][0]) i++;
+      const p = profile2[i - 1], q = profile2[i], h = q[0] - p[0], u = (d - p[0]) / h, t2 = i === 1 && profile2 === spec.nose ? Math.sqrt(u) : u;
       const value = (k) => {
         const slope = (j) => {
-          if (j === 0) return (profile[1][k] - profile[0][k]) / (profile[1][0] - profile[0][0]);
-          if (j === profile.length - 1) return 0;
-          const v = (profile[j][k] - profile[j - 1][k]) / (profile[j][0] - profile[j - 1][0]), w = (profile[j + 1][k] - profile[j][k]) / (profile[j + 1][0] - profile[j][0]);
+          if (j === 0) return (profile2[1][k] - profile2[0][k]) / (profile2[1][0] - profile2[0][0]);
+          if (j === profile2.length - 1) return 0;
+          const v = (profile2[j][k] - profile2[j - 1][k]) / (profile2[j][0] - profile2[j - 1][0]), w = (profile2[j + 1][k] - profile2[j][k]) / (profile2[j + 1][0] - profile2[j][0]);
           return v * w <= 0 ? 0 : 2 * v * w / (v + w);
         };
-        return (2 * t2 * t2 * t2 - 3 * t2 * t2 + 1) * p[k] + (t2 * t2 * t2 - 2 * t2 * t2 + t2) * (i === 1 && profile === spec.nose ? q[k] - p[k] : h * slope(i - 1)) + (-2 * t2 * t2 * t2 + 3 * t2 * t2) * q[k] + (t2 * t2 * t2 - t2 * t2) * h * slope(i) * (i === 1 && profile === spec.nose ? 2 : 1);
+        return (2 * t2 * t2 * t2 - 3 * t2 * t2 + 1) * p[k] + (t2 * t2 * t2 - 2 * t2 * t2 + t2) * (i === 1 && profile2 === spec.nose ? q[k] - p[k] : h * slope(i - 1)) + (-2 * t2 * t2 * t2 + 3 * t2 * t2) * q[k] + (t2 * t2 * t2 - t2 * t2) * h * slope(i) * (i === 1 && profile2 === spec.nose ? 2 : 1);
       };
       const radius2 = Math.max(0.025, value(1)), top = value(2), bottom = value(3);
       return { radius: radius2, center: (top + bottom) / 2, vertical: (top - bottom) / (2 * radius2) };
@@ -4282,9 +4759,9 @@
               );
             }
           }
-          const art = liveryGlyphs[airline], width = airline === "spirit" ? 1.75 : 0.57, height = airline === "spirit" ? 0.31 : 0.3, begin = 1.35 - width / 2, along = (x) => sign > 0 ? begin + x * width : begin + (1 - x) * width;
+          const art = liveryGlyphs[airline], width = airline === "spirit" ? 1.75 : 0.57, height = airline === "spirit" ? 0.31 : 0.3, begin = 1.35 - width / 2, along2 = (x) => sign > 0 ? begin + x * width : begin + (1 - x) * width;
           for (const [x0, y0, x1, y1] of art.rects) {
-            const a0 = along(x0 / art.width), a1 = along(x1 / art.width), low = height * (0.5 - y1 / art.height), high = height * (0.5 - y0 / art.height);
+            const a0 = along2(x0 / art.width), a1 = along2(x1 / art.width), low = height * (0.5 - y1 / art.height), high = height * (0.5 - y0 / art.height);
             add(
               [
                 enginePoint(a0, low, 0.065),
@@ -4490,10 +4967,10 @@
         );
         for (let j = 0; j < 28; j++) {
           const spiral = (t) => {
-            const radius2 = er * (0.025 + t * 0.17), angle = t * Math.PI * 2.5;
+            const radius2 = er * (0.025 + t * 0.17), angle2 = t * Math.PI * 2.5;
             return [
-              ex + Math.cos(angle) * radius2,
-              ey + Math.sin(angle) * radius2,
+              ex + Math.cos(angle2) * radius2,
+              ey + Math.sin(angle2) * radius2,
               z + 0.015 + 0.56 * es * radius2 / (er * 0.24)
             ];
           }, a2 = spiral(j / 28), b = spiral((j + 1) / 28), offset = 0.025;
@@ -4594,9 +5071,9 @@
       ];
       if (!wireframe) {
         marking = "livery";
-        const art = airline === "AEROFLOT" ? aeroflotMarks[sign > 0 ? "АЭРОФЛОТ" : "AEROFLOT"] : liveryGlyphs[airline], titleHeight = airline === "AEROFLOT" ? 0.78 : spec.narrow ? 1.35 : 1.55, titleWidth = airline === "spirit" ? 8.8 : airline === "S7" ? 3.1 : airline === "American" ? 14 : a.code === "B77W" ? 10.8 : 9.2, start = airline === "AEROFLOT" ? -half + spec.doors[0] + 2 : -half + spec.noseLength + (spec.narrow ? 1.5 : 3.2), bottom = airline === "AEROFLOT" ? 1.54 : spec.narrow ? -0.78 : -0.95, along = (v) => sign > 0 ? start + v * titleWidth : start + (1 - v) * titleWidth;
+        const art = airline === "AEROFLOT" ? aeroflotMarks[sign > 0 ? "АЭРОФЛОТ" : "AEROFLOT"] : liveryGlyphs[airline], titleHeight = airline === "AEROFLOT" ? 0.78 : spec.narrow ? 1.35 : 1.55, titleWidth = airline === "spirit" ? 8.8 : airline === "S7" ? 3.1 : airline === "American" ? 14 : a.code === "B77W" ? 10.8 : 9.2, start = airline === "AEROFLOT" ? -half + spec.doors[0] + 2 : -half + spec.noseLength + (spec.narrow ? 1.5 : 3.2), bottom = airline === "AEROFLOT" ? 1.54 : spec.narrow ? -0.78 : -0.95, along2 = (v) => sign > 0 ? start + v * titleWidth : start + (1 - v) * titleWidth;
         for (const [x0, y0, x1, y1] of art.rects) {
-          const z0 = along(x0 / art.width), z1 = along(x1 / art.width), low = bottom + titleHeight * (1 - y1 / art.height), high = bottom + titleHeight * (1 - y0 / art.height);
+          const z0 = along2(x0 / art.width), z1 = along2(x1 / art.width), low = bottom + titleHeight * (1 - y1 / art.height), high = bottom + titleHeight * (1 - y0 / art.height);
           skinPatch(
             [
               [z0, low],
@@ -4827,11 +5304,11 @@
           mask.push([surface(Math.PI / 2, -half + d)[1], d]);
         cockpitPatch(mask, [17, 24, 31], 0.036, 0, true);
         for (let d = border.at(-1)[1]; d < border[0][1]; d += 0.08) {
-          const end = Math.min(border[0][1], d + 0.08), at = (t, z2) => surface(sign > 0 ? t : Math.PI - t, -half + z2, 0.09), p = [
+          const end2 = Math.min(border[0][1], d + 0.08), at = (t, z2) => surface(sign > 0 ? t : Math.PI - t, -half + z2, 0.09), p = [
             at(Math.PI / 2 - 0.055, d),
             at(Math.PI / 2, d),
-            at(Math.PI / 2, end),
-            at(Math.PI / 2 - 0.055, end)
+            at(Math.PI / 2, end2),
+            at(Math.PI / 2 - 0.055, end2)
           ];
           for (const ids of [
             [0, 1, 2],
@@ -5092,9 +5569,9 @@
             );
           }
         }
-        const along = (x) => side > 0 ? 0.13 + 0.67 * x : 0.8 - 0.67 * x;
+        const along2 = (x) => side > 0 ? 0.13 + 0.67 * x : 0.8 - 0.67 * x;
         for (const [x0, y0, x1, y1] of art.rects) {
-          const l = along(x0 / art.width), r2 = along(x1 / art.width), bottom = 0.38 + 0.32 * (1 - y1 / art.height), top = 0.38 + 0.32 * (1 - y0 / art.height);
+          const l = along2(x0 / art.width), r2 = along2(x1 / art.width), bottom = 0.38 + 0.32 * (1 - y1 / art.height), top = 0.38 + 0.32 * (1 - y0 / art.height);
           add(
             [
               finAt(bottom, l, side, airline === "S7" ? 0.1 : 0.045),
@@ -5219,9 +5696,9 @@
       a.len - 5.8
     ])
       for (let j = 0; j < N; j++) {
-        const t = j / N * Math.PI * 2, tt = (j + 1) / N * Math.PI * 2, z = -half + d, at = (angle, delta) => surface(
-          angle,
-          z + delta - (a.code === "B737" && d === 1.33 ? 0.42 * Math.sin(angle) : 0),
+        const t = j / N * Math.PI * 2, tt = (j + 1) / N * Math.PI * 2, z = -half + d, at = (angle2, delta) => surface(
+          angle2,
+          z + delta - (a.code === "B737" && d === 1.33 ? 0.42 * Math.sin(angle2) : 0),
           0.018
         );
         const p = [at(t, -0.012), at(tt, -0.012), at(tt, 0.012), at(t, 0.012)];
@@ -5363,9 +5840,10 @@
     const params = new URLSearchParams(location.search);
     let lang = document.documentElement.lang;
     let motion = window.DKAviation.motion;
-    let aircraftIndex = 0, airportIndex = 0, tabIndex = 0, wire = false, angle = 26 * D, viewPitch = 0, dragging = false;
-    let phase = 0, raf = 0, last = 0, bank = 0, targetBank = 0, longitude = -20, latitude = 30, targetLon = 37.4125, targetLat = 40.3;
-    let flightIndex = 0, routeProgress = 0, routePlaying = false, routeInView = false, routeManualPause = false, routeArrivalHold = 0, routeLongitude = 90, routeLatitude = 45;
+    let aircraftIndex = 0, airportIndex = 0, tabIndex = 0, wire = false, angle2 = 26 * D, viewPitch = 0, dragging = false;
+    let phase = 0, raf = 0, last = 0, bank = 0, targetBank = 0, targetLon = 37.4125, targetLat = 40.3;
+    const airportView = { latitude: 30, longitude: -20 }, routeView = { latitude: 0, longitude: 0 };
+    let flightIndex = 0, routeProgress = 0, routePlaying = false, routeInView = false, routeManualPause = false, routeArrivalHold = 0;
     let fanAngle = 0, fanSpeed = 0, systemsClock = 0, lightsOn = true;
     let gearDown = false, gearPosition = 0, flapTarget = 0, flapPosition = 0, speedbrakeTarget = 0, speedbrakePosition = 0, autoTurnResume = 0, detail = "all", zoom = 1, visualZoom = 1, visualFocus = [0, 0, 0], visualAngle = 26 * D;
     let pitch = 0, targetPitch = 0, airspeed = 250, targetSpeed = 250, altitude = 12e3, heading = 280, verticalSpeed = 0;
@@ -5557,9 +6035,9 @@
     $("#network-more")?.addEventListener("click", () => {
       networkExpanded = !networkExpanded;
       renderNetwork();
-      if (!networkExpanded)
-        $("#network-tabs").scrollIntoView({ block: "nearest", behavior: motion ? "smooth" : "auto" });
+      $("#network-box").scrollTop = 0;
     });
+    if (hasDestinations) scrollBox($("#network-box"), $("#network-list"));
     function airportText() {
       const a = airports[airportIndex], en = lang !== "ru", role = airportRole(a);
       $("#airport-role").textContent = {
@@ -5687,6 +6165,7 @@
     document.addEventListener("aviation:language", (event) => {
       lang = event.detail;
       localizePage();
+      charts?.translate();
     });
     let atcCopyTimer = 0;
     $("#copy-atc-callsign")?.addEventListener("click", async () => {
@@ -5792,7 +6271,7 @@
       }
       if (part.kind === "flap" || part.kind === "slat" || part.kind === "spoiler" || part.kind === "aileron" || part.kind === "elevator") {
         const slat = part.kind === "slat", chord = part.chord ?? (slat ? 0.075 : 0.72);
-        const h = part.hinge, e = part.end, origin = slat ? wingGeometry(a).point(h, chord, part.sign, part.device === "krueger" ? -1 : 0) : [part.sign * h[0], h[1], h[2] + h[3] * chord], end = slat ? wingGeometry(a).point(e, chord, part.sign, part.device === "krueger" ? -1 : 0) : [part.sign * e[0], e[1], e[2] + e[3] * chord], axis = end.map((v, i) => v - origin[i]), n = Math.hypot(...axis), k = axis.map((v) => v / n), q = p.map((v, i) => v - origin[i]), control = part.kind === "spoiler" ? typeof speedbrakePosition === "undefined" ? 0 : speedbrakePosition : part.kind === "elevator" ? typeof motion !== "undefined" && motion ? flightMotion(systemsClock).elevator : 0 : part.kind === "aileron" ? typeof motion !== "undefined" && motion ? flightMotion(systemsClock).aileron * part.sign : 0 : f, t = part.sign * control * (part.kind === "spoiler" ? -45 : part.kind === "aileron" || part.kind === "elevator" ? 50 : part.deflection ?? (slat ? -16 : 32)) * D, co = Math.cos(t), si = Math.sin(t), dot = k.reduce((v, x, i) => v + x * q[i], 0), cross = [k[1] * q[2] - k[2] * q[1], k[2] * q[0] - k[0] * q[2], k[0] * q[1] - k[1] * q[0]];
+        const h = part.hinge, e = part.end, origin = slat ? wingGeometry(a).point(h, chord, part.sign, part.device === "krueger" ? -1 : 0) : [part.sign * h[0], h[1], h[2] + h[3] * chord], end2 = slat ? wingGeometry(a).point(e, chord, part.sign, part.device === "krueger" ? -1 : 0) : [part.sign * e[0], e[1], e[2] + e[3] * chord], axis = end2.map((v, i) => v - origin[i]), n = Math.hypot(...axis), k = axis.map((v) => v / n), q = p.map((v, i) => v - origin[i]), control = part.kind === "spoiler" ? typeof speedbrakePosition === "undefined" ? 0 : speedbrakePosition : part.kind === "elevator" ? typeof motion !== "undefined" && motion ? flightMotion(systemsClock).elevator : 0 : part.kind === "aileron" ? typeof motion !== "undefined" && motion ? flightMotion(systemsClock).aileron * part.sign : 0 : f, t = part.sign * control * (part.kind === "spoiler" ? -45 : part.kind === "aileron" || part.kind === "elevator" ? 50 : part.deflection ?? (slat ? -16 : 32)) * D, co = Math.cos(t), si = Math.sin(t), dot = k.reduce((v, x, i) => v + x * q[i], 0), cross = [k[1] * q[2] - k[2] * q[1], k[2] * q[0] - k[0] * q[2], k[0] * q[1] - k[1] * q[0]];
         return q.map(
           (v, i) => origin[i] + v * co + cross[i] * si + k[i] * dot * (1 - co) + (part.kind === "spoiler" || part.kind === "aileron" || part.kind === "elevator" ? 0 : i === 2 ? (part.extension ?? (slat ? -(a.r * 0.12 + 0.12) : airframe(a).narrow ? 0.62 : 0.9)) * f * (slat ? (e[0] - h[0]) / Math.hypot(e[0] - h[0], e[2] - h[2]) : 1) : i === 1 ? (part.drop ?? (slat ? -0.1 : part.component === "aft-element" ? -0.09 : 0)) * f : slat ? -(part.extension || 0) * part.sign * (e[2] - h[2]) / Math.hypot(e[0] - h[0], e[2] - h[2]) * f : 0)
         );
@@ -6058,18 +6537,18 @@
     );
     $("#rotation")?.addEventListener("input", (e) => {
       autoTurnResume = phase + 7e3;
-      angle = +e.target.value * D;
-      visualAngle = angle;
+      angle2 = +e.target.value * D;
+      visualAngle = angle2;
       requestPlaneDraw();
     });
     if (model)
       bindModelGestures(model.el, {
-        read: () => ({ angle, pitch: viewPitch, zoom }),
+        read: () => ({ angle: angle2, pitch: viewPitch, zoom }),
         rotate: (nextAngle, nextPitch) => {
-          angle = ((nextAngle + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI;
+          angle2 = ((nextAngle + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI;
           viewPitch = Math.max(-1.2, Math.min(0.65, nextPitch));
-          $("#rotation").value = Math.round(angle / D);
-          visualAngle = angle;
+          $("#rotation").value = Math.round(angle2 / D);
+          visualAngle = angle2;
           requestPlaneDraw();
         },
         zoom: (value) => {
@@ -6086,8 +6565,8 @@
       });
     document.addEventListener("aviation:turn", ({ detail: degrees }) => {
       if (!model || dragging || detail !== "all") return;
-      angle = (angle + degrees * D + Math.PI * 3) % (Math.PI * 2) - Math.PI;
-      $("#rotation").value = Math.round(angle / D);
+      angle2 = (angle2 + degrees * D + Math.PI * 3) % (Math.PI * 2) - Math.PI;
+      $("#rotation").value = Math.round(angle2 / D);
       requestPlaneDraw();
     });
     let earthPixels;
@@ -6119,7 +6598,7 @@
     let earthScene = null;
     function readEarthScene() {
       const script = document.createElement("script");
-      script.src = document.body.dataset.siteRoot + "globe-scene.js?v=359";
+      script.src = document.body.dataset.siteRoot + "globe-scene.js?v=360";
       script.addEventListener("load", () => {
         try {
           earthScene = window.DKEarth(window.DK_LAND ?? []);
@@ -6204,18 +6683,73 @@
       return geo(u.map((x, i) => (x * Math.sin((1 - t) * omega) + v[i] * Math.sin(t * omega)) / so));
     }
     let airportHits = [];
+    const meridians = [];
+    for (let lat = -60; lat <= 60; lat += 30) {
+      const row = [];
+      for (let lon = -180; lon <= 180; lon += 4) row.push(vector(lat, lon));
+      meridians.push(row);
+    }
+    for (let lon = -180; lon < 180; lon += 30) {
+      const row = [];
+      for (let lat = -90; lat <= 90; lat += 4) row.push(vector(lat, lon));
+      meridians.push(row);
+    }
+    function camera(view, cx, cy, r) {
+      const [sl, cl, so, co] = [
+        Math.sin(view.latitude * D),
+        Math.cos(view.latitude * D),
+        Math.sin(view.longitude * D),
+        Math.cos(view.longitude * D)
+      ];
+      return ([x, y, z], lift = 1) => {
+        const near = x * co + z * so;
+        return [
+          cx + r * lift * (z * co - x * so),
+          cy - r * lift * (y * cl - near * sl),
+          y * sl + near * cl
+        ];
+      };
+    }
+    function drawLine(c, proj, points, lift) {
+      let prev = false;
+      points.forEach((point, k) => {
+        const p = proj(point, lift?.(k / (points.length - 1)));
+        if (p[2] > 0.01) {
+          if (prev) c.lineTo(p[0], p[1]);
+          else c.moveTo(p[0], p[1]);
+        }
+        prev = p[2] > 0.01;
+      });
+    }
+    function drawGrid(c, proj) {
+      c.strokeStyle = "#75b8ff19";
+      c.lineWidth = 0.6;
+      c.beginPath();
+      for (const row of meridians) drawLine(c, proj, row);
+      c.stroke();
+    }
+    const STEPS = 40;
+    const bow = (t) => 1 + Math.sin(t * Math.PI) * 0.13;
+    let ways = { from: -1, lines: [] };
+    function waysFrom(index) {
+      if (ways.from !== index)
+        ways = {
+          from: index,
+          lines: airports.map(
+            (a, i) => i === index ? null : Array.from(
+              { length: STEPS + 1 },
+              (_, k) => vector(...arc(airports[index], a, k / STEPS))
+            )
+          )
+        };
+      return ways.lines;
+    }
+    const airportPoints = airports.map((a) => vector(a[6], a[7]));
+    const globeRadius = () => Math.min(globe.w * 0.405, globe.h * 0.375);
     function drawGlobe() {
       const c = begin(globe);
       if (!c) return;
-      const w = globe.w, h = globe.h, r = Math.min(w * 0.405, h * 0.375), cx = w / 2, cy = h * 0.455, clat = latitude * D;
-      function proj(lat, lon, lift = 1) {
-        const p = lat * D, d = (lon - longitude) * D, depth = Math.sin(p) * Math.sin(clat) + Math.cos(p) * Math.cos(d) * Math.cos(clat);
-        return [
-          cx + r * lift * Math.cos(p) * Math.sin(d),
-          cy - r * lift * (Math.sin(p) * Math.cos(clat) - Math.cos(p) * Math.cos(d) * Math.sin(clat)),
-          depth
-        ];
-      }
+      const w = globe.w, h = globe.h, r = globeRadius(), cx = w / 2, cy = h * 0.455, proj = camera(airportView, cx, cy, r);
       const glow = c.createRadialGradient(cx - r * 0.3, cy - r * 0.4, r * 0.05, cx, cy, r * 1.1);
       glow.addColorStop(0, "#102644");
       glow.addColorStop(0.85, "#080f1d");
@@ -6231,49 +6765,20 @@
       c.beginPath();
       c.arc(cx, cy, r + 8, 0, Math.PI * 2);
       c.stroke();
-      function drawGeo(points, color) {
-        c.strokeStyle = color;
-        c.lineWidth = 0.55;
+      drawEarth(c, cx, cy, r, airportView.latitude, airportView.longitude, "bases");
+      drawGrid(c, proj);
+      waysFrom(airportIndex).forEach((line2, i) => {
+        if (!line2) return;
+        const a = airports[i];
         c.beginPath();
-        let prev = false;
-        for (const a of points) {
-          const p = proj(a[0], a[1]);
-          if (p[2] > 0) {
-            if (prev) c.lineTo(p[0], p[1]);
-            else c.moveTo(p[0], p[1]);
-            prev = true;
-          } else prev = false;
-        }
-        c.stroke();
-      }
-      drawEarth(c, cx, cy, r, latitude, longitude, "bases");
-      for (let lat = -60; lat <= 60; lat += 30) {
-        const p = [];
-        for (let lon = -180; lon <= 180; lon += 3) p.push([lat, lon]);
-        drawGeo(p, "#75b8ff19");
-      }
-      for (let lon = -180; lon < 180; lon += 30) {
-        const p = [];
-        for (let lat = -90; lat <= 90; lat += 3) p.push([lat, lon]);
-        drawGeo(p, "#75b8ff19");
-      }
-      const from = airports[airportIndex];
-      airports.forEach((a, i) => {
-        if (i === airportIndex) return;
-        c.beginPath();
-        let prev = false;
-        for (let k = 0; k <= 40; k++) {
-          const t2 = k / 40, g2 = arc(from, a, t2), p2 = proj(g2[0], g2[1], 1 + Math.sin(t2 * Math.PI) * 0.13);
-          if (p2[2] > 0.01) {
-            if (prev) c.lineTo(p2[0], p2[1]);
-            else c.moveTo(p2[0], p2[1]);
-            prev = true;
-          } else prev = false;
-        }
+        drawLine(c, proj, line2, bow);
         c.strokeStyle = isMainHub(a) ? "#c2ff8a66" : airportRole(a) === "favorite" ? "#ffc57855" : "#73baff38";
         c.lineWidth = 0.8;
         c.stroke();
-        const t = (phase * 35e-6 + i * 0.13) % 1, g = arc(from, a, t), p = proj(g[0], g[1], 1 + Math.sin(t * Math.PI) * 0.13);
+        const t = (phase * 35e-6 + i * 0.13) % 1, k = Math.floor(t * STEPS), part = t * STEPS - k, p = proj(
+          line2[k].map((n, axis) => n + (line2[k + 1][axis] - n) * part),
+          bow(t)
+        );
         if (p[2] > 0.01) {
           c.fillStyle = "#c2ff8a";
           c.beginPath();
@@ -6282,8 +6787,9 @@
         }
       });
       airportHits = [];
+      const names = [];
       airports.forEach((a, i) => {
-        const p = proj(a[6], a[7], 1.01);
+        const p = proj(airportPoints[i], 1.01);
         if (p[2] < 0) return;
         airportHits.push({ i, x: p[0], y: p[1] });
         const chosen = i === airportIndex, main = isMainHub(a), favorite = airportRole(a) === "favorite", accent = main ? "#c2ff8a" : favorite ? "#ffc578" : "#93caff";
@@ -6305,11 +6811,28 @@
           c.stroke();
         }
         if (chosen || main) {
-          c.font = "10px monospace";
-          c.fillStyle = main ? "#d8fbbf" : "#c4e4ff";
-          c.fillText(a[0], p[0] + 15, p[1] - 12);
+          names[chosen ? "unshift" : "push"]({ name: a[0], x: p[0], y: p[1], main });
         }
       });
+      c.font = "10px monospace";
+      const taken = [];
+      for (const { name, x, y, main } of names) {
+        const wide = c.measureText(name).width;
+        const free = [
+          [15, -12],
+          [15, 14],
+          [-15 - wide, -12],
+          [-15 - wide, 14]
+        ].find(
+          ([dx, dy]) => taken.every(
+            (box) => Math.abs(box.y - y - dy) > 12 || x + dx > box.x + wide + 4 || x + dx + wide + 4 < box.x
+          )
+        );
+        if (!free) continue;
+        taken.push({ x: x + free[0], y: y + free[1] });
+        c.fillStyle = main ? "#d8fbbf" : "#c4e4ff";
+        c.fillText(name, x + free[0], y + free[1]);
+      }
     }
     function selectAirport(i) {
       if (networkButtons[i].hidden) {
@@ -6321,14 +6844,26 @@
       airportIndex = i;
       targetLon = airports[i][7];
       targetLat = airports[i][6] * 0.72;
+      airportHand?.stop();
       if (!motion) {
-        longitude = targetLon;
-        latitude = targetLat;
+        airportView.longitude = targetLon;
+        airportView.latitude = targetLat;
       }
       airportText();
       drawGlobe();
     }
+    const airportHand = globe && turnable(globe.el, {
+      radius: globeRadius,
+      centre: airportView,
+      draw: drawGlobe,
+      // The chosen airport no longer pulls the globe back.
+      taken: () => {
+        targetLon = targetLat = null;
+        globe.el.dataset.turned = "";
+      }
+    });
     globe?.el.addEventListener("click", (e) => {
+      if (airportHand.dragged()) return;
       const r = globe.el.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
       const hit = airportHits.filter((p) => Math.hypot(p.x - x, p.y - y) < 14).sort((a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y))[0];
       if (hit) selectAirport(hit.i);
@@ -6652,7 +7187,7 @@
     function radarTargetDetails() {
       const t = radarTargets().find((t2) => t2.label === radarSelected), en = lang !== "ru";
       if (!t) return;
-      const e = t.east - ownEast, n = t.north - ownNorth, distance = Math.hypot(e, n), bearing = (Math.atan2(e, n) / D + 360) % 360, own = t.label === "AFL246", hdg = String(Math.round(t.heading) % 360).padStart(3, "0"), brg = String(Math.round(bearing) % 360).padStart(3, "0");
+      const e = t.east - ownEast, n = t.north - ownNorth, distance = Math.hypot(e, n), bearing2 = (Math.atan2(e, n) / D + 360) % 360, own = t.label === "AFL246", hdg = String(Math.round(t.heading) % 360).padStart(3, "0"), brg = String(Math.round(bearing2) % 360).padStart(3, "0");
       const metric = (label, value) => "<div><span>" + label + "</span><strong>" + value + "</strong></div>";
       const markup = metric(en ? lang === "it" ? "Prua" : "Heading" : "Курс", hdg + "°") + metric(
         en ? lang === "it" ? "Quota" : "Altitude" : "Высота",
@@ -6872,14 +7407,27 @@
     function draw() {
       if (!ready) return;
       if (model?.visible) drawPlane();
-      if (globe?.visible) drawGlobe();
+      if (globe?.visible && !airportHand?.busy() && !gliding()) drawGlobe();
       if (horizon?.visible) drawHorizon();
       if (radar?.visible) drawRadar();
-      if (routeSurface?.visible) drawRoute();
+      if (routeSurface?.visible && !routeHand?.busy()) drawRoute();
+    }
+    const gliding = () => motion && targetLon !== null;
+    let glided = 0;
+    function glide(t) {
+      const dt = Math.min(t - glided, 70);
+      glided = t;
+      if (!gliding()) return;
+      const share = 1 - Math.exp(-dt / 420), across = (targetLon - airportView.longitude + 540) % 360 - 180, up = targetLat - airportView.latitude;
+      airportView.longitude += across * share;
+      airportView.latitude += up * share;
+      if (Math.abs(across) + Math.abs(up) < 0.04) targetLon = targetLat = null;
+      if (globe.visible) drawGlobe();
     }
     function tick(t) {
       raf = 0;
       if (!motion || document.hidden) return;
+      if (globe) glide(t);
       if (!last) last = t;
       const frameDt = t - last, dt = Math.min(frameDt, 70);
       if (dt >= 30) {
@@ -6889,9 +7437,6 @@
         if (hasFleet) updateModel(frameDt);
         if (hasLog) updateRoute(dt);
         if (!gamePaused && !flightEnded) bank += (targetBank - bank) * Math.min(dt / 200, 1);
-        let delta = (targetLon - longitude + 540) % 360 - 180;
-        longitude += delta * Math.min(dt / 650, 1);
-        latitude += (targetLat - latitude) * Math.min(dt / 650, 1);
         draw();
       }
       raf = requestAnimationFrame(tick);
@@ -6919,8 +7464,10 @@
       bank = targetBank;
       pitch = targetPitch;
       if (hasFleet) snapModel();
-      longitude = targetLon;
-      latitude = targetLat;
+      if (targetLon !== null) {
+        airportView.longitude = targetLon;
+        airportView.latitude = targetLat;
+      }
       draw();
     });
     document.addEventListener("visibilitychange", () => {
@@ -6947,6 +7494,7 @@
       $("#route-play").textContent = !motion ? routeProgress >= 1 ? lang !== "ru" ? lang === "it" ? "MOSTRA PARTENZA" : "SHOW DEPARTURE" : "К ВЫЛЕТУ" : lang !== "ru" ? lang === "it" ? "MOSTRA ARRIVO" : "SHOW ARRIVAL" : "К ПРИБЫТИЮ" : routePlaying ? lang !== "ru" ? lang === "it" ? "PAUSA ❚❚" : "PAUSE ❚❚" : "ПАУЗА ❚❚" : lang !== "ru" ? lang === "it" ? "AVVIA ROTTA ▷" : "PLAY ROUTE ▷" : "ВОСПРОИЗВЕСТИ ▷";
       $("#route-play").setAttribute("aria-pressed", String(routePlaying));
       $("#route-percent").textContent = Math.round(routeProgress * 100) + "%";
+      charts.move(routeProgress);
       $("#route-scrub").value = Math.round(routeProgress * 1e3);
       $("#route-globe").setAttribute(
         "aria-label",
@@ -6956,8 +7504,8 @@
         (b) => b.setAttribute("aria-pressed", String(+b.dataset.route === flightIndex))
       );
     }
-    function arrivalTime(departure, duration) {
-      const [hours, minutes] = departure.split(":").map(Number), [flightHours, flightMinutes] = duration.split(":").map(Number), total = hours * 60 + minutes + flightHours * 60 + flightMinutes, clock = String(Math.floor(total % 1440 / 60)).padStart(2, "0") + ":" + String(total % 60).padStart(2, "0");
+    function arrivalTime(departure2, duration) {
+      const [hours, minutes] = departure2.split(":").map(Number), [flightHours, flightMinutes] = duration.split(":").map(Number), total = hours * 60 + minutes + flightHours * 60 + flightMinutes, clock = String(Math.floor(total % 1440 / 60)).padStart(2, "0") + ":" + String(total % 60).padStart(2, "0");
       return clock + (total >= 1440 ? " (+1)" : "");
     }
     function renderSampleFlights() {
@@ -6987,24 +7535,25 @@
         if (button) selectFlight(Number(button.dataset.route));
       })
     );
+    const paths = /* @__PURE__ */ new Map();
+    const LIFT = 0.012;
     function routePlan(f) {
-      if (f.plan) return f.plan;
-      const points = [f.a, ...f.via, f.b], distances = [0];
-      for (let i = 1; i < points.length; i++) {
-        const [a, b] = [points[i - 1], points[i]], p1 = a[0] * D, p2 = b[0] * D, dl = (b[1] - a[1]) * D, dp = p2 - p1;
-        const hav = Math.sin(dp / 2) ** 2 + Math.cos(p1) * Math.cos(p2) * Math.sin(dl / 2) ** 2;
-        distances.push(distances[i - 1] + 2 * Math.asin(Math.sqrt(Math.max(0, Math.min(1, hav)))));
-      }
-      return f.plan = { points, distances, total: distances[distances.length - 1] };
+      if (paths.has(f)) return paths.get(f);
+      const plan2 = flightPath(f, runways), line2 = Array.from({ length: 241 }, (_, i) => vector(...plan2.at(i / 240)));
+      paths.set(f, { ...plan2, line: line2 });
+      return paths.get(f);
     }
-    function routePoint(t) {
-      const plan = routePlan(flights[flightIndex]), distance = Math.max(0, Math.min(1, t)) * plan.total;
-      let i = 1;
-      while (i < plan.points.length - 1 && distance > plan.distances[i]) i++;
-      const span = plan.distances[i] - plan.distances[i - 1], u = span ? (distance - plan.distances[i - 1]) / span : 0;
-      if (u <= 0) return [...plan.points[i - 1]];
-      if (u >= 1) return [...plan.points[i]];
-      return arc([0, 0, 0, 0, 0, 0, ...plan.points[i - 1]], [0, 0, 0, 0, 0, 0, ...plan.points[i]], u);
+    const routePoint = (progress) => routePlan(flights[flightIndex]).at(progress);
+    const charts = hasLog && routeCharts($("#route-charts"), (progress) => {
+      setRoute(progress);
+      routePlaying = motion;
+      routeManualPause = false;
+      flightText();
+    });
+    function setRoute(progress) {
+      routeProgress = progress;
+      routeArrivalHold = 0;
+      drawRoute();
     }
     function selectFlight(i, scroll = true) {
       flightIndex = i;
@@ -7016,9 +7565,9 @@
       routeArrivalHold = 0;
       routeManualPause = false;
       routePlaying = motion;
-      const p = routePoint(0.5);
-      routeLongitude = p[1];
-      routeLatitude = p[0];
+      routeHand?.stop();
+      [routeView.latitude, routeView.longitude] = routePoint(0.48);
+      charts.show(routePlan(flights[i]), flights[i].from, flights[i].to);
       flightText();
       drawRoute();
       if (scroll)
@@ -7064,21 +7613,14 @@
           routeProgress = 0;
           routeArrivalHold = 0;
         }
-      } else routeProgress = Math.min(1, routeProgress + dt / 24e3);
+      } else routeProgress = Math.min(1, routeProgress + dt / 36e3);
       flightText();
     }
+    const routeRadius = () => Math.min(routeSurface.w * 0.39, routeSurface.h * 0.37);
     function drawRoute() {
       const c = begin(routeSurface);
       if (!c) return;
-      const w = routeSurface.w, h = routeSurface.h, r = Math.min(w * 0.39, h * 0.37), cx = w / 2, cy = h * 0.48, clat = routeLatitude * D;
-      function p(lat, lon, lift = 1) {
-        const a = lat * D, b = (lon - routeLongitude) * D, z = Math.sin(a) * Math.sin(clat) + Math.cos(a) * Math.cos(b) * Math.cos(clat);
-        return [
-          cx + r * lift * Math.cos(a) * Math.sin(b),
-          cy - r * lift * (Math.sin(a) * Math.cos(clat) - Math.cos(a) * Math.cos(b) * Math.sin(clat)),
-          z
-        ];
-      }
+      const w = routeSurface.w, h = routeSurface.h, r = routeRadius(), cx = w / 2, cy = h * 0.48, proj = camera(routeView, cx, cy, r), p = (point, lift2) => proj(vector(...point), lift2);
       const glow = c.createRadialGradient(cx - r * 0.4, cy - r * 0.4, 0, cx, cy, r * 1.2);
       glow.addColorStop(0, "#143b67");
       glow.addColorStop(1, "#050c17");
@@ -7089,77 +7631,56 @@
       c.strokeStyle = "#78bdff65";
       c.lineWidth = 1;
       c.stroke();
-      function geoLine(points, color, width = 1) {
+      drawEarth(c, cx, cy, r, routeView.latitude, routeView.longitude, "routes");
+      drawGrid(c, proj);
+      const f = flights[flightIndex], plan2 = routePlan(f), lift = (t) => 1 + Math.sin(t * Math.PI) * LIFT, last2 = plan2.line.length - 1, part = (from, to, color, width) => {
         c.strokeStyle = color;
         c.lineWidth = width;
         c.beginPath();
-        let prev = false;
-        for (const q2 of points) {
-          const v2 = p(...q2);
-          if (v2[2] > 0) {
-            if (prev) c.lineTo(v2[0], v2[1]);
-            else c.moveTo(v2[0], v2[1]);
-            prev = true;
-          } else prev = false;
-        }
+        const line2 = plan2.line.slice(Math.round(from * last2), Math.floor(to * last2) + 1);
+        if (to === routeProgress) line2.push(vector(...plan2.at(to)));
+        if (line2.length > 1) drawLine(c, proj, line2, (t) => lift(from + (to - from) * t));
         c.stroke();
-      }
-      drawEarth(c, cx, cy, r, routeLatitude, routeLongitude, "routes");
-      for (let lat = -60; lat <= 60; lat += 30) {
-        const a = [];
-        for (let lon = -180; lon <= 180; lon += 4) a.push([lat, lon]);
-        geoLine(a, "#79baff1a");
-      }
-      for (let lon = -180; lon < 180; lon += 30) {
-        const a = [];
-        for (let lat = -90; lat <= 90; lat += 4) a.push([lat, lon]);
-        geoLine(a, "#79baff1a");
-      }
-      const route = [];
-      for (let i = 0; i <= 100; i++) {
-        const t = i / 100;
-        route.push([...routePoint(t), 1 + Math.sin(t * Math.PI) * 0.012]);
-      }
-      geoLine(route, "#78baff45", 1.5);
-      const traveled = [];
-      for (let i = 0; i <= 100; i++) {
-        const t = routeProgress * i / 100;
-        traveled.push([...routePoint(t), 1 + Math.sin(t * Math.PI) * 0.012]);
-      }
-      geoLine(traveled, "#c2ff8a", 2);
-      const plan = routePlan(flights[flightIndex]);
-      for (let i = 1; i < plan.points.length - 1; i++) {
-        const q2 = plan.points[i], t = plan.distances[i] / plan.total, v2 = p(...q2, 1 + Math.sin(t * Math.PI) * 0.012);
-        if (v2[2] <= 0) continue;
-        const passed = t <= routeProgress;
+      };
+      part(0, 1, "#78baff45", 1.5);
+      part(0, SID_ENDS, "#ffc578", 2);
+      part(STAR_BEGINS, 1, "#ff9fc8", 2);
+      part(0, routeProgress, "#c2ff8a", 2);
+      plan2.points.forEach(({ place, name }) => {
+        const v2 = p(place, 1 + LIFT);
+        if (v2[2] <= 0) return;
+        const passed = plan2.passed(place) <= routeProgress, size = name ? 3 : 1.8;
         c.strokeStyle = passed ? "#c2ff8a" : "#78baffaa";
         c.fillStyle = "#0a1726";
         c.lineWidth = 1;
         path(
           c,
           [
-            [v2[0], v2[1] - 3],
-            [v2[0] + 3, v2[1]],
-            [v2[0], v2[1] + 3],
-            [v2[0] - 3, v2[1]]
+            [v2[0], v2[1] - size],
+            [v2[0] + size, v2[1]],
+            [v2[0], v2[1] + size],
+            [v2[0] - size, v2[1]]
           ],
           true
         );
         c.fill();
         c.stroke();
-        if (w > 360) {
-          c.font = "8px monospace";
+        const crowded = [f.a, f.b].some((q2) => {
+          const airport = p(q2);
+          return Math.abs(airport[0] - v2[0]) < 38 && Math.abs(airport[1] + 23 - v2[1] + 9) < 40;
+        });
+        if (name && w > 360 && !crowded) {
+          c.font = "10px monospace";
           c.textAlign = "center";
-          c.fillStyle = passed ? "#a9cc80" : "#779ab7";
-          c.fillText("WP" + String(i).padStart(2, "0"), v2[0], v2[1] - 9);
+          c.fillStyle = passed ? "#a9cc80" : "#8fb2cf";
+          c.fillText(name, v2[0], v2[1] - 9);
         }
-      }
-      const f = flights[flightIndex];
+      });
       for (const [q2, name] of [
         [f.a, f.from],
         [f.b, f.to]
       ]) {
-        const v2 = p(...q2, 1.015);
+        const v2 = p(q2, 1.015);
         if (v2[2] <= 0) continue;
         c.fillStyle = "#d4eaff";
         c.beginPath();
@@ -7169,9 +7690,9 @@
         c.textAlign = "center";
         c.fillText(name, v2[0], v2[1] + 23);
       }
-      const q = routePoint(routeProgress), v = p(...q, 1 + Math.sin(routeProgress * Math.PI) * 0.012);
+      const q = routePoint(routeProgress), v = p(q, lift(routeProgress));
       if (v[2] > 0) {
-        const ahead = Math.min(1, routeProgress + 3e-3), behind = Math.max(0, routeProgress - 3e-3), next = routePoint(ahead), prev = routePoint(behind), n = p(...next, 1 + Math.sin(ahead * Math.PI) * 0.012), u = p(...prev, 1 + Math.sin(behind * Math.PI) * 0.012);
+        const ahead = Math.min(1, routeProgress + 3e-3), behind = Math.max(0, routeProgress - 3e-3), next = routePoint(ahead), prev = routePoint(behind), n = p(next, lift(ahead)), u = p(prev, lift(behind));
         c.save();
         c.translate(v[0], v[1]);
         c.rotate(Math.atan2(n[1] - u[1], n[0] - u[0]));
@@ -7193,6 +7714,13 @@
       }
       c.textAlign = "left";
     }
+    const routeHand = routeSurface && turnable(routeSurface.el, {
+      radius: routeRadius,
+      centre: routeView,
+      draw: drawRoute,
+      taken: () => {
+      }
+    });
     function fleetLog() {
       const matches = flights.filter((f) => f.fleet === aircraftIndex);
       $("#fleet-log-title").textContent = fleet[aircraftIndex].name;
@@ -7239,7 +7767,7 @@
       const t = modelTarget();
       visualZoom = t.zoom * zoom;
       visualFocus = [...t.focus];
-      visualAngle = angle;
+      visualAngle = angle2;
     }
     function updateModel(dt) {
       if (!model.visible) return;
@@ -7252,21 +7780,21 @@
       speedbrakePosition = approach(speedbrakePosition, speedbrakeTarget, dt / 1800);
       articulationText();
       if (!dragging && detail === "all" && phase >= autoTurnResume) {
-        angle = (angle + dt * 32e-6 + Math.PI) % (Math.PI * 2) - Math.PI;
-        $("#rotation").value = Math.round(angle / D);
+        angle2 = (angle2 + dt * 32e-6 + Math.PI) % (Math.PI * 2) - Math.PI;
+        $("#rotation").value = Math.round(angle2 / D);
       }
       const t = modelTarget(), s = Math.min(dt / 220, 1);
       visualZoom += (t.zoom * zoom - visualZoom) * s;
       visualFocus = visualFocus.map((v, i) => v + (t.focus[i] - v) * s);
-      visualAngle += ((angle - visualAngle + Math.PI * 3) % (Math.PI * 2) - Math.PI) * s;
+      visualAngle += ((angle2 - visualAngle + Math.PI * 3) % (Math.PI * 2) - Math.PI) * s;
     }
     $$("[data-detail]").forEach(
       (b) => b.addEventListener("click", () => {
         detail = b.dataset.detail;
         viewPitch = 0;
         autoTurnResume = phase + 3e3;
-        angle = (detail === "engines" ? -12 : detail === "cockpit" ? 20 : detail === "gear" ? 35 : 26) * D;
-        $("#rotation").value = Math.round(angle / D);
+        angle2 = (detail === "engines" ? -12 : detail === "cockpit" ? 20 : detail === "gear" ? 35 : 26) * D;
+        $("#rotation").value = Math.round(angle2 / D);
         $$("[data-detail]").forEach((n) => n.setAttribute("aria-pressed", String(n === b)));
         if (!motion) snapModel();
         drawPlane();
@@ -7609,9 +8137,9 @@
       if (index >= 0) selectAirport(index);
     }
     localizePage();
-    if (!motion) {
-      longitude = targetLon;
-      latitude = targetLat;
+    if (!motion && targetLon !== null) {
+      airportView.longitude = targetLon;
+      airportView.latitude = targetLat;
     }
     draw();
     start();

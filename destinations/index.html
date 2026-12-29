@@ -46,13 +46,13 @@
 /><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin /><link
   href="https://fonts.googleapis.com/css2?family=Manrope:wght@400..800&family=IBM+Plex+Mono:wght@400;500&display=swap"
   rel="stylesheet"
-/><link rel="stylesheet" href="../style.css?v=live-359" /><link
+/><link rel="stylesheet" href="../style.css?v=live-360" /><link
   rel="stylesheet"
   href="../site-guide.css?v=22"
 /><link
   rel="stylesheet"
-  href="../touch.css?v=359"
-/><link rel="stylesheet" href="../glass.css?v=359"></head>
+  href="../touch.css?v=360"
+/><link rel="stylesheet" href="../glass.css?v=360"></head>
 <body data-page="destinations" data-parts="destinations logbook" data-site-root="../" data-title-ru="Маршруты — Denis Aviation" data-title-en="Routes — Denis Aviation" data-title-it="Rotte — Denis Aviation">
 <div class="progress" aria-hidden="true"></div><a class="skip" href="#main" data-en="Skip to content" data-it="Vai al contenuto">К содержанию</a>
 <header><div class="wrap header-inner"><a class="brand" href="../" aria-label="Denis Komarov Virtual Aviation — на главную" data-aria-ru="Denis Komarov Virtual Aviation — на главную" data-aria-en="Denis Komarov Virtual Aviation home" data-aria-it="Denis Komarov Virtual Aviation, pagina iniziale"><img src="../favicon.svg" width="38" height="38" alt=""><div><strong>DENIS KOMAROV</strong> <small>VIRTUAL AVIATION</small></div></a>
@@ -108,7 +108,21 @@
             >Частые направления</span
           >
         </div>
-        <canvas id="globe" role="img" aria-label="Globe of 68 airports"></canvas>
+        <canvas
+          id="globe"
+          role="img"
+          tabindex="0"
+          aria-label="Глобус с 68 аэропортами, поворачивается стрелками"
+          data-aria-ru="Глобус с 68 аэропортами, поворачивается стрелками"
+          data-aria-en="Globe of 68 airports, turned with the arrow keys"
+          data-aria-it="Globo con 68 aeroporti, si gira con i tasti freccia"
+        ></canvas>
+        <span
+          class="globe-hint"
+          data-en="Drag to turn the globe"
+          data-it="Trascina per girare il globo"
+          >Потяните, чтобы повернуть</span
+        >
         <div class="globe-bottom">
           <span id="coordinates">55.97° N / 37.41° E</span
           ><span id="network-totals">68 АЭРОПОРТОВ / 23 СТРАНЫ И ТЕРРИТОРИИ</span>
@@ -188,7 +202,17 @@
             <div class="network-summary" aria-live="polite" aria-atomic="true">
               <span id="network-results">ПОСТОЯННЫЕ БАЗЫ</span><span id="network-count">3 / 3</span>
             </div>
-            <div id="network-list" class="network-list"></div>
+            <div
+              class="scroll-box"
+              id="network-box"
+              role="region"
+              aria-label="Список аэропортов"
+              data-aria-ru="Список аэропортов"
+              data-aria-en="List of airports"
+              data-aria-it="Elenco degli aeroporti"
+            >
+              <div id="network-list" class="network-list"></div>
+            </div>
             <p class="network-empty" id="network-empty" hidden></p>
             <div class="network-footer">
               <button
@@ -348,7 +372,15 @@
     <div class="route-player reveal">
       <div class="route-visual">
         <div class="route-kicker"><span>ROUTE REPLAY</span><span id="route-state"></span></div>
-        <canvas id="route-globe" role="img" aria-label="Flight route globe"></canvas>
+        <canvas
+          id="route-globe"
+          role="img"
+          tabindex="0"
+          aria-label="Маршрут рейса на глобусе, поворачивается стрелками"
+          data-aria-ru="Маршрут рейса на глобусе, поворачивается стрелками"
+          data-aria-en="Flight route on the globe, turned with the arrow keys"
+          data-aria-it="Rotta del volo sul globo, si gira con i tasti freccia"
+        ></canvas>
         <div class="route-airports">
           <strong id="route-from">RJFF</strong><span>→</span><strong id="route-to">BIKF</strong>
         </div>
@@ -389,6 +421,15 @@
         >
       </div>
     </div>
+    <div class="route-charts" id="route-charts"></div>
+    <p
+      class="route-charts-note"
+      data-en="The runways are real. The fixes and levels show how a departure and an arrival are flown; they are not a chart for navigation."
+      data-it="Le piste sono reali. I punti e i livelli mostrano come si volano partenza e arrivo; non sono una carta per la navigazione."
+    >
+      Полосы настоящие. Точки и эшелоны показывают, как выполняют вылет и прибытие; это не карта для
+      навигации.
+    </p>
     <div class="log-routes reveal">
       <div class="log-routes-heading">
         <span class="tiny" data-en="SELECTED LOGBOOK ENTRIES" data-it="VOLI SELEZIONATI DAL DIARIO"
@@ -547,4 +588,4 @@
     </div>
   </div>
 </dialog>
-<script defer src="../page-shell.js?v=359"></script><script defer src="../glass.js?v=359"></script><script defer src="../site-guide.js?v=359"></script><script defer src="../earth-data.js?v=67"></script><script defer src="../app.js?v=359"></script><script defer src="../flight-log-page.js?v=359"></script><script defer src="../pwa.js?v=67"></script><script type="module" src="../request-status.js?v=359"></script></body></html>
+<script defer src="../page-shell.js?v=360"></script><script defer src="../glass.js?v=360"></script><script defer src="../site-guide.js?v=360"></script><script defer src="../earth-data.js?v=67"></script><script defer src="../app.js?v=360"></script><script defer src="../flight-log-page.js?v=360"></script><script defer src="../pwa.js?v=67"></script><script type="module" src="../request-status.js?v=360"></script></body></html>

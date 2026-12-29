@@ -40,7 +40,21 @@
             >Частые направления</span
           >
         </div>
-        <canvas id="globe" role="img" aria-label="Globe of 68 airports"></canvas>
+        <canvas
+          id="globe"
+          role="img"
+          tabindex="0"
+          aria-label="Глобус с 68 аэропортами, поворачивается стрелками"
+          data-aria-ru="Глобус с 68 аэропортами, поворачивается стрелками"
+          data-aria-en="Globe of 68 airports, turned with the arrow keys"
+          data-aria-it="Globo con 68 aeroporti, si gira con i tasti freccia"
+        ></canvas>
+        <span
+          class="globe-hint"
+          data-en="Drag to turn the globe"
+          data-it="Trascina per girare il globo"
+          >Потяните, чтобы повернуть</span
+        >
         <div class="globe-bottom">
           <span id="coordinates">55.97° N / 37.41° E</span
           ><span id="network-totals">68 АЭРОПОРТОВ / 23 СТРАНЫ И ТЕРРИТОРИИ</span>
@@ -120,7 +134,17 @@
             <div class="network-summary" aria-live="polite" aria-atomic="true">
               <span id="network-results">ПОСТОЯННЫЕ БАЗЫ</span><span id="network-count">3 / 3</span>
             </div>
-            <div id="network-list" class="network-list"></div>
+            <div
+              class="scroll-box"
+              id="network-box"
+              role="region"
+              aria-label="Список аэропортов"
+              data-aria-ru="Список аэропортов"
+              data-aria-en="List of airports"
+              data-aria-it="Elenco degli aeroporti"
+            >
+              <div id="network-list" class="network-list"></div>
+            </div>
             <p class="network-empty" id="network-empty" hidden></p>
             <div class="network-footer">
               <button

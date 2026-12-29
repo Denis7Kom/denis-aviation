@@ -11216,3 +11216,208 @@ html:not(.navigation-ready) #search-open {
     min-height: 0;
   }
 }
+
+/* A long list scrolls inside its block (DA-FR-276): the edge fades where there is more. */
+.scroll-box {
+  --fade: 34px;
+  position: relative;
+  max-height: min(440px, 72svh);
+  overflow-y: auto;
+  border-radius: 12px;
+  scrollbar-color: #4d86c9 transparent;
+  scrollbar-width: thin;
+}
+.scroll-box[data-long] {
+  padding-right: 10px;
+  -webkit-mask: linear-gradient(#000 calc(100% - var(--fade)), #0000);
+  mask: linear-gradient(#000 calc(100% - var(--fade)), #0000);
+}
+.scroll-box[data-long]:not([data-start]) {
+  -webkit-mask: linear-gradient(#0000, #000 var(--fade), #000 calc(100% - var(--fade)), #0000);
+  mask: linear-gradient(#0000, #000 var(--fade), #000 calc(100% - var(--fade)), #0000);
+}
+.scroll-box[data-end]:not([data-start]) {
+  -webkit-mask: linear-gradient(#0000, #000 var(--fade));
+  mask: linear-gradient(#0000, #000 var(--fade));
+}
+.scroll-box:focus-visible {
+  outline: 2px solid #8ec5ff;
+  outline-offset: 3px;
+  -webkit-mask: none;
+  mask: none;
+}
+@media (min-width: 901px) {
+  .scroll-box {
+    max-height: min(540px, 72svh);
+  }
+}
+/* The list of airports keeps one height, whatever is found, so nothing below moves. */
+#network-box {
+  height: 342px;
+  max-height: none;
+}
+
+/* The globes are turned by hand (DA-FR-275): sideways with a finger, any way with a mouse. */
+#globe,
+#route-globe {
+  cursor: grab;
+  touch-action: pan-y;
+}
+:is(#globe, #route-globe)[data-held] {
+  cursor: grabbing;
+}
+:is(#globe, #route-globe):focus-visible {
+  outline: 2px solid #8ec5ff;
+  outline-offset: -2px;
+  border-radius: 18px;
+}
+.globe-hint {
+  position: absolute;
+  right: 10px;
+  bottom: 62px;
+  padding: 7px 14px;
+  border: 1px solid #a9cdf83d;
+  border-radius: 99px;
+  background: #0d1c33cc;
+  color: #c3d2e6;
+  font: 600 13px/1.3 var(--sans);
+  pointer-events: none;
+  transition: opacity 0.5s;
+}
+#globe[data-turned] ~ .globe-hint {
+  opacity: 0;
+}
+
+/* SID, route and STAR under the globe of the log (DA-FR-274). */
+.route-charts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 14px;
+}
+.route-chart {
+  --chart: #7cc0ff;
+  overflow: hidden;
+  border: 1px solid #1f3252;
+  border-radius: 20px;
+  background: linear-gradient(160deg, #0d1c33, #080f1b);
+  transition:
+    border-color 0.4s,
+    box-shadow 0.4s;
+}
+.route-chart:first-child {
+  --chart: #ffc578;
+}
+.route-chart:last-child {
+  --chart: #ff9fc8;
+}
+.route-chart[data-now] {
+  border-color: var(--chart);
+  box-shadow: 0 14px 40px -22px var(--chart);
+}
+.route-chart > button {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 14px 18px 8px;
+  background: none;
+  color: #b9c8de;
+  font: 500 13px/1.4 var(--sans);
+  text-align: left;
+}
+.route-chart > button b {
+  color: var(--chart);
+  font: 600 16px var(--mono);
+  letter-spacing: 1px;
+}
+.route-chart > button:focus-visible {
+  outline: 2px solid #8ec5ff;
+  outline-offset: -4px;
+  border-radius: 18px;
+}
+.route-chart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.route-chart text {
+  fill: #b9c8de;
+  font: 500 11px var(--mono);
+}
+.route-chart .chart-name {
+  fill: #eef4ff;
+  font-weight: 600;
+}
+.chart-ring {
+  stroke: #8cc4ff1f;
+  stroke-dasharray: 2 5;
+}
+.chart-north {
+  stroke: #8cc4ff80;
+}
+.chart-runway {
+  fill: #eef4ff;
+}
+.chart-line {
+  stroke: color-mix(in srgb, var(--chart) 45%, transparent);
+  stroke-width: 2;
+  stroke-dasharray: 5 6;
+}
+.chart-flown {
+  stroke: var(--lime);
+  stroke-width: 2.5;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+.chart-fix {
+  fill: #0a1726;
+  stroke: var(--chart);
+  stroke-width: 1.5;
+}
+.chart-plane {
+  fill: var(--lime);
+}
+.route-chart [data-still] .chart-plane {
+  opacity: 0;
+}
+.route-charts-note {
+  margin: 12px 4px 0;
+  color: #9bacc4;
+  font-size: 13px;
+}
+@media (max-width: 760px) {
+  /* One chart at a time: the part that is being flown opens by itself. */
+  .route-charts {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .route-chart {
+    display: grid;
+    grid-template-rows: auto 0fr;
+    transition:
+      grid-template-rows 0.5s cubic-bezier(0.2, 0.8, 0.2, 1),
+      border-color 0.4s;
+  }
+  .route-chart[data-now] {
+    grid-template-rows: auto 1fr;
+  }
+  .route-chart > button {
+    align-items: center;
+    padding-bottom: 14px;
+  }
+  .route-chart > div {
+    min-height: 0;
+    overflow: hidden;
+  }
+  .globe-hint {
+    position: static;
+    width: max-content;
+    margin: 0 auto 12px;
+  }
+}

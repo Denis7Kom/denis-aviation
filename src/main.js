@@ -8,6 +8,11 @@ import {
 } from './data/airport-labels.js';
 import { fleet } from './data/aircraft.js';
 import { flights } from './data/flights.js';
+import { runways } from './data/runways.js';
+import { turnable } from './globe/turn.ts';
+import { flightPath, SID_ENDS, STAR_BEGINS } from './routes/path.ts';
+import { scrollBox } from './scroll-box.ts';
+import { routeCharts } from './routes/charts.ts';
 import { fleetLink, savedAircraft } from './pages/fleet-links.js';
 import { bindModelGestures } from './aircraft/model-gestures.js';
 import {
@@ -48,18 +53,17 @@ import {
     last = 0,
     bank = 0,
     targetBank = 0,
-    longitude = -20,
-    latitude = 30,
     targetLon = 37.4125,
     targetLat = 40.3;
+  // Where the two globes look; the hand and the choice of a place change the same numbers.
+  const airportView = { latitude: 30, longitude: -20 },
+    routeView = { latitude: 0, longitude: 0 };
   let flightIndex = 0,
     routeProgress = 0,
     routePlaying = false,
     routeInView = false,
     routeManualPause = false,
-    routeArrivalHold = 0,
-    routeLongitude = 90,
-    routeLatitude = 45;
+    routeArrivalHold = 0;
   let fanAngle = 0,
     fanSpeed = 0,
     systemsClock = 0,
@@ -349,9 +353,9 @@ import {
   $('#network-more')?.addEventListener('click', () => {
     networkExpanded = !networkExpanded;
     renderNetwork();
-    if (!networkExpanded)
-      $('#network-tabs').scrollIntoView({ block: 'nearest', behavior: motion ? 'smooth' : 'auto' });
+    $('#network-box').scrollTop = 0;
   });
+  if (hasDestinations) scrollBox($('#network-box'), $('#network-list'));
   function airportText() {
     const a = airports[airportIndex],
       en = lang !== 'ru',
@@ -536,6 +540,7 @@ import {
   document.addEventListener('aviation:language', (event) => {
     lang = event.detail;
     localizePage();
+    charts?.translate();
   });
   let atcCopyTimer = 0;
   $('#copy-atc-callsign')?.addEventListener('click', async () => {
@@ -1148,7 +1153,7 @@ import {
   let earthScene = null;
   function readEarthScene() {
     const script = document.createElement('script');
-    script.src = document.body.dataset.siteRoot + 'globe-scene.js?v=359';
+    script.src = document.body.dataset.siteRoot + 'globe-scene.js?v=360';
     script.addEventListener('load', () => {
       try {
         earthScene = window.DKEarth(window.DK_LAND ?? []);
@@ -1251,25 +1256,80 @@ import {
     return geo(u.map((x, i) => (x * Math.sin((1 - t) * omega) + v[i] * Math.sin(t * omega)) / so));
   }
   let airportHits = [];
+  // Places as points of a unit sphere are counted once: a turn of the globe then only moves them.
+  const meridians = [];
+  for (let lat = -60; lat <= 60; lat += 30) {
+    const row = [];
+    for (let lon = -180; lon <= 180; lon += 4) row.push(vector(lat, lon));
+    meridians.push(row);
+  }
+  for (let lon = -180; lon < 180; lon += 30) {
+    const row = [];
+    for (let lat = -90; lat <= 90; lat += 4) row.push(vector(lat, lon));
+    meridians.push(row);
+  }
+  function camera(view, cx, cy, r) {
+    const [sl, cl, so, co] = [
+      Math.sin(view.latitude * D),
+      Math.cos(view.latitude * D),
+      Math.sin(view.longitude * D),
+      Math.cos(view.longitude * D),
+    ];
+    return ([x, y, z], lift = 1) => {
+      const near = x * co + z * so;
+      return [
+        cx + r * lift * (z * co - x * so),
+        cy - r * lift * (y * cl - near * sl),
+        y * sl + near * cl,
+      ];
+    };
+  }
+  function drawLine(c, proj, points, lift) {
+    let prev = false;
+    points.forEach((point, k) => {
+      const p = proj(point, lift?.(k / (points.length - 1)));
+      if (p[2] > 0.01) {
+        if (prev) c.lineTo(p[0], p[1]);
+        else c.moveTo(p[0], p[1]);
+      }
+      prev = p[2] > 0.01;
+    });
+  }
+  function drawGrid(c, proj) {
+    c.strokeStyle = '#75b8ff19';
+    c.lineWidth = 0.6;
+    c.beginPath();
+    for (const row of meridians) drawLine(c, proj, row);
+    c.stroke();
+  }
+  const STEPS = 40;
+  const bow = (t) => 1 + Math.sin(t * Math.PI) * 0.13;
+  let ways = { from: -1, lines: [] };
+  function waysFrom(index) {
+    if (ways.from !== index)
+      ways = {
+        from: index,
+        lines: airports.map((a, i) =>
+          i === index
+            ? null
+            : Array.from({ length: STEPS + 1 }, (_, k) =>
+                vector(...arc(airports[index], a, k / STEPS)),
+              ),
+        ),
+      };
+    return ways.lines;
+  }
+  const airportPoints = airports.map((a) => vector(a[6], a[7]));
+  const globeRadius = () => Math.min(globe.w * 0.405, globe.h * 0.375);
   function drawGlobe() {
     const c = begin(globe);
     if (!c) return;
     const w = globe.w,
       h = globe.h,
-      r = Math.min(w * 0.405, h * 0.375),
+      r = globeRadius(),
       cx = w / 2,
       cy = h * 0.455,
-      clat = latitude * D;
-    function proj(lat, lon, lift = 1) {
-      const p = lat * D,
-        d = (lon - longitude) * D,
-        depth = Math.sin(p) * Math.sin(clat) + Math.cos(p) * Math.cos(d) * Math.cos(clat);
-      return [
-        cx + r * lift * Math.cos(p) * Math.sin(d),
-        cy - r * lift * (Math.sin(p) * Math.cos(clat) - Math.cos(p) * Math.cos(d) * Math.sin(clat)),
-        depth,
-      ];
-    }
+      proj = camera(airportView, cx, cy, r);
     const glow = c.createRadialGradient(cx - r * 0.3, cy - r * 0.4, r * 0.05, cx, cy, r * 1.1);
     glow.addColorStop(0, '#102644');
     glow.addColorStop(0.85, '#080f1d');
@@ -1285,47 +1345,13 @@ import {
     c.beginPath();
     c.arc(cx, cy, r + 8, 0, Math.PI * 2);
     c.stroke();
-    function drawGeo(points, color) {
-      c.strokeStyle = color;
-      c.lineWidth = 0.55;
+    drawEarth(c, cx, cy, r, airportView.latitude, airportView.longitude, 'bases');
+    drawGrid(c, proj);
+    waysFrom(airportIndex).forEach((line, i) => {
+      if (!line) return;
+      const a = airports[i];
       c.beginPath();
-      let prev = false;
-      for (const a of points) {
-        const p = proj(a[0], a[1]);
-        if (p[2] > 0) {
-          if (prev) c.lineTo(p[0], p[1]);
-          else c.moveTo(p[0], p[1]);
-          prev = true;
-        } else prev = false;
-      }
-      c.stroke();
-    }
-    drawEarth(c, cx, cy, r, latitude, longitude, 'bases');
-    for (let lat = -60; lat <= 60; lat += 30) {
-      const p = [];
-      for (let lon = -180; lon <= 180; lon += 3) p.push([lat, lon]);
-      drawGeo(p, '#75b8ff19');
-    }
-    for (let lon = -180; lon < 180; lon += 30) {
-      const p = [];
-      for (let lat = -90; lat <= 90; lat += 3) p.push([lat, lon]);
-      drawGeo(p, '#75b8ff19');
-    }
-    const from = airports[airportIndex];
-    airports.forEach((a, i) => {
-      if (i === airportIndex) return;
-      c.beginPath();
-      let prev = false;
-      for (let k = 0; k <= 40; k++) {
-        const t = k / 40,
-          g = arc(from, a, t),
-          p = proj(g[0], g[1], 1 + Math.sin(t * Math.PI) * 0.13);
-        if (p[2] > 0.01) {
-          if (prev) c.lineTo(p[0], p[1]);
-          else c.moveTo(p[0], p[1]);
-          prev = true;
-        } else prev = false;
-      }
+      drawLine(c, proj, line, bow);
       c.strokeStyle = isMainHub(a)
         ? '#c2ff8a66'
         : airportRole(a) === 'favorite'
@@ -1334,8 +1360,12 @@ import {
       c.lineWidth = 0.8;
       c.stroke();
       const t = (phase * 0.000035 + i * 0.13) % 1,
-        g = arc(from, a, t),
-        p = proj(g[0], g[1], 1 + Math.sin(t * Math.PI) * 0.13);
+        k = Math.floor(t * STEPS),
+        part = t * STEPS - k,
+        p = proj(
+          line[k].map((n, axis) => n + (line[k + 1][axis] - n) * part),
+          bow(t),
+        );
       if (p[2] > 0.01) {
         c.fillStyle = '#c2ff8a';
         c.beginPath();
@@ -1344,8 +1374,9 @@ import {
       }
     });
     airportHits = [];
+    const names = [];
     airports.forEach((a, i) => {
-      const p = proj(a[6], a[7], 1.01);
+      const p = proj(airportPoints[i], 1.01);
       if (p[2] < 0) return;
       airportHits.push({ i, x: p[0], y: p[1] });
       const chosen = i === airportIndex,
@@ -1370,11 +1401,30 @@ import {
         c.stroke();
       }
       if (chosen || main) {
-        c.font = '10px monospace';
-        c.fillStyle = main ? '#d8fbbf' : '#c4e4ff';
-        c.fillText(a[0], p[0] + 15, p[1] - 12);
+        names[chosen ? 'unshift' : 'push']({ name: a[0], x: p[0], y: p[1], main });
       }
     });
+    // Neighbours such as LIRF and LIRN: a name takes the first free place around its point.
+    c.font = '10px monospace';
+    const taken = [];
+    for (const { name, x, y, main } of names) {
+      const wide = c.measureText(name).width;
+      const free = [
+        [15, -12],
+        [15, 14],
+        [-15 - wide, -12],
+        [-15 - wide, 14],
+      ].find(([dx, dy]) =>
+        taken.every(
+          (box) =>
+            Math.abs(box.y - y - dy) > 12 || x + dx > box.x + wide + 4 || x + dx + wide + 4 < box.x,
+        ),
+      );
+      if (!free) continue;
+      taken.push({ x: x + free[0], y: y + free[1] });
+      c.fillStyle = main ? '#d8fbbf' : '#c4e4ff';
+      c.fillText(name, x + free[0], y + free[1]);
+    }
   }
 
   function selectAirport(i) {
@@ -1389,14 +1439,28 @@ import {
     airportIndex = i;
     targetLon = airports[i][7];
     targetLat = airports[i][6] * 0.72;
+    airportHand?.stop();
     if (!motion) {
-      longitude = targetLon;
-      latitude = targetLat;
+      airportView.longitude = targetLon;
+      airportView.latitude = targetLat;
     }
     airportText();
     drawGlobe();
   }
+  const airportHand =
+    globe &&
+    turnable(globe.el, {
+      radius: globeRadius,
+      centre: airportView,
+      draw: drawGlobe,
+      // The chosen airport no longer pulls the globe back.
+      taken: () => {
+        targetLon = targetLat = null;
+        globe.el.dataset.turned = '';
+      },
+    });
   globe?.el.addEventListener('click', (e) => {
+    if (airportHand.dragged()) return;
     const r = globe.el.getBoundingClientRect(),
       x = e.clientX - r.left,
       y = e.clientY - r.top;
@@ -2088,14 +2152,30 @@ import {
   function draw() {
     if (!ready) return;
     if (model?.visible) drawPlane();
-    if (globe?.visible) drawGlobe();
+    if (globe?.visible && !airportHand?.busy() && !gliding()) drawGlobe();
     if (horizon?.visible) drawHorizon();
     if (radar?.visible) drawRadar();
-    if (routeSurface?.visible) drawRoute();
+    if (routeSurface?.visible && !routeHand?.busy()) drawRoute();
+  }
+  // The way of the globe to a chosen airport, at the full rate of the screen.
+  const gliding = () => motion && targetLon !== null;
+  let glided = 0;
+  function glide(t) {
+    const dt = Math.min(t - glided, 70);
+    glided = t;
+    if (!gliding()) return;
+    const share = 1 - Math.exp(-dt / 420),
+      across = ((targetLon - airportView.longitude + 540) % 360) - 180,
+      up = targetLat - airportView.latitude;
+    airportView.longitude += across * share;
+    airportView.latitude += up * share;
+    if (Math.abs(across) + Math.abs(up) < 0.04) targetLon = targetLat = null;
+    if (globe.visible) drawGlobe();
   }
   function tick(t) {
     raf = 0;
     if (!motion || document.hidden) return;
+    if (globe) glide(t);
     if (!last) last = t;
     const frameDt = t - last,
       dt = Math.min(frameDt, 70);
@@ -2106,9 +2186,6 @@ import {
       if (hasFleet) updateModel(frameDt);
       if (hasLog) updateRoute(dt);
       if (!gamePaused && !flightEnded) bank += (targetBank - bank) * Math.min(dt / 200, 1);
-      let delta = ((targetLon - longitude + 540) % 360) - 180;
-      longitude += delta * Math.min(dt / 650, 1);
-      latitude += (targetLat - latitude) * Math.min(dt / 650, 1);
       draw();
     }
     raf = requestAnimationFrame(tick);
@@ -2136,8 +2213,10 @@ import {
     bank = targetBank;
     pitch = targetPitch;
     if (hasFleet) snapModel();
-    longitude = targetLon;
-    latitude = targetLat;
+    if (targetLon !== null) {
+      airportView.longitude = targetLon;
+      airportView.latitude = targetLat;
+    }
     draw();
   });
   document.addEventListener('visibilitychange', () => {
@@ -2205,6 +2284,7 @@ import {
           : 'ВОСПРОИЗВЕСТИ ▷';
     $('#route-play').setAttribute('aria-pressed', String(routePlaying));
     $('#route-percent').textContent = Math.round(routeProgress * 100) + '%';
+    charts.move(routeProgress);
     $('#route-scrub').value = Math.round(routeProgress * 1000);
     $('#route-globe').setAttribute(
       'aria-label',
@@ -2259,31 +2339,29 @@ import {
       if (button) selectFlight(Number(button.dataset.route));
     }),
   );
+  // The path of a flight: SID, points of the route, STAR (DA-FR-273), counted once.
+  const paths = new Map();
+  const LIFT = 0.012;
   function routePlan(f) {
-    if (f.plan) return f.plan;
-    const points = [f.a, ...f.via, f.b],
-      distances = [0];
-    for (let i = 1; i < points.length; i++) {
-      const [a, b] = [points[i - 1], points[i]],
-        p1 = a[0] * D,
-        p2 = b[0] * D,
-        dl = (b[1] - a[1]) * D,
-        dp = p2 - p1;
-      const hav = Math.sin(dp / 2) ** 2 + Math.cos(p1) * Math.cos(p2) * Math.sin(dl / 2) ** 2;
-      distances.push(distances[i - 1] + 2 * Math.asin(Math.sqrt(Math.max(0, Math.min(1, hav)))));
-    }
-    return (f.plan = { points, distances, total: distances[distances.length - 1] });
+    if (paths.has(f)) return paths.get(f);
+    const plan = flightPath(f, runways),
+      line = Array.from({ length: 241 }, (_, i) => vector(...plan.at(i / 240)));
+    paths.set(f, { ...plan, line });
+    return paths.get(f);
   }
-  function routePoint(t) {
-    const plan = routePlan(flights[flightIndex]),
-      distance = Math.max(0, Math.min(1, t)) * plan.total;
-    let i = 1;
-    while (i < plan.points.length - 1 && distance > plan.distances[i]) i++;
-    const span = plan.distances[i] - plan.distances[i - 1],
-      u = span ? (distance - plan.distances[i - 1]) / span : 0;
-    if (u <= 0) return [...plan.points[i - 1]];
-    if (u >= 1) return [...plan.points[i]];
-    return arc([0, 0, 0, 0, 0, 0, ...plan.points[i - 1]], [0, 0, 0, 0, 0, 0, ...plan.points[i]], u);
+  const routePoint = (progress) => routePlan(flights[flightIndex]).at(progress);
+  const charts =
+    hasLog &&
+    routeCharts($('#route-charts'), (progress) => {
+      setRoute(progress);
+      routePlaying = motion;
+      routeManualPause = false;
+      flightText();
+    });
+  function setRoute(progress) {
+    routeProgress = progress;
+    routeArrivalHold = 0;
+    drawRoute();
   }
   function selectFlight(i, scroll = true) {
     flightIndex = i;
@@ -2295,9 +2373,9 @@ import {
     routeArrivalHold = 0;
     routeManualPause = false;
     routePlaying = motion;
-    const p = routePoint(0.5);
-    routeLongitude = p[1];
-    routeLatitude = p[0];
+    routeHand?.stop();
+    [routeView.latitude, routeView.longitude] = routePoint(0.48);
+    charts.show(routePlan(flights[i]), flights[i].from, flights[i].to);
     flightText();
     drawRoute();
     if (scroll)
@@ -2343,28 +2421,20 @@ import {
         routeProgress = 0;
         routeArrivalHold = 0;
       }
-    } else routeProgress = Math.min(1, routeProgress + dt / 24000);
+    } else routeProgress = Math.min(1, routeProgress + dt / 36000);
     flightText();
   }
+  const routeRadius = () => Math.min(routeSurface.w * 0.39, routeSurface.h * 0.37);
   function drawRoute() {
     const c = begin(routeSurface);
     if (!c) return;
     const w = routeSurface.w,
       h = routeSurface.h,
-      r = Math.min(w * 0.39, h * 0.37),
+      r = routeRadius(),
       cx = w / 2,
       cy = h * 0.48,
-      clat = routeLatitude * D;
-    function p(lat, lon, lift = 1) {
-      const a = lat * D,
-        b = (lon - routeLongitude) * D,
-        z = Math.sin(a) * Math.sin(clat) + Math.cos(a) * Math.cos(b) * Math.cos(clat);
-      return [
-        cx + r * lift * Math.cos(a) * Math.sin(b),
-        cy - r * lift * (Math.sin(a) * Math.cos(clat) - Math.cos(a) * Math.cos(b) * Math.sin(clat)),
-        z,
-      ];
-    }
+      proj = camera(routeView, cx, cy, r),
+      p = (point, lift) => proj(vector(...point), lift);
     const glow = c.createRadialGradient(cx - r * 0.4, cy - r * 0.4, 0, cx, cy, r * 1.2);
     glow.addColorStop(0, '#143b67');
     glow.addColorStop(1, '#050c17');
@@ -2375,79 +2445,63 @@ import {
     c.strokeStyle = '#78bdff65';
     c.lineWidth = 1;
     c.stroke();
-    function geoLine(points, color, width = 1) {
-      c.strokeStyle = color;
-      c.lineWidth = width;
-      c.beginPath();
-      let prev = false;
-      for (const q of points) {
-        const v = p(...q);
-        if (v[2] > 0) {
-          if (prev) c.lineTo(v[0], v[1]);
-          else c.moveTo(v[0], v[1]);
-          prev = true;
-        } else prev = false;
-      }
-      c.stroke();
-    }
-    drawEarth(c, cx, cy, r, routeLatitude, routeLongitude, 'routes');
-    for (let lat = -60; lat <= 60; lat += 30) {
-      const a = [];
-      for (let lon = -180; lon <= 180; lon += 4) a.push([lat, lon]);
-      geoLine(a, '#79baff1a');
-    }
-    for (let lon = -180; lon < 180; lon += 30) {
-      const a = [];
-      for (let lat = -90; lat <= 90; lat += 4) a.push([lat, lon]);
-      geoLine(a, '#79baff1a');
-    }
-    const route = [];
-    for (let i = 0; i <= 100; i++) {
-      const t = i / 100;
-      route.push([...routePoint(t), 1 + Math.sin(t * Math.PI) * 0.012]);
-    }
-    geoLine(route, '#78baff45', 1.5);
-    const traveled = [];
-    for (let i = 0; i <= 100; i++) {
-      const t = (routeProgress * i) / 100;
-      traveled.push([...routePoint(t), 1 + Math.sin(t * Math.PI) * 0.012]);
-    }
-    geoLine(traveled, '#c2ff8a', 2);
-    const plan = routePlan(flights[flightIndex]);
-    for (let i = 1; i < plan.points.length - 1; i++) {
-      const q = plan.points[i],
-        t = plan.distances[i] / plan.total,
-        v = p(...q, 1 + Math.sin(t * Math.PI) * 0.012);
-      if (v[2] <= 0) continue;
-      const passed = t <= routeProgress;
+    drawEarth(c, cx, cy, r, routeView.latitude, routeView.longitude, 'routes');
+    drawGrid(c, proj);
+    const f = flights[flightIndex],
+      plan = routePlan(f),
+      lift = (t) => 1 + Math.sin(t * Math.PI) * LIFT,
+      last = plan.line.length - 1,
+      part = (from, to, color, width) => {
+        c.strokeStyle = color;
+        c.lineWidth = width;
+        c.beginPath();
+        const line = plan.line.slice(Math.round(from * last), Math.floor(to * last) + 1);
+        // The last piece ends exactly under the aircraft.
+        if (to === routeProgress) line.push(vector(...plan.at(to)));
+        if (line.length > 1) drawLine(c, proj, line, (t) => lift(from + (to - from) * t));
+        c.stroke();
+      };
+    part(0, 1, '#78baff45', 1.5);
+    part(0, SID_ENDS, '#ffc578', 2);
+    part(STAR_BEGINS, 1, '#ff9fc8', 2);
+    part(0, routeProgress, '#c2ff8a', 2);
+    plan.points.forEach(({ place, name }) => {
+      const v = p(place, 1 + LIFT);
+      if (v[2] <= 0) return;
+      const passed = plan.passed(place) <= routeProgress,
+        size = name ? 3 : 1.8;
       c.strokeStyle = passed ? '#c2ff8a' : '#78baffaa';
       c.fillStyle = '#0a1726';
       c.lineWidth = 1;
       path(
         c,
         [
-          [v[0], v[1] - 3],
-          [v[0] + 3, v[1]],
-          [v[0], v[1] + 3],
-          [v[0] - 3, v[1]],
+          [v[0], v[1] - size],
+          [v[0] + size, v[1]],
+          [v[0], v[1] + size],
+          [v[0] - size, v[1]],
         ],
         true,
       );
       c.fill();
       c.stroke();
-      if (w > 360) {
-        c.font = '8px monospace';
+      // The name of an airport is more important than the name of a point next to it.
+      const crowded = [f.a, f.b].some((q) => {
+        const airport = p(q);
+        return Math.abs(airport[0] - v[0]) < 38 && Math.abs(airport[1] + 23 - v[1] + 9) < 40;
+      });
+      if (name && w > 360 && !crowded) {
+        c.font = '10px monospace';
         c.textAlign = 'center';
-        c.fillStyle = passed ? '#a9cc80' : '#779ab7';
-        c.fillText('WP' + String(i).padStart(2, '0'), v[0], v[1] - 9);
+        c.fillStyle = passed ? '#a9cc80' : '#8fb2cf';
+        c.fillText(name, v[0], v[1] - 9);
       }
-    }
-    const f = flights[flightIndex];
+    });
     for (const [q, name] of [
       [f.a, f.from],
       [f.b, f.to],
     ]) {
-      const v = p(...q, 1.015);
+      const v = p(q, 1.015);
       if (v[2] <= 0) continue;
       c.fillStyle = '#d4eaff';
       c.beginPath();
@@ -2458,14 +2512,14 @@ import {
       c.fillText(name, v[0], v[1] + 23);
     }
     const q = routePoint(routeProgress),
-      v = p(...q, 1 + Math.sin(routeProgress * Math.PI) * 0.012);
+      v = p(q, lift(routeProgress));
     if (v[2] > 0) {
       const ahead = Math.min(1, routeProgress + 0.003),
         behind = Math.max(0, routeProgress - 0.003),
         next = routePoint(ahead),
         prev = routePoint(behind),
-        n = p(...next, 1 + Math.sin(ahead * Math.PI) * 0.012),
-        u = p(...prev, 1 + Math.sin(behind * Math.PI) * 0.012);
+        n = p(next, lift(ahead)),
+        u = p(prev, lift(behind));
       c.save();
       c.translate(v[0], v[1]);
       c.rotate(Math.atan2(n[1] - u[1], n[0] - u[0]));
@@ -2487,6 +2541,14 @@ import {
     }
     c.textAlign = 'left';
   }
+  const routeHand =
+    routeSurface &&
+    turnable(routeSurface.el, {
+      radius: routeRadius,
+      centre: routeView,
+      draw: drawRoute,
+      taken: () => {},
+    });
   function fleetLog() {
     const matches = flights.filter((f) => f.fleet === aircraftIndex);
     $('#fleet-log-title').textContent = fleet[aircraftIndex].name;
@@ -3109,9 +3171,9 @@ import {
     if (index >= 0) selectAirport(index);
   }
   localizePage();
-  if (!motion) {
-    longitude = targetLon;
-    latitude = targetLat;
+  if (!motion && targetLon !== null) {
+    airportView.longitude = targetLon;
+    airportView.latitude = targetLat;
   }
   draw();
   start();
