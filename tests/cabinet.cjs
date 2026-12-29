@@ -64,18 +64,19 @@ const sdk = {
     return () => stopped++;
   },
 };
-const source = fs
-  .readFileSync('src/account/requests.js', 'utf8')
+const waiting = fs.readFileSync('src/account/loading.js', 'utf8');
+const source = (waiting + fs.readFileSync('src/account/requests.js', 'utf8'))
+  .replace(/^import .*$/m, '')
   .replace('await import(SDK)', 'await Promise.resolve(fakeSdk)')
   .replaceAll('export ', '');
 const context = vm.createContext({
   fakeSdk: sdk,
   Intl,
   Date,
-  document: { createElement: element },
+  document: { createElement: element, createElementNS: (_space, tag) => element(tag) },
   localStorage: { getItem: (key) => storage.get(key) ?? null },
 });
-vm.runInContext(source + '\nglobalThis.requestCard = requestCard;', context);
+vm.runInContext(source + '\nObject.assign(globalThis, { requestCard, flightLoader });', context);
 const settle = () => new Promise((resolve) => setImmediate(resolve));
 const snapshot = (items) => ({ docs: items.map((item) => ({ id: item.id, data: () => item })) });
 const texts = (node) => [node.textContent, ...node.children.flatMap(texts)].filter(Boolean);
@@ -97,7 +98,14 @@ const request = (id, seconds, rest = {}) => ({
   const has = (text) => texts(card).includes(text);
   const links = () => card.children.at(-1).children.map(({ href }) => href);
   list.show({ uid: 'anna' }, {});
-  assert.match(card.children[0].textContent, /Загружаем/);
+  // DA-FR-309 / TCS-NAV-14: one caption for the whole page, quiet lines in the cards.
+  assert.equal(card.children[0].className, 'waiting-lines');
+  assert.equal(card.children[0].attributes['aria-hidden'], 'true');
+  assert.deepEqual(texts(card), [], 'the card repeats no words');
+  const loader = context.flightLoader('Готовим ваш кабинет', 'Уже на подходе');
+  assert.equal(loader.attributes['aria-hidden'], 'true', 'the line of status speaks for it');
+  assert.ok(loader.children.some(({ children }) => children?.[0] === 'Готовим ваш кабинет'));
+  assert.ok(!fs.readFileSync('src/account/main.js', 'utf8').includes('Загружаем'));
   await settle();
   assert.deepEqual([...listeners[0].query.rest[0]], ['owner', '==', 'anna'], 'own requests only');
 
