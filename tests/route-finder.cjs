@@ -128,5 +128,10 @@ const { bookingWorld } = require('./helpers/booking-world.cjs');
   w.env = {};
   const closed = await network(() => reply({}));
   assert.deepEqual([closed.data.error, closed.calls.length], ['where2fly-noKey', 0]);
+
+  // TCS-RTE-03: while where2fly is not connected, the banner and the closed form go together (#422).
+  const page = require('node:fs').readFileSync('admin/index.html', 'utf8');
+  const form = page.match(/<form[^>]*data-routes-form[^>]*>/)[0];
+  assert.equal(page.includes('admin-off-banner'), /\sinert\b/.test(form));
   console.log('PASS: routes of where2fly are asked, filtered and its failures are told');
 })();
