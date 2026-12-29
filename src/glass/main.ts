@@ -6,29 +6,20 @@ import { lens } from './lens.ts';
 const root = document.documentElement;
 const nav = document.querySelector<HTMLElement>('#navigation')!;
 const links = nav.querySelector<HTMLElement>('.nav-links')!;
-const cabinet = nav.querySelector<HTMLDetailsElement>('.nav-cabinet')!;
-const summary = cabinet.querySelector<HTMLElement>('summary')!;
-const languages = nav.querySelector<HTMLElement>('.languages')!;
+const cabinet = nav.querySelector<HTMLElement>('.nav-cabinet')!;
 const current = () => links.querySelector<HTMLElement>('a[aria-current="page"]');
 
-// The drop: in the pill of the header, in the bottom menu of phones and tablets, in the language switch.
+// The drop: in the pill of the header, in the bottom menu of phones and tablets.
 const phone = matchMedia('(max-width: 950px)');
 drop(links, { items: 'a', chosen: () => (phone.matches ? null : current()), hover: true });
 const bottom = drop(nav, {
-  items: '.nav-links a, .nav-cabinet summary',
-  chosen: () => {
-    if (!phone.matches) return null;
-    return cabinet.open || cabinet.hasAttribute('aria-current') ? summary : current();
-  },
+  items: '.nav-links a, .nav-cabinet',
+  chosen: () => (phone.matches ? nav.querySelector<HTMLElement>('a[aria-current="page"]') : null),
   drag: true,
 });
-cabinet.addEventListener('toggle', bottom);
+// The requests page belongs to «Рейсы» or to «Кабинет», by the link that led to it.
+new MutationObserver(bottom).observe(cabinet, { attributeFilter: ['aria-current'] });
 window.addEventListener('pageshow', bottom);
-const language = drop(languages, {
-  items: 'button',
-  chosen: () => languages.querySelector<HTMLElement>('[aria-pressed="true"]'),
-});
-document.addEventListener('aviation:language', language);
 
 // The switch of the controller block: its tabs are chosen by a press and by the arrow keys (DA-FR-277).
 for (const tabs of document.querySelectorAll<HTMLElement>('.procedure-tabs')) {
@@ -63,8 +54,8 @@ if (chromium && wanted.matches) {
   document.body.append(svg);
   for (const node of [
     links,
-    summary,
-    ...document.querySelectorAll<HTMLElement>('#search-open, #help-open'),
+    cabinet,
+    ...document.querySelectorAll<HTMLElement>('#search-open, .language summary, #help-open'),
   ])
     lens(node, svg);
   root.dataset.lens = '';
@@ -77,7 +68,7 @@ if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
     'pointermove',
     (event) => {
       const pane = (event.target as Element).closest?.<HTMLElement>(
-        '.nav-links, .nav-cabinet summary, #help-open, #search-open, .cabinet-menu',
+        '.nav-links, .nav-cabinet, #help-open, #search-open, .language summary',
       );
       if (lit !== pane) lit?.removeAttribute('data-lit');
       lit = pane && window.DKAviation.motion ? pane : null;

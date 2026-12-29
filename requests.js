@@ -420,7 +420,7 @@ function renderAdminAlerts() {
     : '';
   preview.hidden = true;
   details.textContent = '';
-  document.title = text('Заявки на полёт — Denis Aviation', 'Flight requests — Denis Aviation');
+  document.title = text('Полететь вместе — Denis Aviation', 'Fly together — Denis Aviation');
   button.disabled = false;
   status.textContent = '';
   if (!browserAlertsSupported()) {
@@ -556,10 +556,10 @@ function translate() {
   });
   document.title =
     language === 'it'
-      ? 'Richieste di volo — Denis Aviation'
+      ? 'Voliamo insieme — Denis Aviation'
       : language === 'en'
-        ? 'Flight requests — Denis Aviation'
-        : 'Заявки на полёт — Denis Aviation';
+        ? 'Fly together — Denis Aviation'
+        : 'Полететь вместе — Denis Aviation';
   if (lastNotice) $('#notice').textContent = text(...lastNotice);
   if (lastListNotice) $('#list-notice').textContent = text(...lastListNotice);
   $('#list-title').textContent = isAdmin(user)
@@ -1703,7 +1703,7 @@ function subscribe() {
       adminAlertProblem = false;
       renderList(snapshot);
       // Rebuild the title before adding the current count.
-      document.title = text('Заявки на полёт — Denis Aviation', 'Flight requests — Denis Aviation');
+      document.title = text('Полететь вместе — Denis Aviation', 'Fly together — Denis Aviation');
       renderAdminAlerts();
     },
     () => {
@@ -1711,7 +1711,7 @@ function subscribe() {
       adminAlertProblem = true;
       clearMessageWatchers();
       lastSnapshot = null;
-      document.title = text('Заявки на полёт — Denis Aviation', 'Flight requests — Denis Aviation');
+      document.title = text('Полететь вместе — Denis Aviation', 'Fly together — Denis Aviation');
       renderAdminAlerts();
       notice(
         'Не удалось загрузить заявки. Проверьте соединение и правила Firestore.',

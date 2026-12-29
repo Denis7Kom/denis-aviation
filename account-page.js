@@ -898,10 +898,10 @@
     ...airports.map(([code, , ru, en]) => [code, { ru, en }])
   ]);
   function airportCity(code, locale) {
-    const city = cities.get(code);
-    if (!city) return "";
-    if (locale === "ru") return city.ru;
-    return locale === "it" ? italianCities[city.en] || city.en : city.en;
+    const city2 = cities.get(code);
+    if (!city2) return "";
+    if (locale === "ru") return city2.ru;
+    return locale === "it" ? italianCities[city2.en] || city2.en : city2.en;
   }
 
   // src/data/airframe-words.js
@@ -929,8 +929,8 @@
     return airframeWords[locale].duration(Math.floor(minutes / 60), minutes % 60);
   }
   function placeName(code, locale) {
-    const city = airportCity(code, locale);
-    return city ? `${city} (${code})` : code;
+    const city2 = airportCity(code, locale);
+    return city2 ? `${city2} (${code})` : code;
   }
 
   // src/data/policy-version.js
@@ -1188,7 +1188,7 @@
 
   // src/account/requests.js
   var SDK2 = "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
-  var ROWS = 4;
+  var WATCHED = 4;
   var labels2 = {
     ru: {
       flight: "Совместный полёт",
@@ -1200,7 +1200,9 @@
       completed: "Завершена",
       cancelled: "Отменена",
       reply: "Новый ответ",
-      open: "Открыть",
+      open: "Открыть заявку",
+      answer: "Открыть ответ",
+      offer: "Новая заявка",
       loading: "Загружаем заявки…",
       empty: "Пока нет заявок. Предложите совместный полёт или сессию с диспетчером.",
       down: "Не удалось загрузить заявки. Обновите страницу."
@@ -1215,7 +1217,9 @@
       completed: "Completed",
       cancelled: "Cancelled",
       reply: "New reply",
-      open: "Open",
+      open: "Open the request",
+      answer: "Open the reply",
+      offer: "New request",
       loading: "Loading requests…",
       empty: "No requests yet. Propose a joint flight or an ATC session.",
       down: "Could not load the requests. Refresh the page."
@@ -1230,7 +1234,9 @@
       completed: "Completata",
       cancelled: "Annullata",
       reply: "Nuova risposta",
-      open: "Apri",
+      open: "Apri la richiesta",
+      answer: "Apri la risposta",
+      offer: "Nuova richiesta",
       loading: "Caricamento delle richieste…",
       empty: "Ancora nessuna richiesta. Proponi un volo insieme o una sessione ATC.",
       down: "Impossibile caricare le richieste. Aggiorna la pagina."
@@ -1264,43 +1270,56 @@
     if (className) element2.className = className;
     return element2;
   }
-  function requestList(root2, language2) {
-    const list = root2.querySelector("[data-account-requests]");
-    const status2 = root2.querySelector("[data-requests-status]");
-    const more = root2.querySelector("[data-requests-more]");
+  function requestCard(card, language2) {
     const replies = /* @__PURE__ */ new Map();
     let watchers = /* @__PURE__ */ new Map();
     let stop = null;
     let uid = "";
     let items = [];
     let code = "";
+    function unread({ id }) {
+      const last = replies.get(id);
+      return Boolean(last) && last.authorUid !== uid && last.id !== readMark(uid, id);
+    }
+    function link(text, address, primary) {
+      const button2 = node("a", text, primary ? "button primary" : "button");
+      button2.href = `../requests.html${address}`;
+      return button2;
+    }
     function draw2() {
       const text = labels2[language2()];
-      status2.textContent = code ? text[code] : "";
-      status2.dataset.tone = code === "down" ? "error" : "";
-      more.hidden = items.length <= ROWS;
-      list.replaceChildren(
-        ...items.slice(0, ROWS).map((request) => {
-          const row2 = node("li");
-          const title = `${text[request.type] ?? text.flight} · ${request.route}`;
-          const line2 = node("div");
-          line2.append(node("strong", title), node("span", requestTime(request, language2())));
-          const last = replies.get(request.id);
-          const chips = node("div", "", "row-chips");
-          if (last && last.authorUid !== uid && last.id !== readMark(uid, request.id)) {
-            const reply = node("span", text.reply, "chip");
-            reply.dataset.tone = "reply";
-            chips.append(reply);
-          }
-          const chip = node("span", text[request.status] ?? request.status, "chip");
-          chip.dataset.tone = tones[request.status] ?? "";
-          chips.append(chip);
-          const open = node("a", text.open, "button");
-          open.href = `../requests.html?request=${encodeURIComponent(request.id)}`;
-          open.setAttribute("aria-label", `${text.open}: ${title}`);
-          row2.append(line2, chips, open);
-          return row2;
-        })
+      const buttons = node("div", "", "row-buttons");
+      if (code) {
+        const line2 = node("p", text[code]);
+        line2.dataset.tone = code === "down" ? "error" : "";
+        buttons.append(link(text.offer, "#new-request"));
+        card.replaceChildren(line2, ...code === "empty" ? [buttons] : []);
+        return;
+      }
+      const request = items.slice(0, WATCHED).find(unread) ?? items[0];
+      if (!request) return card.replaceChildren();
+      const chips = node("div", "", "row-chips");
+      const state = node("span", text[request.status] ?? request.status, "chip");
+      state.dataset.tone = tones[request.status] ?? "";
+      chips.append(state);
+      if (unread(request)) {
+        const reply = node("span", text.reply, "chip");
+        reply.dataset.tone = "reply";
+        chips.append(reply);
+      }
+      buttons.append(
+        link(
+          unread(request) ? text.answer : text.open,
+          `?request=${encodeURIComponent(request.id)}`,
+          true
+        ),
+        link(text.offer, "#new-request")
+      );
+      card.replaceChildren(
+        node("strong", request.route),
+        node("p", `${text[request.type] ?? text.flight} · ${requestTime(request, language2())}`),
+        chips,
+        buttons
       );
     }
     function clear() {
@@ -1313,7 +1332,7 @@
       code = "";
     }
     function watchReplies(sdk, db, owner) {
-      const shown = new Set(items.slice(0, ROWS).map(({ id }) => id));
+      const shown = new Set(items.slice(0, WATCHED).map(({ id }) => id));
       for (const [id, end] of watchers)
         if (!shown.has(id)) {
           end();
@@ -1588,18 +1607,18 @@
     ].join(". ");
   }
   function route(facts, box) {
-    const { left, right, base, size, city, arc, plane } = box;
+    const { left, right, base, size, city: city2, arc, plane } = box;
     return write(left, base, facts.departure, { size, color: colors.ink, bold: true }) + write(right, base, facts.arrival, { size, color: colors.ink, bold: true, end: true }) + write(left + 1, base + 26, facts.from.toUpperCase(), {
       color: colors.blue,
       spacing: 2,
-      width: city
+      width: city2
     }) + write(right, base + 26, facts.to, {
       size: 16,
       color: colors.blue,
       font: SERIF,
       italic: true,
       end: true,
-      width: city
+      width: city2
     }) + `<path class="pass-arc" d="${arc}" fill="none" stroke="${colors.muted}" stroke-width="2" stroke-dasharray="4 7"/><g class="pass-fly" transform="translate(${plane})"><path class="pass-plane" d="${PLANE}" fill="${colors.blue}"/></g>`;
   }
   function field(x, y, label2, value, width, accent, fact) {
@@ -2749,10 +2768,14 @@ ${table}
   }
 
   // src/account/tickets.js
-  function ticketGroups(tickets, journeys, now) {
-    const later = new Map(tickets.filter(({ replaces }) => replaces).map((t2) => [t2.replaces, t2]));
+  var comingFlight = (journeys, now) => {
     const flown = new Set(journeys.map(({ reference: reference2 }) => reference2));
-    const coming = ({ departsAt, status: status2, reference: reference2 }) => status2 !== "cancelled" && departsAt > now - DAY && !flown.has(reference2);
+    return ({ departsAt, status: status2, reference: reference2 }) => status2 !== "cancelled" && departsAt > now - DAY && !flown.has(reference2);
+  };
+  var nearestTicket = (tickets, journeys, now) => tickets.filter(comingFlight(journeys, now)).sort((left, right) => left.departsAt - right.departsAt)[0] ?? null;
+  function ticketGroups(tickets, journeys, now) {
+    const coming = comingFlight(journeys, now);
+    const later = new Map(tickets.filter(({ replaces }) => replaces).map((t2) => [t2.replaces, t2]));
     return tickets.filter(({ replaces }) => !tickets.some(({ reference: reference2 }) => reference2 === replaces)).map((first) => {
       const group = [first];
       while (later.has(group.at(-1).reference)) group.push(later.get(group.at(-1).reference));
@@ -2802,6 +2825,9 @@ ${table}
   var dataStatus = root.querySelector("[data-account-data-status]");
   var waits = [...root.querySelectorAll("[data-account-wait]")];
   var ticketsBox = root.querySelector("[data-tickets-box]");
+  var cabinetTop = root.querySelector("[data-cabinet-top]");
+  var nearest = root.querySelector("[data-nearest-ticket]");
+  var tierLine = root.querySelector("[data-cabinet-tier]");
   var endpoint = "";
   var user = null;
   var generation = 0;
@@ -2819,6 +2845,9 @@ ${table}
       unavailable: "Личный кабинет сейчас недоступен. Попробуйте позже.",
       hour: "ч",
       noTickets: "Пока нет билетов.",
+      noFlight: "Предстоящих рейсов нет.",
+      toSchedule: "К расписанию",
+      openPass: "Открыть талон",
       seat: "Место",
       booked: "оформлен",
       ticketActive: "Подтверждён",
@@ -2853,6 +2882,9 @@ ${table}
       unavailable: "The account is unavailable. Try again later.",
       hour: "h",
       noTickets: "No tickets yet.",
+      noFlight: "No coming flights.",
+      toSchedule: "To the schedule",
+      openPass: "Open the pass",
       seat: "Seat",
       booked: "booked",
       ticketActive: "Confirmed",
@@ -2887,6 +2919,9 @@ ${table}
       unavailable: "L’account non è disponibile. Riprova più tardi.",
       hour: "h",
       noTickets: "Non ci sono ancora biglietti.",
+      noFlight: "Nessun volo in programma.",
+      toSchedule: "All’orario",
+      openPass: "Apri la carta",
       seat: "Posto",
       booked: "emesso",
       ticketActive: "Confermato",
@@ -2924,6 +2959,7 @@ ${table}
       wait.textContent = wait.hidden ? "" : t(key);
       wait.dataset.tone = status.dataset.tone;
     }
+    renderNearest();
   }
   var node3 = (tag, value = "") => {
     const element2 = document.createElement(tag);
@@ -2992,6 +3028,50 @@ ${table}
     }
     holder.append(svg);
   }
+  var departureTime = (milliseconds) => {
+    const day = new Intl.DateTimeFormat(language(), {
+      day: "numeric",
+      month: "short",
+      timeZone: "UTC"
+    });
+    return `${day.format(milliseconds)}, ${new Date(milliseconds).toISOString().slice(11, 16)} UTC`;
+  };
+  var city = (code) => airportCity(code, language()) || code;
+  function renderNearest() {
+    nearest.replaceChildren();
+    if (!lastData) {
+      const code = status.dataset.code;
+      const line2 = node3("p", code && code !== "auth" ? t(code) : "");
+      line2.dataset.tone = status.dataset.tone;
+      nearest.append(line2);
+      return;
+    }
+    const ticket = nearestTicket(lastData.tickets, lastData.journeys, Date.now());
+    if (!ticket) {
+      const link = node3("a", t("toSchedule"));
+      link.className = "button";
+      link.href = "../flights/#schedule";
+      nearest.append(node3("strong", t("noFlight")), link);
+      return;
+    }
+    const open = node3("button", t("openPass"));
+    open.type = "button";
+    open.className = "button primary";
+    open.dataset.ticketReference = ticket.reference;
+    nearest.append(
+      node3("strong", [ticket.departure, ticket.arrival].map(city).join(" → ")),
+      node3(
+        "p",
+        [
+          ticket.callsign,
+          `${ticket.departure} → ${ticket.arrival}`,
+          `${t("seat")} ${ticket.seat}`,
+          departureTime(ticket.departsAt)
+        ].filter(Boolean).join(" · ")
+      ),
+      open
+    );
+  }
   function markNextTier(summary) {
     const line2 = document.querySelector?.("[data-club-next]");
     if (!line2) return;
@@ -3016,6 +3096,8 @@ ${table}
     markNextTier(data.summary);
     root.querySelector("[data-account-nickname]").textContent = passengerName(data) || "SkyClub";
     root.querySelector("[data-account-tier]").textContent = data.summary.tier;
+    tierLine.textContent = `SkyClub ${data.summary.tier}`;
+    renderNearest();
     root.querySelector("[data-account-progress]").textContent = data.summary.nextTier ? `${t("next")}: ${hours(Math.max(0, data.summary.nextTierAtMs - data.summary.durationMs))} ${t("hour")} · ${data.summary.nextTier}` : t("elite");
     const statistics = root.querySelector("[data-account-statistics]");
     statistics.replaceChildren();
@@ -3062,11 +3144,6 @@ ${table}
     }
     const groups = ticketGroups(data.tickets, data.journeys, Date.now());
     const day = new Intl.DateTimeFormat(language(), { day: "numeric", month: "short" });
-    const departure = new Intl.DateTimeFormat(language(), {
-      day: "numeric",
-      month: "short",
-      timeZone: "UTC"
-    });
     for (const ticket of groups.flat()) {
       const journey = data.journeys.find((item2) => item2.reference === ticket.reference);
       const route2 = `${ticket.departure} → ${ticket.arrival}`;
@@ -3076,7 +3153,7 @@ ${table}
         node3("strong", route2),
         node3(
           "span",
-          ticket.departsAt ? `${departure.format(ticket.departsAt)}, ${new Date(ticket.departsAt).toISOString().slice(11, 16)} UTC · ${t("seat")} ${ticket.seat}` : `${t("seat")} ${ticket.seat} · ${t("booked")} ${day.format(ticket.confirmedAt)}`
+          ticket.departsAt ? `${departureTime(ticket.departsAt)} · ${t("seat")} ${ticket.seat}` : `${t("seat")} ${ticket.seat} · ${t("booked")} ${day.format(ticket.confirmedAt)}`
         )
       );
       if (ticket.transfer) {
@@ -3128,13 +3205,15 @@ ${table}
     replacements.add(ticket);
     showTicket.replace(replacePass);
   }
-  root.querySelector("[data-account-tickets]").addEventListener("click", (event) => {
+  function openTicket(event) {
     const reference2 = event.target.closest("button")?.dataset.ticketReference;
     if (!reference2) return;
     opened = reference2;
     renderTicket();
     ticketNode.focus();
-  });
+  }
+  for (const place2 of [nearest, root.querySelector("[data-account-tickets]")])
+    place2.addEventListener("click", openTicket);
   scrollBox(ticketsBox, root.querySelector("[data-account-tickets]"));
   function setDataStatus(key) {
     dataStatus.dataset.code = key;
@@ -3236,7 +3315,7 @@ ${table}
       telegramSwitch.disabled = false;
     }
   });
-  var requests = requestList(root, () => language());
+  var requests = requestCard(root.querySelector("[data-newest-request]"), () => language());
   async function refresh() {
     const id = generation;
     setStatus("loading");
@@ -3246,6 +3325,7 @@ ${table}
       await api("/account/consent", { version: POLICY_VERSION }).catch(() => {
       });
     if (id !== generation) return;
+    if (data.staff) root.querySelector("[data-cabinet-admin]").hidden = false;
     try {
       if (data.staff) localStorage.setItem("dk-aviation-staff", user.uid);
       else localStorage.removeItem("dk-aviation-staff");
@@ -3300,6 +3380,8 @@ ${table}
       lastData = null;
       showPrivate(false);
       for (const hint of guestHints) hint.hidden = Boolean(current);
+      cabinetTop.hidden = !current;
+      tierLine.textContent = "";
       markCurrentTier(null);
       markNextTier(null);
       root.querySelector("[data-account-statistics]").replaceChildren();

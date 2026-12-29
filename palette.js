@@ -1964,10 +1964,10 @@
     },
     { path: "account/", name: CABINET, words: "account аккаунт вход sign in" },
     {
-      path: "flights/#booking",
+      path: "requests.html",
       name: ["Полететь вместе", "Fly together", "Voliamo insieme"],
       part: FLIGHTS,
-      words: "заявка диспетчер request atc richiesta"
+      words: "мои заявки заявка диспетчер совместный полёт my requests request atc joint flight le mie richieste richiesta volo insieme"
     },
     {
       path: "account/#tickets",
@@ -1986,12 +1986,6 @@
       name: ["Настройки", "Settings", "Impostazioni"],
       part: CABINET,
       words: "уведомления notifications notifiche telegram"
-    },
-    {
-      path: "requests.html#new-request",
-      name: ["Мои заявки", "My requests", "Le mie richieste"],
-      part: CABINET,
-      words: "совместный полёт joint flight volo insieme"
     },
     { path: "about/", name: HELP, words: "помощь как купить билет путеводитель guide guida" },
     {

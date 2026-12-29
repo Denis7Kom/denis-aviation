@@ -1,5 +1,49 @@
 <section class="live-flight passenger-account">
   <div class="wrap">
+    <section class="cabinet-top" data-cabinet-top hidden>
+      <div class="cabinet-person" data-cabinet-person hidden>
+        <span data-cabinet-face></span>
+        <div class="cabinet-who">
+          <h2 data-cabinet-name></h2>
+          <p data-cabinet-tier></p>
+        </div>
+        <div class="cabinet-actions">
+          <a
+            class="button"
+            href="{{root}}admin/"
+            data-cabinet-admin
+            hidden
+            data-en="Admin"
+            data-it="Admin"
+            >Админка</a
+          >
+          <a class="button" href="#profile" data-en="Settings" data-it="Impostazioni">Настройки</a>
+          <button
+            class="button"
+            type="button"
+            data-cabinet-signout
+            data-en="Sign out"
+            data-it="Esci"
+          >
+            Выйти
+          </button>
+        </div>
+      </div>
+      <div class="cabinet-now">
+        <article class="now-card" aria-labelledby="nearest-title">
+          <h3 id="nearest-title" data-en="Nearest ticket" data-it="Prossimo biglietto">
+            Ближайший билет
+          </h3>
+          <div data-nearest-ticket></div>
+        </article>
+        <article class="now-card" id="requests" aria-labelledby="together-card-title">
+          <h3 id="together-card-title" data-en="Fly together" data-it="Voliamo insieme">
+            Полететь вместе
+          </h3>
+          <div data-newest-request></div>
+        </article>
+      </div>
+    </section>
     <article class="live-flight-card account-part" id="overview">
       <p class="eyebrow">DENIS AVIATION / ACCOUNT</p>
       <h2 data-en="My journeys" data-it="I miei viaggi">Мои рейсы</h2>
@@ -83,40 +127,23 @@
         <section data-account-ticket class="booking-ticket" tabindex="-1" hidden></section>
       </div>
     </article>
-    <article class="live-flight-card account-part" id="requests">
-      <div class="cabinet-head-row">
-        <h2 data-en="My requests" data-it="Le mie richieste">Мои заявки</h2>
-        <a
-          class="button primary"
-          href="{{root}}requests.html#new-request"
-          data-en="Send a request"
-          data-it="Invia una richiesta"
-          >Подать заявку</a
-        >
-      </div>
-      <p
-        data-account-guest
-        hidden
-        data-en="Sign in to see your joint flights and ATC sessions with their status and replies."
-        data-it="Accedi per vedere i tuoi voli insieme e le sessioni ATC, con stato e risposte."
-      >
-        Войдите, чтобы увидеть свои совместные полёты и сессии ATC с их статусом и ответами.
-      </p>
-      <p data-requests-status role="status"></p>
-      <ul data-account-requests class="cabinet-rows"></ul>
-      <a
-        class="button cabinet-more"
-        href="{{root}}requests.html#list-panel"
-        data-requests-more
-        hidden
-        data-en="All my requests"
-        data-it="Tutte le mie richieste"
-        >Все мои заявки</a
-      >
-    </article>
     <article class="live-flight-card account-part" id="profile">
       <div class="cabinet-head-row">
         <h2 data-en="Settings" data-it="Impostazioni">Настройки</h2>
+      </div>
+      <div class="channel">
+        <div>
+          <h3 id="motion-label" data-en="Animation" data-it="Animazione">Анимация</h3>
+          <p data-en="On this device" data-it="Su questo dispositivo">На этом устройстве</p>
+        </div>
+        <button
+          type="button"
+          class="switch"
+          id="motion"
+          role="switch"
+          aria-checked="true"
+          aria-labelledby="motion-label"
+        ></button>
       </div>
       <p
         data-account-guest
