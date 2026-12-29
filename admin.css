@@ -6,7 +6,6 @@
   padding: 4px;
   margin: -4px !important;
   overflow-x: auto;
-  scrollbar-width: thin;
 }
 .sheet-flights button {
   display: grid;
@@ -840,4 +839,72 @@ body:has(.admin-panel)::before {
   font-size: 22px;
   font-weight: 700;
   text-align: center;
+}
+
+/* No scrollbar at the side panel and at the row of flights of the checklist (DA-FR-252). They still
+   scroll, and the edge fades where there is more. */
+@property --fade-before {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@property --fade-after {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+@keyframes admin-fade {
+  0% {
+    --fade-before: 0px;
+    --fade-after: 36px;
+  }
+  15%,
+  85% {
+    --fade-before: 36px;
+    --fade-after: 36px;
+  }
+  100% {
+    --fade-before: 36px;
+    --fade-after: 0px;
+  }
+}
+.admin-side,
+.sheet-flights {
+  scrollbar-width: none;
+  scroll-padding: 40px;
+}
+:is(.admin-side, .sheet-flights)::-webkit-scrollbar {
+  display: none;
+}
+@supports (animation-timeline: scroll(self)) {
+  .sheet-flights {
+    mask: linear-gradient(
+      to right,
+      rgb(var(--black) / 0),
+      rgb(var(--black)) var(--fade-before),
+      rgb(var(--black)) calc(100% - var(--fade-after)),
+      rgb(var(--black) / 0)
+    );
+    animation: admin-fade linear both;
+    animation-timeline: scroll(self inline);
+  }
+  @media (min-width: 701px) {
+    .admin-side {
+      mask: linear-gradient(
+        rgb(var(--black) / 0),
+        rgb(var(--black)) var(--fade-before),
+        rgb(var(--black)) calc(100% - var(--fade-after)),
+        rgb(var(--black) / 0)
+      );
+      animation: admin-fade linear both;
+      animation-timeline: scroll(self);
+    }
+  }
+}
+/* A mouse has no way to push a row sideways without a scrollbar, so the flights wrap. */
+@media (hover: hover) and (pointer: fine) {
+  .sheet-flights {
+    flex-wrap: wrap;
+    overflow: visible;
+  }
 }
