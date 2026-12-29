@@ -80,6 +80,33 @@ for (const kind of ['spoiler', 'aileron', 'elevator']) {
   });
   assert(calls > 0, `${kind} must be transformed in software rendering`);
 }
+// DA-FR-315: without perspective a nearer plane covers a further one of the same size exactly.
+const plane = (z, color) => ({ p: blue.p.map(([x, y]) => [x, y, z]), color });
+const parallel = { ...options, perspective: 0 };
+const covered = () => {
+  const seen = new Set();
+  for (let i = 0; i < image.length; i += 4) if (image[i + 3]) seen.add(image[i] > image[i + 2]);
+  return [...seen];
+};
+for (const faces of [
+  [plane(-30, [255, 0, 0]), plane(30, [0, 0, 255])],
+  [plane(30, [0, 0, 255]), plane(-30, [255, 0, 0])],
+]) {
+  renderer.draw({ drawImage() {} }, faces, parallel);
+  assert.deepEqual(covered(), [true], 'only the nearer red plane is seen');
+}
+const extent = () => {
+  let count = 0;
+  for (let i = 3; i < image.length; i += 4) count += image[i] ? 1 : 0;
+  return count;
+};
+const near = extent();
+renderer.draw({ drawImage() {} }, [plane(30, [0, 0, 255])], parallel);
+assert.equal(extent(), near, 'distance does not change the size');
+renderer.draw({ drawImage() {} }, [red, blue], parallel);
+a = sample(75, 77);
+b = sample(125, 77);
+assert(a[0] > a[2] && b[2] > b[0], 'planes that cross are hidden per pixel without perspective');
 const banked = { ...options, roll: 0.18 };
 renderer.draw({ drawImage() {} }, [red], banked);
 const staticImage = image.slice();

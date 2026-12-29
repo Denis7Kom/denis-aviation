@@ -108,7 +108,7 @@ vm.runInNewContext(readFileSync('sw.js', 'utf8'), {
     !stored.some((url) => /assets\/gallery\/|admin-page/.test(url)),
     'Heavy files wait for their use',
   );
-  for (const src of ['style.css?v=live-436', 'app.js?v=434', 'assets/apron-at-sunset.webp']) {
+  for (const src of ['style.css?v=live-437', 'app.js?v=437', 'assets/apron-at-sunset.webp']) {
     assert(entries.has(resolve(src)), `Missing offline resource ${src}`);
     assert(existsSync(src.split('?')[0]));
   }
@@ -138,7 +138,7 @@ vm.runInNewContext(readFileSync('sw.js', 'utf8'), {
   assert.equal((await handle(navigation)).body, 'network');
   const file = (path, destination) =>
     handle({ method: 'GET', mode: 'no-cors', url: resolve(path), destination });
-  assert.equal((await file('./app.js?v=434', 'script')).body, 'cached ./app.js?v=434');
+  assert.equal((await file('./app.js?v=437', 'script')).body, 'cached ./app.js?v=437');
   assert.equal((await file('./vendor/gsap/gsap.min.js', 'script')).body, 'network');
   assert.equal((await file('./assets/gallery/moment-23.webp', 'image')).body, 'network');
   offline = true;
@@ -157,7 +157,7 @@ vm.runInNewContext(readFileSync('sw.js', 'utf8'), {
       await handle({
         method: 'GET',
         mode: 'cors',
-        url: resolve('./app.js?v=434'),
+        url: resolve('./app.js?v=437'),
         destination: 'script',
       })
     ).ok,

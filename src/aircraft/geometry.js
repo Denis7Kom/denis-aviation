@@ -4686,3 +4686,25 @@ export function buildPlane(a, wireframe = false) {
 export function smoothStep(t) {
   return t * t * (3 - 2 * t);
 }
+
+/** Fixed views for comparing a model with a reference: the nose points left, or at the viewer. */
+export const aircraftViews = {
+  side: { angle: Math.PI / 2, pitch: 0, across: 2, up: 1 },
+  top: { angle: Math.PI / 2, pitch: Math.PI / 2, across: 2, up: 0 },
+  front: { angle: 0, pitch: 0, across: 0, up: 1 },
+};
+/** Direction, centre and zoom that show the whole aircraft in a fixed view (DA-FR-315). */
+export function aircraftView(name, faces) {
+  const { angle, pitch, across, up } = aircraftViews[name];
+  const low = [Infinity, Infinity, Infinity];
+  const high = [-Infinity, -Infinity, -Infinity];
+  for (const { p } of faces)
+    for (const point of p)
+      for (let i = 0; i < 3; i++) {
+        low[i] = Math.min(low[i], point[i]);
+        high[i] = Math.max(high[i], point[i]);
+      }
+  // At zoom 1 the drawing shows at least 94 by 51 metres; the margin leaves room around it.
+  const zoom = Math.min(80 / (high[across] - low[across]), 42 / (high[up] - low[up]));
+  return { angle, pitch, zoom, focus: low.map((v, i) => (v + high[i]) / 2) };
+}
