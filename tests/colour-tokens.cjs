@@ -62,3 +62,8 @@ assert.match(style, /\.globe-hint \{\s*position: static;\s*width: fit-content;/)
 assert.match(style, /scroll-padding-bottom: calc\(92px/);
 assert.match(read('site-guide.css'), /html:has\(\.guide-invite\) \{\s*scroll-padding-bottom/);
 console.log(`PASS: ${palette.size} colours of the palette, none outside it`);
+// The search carries its own colours: the page asks for the copy that is kept offline.
+assert.equal(
+  read('page-shell.js').match(/palette\.js\?v=\w+/)[0],
+  read('sw.js').match(/palette\.js\?v=\w+/)[0],
+);

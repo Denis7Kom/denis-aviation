@@ -24,6 +24,10 @@ assert.equal(
   'three channels, the topic of new flights and the animation',
 );
 assert.equal((html.match(/id="booking-data"/g) || []).length, 1);
+assert.ok(
+  !html.includes('href="#profile"'),
+  'the settings are on the page, without a button to them',
+);
 const removal = html.slice(html.indexOf('<details id="booking-data"'));
 assert.ok(
   removal.indexOf('</summary') < removal.indexOf('data-booking-removal'),

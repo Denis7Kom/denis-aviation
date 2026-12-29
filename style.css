@@ -8313,32 +8313,42 @@ body[data-page='resources'] .resources-page {
     background: Highlight;
   }
 }
+/* Policy and removal are rare: small, grey and side by side; the red comes with the button itself. */
 .cabinet-quiet {
-  display: grid;
-  gap: 4px;
-  justify-items: start;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 20px;
   padding: 0;
   border: 0;
   background: none;
-  font-size: 14px;
+  font-size: 13px;
 }
-.cabinet-quiet > a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  color: var(--muted);
-  text-underline-offset: 4px;
-}
-#booking-data {
-  width: 100%;
-}
+.cabinet-quiet > a,
 #booking-data summary {
   display: inline-flex;
   align-items: center;
-  min-height: 44px;
-  color: rgb(var(--red-74));
-  text-decoration: underline;
+  min-height: 28px;
+  color: var(--muted);
+  text-decoration: none;
   text-underline-offset: 4px;
+}
+.cabinet-quiet > a:hover,
+#booking-data summary:hover,
+#booking-data[open] summary {
+  color: var(--ink);
+  text-decoration: underline;
+}
+.cabinet-quiet > [data-account-data-status] {
+  order: 1;
+  flex-basis: 100%;
+}
+.cabinet-quiet > [data-account-data-status]:empty {
+  position: absolute;
+}
+#booking-data[open] {
+  flex-basis: 100%;
+}
+#booking-data summary {
   cursor: pointer;
   list-style: none;
 }
