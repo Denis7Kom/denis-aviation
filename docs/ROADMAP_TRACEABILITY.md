@@ -168,3 +168,4 @@ Accessibility requirements DA-A11Y-01–10 and cases A11Y-01–10 extend DA-NFR-
 - #48: DA-FR-147 → TCS-NOT-15; `src/account/channels.js`, `tests/push-switch.cjs`.
 - #336: DA-NFR-011 → TCS-TRACK-09; `booking-service/vatsim.js`, `booking-service/firestore.js`, `tests/network-tracker.cjs`.
 - #415: DA-SC-129 to 132 → DA-UC-71, 74 → TCS-NAV-11 to 13, DA-FR-302 to 305: `scripts/build-pages.mjs`, `page-shell.js`, `request-status.js`, `src/pages/account.html`, `src/account/`, `src/palette/entries.ts`.
+- #424: DA-SC-135 → DA-UC-71 → TCS-NAV-14, DA-FR-309; `src/account/loading.js`, `src/account/main.js`, `src/account/requests.js`, `style.css`, `tests/cabinet.cjs`.

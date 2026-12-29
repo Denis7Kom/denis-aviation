@@ -319,10 +319,10 @@ ${navigation(page, root)}
       .replace(
         'style.css?v=cmel-links-96',
         page === 'account'
-          ? 'style.css?v=account-415'
+          ? 'style.css?v=account-424'
           : page === 'home' || page === 'flights'
-            ? 'style.css?v=booking-415'
-            : 'style.css?v=live-415',
+            ? 'style.css?v=booking-424'
+            : 'style.css?v=live-424',
       );
     const parts = partsOf(page);
     if (!parts.includes('resources'))
