@@ -1,0 +1,215 @@
+import { MAX, POINTS, review } from '../src/data/checklist.js';
+import { readiness } from './briefing.js';
+import { FLEET_PATH, aircraftOf } from './fleet.js';
+import {
+  AWAITING,
+  SCHEDULE_PATH,
+  ScheduleError,
+  beforeDeparture,
+  briefingPath,
+  listed,
+  withTickets,
+} from './schedule.js';
+
+// The document that a supervisor fills in before the departure (DA-FR-285 to 288). All of them are
+// in one document of the database, as the flights of the schedule are.
+export const CHECKLIST_PATH = 'flightChecklists/current';
+const CURRENT_PATH = 'liveFlight/current';
+
+const refuse = (code, details) => {
+  throw new ScheduleError(code, details);
+};
+export const sheetsOf = (saved) => (Array.isArray(saved?.sheets) ? saved.sheets : []);
+const seatsPath = (id) => 'reservationFlights/' + id + '/seats';
+
+// What a release is signed for. When any of it changes, the release is no longer valid.
+const signedFor = (flight, tickets, plan) => ({
+  time: flight.departsAt,
+  route: flight.departure + flight.arrival,
+  type: flight.aircraft,
+  registration: flight.registration ?? '',
+  tickets,
+  plan: plan?.generatedAt ?? 0,
+});
+const changed = (signed, facts) =>
+  Object.keys(facts).filter((key) => signed.for[key] !== facts[key]);
+
+const planFor = (plan) =>
+  plan && {
+    units: plan.units,
+    ramp: plan.fuel.ramp,
+    weights: plan.weights,
+    generatedAt: plan.generatedAt,
+    passengers: plan.passengers,
+  };
+
+function find(schedule, live, id) {
+  const flights = listed(schedule);
+  const flight = flights.find((item) => item.id === id);
+  if (!flight) refuse('notFound');
+  if (!AWAITING.includes(flight.status) || !beforeDeparture(id, live, flights)) refuse('closed');
+  return flight;
+}
+
+function document({ flight, plan, fleet, live, seats, sheet, now }) {
+  const airframe = aircraftOf(fleet).find((item) => item.id === flight.airframe);
+  const tickets = seats.length;
+  const signed = sheet?.signed;
+  const withdrawn = signed ? changed(signed, signedFor(flight, tickets, plan)) : [];
+  const { id, departsAt, departure, arrival, aircraft, registration = '', callsign } = flight;
+  return {
+    flight: { id, departsAt, departure, arrival, aircraft, registration, callsign },
+    tickets,
+    seats: seats.map((seat) => seat.id),
+    plan: planFor(plan),
+    checks: readiness({ flight, plan, tickets, airframe, live, now }).map(({ code, state }) => ({
+      code,
+      state,
+    })),
+    sheet: {
+      done: sheet?.done ?? [],
+      remark: sheet?.remark ?? '',
+      updatedAt: sheet?.updatedAt ?? 0,
+      ...(Number.isInteger(sheet?.aboard) ? { aboard: sheet.aboard } : {}),
+      ...(Number.isInteger(sheet?.fuel) ? { fuel: sheet.fuel } : {}),
+    },
+    released: Boolean(signed) && !signed.void && !withdrawn.length,
+    withdrawn,
+    signed: signed ? { at: signed.at, name: signed.name } : null,
+  };
+}
+
+export async function readChecklist(store, id, now) {
+  const [schedule, live, saved, fleet, plan] = await store.getAll([
+    SCHEDULE_PATH,
+    CURRENT_PATH,
+    CHECKLIST_PATH,
+    FLEET_PATH,
+    briefingPath(id),
+  ]);
+  const flight = find(schedule, live, id);
+  const seats = await store.listDocuments(seatsPath(id));
+  const sheet = sheetsOf(saved).find((item) => item.id === id);
+  return document({ flight, plan, fleet, live, seats, sheet, now });
+}
+
+// The flights that can be checked now, the nearest first.
+export async function listChecklists(store) {
+  const [schedule, live, saved] = await store.getAll([SCHEDULE_PATH, CURRENT_PATH, CHECKLIST_PATH]);
+  const flights = listed(schedule);
+  const open = flights.filter(
+    ({ id, status }) => AWAITING.includes(status) && beforeDeparture(id, live, flights),
+  );
+  const [counted, valid] = await Promise.all([withTickets(store, open), released(store)]);
+  return {
+    flights: counted.map((flight) => {
+      const { id, departsAt, departure, arrival, aircraft, registration = '' } = flight;
+      const sheet = sheetsOf(saved).find((item) => item.id === id);
+      const state = valid.has(id)
+        ? 'released'
+        : sheet?.signed
+          ? 'withdrawn'
+          : sheet
+            ? 'started'
+            : 'empty';
+      const { status, tickets } = flight;
+      return { id, departsAt, departure, arrival, aircraft, registration, status, tickets, state };
+    }),
+  };
+}
+
+function entered(input) {
+  const done = POINTS.filter((point) => Array.isArray(input.done) && input.done.includes(point));
+  const remark = typeof input.remark === 'string' ? input.remark.trim() : '';
+  if (remark.length > MAX.remark) refuse('invalid');
+  const numbers = {};
+  for (const name of ['aboard', 'fuel']) {
+    const value = input[name];
+    if (value === undefined) continue;
+    if (!Number.isInteger(value) || value < 0 || value > MAX[name]) refuse('invalid');
+    numbers[name] = value;
+  }
+  return { done, remark, ...numbers };
+}
+
+// `save` keeps what is entered, `release` signs it, `withdraw` opens a signed document again.
+export async function fillChecklist(store, by, input, now) {
+  const { id, action } = input;
+  if (!['save', 'release', 'withdraw'].includes(action)) refuse('invalid');
+  if (action !== 'save' && !by.rights.includes('release')) refuse('releaseRight');
+  return store.transaction(async (tx) => {
+    const [schedule, live, saved, fleet, plan] = await tx.get(
+      SCHEDULE_PATH,
+      CURRENT_PATH,
+      CHECKLIST_PATH,
+      FLEET_PATH,
+      briefingPath(id),
+    );
+    const flight = find(schedule, live, id);
+    const seats = await tx.list(seatsPath(id));
+    const previous = sheetsOf(saved).find((item) => item.id === id);
+    const facts = { flight, plan, fleet, live, seats, now };
+    const before = document({ ...facts, sheet: previous });
+    if (before.released && action !== 'withdraw') refuse('released');
+    // Two people at one document: the second one reads it again before writing.
+    if ((input.updatedAt ?? 0) !== before.sheet.updatedAt) refuse('changed');
+    const { signed: _, ...kept } = previous ?? {};
+    const sheet =
+      action === 'withdraw'
+        ? { ...kept, id, updatedAt: now }
+        : { id, ...entered(input), updatedAt: now };
+    if (action === 'release') {
+      const { missing } = review(sheet, before);
+      if (missing.length) refuse('incomplete', { missing });
+      sheet.signed = {
+        at: now,
+        by: by.uid,
+        name: by.name,
+        for: signedFor(flight, seats.length, plan),
+      };
+    } else if (action === 'save' && previous?.signed)
+      // The page still says why the release is gone, and nothing can bring it back.
+      sheet.signed = { ...previous.signed, void: true };
+    // Documents of flights that have left the schedule are not kept.
+    const planned = new Set(listed(schedule).map((item) => item.id));
+    const sheets = sheetsOf(saved).filter((item) => item.id !== id && planned.has(item.id));
+    const data = { sheets: [...sheets, sheet], updatedAt: now };
+    return {
+      result: document({ ...facts, sheet }),
+      writes: [
+        saved ? tx.update(CHECKLIST_PATH, data) : tx.create(CHECKLIST_PATH, data),
+        ...(action === 'save'
+          ? []
+          : [
+              tx.create('adminLog/' + crypto.randomUUID(), {
+                action: 'checklist-' + action,
+                target: id,
+                by: by.uid,
+                at: now,
+              }),
+            ]),
+      ],
+    };
+  });
+}
+
+// The flights whose release is valid now (DA-FR-287, 288). Without a signature it costs one read.
+export async function released(store) {
+  const signed = sheetsOf(await store.get(CHECKLIST_PATH)).filter(
+    ({ signed }) => signed && !signed.void,
+  );
+  if (!signed.length) return new Set();
+  const flights = listed(await store.get(SCHEDULE_PATH));
+  const valid = await Promise.all(
+    signed.map(async (sheet) => {
+      const flight = flights.find(({ id }) => id === sheet.id);
+      if (!AWAITING.includes(flight?.status)) return '';
+      const [plan, seats] = await Promise.all([
+        store.get(briefingPath(sheet.id)),
+        store.listDocuments(seatsPath(sheet.id)),
+      ]);
+      return changed(sheet.signed, signedFor(flight, seats.length, plan)).length ? '' : sheet.id;
+    }),
+  );
+  return new Set(valid.filter(Boolean));
+}

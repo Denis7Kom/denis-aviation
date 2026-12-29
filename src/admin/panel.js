@@ -46,6 +46,11 @@ const text = {
   },
 };
 const FIRST = 'schedule';
+// The right of the staff that opens a section; a section without one is for the owner (DA-FR-282).
+const RIGHT = {
+  ...{ schedule: 'schedule', briefing: 'schedule', manifest: 'passengers', fleet: 'fleet' },
+  ...{ checklist: 'checklist', requests: 'requests', economy: 'economy' },
+};
 const MINUTE = 60_000;
 
 export function nextFlight(flights) {
@@ -75,8 +80,10 @@ export function createPanel(tools) {
   const linkOf = (name) => links.find((link) => link.dataset.section === name);
   const known = (hash) => {
     const name = hash.replace(/^#admin-/, '');
-    return linkOf(name) ? name : '';
+    return linkOf(name) && !linkOf(name).hidden ? name : '';
   };
+  const first = () =>
+    known(FIRST) || known('checklist') || links.find((link) => !link.hidden)?.dataset.section;
 
   function show(name, { scroll = true } = {}) {
     current = name;
@@ -97,7 +104,7 @@ export function createPanel(tools) {
   function choices(name) {
     const group = groups.find((item) => item.dataset.group === name);
     pick.replaceChildren(
-      ...[...group.querySelectorAll('[data-section]')].map((link) => {
+      ...[...group.querySelectorAll('[data-section]:not([hidden])')].map((link) => {
         const count = counts[link.dataset.section];
         const label = link.querySelector('span').textContent + (count ? ` (${count})` : '');
         return new Option(label, link.dataset.section, false, link.dataset.section === current);
@@ -175,16 +182,28 @@ export function createPanel(tools) {
       go(
         groups
           .find((item) => item.dataset.group === chip.dataset.openGroup)
-          .querySelector('[data-section]').dataset.section,
+          .querySelector('[data-section]:not([hidden])').dataset.section,
       ),
     );
   pick.addEventListener('change', () => go(pick.value));
-  window.addEventListener('popstate', () => show(known(location.hash) || FIRST));
-  show(known(location.hash) || FIRST, { scroll: false });
+  window.addEventListener('popstate', () => show(known(location.hash) || first()));
+  show(known(location.hash) || first(), { scroll: false });
 
   return {
     go,
     render,
+    // `null` for the owner, otherwise the rights of a member of the staff.
+    allow(rights) {
+      for (const link of links)
+        link.hidden = Boolean(rights) && !rights.includes(RIGHT[link.dataset.section]);
+      groups.forEach((group) => {
+        const empty = !group.querySelector('[data-section]:not([hidden])');
+        group.hidden = empty;
+        chips.find((chip) => chip.dataset.openGroup === group.dataset.group).hidden = empty;
+      });
+      summary.querySelector('[data-sum="requests"]').hidden = Boolean(rights);
+      show(known(location.hash) || first(), { scroll: false });
+    },
     setFlights(list) {
       flights = list;
       count('schedule', nextFlight(list) ? list.filter((f) => nextFlight([f])).length : 0);
@@ -194,6 +213,10 @@ export function createPanel(tools) {
       requests = number;
       count('requests', Number.isInteger(number) ? number : 0);
       render();
+    },
+    // How many of the coming flights still wait for their release.
+    setChecks(flights) {
+      count('checklist', flights.filter(({ state }) => state !== 'released').length);
     },
     setAboard(number) {
       count('manifest', number);

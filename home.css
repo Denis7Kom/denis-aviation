@@ -48,6 +48,12 @@
   color: #93a4bb;
   font: 13px var(--sans);
 }
+.board td small.released {
+  color: #c2ff8a;
+}
+.board td:has(.released) {
+  padding-block: 12px;
+}
 .board th:last-child,
 .board td:last-child {
   padding-right: 0;

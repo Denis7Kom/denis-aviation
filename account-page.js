@@ -891,7 +891,7 @@
   }
 
   // src/data/policy-version.js
-  var POLICY_VERSION = "2.6";
+  var POLICY_VERSION = "2.7";
 
   // src/data/replay-words.js
   var replayWords = {
@@ -2784,6 +2784,7 @@ ${table}
       credited: "Подтверждён",
       reversed: "Начисление отменено",
       cancelled: "Отменён",
+      released: "Допущен к вылету",
       replaced: "Замена рейса",
       flights: "Завершённые рейсы",
       hours: "Часы полёта",
@@ -2817,6 +2818,7 @@ ${table}
       credited: "Verified",
       reversed: "Credit reversed",
       cancelled: "Cancelled",
+      released: "Released for departure",
       replaced: "Flight change",
       flights: "Completed flights",
       hours: "Flight hours",
@@ -2850,6 +2852,7 @@ ${table}
       credited: "Verificato",
       reversed: "Accredito annullato",
       cancelled: "Annullato",
+      released: "Autorizzato alla partenza",
       replaced: "Cambio volo",
       flights: "Voli completati",
       hours: "Ore di volo",
@@ -3053,6 +3056,11 @@ ${table}
       open.className = "button";
       open.setAttribute("aria-label", `${t("openTicket")}: ${route2}, ${ticket.seat}`);
       open.dataset.ticketReference = ticket.reference;
+      if (ticket.released && state === "pending") {
+        const mark = node3("small", t("released"));
+        mark.className = "released";
+        line2.append(mark);
+      }
       item.append(line2, chip);
       if (journey?.replay) {
         const again = node3("button", replayWords[language()].replay);
@@ -3195,6 +3203,11 @@ ${table}
       await api("/account/consent", { version: POLICY_VERSION }).catch(() => {
       });
     if (id !== generation) return;
+    try {
+      if (data.staff) localStorage.setItem("dk-aviation-staff", user.uid);
+      else localStorage.removeItem("dk-aviation-staff");
+    } catch {
+    }
     const news = ticketGroups(data.tickets, data.journeys, Date.now()).map((group) => group.at(-1)).find((ticket) => replacements.isNew(ticket));
     if (news) {
       opened = news.reference;

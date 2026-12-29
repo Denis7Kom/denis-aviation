@@ -2,7 +2,16 @@ export const copy = {
   ru: {
     loading: 'Загружаем…',
     auth: 'Войдите через Google, чтобы открыть админку.',
-    denied: 'Доступ закрыт: админка только для администратора.',
+    invited:
+      'Вас пригласили в команду Denis Aviation. Войдите через Google, чтобы посмотреть приглашение.',
+    declineWindow: {
+      title: 'Отклонение заявки',
+      rows: ['Позывной', 'Маршрут'],
+      end: 'Заявитель увидит статус «Отклонена». Вернуть заявку в работу сможет только владелец сайта.',
+      sure: 'Отклонить',
+      back: 'Вернуться',
+    },
+    denied: 'Доступ закрыт: «Админка» открыта только владельцу и сотрудникам.',
     unavailable: 'Админка сейчас недоступна. Попробуйте позже.',
     partDown: 'Не удалось загрузить: сервис бронирования не отвечает.',
     empty: 'На этот рейс пока никто не взял билет.',
@@ -96,7 +105,16 @@ export const copy = {
   en: {
     loading: 'Loading…',
     auth: 'Sign in with Google to open the admin page.',
-    denied: 'Access denied: this page is for the administrator only.',
+    invited:
+      'You are invited to the team of Denis Aviation. Sign in with Google to see the invitation.',
+    declineWindow: {
+      title: 'Declining a request',
+      rows: ['Callsign', 'Route'],
+      end: 'Its author will see the status “Declined”. Only the owner of the site can take the request up again.',
+      sure: 'Decline',
+      back: 'Go back',
+    },
+    denied: 'Access denied: this page is for the owner and the staff only.',
     unavailable: 'The admin page is unavailable now. Try again later.',
     partDown: 'Could not load: the booking service does not answer.',
     empty: 'Nobody has a ticket for this flight yet.',
@@ -191,7 +209,15 @@ export const copy = {
   it: {
     loading: 'Caricamento…',
     auth: 'Accedi con Google per aprire la pagina admin.',
-    denied: 'Accesso negato: la pagina è solo per l’amministratore.',
+    invited: 'Sei invitato nel team di Denis Aviation. Accedi con Google per vedere l’invito.',
+    declineWindow: {
+      title: 'Rifiuto della richiesta',
+      rows: ['Nominativo', 'Rotta'],
+      end: 'L’autore vedrà lo stato «Rifiutata». Solo il proprietario del sito può riprendere la richiesta.',
+      sure: 'Rifiuta',
+      back: 'Torna indietro',
+    },
+    denied: 'Accesso negato: la pagina è solo per il proprietario e lo staff.',
     unavailable: 'La pagina admin non è disponibile ora. Riprova più tardi.',
     partDown: 'Caricamento non riuscito: il servizio di prenotazione non risponde.',
     empty: 'Nessuno ha ancora un biglietto per questo volo.',
@@ -290,6 +316,7 @@ export const language = () =>
   copy[document.documentElement.lang] ? document.documentElement.lang : 'ru';
 
 const calm = [
+  'invited',
   '',
   'loading',
   'auth',

@@ -27,8 +27,10 @@ const assert = require('node:assert/strict');
     const env = { FIREBASE_WEB_API_KEY: 'test-key' };
     assert.deepEqual(await lookupIdentity(token('owner', 'google.com'), env), {
       uid: 'owner',
+      google: true,
       owner: true,
     });
+    assert.equal((await lookupIdentity(token('owner', 'password'), env)).google, false);
     assert.equal((await lookupIdentity(token('owner', 'password'), env)).owner, false);
     assert.equal((await lookupIdentity(token('other', 'google.com'), env)).owner, false);
   } finally {

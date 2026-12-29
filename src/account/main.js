@@ -54,6 +54,7 @@ const copy = {
     credited: 'Подтверждён',
     reversed: 'Начисление отменено',
     cancelled: 'Отменён',
+    released: 'Допущен к вылету',
     replaced: 'Замена рейса',
     flights: 'Завершённые рейсы',
     hours: 'Часы полёта',
@@ -87,6 +88,7 @@ const copy = {
     credited: 'Verified',
     reversed: 'Credit reversed',
     cancelled: 'Cancelled',
+    released: 'Released for departure',
     replaced: 'Flight change',
     flights: 'Completed flights',
     hours: 'Flight hours',
@@ -120,6 +122,7 @@ const copy = {
     credited: 'Verificato',
     reversed: 'Accredito annullato',
     cancelled: 'Annullato',
+    released: 'Autorizzato alla partenza',
     replaced: 'Cambio volo',
     flights: 'Voli completati',
     hours: 'Ore di volo',
@@ -346,6 +349,12 @@ function render(data) {
     open.className = 'button';
     open.setAttribute('aria-label', `${t('openTicket')}: ${route}, ${ticket.seat}`);
     open.dataset.ticketReference = ticket.reference;
+    // Only the fact of the release, without who has signed it (DA-FR-288).
+    if (ticket.released && state === 'pending') {
+      const mark = node('small', t('released'));
+      mark.className = 'released';
+      line.append(mark);
+    }
     item.append(line, chip);
     if (journey?.replay) {
       const again = node('button', replayWords[language()].replay);
@@ -500,6 +509,13 @@ async function refresh() {
   if (data.consentVersion !== POLICY_VERSION)
     await api('/account/consent', { version: POLICY_VERSION }).catch(() => {});
   if (id !== generation) return;
+  // The menu shows «Админка» to a member of the staff on this device too.
+  try {
+    if (data.staff) localStorage.setItem('dk-aviation-staff', user.uid);
+    else localStorage.removeItem('dk-aviation-staff');
+  } catch {
+    // Without the storage the address of the page still works.
+  }
   // A replacement the passenger has not seen yet opens by itself.
   const news = ticketGroups(data.tickets, data.journeys, Date.now())
     .map((group) => group.at(-1))

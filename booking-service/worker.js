@@ -28,6 +28,19 @@ import { searchAirports } from './where2fly.js';
 import { FLEET_PATH, publicFleet, removeAircraft, saveAircraft, settleFleet } from './fleet.js';
 import { STATE_PATH, readLog, saveLogged, settleLog } from './flight-log.js';
 import { readEconomy, saveRates } from './economy.js';
+import { fillChecklist, listChecklists, readChecklist, released } from './checklist.js';
+import {
+  STAFF_PATH,
+  answerInvitation,
+  decideRequest,
+  forgetMember,
+  manageStaff,
+  memberOf,
+  openRequests,
+  permits,
+  readStaff,
+} from './staff.js';
+import { RIGHTS } from '../src/data/rights.js';
 import { readTrack, recordTrack, recorded } from './flight-track.js';
 import { departureGate } from '../src/flight-lifecycle/gate.js';
 import {
@@ -421,7 +434,11 @@ export function bookingApi({
       if (request.method === 'GET' && pathname === '/schedule') {
         if (scheduleCache && now() - scheduleCache.at < 30_000)
           return response(scheduleCache.value);
-        const value = await publicSchedule(await connect(env), now());
+        const store = await connect(env);
+        const [value, ready] = await Promise.all([publicSchedule(store, now()), released(store)]);
+        // Passengers see the mark and nothing else of the checklist (DA-FR-288).
+        for (const flight of value.flights)
+          if (flight.status === 'published' && ready.has(flight.id)) flight.released = true;
         scheduleCache = { value, at: now() };
         return response(value);
       }
@@ -478,6 +495,10 @@ export function bookingApi({
           '/admin/routes',
           '/admin/vote',
           '/admin/economy',
+          '/admin/staff',
+          '/admin/requests',
+          '/admin/checklist',
+          '/staff/invitation',
           '/vote',
           '/admin/top/hide',
           '/admin/flight-data',
@@ -498,6 +519,10 @@ export function bookingApi({
             pathname === '/admin/log' ||
             pathname === '/admin/vote' ||
             pathname === '/admin/economy' ||
+            pathname === '/admin/staff' ||
+            pathname === '/admin/access' ||
+            pathname === '/admin/requests' ||
+            pathname === '/admin/checklist' ||
             pathname === '/vote/mine' ||
             pathname === '/replay' ||
             pathname === '/admin/passengers')
@@ -512,8 +537,53 @@ export function bookingApi({
       const uid = identity?.uid;
       if (!uid || !/^[A-Za-z0-9_-]{1,128}$/.test(uid)) throw new BookingError('auth', 401);
       const store = await connect(env);
-      if (pathname === '/account')
-        return response({ ...(await accountData(store, uid)), owner: identity.owner === true });
+      const owner = identity.owner === true;
+      if (pathname === '/account') {
+        const [data, staff] = await Promise.all([accountData(store, uid), store.get(STAFF_PATH)]);
+        const coming = data.tickets.filter((item) => item.scheduled && item.status !== 'cancelled');
+        const ready = coming.length ? await released(store) : new Set();
+        for (const item of coming) if (ready.has(item.id)) item.released = true;
+        return response({ ...data, owner, staff: Boolean(memberOf(staff, uid)) });
+      }
+      if (pathname === '/staff/invitation')
+        return response(await answerInvitation(store, identity, await body(request), now()));
+      // The one gate of «Админка» (DA-FR-282): the owner, or a member of the staff with the right.
+      const member =
+        !owner && pathname.startsWith('/admin/')
+          ? memberOf(await store.get(STAFF_PATH), uid)
+          : undefined;
+      if (pathname === '/admin/access') {
+        if (!owner && !member) throw new BookingError('auth', 403);
+        return response(
+          owner ? { owner, rights: RIGHTS } : { owner, name: member.name, rights: member.rights },
+        );
+      }
+      if (pathname.startsWith('/admin/') && !owner && !permits(member, request.method, pathname))
+        throw new BookingError('auth', 403);
+      if (pathname === '/admin/staff') {
+        if (request.method === 'GET') return response(await readStaff(store, now()));
+        return response(await manageStaff(store, uid, await body(request), now()));
+      }
+      if (pathname === '/admin/requests') {
+        if (request.method === 'GET') return response(await openRequests(store));
+        return response(await decideRequest(store, uid, await body(request), now()));
+      }
+      if (pathname === '/admin/checklist') {
+        if (request.method === 'GET')
+          return response(
+            wanted
+              ? await readChecklist(store, flightId(wanted), now())
+              : await listChecklists(store),
+          );
+        const input = await body(request);
+        flightId(input.id);
+        const by = owner
+          ? { uid, name: 'Denis Komarov', rights: RIGHTS }
+          : { uid, name: member.name, rights: member.rights };
+        const result = await fillChecklist(store, by, input, now());
+        if (input.action !== 'save') scheduleCache = null;
+        return response(result);
+      }
       if (pathname === '/account/reconcile') return response(await reconcileAccount(store, uid));
       if (pathname === '/account/consent') {
         const input = await body(request);
@@ -524,22 +594,20 @@ export function bookingApi({
         return response(await setNickname(store, uid, input.nickname));
       }
       if (pathname === '/admin/manifest') {
-        if (identity.owner !== true) throw new BookingError('auth', 403);
-        return response(await manifest(store, currentPath, wanted));
+        const aboard = await manifest(store, currentPath, wanted);
+        // Only the owner can cancel a ticket (DA-FR-283).
+        return response(owner ? aboard : { ...aboard, open: false });
       }
       if (pathname === '/admin/passengers') {
-        if (identity.owner !== true) throw new BookingError('auth', 403);
         return response(await passengers(store));
       }
       if (pathname === '/admin/flight-data') {
-        if (identity.owner !== true) throw new BookingError('auth', 403);
         const result = await saveFlightManual(store, uid, await body(request), now(), currentPath);
         if (!result) throw new BookingError('invalid', 400);
         manualCache = null;
         return response(result);
       }
       if (pathname === '/admin/settings') {
-        if (identity.owner !== true) throw new BookingError('auth', 403);
         if (request.method === 'GET')
           return response({ discountPercent: discountOf(await store.get(settingsPath)) });
         const result = await saveSettings(store, uid, await body(request), now());
@@ -548,7 +616,6 @@ export function bookingApi({
         return response(result);
       }
       if (pathname === '/admin/schedule') {
-        if (identity.owner !== true) throw new BookingError('auth', 403);
         if (request.method === 'GET') return response(await ownSchedule(store));
         const input = await body(request);
         const run = { save: saveFlight, end: endFlight, remove: removeFlight };
@@ -559,7 +626,6 @@ export function bookingApi({
         return response({ ...result, flights: await ownFlights(store, result.flights) });
       }
       if (pathname === '/admin/fleet') {
-        if (identity.owner !== true) throw new BookingError('auth', 403);
         if (request.method === 'GET') return response(publicFleet(await store.get(FLEET_PATH)));
         const input = await body(request);
         const run = { save: saveAircraft, remove: removeAircraft };
@@ -570,7 +636,6 @@ export function bookingApi({
         return response(result);
       }
       if (pathname === '/admin/log') {
-        if (identity.owner !== true) throw new BookingError('auth', 403);
         const result =
           request.method === 'GET'
             ? await readLog(store)
@@ -594,24 +659,20 @@ export function bookingApi({
         return response(result);
       }
       if (pathname === '/admin/economy') {
-        if (identity.owner !== true) throw new BookingError('auth', 403);
         if (request.method === 'GET') return response(await readEconomy(store));
         return response(await saveRates(store, uid, await body(request), now()));
       }
       if (pathname === '/admin/vote') {
-        if (identity.owner !== true) throw new BookingError('auth', 403);
         if (request.method === 'GET') return response(await ownerVote(store, now()));
         const result = await manageVote(store, uid, await body(request), now());
         voteCache = null;
         return response(result);
       }
       if (pathname === '/admin/routes') {
-        if (identity.owner !== true) throw new BookingError('auth', 403);
         const search = (asked) => where2fly(asked, env.WHERE2FLY_KEY);
         return response(await findRoutes(store, await body(request), search));
       }
       if (pathname === '/admin/briefing') {
-        if (identity.owner !== true) throw new BookingError('auth', 403);
         if (request.method === 'GET')
           return response(await briefing(store, flightId(wanted), now()));
         const input = await body(request);
@@ -623,20 +684,17 @@ export function bookingApi({
         return response(await briefing(store, input.id, now()));
       }
       if (pathname === '/admin/ticket/cancel') {
-        if (identity.owner !== true) throw new BookingError('auth', 403);
         const result = await cancelTicket(store, uid, await body(request), now());
         availability.clear();
         return response(result);
       }
       if (pathname === '/admin/top/hide') {
-        if (identity.owner !== true) throw new BookingError('auth', 403);
         const result = await setHidden(store, uid, await body(request), now());
         if (!result) throw new BookingError('invalid', 400);
         board = null;
         return response(result);
       }
       if (pathname === '/admin/review') {
-        if (identity.owner !== true) throw new BookingError('auth', 403);
         const input = await body(request);
         return response(await reviewJourney(store, uid, input, now()));
       }
@@ -644,6 +702,7 @@ export function bookingApi({
         const input = await body(request);
         if (input.confirm !== true) throw new BookingError('invalid', 400);
         await store.removePassenger(uid);
+        await forgetMember(store, uid, now());
         return response({ removed: true });
       }
       if (ticket) {

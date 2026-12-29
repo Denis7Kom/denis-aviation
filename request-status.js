@@ -28,6 +28,15 @@ const isOwner = (user) =>
   user.email === 'deniska7best@gmail.com' &&
   user.emailVerified === true &&
   (user.providerData ?? []).some((item) => item.providerId === 'google.com');
+// A member of the staff has this mark after opening «Админка» or the cabinet (DA-FR-282). It only
+// shows the item of the menu: the service checks the rights.
+function isStaff(user) {
+  try {
+    return localStorage.getItem('dk-aviation-staff') === user.uid;
+  } catch {
+    return false;
+  }
+}
 let signedIn = null; // { name, email, photo, owner, active, signOut }
 // The photo of the Google account comes straight from Google and is not stored (DA-FR-248).
 function photoOf(address) {
@@ -101,13 +110,19 @@ function renderCabinet() {
     );
     out.addEventListener('click', () => signedIn?.signOut());
     cabinetMenu.append(out);
-    if (signedIn.owner) {
+    if (signedIn.owner || signedIn.staff) {
       const admin = part('a', 'menu-link cabinet-admin');
       admin.href = root + 'admin/';
       admin.append(
         svg('M5 21V4h14v17M9 21v-6h6v6M9 8h6M9 11h6'),
         part('b', '', pick('Админка', 'Admin', 'Admin')),
-        part('small', '', pick('только для вас', 'only for you', 'solo per te')),
+        part(
+          'small',
+          '',
+          signedIn.owner
+            ? pick('только для вас', 'only for you', 'solo per te')
+            : pick('для сотрудников', 'for the staff', 'per lo staff'),
+        ),
         svg('m9 5 7 7-7 7'),
       );
       if (location.pathname.endsWith('/admin/')) admin.setAttribute('aria-current', 'page');
@@ -194,6 +209,7 @@ if (statusLink && statusText) {
               email: user.email || '',
               photo: photoOf(user.photoURL),
               owner: isOwner(user),
+              staff: isStaff(user),
               active: 0,
               signOut: () => authSdk.signOut(auth),
             }
