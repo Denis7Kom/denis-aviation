@@ -6,6 +6,7 @@ const { functionSource: fn, declarationSource } = require('./helpers/application
 const ctx = { Math, D: Math.PI / 180, fanAngle: 0.3, gearPosition: 1, flapPosition: 0 };
 vm.createContext(ctx);
 vm.runInContext(declarationSource('fleet'), ctx);
+vm.runInContext(declarationSource('liveryMarks'), ctx);
 for (const name of [
   'airframe',
   'wingGeometry',

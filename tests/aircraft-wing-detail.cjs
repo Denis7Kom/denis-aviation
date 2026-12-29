@@ -4,6 +4,7 @@ const { functionSource, declarationSource } = require('./helpers/application.cjs
 const ctx = { Math, D: Math.PI / 180, fanAngle: 0, gearPosition: 1, flapPosition: 0 };
 vm.createContext(ctx);
 vm.runInContext(declarationSource('fleet'), ctx);
+vm.runInContext(declarationSource('liveryMarks'), ctx);
 for (const name of [
   'airframe',
   'wingGeometry',
@@ -116,7 +117,7 @@ for (const aircraft of vm.runInContext('fleet', ctx)) {
   const aft = parts.find((p) => p.component === 'aft-element');
   assert.equal(
     Boolean(aft),
-    ['B737', 'A321'].includes(aircraft.code),
+    ['B737', 'B738', 'A321', 'E190', 'CRJ7'].includes(aircraft.code),
     'narrowbody multi-element flaps',
   );
   if (aft) {
@@ -161,10 +162,12 @@ for (const aircraft of vm.runInContext('fleet', ctx)) {
   );
   const leading = parts.filter((p) => p.kind === 'slat' && !p.component && p.sign === 1);
   const count = (kind) => leading.filter((p) => p.device === kind).length;
-  if (aircraft.code === 'B737') {
+  if (aircraft.code.startsWith('B73')) {
     assert.equal(count('slat'), 4);
     assert.equal(count('krueger'), 2);
   } else if (aircraft.code === 'A321') assert.equal(count('slat'), 5);
+  // One slat inside the engine and three outside; four without a gap on the CRJ.
+  else if (['E190', 'CRJ7'].includes(aircraft.code)) assert.equal(count('slat'), 4);
   else if (aircraft.code === 'A35K') {
     assert.equal(count('slat'), 6);
     assert.equal(count('droop'), 1);
