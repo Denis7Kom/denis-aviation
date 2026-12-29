@@ -25,6 +25,8 @@ import {
   aircraftLightVisible,
   buildPlane,
   smoothStep,
+  aircraftView,
+  aircraftViews,
 } from './aircraft/geometry.js';
 
 (() => {
@@ -49,6 +51,7 @@ import {
     wire = false,
     angle = 26 * D,
     viewPitch = 0,
+    visualPitch = 0.25,
     dragging = false;
   let phase = 0,
     raf = 0,
@@ -878,10 +881,7 @@ import {
       rot = visualAngle,
       ca = Math.cos(rot),
       sa = Math.sin(rot),
-      pitch = Math.max(
-        -1.15,
-        Math.min(1.15, (detail === 'gear' ? -0.32 : detail === 'cockpit' ? 0.3 : 0.25) + viewPitch),
-      ),
+      pitch = Math.max(-1.15, Math.min(Math.PI / 2, visualPitch + viewPitch)),
       scale = Math.min(w / 94, h / 51) * visualZoom;
     // Keep drag axes aligned with the screen instead of rolling the model automatically.
     const bank = 0;
@@ -1085,16 +1085,23 @@ import {
   );
   $('#rotation')?.addEventListener('input', (e) => {
     autoTurnResume = phase + 7000;
+    leaveFixedView();
     angle = +e.target.value * D;
     visualAngle = angle;
     requestPlaneDraw();
   });
   if (model)
     bindModelGestures(model.el, {
-      read: () => ({ angle, pitch: viewPitch, zoom }),
+      read: () => ({
+        angle,
+        // A gesture that begins in a fixed view goes on from its direction.
+        pitch: fixedView() ? visualPitch - 0.25 : viewPitch,
+        zoom,
+      }),
       rotate: (nextAngle, nextPitch) => {
+        leaveFixedView();
         angle = ((((nextAngle + Math.PI) % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2)) - Math.PI;
-        viewPitch = Math.max(-1.2, Math.min(0.65, nextPitch));
+        viewPitch = Math.max(-1.2, Math.min(Math.PI / 2 - 0.25, nextPitch));
         $('#rotation').value = Math.round(angle / D);
         visualAngle = angle;
         requestPlaneDraw();
@@ -2571,7 +2578,35 @@ import {
       box.append(b);
     }
   }
+  const viewCache = new Map();
+  /** Side, top or front view of the chosen aircraft; null for the overview and the details. */
+  function fixedView() {
+    if (!aircraftViews[detail]) return null;
+    const { code } = fleet[aircraftIndex],
+      key = code + ':' + detail;
+    if (!viewCache.has(key))
+      viewCache.set(key, aircraftView(detail, getPlaneMesh(fleet[aircraftIndex])));
+    return viewCache.get(key);
+  }
+  function pressDetail() {
+    $$('[data-detail]').forEach((n) =>
+      n.setAttribute('aria-pressed', String(n.dataset.detail === detail)),
+    );
+  }
+  function leaveFixedView() {
+    if (!fixedView()) return;
+    detail = 'all';
+    viewPitch = visualPitch - 0.25;
+    visualPitch = 0.25;
+    pressDetail();
+    if (!motion) snapModel();
+  }
+  function modelPitch() {
+    return fixedView()?.pitch ?? (detail === 'gear' ? -0.32 : detail === 'cockpit' ? 0.3 : 0.25);
+  }
   function modelTarget() {
+    const fixed = fixedView();
+    if (fixed) return fixed;
     return detail === 'cockpit'
       ? {
           focus: [
@@ -2610,6 +2645,7 @@ import {
     visualZoom = t.zoom * zoom;
     visualFocus = [...t.focus];
     visualAngle = angle;
+    visualPitch = modelPitch();
   }
   function updateModel(dt) {
     if (!model.visible) return;
@@ -2630,6 +2666,7 @@ import {
       s = Math.min(dt / 220, 1);
     visualZoom += (t.zoom * zoom - visualZoom) * s;
     visualFocus = visualFocus.map((v, i) => v + (t.focus[i] - v) * s);
+    visualPitch += (modelPitch() - visualPitch) * s;
     visualAngle += (((angle - visualAngle + Math.PI * 3) % (Math.PI * 2)) - Math.PI) * s;
   }
   $$('[data-detail]').forEach((b) =>
@@ -2638,9 +2675,10 @@ import {
       viewPitch = 0;
       autoTurnResume = phase + 3000;
       angle =
+        fixedView()?.angle ??
         (detail === 'engines' ? -12 : detail === 'cockpit' ? 20 : detail === 'gear' ? 35 : 26) * D;
       $('#rotation').value = Math.round(angle / D);
-      $$('[data-detail]').forEach((n) => n.setAttribute('aria-pressed', String(n === b)));
+      pressDetail();
       if (!motion) snapModel();
       drawPlane();
     }),
