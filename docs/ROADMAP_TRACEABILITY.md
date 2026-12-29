@@ -153,5 +153,6 @@ Accessibility requirements DA-A11Y-01–10 and cases A11Y-01–10 extend DA-NFR-
 - #374: DA-SC-104 → DA-UC-73 → TCS-ADM-05, TCS-ADM-06, DA-FR-252, 253, DA-FR-130; `src/admin/panel.js`, `src/admin/main.js`, `src/pages/admin.html`, `style.css`, `tests/admin-panel.cjs`.
 - #376: DA-SC-105, 106 → DA-UC-74 → TCS-NAV-10, TCS-REQ-LIST-03, DA-FR-254–256; `src/pages/routes.mjs`, `scripts/build-pages.mjs`, `src/pages/help.html`, `request-view.js`, `tests/navigation-structure.cjs`.
 - #378: DA-SC-107 → DA-UC-75 → TCS-GUIDE-01, 02, DA-FR-257, 258; `site-guide.js`, `site-guide.css`, `src/pages/guide.html`, `tests/site-guide.cjs`.
+- #380: DA-SC-108 → DA-UC-76 → TCS-HOME-04, 05, DA-FR-259 to 262; `src/home/`, `home.css`, `src/pages/home.html`, `tests/home-scenes.cjs`.
 - #48: DA-FR-147 → TCS-NOT-15; `src/account/channels.js`, `tests/push-switch.cjs`.
 - #336: DA-NFR-011 → TCS-TRACK-09; `booking-service/vatsim.js`, `booking-service/firestore.js`, `tests/network-tracker.cjs`.

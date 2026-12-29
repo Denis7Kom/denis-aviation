@@ -2,7 +2,13 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 
 // DA-FR-174 / TCS-NAV-04 (#256): no text below 10 px, tall disclosure rows, a table for the keyboard.
-for (const file of ['style.css', 'site-guide.css', 'requests.css', 'aviation-resources.css']) {
+for (const file of [
+  'style.css',
+  'home.css',
+  'site-guide.css',
+  'requests.css',
+  'aviation-resources.css',
+]) {
   const css = fs.readFileSync(file, 'utf8');
   for (const [text, size] of css.matchAll(/font(?:-size)?:[^;{}]*?(?<![\w.-])(\d+(?:\.\d+)?)px/g))
     assert.ok(Number(size) === 0 || Number(size) >= 10, `${file}: ${text}`);

@@ -42,6 +42,25 @@ const plural = (n, [one, few, many]) =>
     : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20)
       ? few
       : many;
+// The fleet from above, all aircraft to one scale (DA-FR-261): length, span and the width of the
+// body come from src/data/aircraft.js, one unit is one metre.
+function fleetToScale() {
+  let x = 0;
+  const one = ({ len, span, r }, index) => {
+    const middle = x + span / 2;
+    x += span + 7;
+    const at = (side, along) => `${(side * 1).toFixed(1)} ${(along * len).toFixed(1)}`;
+    const half = span / 2;
+    const tail = span * 0.17;
+    const engine = half * 0.34;
+    const side = (s) =>
+      `M${at(s * r, 0.36)}L${at(s * half, 0.6)}V${(0.635 * len).toFixed(1)}L${at(s * r, 0.56)}ZM${at(s * r * 0.6, 0.87)}L${at(s * tail, 0.955)}V${(0.985 * len).toFixed(1)}L${at(s * r * 0.4, 0.95)}ZM${at(s * engine - r * 0.45, 0.4)}h${(r * 0.9).toFixed(1)}v${(r * 2.4).toFixed(1)}h${(-r * 0.9).toFixed(1)}Z`;
+    const body = `M0 0C${at(r, 0.02)} ${at(r, 0.08)} ${at(r, 0.12)}V${(0.72 * len).toFixed(1)}C${at(r, 0.85)} ${at(r * 0.4, 0.97)} 0 ${len}C${at(-r * 0.4, 0.97)} ${at(-r, 0.85)} ${at(-r, 0.72)}V${(0.12 * len).toFixed(1)}C${at(-r, 0.08)} ${at(-r, 0.02)} 0 0Z`;
+    return `<g transform="translate(${middle.toFixed(1)} ${(76 - len).toFixed(1)})"><path style="--order: ${index}" d="${side(1)}${side(-1)}${body}" /></g>`;
+  };
+  const drawn = fleet.map(one).join('');
+  return `<svg class="fleet-scale" viewBox="0 0 ${(x - 7).toFixed(1)} 78" aria-hidden="true">${drawn}</svg>`;
+}
 function homeExplore(fragment, gallery, land) {
   const log = `<ul class="explore-list">${flights
     .slice(0, 3)
@@ -55,7 +74,7 @@ function homeExplore(fragment, gallery, land) {
     `${n} ${plural(n, ['самолёт', 'самолёта', 'самолётов'])} в ангаре`,
     `${n} aircraft in the hangar`,
     `${n} aerei nell’hangar`,
-  ])}</h3><ul class="explore-chips">${fleet.map(({ code }) => `<li>${code}</li>`).join('')}</ul>`;
+  ])}</h3>${fleetToScale()}<ul class="explore-chips">${fleet.map(({ code }) => `<li>${code}</li>`).join('')}</ul>`;
   // Land from earth-data.js, thinned out for a map of a few hundred pixels: a point is kept when
   // it is at least one degree away from the one before, a ring when four points are left.
   const coast = land
@@ -306,14 +325,15 @@ ${navigation(page, root)}
       .replace(
         'style.css?v=cmel-links-96',
         page === 'account'
-          ? 'style.css?v=account-356'
+          ? 'style.css?v=account-357'
           : page === 'home' || page === 'flights'
-            ? 'style.css?v=booking-356'
-            : 'style.css?v=live-356',
+            ? 'style.css?v=booking-357'
+            : 'style.css?v=live-357',
       );
     const parts = partsOf(page);
     if (!parts.includes('resources'))
       pageHead = pageHead.replace(/<link[^>]*aviation-resources\.css[^>]*>/, '');
+    if (page === 'home') pageHead += `<link rel="stylesheet" href="./home.css?v=357">`;
     if (page !== 'home') {
       const title = escape(route.label[1] + ' — Denis Aviation');
       pageHead = pageHead
@@ -332,8 +352,8 @@ ${navigation(page, root)}
     const script = (src, module = false) =>
       `<script ${module ? 'type="module"' : 'defer'} src="${root}${src}"></script>`;
     const assets = [
-      'page-shell.js?v=356',
-      'site-guide.js?v=356',
+      'page-shell.js?v=357',
+      'site-guide.js?v=357',
       ...parts.flatMap((part) => (routes[part] ?? pieces[part]).scripts ?? []),
       'pwa.js?v=67',
     ].filter(
@@ -362,7 +382,7 @@ ${navigation(page, root)}
 ${siteHeader(page, root)}
 <main id="main" tabindex="-1">${heading}${main.trim().replaceAll('{{root}}', root)}</main>
 ${publicFooter}${guide.trim()}
-${assets.map((src) => script(src)).join('')}${script('request-status.js?v=356', true)}</body></html>
+${assets.map((src) => script(src)).join('')}${script('request-status.js?v=357', true)}</body></html>
 `,
     );
   }

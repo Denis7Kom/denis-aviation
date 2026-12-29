@@ -1,0 +1,480 @@
+/* Scenes of the home page (DA-FR-259 to 262). Without scroll-driven animation, with «Анимация» off
+   and with reduced motion every scene stands in its final state. */
+
+/* The board of departures */
+.home-board {
+  padding: 0 0 clamp(40px, 5vw, 72px);
+}
+.board {
+  padding: clamp(18px, 2.6vw, 32px);
+  border: 1px solid #26364f;
+  border-radius: 24px;
+  background: #080b12;
+  box-shadow: inset 0 0 0 5px #0d131f;
+}
+.board-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 24px;
+  margin-bottom: 12px;
+}
+.board h2 {
+  margin: 0;
+  font-size: clamp(22px, 2.4vw, 30px);
+}
+.board table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.board th {
+  padding: 8px 12px 8px 0;
+  color: #93a4bb;
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+}
+.board td {
+  height: 68px;
+  padding: 0 12px 0 0;
+  border-top: 1px solid #1b2534;
+  color: #ffd98a;
+  font: 600 clamp(17px, 1.7vw, 22px) var(--mono);
+}
+.board td small {
+  display: block;
+  margin-top: 3px;
+  color: #93a4bb;
+  font: 13px var(--sans);
+}
+.board th:last-child,
+.board td:last-child {
+  padding-right: 0;
+  text-align: right;
+}
+.board .board-type,
+.board .board-state {
+  font-size: 15px;
+}
+.board .board-state:not(:has(a)) {
+  color: #a7e08c;
+}
+.board [data-status='cancelled'] .board-state {
+  color: #ff9d8f;
+}
+.board [data-status='cancelled'] .board-place > [aria-hidden] {
+  text-decoration: line-through;
+}
+.board .button {
+  font: 700 15px var(--sans);
+}
+.board i {
+  display: inline-block;
+  min-width: 0.34em;
+  font-style: normal;
+  white-space: pre;
+}
+.board > p {
+  margin: 10px 0 0;
+  color: #c0cfe2;
+}
+
+/* One flight from the ticket to the points */
+.trip {
+  margin-bottom: clamp(40px, 5vw, 72px);
+}
+.trip h2 {
+  margin: 0;
+  font-size: clamp(30px, 4.6vw, 62px);
+  line-height: 1.08;
+}
+.trip-stage {
+  position: relative;
+  padding: clamp(44px, 6vw, 80px) 0;
+  overflow: hidden;
+}
+.trip-sky,
+.trip-sky i {
+  position: absolute;
+  inset: 0;
+}
+.trip-sky {
+  background: linear-gradient(#0a1530, #26406e 62%, #a5665c);
+}
+.trip-sky i {
+  opacity: 0;
+}
+.trip-sky i:nth-child(1) {
+  background: linear-gradient(#164680, #2f73b4 60%, #77aad4);
+}
+.trip-sky i:nth-child(2) {
+  background: linear-gradient(#1b1d4a, #6b3f6d 55%, #e08a55);
+}
+.trip-sky i:nth-child(3) {
+  background: linear-gradient(#04070f, #0b1a33 70%, #1d3a63);
+}
+.trip .wrap {
+  position: relative;
+}
+.trip-way {
+  display: block;
+  width: 100%;
+  max-height: 42svh;
+  margin: 12px 0 20px;
+  overflow: visible;
+}
+.trip-way path {
+  fill: none;
+  stroke-width: 3;
+}
+.trip-way .trip-plan {
+  stroke: #ffffff59;
+  stroke-dasharray: 3 11;
+  stroke-linecap: round;
+}
+.trip-way .trip-done {
+  stroke: #fff;
+}
+.trip-way circle {
+  fill: #fff;
+}
+.trip-plane {
+  offset-path: path('M50 300C260 20 740 20 950 300');
+  offset-distance: 100%;
+}
+.trip-way .trip-plane path {
+  fill: #fff;
+}
+.trip-steps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 20px;
+  margin: 0 0 28px;
+  padding: 0;
+  list-style: none;
+}
+.trip-steps b {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 20px;
+}
+.trip-steps span {
+  color: #e4edf8;
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+/* Tiles */
+.fleet-scale {
+  width: 100%;
+  overflow: visible;
+  fill: #8fc4f5;
+}
+.explore-chips {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(64px, 1fr));
+}
+.explore-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+.explore-pair svg {
+  width: 100%;
+  overflow: visible;
+}
+.explore-pair .button {
+  align-self: flex-start;
+  margin-top: auto;
+}
+.climb-way,
+.formation-way {
+  fill: none;
+  stroke: #34527d;
+  stroke-width: 2;
+  stroke-dasharray: 2 8;
+  stroke-linecap: round;
+}
+.climb-done {
+  fill: none;
+  stroke: #8ec5ff;
+  stroke-width: 3;
+}
+.tiers-path circle {
+  stroke: #0a1424;
+  stroke-width: 2;
+}
+.tier-0 {
+  fill: #6f8bb0;
+}
+.tier-1 {
+  fill: #c98452;
+}
+.tier-2 {
+  fill: #c3cfdd;
+}
+.tier-3 {
+  fill: #f0c14d;
+}
+.tier-4 {
+  fill: #9fd5e4;
+}
+.tier-5 {
+  fill: #a8b4ff;
+}
+.tier-6 {
+  fill: #fff;
+}
+.climb-plane {
+  fill: #fff;
+  offset-path: path('M20 150C160 140 290 100 400 24');
+  offset-distance: 88%;
+}
+.formation-lead,
+.formation-wing {
+  offset-distance: 66%;
+}
+.formation-lead {
+  fill: #fff;
+  offset-path: path('M10 40C150 40 220 62 410 62');
+}
+.formation-wing {
+  fill: #8ec5ff;
+  offset-path: path('M10 140C150 140 220 104 410 104');
+}
+.formation-radio circle {
+  fill: none;
+  stroke: #c2ff8a;
+  stroke-width: 1.5;
+  opacity: 0.35;
+}
+
+@media (max-width: 1100px) {
+  /* The fifth number takes the whole row instead of standing alone. */
+  .stats-grid .stat:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+}
+.pilot-links .button {
+  white-space: nowrap;
+}
+@media (max-width: 950px) {
+  .trip-steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 640px) {
+  .explore-pair,
+  .trip-steps {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .board thead,
+  .board .board-type {
+    display: none;
+  }
+  .board tr {
+    display: grid;
+    grid-template-columns: 78px minmax(0, 1fr);
+    padding: 14px 0;
+    border-top: 1px solid #1b2534;
+  }
+  .board td {
+    height: auto;
+    border: 0;
+  }
+  .board td:last-child {
+    grid-column: 2;
+    margin-top: 10px;
+    text-align: left;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.motion-off) .board i {
+    animation: flap-turns 0.36s calc(var(--flap) * 34ms) cubic-bezier(0.3, 0.7, 0.4, 1) backwards;
+  }
+  html:not(.motion-off) .scene-active .formation-radio circle {
+    transform-origin: 300px 83px;
+    animation: radio-goes 2.4s linear infinite;
+  }
+  .formation-radio circle:nth-child(2) {
+    animation-delay: -0.8s !important;
+  }
+  .formation-radio circle:nth-child(3) {
+    animation-delay: -1.6s !important;
+  }
+  @supports (animation-timeline: view()) {
+    html:not(.motion-off) .fleet-scale path {
+      animation: taxi-in linear both;
+      animation-timeline: view();
+      animation-range: entry calc(20% + var(--order) * 12%) cover calc(26% + var(--order) * 5%);
+    }
+    html:not(.motion-off) .climb-plane {
+      animation: way-flown linear both;
+      animation-timeline: view();
+      animation-range: entry 40% cover 58%;
+    }
+    html:not(.motion-off) .climb-done {
+      stroke-dasharray: 1;
+      animation: way-drawn linear both;
+      animation-timeline: view();
+      animation-range: entry 40% cover 58%;
+    }
+    html:not(.motion-off) :is(.formation-lead, .formation-wing) {
+      animation: joined linear both;
+      animation-timeline: view();
+      animation-range: entry 20% cover 50%;
+    }
+  }
+  /* The flight takes the whole screen and goes with the scroll. */
+  @supports (animation-timeline: view()) {
+    @media (min-height: 560px) {
+      html:not(.motion-off) .trip {
+        height: 360svh;
+        view-timeline: --trip block;
+      }
+      html:not(.motion-off) .trip-stage {
+        position: sticky;
+        top: 0;
+        display: grid;
+        align-items: center;
+        box-sizing: border-box;
+        height: 100svh;
+        padding: 84px 0 40px;
+      }
+      html:not(.motion-off) .trip-steps {
+        display: block;
+        position: relative;
+        height: 112px;
+      }
+      html:not(.motion-off) .trip-steps li {
+        position: absolute;
+        inset: 0;
+        max-width: 640px;
+        margin: auto;
+        text-align: center;
+        animation: step-shown linear both;
+        animation-timeline: --trip;
+      }
+      .trip-steps li:nth-child(1) {
+        animation-range: contain -8% contain 26% !important;
+      }
+      .trip-steps li:nth-child(2) {
+        animation-range: contain 26% contain 50% !important;
+      }
+      .trip-steps li:nth-child(3) {
+        animation-range: contain 50% contain 76% !important;
+      }
+      html:not(.motion-off) .trip-steps li:nth-child(4) {
+        animation-name: step-stays;
+        animation-range: contain 76% contain 90%;
+      }
+      html:not(.motion-off) .trip-steps b {
+        font-size: clamp(24px, 3vw, 36px);
+      }
+      html:not(.motion-off) .trip :is(h2, .button) {
+        justify-self: center;
+        text-align: center;
+      }
+      html:not(.motion-off) .trip .wrap {
+        display: grid;
+        width: 100%;
+        max-width: 1000px;
+        margin: auto;
+        box-sizing: border-box;
+      }
+      html:not(.motion-off) .trip-plane {
+        animation: way-flown linear both;
+        animation-timeline: --trip;
+        animation-range: contain 4% contain 90%;
+      }
+      html:not(.motion-off) .trip-done {
+        stroke-dasharray: 1;
+        animation: way-drawn linear both;
+        animation-timeline: --trip;
+        animation-range: contain 4% contain 90%;
+      }
+      html:not(.motion-off) .trip-sky i {
+        animation: sky-comes linear both;
+        animation-timeline: --trip;
+      }
+      .trip-sky i:nth-child(1) {
+        animation-range: contain 5% contain 32% !important;
+      }
+      .trip-sky i:nth-child(2) {
+        animation-range: contain 42% contain 66% !important;
+      }
+      .trip-sky i:nth-child(3) {
+        animation-range: contain 72% contain 94% !important;
+      }
+    }
+  }
+}
+@keyframes flap-turns {
+  from {
+    opacity: 0;
+    transform: perspective(200px) rotateX(-90deg);
+  }
+}
+@keyframes radio-goes {
+  from {
+    opacity: 0.8;
+    transform: scale(0.4);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.35);
+  }
+}
+@keyframes taxi-in {
+  from {
+    opacity: 0;
+    transform: translateY(60px);
+  }
+}
+@keyframes way-flown {
+  from {
+    offset-distance: 0%;
+  }
+}
+@keyframes way-drawn {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+@keyframes joined {
+  from {
+    offset-distance: 2%;
+  }
+}
+@keyframes step-shown {
+  0%,
+  100% {
+    visibility: hidden;
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  22%,
+  80% {
+    visibility: visible;
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes step-stays {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+@keyframes sky-comes {
+  to {
+    opacity: 1;
+  }
+}
+@media (forced-colors: active) {
+  .trip-sky {
+    display: none;
+  }
+}
