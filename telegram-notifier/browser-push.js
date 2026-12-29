@@ -53,16 +53,17 @@ export async function accountFor(request, fetcher) {
   return { uid: account.localId, email: account.email, admin: account.email === ADMIN_EMAIL };
 }
 
-export async function handleBrowserPush(request, env, fetcher = fetch) {
+export async function handleBrowserPush(request, env, fetcher = fetch, authorize = null) {
   const route = new URL(request.url).pathname;
-  if (!['/push/config', '/push/device'].includes(route)) return json({ error: 'not-found' }, 404);
+  if (!['/push/config', '/push/device', '/push/test'].includes(route))
+    return json({ error: 'not-found' }, 404);
   if (request.headers.get('Origin') !== ORIGIN) return json({ error: 'forbidden' }, 403);
   if (request.method === 'OPTIONS') return json({});
   if (!/^[A-Za-z0-9_-]{87}$/.test(env.FCM_VAPID_PUBLIC_KEY || ''))
     return json({ error: 'not-configured' }, 503);
   if (route === '/push/config' && request.method === 'GET')
     return json({ vapidKey: env.FCM_VAPID_PUBLIC_KEY });
-  if (route !== '/push/device' || request.method !== 'POST') return json({ error: 'method' }, 405);
+  if (route === '/push/config' || request.method !== 'POST') return json({ error: 'method' }, 405);
   try {
     const account = await accountFor(request, fetcher);
     if (!account) return json({ error: 'unauthenticated' }, 401);
@@ -89,13 +90,22 @@ export async function handleBrowserPush(request, env, fetcher = fetch) {
       return json({ registered: false });
     }
     const language = ['ru', 'en', 'it'].includes(data.language) ? data.language : 'ru';
+    if (route === '/push/test') return await sendTest(env, data.token, account, fetcher, authorize);
+    // The device belongs to the account that is signed in on it now (DA-FR-342): what waits for the
+    // former one must not be shown to the new one.
+    await env.DB.prepare(
+      `DELETE FROM browser_delivery WHERE token = ?
+       AND EXISTS (SELECT 1 FROM browser_devices WHERE token = ? AND uid != ?)`,
+    )
+      .bind(data.token, data.token, account.uid)
+      .run();
     const result = await env.DB.prepare(
       `INSERT INTO browser_devices (token, uid, is_admin, language, registered_at)
        SELECT ?, ?, ?, ?, ?
        WHERE (SELECT count(*) FROM browser_devices WHERE uid = ?) < 10
           OR EXISTS (SELECT 1 FROM browser_devices WHERE token = ? AND uid = ?)
-       ON CONFLICT(token) DO UPDATE SET language = excluded.language, is_admin = excluded.is_admin
-       WHERE browser_devices.uid = excluded.uid`,
+       ON CONFLICT(token) DO UPDATE SET uid = excluded.uid, language = excluded.language,
+         is_admin = excluded.is_admin`,
     )
       .bind(
         data.token,
@@ -113,6 +123,38 @@ export async function handleBrowserPush(request, env, fetcher = fetch) {
   } catch (_) {
     return json({ error: 'temporarily-unavailable' }, 503);
   }
+}
+
+const sendMessage = (fetcher, token, device, data, ttl) =>
+  fetcher(`https://fcm.googleapis.com/v1/projects/${PROJECT}/messages:send`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      message: {
+        token: device,
+        data,
+        webpush: { headers: { TTL: String(ttl), Urgency: 'high' } },
+      },
+    }),
+    signal: AbortSignal.timeout(10000),
+  });
+
+// A notice that the passenger asks for to see that this device gets them (DA-FR-343).
+async function sendTest(env, device, account, fetcher, authorize) {
+  const own = await env.DB.prepare(
+    'SELECT language FROM browser_devices WHERE token = ? AND uid = ?',
+  )
+    .bind(device, account.uid)
+    .first();
+  if (!own) return json({ error: 'not-registered' }, 404);
+  const token = await authorize(
+    env.GOOGLE_SERVICE_ACCOUNT,
+    fetcher,
+    'https://www.googleapis.com/auth/firebase.messaging',
+  );
+  const data = { kind: 'test', requestId: '', language: own.language };
+  const response = await sendMessage(fetcher, token, device, data, 300);
+  return response.ok ? json({ sent: true }) : json({ error: 'not-delivered' }, 502);
 }
 
 async function query(token, parent, structuredQuery, fetcher) {
@@ -230,32 +272,19 @@ async function sendPending(db, token, fetcher) {
     .all();
   let retryStatus;
   for (const item of results) {
-    const response = await fetcher(
-      `https://fcm.googleapis.com/v1/projects/${PROJECT}/messages:send`,
+    // A phone switched off overnight still gets the answer in the morning; an old gate change or an
+    // old registration is useless.
+    const response = await sendMessage(
+      fetcher,
+      token,
+      item.token,
       {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          message: {
-            token: item.token,
-            data: {
-              kind: item.kind,
-              requestId: item.request_id,
-              language: item.language,
-              ...(item.detail ? { detail: pushDetail(item) } : {}),
-            },
-            // A phone switched off overnight still gets the answer in the morning; an old gate
-            // change or an old registration is useless.
-            webpush: {
-              headers: {
-                TTL: String(['gate', 'registration'].includes(item.kind) ? 3600 : DAY_SECONDS),
-                Urgency: 'high',
-              },
-            },
-          },
-        }),
-        signal: AbortSignal.timeout(10000),
+        kind: item.kind,
+        requestId: item.request_id,
+        language: item.language,
+        ...(item.detail ? { detail: pushDetail(item) } : {}),
       },
+      ['gate', 'registration'].includes(item.kind) ? 3600 : DAY_SECONDS,
     ).catch(() => null);
     if (!response?.ok) {
       const status = response?.status ?? 0;

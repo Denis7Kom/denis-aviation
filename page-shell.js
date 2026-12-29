@@ -94,7 +94,7 @@
   };
 
   // Search over the site (DA-FR-232): its file is read at the first opening.
-  const searchFile = new URL('palette.js?v=438', document.currentScript.src).href;
+  const searchFile = new URL('palette.js?v=450', document.currentScript.src).href;
   let searchReady;
   async function openSearch() {
     searchReady ??= new Promise((resolve, reject) => {
@@ -122,29 +122,29 @@
     openSearch();
   });
 
-  // The list of languages closes after a choice, by Escape and by a press beside it (DA-FR-304).
-  const languageMenu = $('.language');
-  const languageButton = languageMenu.querySelector('summary');
+  // The lists of the header, languages (DA-FR-304) and the profile (DA-FR-323), close after a choice,
+  // by Escape and by a press beside them.
   root.classList.add('navigation-ready');
-  function closeLanguages() {
-    if (languageMenu.contains(document.activeElement)) languageButton.focus();
-    languageMenu.open = false;
+  for (const menu of $$('.language, .profile')) {
+    const close = () => {
+      if (menu.contains(document.activeElement)) menu.querySelector('summary').focus();
+      menu.open = false;
+    };
+    menu.addEventListener('click', (event) => {
+      if (event.target.closest('a, button')) close();
+    });
+    document.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape' || event.defaultPrevented || !menu.open) return;
+      close();
+      event.preventDefault();
+    });
+    document.addEventListener('click', (event) => {
+      if (!menu.contains(event.target)) menu.open = false;
+    });
+    menu.addEventListener('focusout', (event) => {
+      if (event.relatedTarget && !menu.contains(event.relatedTarget)) menu.open = false;
+    });
   }
-  languageMenu.addEventListener('click', (event) => {
-    if (event.target.closest('[data-lang]')) closeLanguages();
-  });
-  document.addEventListener('keydown', (event) => {
-    if (event.key !== 'Escape' || event.defaultPrevented || !languageMenu.open) return;
-    closeLanguages();
-    event.preventDefault();
-  });
-  document.addEventListener('click', (event) => {
-    if (!languageMenu.contains(event.target)) languageMenu.open = false;
-  });
-  languageMenu.addEventListener('focusout', (event) => {
-    if (event.relatedTarget && !languageMenu.contains(event.relatedTarget))
-      languageMenu.open = false;
-  });
 
   // Blocks above the target of a link are filled after the page opens: the target keeps its place
   // until the visitor moves the page (DA-FR-232).

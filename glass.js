@@ -1558,7 +1558,7 @@
   drop(links, { items: "a", chosen: () => phone.matches ? null : current(), hover: true });
   var bottom = drop(nav, {
     items: ".nav-links a, .nav-cabinet",
-    chosen: () => phone.matches ? nav.querySelector('a[aria-current="page"]') : null,
+    chosen: () => phone.matches ? nav.querySelector('[aria-current="page"]') : null,
     drag: true
   });
   new MutationObserver(bottom).observe(cabinet, { attributeFilter: ["aria-current"] });
@@ -1588,12 +1588,7 @@
     svg.setAttribute("aria-hidden", "true");
     svg.style.position = "absolute";
     document.body.append(svg);
-    for (const node of [
-      links,
-      cabinet,
-      ...document.querySelectorAll("#search-open, .language summary, #help-open")
-    ])
-      lens(node, svg);
+    lens(links, svg);
     root.dataset.lens = "";
   }
   if (matchMedia("(hover: hover) and (pointer: fine)").matches) {
@@ -1601,9 +1596,7 @@
     document.addEventListener(
       "pointermove",
       (event) => {
-        const pane = event.target.closest?.(
-          ".nav-links, .nav-cabinet, #help-open, #search-open, .language summary"
-        );
+        const pane = event.target.closest?.(".nav-links");
         if (lit !== pane) lit?.removeAttribute("data-lit");
         lit = pane && window.DKAviation.motion ? pane : null;
         if (!lit) return;

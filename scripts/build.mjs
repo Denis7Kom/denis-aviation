@@ -39,6 +39,7 @@ const result = await build({
     'home-board': 'src/home/departures.js',
     'home-radar': 'src/home/radar.js',
     palette: 'src/palette/main.ts',
+    'profile-ticket': 'src/profile/main.js',
     glass: 'src/glass/main.ts',
     'home-motion': 'src/motion/home.ts',
     'flights-motion': 'src/motion/flights.ts',

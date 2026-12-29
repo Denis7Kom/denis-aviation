@@ -595,14 +595,14 @@ function renderConfirmation() {
 }
 function renderControls() {
   for (const view of chatViews.values()) view.refreshComposer?.();
-  $('#send').disabled = !authReady || !!phase;
+  $('#send').disabled = (!authReady && !serviceFailed) || !!phase;
   $('#login').disabled = !authReady || !!phase;
   $('#logout').disabled = !authReady || !!phase;
   $('#switch-account').disabled =
     !authReady || !!phase || [...chatStates.values()].some((state) => state.sending);
   $('#form-auth-hint').hidden = !!user;
   $('#send-label').textContent = serviceFailed
-    ? text('Сервис недоступен', 'Service unavailable')
+    ? text('Повторить', 'Try again')
     : !authReady
       ? text('Подключение...', 'Connecting...')
       : phase === 'signing-in'
@@ -2074,6 +2074,20 @@ async function switchAccount() {
     renderControls();
   }
 }
+// After a failure the button of the form, or the network that is back, starts the service again.
+function retryService() {
+  if (!serviceFailed) return;
+  serviceFailed = false;
+  notice('', '');
+  renderControls();
+  void start();
+}
+$('#send').addEventListener('click', (event) => {
+  if (!serviceFailed) return;
+  event.preventDefault();
+  retryService();
+});
+globalThis.addEventListener?.('online', retryService);
 async function start() {
   try {
     const [appSdk, loadedAuthSdk, fs] = await Promise.all([
@@ -2115,7 +2129,8 @@ async function start() {
     } catch (_) {
       serviceConfig = {};
     }
-    await readWorkerPushConfig();
+    // The form does not wait for the push service (DA-FR-340).
+    const pushReady = readWorkerPushConfig().then(renderPushStatus);
     if (serviceConfig.secureApi === true) {
       const functionsSdk =
         await import('https://www.gstatic.com/firebasejs/12.6.0/firebase-functions.js');
@@ -2192,7 +2207,7 @@ async function start() {
       if (u) {
         subscribe();
         subscribeQuota();
-        void pushReset.then(() => {
+        void Promise.all([pushReset, pushReady]).then(() => {
           if (user?.uid === u.uid) return restorePush();
         });
       }

@@ -3,12 +3,12 @@
 <html lang="ru"><head><meta charset="utf-8" /><meta http-equiv="Content-Security-Policy" content="script-src 'self' https://www.gstatic.com https://apis.google.com; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'self'" /><meta
   name="viewport"
   content="width=device-width,initial-scale=1"
-/><title>Game — Denis Aviation</title><meta
+/><title>Simulation — Denis Aviation</title><meta
   name="description"
   content="Fly the aircraft by instruments and keep the traffic apart on the radar."
 /><meta name="theme-color" content="#05080e" /><meta
   property="og:title"
-  content="Game — Denis Aviation"
+  content="Simulation — Denis Aviation"
 /><meta
   property="og:description"
   content="Fly the aircraft by instruments and keep the traffic apart on the radar."
@@ -52,26 +52,35 @@
   as="font"
   type="font/woff2"
   crossorigin
-/><link rel="stylesheet" href="../style.css?v=live-450" /><link
+/><link rel="stylesheet" href="../style.css?v=live-453" /><link
   rel="stylesheet"
   href="../site-guide.css?v=23"
-/><link
+/><link rel="stylesheet" href="../aviation-resources.css?v=450" /><link
   rel="stylesheet"
-  href="../touch.css?v=438"
-/><link rel="stylesheet" href="../glass.css?v=438"></head>
-<body data-page="game" data-parts="game" data-site-root="../" data-title-ru="Игра — Denis Aviation" data-title-en="Game — Denis Aviation" data-title-it="Gioco — Denis Aviation">
+  href="../touch.css?v=450"
+/><link rel="stylesheet" href="../glass.css?v=450"></head>
+<body data-page="game" data-parts="game" data-site-root="../" data-title-ru="Симуляция — Denis Aviation" data-title-en="Simulation — Denis Aviation" data-title-it="Simulazione — Denis Aviation">
 <div class="progress" aria-hidden="true"></div><a class="skip" href="#main" data-en="Skip to content" data-it="Vai al contenuto">К содержанию</a>
 <header><div class="wrap header-inner"><a class="brand" href="../" aria-label="Denis Komarov Virtual Aviation — на главную" data-aria-ru="Denis Komarov Virtual Aviation — на главную" data-aria-en="Denis Komarov Virtual Aviation home" data-aria-it="Denis Komarov Virtual Aviation, pagina iniziale"><img src="../favicon.svg" width="38" height="38" alt=""><div><strong>DENIS KOMAROV</strong> <small>VIRTUAL AVIATION</small></div></a>
 <nav id="navigation" aria-label="Навигация" data-aria-ru="Навигация" data-aria-en="Navigation" data-aria-it="Navigazione">
     <div class="nav-links"><a data-place="flights" href="../flights/"><svg class="nav-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4zM14 6v12" /></svg><span data-en="Flights" data-it="Voli">Рейсы</span></a>
-    <a data-place="fleet" href="../fleet/"><svg class="nav-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z" /></svg><span data-en="Aircraft" data-it="Aerei">Самолёты</span></a>
+    <a data-place="fleet" href="../fleet/"><svg class="nav-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z" /></svg><span data-en="Hangar" data-it="Hangar">Ангар</span></a>
     <a data-place="destinations" href="../destinations/"><svg class="nav-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4 3 6.5v13L9 17l6 2.5 6-2.5V4l-6 2.5zM9 4v13M15 6.5v13" /></svg><span data-en="Routes" data-it="Rotte">Маршруты</span></a>
-    <a data-place="game" href="../game/" aria-current="page"><svg class="nav-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="4.5" /><path d="M12 12l6-6" /></svg><span data-en="Game" data-it="Gioco">Игра</span></a></div>
-    <a class="nav-cabinet" href="../account/"><svg class="nav-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><circle cx="12" cy="10" r="3" /><path d="M6.5 18c1.2-2.2 3-3 5.5-3s4.3.8 5.5 3" /></svg><span class="cabinet-label" data-en="Cabinet" data-it="Area personale">Кабинет</span></a>
+    <a data-place="game" href="../game/" aria-current="page"><svg class="nav-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="4.5" /><path d="M12 12l6-6" /></svg><span data-en="Simulation" data-it="Simulazione">Симуляция</span></a></div>
+    <details class="profile"><summary class="nav-cabinet"><svg class="nav-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><circle cx="12" cy="10" r="3" /><path d="M6.5 18c1.2-2.2 3-3 5.5-3s4.3.8 5.5 3" /></svg><span class="cabinet-label" data-en="Cabinet" data-it="Area personale">Кабинет</span><svg class="cabinet-arrow" viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2.5 4.5 3.5 3.5 3.5-3.5" /></svg></summary><div class="profile-menu">
+    <div data-profile-signed hidden><div class="profile-person"><span data-profile-face></span><p><b data-profile-name></b><span data-profile-tier></span></p></div>
+    <div class="profile-ticket" data-profile-ticket aria-live="polite"></div>
+    <a href="../account/" data-en="My cabinet" data-it="La mia area">Мой кабинет</a>
+    <a href="../requests.html#list-panel" data-en="My requests" data-it="Le mie richieste">Мои заявки</a>
+    <a href="../admin/" data-profile-admin hidden data-en="Admin" data-it="Admin">Админка</a>
+    <button type="button" data-profile-signout data-en="Sign out" data-it="Esci">Выйти</button></div>
+    <div data-profile-guest><p data-en="Sign in, and your nearest ticket will be here." data-it="Accedi, e qui vedrai il tuo prossimo biglietto.">Войдите, и здесь появится ваш ближайший билет.</p>
+    <a href="../account/" class="profile-enter" data-en="Sign in" data-it="Accedi">Войти</a></div>
+    </div></details>
     </nav>
-<div class="controls"><button type="button" id="search-open" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K" aria-label="Поиск по сайту" data-aria-ru="Поиск по сайту" data-aria-en="Search the site" data-aria-it="Cerca nel sito"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="m15.5 15.5 5 5" /></svg><span aria-hidden="true" data-en="Search" data-it="Cerca">Поиск</span><kbd aria-hidden="true">Ctrl K</kbd></button><details class="language"><summary aria-label="Язык: RU" data-aria-ru="Язык: RU" data-aria-en="Language: EN" data-aria-it="Lingua: IT"><span data-en="EN" data-it="IT">RU</span></summary><div class="languages" role="group" aria-label="Язык" data-aria-ru="Язык" data-aria-en="Language" data-aria-it="Lingua"><button type="button" data-lang="ru" lang="ru" aria-pressed="true">Русский</button><button type="button" data-lang="en" lang="en" aria-pressed="false">English</button><button type="button" data-lang="it" lang="it" aria-pressed="false">Italiano</button></div></details><a id="help-open" href="../about/" aria-label="Справка" data-aria-ru="Справка" data-aria-en="Help" data-aria-it="Aiuto"><svg class="nav-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M9.6 9.6a2.5 2.5 0 1 1 3.6 2.2c-.8.4-1.2.9-1.2 1.8M12 16.8v.1" /></svg></a></div>
+<div class="controls"><button type="button" id="search-open" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K" aria-label="Поиск по сайту" data-aria-ru="Поиск по сайту" data-aria-en="Search the site" data-aria-it="Cerca nel sito"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="m15.5 15.5 5 5" /></svg><kbd aria-hidden="true">Ctrl K</kbd></button><details class="language"><summary aria-label="Язык: RU" data-aria-ru="Язык: RU" data-aria-en="Language: EN" data-aria-it="Lingua: IT"><span data-en="EN" data-it="IT">RU</span></summary><div class="languages" role="group" aria-label="Язык" data-aria-ru="Язык" data-aria-en="Language" data-aria-it="Lingua"><button type="button" data-lang="ru" lang="ru" aria-pressed="true">Русский</button><button type="button" data-lang="en" lang="en" aria-pressed="false">English</button><button type="button" data-lang="it" lang="it" aria-pressed="false">Italiano</button></div></details></div>
 </div></header>
-<main id="main" tabindex="-1"><h1 class="sr-only" data-en="Game" data-it="Gioco">Игра</h1><section class="section flight-deck" id="simulation">
+<main id="main" tabindex="-1"><h1 class="sr-only" data-en="Simulation" data-it="Simulazione">Симуляция</h1><section class="section flight-deck" id="simulation">
   <span id="atc"></span>
   <div class="wrap">
     <div class="section-top reveal">
@@ -79,9 +88,9 @@
         <div class="eyebrow">
           <span class="num">01 /</span
           ><span
-            data-en="GAME / BOTH SIDES OF THE FREQUENCY"
-            data-it="GIOCO / ENTRAMBI I LATI DELLA FREQUENZA"
-            >ИГРА / ПО ОБЕ СТОРОНЫ ЧАСТОТЫ</span
+            data-en="SIMULATION / BOTH SIDES OF THE FREQUENCY"
+            data-it="SIMULAZIONE / ENTRAMBI I LATI DELLA FREQUENZA"
+            >СИМУЛЯЦИЯ / ПО ОБЕ СТОРОНЫ ЧАСТОТЫ</span
           >
         </div>
         <h2>
@@ -625,14 +634,30 @@
       </div>
     </div>
   </div>
-</section></main>
+</section>
+
+<div class="wrap resources-page"><section class="aviation-resources" id="resources" aria-labelledby="resources-title"><h2 id="resources-title" data-en="Useful links" data-it="Link utili">Полезные ссылки</h2><div class="resource-groups"><section class="resource-group" id="resource-net" aria-labelledby="resource-net-title"><h3 id="resource-net-title" data-en="Simulators and online networks" data-it="Simulatori e reti online">Симуляторы и онлайн-сети</h3><div class="resource-grid"><a class="resource-card" href="https://www.flightsimulator.com/" target="_blank" rel="noopener noreferrer"><span class="resource-copy"><strong>Microsoft Flight Simulator</strong><span data-en="Simulator for PC and Xbox." data-it="Simulatore per PC e Xbox.">Симулятор для ПК и Xbox.</span><span class="sr-only" data-en="Opens in a new tab" data-it="Si apre in una nuova scheda">Откроется в новой вкладке</span></span><span class="resource-arrow" aria-hidden="true">↗</span></a><a class="resource-card" href="https://infiniteflight.com/" target="_blank" rel="noopener noreferrer"><span class="resource-copy"><strong>Infinite Flight</strong><span data-en="Simulator for phones and tablets." data-it="Simulatore per telefoni e tablet.">Симулятор для телефонов и планшетов.</span><span class="sr-only" data-en="Opens in a new tab" data-it="Si apre in una nuova scheda">Откроется в новой вкладке</span></span><span class="resource-arrow" aria-hidden="true">↗</span></a><a class="resource-card" href="https://vatsim.net/" target="_blank" rel="noopener noreferrer"><span class="resource-copy"><strong>VATSIM</strong><span data-en="Network of virtual pilots and controllers." data-it="Rete di piloti e controllori virtuali.">Сеть виртуальных пилотов и диспетчеров.</span><span class="sr-only" data-en="Opens in a new tab" data-it="Si apre in una nuova scheda">Откроется в новой вкладке</span></span><span class="resource-arrow" aria-hidden="true">↗</span></a><a class="resource-card" href="https://vatsim-radar.com/" target="_blank" rel="noopener noreferrer"><span class="resource-copy"><strong>VATSIM Radar</strong><span data-en="Map of virtual traffic and ATC coverage." data-it="Mappa del traffico virtuale e della copertura ATC.">Карта виртуального трафика и зон контроля.</span><span class="sr-only" data-en="Opens in a new tab" data-it="Si apre in una nuova scheda">Откроется в новой вкладке</span></span><span class="resource-arrow" aria-hidden="true">↗</span></a></div></section><section class="resource-group" id="resource-sim" aria-labelledby="resource-sim-title"><h3 id="resource-sim-title" data-en="Add-ons" data-it="Componenti aggiuntivi">Дополнения</h3><div class="resource-grid"><a class="resource-card" href="https://www.fsdreamteam.com/products_gsxpro.html" target="_blank" rel="noopener noreferrer"><span class="resource-copy"><strong>GSX Pro</strong><span data-en="Ground handling in MSFS." data-it="Servizi di terra in MSFS.">Наземное обслуживание в MSFS.</span><span class="sr-only" data-en="Opens in a new tab" data-it="Si apre in una nuova scheda">Откроется в новой вкладке</span></span><span class="resource-arrow" aria-hidden="true">↗</span></a><a class="resource-card" href="https://rkapps.shop/pages/fsrealistic-by-rkapps" target="_blank" rel="noopener noreferrer"><span class="resource-copy"><strong>FSRealistic</strong><span data-en="Sound, camera motion and effects for MSFS." data-it="Suoni, movimenti della telecamera ed effetti per MSFS.">Звуки, движения камеры и эффекты для MSFS.</span><span class="sr-only" data-en="Opens in a new tab" data-it="Si apre in una nuova scheda">Откроется в новой вкладке</span></span><span class="resource-arrow" aria-hidden="true">↗</span></a></div></section><section class="resource-group" id="resource-reg" aria-labelledby="resource-reg-title"><h3 id="resource-reg-title" data-en="Regulations and documentation" data-it="Norme e documentazione">Правила и документация</h3><div class="resource-grid"><a class="resource-card" href="https://www.faa.gov/regulations_policies/faa_regulations" target="_blank" rel="noopener noreferrer"><span class="resource-copy"><strong>FAA Regulations</strong><span data-en="Official US aviation regulations portal." data-it="Portale ufficiale delle norme aeronautiche USA.">Официальный раздел авиационных правил США.</span><span class="sr-only" data-en="Opens in a new tab" data-it="Si apre in una nuova scheda">Откроется в новой вкладке</span></span><span class="resource-arrow" aria-hidden="true">↗</span></a><a class="resource-card" href="https://www.ecfr.gov/current/title-14" target="_blank" rel="noopener noreferrer"><span class="resource-copy"><strong>14 CFR (eCFR)</strong><span data-en="US federal aviation regulations." data-it="Norme aeronautiche federali USA.">Текст федеральных авиационных норм США.</span><span class="sr-only" data-en="Opens in a new tab" data-it="Si apre in una nuova scheda">Откроется в новой вкладке</span></span><span class="resource-arrow" aria-hidden="true">↗</span></a><a class="resource-card" href="https://www.faa.gov/air_traffic/publications/atpubs/aim_html/" target="_blank" rel="noopener noreferrer"><span class="resource-copy"><strong>FAA AIM</strong><span data-en="US flight information and ATC procedures manual." data-it="Manuale USA di informazioni di volo e procedure ATC.">Руководство по полётам и процедурам ATC в США.</span><span class="sr-only" data-en="Opens in a new tab" data-it="Si apre in una nuova scheda">Откроется в новой вкладке</span></span><span class="resource-arrow" aria-hidden="true">↗</span></a><a class="resource-card" href="https://www.easa.europa.eu/en/regulations" target="_blank" rel="noopener noreferrer"><span class="resource-copy"><strong>EASA Regulations</strong><span data-en="EU aviation regulations directory." data-it="Raccolta delle norme aeronautiche UE.">Каталог авиационного законодательства ЕС.</span><span class="sr-only" data-en="Opens in a new tab" data-it="Si apre in una nuova scheda">Откроется в новой вкладке</span></span><span class="resource-arrow" aria-hidden="true">↗</span></a><a class="resource-card" href="https://www.easa.europa.eu/en/document-library/easy-access-rules/easy-access-rules-standardised-european-rules-air" target="_blank" rel="noopener noreferrer"><span class="resource-copy"><strong>EASA SERA</strong><span data-en="Standardised European Rules of the Air." data-it="Regole dell’aria europee standardizzate.">Стандартизированные европейские правила полётов.</span><span class="sr-only" data-en="Opens in a new tab" data-it="Si apre in una nuova scheda">Откроется в новой вкладке</span></span><span class="resource-arrow" aria-hidden="true">↗</span></a></div></section></div><aside class="resource-note"><p data-en="Denis Aviation is independent and is not affiliated with, endorsed by or sponsored by the listed organisations." data-it="Denis Aviation è un progetto indipendente, non affiliato, approvato né sponsorizzato dalle organizzazioni elencate.">Denis Aviation — независимый проект, не связанный с перечисленными организациями, не одобренный и не спонсируемый ими.</p><p data-en="Simulation materials are not intended for real-world navigation. Use current official sources for real flights." data-it="I materiali per la simulazione non sono destinati alla navigazione reale. Per i voli reali consultare fonti ufficiali aggiornate.">Материалы для авиасимуляции не предназначены для реальной навигации. Для реальных полётов используйте актуальные официальные источники.</p></aside></section></div></main>
 <footer>
   <div class="wrap footer-inner">
     <span>© <span id="year">2026</span> DENIS KOMAROV</span
-    ><span data-en="VIRTUAL AVIATION" data-it="AVIAZIONE VIRTUALE">ВИРТУАЛЬНАЯ АВИАЦИЯ</span
-    ><a href="https://github.com/Denis7Kom/denis-aviation" target="_blank" rel="noopener noreferrer"
-      >GITHUB ↗</a
+    ><span data-en="VIRTUAL AVIATION" data-it="AVIAZIONE VIRTUALE">ВИРТУАЛЬНАЯ АВИАЦИЯ</span>
+    <nav
+      class="footer-links"
+      aria-label="Помощь и документы"
+      data-aria-ru="Помощь и документы"
+      data-aria-en="Help and documents"
+      data-aria-it="Aiuto e documenti"
     >
+      <a href="../about/" data-en="HELP" data-it="AIUTO">СПРАВКА</a>
+      <a href="../#contact" data-en="CONTACTS" data-it="CONTATTI">КОНТАКТЫ</a>
+      <a href="../privacy/" data-en="PRIVACY" data-it="PRIVACY">ПОЛИТИКА</a>
+      <a
+        href="https://github.com/Denis7Kom/denis-aviation"
+        target="_blank"
+        rel="noopener noreferrer"
+        >GITHUB ↗</a
+      >
+    </nav>
   </div>
   <div class="wrap" style="text-align:right;color:#91a8be;font-size:10px;padding-bottom:12px">
     <small class="project-version">ver. 4.40.1</small>
@@ -656,4 +681,4 @@
     </div>
   </div>
 </dialog>
-<script defer src="../page-shell.js?v=438"></script><script defer src="../glass.js?v=438"></script><script defer src="../site-guide.js?v=438"></script><script defer src="../app.js?v=438"></script><script defer src="../pwa.js?v=67"></script><script type="module" src="../request-status.js?v=438"></script></body></html>
+<script defer src="../page-shell.js?v=450"></script><script defer src="../glass.js?v=450"></script><script defer src="../site-guide.js?v=450"></script><script defer src="../app.js?v=450"></script><script defer src="../pwa.js?v=67"></script><script type="module" src="../request-status.js?v=450"></script></body></html>

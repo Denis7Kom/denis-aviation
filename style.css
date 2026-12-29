@@ -5542,14 +5542,6 @@ body:not([data-page='home']) #main {
 body[data-page='resources'] .resources-page {
   padding-block: clamp(32px, 7vw, 94px);
 }
-.resources-page #resources-title {
-  font-size: clamp(24px, 4vw, 40px);
-  font-weight: 700;
-  line-height: 1.15;
-  letter-spacing: normal;
-  color: var(--ink);
-  margin-bottom: 24px;
-}
 .resources-page .aviation-resources .resource-group h3 {
   font-size: 15px;
 }
@@ -7931,11 +7923,6 @@ body[data-page='resources'] .resources-page {
   margin: 4px 0 0;
   color: var(--muted);
 }
-.pilot-links {
-  display: flex;
-  gap: 12px;
-  margin-left: auto;
-}
 @media (max-width: 950px) {
   .explore-grid {
     grid-template-columns: 1fr 1fr;
@@ -7955,9 +7942,6 @@ body[data-page='resources'] .resources-page {
   }
   .explore-pilot {
     flex-wrap: wrap;
-  }
-  .pilot-links {
-    margin-left: 0;
   }
 }
 
@@ -10706,7 +10690,7 @@ button.network-route[aria-pressed='true'] {
   background: rgb(var(--blue-25));
   color: rgb(var(--white));
 }
-#navigation a:focus-visible,
+#navigation :is(a, summary, button):focus-visible,
 .language :is(summary, button):focus-visible,
 #search-open:focus-visible {
   outline: 2px solid rgb(var(--blue-77));
@@ -10750,29 +10734,26 @@ button.network-route[aria-pressed='true'] {
   width: 44px;
   height: 44px;
   padding: 0;
-  border: 1px solid rgb(var(--blue-28));
+  border: 0;
   border-radius: 999px;
-  background: rgb(var(--slate-9b));
+  background: none;
   color: rgb(var(--slate-90b));
   font: 600 14px var(--sans);
   cursor: pointer;
 }
 #search-open:hover {
-  background: rgb(var(--blue-17));
+  background: rgb(var(--blue-32) / 0.5);
 }
 #search-open > svg {
   width: 20px;
   height: 20px;
 }
-#search-open :is(span, kbd) {
+#search-open kbd {
   display: none;
 }
 #search-open kbd {
-  padding: 2px 6px;
-  border: 1px solid rgb(var(--blue-37));
-  border-radius: 6px;
   color: rgb(var(--slate-79));
-  font: 600 max(11px, var(--text-min, 0px)) var(--sans);
+  font: 600 max(12px, var(--text-min, 0px)) var(--sans);
 }
 html:not(.navigation-ready) #search-open {
   visibility: hidden;
@@ -10787,9 +10768,9 @@ html:not(.navigation-ready) #search-open {
   box-sizing: border-box;
   width: 44px;
   height: 44px;
-  border: 1px solid rgb(var(--blue-28));
+  border: 0;
   border-radius: 999px;
-  background: rgb(var(--slate-9b));
+  background: none;
   color: rgb(var(--slate-90b));
   font: 700 14px var(--sans);
   list-style: none;
@@ -10800,9 +10781,10 @@ html:not(.navigation-ready) #search-open {
 }
 .language summary:hover,
 .language[open] summary {
-  background: rgb(var(--blue-17));
+  background: rgb(var(--blue-32) / 0.5);
 }
-.languages {
+.languages,
+.profile-menu {
   position: absolute;
   top: calc(100% + 10px);
   right: 0;
@@ -10815,7 +10797,8 @@ html:not(.navigation-ready) #search-open {
   background: rgb(var(--slate-8));
   box-shadow: 0 20px 50px rgb(var(--black) / 0.733);
 }
-.languages button {
+.languages button,
+.profile-menu :is(a, button) {
   min-height: 44px;
   padding: 0 14px;
   border: 0;
@@ -10826,12 +10809,170 @@ html:not(.navigation-ready) #search-open {
   text-align: left;
   cursor: pointer;
 }
-.languages button:hover {
+.languages button:hover,
+.profile-menu :is(a, button):hover {
   background: rgb(var(--blue-25));
 }
 .languages button[aria-pressed='true'] {
   background: rgb(var(--blue-77));
   color: rgb(var(--slate-8));
+}
+
+.profile {
+  position: relative;
+}
+.nav-cabinet {
+  list-style: none;
+  cursor: pointer;
+}
+.nav-cabinet::-webkit-details-marker {
+  display: none;
+}
+.cabinet-arrow {
+  flex: none;
+}
+.profile[open] .cabinet-arrow {
+  rotate: 180deg;
+}
+.profile-menu {
+  width: 300px;
+}
+.profile-menu > :not([hidden]) {
+  display: grid;
+  gap: 4px;
+}
+.profile-menu :is(a, button) {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  box-sizing: border-box;
+  text-decoration: none;
+}
+.profile-menu [hidden] {
+  display: none;
+}
+.profile-menu button {
+  color: rgb(var(--slate-79));
+}
+.profile-person {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 8px 10px;
+}
+.profile-person .cabinet-avatar {
+  width: 44px;
+  height: 44px;
+  font-size: 15px;
+}
+.profile-person p {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  margin: 0;
+  color: rgb(var(--slate-90));
+  font-size: 15px;
+}
+.profile-person b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.profile-person p span {
+  color: rgb(var(--slate-79));
+  font-size: 13px;
+}
+
+/* The nearest ticket in the menu: a small beige boarding pass with a stub (DA-FR-323). */
+.profile-ticket {
+  min-height: 118px;
+  margin-bottom: 4px;
+}
+.profile-ticket > p,
+[data-profile-guest] > p {
+  margin: 0;
+  padding: 10px 14px;
+  color: rgb(var(--slate-79));
+  font-size: 14px;
+  line-height: 1.45;
+}
+.profile-ticket:is([data-state='loading'], [data-state='unavailable']) {
+  display: grid;
+  align-items: center;
+}
+#navigation .profile-pass {
+  position: relative;
+  display: grid;
+  gap: 3px;
+  min-height: 118px;
+  padding: 12px 58px 12px 16px;
+  border-top: 5px solid rgb(var(--blue-38));
+  border-radius: 12px;
+  background: linear-gradient(
+    to right,
+    rgb(var(--sand-94)) calc(100% - 44px),
+    rgb(var(--sand-89)) calc(100% - 44px)
+  );
+  color: rgb(var(--sand-36));
+  font-size: 13px;
+  line-height: 1.35;
+}
+.profile-pass::before {
+  position: absolute;
+  inset: 0 43px 0 auto;
+  border-left: 2px dashed rgb(var(--sand-60));
+  content: '';
+}
+.profile-pass::after {
+  position: absolute;
+  right: 15px;
+  color: rgb(var(--blue-38));
+  font-size: 20px;
+  content: '›';
+}
+#navigation .profile-pass:hover {
+  background: linear-gradient(
+    to right,
+    rgb(var(--sand-98)) calc(100% - 44px),
+    rgb(var(--sand-94)) calc(100% - 44px)
+  );
+}
+.profile-pass small {
+  color: rgb(var(--blue-38));
+  font-size: 12px;
+}
+.profile-pass b {
+  overflow-wrap: anywhere;
+  color: rgb(var(--slate-7));
+  font-size: 18px;
+  line-height: 1.25;
+}
+/* Without a ticket: only its outline, with the way to the schedule. */
+#navigation .profile-pass.empty {
+  align-content: center;
+  border: 2px dashed rgb(var(--blue-32));
+  background: none;
+  color: rgb(var(--blue-77));
+}
+#navigation .profile-pass.empty:hover {
+  background: rgb(var(--blue-25));
+}
+.profile-pass.empty::before {
+  content: none;
+}
+.profile-pass.empty::after {
+  color: inherit;
+}
+.profile-pass.empty b {
+  color: rgb(var(--slate-90));
+}
+#navigation .profile-enter {
+  justify-content: center;
+  background: rgb(var(--blue-77));
+  color: rgb(var(--slate-8));
+}
+#navigation .profile-enter:hover {
+  background: rgb(var(--blue-86));
 }
 
 /* The top of the cabinet: the person, the nearest ticket and the newest request (DA-FR-303). */
@@ -11011,22 +11152,24 @@ html:not(.navigation-ready) #search-open {
   .header-inner > .controls {
     order: 1;
   }
+  .profile {
+    order: 2;
+  }
   .nav-cabinet {
     position: relative;
-    order: 2;
     margin-left: 0;
-    gap: 9px;
+    gap: 7px;
     height: 44px;
-    padding: 0 18px 0 5px;
-    border: 1px solid rgb(var(--blue-28));
+    padding: 0 14px 0 5px;
     border-radius: 999px;
-    background: rgb(var(--slate-9b));
-    font-size: 14px;
-    font-weight: 700;
   }
-  .nav-cabinet:is(:hover, [aria-current='page']) {
-    border-color: rgb(var(--blue-55));
-    background: rgb(var(--blue-17));
+  .nav-cabinet:hover,
+  .profile[open] .nav-cabinet {
+    background: rgb(var(--blue-32) / 0.5);
+  }
+  .nav-cabinet[aria-current='page'] > :is(.nav-icon, .cabinet-avatar) {
+    outline: 2px solid rgb(var(--blue-77));
+    outline-offset: 1px;
   }
   .nav-cabinet > .nav-icon {
     width: 34px;
@@ -11042,17 +11185,12 @@ html:not(.navigation-ready) #search-open {
     height: 34px;
     font-size: 13px;
   }
-  .nav-cabinet[data-signed] .cabinet-label {
+  .cabinet-label {
     position: absolute;
     width: 1px;
     height: 1px;
     overflow: hidden;
     clip-path: inset(50%);
-  }
-  .cabinet-name {
-    max-width: 120px;
-    overflow: hidden;
-    text-overflow: ellipsis;
   }
 }
 @media (min-width: 1201px) {
@@ -11060,7 +11198,7 @@ html:not(.navigation-ready) #search-open {
     width: auto;
     padding: 0 16px;
   }
-  #search-open :is(span, kbd) {
+  #search-open kbd {
     display: inline;
   }
 }
@@ -11109,8 +11247,19 @@ html:not(.navigation-ready) #search-open {
     background: rgb(var(--blue-25));
     color: rgb(var(--white));
   }
-  .cabinet-name {
+  .cabinet-arrow {
     display: none;
+  }
+  /* The menu opens above the bar. */
+  .profile-menu {
+    --from: 100%;
+    top: auto;
+    bottom: calc(100% + 14px);
+    max-height: calc(100dvh - 120px);
+    overflow-y: auto;
+  }
+  .profile-menu > :not([hidden]) {
+    gap: 0;
   }
   body {
     padding-bottom: calc(68px + env(safe-area-inset-bottom));
@@ -11312,30 +11461,9 @@ html:not(.navigation-ready) #search-open {
   }
 }
 
-/* «Справка» (DA-FR-255): the «?» button, the page and the links in the footer. */
+/* «Справка» (DA-FR-255): the steps in «Рейсы» and the page with the links. */
 .header-inner > .controls {
   gap: 8px;
-}
-#help-open {
-  display: grid;
-  place-items: center;
-  box-sizing: border-box;
-  width: 44px;
-  height: 44px;
-  border: 1px solid rgb(var(--blue-28));
-  border-radius: 50%;
-  background: rgb(var(--slate-9b));
-  color: rgb(var(--slate-90b));
-}
-#help-open:hover,
-#help-open[aria-current='page'] {
-  border-color: rgb(var(--blue-55));
-  background: rgb(var(--blue-25));
-  color: rgb(var(--white));
-}
-#help-open:focus-visible {
-  outline: 2px solid rgb(var(--blue-77));
-  outline-offset: 2px;
 }
 .help h2 {
   margin: 0 0 28px;
@@ -11421,6 +11549,12 @@ html:not(.navigation-ready) #search-open {
   text-decoration: none;
   cursor: pointer;
 }
+.help-grid .help-links {
+  grid-template-columns: minmax(0, 1fr);
+}
+.help-all {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
 .help-links > :hover {
   border-color: rgb(var(--blue-55));
   background: rgb(var(--blue-17));
@@ -11433,9 +11567,13 @@ html:not(.navigation-ready) #search-open {
   .help-grid {
     grid-template-columns: minmax(0, 1fr);
   }
+  .help-all {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 @media (max-width: 420px) {
-  .help-links {
+  .help-links,
+  .help-all {
     grid-template-columns: minmax(0, 1fr);
   }
   .help-links > :not([hidden]) {
@@ -12238,4 +12376,24 @@ a.schedule-type,
     grid-template-columns: minmax(0, 1fr);
     border-width: 0 0 0 1px;
   }
+}
+
+/* The bottom of a page (DA-FR-279): four small links after the author and the caption. */
+.footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin: -6px;
+}
+.footer-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 30px;
+  padding-inline: 6px;
+}
+.contact-panel .contact-main {
+  min-width: 0;
+}
+.contact-panel .contact-elsewhere {
+  align-self: start;
 }

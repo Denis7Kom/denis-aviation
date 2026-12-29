@@ -48,11 +48,12 @@ for (const [path, hash] of [
   ['/game/', ''],
   ['/fleet/', '#gallery'],
   ['/requests.html', '#new-request'],
-  ['/about/', '#about'],
-  ['/about/', '#contact'],
 ])
   assert.ok(
     links.some((url) => url.pathname === path && url.hash === hash),
     `home links to ${path}${hash}`,
   );
 console.log('PASS: home page tiles, gallery strip, joint flight and pilot card as in mockup H');
+// DA-FR-255 (#444): the pilot, the projects and the contacts are on the home page itself.
+for (const id of ['about', 'projects', 'contact'])
+  assert.ok(home.includes(`id="${id}"`), `home holds #${id}`);

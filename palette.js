@@ -1902,18 +1902,19 @@
   ];
 
   // src/palette/entries.ts
+  var HOME = ["Главная", "Home", "Home"];
   var FLIGHTS = ["Рейсы", "Flights", "Voli"];
-  var AIRCRAFT = ["Самолёты", "Aircraft", "Aerei"];
+  var HANGAR = ["Ангар", "Hangar", "Hangar"];
   var ROUTES = ["Маршруты", "Routes", "Rotte"];
-  var GAME = ["Игра", "Game", "Gioco"];
+  var SIMULATION = ["Симуляция", "Simulation", "Simulazione"];
   var CABINET = ["Кабинет", "Cabinet", "Area personale"];
   var HELP = ["Справка", "Help", "Aiuto"];
   var places = [
-    { path: "./", name: ["Главная", "Home", "Home"], words: "live flight текущий рейс радар" },
+    { path: "./", name: HOME, words: "live flight текущий рейс радар" },
     { path: "flights/", name: FLIGHTS },
-    { path: "fleet/", name: AIRCRAFT },
+    { path: "fleet/", name: HANGAR, words: "самолёты aircraft aerei" },
     { path: "destinations/", name: ROUTES },
-    { path: "game/", name: GAME },
+    { path: "game/", name: SIMULATION, words: "игра game gioco" },
     {
       path: "flights/#schedule",
       name: ["Расписание рейсов", "Flight schedule", "Orario dei voli"],
@@ -1923,7 +1924,7 @@
     {
       path: "fleet/#flying",
       name: ["Виртуальный ангар", "Virtual hangar", "Hangar virtuale"],
-      part: AIRCRAFT,
+      part: HANGAR,
       words: "fleet flotta флот самолёты aircraft"
     },
     {
@@ -1947,13 +1948,13 @@
     {
       path: "game/#simulation",
       name: ["Радар-игра", "Radar game", "Gioco radar"],
-      part: GAME,
+      part: SIMULATION,
       words: "диспетчер симулятор simulation atc hud"
     },
     {
       path: "fleet/#gallery",
       name: ["Галерея", "Gallery", "Galleria"],
-      part: AIRCRAFT,
+      part: HANGAR,
       words: "фото снимки photos foto"
     },
     {
@@ -1987,29 +1988,47 @@
       part: CABINET,
       words: "уведомления notifications notifiche telegram"
     },
-    { path: "about/", name: HELP, words: "помощь как купить билет путеводитель guide guida" },
+    { path: "about/", name: HELP, words: "помощь путеводитель guide guida" },
     {
-      path: "about/#about",
+      path: "flights/#how-to-buy",
+      name: ["Как купить билет", "How to buy a ticket", "Come acquistare un biglietto"],
+      part: FLIGHTS,
+      words: "инструкция steps passi"
+    },
+    {
+      path: "./#about",
       name: ["О пилоте", "About the pilot", "Il pilota"],
-      part: HELP,
+      part: HOME,
       words: "денис комаров denis komarov about chi sono"
     },
     {
-      path: "about/#projects",
+      path: "./#projects",
       name: ["Консоль", "Console", "Console"],
-      part: HELP,
+      part: HOME,
       words: "терминал terminal код code"
     },
     {
-      path: "about/#resources",
-      name: ["Полезные ссылки", "Resources", "Risorse"],
-      part: HELP,
-      words: "ресурсы сайты links"
+      path: "game/#resources",
+      name: ["Полезные ссылки", "Useful links", "Link utili"],
+      part: SIMULATION,
+      words: "ресурсы сайты resources risorse vatsim msfs infinite flight gsx faa easa правила"
     },
     {
-      path: "about/#contact",
+      path: "destinations/#resource-nav",
+      name: ["Карты и слежение за рейсами", "Charts and tracking", "Carte e tracciamento"],
+      part: ROUTES,
+      words: "navigraph chartfox flightradar24 volanta faa"
+    },
+    {
+      path: "flights/#planning-links",
+      name: ["Планирование полёта", "Flight planning", "Pianificazione del volo"],
+      part: FLIGHTS,
+      words: "simbrief flight helper bot топливо fuel"
+    },
+    {
+      path: "./#contact",
       name: ["Контакты", "Contact", "Contatti"],
-      part: HELP,
+      part: HOME,
       words: "написать почта email"
     },
     {
