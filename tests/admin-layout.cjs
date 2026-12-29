@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
 
-// DA-FR-130, DA-FR-177 / TCS-ADM-02, 04: one page, the aircraft with its passengers first; nothing but
+// DA-FR-130, DA-FR-177 / TCS-ADM-02, 04: one page with a side panel; nothing but
 // the title is there until the owner signs in.
 const html = readFileSync('admin/index.html', 'utf8');
 const main = html.slice(html.indexOf('<main'));

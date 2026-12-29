@@ -38,11 +38,11 @@ const links = [...main.matchAll(/href="([^"]*)"/g)].map(
   ([, href]) => new URL(href, 'https://example.test/'),
 );
 for (const [path, hash] of [
-  ['/flights/', '#logbook'],
-  ['/flights/', '#flying'],
-  ['/flights/', '#airports'],
-  ['/flights/', '#simulation'],
-  ['/flights/', '#gallery'],
+  ['/destinations/', '#logbook'],
+  ['/fleet/', '#flying'],
+  ['/destinations/', '#airports'],
+  ['/game/', ''],
+  ['/fleet/', '#gallery'],
   ['/requests.html', '#new-request'],
   ['/about/', '#about'],
   ['/about/', '#contact'],

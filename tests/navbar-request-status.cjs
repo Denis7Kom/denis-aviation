@@ -15,9 +15,10 @@ let authChanged,
   received,
   stopped = 0,
   languageChanged;
-const tooltip = { textContent: '' };
+const caption = { textContent: '' };
 const root = { lang: 'ru' };
 const context = vm.createContext({
+  URL,
   document: {
     documentElement: root,
     querySelector: (selector) =>
@@ -25,7 +26,7 @@ const context = vm.createContext({
         ? null
         : selector === '#request-status-link'
           ? statusLink
-          : tooltip,
+          : caption,
     body: { dataset: {} },
   },
   MutationObserver: class {
@@ -91,8 +92,8 @@ received({
 assert.equal(statusLink.dataset.status, 'confirmed');
 root.lang = 'it';
 languageChanged();
-assert.equal(statusLink['aria-label'], 'Richieste. Ultima richiesta: Confermata');
-assert.equal(tooltip.textContent, 'Ultima richiesta: Confermata');
+assert.equal(statusLink['aria-label'], 'Le mie richieste. Ultima: Confermata');
+assert.equal(caption.textContent, 'Ultima: Confermata');
 received({ docs: [item('expired', 'review', Date.now() - 366 * 86400000)] });
 assert.equal(
   statusLink.dataset.status,
@@ -107,8 +108,19 @@ assert.equal(
   'none',
   'Stale account snapshot cannot restore private status',
 );
-statusLink.listeners.keydown({ key: 'Escape' });
-assert.equal(statusLink.dataset.tooltipDismissed, 'true');
-statusLink.listeners.blur();
-assert.equal(statusLink.dataset.tooltipDismissed, undefined);
+// DA-FR-248 / TCS-NAV-08: only the photo of a Google account, never another address.
+const photoOf = vm.runInContext('photoOf', context);
+assert.equal(
+  photoOf('https://lh3.googleusercontent.com/a/abc=s96-c'),
+  'https://lh3.googleusercontent.com/a/abc=s192-c',
+);
+for (const address of [
+  null,
+  '',
+  'x',
+  'http://lh3.googleusercontent.com/a',
+  'https://googleusercontent.com.example.org/a',
+  'javascript:alert(1)',
+])
+  assert.equal(photoOf(address), '', String(address));
 console.log('PASS: navbar newest status, translation, old requests and account isolation');

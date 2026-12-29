@@ -7,6 +7,7 @@ import { createEconomy } from './economy.js';
 import { createFleet } from './fleet.js';
 import { createFlightLog } from './flight-log.js';
 import { createReplay } from '../replay/player.js';
+import { createPanel } from './panel.js';
 import { createReview } from './review.js';
 import { createRouteFinder } from './route-finder.js';
 import { createSchedule } from './schedule.js';
@@ -28,32 +29,58 @@ const search = find('search');
 const reviewStatus = find('review-status');
 const aboard = createAboard(root.querySelector('#admin-manifest'), cancelTicket);
 const refusals = { noTicket: 'noTicket', closed: 'ticketClosed', denied: 'denied' };
+const panel = createPanel(tools);
 const nowButton = root.querySelector('[data-admin-now]');
 // A flight of the schedule opened in «Кто на борту»; empty means the current flight.
 let watched = '';
+// Without a current flight «Кто на борту» starts with the nearest flight that has tickets (DA-FR-253).
+let current;
+let planned;
+function offerNearest() {
+  if (watched || current !== null || !planned) return;
+  const flight = planned.find(({ status, tickets }) => status === 'published' && tickets);
+  planned = undefined;
+  if (!flight) return;
+  watched = flight.id;
+  loadAboard(generation);
+}
 function watch(id) {
   watched = id;
   nowButton.hidden = !id;
   aboard.wait();
   loadAboard(generation);
-  root.querySelector('#admin-manifest').scrollIntoView({ block: 'start' });
+  panel.go('manifest');
 }
 nowButton.addEventListener('click', () => watch(''));
-const briefing = createBriefing(root.querySelector('#admin-briefing'), api);
+const briefing = createBriefing(root.querySelector('#admin-briefing'), api, () =>
+  panel.go('schedule'),
+);
+// A route found or voted for is planned in «Мои рейсы».
+const plan = (route) => {
+  panel.go('schedule');
+  schedule.plan(route);
+};
 const schedule = createSchedule(
   root.querySelector('#admin-schedule'),
   (input) => api('/admin/schedule', input),
-  { showAboard: watch, prepare: briefing.open },
+  {
+    showAboard: watch,
+    prepare(id, button) {
+      panel.go('briefing');
+      return briefing.open(id, button);
+    },
+    changed: panel.setFlights,
+  },
 );
 const routeFinder = createRouteFinder(
   root.querySelector('#admin-routes'),
   (input) => api('/admin/routes', input),
-  schedule.plan,
+  plan,
 );
 const vote = createVote(root.querySelector('#admin-vote'), {
   read: () => api('/admin/vote'),
   send: (input) => api('/admin/vote', input),
-  plan: schedule.plan,
+  plan,
 });
 const replay = createReplay((id) => api('/replay?flight=' + encodeURIComponent(id)), language);
 const flightLog = createFlightLog(
@@ -77,6 +104,7 @@ const fleet = createFleet(
   },
 );
 let gates = null;
+let newRequests = null;
 let endpoint = '';
 let owner = null;
 let clubData = [];
@@ -117,6 +145,10 @@ async function loadAboard(id) {
     ]);
     if (id !== generation || flightId !== watched) return;
     aboard.show(manifest, flightId ? 'published' : flight?.status);
+    panel.setAboard(manifest.rows?.length ?? 0);
+    if (flightId) return;
+    current = manifest.flight ?? null;
+    offerNearest();
   } catch (error) {
     if (id !== generation) return;
     aboard.fail();
@@ -139,7 +171,10 @@ async function cancelTicket(reference) {
 async function loadSchedule(id) {
   try {
     const { flights } = await api('/admin/schedule');
-    if (id === generation) schedule.show(flights);
+    if (id !== generation) return;
+    schedule.show(flights);
+    planned ??= flights;
+    offerNearest();
   } catch {
     if (id === generation) schedule.fail();
   }
@@ -152,6 +187,11 @@ async function loadFleet(id) {
   } catch {
     if (id === generation) fleet.fail();
   }
+}
+
+async function loadRequests(id) {
+  const number = await newRequests().catch(() => Number.NaN);
+  if (id === generation) panel.setRequests(number);
 }
 
 async function loadDiscount(id) {
@@ -274,6 +314,7 @@ function deny() {
   generation += 1;
   owner = null;
   tools.hidden = true;
+  delete root.dataset.open;
   gates?.(null);
   note(status, 'denied');
 }
@@ -284,6 +325,7 @@ function open(user) {
   clubData = [];
   renderClub();
   tools.hidden = true;
+  delete root.dataset.open;
   login.hidden = Boolean(user);
   gates?.(null);
   for (const node of [flightStatus, reviewStatus]) note(node, '');
@@ -292,8 +334,10 @@ function open(user) {
   owner = user;
   note(status, '');
   tools.hidden = false;
+  root.dataset.open = '';
   gates?.(user);
   watched = '';
+  current = planned = undefined;
   nowButton.hidden = true;
   aboard.wait();
   schedule.wait();
@@ -313,6 +357,7 @@ function open(user) {
   loadDiscount(id);
   loadFlightData(id);
   loadClub(id);
+  loadRequests(id);
 }
 
 async function start() {
@@ -340,7 +385,12 @@ async function start() {
         messagingSenderId: '700960122590',
       });
   const auth = sdk.getAuth(firebase);
-  gates = createFlightAdmin(find('gates'), fs.getFirestore(firebase), fs, Boolean);
+  const db = fs.getFirestore(firebase);
+  newRequests = async () => {
+    const waiting = fs.query(fs.collection(db, 'flightRequests'), fs.where('status', '==', 'new'));
+    return (await fs.getCountFromServer(waiting)).data().count;
+  };
+  gates = createFlightAdmin(find('gates'), db, fs, Boolean);
   login.addEventListener('click', () => {
     const provider = new sdk.GoogleAuthProvider();
     provider.setCustomParameters({ prompt: 'select_account' });
@@ -358,6 +408,7 @@ document.addEventListener('visibilitychange', refresh);
 new MutationObserver(() => {
   for (const node of root.querySelectorAll('[data-note]')) note(node, node.dataset.note);
   if (!owner) return;
+  panel.render();
   aboard.render();
   schedule.render();
   fleet.render();

@@ -111,7 +111,7 @@ export function dispatchLink({ departsAt, departure, arrival, aircraft, registra
 }
 
 // «Подготовка к рейсу»: the plan of SimBrief and the list of readiness (DA-UC-57).
-export function createBriefing(card, api) {
+export function createBriefing(card, api, back) {
   const find = (name) => card.querySelector('[data-briefing-' + name + ']');
   const [form, tools, status, body, plan] = ['form', 'tools', 'status', 'body', 'plan'].map(find);
   let flightId = '';
@@ -232,6 +232,7 @@ export function createBriefing(card, api) {
 
   find('close').addEventListener('click', () => {
     close();
+    back();
     // The list may have been drawn again since the press.
     const button = opener?.isConnected ? opener : document.querySelector('[data-schedule-add]');
     button.focus();

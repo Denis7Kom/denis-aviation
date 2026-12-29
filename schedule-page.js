@@ -970,7 +970,7 @@
       );
     if (bookable) {
       const buy = element("a", "button primary schedule-buy", labels.buy);
-      buy.href = document.body.dataset.siteRoot + "tickets/?flight=" + encodeURIComponent(id);
+      buy.href = document.body.dataset.siteRoot + `flights/?flight=${encodeURIComponent(id)}#sim-reservations`;
       buy.setAttribute("aria-label", `${labels.buy}: ${route.textContent}`);
       row.append(buy);
     }
@@ -994,7 +994,7 @@
     const about = element("span", "schedule-type", `${labels.transfer}: ${waits.join(", ")}`);
     const buy = element("a", "button primary schedule-buy", labels.buyAll);
     const [flight, ...onward] = ids.map(encodeURIComponent);
-    buy.href = `${document.body.dataset.siteRoot}tickets/?flight=${flight}&onward=${onward.join(",")}`;
+    buy.href = `${document.body.dataset.siteRoot}flights/?flight=${flight}&onward=${onward.join(",")}#sim-reservations`;
     buy.setAttribute("aria-label", `${labels.buyAll}: ${names}`);
     row.append(time, route, about, buy);
     return row;

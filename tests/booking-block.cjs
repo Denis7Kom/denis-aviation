@@ -4,7 +4,7 @@ const { readFileSync } = require('node:fs');
 const count = (text, part) => text.split(part).length - 1;
 const pages = {
   home: readFileSync('index.html', 'utf8'),
-  booking: readFileSync('tickets/index.html', 'utf8'),
+  booking: readFileSync('flights/index.html', 'utf8'),
 };
 const hooks = [
   'data-booking-status',
@@ -40,7 +40,7 @@ const bundle = readFileSync('booking-page.js', 'utf8');
 assert.doesNotMatch(bundle, /["'`]\.\.\/booking-config\.json/);
 for (const [path, html] of [
   ['', pages.home],
-  ['tickets/', pages.booking],
+  ['flights/', pages.booking],
 ]) {
   const siteRoot = html.match(/data-site-root="([^"]+)"/)[1];
   assert.equal(

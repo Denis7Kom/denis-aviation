@@ -52,7 +52,7 @@ const assert = require('node:assert/strict');
   assert.equal(tiles.split('data-telemetry=').length - 1, 3, 'the model stands under the callsign');
   const idle = home.slice(home.indexOf('data-flight-idle'), home.indexOf('data-flight-route'));
   assert.match(idle, /requests\.html#new-request/);
-  assert.match(idle, /flights\/#logbook/);
+  assert.match(idle, /destinations\/#logbook/);
 
   console.log('PASS: route progress by phase and whole recorded pilot hours');
 })().catch((error) => {

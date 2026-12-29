@@ -128,7 +128,13 @@ function snapshot(docs, fromCache = false) {
       request('r' + i, 'new', false, { createdAt: { seconds: 100 - i } }),
     ),
   );
-  assert.equal(elements.get('#list').children.length, 20);
+  assert.equal(elements.get('#list').children.length, 6, 'a few rows at a time');
+  for (const shown of [12, 18, 20]) {
+    assert.equal(elements.get('#requests-more').hidden, false);
+    elements.get('#requests-more').listeners.click();
+    assert.equal(elements.get('#list').children.length, shown);
+  }
+  assert.equal(elements.get('#requests-more').hidden, true);
   assert.equal(elements.get('#requests-next').disabled, false);
   elements.get('#requests-next').listeners.click();
   assert(

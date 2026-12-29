@@ -11,10 +11,13 @@ const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map(([, selector, body]
     .map((s) => s.trim()),
   body,
 }));
-const button = rules.find(({ selectors }) => selectors.join() === '.nav-cabinet summary').body;
+const button = rules
+  .filter(({ selectors }) => selectors.join() === '.nav-cabinet summary')
+  .map(({ body }) => body)
+  .join('');
 assert.match(button, /width: fit-content/);
 assert.match(button, /margin-left: auto/);
-assert.ok(Number(button.match(/padding: \S+ (\d+)px/)[1]) >= 14, 'room after the arrow');
+assert.ok(Number(button.match(/padding: 0 (\d+)px 0 5px/)[1]) >= 14, 'room after the name');
 
 for (const list of [
   '.admin-cards select',

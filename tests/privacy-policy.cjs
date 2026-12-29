@@ -35,7 +35,7 @@ for (const line of english.split('\n').filter((text) => text && !text.startsWith
     if (part && !/^-+$/.test(part) && part !== 'Privacy and notification policy')
       assert.ok(shown.includes(words(part.replaceAll('`', ''))), `English page has «${part}»`);
 for (const [file, href] of [
-  ['tickets/index.html', '../privacy/'],
+  ['flights/index.html', '../privacy/'],
   ['index.html', './privacy/'],
   ['account/index.html', '../privacy/'],
   ['requests.html', './privacy/'],

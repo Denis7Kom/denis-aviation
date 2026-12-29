@@ -36,6 +36,7 @@ const result = await build({
     'flight-log-page': 'src/flight-log/main.js',
     'schedule-page': 'src/schedule/main.js',
     'vote-page': 'src/vote/main.js',
+    'home-board': 'src/home/departures.js',
     'home-radar': 'src/home/radar.js',
     palette: 'src/palette/main.ts',
     'home-motion': 'src/motion/home.ts',

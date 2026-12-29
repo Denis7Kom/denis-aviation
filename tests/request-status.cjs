@@ -100,7 +100,32 @@ const render = () =>
   );
   render();
   await new Promise((resolve) => setImmediate(resolve));
+  // DA-FR-250 / TCS-REQ-LIST-01: closed requests stand in the archive.
   let cards = elements.get('#list').children;
+  assert.deepEqual(
+    cards.map((c) => c.dataset.status),
+    ['new', 'review', 'confirmed'],
+  );
+  assert.equal(elements.get('#group-archive').textContent, 'Архив 2');
+  assert(
+    cards.every(
+      (c) => c.dataset.open === 'false' && c.children.at(-1).className !== 'request-chat',
+    ),
+    'A closed row does not read its conversation',
+  );
+  elements.get('#group-archive').listeners.click();
+  assert.deepEqual(
+    elements.get('#list').children.map((c) => c.dataset.status),
+    ['declined', 'completed'],
+  );
+  // The rest reads the whole list with every row open, as after a search.
+  vm.runInContext(
+    `for (const id of ['new','review','confirmed','declined','completed']) openRequests.add(id);
+    requestGroup = ''; ACTIVE_STATUSES.push('declined', 'completed');`,
+    context,
+  );
+  render();
+  cards = elements.get('#list').children;
   assert.deepEqual(
     cards.map((c) => c.dataset.status),
     ['new', 'review', 'confirmed', 'declined', 'completed'],

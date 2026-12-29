@@ -148,5 +148,12 @@ Accessibility requirements DA-A11Y-01–10 and cases A11Y-01–10 extend DA-NFR-
 - #356: DA-SC-99 → DA-UC-70 → TCS-TER-01, TCS-TER-02, DA-FR-244, 245; `src/console/line.ts`, `src/console/terminal.ts`, `src/pages/console.js`, `src/pages/about.html`, `tests/terminal.cjs`.
 - #364: DA-UC-67 → TCS-MOV-04, DA-FR-234 to 237; correction of the colours of the seats: `style.css`, `tests/movement.cjs`.
 - #366: DA-SC-100 → DA-UC-18 → TCS-BOOK-22, DA-FR-246, DA-FR-177; `src/booking/aircraft-drawing.js`, `src/booking/seat-map.js`, `style.css`, `tests/seat-map.cjs`.
+- #370: DA-SC-101, 102 → DA-UC-71 → TCS-NAV-08, TCS-NAV-09, DA-FR-247 to 249; `scripts/build-pages.mjs`, `request-status.js`, `page-shell.js`, `style.css`, `tests/navbar-request-status.cjs`, `tests/navigation-structure.cjs`.
+- #372: DA-SC-103 → DA-UC-72 → TCS-REQ-LIST-01, TCS-REQ-LIST-02, DA-FR-250, 251; `requests.js`, `requests.css`, `src/pages/requests.html`, `tests/request-status.cjs`, `tests/request-pagination.cjs`.
+- #374: DA-SC-104 → DA-UC-73 → TCS-ADM-05, TCS-ADM-06, DA-FR-252, 253, DA-FR-130; `src/admin/panel.js`, `src/admin/main.js`, `src/pages/admin.html`, `style.css`, `tests/admin-panel.cjs`.
+- #376: DA-SC-105, 106 → DA-UC-74 → TCS-NAV-10, TCS-REQ-LIST-03, DA-FR-254–256; `src/pages/routes.mjs`, `scripts/build-pages.mjs`, `src/pages/help.html`, `request-view.js`, `tests/navigation-structure.cjs`.
+- #378: DA-SC-107 → DA-UC-75 → TCS-GUIDE-01, 02, DA-FR-257, 258; `site-guide.js`, `site-guide.css`, `src/pages/guide.html`, `tests/site-guide.cjs`.
+- #380: DA-SC-108 → DA-UC-76 → TCS-HOME-04, 05, DA-FR-259 to 262; `src/home/`, `home.css`, `src/pages/home.html`, `tests/home-scenes.cjs`.
+- #382: DA-SC-109 → DA-UC-77 → TCS-TOUCH-01, 02, TCS-SEC-03, DA-FR-263 to 267; `touch.css`, `assets/small/`, `scripts/build-pages.mjs`, `tests/touch-layout.cjs`.
 - #48: DA-FR-147 → TCS-NOT-15; `src/account/channels.js`, `tests/push-switch.cjs`.
 - #336: DA-NFR-011 → TCS-TRACK-09; `booking-service/vatsim.js`, `booking-service/firestore.js`, `tests/network-tracker.cjs`.

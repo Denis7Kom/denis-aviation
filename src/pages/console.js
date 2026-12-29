@@ -117,7 +117,7 @@ import { fleetLink, savedAircraft } from './fleet-links.js';
           'Flight not in logbook. Type flights.',
         );
       } else {
-        location.assign('../flights/?route=' + i + '#logbook');
+        location.assign('../destinations/?route=' + i + '#logbook');
         reply = flights[i][lang === 'it' ? 'en' : lang] + ' / ' + flights[i].duration;
       }
     } else if (cmd === 'wireframe' && !parts.length) {
@@ -128,7 +128,7 @@ import { fleetLink, savedAircraft } from './fleet-links.js';
       setMotion(parts[0] === 'on');
       reply = 'MOTION ' + parts[0].toUpperCase();
     } else if (cmd === 'hud' && !parts.length) {
-      location.assign('../flights/#atc');
+      location.assign('../game/#atc');
       reply = say(
         'AFL246 связан с радаром. Крен меняет курс; тангаж — высоту.',
         'AFL246 is linked to radar. Bank changes heading; pitch changes altitude.',
