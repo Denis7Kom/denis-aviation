@@ -1,6 +1,8 @@
 import { voteRows, voteState, voteWords } from '../data/vote-words.js';
 import { serviceAddress } from '../live-flight/sources.js';
 import { acceptPolicy, connectAccount, request } from './account.js';
+import { withChoice } from './choice.js';
+import { createRows } from './rows.js';
 
 // «Куда летим дальше?»: the passengers choose the next destination (DA-UC-62).
 const REFRESH = 60_000;
@@ -45,54 +47,41 @@ let mine = '';
 let message = '';
 let near = false;
 let busy = false;
+let sending = '';
+const showRows = createRows(list);
 
 const locale = () =>
   Object.hasOwn(copy, document.documentElement.lang) ? document.documentElement.lang : 'ru';
 
-function element(tag, className, content) {
-  const node = document.createElement(tag);
-  node.className = className;
-  node.textContent = content;
-  return node;
-}
-
-function optionRow({ airport, place, percent, votes, winner }) {
+function card({ airport, place, percent, votes, winner }) {
   const labels = copy[locale()];
-  const row = element('li', 'vote-option', '');
   const own = airport === mine;
-  const share = element('span', 'vote-share', `${percent} %`);
-  const bar = element('span', 'vote-bar', '');
-  bar.style.setProperty('--share', percent + '%');
-  row.append(element('strong', '', place), share, bar);
-  row.append(element('small', '', voteWords[locale()].votes(votes)));
-  if (winner) {
-    row.dataset.winner = '';
-    row.append(element('span', 'vote-mark', voteWords[locale()].winner));
-  } else if (vote.closed && own) row.append(element('span', 'vote-mark', labels.chosen));
-  if (vote.closed) return row;
-  const button = element('button', 'button', own ? labels.chosen : labels.choose);
-  button.type = 'button';
-  button.dataset.airport = airport;
-  button.setAttribute('aria-pressed', String(own));
-  button.setAttribute('aria-label', `${button.textContent}: ${place}`);
-  // The sign-in window opens only from a press, so its code must be there already.
-  button.disabled = busy || !signIn;
-  row.append(button);
-  return row;
+  const words = voteWords[locale()];
+  return {
+    airport,
+    name: place,
+    percent,
+    votes: words.votes(votes),
+    note: winner ? words.winner : vote.closed && own ? labels.chosen : '',
+    winner,
+    own,
+    sending: airport === sending,
+    action: vote.closed ? '' : own ? labels.chosen : labels.choose,
+    // The sign-in window opens only from a press, so its code must be there already.
+    ready: Boolean(signIn),
+  };
 }
 
 function render() {
   root.hidden = !vote;
   if (!vote) return;
-  const focused = root.contains(document.activeElement) && document.activeElement.dataset.airport;
   lead.hidden = vote.closed;
   hint.hidden = vote.closed || Boolean(user);
-  list.replaceChildren(...voteRows(vote, locale()).map(optionRow));
+  showRows(voteRows(vote, locale()).map(card));
   state.textContent = voteState(vote, locale());
   const words = message ? copy[locale()][message] : '';
   if (status.textContent !== words) status.textContent = words;
   status.dataset.tone = ['', 'saved'].includes(message) ? '' : 'error';
-  if (focused) list.querySelector(`[data-airport="${focused}"]`)?.focus();
 }
 
 async function readMine() {
@@ -130,8 +119,16 @@ async function refresh() {
 }
 
 async function choose(airport) {
+  const before = user && { vote, mine };
   busy = true;
+  sending = airport;
   message = '';
+  // A signed-in passenger sees the vote move at once; the sentence comes with the answer, and a
+  // refusal moves everything back.
+  if (before) {
+    vote = withChoice(vote, mine, airport);
+    mine = airport;
+  }
   render();
   try {
     if (!user) {
@@ -144,12 +141,13 @@ async function choose(airport) {
     mine = result.airport;
     message = 'saved';
   } catch (error) {
+    if (before) ({ vote, mine } = before);
     message = Object.hasOwn(copy.ru, error.message) ? error.message : 'failed';
   }
   busy = false;
+  sending = '';
   if (['voteEnded', 'voteGone'].includes(message)) await load();
   render();
-  list.querySelector(`[data-airport="${airport}"]`)?.focus();
 }
 
 list.addEventListener('click', (event) => {

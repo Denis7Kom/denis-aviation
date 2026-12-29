@@ -85,6 +85,20 @@ const { bookingWorld } = require('./helpers/booking-world.cjs');
     moved.data.vote.options.map(({ votes }) => votes),
     [0, 1, 0],
   );
+
+  // TCS-VOT-04: the page shows a choice at once with the numbers that the service will give (#434).
+  const { withChoice } = await import('../src/vote/choice.js');
+  const shownVotes = (vote) => vote.options.map(({ votes }) => votes);
+  const before = moved.data.vote;
+  const change = await w.call('/vote', 'boris', {
+    id: second.id,
+    airport: before.options[0].airport,
+  });
+  const guess = withChoice(before, 'LEMG', before.options[0].airport);
+  assert.deepEqual(shownVotes(guess), shownVotes(change.data.vote));
+  assert.deepEqual(shownVotes(before), [0, 1, 0]);
+  assert.deepEqual(shownVotes(withChoice(before, '', 'LEMG')), [0, 2, 0]);
+  assert.equal(withChoice(before, 'LEMG', 'LEMG'), before);
   console.log('PASS: the vote for the next destination.');
 })().catch((error) => {
   console.error(error);

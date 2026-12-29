@@ -9657,6 +9657,13 @@ form:not([hidden]) ~ .admin-no-gates {
   padding: 20px;
   border: 1px solid rgb(var(--blue-22));
   border-radius: 16px;
+  transition: border-color 0.5s ease;
+}
+.vote-option[data-own] {
+  border-color: var(--blue);
+}
+.vote-option [hidden] {
+  display: none;
 }
 .vote-option strong {
   font-size: 19px;
@@ -9677,12 +9684,20 @@ form:not([hidden]) ~ .admin-no-gates {
 }
 .vote-bar::before {
   display: block;
-  width: var(--share);
   height: 100%;
-  border-radius: inherit;
   background: var(--blue);
   content: '';
-  transition: width 0.5s ease;
+  transform: scaleX(var(--share));
+  transform-origin: 0 50%;
+  transition: transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.vote-option[data-sending] .vote-bar {
+  animation: vote-sending 1s ease-in-out infinite alternate;
+}
+@keyframes vote-sending {
+  to {
+    opacity: 0.55;
+  }
 }
 .vote-option small {
   color: var(--muted);
@@ -9730,8 +9745,12 @@ form:not([hidden]) ~ .admin-no-gates {
   margin: 0;
 }
 @media (prefers-reduced-motion: reduce) {
+  .vote-option,
   .vote-bar::before {
     transition: none;
+  }
+  .vote-option[data-sending] .vote-bar {
+    animation: none;
   }
 }
 /* Official window of the planner: aircraft change and cancellation (DA-FR-192, 193). */
