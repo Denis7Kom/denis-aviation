@@ -141,7 +141,12 @@ async function main() {
   await scanFlight(db, 'token', firestore, now + 60_000);
   assert.equal(count('email_delivery'), 2);
   bookings = [
-    { document: { name: `x/reservationBookings/${reference}`, fields: string({ uid: 'anna' }) } },
+    {
+      document: {
+        name: `x/reservationBookings/${reference}`,
+        fields: string({ uid: 'anna', flight: flight.id }),
+      },
+    },
     { document: { name: 'x/reservationBookings/removed', fields: string({ uid: 'ben' }) } },
   ];
   flight.phase = 'taxiOut';
@@ -149,7 +154,11 @@ async function main() {
   await scanFlight(db, 'token', firestore, now + 120_000);
   assert.deepEqual(kinds('browser_delivery'), ['registration', 'ticket']);
   assert.deepEqual(kinds('email_delivery'), ['registration', 'registration', 'ticket']);
-  assert.equal(count('telegram_delivery'), 1, 'another passenger gets nothing');
+  assert.deepEqual(
+    kinds('telegram_delivery'),
+    ['registration', 'purchase'],
+    'another passenger gets nothing, the owner hears of the ticket',
+  );
 
   // Letters: language of the passenger, escaped name, the refused key keeps the queue.
   const sent = [];

@@ -1,3 +1,5 @@
+import { ADMIN_EMAIL } from './browser-push.js';
+
 // One notice goes to every channel that its recipient has switched on (DA-FR-138, DA-FR-147).
 const CHANNELS = [
   ['browser_delivery', 'token', 'browser_devices'],
@@ -37,6 +39,32 @@ export function noticeForTopic(db, topic, subject, kind, detail) {
       )
       .bind(subject, kind, detail),
   );
+}
+
+// The chat of the owner stands in the secrets, not among the linked chats of the passengers. An
+// account identifier has no `@`.
+export const OWNER_CHAT = '@owner';
+
+// What the owner is told as the administrator (DA-FR-306): the chat of the requests, the devices
+// registered under the administrator's account and, when it is on, the letters to it.
+export function noticeForOwner(db, subject, kind, detail) {
+  return [
+    db
+      .prepare(
+        `INSERT INTO browser_delivery (token, request_id, kind, detail)
+         SELECT token, ?, ?, ? FROM browser_devices WHERE is_admin = 1`,
+      )
+      .bind(subject, kind, detail),
+    db
+      .prepare('INSERT INTO telegram_delivery (uid, request_id, kind, detail) VALUES (?, ?, ?, ?)')
+      .bind(OWNER_CHAT, subject, kind, detail),
+    db
+      .prepare(
+        `INSERT INTO email_delivery (uid, request_id, kind, detail)
+         SELECT uid, ?, ?, ? FROM email_links WHERE email = ?`,
+      )
+      .bind(subject, kind, detail, ADMIN_EMAIL),
+  ];
 }
 
 const ready = new WeakSet();

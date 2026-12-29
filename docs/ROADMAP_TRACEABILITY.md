@@ -170,3 +170,4 @@ Accessibility requirements DA-A11Y-01–10 and cases A11Y-01–10 extend DA-NFR-
 - #415: DA-SC-129 to 132 → DA-UC-71, 74 → TCS-NAV-11 to 13, DA-FR-302 to 305: `scripts/build-pages.mjs`, `page-shell.js`, `request-status.js`, `src/pages/account.html`, `src/account/`, `src/palette/entries.ts`.
 - #420: DA-SC-19 → DA-UC-26 → TCS-ADM-01, DA-FR-131; `src/admin/flight-data.js`, `src/admin/main.js`, `src/admin/copy.js`, `tests/admin-flight-data.cjs`.
 - #422: DA-SC-82 → DA-UC-59 → TCS-RTE-03, DA-FR-215; `src/pages/admin.html`, `admin.css`, `tests/route-finder.cjs`.
+- #429: DA-SC-133, 134 → DA-UC-86 → TCS-NOT-16, 17, DA-FR-149, 306, 307; `telegram-notifier/`, `sw.js`, `requests.js`, `assets/notices/`, `tests/purchase-notices.cjs`.

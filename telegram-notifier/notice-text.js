@@ -4,6 +4,26 @@ import { aircraftName } from '../src/data/aircraft-types.js';
 export const SITE = 'https://denis7kom.github.io/denis-aviation/';
 const REPLY_MAX = 150;
 
+// The picture tells the kind of a notice before a word is read (DA-FR-307); sw.js has the same names.
+// `sign` opens the Telegram message, `accent` is the line and the button of the letter.
+const looks = {
+  ticket: { sign: '🎫', accent: '#1A55B0' },
+  purchase: { sign: '💺', accent: '#8A5A00' },
+  registration: { sign: '✅', accent: '#1B6E3F' },
+  gate: { sign: '🚪', accent: '#8A5A00' },
+  aircraft: { sign: '🔄', accent: '#1A55B0' },
+  time: { sign: '🕒', accent: '#8A5A00' },
+  cancelled: { sign: '❌', accent: '#B3261E' },
+  sale: { sign: '🛫', accent: '#1A55B0' },
+  status: { sign: '📋', accent: '#1A55B0' },
+  message: { sign: '💬', accent: '#1A55B0' },
+};
+const look = (name) => ({ ...looks[name], picture: `${SITE}assets/notices/${name}.jpg` });
+
+const entities = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+export const escapeHtml = (value) =>
+  String(value ?? '').replace(/[&<>"']/g, (sign) => entities[sign]);
+
 const statuses = {
   ru: {
     new: 'новая',
@@ -50,8 +70,12 @@ const texts = {
       `Открыта регистрация на рейс ${flight} ${from} → ${to}${gate ? `, гейт ${gate}` : ''}. Она закроется, когда самолёт начнёт движение.`,
     choose: 'Выбрать место',
     ticketTitle: (flight) => `Ваш билет на рейс ${flight}`,
-    ticket: (flight, from, to, seat) =>
-      `Билет подтверждён: рейс ${flight} ${from} → ${to}, место ${seat}. Его можно открыть и скачать в кабинете.`,
+    purchaseTitle: (route) => `Куплен билет: ${route}`,
+    purchase: ({ passenger, flight, seat, time, sold }) =>
+      `${passenger}: рейс ${flight}, место ${seat}. Вылет: ${time}. Продано билетов на рейс: ${sold}.`,
+    openAdmin: 'Открыть «Админку»',
+    ticket: (flight, seat) =>
+      `Билет подтверждён: рейс ${flight}, место ${seat}. Его можно открыть и скачать в кабинете.`,
     openTicket: 'Открыть и скачать билет',
     aircraftTitle: (route) => `Замена воздушного судна на рейсе ${route}`,
     aircraft: ({ flight, from, to, seat, before }) =>
@@ -93,8 +117,12 @@ const texts = {
       `Registration is open for flight ${flight} ${from} → ${to}${gate ? `, gate ${gate}` : ''}. It closes when the aircraft starts moving.`,
     choose: 'Choose a seat',
     ticketTitle: (flight) => `Your ticket for flight ${flight}`,
-    ticket: (flight, from, to, seat) =>
-      `Ticket confirmed: flight ${flight} ${from} → ${to}, seat ${seat}. Open and download it in your cabinet.`,
+    purchaseTitle: (route) => `Ticket bought: ${route}`,
+    purchase: ({ passenger, flight, seat, time, sold }) =>
+      `${passenger}: flight ${flight}, seat ${seat}. Departure: ${time}. Tickets sold for the flight: ${sold}.`,
+    openAdmin: 'Open the admin page',
+    ticket: (flight, seat) =>
+      `Ticket confirmed: flight ${flight}, seat ${seat}. Open and download it in your cabinet.`,
     openTicket: 'Open and download the ticket',
     aircraftTitle: (route) => `Change of aircraft on flight ${route}`,
     aircraft: ({ flight, from, to, seat, before }) =>
@@ -144,8 +172,12 @@ const texts = {
       `La registrazione per il volo ${flight} ${from} → ${to}${gate ? `, gate ${gate}` : ''} è aperta. Si chiude quando l’aereo inizia a muoversi.`,
     choose: 'Scegli il posto',
     ticketTitle: (flight) => `Il tuo biglietto per il volo ${flight}`,
-    ticket: (flight, from, to, seat) =>
-      `Biglietto confermato: volo ${flight} ${from} → ${to}, posto ${seat}. Puoi aprirlo e scaricarlo nell’area personale.`,
+    purchaseTitle: (route) => `Biglietto acquistato: ${route}`,
+    purchase: ({ passenger, flight, seat, time, sold }) =>
+      `${passenger}: volo ${flight}, posto ${seat}. Partenza: ${time}. Biglietti venduti per il volo: ${sold}.`,
+    openAdmin: 'Apri la pagina admin',
+    ticket: (flight, seat) =>
+      `Biglietto confermato: volo ${flight}, posto ${seat}. Puoi aprirlo e scaricarlo nell’area personale.`,
     openTicket: 'Apri e scarica il biglietto',
     aircraftTitle: (route) => `Cambio di aeromobile sul volo ${route}`,
     aircraft: ({ flight, from, to, seat, before }) =>
@@ -215,6 +247,7 @@ function saleContent({ flights, more }, lang) {
   const [first] = flights;
   if (flights.length === 1 && !more)
     return {
+      ...look('sale'),
       title: `${text.saleTitle}: ${route(first)}`,
       body: text.sale(route(first), when(first.departsAt), aircraftName(first.aircraft)),
       action: text.choose,
@@ -222,8 +255,9 @@ function saleContent({ flights, more }, lang) {
     };
   const list = flights.map((flight) => `${route(flight)}, ${when(flight.departsAt)}.`);
   return {
+    ...look('sale'),
     title: text.saleTitle,
-    body: [text.sales, ...list, ...(more ? [text.more(more)] : [])].join(' '),
+    body: [text.sales, ...list, ...(more ? [text.more(more)] : [])].join('\n'),
     action: text.openSchedule,
     url: SITE + 'flights/#schedule',
   };
@@ -241,6 +275,7 @@ function changeContent(kind, change, lang) {
     const own = change.reason === 'admin';
     const seat = place(change.seat, change.cabin);
     return {
+      ...look('cancelled'),
       title: (own ? text.adminTitle : text.flightTitle)(route),
       body: (own ? text.admin : text.flight)({ flight: named, time: when(change.departsAt), seat }),
       action: own ? text.openCabinet : text.openSchedule,
@@ -249,6 +284,8 @@ function changeContent(kind, change, lang) {
   }
   if (kind === 'time')
     return {
+      ...look('time'),
+      change: [when(change.movedFrom), when(change.departsAt)],
       title: text.timeTitle(route),
       body: text.time({
         flight: named,
@@ -266,12 +303,15 @@ function changeContent(kind, change, lang) {
   };
   if (!change.seat)
     return {
+      ...look('cancelled'),
       title: text.aircraftTitle(route),
       body: text.noSeat(about),
       action: text.openCabinet,
       url: cabinet,
     };
   return {
+    ...look('aircraft'),
+    change: [aircraftName(change.from), aircraftName(change.to)],
     title: text.aircraftTitle(route),
     body:
       text.aircraft({
@@ -293,6 +333,8 @@ export function noticeContent(kind, detail = '', language = 'ru') {
   if (kind === 'gate') {
     const [leg, flight, gate, before] = detail.split('|');
     return {
+      ...look('gate'),
+      change: [before, gate],
       title: text.gateTitle(flight),
       body: text.gate(flight, leg === 'arrival', gate, before),
       action: text.openSite,
@@ -302,20 +344,40 @@ export function noticeContent(kind, detail = '', language = 'ru') {
   if (kind === 'registration') {
     const { callsign, departure, arrival, gate } = JSON.parse(detail);
     return {
+      ...look('registration'),
       title: text.registrationTitle(callsign),
       body: text.registration(callsign, departure, arrival, gate),
       action: text.choose,
       url: SITE + 'tickets/',
     };
   }
-  if (kind === 'ticket') {
+  if (['ticket', 'purchase'].includes(kind)) {
     const ticket = JSON.parse(detail);
+    const { callsign, departure, arrival, seat } = ticket;
+    const route = `${departure} → ${arrival}`;
+    // The callsign of a flight of the schedule is not public until the plan is filed (DA-FR-184).
+    const flight = callsign ? `${callsign} ${route}` : route;
+    const pass = passOf(ticket, lang);
+    if (kind === 'purchase')
+      return {
+        ...look('purchase'),
+        title: text.purchaseTitle(route),
+        body: text.purchase({
+          ...{ passenger: ticket.passenger, flight, sold: ticket.sold },
+          seat: `${seat} (${cabins[lang][ticket.cabin] ?? ticket.cabin})`,
+          time: clock(lang)(ticket.departsAt || ticket.confirmedAt),
+        }),
+        action: text.openAdmin,
+        url: SITE + 'admin/',
+        pass,
+      };
     return {
-      title: text.ticketTitle(ticket.callsign),
-      body: text.ticket(ticket.callsign, ticket.departure, ticket.arrival, ticket.seat),
+      ...look('ticket'),
+      title: text.ticketTitle(callsign || route),
+      body: text.ticket(flight, seat),
       action: text.openTicket,
       url: SITE + 'account/#tickets',
-      pass: passOf(ticket, lang),
+      pass,
     };
   }
   if (kind === 'sale') return saleContent(JSON.parse(detail), lang);
@@ -330,6 +392,7 @@ export function noticeContent(kind, detail = '', language = 'ru') {
         ? detail.slice(0, REPLY_MAX) + '…'
         : detail;
   return {
+    ...look(known === 'message' ? 'message' : 'status'),
     title,
     body: body(value),
     action: text.openRequests,

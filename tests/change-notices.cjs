@@ -51,7 +51,11 @@ async function main() {
           .filter((row) => !after || order(row, after) > 0)
           .sort(order)
           .slice(0, limit)
-      : rows.filter(({ data }) => data.flight === where.fieldFilter.value.stringValue);
+      : rows.filter(({ data }) =>
+          (where.fieldFilter.value.arrayValue?.values ?? [where.fieldFilter.value]).some(
+            ({ stringValue }) => stringValue === data.flight,
+          ),
+        );
     return Response.json(
       found.map(({ name, data }) => ({ document: { name, fields: fields(data) } })),
     );

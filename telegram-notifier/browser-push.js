@@ -8,7 +8,7 @@ import { ensureTelegramTables } from './passenger-telegram.js';
 const PROJECT = 'denis-komarov---aviation';
 export const BASE = `projects/${PROJECT}/databases/(default)/documents`;
 export const ORIGIN = 'https://denis7kom.github.io';
-const ADMIN_EMAIL = 'deniska7best@gmail.com';
+export const ADMIN_EMAIL = 'deniska7best@gmail.com';
 const WEB_API_KEY = 'AIzaSyDNhB8EMckVFlh3r2hSJr9KRZv6Pjlv65w';
 // Every run looks at the newest requests and at the next few older ones in turn. Each request
 // costs one more read, and a free Worker may make 50 requests to other services per run.
@@ -214,9 +214,9 @@ function pushDetail({ kind, detail }) {
     const { passenger: _, reference: __, to, ...about } = JSON.parse(detail);
     return JSON.stringify({ ...about, to: to && aircraftName(to) });
   }
-  if (kind !== 'ticket') return detail;
-  const { callsign, departure, arrival, seat } = JSON.parse(detail);
-  return JSON.stringify({ callsign, departure, arrival, seat });
+  if (!['ticket', 'purchase'].includes(kind)) return detail;
+  const { callsign, departure, arrival, seat, sold } = JSON.parse(detail);
+  return JSON.stringify({ callsign, departure, arrival, seat, sold });
 }
 
 async function sendPending(db, token, fetcher) {
@@ -314,7 +314,9 @@ export async function runBrowserPush(env, authorize, fetcher = fetch) {
       ? (await db.prepare('SELECT uid FROM telegram_links').all()).results
       : [];
     const mailed = (await db.prepare('SELECT uid FROM email_links').all()).results;
-    if (!results.length && !linked.length && !mailed.length) return;
+    // The owner hears of every ticket in Telegram, also when no passenger has a channel.
+    const ownerChat = telegramOn && env.TELEGRAM_CHAT_ID?.trim();
+    if (!results.length && !linked.length && !mailed.length && !ownerChat) return;
     const subscribers = new Set([
       ...results.map((row) => (row.is_admin ? '' : row.uid)),
       ...linked.map((row) => row.uid),
