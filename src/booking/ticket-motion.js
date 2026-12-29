@@ -265,7 +265,7 @@ const CHANGE = {
 const shownPicture = (card) =>
   [...card.children].find((item) => item.getBoundingClientRect().width > 0);
 
-// The name is written from left to right as with a pen, then the time is put (DA-FR-323).
+// The name is written from left to right as with a pen, then the time is put (DA-FR-326).
 const INK = '.pass-name, .pass-time';
 function ink(gsap, mark) {
   return gsap
@@ -485,7 +485,7 @@ function inSight(card, signal) {
   });
 }
 
-// DA-FR-323: the new signed stamps strike the ticket one after another, each is signed and dated. A
+// DA-FR-326: the new signed stamps strike the ticket one after another, each is signed and dated. A
 // press on the ticket or a new drawing of it (`signal`) leaves the end state.
 export async function signPass(card, kinds, signal) {
   const marks = [...(shownPicture(card)?.querySelectorAll('[data-stamp]') ?? [])].filter((mark) =>

@@ -60,6 +60,8 @@ const caches = {
 const deleted = [];
 const pushed = [],
   opened = [];
+const windows = [];
+let slow = false;
 const self = {
   location: { origin: 'https://example.com' },
   registration: {
@@ -72,6 +74,9 @@ const self = {
     async claim() {},
     async openWindow(url) {
       opened.push(url);
+    },
+    async matchAll() {
+      return windows;
     },
   },
   addEventListener(type, fn) {
@@ -88,7 +93,9 @@ vm.runInNewContext(readFileSync('sw.js', 'utf8'), {
     }
   },
   Response: { error: () => ({ ok: false }) },
+  setTimeout: (done) => setTimeout(done, 5),
   fetch: async () => {
+    if (slow) await new Promise((resolve) => setTimeout(resolve, 40));
     if (offline) throw new Error('offline');
     return response('network');
   },
@@ -108,7 +115,7 @@ vm.runInNewContext(readFileSync('sw.js', 'utf8'), {
     !stored.some((url) => /assets\/gallery\/|admin-page/.test(url)),
     'Heavy files wait for their use',
   );
-  for (const src of ['style.css?v=live-451', 'app.js?v=438', 'assets/apron-at-sunset.webp']) {
+  for (const src of ['style.css?v=live-451', 'app.js?v=450', 'assets/apron-at-sunset.webp']) {
     assert(entries.has(resolve(src)), `Missing offline resource ${src}`);
     assert(existsSync(src.split('?')[0]));
   }
@@ -119,10 +126,14 @@ vm.runInNewContext(readFileSync('sw.js', 'utf8'), {
   });
   await task;
   assert.deepEqual(deleted, ['denis-aviation-old']);
+  let kept;
   const handle = async (request) => {
     let result;
     handlers.fetch({
       request,
+      waitUntil(promise) {
+        kept = promise;
+      },
       respondWith(promise) {
         result = promise;
       },
@@ -138,7 +149,7 @@ vm.runInNewContext(readFileSync('sw.js', 'utf8'), {
   assert.equal((await handle(navigation)).body, 'network');
   const file = (path, destination) =>
     handle({ method: 'GET', mode: 'no-cors', url: resolve(path), destination });
-  assert.equal((await file('./app.js?v=438', 'script')).body, 'cached ./app.js?v=438');
+  assert.equal((await file('./app.js?v=450', 'script')).body, 'cached ./app.js?v=450');
   assert.equal((await file('./vendor/gsap/gsap.min.js', 'script')).body, 'network');
   assert.equal((await file('./assets/gallery/moment-23.webp', 'image')).body, 'network');
   offline = true;
@@ -157,7 +168,7 @@ vm.runInNewContext(readFileSync('sw.js', 'utf8'), {
       await handle({
         method: 'GET',
         mode: 'cors',
-        url: resolve('./app.js?v=438'),
+        url: resolve('./app.js?v=450'),
         destination: 'script',
       })
     ).ok,
@@ -176,10 +187,20 @@ vm.runInNewContext(readFileSync('sw.js', 'utf8'), {
     assert(cached.ok, file);
     assert.equal((await handle({ ...navigation, url: resolve('./' + dir) })).body, cached.body);
   }
-  assert.equal(
-    await handle({ ...navigation, url: resolve('./requests.html?request=private') }),
-    undefined,
-  );
+  // TCS-PWA-01: the requests page opens without a network and without the words after «?».
+  const requests = { ...navigation, url: resolve('./requests.html?request=private') };
+  assert.equal((await handle(requests)).body, 'cached ./requests.html');
+  for (const src of ['requests.js?v=450', 'requests.css?v=450'])
+    assert(entries.has(resolve(src)), `Missing offline resource ${src}`);
+  // TCS-PWA-02: a weak network. The saved page opens first, the late answer is kept.
+  offline = false;
+  slow = true;
+  assert.equal((await handle(requests)).body, 'cached ./requests.html');
+  await kept;
+  slow = false;
+  assert.equal(entries.get(resolve('./requests.html')).body, 'network');
+  assert(![...entries.keys()].some((url) => url.includes('private')), 'No address is kept');
+  offline = true;
   assert.equal(await handle({ ...navigation, url: resolve('./unknown/') }), undefined);
   handlers.push({
     data: {
@@ -204,7 +225,58 @@ vm.runInNewContext(readFileSync('sw.js', 'utf8'), {
     },
   });
   await task;
-  assert.equal(opened[0], 'https://example.com/denis-aviation/requests.html?request=safe-id');
+  const address = 'https://example.com/denis-aviation/requests.html?request=safe-id';
+  assert.equal(opened[0], address);
+  // TCS-NOT-18: an open window shows the page, one with the request form is left alone.
+  const click = async (data) => {
+    handlers.notificationclick({
+      notification: { data, close() {} },
+      waitUntil(promise) {
+        task = promise;
+      },
+    });
+    await task;
+  };
+  const moved = [];
+  const page = (path, works = true) => ({
+    url: resolve(path),
+    async navigate(url) {
+      if (!works) throw new TypeError('not controlled');
+      moved.push([path, url]);
+      return this;
+    },
+    async focus() {
+      moved.push([path, 'focus']);
+    },
+  });
+  windows.push(page('./requests.html'), page('./flights/'));
+  await click({ requestId: 'safe-id' });
+  assert.deepEqual(moved, [
+    ['./flights/', address],
+    ['./flights/', 'focus'],
+  ]);
+  windows.splice(0, 2, page('./requests.html'));
+  await click({ requestId: 'safe-id' });
+  windows.splice(0, 1, page('./flights/', false));
+  await click({ requestId: 'safe-id' });
+  assert.deepEqual([opened.length, moved.length], [3, 2]);
+  // TCS-NOT-19: the test notice says in the language of the device that notices work.
+  for (const [language, words] of [
+    ['ru', /работают/],
+    ['en', /work/],
+    ['it', /funzionano/],
+  ]) {
+    handlers.push({
+      data: { json: () => ({ data: { kind: 'test', requestId: '', language } }) },
+      waitUntil(promise) {
+        task = promise;
+      },
+    });
+    await task;
+    const { options } = pushed.pop();
+    assert.match(options.body, words);
+    assert.deepEqual([options.image, options.data.target], [undefined, './account/#profile']);
+  }
   handlers.push({
     data: { json: () => ({ data: { kind: 'unknown' } }) },
     waitUntil() {

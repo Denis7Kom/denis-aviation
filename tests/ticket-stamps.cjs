@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict');
 const { bookingWorld } = require('./helpers/booking-world.cjs');
 
-// TCS-STAMP-01 to 04: the signed stamps of a ticket (DA-FR-320 to 323).
+// TCS-STAMP-01 to 04: the signed stamps of a ticket (DA-FR-320 to 322, 326).
 (async () => {
   const world = await bookingWorld();
   const { passFacts, passSvg } = await import('../src/booking/boarding-pass.js');

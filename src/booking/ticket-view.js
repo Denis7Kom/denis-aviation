@@ -124,7 +124,7 @@ const signedStamps = ({ reference, status, ...ticket }) =>
     .filter(([, at]) => at !== false)
     .map(([kind, at]) => ({ kind, key: `${reference}:${kind}:${at}` }));
 
-// The stamps whose movement has already been played on this device (DA-FR-323).
+// The stamps whose movement has already been played on this device (DA-FR-326).
 export function seenStamps(name = 'dk-seen-stamps') {
   let seen = [];
   try {
@@ -261,7 +261,7 @@ export function ticketView(container) {
     takeStamps(shown[0]);
     movement = play(pair).catch(() => {});
   };
-  // Puts the signed stamps the passenger has not seen yet (DA-FR-323).
+  // Puts the signed stamps the passenger has not seen yet (DA-FR-326).
   show.sign = (play) => {
     const kinds = shown ? takeStamps(shown[0]) : [];
     if (!kinds.length) return;

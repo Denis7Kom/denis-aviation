@@ -5,6 +5,7 @@ import { airportCity } from '../live-flight/city.js';
 const labels = {
   ru: {
     title: 'ПОСАДОЧНЫЙ ТАЛОН',
+    pass: 'Посадочный талон',
     flight: 'РЕЙС',
     passenger: 'ПАССАЖИР',
     cabin: 'КЛАСС',
@@ -36,6 +37,7 @@ const labels = {
   },
   en: {
     title: 'BOARDING PASS',
+    pass: 'Boarding pass',
     flight: 'FLIGHT',
     passenger: 'PASSENGER',
     cabin: 'CLASS',
@@ -67,6 +69,7 @@ const labels = {
   },
   it: {
     title: 'CARTA D’IMBARCO',
+    pass: 'Carta d’imbarco',
     flight: 'VOLO',
     passenger: 'PASSEGGERO',
     cabin: 'CLASSE',
@@ -203,7 +206,7 @@ function stamp(x, y, turn, color, lines, order) {
 }
 
 // The mark of a decision of the airline: what, why, the signature and the time (UTC). The name and
-// the time are written after the stamp has landed (DA-FR-323).
+// the time are written after the stamp has landed (DA-FR-326).
 function signedStamp(x, y, turn, color, kind, { word, detail, by, at }, order) {
   return (
     `<g transform="translate(${x} ${y}) rotate(${turn})"><g class="pass-stamp" data-stamp="${kind}" style="--order:${order}">` +
@@ -467,7 +470,7 @@ function wide(facts, id) {
       `<path d="M671 6V348" stroke="${colors.muted}" stroke-dasharray="3 6"/>`,
     stub:
       `<rect x="672" width="228" height="348" fill="${colors.stub}"/><rect x="672" width="228" height="6" fill="${colors.blue}"/>` +
-      write(694, 42, 'Carta d’imbarco', {
+      write(694, 42, text.pass, {
         size: 16,
         color: colors.blue,
         font: SERIF,
@@ -532,7 +535,7 @@ function tall(facts, id) {
       `<path d="M0 511H380" stroke="${colors.muted}" stroke-dasharray="3 6"/>`,
     stub:
       `<rect y="512" width="380" height="160" fill="${colors.stub}"/>` +
-      write(20, 540, 'Carta d’imbarco', {
+      write(20, 540, text.pass, {
         size: 16,
         color: colors.blue,
         font: SERIF,

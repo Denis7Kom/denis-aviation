@@ -21,6 +21,16 @@ const element = () => ({
 const parts = Object.fromEntries(
   ['face', 'name', 'admin', 'signout'].map((name) => [`[data-cabinet-${name}]`, element()]),
 );
+const items = Object.fromEntries(
+  ['signed', 'guest', 'face', 'name', 'admin', 'signout'].map((name) => [
+    `[data-profile-${name}]`,
+    element(),
+  ]),
+);
+const menu = {
+  querySelector: (selector) => items[selector],
+  parentElement: element(),
+};
 const person = { hidden: true, querySelector: (selector) => parts[selector] };
 const storage = new Map();
 let authChanged;
@@ -29,7 +39,8 @@ const context = vm.createContext({
   URL,
   localStorage: { getItem: (key) => storage.get(key) ?? null },
   document: {
-    querySelector: (selector) => (selector === '[data-cabinet-person]' ? person : null),
+    querySelector: (selector) =>
+      ({ '[data-cabinet-person]': person, '.profile-menu': menu })[selector] ?? null,
     createElement: element,
   },
   appSdk: { getApps: () => [], initializeApp: () => ({}) },
@@ -66,13 +77,24 @@ assert.equal(isOwner({ ...owner, emailVerified: false }), false);
 assert.equal(isOwner({ ...owner, providerData: [{ providerId: 'password' }] }), false);
 assert.equal(isOwner({ uid: 'alice' }), false);
 
+// DA-FR-323 / TCS-NAV-15: the menu of a person. The ticket: tests/profile-ticket.cjs.
 authChanged(owner);
+const item = (name) => items[`[data-profile-${name}]`];
+assert.deepEqual(
+  [item('signed').hidden, item('guest').hidden, item('admin').hidden],
+  [false, true, false],
+);
+assert.equal(item('name').textContent, 'Denis Komarov');
+item('signout').click();
+assert.equal(signedOut, 1);
+signedOut = 0;
 assert.equal(person.hidden, false);
 assert.equal(parts['[data-cabinet-name]'].textContent, 'Denis Komarov');
 assert.equal(parts['[data-cabinet-admin]'].hidden, false);
 parts['[data-cabinet-signout]'].click();
 assert.equal(signedOut, 1);
 authChanged({ uid: 'alice', email: 'alice@example.com' });
+assert.equal(item('admin').hidden, true);
 assert.equal(parts['[data-cabinet-name]'].textContent, 'alice@example.com');
 assert.equal(parts['[data-cabinet-admin]'].hidden, true);
 storage.set('dk-aviation-staff', 'alice');
@@ -80,6 +102,11 @@ authChanged({ uid: 'alice', email: 'alice@example.com' });
 assert.equal(parts['[data-cabinet-admin]'].hidden, false, 'a member of the staff');
 authChanged(null);
 assert.equal(person.hidden, true);
+assert.deepEqual(
+  [item('signed').hidden, item('guest').hidden, item('admin').hidden],
+  [true, false, true],
+);
+assert.equal(item('name').textContent, '');
 assert.equal(parts['[data-cabinet-name]'].textContent, '', 'nothing of the former account stays');
 assert.equal(parts['[data-cabinet-face]'].children.length, 0);
 

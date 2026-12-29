@@ -35,7 +35,7 @@ const { gzipSync } = require('node:zlib');
 
   const bundle = readFileSync('console-terminal.js');
   assert(gzipSync(bundle).length < 110_000);
-  for (const page of ['about/index.html', 'sw.js'])
+  for (const page of ['index.html', 'sw.js'])
     assert(!readFileSync(page, 'utf8').includes('console-terminal.js'), page);
   assert(readFileSync('vendor/LICENSES.md', 'utf8').includes('@xterm/xterm'));
   console.log('PASS: line of the terminal, library on demand and its licence');

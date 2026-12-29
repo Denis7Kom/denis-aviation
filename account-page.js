@@ -1056,21 +1056,24 @@
       blocked: "Уведомления запрещены в настройках браузера. Разрешите их для этого сайта.",
       unsupported: "Этот браузер не поддерживает push-уведомления.",
       soon: "Почта подключается, скоро её можно будет включить.",
-      down: "Сервис уведомлений недоступен. Попробуйте позже."
+      down: "Сервис уведомлений недоступен. Попробуйте позже.",
+      sent: "Отправлено. Если через минуту ничего нет, проверьте уведомления в настройках устройства, закройте все окна сайта и откройте его снова."
     },
     en: {
       checking: "Checking…",
       blocked: "Notifications are blocked in the browser settings. Allow them for this site.",
       unsupported: "This browser does not support push notifications.",
       soon: "Email is being set up and will be available soon.",
-      down: "The notification service is unavailable. Try again later."
+      down: "The notification service is unavailable. Try again later.",
+      sent: "Sent. If nothing comes within a minute, check notifications in the device settings, close all windows of the site and open it again."
     },
     it: {
       checking: "Verifica…",
       blocked: "Le notifiche sono bloccate nelle impostazioni del browser. Consentile per questo sito.",
       unsupported: "Questo browser non supporta le notifiche push.",
       soon: "L’email è in preparazione e sarà presto disponibile.",
-      down: "Il servizio di notifica non è disponibile. Riprova più tardi."
+      down: "Il servizio di notifica non è disponibile. Riprova più tardi.",
+      sent: "Inviata. Se entro un minuto non arriva nulla, controlla le notifiche nelle impostazioni del dispositivo, chiudi tutte le finestre del sito e riaprilo."
     }
   };
   var SDK = "https://www.gstatic.com/firebasejs/12.6.0/firebase-messaging.js";
@@ -1128,6 +1131,13 @@
       if (!on) await forget().catch(() => {
       });
       return { on };
+    },
+    // A real notice to this device, so that the passenger sees that messages come (DA-FR-343).
+    async test({ user: user2, app, language: language2 }) {
+      const { token } = await deviceToken(app);
+      await notifier(user2, "/push/device", { token, language: language2 });
+      await notifier(user2, "/push/test", { token, language: language2 });
+      return { on: true, said: "sent" };
     }
   };
   var emailState = ({ available, enabled, email: email2 }) => available || enabled ? { on: enabled, note: email2 } : { problem: "soon" };
@@ -1146,25 +1156,32 @@
   function row(node4, channel, session) {
     const state = node4.querySelector("[data-channel-state]");
     const button2 = node4.querySelector("button");
+    const test = node4.querySelector("[data-channel-test]");
     let current = null;
     let turn = 0;
     function draw2() {
-      const { on = false, note = "", problem } = current ?? { problem: "checking" };
+      const { on = false, note = "", problem, said } = current ?? { problem: "checking" };
       state.dataset.tone = problem && problem !== "checking" ? "error" : "";
-      state.textContent = problem ? labels[session.language()][problem] : note;
+      state.textContent = problem || said ? labels[session.language()][problem || said] : note;
       button2.setAttribute("aria-checked", String(on));
       button2.disabled = Boolean(problem) && problem !== "down";
+      if (test) {
+        test.hidden = !on;
+        test.disabled = false;
+      }
     }
     async function ask(work) {
       const id = ++turn;
       const on = current?.on;
       button2.disabled = true;
+      if (test) test.disabled = true;
       const result = await work().catch(() => ({ on, problem: "down" }));
       if (id !== turn) return;
       current = result;
       draw2();
     }
     button2.addEventListener("click", () => ask(() => channel.turn(session.context(), !current?.on)));
+    test?.addEventListener("click", () => ask(() => channel.test(session.context())));
     return {
       draw: draw2,
       refresh() {
@@ -1460,6 +1477,7 @@
   var labels3 = {
     ru: {
       title: "ПОСАДОЧНЫЙ ТАЛОН",
+      pass: "Посадочный талон",
       flight: "РЕЙС",
       passenger: "ПАССАЖИР",
       cabin: "КЛАСС",
@@ -1491,6 +1509,7 @@
     },
     en: {
       title: "BOARDING PASS",
+      pass: "Boarding pass",
       flight: "FLIGHT",
       passenger: "PASSENGER",
       cabin: "CLASS",
@@ -1522,6 +1541,7 @@
     },
     it: {
       title: "CARTA D’IMBARCO",
+      pass: "Carta d’imbarco",
       flight: "VOLO",
       passenger: "PASSEGGERO",
       cabin: "CLASSE",
@@ -1789,7 +1809,7 @@
         arc: "M206 126 Q336 30 456 120",
         plane: "456 120) rotate(37"
       }) + stamps(facts, [336, 166, -8], [264, 166, -8], [408, 172, 6]) + `<path d="M36 218H636" stroke="${colors.line}"/>` + rows.map(([x, key, width, accent]) => field(x, 244, text[key], facts[key], width, accent, key)).join("") + more.map(([x, key, width]) => field(x, 298, text[key], facts[key], width, void 0, key)).join("") + `<path d="M671 6V348" stroke="${colors.muted}" stroke-dasharray="3 6"/>`,
-      stub: `<rect x="672" width="228" height="348" fill="${colors.stub}"/><rect x="672" width="228" height="6" fill="${colors.blue}"/>` + write(694, 42, "Carta d’imbarco", {
+      stub: `<rect x="672" width="228" height="348" fill="${colors.stub}"/><rect x="672" width="228" height="6" fill="${colors.blue}"/>` + write(694, 42, text.pass, {
         size: 16,
         color: colors.blue,
         font: SERIF,
@@ -1832,7 +1852,7 @@
           key
         );
       }).join("") + stamps(facts, [190, 458, -8], [104, 456, -8], [270, 458, 6]) + `<path d="M0 511H380" stroke="${colors.muted}" stroke-dasharray="3 6"/>`,
-      stub: `<rect y="512" width="380" height="160" fill="${colors.stub}"/>` + write(20, 540, "Carta d’imbarco", {
+      stub: `<rect y="512" width="380" height="160" fill="${colors.stub}"/>` + write(20, 540, text.pass, {
         size: 16,
         color: colors.blue,
         font: SERIF,
@@ -3446,6 +3466,11 @@ ${table}
   }
   for (const place2 of [nearest, root.querySelector("[data-account-tickets]")])
     place2.addEventListener("click", openTicket);
+  function openLinked() {
+    if (location.hash !== "#ticket" || !lastData) return;
+    nearest.querySelector("[data-ticket-reference]")?.click();
+  }
+  window.addEventListener("hashchange", openLinked);
   scrollBox(ticketsBox, root.querySelector("[data-account-tickets]"));
   function setDataStatus(key) {
     dataStatus.dataset.code = key;
@@ -3570,6 +3595,7 @@ ${table}
       if (id !== generation) return;
     }
     render(data);
+    openLinked();
     telegramRefresh();
     channels.refresh();
     setStatus("");
