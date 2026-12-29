@@ -108,7 +108,7 @@ vm.runInNewContext(readFileSync('sw.js', 'utf8'), {
     !stored.some((url) => /assets\/gallery\/|admin-page/.test(url)),
     'Heavy files wait for their use',
   );
-  for (const src of ['style.css?v=live-424', 'app.js?v=415', 'assets/apron-at-sunset.webp']) {
+  for (const src of ['style.css?v=live-428', 'app.js?v=415', 'assets/apron-at-sunset.webp']) {
     assert(entries.has(resolve(src)), `Missing offline resource ${src}`);
     assert(existsSync(src.split('?')[0]));
   }
