@@ -883,6 +883,48 @@
     ]
   ];
 
+  // src/data/airport-labels.js
+  var italianCities = {
+    Sochi: "Soči",
+    Yekaterinburg: "Ekaterinburg",
+    Yerevan: "Erevan",
+    Stockholm: "Stoccolma",
+    Copenhagen: "Copenaghen",
+    Warsaw: "Varsavia",
+    Prague: "Praga",
+    Bucharest: "Bucarest",
+    Belgrade: "Belgrado",
+    Milan: "Milano",
+    Turin: "Torino",
+    Paris: "Parigi",
+    Frankfurt: "Francoforte",
+    Munich: "Monaco di Baviera",
+    Berlin: "Berlino",
+    Brussels: "Bruxelles",
+    Zurich: "Zurigo",
+    Geneva: "Ginevra",
+    Cairo: "Il Cairo",
+    Beijing: "Pechino",
+    Seoul: "Seul",
+    Moscow: "Mosca",
+    Rome: "Roma",
+    Naples: "Napoli",
+    "Saint Petersburg": "San Pietroburgo",
+    Venice: "Venezia",
+    Genoa: "Genova",
+    Barcelona: "Barcellona",
+    Gibraltar: "Gibilterra",
+    "Mexico City": "Città del Messico",
+    Nice: "Nizza",
+    Marseille: "Marsiglia",
+    Lisbon: "Lisbona",
+    Seville: "Siviglia",
+    Athens: "Atene",
+    Dublin: "Dublino",
+    London: "Londra"
+  };
+  var byIcao = new Map(airports.map((airport) => [airport[0], airport]));
+
   // src/live-flight/city.js
   var cities = new Map([
     ...Object.entries(airportCities).map(([code, [ru, en]]) => [code, { ru, en }]),
@@ -891,7 +933,8 @@
   function airportCity(code, locale) {
     const city = cities.get(code);
     if (!city) return "";
-    return locale === "ru" ? city.ru : city.en;
+    if (locale === "ru") return city.ru;
+    return locale === "it" ? italianCities[city.en] || city.en : city.en;
   }
 
   // src/data/airframe-words.js

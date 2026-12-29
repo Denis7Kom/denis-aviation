@@ -873,15 +873,93 @@
     ]
   ];
 
+  // src/data/airport-labels.js
+  var italianCities = {
+    Sochi: "Soči",
+    Yekaterinburg: "Ekaterinburg",
+    Yerevan: "Erevan",
+    Stockholm: "Stoccolma",
+    Copenhagen: "Copenaghen",
+    Warsaw: "Varsavia",
+    Prague: "Praga",
+    Bucharest: "Bucarest",
+    Belgrade: "Belgrado",
+    Milan: "Milano",
+    Turin: "Torino",
+    Paris: "Parigi",
+    Frankfurt: "Francoforte",
+    Munich: "Monaco di Baviera",
+    Berlin: "Berlino",
+    Brussels: "Bruxelles",
+    Zurich: "Zurigo",
+    Geneva: "Ginevra",
+    Cairo: "Il Cairo",
+    Beijing: "Pechino",
+    Seoul: "Seul",
+    Moscow: "Mosca",
+    Rome: "Roma",
+    Naples: "Napoli",
+    "Saint Petersburg": "San Pietroburgo",
+    Venice: "Venezia",
+    Genoa: "Genova",
+    Barcelona: "Barcellona",
+    Gibraltar: "Gibilterra",
+    "Mexico City": "Città del Messico",
+    Nice: "Nizza",
+    Marseille: "Marsiglia",
+    Lisbon: "Lisbona",
+    Seville: "Siviglia",
+    Athens: "Atene",
+    Dublin: "Dublino",
+    London: "Londra"
+  };
+  var qualifiers = {
+    UUEE: ["Шереметьево", "Sheremetyevo"],
+    UUDD: ["Домодедово", "Domodedovo"],
+    UUWW: ["Внуково", "Vnukovo"],
+    LIRF: ["Фьюмичино", "Fiumicino"],
+    LIRA: ["Чампино", "Ciampino"],
+    RJTT: ["Ханэда", "Haneda"],
+    RJAA: ["Нарита", "Narita"],
+    EGLL: ["Хитроу", "Heathrow"],
+    EGKK: ["Гатвик", "Gatwick"],
+    EGSS: ["Станстед", "Stansted"],
+    EGLC: ["Сити", "City"]
+  };
+  var routeOnlyLabels = {
+    RJFF: { ru: "Фукуока", en: "Fukuoka", it: "Fukuoka" },
+    BIKF: { ru: "Кеблавик", en: "Keflavík", it: "Keflavík" },
+    ZSPD: { ru: "Шанхай · Пудун", en: "Shanghai · Pudong", it: "Shanghai · Pudong" },
+    LTBA: { ru: "Стамбул · Ататюрк", en: "Istanbul · Atatürk", it: "Istanbul · Atatürk" },
+    OMDB: { ru: "Дубай", en: "Dubai", it: "Dubai" }
+  };
+  var byIcao = new Map(airports.map((airport) => [airport[0], airport]));
+  function airportCity(airport, lang) {
+    if (lang === "ru") return airport[2];
+    return lang === "it" ? italianCities[airport[3]] || airport[3] : airport[3];
+  }
+  function airportLabel(airport, lang) {
+    const city = airportCity(airport, lang);
+    const qualifier = qualifiers[airport[0]]?.[lang === "ru" ? 0 : 1];
+    return qualifier ? city + " · " + qualifier : city;
+  }
+  function routeLabel(flight, lang) {
+    return [flight.from, flight.to].map((code) => {
+      const airport = byIcao.get(code);
+      return airport ? airportLabel(airport, lang) : routeOnlyLabels[code]?.[lang] ?? code;
+    }).join(" → ");
+  }
+
   // src/live-flight/city.js
   var cities = new Map([
     ...Object.entries(airportCities).map(([code, [ru, en]]) => [code, { ru, en }]),
     ...airports.map(([code, , ru, en]) => [code, { ru, en }])
   ]);
-  function airportCity(code, locale) {
+  function airportCity2(code, locale) {
     const city = cities.get(code);
     if (!city) return "";
-    return locale === "ru" ? city.ru : city.en;
+    if (locale === "ru") return city.ru;
+    return locale === "it" ? italianCities[city.en] || city.en : city.en;
   }
 
   // src/data/airframe-words.js
@@ -909,7 +987,7 @@
     return airframeWords[locale].duration(Math.floor(minutes / 60), minutes % 60);
   }
   function placeName(code, locale) {
-    const city = airportCity(code, locale);
+    const city = airportCity2(code, locale);
     return city ? `${city} (${code})` : code;
   }
 
@@ -1801,62 +1879,6 @@
       return arguments.length ? (y2 = typeof _ === "function" ? _ : constant(+_), initialize(), force) : y2;
     };
     return force;
-  }
-
-  // src/data/airport-labels.js
-  var italianCities = {
-    Moscow: "Mosca",
-    Rome: "Roma",
-    Naples: "Napoli",
-    "Saint Petersburg": "San Pietroburgo",
-    Venice: "Venezia",
-    Genoa: "Genova",
-    Barcelona: "Barcellona",
-    Gibraltar: "Gibilterra",
-    "Mexico City": "Città del Messico",
-    Nice: "Nizza",
-    Marseille: "Marsiglia",
-    Lisbon: "Lisbona",
-    Seville: "Siviglia",
-    Athens: "Atene",
-    Dublin: "Dublino",
-    London: "Londra"
-  };
-  var qualifiers = {
-    UUEE: ["Шереметьево", "Sheremetyevo"],
-    UUDD: ["Домодедово", "Domodedovo"],
-    UUWW: ["Внуково", "Vnukovo"],
-    LIRF: ["Фьюмичино", "Fiumicino"],
-    LIRA: ["Чампино", "Ciampino"],
-    RJTT: ["Ханэда", "Haneda"],
-    RJAA: ["Нарита", "Narita"],
-    EGLL: ["Хитроу", "Heathrow"],
-    EGKK: ["Гатвик", "Gatwick"],
-    EGSS: ["Станстед", "Stansted"],
-    EGLC: ["Сити", "City"]
-  };
-  var routeOnlyLabels = {
-    RJFF: { ru: "Фукуока", en: "Fukuoka", it: "Fukuoka" },
-    BIKF: { ru: "Кеблавик", en: "Keflavík", it: "Keflavík" },
-    ZSPD: { ru: "Шанхай · Пудун", en: "Shanghai · Pudong", it: "Shanghai · Pudong" },
-    LTBA: { ru: "Стамбул · Ататюрк", en: "Istanbul · Atatürk", it: "Istanbul · Atatürk" },
-    OMDB: { ru: "Дубай", en: "Dubai", it: "Dubai" }
-  };
-  var byIcao = new Map(airports.map((airport) => [airport[0], airport]));
-  function airportCity2(airport, lang) {
-    if (lang === "ru") return airport[2];
-    return lang === "it" ? italianCities[airport[3]] || airport[3] : airport[3];
-  }
-  function airportLabel(airport, lang) {
-    const city = airportCity2(airport, lang);
-    const qualifier = qualifiers[airport[0]]?.[lang === "ru" ? 0 : 1];
-    return qualifier ? city + " · " + qualifier : city;
-  }
-  function routeLabel(flight, lang) {
-    return [flight.from, flight.to].map((code) => {
-      const airport = byIcao.get(code);
-      return airport ? airportLabel(airport, lang) : routeOnlyLabels[code]?.[lang] ?? code;
-    }).join(" → ");
   }
 
   // src/data/sample-flights.js

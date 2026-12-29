@@ -20,10 +20,10 @@
       href="https://fonts.googleapis.com/css2?family=Manrope:wght@400..800&family=IBM+Plex+Mono:wght@400;500&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="style.css?v=live-364" />
-    <link rel="stylesheet" href="requests.css?v=364" />
-    <link rel="stylesheet" href="touch.css?v=364" />
-    <link rel="stylesheet" href="glass.css?v=364" />
+    <link rel="stylesheet" href="style.css?v=live-365" />
+    <link rel="stylesheet" href="requests.css?v=365" />
+    <link rel="stylesheet" href="touch.css?v=365" />
+    <link rel="stylesheet" href="glass.css?v=365" />
   </head>
   <body data-page="requests" class="requests-page" data-site-root="./">
     <!-- site-header -->
@@ -56,7 +56,13 @@
             Полетаем вместе или поработаю диспетчером на вашем рейсе. Предложите дату и маршрут.
             Ответ и переписка будут здесь же.
           </p>
-          <nav class="request-views" aria-label="Заявки">
+          <nav
+            class="request-views"
+            aria-label="Заявки"
+            data-aria-ru="Заявки"
+            data-aria-en="Requests"
+            data-aria-it="Richieste"
+          >
             <a
               href="#new-request"
               data-ru="Новая заявка"
@@ -163,7 +169,7 @@
                   href="#list-panel"
                   data-ru="Посмотреть мои заявки"
                   data-en="View my requests"
-                  data-it="Le mie richieste"
+                  data-it="Vedi le mie richieste"
                   >Посмотреть мои заявки</a
                 ><button
                   type="button"
@@ -427,7 +433,13 @@
                 </div>
                 <p id="browser-alert-status" class="admin-alert-help" aria-live="polite"></p>
               </div>
-              <div class="status-counts" aria-label="Статистика заявок / Request counts">
+              <div
+                class="status-counts"
+                aria-label="Статистика заявок"
+                data-aria-ru="Статистика заявок"
+                data-aria-en="Request counts"
+                data-aria-it="Conteggio delle richieste"
+              >
                 <div>
                   <span data-ru="Новые" data-en="New" data-it="Nuove">Новые</span
                   ><strong id="count-new">0</strong>
@@ -561,11 +573,11 @@
       </section>
     </main>
     <!-- site-footer -->
-    <script defer src="page-shell.js?v=364"></script>
-    <script defer src="glass.js?v=364"></script>
+    <script defer src="page-shell.js?v=365"></script>
+    <script defer src="glass.js?v=365"></script>
     <script defer src="pwa.js?v=67"></script>
-    <script defer src="request-view.js?v=364"></script>
-    <script type="module" src="requests.js?v=364"></script>
-    <script type="module" src="request-status.js?v=364"></script>
+    <script defer src="request-view.js?v=365"></script>
+    <script type="module" src="requests.js?v=365"></script>
+    <script type="module" src="request-status.js?v=365"></script>
   </body>
 </html>

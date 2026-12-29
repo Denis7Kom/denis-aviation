@@ -38,6 +38,8 @@ const assert = require('node:assert/strict');
   assert.equal(airportCity('UUDD', 'ru'), 'Москва');
   assert.equal(airportCity('UUDD', 'en'), 'Moscow');
   assert.equal(airportCity('UMMS', 'ru'), 'Минск', 'a large airport outside the log');
+  assert.equal(airportCity('LIRN', 'it'), 'Napoli');
+  assert.equal(airportCity('UMMS', 'it'), 'Minsk');
   assert.equal(airportCity('ZZZZ', 'ru'), '');
   // TCS-LIVE-07: airports outside the pilot's log come from the full list.
   const { distanceTo, knowsAirport, learnAirports } = await import('../src/live-flight/state.js');
