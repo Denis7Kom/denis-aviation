@@ -41,8 +41,9 @@ assert.ok(!selectors.includes('header'), 'a rule for every header also moves .fl
 for (const selector of ['body > header', 'header #navigation']) {
   const colours = [...style.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
     .filter(([, list]) => list.trim() === selector)
-    .flatMap(([, , body]) => [...body.matchAll(/background: (#[\da-f]+);/g)])
+    .flatMap(([, , body]) => [...body.matchAll(/background: (rgb\([^;]*\)|var\([^;]*\));/g)])
     .map(([, colour]) => colour);
   assert.ok(colours.length, `${selector} has a background`);
-  for (const colour of colours) assert.match(colour, /^#[\da-f]{6}$/, `${selector} is opaque`);
+  for (const colour of colours)
+    assert.match(colour, /^(var\(--[\w-]+\)|rgb\(var\(--[\w-]+\)\))$/, `${selector} is opaque`);
 }

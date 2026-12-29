@@ -48,7 +48,7 @@
   padding: 6px 9px;
   border: 1px solid var(--line);
   border-radius: 4px;
-  background: #73baff08;
+  background: rgb(var(--blue-74) / 0.03);
   color: var(--ink);
   text-decoration: none;
 }
@@ -82,7 +82,7 @@
 }
 .aviation-resources .resource-card:hover {
   border-color: var(--blue);
-  background: #73baff14;
+  background: rgb(var(--blue-74) / 0.08);
 }
 .aviation-resources a:focus-visible {
   outline: 2px solid var(--blue);

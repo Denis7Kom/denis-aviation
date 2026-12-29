@@ -1,8 +1,8 @@
 # Accessibility specification
 
-Reference: DA-A11Y · Version: 0.1.0 · Status: Review draft
+Reference: DA-A11Y · Version: 0.2.0 · Status: In use
 
-Target: WCAG 2.2 AA ([W3C Recommendation](https://www.w3.org/TR/WCAG22/), [WAI quick reference](https://www.w3.org/WAI/WCAG22/quickref/)). Existing deployment conformance is unverified. These requirements extend DA-NFR-001, 002, 007 and apply to new and migrated pages, all three locales, account and administrator journeys.
+Target: WCAG 2.2 AA ([W3C Recommendation](https://www.w3.org/TR/WCAG22/), [WAI quick reference](https://www.w3.org/WAI/WCAG22/quickref/)). The run of 2026-12-29 is at the end of this document; it covers a part of the cases and is not a statement of conformance. These requirements extend DA-NFR-001, 002, 007 and apply to new and migrated pages, all three locales, account and administrator journeys.
 
 ## Requirements and acceptance
 
@@ -44,4 +44,21 @@ Target: WCAG 2.2 AA ([W3C Recommendation](https://www.w3.org/TR/WCAG22/), [WAI q
 | A11Y-09 | Test reduced-motion OS preference and pause/stop where applicable; verify confirmation remains clear.                                        |
 | A11Y-10 | Inspect RU/EN/IT at narrow viewport and with screen reader; verify translated labels, status and text expansion.                             |
 
-Run automated accessibility scans on representative pages and states, then manual keyboard, screen reader and responsive checks. Suggested matrix: Chromium/Firefox desktop, Safari/VoiceOver where available, Android/TalkBack and iOS/VoiceOver. Record actual versions and results. Automated scans alone do not prove WCAG conformance. All production cases remain unexecuted in this documentation revision.
+Run automated accessibility scans on representative pages and states, then manual keyboard, screen reader and responsive checks. Suggested matrix: Chromium/Firefox desktop, Safari/VoiceOver where available, Android/TalkBack and iOS/VoiceOver. Record actual versions and results. Automated scans alone do not prove WCAG conformance.
+
+## Run of 2026-12-29 (#417)
+
+Chromium, a guest, Russian, ten pages at 1440 and 390 px, and on Home also the open cabinet menu and the search window. Reduced motion was on, other hosts were closed.
+
+| Case              | Result                                                                                                                                                                                                                                |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| A11Y-01           | axe-core: no violations of its WCAG 2.2 A and AA rules except one kind, see below. Partly executed: the headings were not read by hand                                                                                                |
+| A11Y-02           | Tab goes through every page to its end, no trap, a visible mark on each stop. The skip link, Escape and the return of the focus work in the menu and the search window. Fixed: the bottom menu could cover the element with the focus |
+| A11Y-03           | Texts over pictures, gradients and glass measured by the pixels behind them. Fixed: comment of the console 4.0, number of the aircraft 4.1, note of SkyClub 3.4, labels of gallery folders on a phone                                 |
+| A11Y-04           | No page is wider than the screen at 320 px. Fixed: «Маршруты» was 426 px wide. Text at 200 % and text spacing not executed                                                                                                            |
+| A11Y-09           | The run itself used reduced motion. Pause and stop not executed                                                                                                                                                                       |
+| A11Y-05 to 08, 10 | Not executed beyond the rules of axe-core                                                                                                                                                                                             |
+
+Known and left: axe-core reports `label-content-name-mismatch` (2.5.3) for the search button, because the hint «Ctrl K» is on the button and not in its name, and for the link of requests, whose name joins its two lines with a full stop. Decorations below 4.5:1: three dots of the console, the label «NIGHT FLIGHT» on the first screen, hidden from screen readers.
+
+Not executed: signed-in cabinet, purchase, «Админка» with rights, English and Italian, a screen reader, Firefox, Safari and a real phone.

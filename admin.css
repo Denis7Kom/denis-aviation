@@ -14,25 +14,25 @@
   gap: 2px;
   min-width: 176px;
   padding: 12px 16px;
-  border: 1px solid #22375a;
+  border: 1px solid rgb(var(--blue-22));
   border-radius: 14px;
-  background: #0d1a30;
+  background: rgb(var(--slate-12));
   color: var(--ink);
   font: inherit;
   text-align: left;
   cursor: pointer;
 }
 .sheet-flights button[aria-pressed='true'] {
-  border-color: #8cc4ff;
-  background: #1b3963;
+  border-color: rgb(var(--blue-77));
+  background: rgb(var(--blue-25));
 }
 .sheet-flights span {
-  color: #b4c5dd;
+  color: rgb(var(--slate-79));
   font-size: 14px;
 }
 .sheet-flights small {
   margin-top: 4px;
-  color: #b4c5dd;
+  color: rgb(var(--slate-79));
   font-size: 13px;
   font-weight: 700;
 }
@@ -43,22 +43,22 @@
   height: 9px;
   margin-right: 7px;
   border-radius: 50%;
-  background: #6d86a8;
+  background: rgb(var(--slate-56));
 }
 .sheet-flights [data-state='started']::before {
-  background: #ffc578;
+  background: rgb(var(--amber-83));
 }
 .sheet-flights [data-state='released'] {
-  color: #c2ff8a;
+  color: var(--lime);
 }
 .sheet-flights [data-state='released']::before {
-  background: #c2ff8a;
+  background: var(--lime);
 }
 .sheet-flights [data-state='withdrawn'] {
-  color: #ffb4a8;
+  color: rgb(var(--red-80));
 }
 .sheet-flights [data-state='withdrawn']::before {
-  background: #ff8a78;
+  background: rgb(var(--red-70));
 }
 .sheet-place {
   width: 100%;
@@ -67,22 +67,22 @@
 
 /* The paper. Everything typed is blue ink, everything printed is dark. */
 .sheet {
-  --paper: #fbfaf5;
-  --print: #1b2a40;
-  --soft: #55647a;
-  --rule: #c9cfd8;
-  --pen: #1a4fc4;
-  --good: #17713a;
-  --bad: #a83a1b;
+  --paper: rgb(var(--sand-98));
+  --print: rgb(var(--slate-17));
+  --soft: rgb(var(--slate-41));
+  --rule: rgb(var(--slate-83b));
+  --pen: rgb(var(--violet-37));
+  --good: rgb(var(--green-42));
+  --bad: rgb(var(--red-40));
   position: relative;
   padding: 34px 36px 38px;
   border-radius: 4px;
   background:
-    linear-gradient(#1b2a4008 1px, transparent 1px) 0 0 / 100% 28px,
+    linear-gradient(rgb(var(--slate-17) / 0.03) 1px, transparent 1px) 0 0 / 100% 28px,
     var(--paper);
   box-shadow:
-    0 1px 0 #fff inset,
-    0 18px 44px #0009;
+    0 1px 0 rgb(var(--white)) inset,
+    0 18px 44px rgb(var(--black) / 0.6);
   color: var(--print);
   color-scheme: light;
 }
@@ -97,7 +97,7 @@
   list-style: none;
 }
 .sheet :focus-visible {
-  outline: 3px solid #1a4fc4;
+  outline: 3px solid rgb(var(--violet-37));
   outline-offset: 2px;
 }
 .sheet-head {
@@ -145,8 +145,8 @@
   margin-top: 18px;
   padding: 12px 16px;
   border-left: 4px solid var(--bad);
-  background: #fbe9e2;
-  color: #7c260d;
+  background: rgb(var(--orange-94));
+  color: rgb(var(--red-29));
   font-weight: 600;
 }
 .sheet-body {
@@ -169,18 +169,18 @@
   max-height: calc(100dvh - 160px);
 }
 .plane-hull {
-  fill: #fff;
+  fill: rgb(var(--white));
   stroke: var(--print);
   stroke-width: 1.4;
 }
 .plane-wings {
-  fill: #eef1f4;
+  fill: rgb(var(--slate-95b));
 }
 .plane-seat {
-  fill: #dfe4ea;
+  fill: rgb(var(--slate-89));
 }
 .plane-seat.sold {
-  fill: #fff;
+  fill: rgb(var(--white));
   stroke: var(--pen);
   stroke-width: 0.8;
 }
@@ -188,26 +188,26 @@
   fill: var(--pen);
 }
 .plane-fuel {
-  fill: #f0a83c;
+  fill: rgb(var(--amber-74));
 }
 .plane-hold,
 .plane-nose {
-  fill: #dfe4ea;
+  fill: rgb(var(--slate-89));
 }
 .plane-hold.on {
-  fill: #7a61c9;
+  fill: rgb(var(--violet-48));
 }
 .plane-nose.on {
-  fill: #2f9a57;
+  fill: rgb(var(--green-56));
 }
 .plane-doors {
   fill: none;
-  stroke: #d06a4c;
+  stroke: rgb(var(--red-56));
   stroke-width: 4;
   stroke-linecap: round;
 }
 .plane-doors.on {
-  stroke: #2f9a57;
+  stroke: rgb(var(--green-56));
 }
 .sheet-sections {
   display: grid;
@@ -234,7 +234,7 @@
 .sheet [data-complete] h4 i {
   border-color: var(--good);
   background: var(--good);
-  color: #fff;
+  color: rgb(var(--white));
 }
 .sheet li:not(:last-child) {
   border-bottom: 1px solid var(--rule);
@@ -281,7 +281,7 @@
   height: 28px;
   border: 1.6px solid var(--print);
   border-radius: 3px;
-  background: #fff;
+  background: rgb(var(--white));
   overflow: visible;
 }
 .sheet-box path {
@@ -299,10 +299,10 @@
   opacity: 1;
 }
 .sheet-line:hover .sheet-box {
-  background: #e8effc;
+  background: rgb(var(--slate-96));
 }
 .sheet-line:has(:focus-visible) {
-  outline: 3px solid #1a4fc4;
+  outline: 3px solid rgb(var(--violet-37));
   outline-offset: -1px;
 }
 .sheet-number {
@@ -325,7 +325,7 @@
   border: 0;
   border-bottom: 2px solid var(--print);
   border-radius: 0;
-  background: #e8effc80;
+  background: rgb(var(--slate-96) / 0.5);
   color: var(--pen);
   color-scheme: light;
   font: 600 26px/1 var(--mono);
@@ -341,13 +341,13 @@
   padding: 0 16px;
   border: 1.5px solid var(--pen);
   border-radius: 8px;
-  background: #fff;
+  background: rgb(var(--white));
   color: var(--pen);
   font: 600 15px/1.2 var(--sans);
   cursor: pointer;
 }
 .sheet-fill:hover {
-  background: #e8effc;
+  background: rgb(var(--slate-96));
 }
 .sheet-fill:disabled {
   display: none;
@@ -387,11 +387,11 @@
 .sheet-bars b {
   display: block;
   height: 100%;
-  background: #2f9a57;
+  background: rgb(var(--green-56));
   transform-origin: left;
 }
 .sheet-bars [data-over] b {
-  background: #d0452a;
+  background: rgb(var(--red-49b));
 }
 .sheet-bars [data-over] em {
   color: var(--bad);
@@ -427,7 +427,7 @@
   width: 100%;
   height: 6px;
   border-radius: 9px;
-  background: #dfe4ea;
+  background: rgb(var(--slate-89));
   overflow: hidden;
 }
 .sheet-progress i {
@@ -453,7 +453,7 @@
 .sheet-sign[data-ready='true'] {
   border-color: var(--good);
   background: var(--good);
-  color: #fff;
+  color: rgb(var(--white));
 }
 .sheet-sign:active {
   scale: 0.98;
@@ -569,15 +569,15 @@
   padding: 10px 14px;
   border: 1px solid transparent;
   border-radius: 16px;
-  background: #0d1a30;
+  background: rgb(var(--slate-12));
   color: var(--ink);
   font: inherit;
   text-align: left;
   cursor: pointer;
 }
 .staff-people button[aria-pressed='true'] {
-  border-color: #8cc4ff;
-  background: #1b3963;
+  border-color: rgb(var(--blue-77));
+  background: rgb(var(--blue-25));
 }
 .staff-people i {
   display: grid;
@@ -586,8 +586,8 @@
   width: 44px;
   height: 44px;
   border-radius: 50%;
-  background: #8cc4ff;
-  color: #071425;
+  background: rgb(var(--blue-77));
+  color: rgb(var(--slate-8));
   font-size: 17px;
   font-style: normal;
   font-weight: 700;
@@ -598,7 +598,7 @@
 }
 .staff-desk small,
 .staff-list small {
-  color: #b4c5dd;
+  color: rgb(var(--slate-79));
   font-size: 14px;
   font-weight: 400;
 }
@@ -609,7 +609,7 @@
   justify-content: space-between;
   gap: 10px;
   padding: 12px 14px;
-  border: 1px dashed #38517a;
+  border: 1px dashed rgb(var(--blue-37));
   border-radius: 16px;
 }
 .staff-side,
@@ -632,17 +632,17 @@
   gap: 4px;
   align-content: start;
   padding: 14px;
-  border: 1.5px solid #22375a;
+  border: 1.5px solid rgb(var(--blue-22));
   border-radius: 16px;
-  background: #0d1a30;
+  background: rgb(var(--slate-12));
   color: var(--ink);
   font: inherit;
   text-align: left;
   cursor: pointer;
 }
 .staff-roles button[aria-pressed='true'] {
-  border-color: #8cc4ff;
-  background: #1b3963;
+  border-color: rgb(var(--blue-77));
+  background: rgb(var(--blue-25));
 }
 .staff-rights li {
   display: flex;
@@ -653,7 +653,7 @@
   padding: 6px 0;
 }
 .staff-rights li:not(:last-child) {
-  border-bottom: 1px solid #1c3150;
+  border-bottom: 1px solid rgb(var(--blue-22));
 }
 .staff-rights :is(strong, small),
 .staff-list :is(strong, small) {
@@ -663,7 +663,7 @@
   flex: none;
 }
 .staff-close {
-  color: #ffb4a8;
+  color: rgb(var(--red-80));
 }
 .staff-invited {
   display: grid;
@@ -671,12 +671,12 @@
   max-width: 620px;
   margin-top: 20px;
   padding: 28px;
-  border: 1px solid #38517a;
+  border: 1px solid rgb(var(--blue-37));
   border-radius: 24px;
-  background: #0d1a30;
+  background: rgb(var(--slate-12));
 }
 .staff-invited > small {
-  color: #8cc4ff;
+  color: rgb(var(--blue-77));
   font-size: 14px;
   font-weight: 700;
 }
@@ -685,16 +685,16 @@
   line-height: 1.25;
 }
 .staff-invited p {
-  color: #b4c5dd;
+  color: rgb(var(--slate-79));
   font-size: 15px;
 }
 .staff-invited p a {
-  color: #8cc4ff;
+  color: rgb(var(--blue-77));
   text-decoration: underline;
   text-underline-offset: 3px;
 }
 .staff-invited [data-tone='error'] {
-  color: #ffb4a8;
+  color: rgb(var(--red-80));
 }
 .staff-invited .button {
   justify-self: start;
@@ -721,9 +721,9 @@
   justify-content: space-between;
   gap: 14px 24px;
   padding: 18px;
-  border: 1px solid #22375a;
+  border: 1px solid rgb(var(--blue-22));
   border-radius: 16px;
-  background: #0d1a30;
+  background: rgb(var(--slate-12));
 }
 .staff-requests li > div:first-child {
   display: grid;
@@ -733,15 +733,15 @@
   overflow-wrap: anywhere;
 }
 .staff-requests li small {
-  color: #ffc578;
+  color: rgb(var(--amber-83));
   font-size: 13px;
   font-weight: 700;
 }
 .staff-requests [data-state='review'] small {
-  color: #8cc4ff;
+  color: rgb(var(--blue-77));
 }
 .staff-requests li span {
-  color: #b4c5dd;
+  color: rgb(var(--slate-79));
   font-size: 15px;
 }
 @media (max-width: 950px) {
@@ -806,11 +806,11 @@ body:has(.admin-panel)::before {
   inset: 0;
   z-index: -1;
   background:
-    radial-gradient(70% 60% at 88% -8%, #2c63b080, #2c63b000),
-    radial-gradient(60% 50% at -6% 104%, #7a4a2a5c, #7a4a2a00),
-    linear-gradient(90deg, #071226e6, #07122600 28%),
+    radial-gradient(70% 60% at 88% -8%, rgb(var(--blue-42) / 0.5), rgb(var(--blue-42) / 0)),
+    radial-gradient(60% 50% at -6% 104%, rgb(var(--orange-36) / 0.36), rgb(var(--orange-36) / 0)),
+    linear-gradient(90deg, rgb(var(--slate-6) / 0.9), rgb(var(--slate-6) / 0) 28%),
     url('assets/airway-chart.svg') 50% 0 / cover no-repeat,
-    linear-gradient(170deg, #0a1a35, #060c19 58%, #070a13);
+    linear-gradient(170deg, rgb(var(--slate-12)), rgb(var(--slate-5)) 58%, rgb(var(--slate-4)));
   content: '';
 }
 @media (forced-colors: active), (prefers-contrast: more) {
