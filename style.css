@@ -11942,3 +11942,149 @@ a.schedule-type,
 #schedule:is([data-await-flights], [data-await-vote]) {
   min-height: 100svh;
 }
+
+/* «Кабинет» is on its way: an aircraft between two airports (DA-FR-309). Without movement the
+   aircraft stands in the middle of the route. */
+.flight-loader {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  width: 100%;
+  text-align: center;
+}
+.flight-loader svg {
+  width: min(100%, 380px);
+  margin-bottom: 8px;
+  overflow: visible;
+}
+.flight-loader path,
+.flight-loader circle {
+  fill: none;
+  stroke: var(--blue);
+}
+.loader-route {
+  opacity: 0.4;
+  stroke-width: 1.5;
+  stroke-dasharray: 2 7;
+  stroke-linecap: round;
+}
+.loader-flown {
+  stroke-width: 2.5;
+  stroke-dasharray: 100;
+  stroke-dashoffset: 50;
+  stroke-linecap: round;
+}
+.flight-loader .loader-airport {
+  fill: var(--panel);
+  stroke-width: 2;
+}
+.loader-aircraft {
+  transform-box: view-box;
+  transform-origin: 160px 230px;
+}
+.flight-loader .loader-aircraft path {
+  fill: var(--ink);
+  stroke: none;
+}
+.loader-title {
+  color: var(--ink);
+  font-size: clamp(22px, 3.2vw, 30px);
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+.loader-detail {
+  color: var(--muted);
+  font-size: 15px;
+  text-wrap: balance;
+}
+.waiting-lines {
+  display: grid;
+  gap: 12px;
+  width: 100%;
+  padding-top: 6px;
+}
+.waiting-lines span {
+  width: 62%;
+  height: 12px;
+  border-radius: 6px;
+  background: var(--line);
+}
+.waiting-lines span:first-child {
+  width: 44%;
+  height: 22px;
+}
+.waiting-lines span:last-child {
+  width: 30%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.motion-off) .flight-loader {
+    animation: loader-in 0.4s 0.15s ease-out backwards;
+  }
+  html:not(.motion-off) .loader-aircraft {
+    animation: loader-flight 3s ease-in-out infinite;
+  }
+  html:not(.motion-off) .loader-flown {
+    animation: loader-flown 3s ease-in-out infinite;
+  }
+  html:not(.motion-off) .loader-title {
+    background: linear-gradient(100deg, var(--ink) 40%, var(--blue) 50%, var(--ink) 60%) 100% 0 /
+      300% 100%;
+    background-clip: text;
+    color: transparent;
+    animation: loader-light 3s linear infinite;
+  }
+  html:not(.motion-off) .waiting-lines span {
+    animation: waiting-breath 1.8s ease-in-out infinite alternate;
+  }
+}
+@media (forced-colors: active) {
+  html:not(.motion-off) .loader-title {
+    background: none;
+    color: CanvasText;
+  }
+}
+@keyframes loader-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+@keyframes loader-flight {
+  0% {
+    opacity: 0;
+    transform: rotate(-40deg);
+  }
+  12%,
+  86% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(40deg);
+  }
+}
+@keyframes loader-flown {
+  0% {
+    opacity: 1;
+    stroke-dashoffset: 100;
+  }
+  86% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes loader-light {
+  to {
+    background-position: 0 0;
+  }
+}
+@keyframes waiting-breath {
+  from {
+    opacity: 0.45;
+  }
+}
