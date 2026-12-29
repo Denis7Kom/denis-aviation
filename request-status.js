@@ -1,5 +1,5 @@
 // The signed-in person on the «Кабинет» button of every page and at the top of the cabinet
-// (DA-FR-247, 248, 303), and in the menu under the button (DA-FR-320).
+// (DA-FR-247, 248, 303), and in the menu under the button (DA-FR-323).
 const config = {
   apiKey: 'AIzaSyDNhB8EMckVFlh3r2hSJr9KRZv6Pjlv65w',
   authDomain: 'denis-komarov---aviation.firebaseapp.com',
@@ -62,7 +62,7 @@ let ticketReady;
 function loadTicket() {
   ticketReady ??= new Promise((resolve, reject) => {
     const script = document.createElement('script');
-    script.src = document.body.dataset.siteRoot + 'profile-ticket.js?v=444';
+    script.src = document.body.dataset.siteRoot + 'profile-ticket.js?v=447';
     script.addEventListener('load', resolve);
     script.addEventListener('error', reject);
     document.head.append(script);

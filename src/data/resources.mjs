@@ -1,4 +1,4 @@
-// Links to other sites, the only list of them (DA-FR-322). Each section of the site ends with its groups.
+// Links to other sites, the only list of them (DA-FR-325). Each section of the site ends with its groups.
 export const resources = {
   flights: [
     {

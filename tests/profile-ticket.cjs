@@ -2,7 +2,7 @@ const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
 const vm = require('node:vm');
 
-// DA-FR-320 / TCS-NAV-15 (#444): the nearest ticket in the menu of the profile.
+// DA-FR-323 / TCS-NAV-15 (#444): the nearest ticket in the menu of the profile.
 const element = () => ({
   textContent: '',
   dataset: {},

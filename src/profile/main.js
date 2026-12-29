@@ -1,4 +1,4 @@
-// The nearest ticket in the menu of the profile (DA-FR-320). The file is read when a signed-in
+// The nearest ticket in the menu of the profile (DA-FR-323). The file is read when a signed-in
 // person first reaches for the menu; request-status.js says who it is.
 import { nearestTicket } from '../account/tickets.js';
 import { airportCity } from '../live-flight/city.js';

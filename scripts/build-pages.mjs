@@ -160,7 +160,7 @@ function homeExplore(fragment, gallery, land) {
     .replace('{{radar-ticks}}', ticks)
     .replace('<!--home-gallery-->', photos);
 }
-// The links at the end of a section (DA-FR-322): one group, or several under a common title.
+// The links at the end of a section (DA-FR-325): one group, or several under a common title.
 function resourceLinks(page) {
   const groups = resources[page];
   if (!groups) return '';
@@ -282,7 +282,7 @@ export async function buildPages({ version, check = false }) {
   const icon = (name) =>
     `<svg class="nav-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[name]}</svg>`;
 
-  // The menu of the profile (DA-FR-320): each item leads to its own page. request-status.js shows
+  // The menu of the profile (DA-FR-323): each item leads to its own page. request-status.js shows
   // the items of the signed-in person and asks for the nearest ticket.
   function profileMenu(root, current) {
     const item = (path, words, attrs = '') =>
@@ -371,17 +371,17 @@ ${navigation(page, root)}
       .replace(
         'style.css?v=cmel-links-96',
         page === 'account'
-          ? 'style.css?v=account-444'
+          ? 'style.css?v=account-447'
           : page === 'home' || page === 'flights'
-            ? 'style.css?v=booking-444'
-            : 'style.css?v=live-444',
+            ? 'style.css?v=booking-447'
+            : 'style.css?v=live-447',
       );
     const parts = partsOf(page);
     if (!resources[page])
       pageHead = pageHead.replace(/<link[^>]*aviation-resources\.css[^>]*>/, '');
-    if (page === 'home') pageHead += `<link rel="stylesheet" href="./home.css?v=444">`;
+    if (page === 'home') pageHead += `<link rel="stylesheet" href="./home.css?v=447">`;
     if (page === 'admin') pageHead += `<link rel="stylesheet" href="${root}admin.css?v=440">`;
-    pageHead += `<link rel="stylesheet" href="${root}glass.css?v=444">`;
+    pageHead += `<link rel="stylesheet" href="${root}glass.css?v=447">`;
     if (page !== 'home') {
       const title = escape(route.label[1] + ' — Denis Aviation');
       pageHead = pageHead
@@ -400,9 +400,9 @@ ${navigation(page, root)}
     const script = (src, module = false) =>
       `<script ${module ? 'type="module"' : 'defer'} src="${root}${src}"></script>`;
     const assets = [
-      'page-shell.js?v=444',
-      'glass.js?v=444',
-      'site-guide.js?v=444',
+      'page-shell.js?v=447',
+      'glass.js?v=447',
+      'site-guide.js?v=447',
       ...parts.flatMap((part) => (routes[part] ?? pieces[part]).scripts ?? []),
       'pwa.js?v=67',
     ].filter(
@@ -431,7 +431,7 @@ ${navigation(page, root)}
 ${siteHeader(page, root)}
 <main id="main" tabindex="-1">${heading}${main.trim().replaceAll('{{root}}', root)}</main>
 ${publicFooter}${guide.trim()}
-${assets.map((src) => script(src)).join('')}${script('request-status.js?v=444', true)}</body></html>
+${assets.map((src) => script(src)).join('')}${script('request-status.js?v=447', true)}</body></html>
 `,
     );
   }

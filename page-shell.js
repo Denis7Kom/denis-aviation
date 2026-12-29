@@ -94,7 +94,7 @@
   };
 
   // Search over the site (DA-FR-232): its file is read at the first opening.
-  const searchFile = new URL('palette.js?v=444', document.currentScript.src).href;
+  const searchFile = new URL('palette.js?v=447', document.currentScript.src).href;
   let searchReady;
   async function openSearch() {
     searchReady ??= new Promise((resolve, reject) => {
@@ -122,7 +122,7 @@
     openSearch();
   });
 
-  // The lists of the header, languages (DA-FR-304) and the profile (DA-FR-320), close after a choice,
+  // The lists of the header, languages (DA-FR-304) and the profile (DA-FR-323), close after a choice,
   // by Escape and by a press beside them.
   root.classList.add('navigation-ready');
   for (const menu of $$('.language, .profile')) {
