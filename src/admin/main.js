@@ -7,6 +7,7 @@ import { confirm } from './confirm.js';
 import { copy, language, note } from './copy.js';
 import { createEconomy } from './economy.js';
 import { createFleet } from './fleet.js';
+import { isClock, refusalNote } from './flight-data.js';
 import { createFlightLog } from './flight-log.js';
 import { createReplay } from '../replay/player.js';
 import { createPanel } from './panel.js';
@@ -315,14 +316,21 @@ async function saveFlight(payload, done) {
     await api('/admin/flight-data', payload);
     if (payload.reset) flightForm.reset();
     note(flightStatus, done);
-  } catch {
-    note(flightStatus, 'flightFailed');
+  } catch (error) {
+    note(flightStatus, refusalNote(error.message));
   }
 }
 
 search.addEventListener('input', renderClub);
 flightForm.addEventListener('submit', (event) => {
   event.preventDefault();
+  const time = flightForm.elements.estimatedArrival;
+  const valid = isClock(time.value);
+  time.setAttribute('aria-invalid', String(!valid));
+  if (!valid) {
+    time.focus();
+    return note(flightStatus, 'flightTime');
+  }
   saveFlight(Object.fromEntries(new FormData(flightForm)), 'saved');
 });
 find('flight-reset').addEventListener('click', () => saveFlight({ reset: true }, 'resetDone'));

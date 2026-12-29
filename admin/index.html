@@ -58,7 +58,7 @@
 /><link
   rel="stylesheet"
   href="../touch.css?v=415"
-/><link rel="stylesheet" href="../admin.css?v=415"><link rel="stylesheet" href="../glass.css?v=415"></head>
+/><link rel="stylesheet" href="../admin.css?v=422"><link rel="stylesheet" href="../glass.css?v=415"></head>
 <body data-page="admin" data-parts="admin" data-site-root="../" data-title-ru="Админ-панель — Denis Aviation" data-title-en="Admin panel — Denis Aviation" data-title-it="Pannello admin — Denis Aviation">
 <div class="progress" aria-hidden="true"></div><a class="skip" href="#main" data-en="Skip to content" data-it="Vai al contenuto">К содержанию</a>
 <header><div class="wrap header-inner"><a class="brand" href="../" aria-label="Denis Komarov Virtual Aviation — на главную" data-aria-ru="Denis Komarov Virtual Aviation — на главную" data-aria-en="Denis Komarov Virtual Aviation home" data-aria-it="Denis Komarov Virtual Aviation, pagina iniziale"><img src="../favicon.svg" width="38" height="38" alt=""><div><strong>DENIS KOMAROV</strong> <small>VIRTUAL AVIATION</small></div></a>
@@ -356,108 +356,114 @@
           Укажите, сколько хотите лететь: where2fly найдёт аэропорты с нужной погодой и
           диспетчерами. Одно нажатие переносит маршрут в «Мои рейсы».
         </p>
-        <form class="plan-form" data-routes-form novalidate autocomplete="off">
-          <label
-            ><span data-en="Aircraft of the fleet" data-it="Aereo della flotta"
-              >Борт из авиапарка</span
-            ><select name="airframe">
-              <option value="" data-en="Not chosen" data-it="Non scelto">Не выбран</option>
-            </select></label
-          >
-          <label
-            ><span data-en="Aircraft type" data-it="Tipo di aereo">Тип самолёта</span
-            ><select name="aircraft"></select
-          ></label>
-          <label
-            ><span data-en="From, ICAO code" data-it="Da, codice ICAO">Откуда, код ИКАО</span
-            ><input
-              name="departure"
-              maxlength="4"
-              placeholder="LIRN"
-              autocapitalize="characters"
-              required
-          /></label>
-          <label
-            ><span data-en="Where to" data-it="Dove">Куда</span
-            ><select name="area">
-              <option value="" data-en="Anywhere" data-it="Tutto il mondo">Весь мир</option>
-              <option value="domestic" data-en="Same country" data-it="Stesso paese">
-                Та же страна
-              </option>
-              <option value="EU" data-en="Europe" data-it="Europa">Европа</option>
-              <option value="AS" data-en="Asia" data-it="Asia">Азия</option>
-              <option value="NA" data-en="North America" data-it="Nord America">
-                Северная Америка
-              </option>
-              <option value="SA" data-en="South America" data-it="Sud America">
-                Южная Америка
-              </option>
-              <option value="AF" data-en="Africa" data-it="Africa">Африка</option>
-              <option value="OC" data-en="Oceania" data-it="Oceania">Океания</option>
-            </select></label
-          >
-          <label
-            ><span data-en="In the air from, hours" data-it="In volo da, ore"
-              >В воздухе от, часов</span
-            ><input name="shortest" inputmode="decimal" maxlength="4" value="2" required
-          /></label>
-          <label
-            ><span data-en="In the air up to, hours" data-it="In volo fino a, ore"
-              >В воздухе до, часов</span
-            ><input name="longest" inputmode="decimal" maxlength="4" value="4" required
-          /></label>
-          <label
-            ><span data-en="Weather at the destination" data-it="Meteo a destinazione"
-              >Погода в аэропорту прилёта</span
-            ><select name="weather">
-              <option value="" data-en="Any" data-it="Qualsiasi">Любая</option>
-              <option value="calm" data-en="Calm" data-it="Tranquillo">Спокойная</option>
-              <option value="crosswind" data-en="Crosswind" data-it="Vento al traverso">
-                Боковой ветер
-              </option>
-              <option value="fog" data-en="Fog" data-it="Nebbia">Туман</option>
-              <option value="snow" data-en="Heavy snow" data-it="Neve forte">Сильный снег</option>
-              <option value="thunderstorm" data-en="Thunderstorm" data-it="Temporale">Гроза</option>
-            </select></label
-          >
-          <div class="admin-checks admin-wide">
+        <!-- where2fly has no key yet: to open the section, remove the banner and `inert` (DA-FR-215). -->
+        <div class="admin-off">
+          <p class="admin-off-banner" data-en="Not working" data-it="Non funziona">Не работает</p>
+          <form class="plan-form" data-routes-form novalidate autocomplete="off" inert>
             <label
-              ><input type="checkbox" name="controllers" /><span
-                data-en="Controllers online"
-                data-it="Controllori online"
-                >Диспетчеры онлайн</span
-              ></label
-            ><label
-              ><input type="checkbox" name="event" /><span
-                data-en="VATSIM event"
-                data-it="Evento VATSIM"
-                >Событие VATSIM</span
-              ></label
-            ><label
-              ><input type="checkbox" name="popular" /><span
-                data-en="Popular on VATSIM"
-                data-it="Popolare su VATSIM"
-                >Популярен в VATSIM</span
-              ></label
-            ><label
-              ><input type="checkbox" name="unvisited" /><span
-                data-en="New airports only"
-                data-it="Solo aeroporti nuovi"
-                >Только новые аэропорты</span
-              ></label
+              ><span data-en="Aircraft of the fleet" data-it="Aereo della flotta"
+                >Борт из авиапарка</span
+              ><select name="airframe">
+                <option value="" data-en="Not chosen" data-it="Non scelto">Не выбран</option>
+              </select></label
             >
-          </div>
-          <div class="admin-buttons admin-wide">
-            <button
-              class="button primary"
-              type="submit"
-              data-en="Find routes"
-              data-it="Trova rotte"
+            <label
+              ><span data-en="Aircraft type" data-it="Tipo di aereo">Тип самолёта</span
+              ><select name="aircraft"></select
+            ></label>
+            <label
+              ><span data-en="From, ICAO code" data-it="Da, codice ICAO">Откуда, код ИКАО</span
+              ><input
+                name="departure"
+                maxlength="4"
+                placeholder="LIRN"
+                autocapitalize="characters"
+                required
+            /></label>
+            <label
+              ><span data-en="Where to" data-it="Dove">Куда</span
+              ><select name="area">
+                <option value="" data-en="Anywhere" data-it="Tutto il mondo">Весь мир</option>
+                <option value="domestic" data-en="Same country" data-it="Stesso paese">
+                  Та же страна
+                </option>
+                <option value="EU" data-en="Europe" data-it="Europa">Европа</option>
+                <option value="AS" data-en="Asia" data-it="Asia">Азия</option>
+                <option value="NA" data-en="North America" data-it="Nord America">
+                  Северная Америка
+                </option>
+                <option value="SA" data-en="South America" data-it="Sud America">
+                  Южная Америка
+                </option>
+                <option value="AF" data-en="Africa" data-it="Africa">Африка</option>
+                <option value="OC" data-en="Oceania" data-it="Oceania">Океания</option>
+              </select></label
             >
-              Подобрать
-            </button>
-          </div>
-        </form>
+            <label
+              ><span data-en="In the air from, hours" data-it="In volo da, ore"
+                >В воздухе от, часов</span
+              ><input name="shortest" inputmode="decimal" maxlength="4" value="2" required
+            /></label>
+            <label
+              ><span data-en="In the air up to, hours" data-it="In volo fino a, ore"
+                >В воздухе до, часов</span
+              ><input name="longest" inputmode="decimal" maxlength="4" value="4" required
+            /></label>
+            <label
+              ><span data-en="Weather at the destination" data-it="Meteo a destinazione"
+                >Погода в аэропорту прилёта</span
+              ><select name="weather">
+                <option value="" data-en="Any" data-it="Qualsiasi">Любая</option>
+                <option value="calm" data-en="Calm" data-it="Tranquillo">Спокойная</option>
+                <option value="crosswind" data-en="Crosswind" data-it="Vento al traverso">
+                  Боковой ветер
+                </option>
+                <option value="fog" data-en="Fog" data-it="Nebbia">Туман</option>
+                <option value="snow" data-en="Heavy snow" data-it="Neve forte">Сильный снег</option>
+                <option value="thunderstorm" data-en="Thunderstorm" data-it="Temporale">
+                  Гроза
+                </option>
+              </select></label
+            >
+            <div class="admin-checks admin-wide">
+              <label
+                ><input type="checkbox" name="controllers" /><span
+                  data-en="Controllers online"
+                  data-it="Controllori online"
+                  >Диспетчеры онлайн</span
+                ></label
+              ><label
+                ><input type="checkbox" name="event" /><span
+                  data-en="VATSIM event"
+                  data-it="Evento VATSIM"
+                  >Событие VATSIM</span
+                ></label
+              ><label
+                ><input type="checkbox" name="popular" /><span
+                  data-en="Popular on VATSIM"
+                  data-it="Popolare su VATSIM"
+                  >Популярен в VATSIM</span
+                ></label
+              ><label
+                ><input type="checkbox" name="unvisited" /><span
+                  data-en="New airports only"
+                  data-it="Solo aeroporti nuovi"
+                  >Только новые аэропорты</span
+                ></label
+              >
+            </div>
+            <div class="admin-buttons admin-wide">
+              <button
+                class="button primary"
+                type="submit"
+                data-en="Find routes"
+                data-it="Trova rotte"
+              >
+                Подобрать
+              </button>
+            </div>
+          </form>
+        </div>
         <p data-routes-status role="status"></p>
         <ul class="plans" data-routes-list></ul>
         <p>
@@ -1122,4 +1128,4 @@
     </div>
   </div>
 </dialog>
-<script defer src="../page-shell.js?v=415"></script><script defer src="../glass.js?v=415"></script><script defer src="../site-guide.js?v=415"></script><script defer src="../earth-data.js?v=67"></script><script defer src="../admin-page.js?v=415"></script><script defer src="../pwa.js?v=67"></script><script type="module" src="../request-status.js?v=415"></script></body></html>
+<script defer src="../page-shell.js?v=415"></script><script defer src="../glass.js?v=415"></script><script defer src="../site-guide.js?v=415"></script><script defer src="../earth-data.js?v=67"></script><script defer src="../admin-page.js?v=420"></script><script defer src="../pwa.js?v=67"></script><script type="module" src="../request-status.js?v=415"></script></body></html>
