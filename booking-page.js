@@ -1334,6 +1334,7 @@
   var labels = {
     ru: {
       title: "ПОСАДОЧНЫЙ ТАЛОН",
+      pass: "Посадочный талон",
       flight: "РЕЙС",
       passenger: "ПАССАЖИР",
       cabin: "КЛАСС",
@@ -1365,6 +1366,7 @@
     },
     en: {
       title: "BOARDING PASS",
+      pass: "Boarding pass",
       flight: "FLIGHT",
       passenger: "PASSENGER",
       cabin: "CLASS",
@@ -1396,6 +1398,7 @@
     },
     it: {
       title: "CARTA D’IMBARCO",
+      pass: "Carta d’imbarco",
       flight: "VOLO",
       passenger: "PASSEGGERO",
       cabin: "CLASSE",
@@ -1660,7 +1663,7 @@
         arc: "M206 126 Q336 30 456 120",
         plane: "456 120) rotate(37"
       }) + stamps(facts, [336, 166, -8], [264, 166, -8], [408, 172, 6]) + `<path d="M36 218H636" stroke="${colors.line}"/>` + rows.map(([x, key, width, accent]) => field(x, 244, text[key], facts[key], width, accent, key)).join("") + more.map(([x, key, width]) => field(x, 298, text[key], facts[key], width, void 0, key)).join("") + `<path d="M671 6V348" stroke="${colors.muted}" stroke-dasharray="3 6"/>`,
-      stub: `<rect x="672" width="228" height="348" fill="${colors.stub}"/><rect x="672" width="228" height="6" fill="${colors.blue}"/>` + write(694, 42, "Carta d’imbarco", {
+      stub: `<rect x="672" width="228" height="348" fill="${colors.stub}"/><rect x="672" width="228" height="6" fill="${colors.blue}"/>` + write(694, 42, text.pass, {
         size: 16,
         color: colors.blue,
         font: SERIF,
@@ -1703,7 +1706,7 @@
           key
         );
       }).join("") + stamps(facts, [190, 458, -8], [104, 456, -8], [270, 458, 6]) + `<path d="M0 511H380" stroke="${colors.muted}" stroke-dasharray="3 6"/>`,
-      stub: `<rect y="512" width="380" height="160" fill="${colors.stub}"/>` + write(20, 540, "Carta d’imbarco", {
+      stub: `<rect y="512" width="380" height="160" fill="${colors.stub}"/>` + write(20, 540, text.pass, {
         size: 16,
         color: colors.blue,
         font: SERIF,

@@ -6,7 +6,7 @@
     "src/data/airports.js",
     "src/data/aircraft.js"
   ],
-  "shell": "822644afd2d6a024fed9a64107b69c8b495b2d69aa1cb169c02865b8e805e223",
+  "shell": "d23050e70495987e6f6a6d89cb0f34ea52c7ac3f485cc093c8fbe4d5e6ad7555",
   "extracted": [
     "146f3d382ada4d4f7c8b7e87049f04e26073b78bff59e5588930000a7fa435e8",
     "288538bb0cd359a8c43fe7c2ceb1224e54a8cfbba0b748329940e17ec266bb67",
@@ -28,7 +28,7 @@
     "ffae6ebc5aaca7be066dae7edf2239f9c9c6e0e520a3c9cb8da94611868ef704"
   ],
   "static": {
-    "index.html": "579ed6eae047c5c14b0898a81223c62093a23a96637abc0d2c3349afe2cf9b00"
+    "index.html": "fb7a0b9170725ab81fbc36ca25b490bec1f9f88df4a16652a6133d5d2af0e55b"
   },
   "renderer": "4663c6a262174f5f6ca6e629ea12a23ff5573d71dd1e973d0ed695ac86e5339f",
   "stylesheet": "ee568977949bbae9d8e812aa6d7204641c6c716049667cb348c1aa384f96514e",

@@ -1,4 +1,4 @@
-// TCS-HANGAR-06: the choice of the hangar, the paint of real aircraft and the place of the wing.
+// TCS-HANGAR-07 to 09: the choice of the hangar, the paint of real aircraft and the place of the wing.
 const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
 const page = readFileSync('src/pages/fleet.html', 'utf8');

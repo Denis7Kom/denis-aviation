@@ -255,7 +255,7 @@ export default {
       (await handleEmailChannel(request, env)) ??
       (await handleSaleTopic(request, env)) ??
       (await handleForget(request, env)) ??
-      handleBrowserPush(request, env)
+      handleBrowserPush(request, env, fetch, googleToken)
     );
   },
   async scheduled(_event, env, ctx) {

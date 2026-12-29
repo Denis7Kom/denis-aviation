@@ -21,15 +21,19 @@ const assert = require('node:assert/strict');
   const values = (svg) => [...svg.matchAll(/<text[^>]*>([^<]*)<\/text>/g)].map(([, text]) => text);
 
   // TCS-PASS-01: all stored values are on both layouts in every language.
-  for (const [language, cabin, time, stamp] of [
-    ['ru', 'Бизнес', '10 ч 35 мин', 'ПОДТВЕРЖДЁН'],
-    ['en', 'Business', '10 h 35 min', 'CONFIRMED'],
-    ['it', 'Business', '10 h 35 min', 'CONFERMATO'],
+  for (const [language, cabin, time, stamp, name] of [
+    ['ru', 'Бизнес', '10 ч 35 мин', 'ПОДТВЕРЖДЁН', 'Посадочный талон'],
+    ['en', 'Business', '10 h 35 min', 'CONFIRMED', 'Boarding pass'],
+    ['it', 'Business', '10 h 35 min', 'CONFERMATO', 'Carta d’imbarco'],
   ])
     for (const layout of ['wide', 'tall']) {
       const shown = values(passSvg(passFacts(ticket, language, { gate: 'B42' }), { layout }));
       for (const value of ['EGLL', 'KLAX', 'Marco Rossi', '12A', 'B42', 'B77W', cabin, time, stamp])
         assert.ok(shown.includes(value), `${language} ${layout}: ${value}`);
+      // TCS-PASS-06: the stub has the language of the site, not always Italian.
+      assert.ok(shown.includes(name), `${language} ${layout}: ${name}`);
+      assert.equal(shown.includes('Carta d’imbarco'), language === 'it');
+      if (language !== 'ru') assert.ok(!shown.some((value) => /[а-яё]/i.test(value)));
       assert.ok(shown.some((value) => value.includes('2026')));
       assert.ok(shown.some((value) => value.endsWith('2A9F04CD')));
       assert.ok(!shown.some((value) => ['ПРИБЫЛ', 'ARRIVED', 'ARRIVATO'].includes(value)));

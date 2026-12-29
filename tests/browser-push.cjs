@@ -57,7 +57,44 @@ async function main() {
   assert.equal((await call('a', device('a'), 'https://other.test')).status, 403);
   for (const identity of ['a', 'b', 'c'])
     assert.equal((await call(identity, device(identity))).status, 200);
-  assert.equal((await call('c', device('b'))).status, 409);
+  // TCS-NOT-20: the device goes to the account that signs in on it, without what waits for the other.
+  const owners = () =>
+    sqlite
+      .prepare('SELECT uid FROM browser_devices ORDER BY uid')
+      .all()
+      .map(({ uid }) => uid);
+  sqlite
+    .prepare("INSERT INTO browser_delivery (token, request_id, kind) VALUES (?, 'r', 'status')")
+    .run(device('b'));
+  assert.equal((await call('c', device('b'))).status, 200);
+  assert.deepEqual(owners(), ['admin', 'unrelated', 'unrelated']);
+  assert.equal(sqlite.prepare('SELECT count(*) n FROM browser_delivery').get().n, 0);
+  assert.equal((await call('b', device('b'))).status, 200);
+  assert.deepEqual(owners(), ['admin', 'owner', 'unrelated']);
+  // TCS-NOT-19: a test notice goes at once, and only to a device of the same account.
+  const checked = [];
+  const check = (id, token, status = 200) =>
+    handleBrowserPush(
+      new Request('https://worker.test/push/test', {
+        method: 'POST',
+        headers: { Origin: origin, Authorization: `Bearer ${id.repeat(120)}` },
+        body: JSON.stringify({ token }),
+      }),
+      env,
+      async (url, options) => {
+        const body = JSON.parse(options.body);
+        if (!url.endsWith('/messages:send'))
+          return Response.json({ users: [identities[body.idToken[0]]] });
+        checked.push([body.message.token, body.message.data]);
+        return Response.json({}, { status });
+      },
+      async () => 'google',
+    );
+  assert.equal((await check('b', device('b'))).status, 200);
+  assert.deepEqual(checked, [[device('b'), { kind: 'test', requestId: '', language: 'ru' }]]);
+  assert.equal((await check('c', device('b'))).status, 404);
+  assert.equal(checked.length, 1);
+  assert.equal((await check('b', device('b'), 503)).status, 502);
   const name =
     'projects/denis-komarov---aviation/databases/(default)/documents/flightRequests/test';
   const doc = {
