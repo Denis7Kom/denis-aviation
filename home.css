@@ -172,14 +172,24 @@
 }
 
 /* Tiles */
-.fleet-scale {
-  width: 100%;
-  overflow: visible;
-  fill: #8fc4f5;
-}
-.explore-chips {
+.hangar-types {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(64px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(70px, 1fr));
+  gap: 14px 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.hangar-types li {
+  display: grid;
+  grid-template-rows: 42px auto;
+  gap: 6px;
+  place-items: center;
+  font: 13px/1.3 var(--mono);
+  letter-spacing: -0.02em;
+}
+.plane-icon {
+  fill: #8fc4f5;
 }
 .explore-pair {
   display: grid;
@@ -311,10 +321,10 @@
     animation-delay: -1.6s !important;
   }
   @supports (animation-timeline: view()) {
-    html:not(.motion-off) .fleet-scale path {
+    html:not(.motion-off) .plane-icon {
       animation: taxi-in linear both;
       animation-timeline: view();
-      animation-range: entry calc(20% + var(--order) * 12%) cover calc(26% + var(--order) * 5%);
+      animation-range: entry 0% cover 18%;
     }
     html:not(.motion-off) .climb-plane {
       animation: way-flown linear both;
@@ -436,7 +446,7 @@
 @keyframes taxi-in {
   from {
     opacity: 0;
-    transform: translateY(60px);
+    transform: translateY(16px);
   }
 }
 @keyframes way-flown {

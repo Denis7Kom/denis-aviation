@@ -23,11 +23,16 @@ order.forEach((needle, i) => {
 const log = main.match(/<ul class="explore-list">([\s\S]*?)<\/ul>/)[1];
 assert.equal(log.match(/<li>/g).length, 3, 'three latest flights');
 assert.ok(log.includes('RJFF → BIKF'), 'latest flight from the log');
-assert.equal(
-  main.match(/<ul class="explore-chips">([\s\S]*?)<\/ul>/)[1].match(/<li>/g).length,
-  6,
-  'six aircraft in the hangar tile',
+const hangar = main.match(/<ul class="hangar-types">([\s\S]*?)<\/ul>/)[1];
+const icons = [...hangar.matchAll(/width="(\d+)"[\s\S]*?<\/svg\s*>\s*([A-Z\d]+)/g)];
+const captions = (large) =>
+  icons.filter(([, size]) => size > 30 === large).map(([, , name]) => name);
+assert.deepEqual(captions(true), ['A330', 'A350', 'A380', 'B747', 'B767', 'B777', 'B787']);
+assert.deepEqual(
+  captions(false).join(' '),
+  'A318 A319 A320 A321 B737 E170 E175 E190 E195 CRJ550ER CRJ750 CRJ900ER CRJ1000ER',
 );
+assert.equal(new Set(icons.map(([, size]) => size)).size, 2, 'a small and a large icon');
 const map = main.match(/class="explore-mini-map"[\s\S]*?<\/svg>/)[0];
 assert.equal(map.match(/<circle /g).length, 68, 'every airport is on the map');
 assert.match(map, /class="mini-map-land"\s+d="M[\d. LMZ]{5000,}"/, 'the map has land');

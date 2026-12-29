@@ -71,11 +71,16 @@
     display: grid;
     grid-template-columns: minmax(0, 760px);
     justify-content: center;
+    gap: 24px;
     margin-top: 28px;
   }
   .request-from {
     margin-bottom: 6px !important;
     font-size: 14px;
+  }
+  .request-from {
+    display: flex;
+    gap: 22px;
   }
   .request-from a {
     display: inline-flex;
@@ -89,28 +94,23 @@
     content: '←';
   }
   .request-views {
-    display: inline-flex;
-    gap: 6px;
-    margin-top: 22px;
-    padding: 5px;
-    border: 1px solid #1f3252;
-    border-radius: 999px;
-    background: #0c1728;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 20px;
   }
   .request-views a {
     display: inline-flex;
     align-items: center;
     min-height: 42px;
     padding: 0 18px;
+    border: 1px solid #4a658e;
     border-radius: 999px;
-    color: #b9c8de;
+    background: #0c1728;
+    color: #e4edf8;
     font-size: 14px;
     font-weight: 600;
     text-decoration: none;
-  }
-  .request-views a[aria-current] {
-    background: #1b3963;
-    color: #fff;
   }
   .card {
     min-width: 0;
@@ -133,8 +133,14 @@
   }
   #new-request,
   #list-panel {
-    /* The title is above the target of a link: the page opens from its top. */
-    scroll-margin-top: 1200px;
+    scroll-margin-top: 110px;
+  }
+  @media (min-width: 1081px) {
+    #new-request,
+    #list-panel {
+      /* Both are in sight: a link to either opens the page from its top. */
+      scroll-margin-top: 1200px;
+    }
   }
   .card h2 {
     margin: 0 0 8px;
@@ -153,8 +159,7 @@
     gap: 20px 16px;
     margin-top: 24px;
   }
-  .form-wide,
-  .request-apron-photo {
+  .form-wide {
     grid-column: 1 / -1;
   }
   label,
@@ -755,15 +760,41 @@
   color: #ff8f8f;
 }
 
-/* Two views of the page (DA-FR-256): the form of «Рейсы» and the list of «Кабинет». A guest has
-   only the form. */
-.requests-page[data-view='list'] .grid:not(.is-guest) {
-  grid-template-columns: minmax(0, 980px);
+/* The form and the earlier requests are on one screen (DA-FR-256): side by side on a computer, one
+   under the other on a phone and a tablet. A guest has the form only. */
+.requests-page .form-card {
+  container-type: inline-size;
 }
-.requests-page[data-view='form'] :is(#list-panel, .of-list),
-.requests-page[data-view='list'] .grid:is(.is-waiting, :not(.is-guest)) > #new-request,
-.requests-page[data-view='list']:not(:has(.is-guest:not(.is-waiting))) .of-form,
-.requests-page[data-view='list']:has(.is-guest:not(.is-waiting)) .of-list,
-.requests-page:has(.grid.is-guest) .request-views {
+@container (max-width: 460px) {
+  .requests-page .form-card form {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.requests-page:has(.grid.is-guest) main .request-views {
   display: none;
+}
+@media (min-width: 1081px) {
+  .requests-page .grid:not(.is-guest) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+  .requests-page main .request-views {
+    display: none;
+  }
+}
+
+/* The sky above the clouds behind the page (DA-FR-293); the text on it keeps its contrast. */
+.requests-page::before {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(#05080ecc, #05080e8c 34%, #05080eb8 70%, #05080ef2),
+    #12101c url('assets/podium-sky.webp') 50% 0 / cover;
+  content: '';
+}
+@media (forced-colors: active), (prefers-contrast: more) {
+  .requests-page::before {
+    display: none;
+  }
 }

@@ -798,3 +798,23 @@
     background: Highlight;
   }
 }
+
+/* An enroute chart in a night sky behind the page (DA-FR-293). It is dim, so that text keeps its
+   contrast, and it stands still. */
+body:has(.admin-panel)::before {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(70% 60% at 88% -8%, #2c63b080, #2c63b000),
+    radial-gradient(60% 50% at -6% 104%, #7a4a2a5c, #7a4a2a00),
+    linear-gradient(90deg, #071226e6, #07122600 28%),
+    url('assets/airway-chart.svg') 50% 0 / cover no-repeat,
+    linear-gradient(170deg, #0a1a35, #060c19 58%, #070a13);
+  content: '';
+}
+@media (forced-colors: active), (prefers-contrast: more) {
+  body:has(.admin-panel)::before {
+    display: none;
+  }
+}

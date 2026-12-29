@@ -4,7 +4,7 @@ import { dirname } from 'node:path';
 import { runInNewContext } from 'node:vm';
 import { pageFiles, parts as pieces, requestPath, routes } from '../src/pages/routes.mjs';
 import { flights } from '../src/data/flights.js';
-import { fleet } from '../src/data/aircraft.js';
+import { hangarTypes } from '../src/data/hangar-types.js';
 import { airports } from '../src/data/airports.js';
 
 const origin = 'https://denis7kom.github.io/denis-aviation/';
@@ -43,24 +43,19 @@ const plural = (n, [one, few, many]) =>
     : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20)
       ? few
       : many;
-// The fleet from above, all aircraft to one scale (DA-FR-261): length, span and the width of the
-// body come from src/data/aircraft.js, one unit is one metre.
-function fleetToScale() {
-  let x = 0;
-  const one = ({ len, span, r }, index) => {
-    const middle = x + span / 2;
-    x += span + 7;
-    const at = (side, along) => `${(side * 1).toFixed(1)} ${(along * len).toFixed(1)}`;
-    const half = span / 2;
-    const tail = span * 0.17;
-    const engine = half * 0.34;
-    const side = (s) =>
-      `M${at(s * r, 0.36)}L${at(s * half, 0.6)}V${(0.635 * len).toFixed(1)}L${at(s * r, 0.56)}ZM${at(s * r * 0.6, 0.87)}L${at(s * tail, 0.955)}V${(0.985 * len).toFixed(1)}L${at(s * r * 0.4, 0.95)}ZM${at(s * engine - r * 0.45, 0.4)}h${(r * 0.9).toFixed(1)}v${(r * 2.4).toFixed(1)}h${(-r * 0.9).toFixed(1)}Z`;
-    const body = `M0 0C${at(r, 0.02)} ${at(r, 0.08)} ${at(r, 0.12)}V${(0.72 * len).toFixed(1)}C${at(r, 0.85)} ${at(r * 0.4, 0.97)} 0 ${len}C${at(-r * 0.4, 0.97)} ${at(-r, 0.85)} ${at(-r, 0.72)}V${(0.12 * len).toFixed(1)}C${at(-r, 0.08)} ${at(-r, 0.02)} 0 0Z`;
-    return `<g transform="translate(${middle.toFixed(1)} ${(76 - len).toFixed(1)})"><path style="--order: ${index}" d="${side(1)}${side(-1)}${body}" /></g>`;
+// One plain aircraft from above in two standard sizes, small and large (DA-FR-261): the right half
+// and its mirror image.
+const planeIcon = {
+  small: { size: 26, wing: 'L22.5 16.5V18.8L14 16.4' },
+  large: { size: 42, wing: 'L23.6 17.4V19.4L14 16.2' },
+};
+function hangarTile() {
+  const icon = (kind = 'small') => {
+    const { size, wing } = planeIcon[kind];
+    const half = `<path d="M11.9 1H12C13.3 1 14 2.6 14 4.6V9.6${wing}L13.4 20.2L16.6 22.4V23.9L12 22.9H11.9Z"`;
+    return `<svg class="plane-icon" width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true">${half} />${half} transform="matrix(-1 0 0 1 24 0)" /></svg>`;
   };
-  const drawn = fleet.map(one).join('');
-  return `<svg class="fleet-scale" viewBox="0 0 ${(x - 7).toFixed(1)} 78" aria-hidden="true">${drawn}</svg>`;
+  return `<ul class="hangar-types">${hangarTypes.map(([name, kind]) => `<li>${icon(kind)}${name}</li>`).join('')}</ul>`;
 }
 // Scripts run only from the site and from Google, which serves Firebase and its sign-in (DA-FR-267).
 const csp = [
@@ -90,12 +85,12 @@ function homeExplore(fragment, gallery, land) {
         `<li><a href="destinations/?route=${index}#logbook"><b>${from} → ${to}</b><span>${escape(aircraft)} · <span ${local(hoursMinutes(duration))}</span></span></a></li>`,
     )
     .join('')}</ul>`;
-  const n = fleet.length;
+  const n = hangarTypes.length;
   const fleetTile = `<h3 ${local([
-    `${n} ${plural(n, ['самолёт', 'самолёта', 'самолётов'])} в ангаре`,
-    `${n} aircraft in the hangar`,
-    `${n} aerei nell’hangar`,
-  ])}</h3>${fleetToScale()}<ul class="explore-chips">${fleet.map(({ code }) => `<li>${code}</li>`).join('')}</ul>`;
+    `${n} ${plural(n, ['тип', 'типа', 'типов'])} самолётов`,
+    `${n} aircraft types`,
+    `${n} tipi di aereo`,
+  ])}</h3>${hangarTile()}`;
   // Land from earth-data.js, thinned out for a map of a few hundred pixels: a point is kept when
   // it is at least one degree away from the one before, a ring when four points are left.
   const coast = land
@@ -347,17 +342,17 @@ ${navigation(page, root)}
       .replace(
         'style.css?v=cmel-links-96',
         page === 'account'
-          ? 'style.css?v=account-363'
+          ? 'style.css?v=account-364'
           : page === 'home' || page === 'flights'
-            ? 'style.css?v=booking-363'
-            : 'style.css?v=live-363',
+            ? 'style.css?v=booking-364'
+            : 'style.css?v=live-364',
       );
     const parts = partsOf(page);
     if (!parts.includes('resources'))
       pageHead = pageHead.replace(/<link[^>]*aviation-resources\.css[^>]*>/, '');
-    if (page === 'home') pageHead += `<link rel="stylesheet" href="./home.css?v=363">`;
-    if (page === 'admin') pageHead += `<link rel="stylesheet" href="${root}admin.css?v=363">`;
-    pageHead += `<link rel="stylesheet" href="${root}glass.css?v=363">`;
+    if (page === 'home') pageHead += `<link rel="stylesheet" href="./home.css?v=364">`;
+    if (page === 'admin') pageHead += `<link rel="stylesheet" href="${root}admin.css?v=364">`;
+    pageHead += `<link rel="stylesheet" href="${root}glass.css?v=364">`;
     if (page !== 'home') {
       const title = escape(route.label[1] + ' — Denis Aviation');
       pageHead = pageHead
@@ -376,9 +371,9 @@ ${navigation(page, root)}
     const script = (src, module = false) =>
       `<script ${module ? 'type="module"' : 'defer'} src="${root}${src}"></script>`;
     const assets = [
-      'page-shell.js?v=363',
-      'glass.js?v=363',
-      'site-guide.js?v=363',
+      'page-shell.js?v=364',
+      'glass.js?v=364',
+      'site-guide.js?v=364',
       ...parts.flatMap((part) => (routes[part] ?? pieces[part]).scripts ?? []),
       'pwa.js?v=67',
     ].filter(
@@ -407,7 +402,7 @@ ${navigation(page, root)}
 ${siteHeader(page, root)}
 <main id="main" tabindex="-1">${heading}${main.trim().replaceAll('{{root}}', root)}</main>
 ${publicFooter}${guide.trim()}
-${assets.map((src) => script(src)).join('')}${script('request-status.js?v=363', true)}</body></html>
+${assets.map((src) => script(src)).join('')}${script('request-status.js?v=364', true)}</body></html>
 `,
     );
   }
