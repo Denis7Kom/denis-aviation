@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict');
 const { bookingWorld } = require('./helpers/booking-world.cjs');
 
-// TCS-STAMP-01 to 03: the signed stamps of a ticket (DA-FR-320 to 322).
+// TCS-STAMP-01 to 04: the signed stamps of a ticket (DA-FR-320 to 322, 326).
 (async () => {
   const world = await bookingWorld();
   const { passFacts, passSvg } = await import('../src/booking/boarding-pass.js');
@@ -136,6 +136,44 @@ const { bookingWorld } = require('./helpers/booking-world.cjs');
     const { w, flight, ticket } = await checked();
     await w.publish({ ...flight, time: '15:00', confirmed: 2 });
     lacks(await ticket(), 'ВЫЛЕТ РАЗРЕШЁН');
+  }
+  // TCS-STAMP-04: each new stamp moves once on a device; a second release is a new stamp.
+  {
+    const saved = new Map();
+    globalThis.localStorage = {
+      getItem: (key) => saved.get(key) ?? null,
+      setItem: (key, value) => saved.set(key, value),
+    };
+    const { seenStamps } = await import('../src/booking/ticket-view.js');
+    const { ticket } = await checked();
+    const signed = await ticket();
+    let take = seenStamps();
+    assert.deepEqual(take({ ...signed, released: undefined }), [], 'no signed stamp');
+    assert.deepEqual(take(signed), ['released']);
+    assert.deepEqual(take(signed), []);
+    take = seenStamps();
+    assert.deepEqual(take(signed), [], 'once per device');
+    const airframeChange = { from: 'EI-DKO', to: 'EI-DKA', at: evening };
+    const again = { ...signed, airframeChange, releasedAt: signed.releasedAt + 60_000 };
+    assert.deepEqual(take(again), ['replaced', 'released']);
+    assert.deepEqual(take({ ...again, status: 'cancelled', released: undefined }), ['cancelled']);
+    globalThis.localStorage.setItem = () => {
+      throw new Error('blocked');
+    };
+    saved.clear();
+    take = seenStamps();
+    assert.deepEqual(take(signed), ['released']);
+    assert.deepEqual(take(signed), [], 'without the storage once per page');
+    // The movement finds the stamp, the name and the time in the drawing.
+    for (const [kind, value] of [
+      ['released', signed],
+      ['replaced', again],
+      ['cancelled', { ...signed, status: 'cancelled', cancelledAt: evening }],
+    ])
+      for (const layout of ['wide', 'tall']) {
+        const mark = draw(value, 'ru', layout).split(`data-stamp="${kind}"`)[1];
+        assert.match(mark, /class="pass-name">[^<]+<.*class="pass-time">[^<]+UTC</);
+      }
   }
   // A long name and markup stay inside the stamp.
   const { ticket } = await checked();
