@@ -1367,10 +1367,13 @@
   }
   async function load() {
     if (!near || busy || document.hidden) return;
+    if (await refresh()) root.closest("section").removeAttribute("data-await-vote");
+  }
+  async function refresh() {
     base ??= await serviceAddress(AbortSignal.timeout(15e3)).catch(() => null);
-    if (!base) return;
+    if (!base) return false;
     const answer = await request(base, "/vote").catch(() => null);
-    if (!answer || busy) return;
+    if (!answer || busy) return false;
     const other = answer.vote?.id !== vote?.id;
     vote = answer.vote;
     if (other) await readMine();
@@ -1385,6 +1388,7 @@
         render();
       }).catch(() => {
       });
+    return true;
   }
   async function choose(airport) {
     busy = true;

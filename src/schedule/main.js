@@ -163,6 +163,7 @@ async function load() {
   failed = !fresh;
   if (fresh) ({ flights, journeys } = fresh);
   render();
+  if (fresh) root.removeAttribute('data-await-flights');
 }
 
 document.addEventListener('aviation:language', render);

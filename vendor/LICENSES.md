@@ -10,6 +10,10 @@ Parts of these packages are inside the bundles of the site ([ADR-16](../docs/DEC
 | MapLibre GL JS (`maplibre-gl`)                                   | 6.23.1                     | BSD-3-Clause | `replay-map.js`, `maplibre-gl/maplibre-gl-worker.js` |
 | D3 Force (`d3-force`, `d3-dispatch`, `d3-quadtree`, `d3-timer`)  | 3.0.1, 3.0.2, 3.0.2, 3.0.2 | ISC          | `flight-log-page.js`                                 |
 | Xterm.js (`@xterm/xterm`)                                        | 6.0.0                      | MIT          | `console-terminal.js`                                |
+| Manrope (`@fontsource-variable/manrope`)                         | 5.3.2                      | OFL-1.1      | `fonts/manrope-*.woff2`                              |
+| IBM Plex Mono (`@fontsource/ibm-plex-mono`)                      | 5.3.2                      | OFL-1.1      | `fonts/plex-mono-*.woff2`                            |
+
+The texts for the fonts are in [fonts/MANROPE-OFL.txt](fonts/MANROPE-OFL.txt) and [fonts/PLEX-MONO-OFL.txt](fonts/PLEX-MONO-OFL.txt).
 
 The texts for MapLibre GL JS and the packages inside it are in [maplibre-gl/LICENSES.txt](maplibre-gl/LICENSES.txt).
 
