@@ -6,6 +6,7 @@ import { pageFiles, parts as pieces, requestPath, routes } from '../src/pages/ro
 import { flights } from '../src/data/flights.js';
 import { hangarTypes } from '../src/data/hangar-types.js';
 import { airports } from '../src/data/airports.js';
+import { resources, resourcesNote, resourcesTitle } from '../src/data/resources.mjs';
 
 const origin = 'https://denis7kom.github.io/denis-aviation/';
 const read = async (path) => (await readFile(path, 'utf8')).replace(/\r\n/g, '\n');
@@ -22,7 +23,7 @@ const local = ([ru, en, it], attrs = '') =>
   `data-en="${escape(en)}" data-it="${escape(it)}"${attrs}>${escape(ru)}`;
 const text = {
   cabinet: ['Кабинет', 'Cabinet', 'Area personale'],
-  search: ['Поиск', 'Search', 'Cerca'],
+  newTab: ['Откроется в новой вкладке', 'Opens in a new tab', 'Si apre in una nuova scheda'],
 };
 const topPassengers =
   '<section data-top-passengers class="booking-ticket" aria-live="polite" hidden></section>';
@@ -159,11 +160,36 @@ function homeExplore(fragment, gallery, land) {
     .replace('{{radar-ticks}}', ticks)
     .replace('<!--home-gallery-->', photos);
 }
+// The links at the end of a section (DA-FR-325): one group, or several under a common title.
+function resourceLinks(page) {
+  const groups = resources[page];
+  if (!groups) return '';
+  const cards = ({ links }) =>
+    `<div class="resource-grid">${links
+      .map(
+        ([name, address, about]) =>
+          `<a class="resource-card" href="${address}" target="_blank" rel="noopener noreferrer"><span class="resource-copy"><strong>${name}</strong><span ${local(about)}</span><span class="sr-only" ${local(text.newTab)}</span></span><span class="resource-arrow" aria-hidden="true">↗</span></a>`,
+      )
+      .join('')}</div>`;
+  const [only] = groups;
+  const several = groups.length > 1;
+  const id = several ? 'resources' : only.id;
+  const body = several
+    ? groups
+        .map(
+          (group) =>
+            `<section class="resource-group" id="${group.id}" aria-labelledby="${group.id}-title"><h3 id="${group.id}-title" ${local(group.title)}</h3>${cards(group)}</section>`,
+        )
+        .join('')
+    : `<div class="resource-group">${cards(only)}</div>`;
+  return `
+<div class="wrap resources-page"><section class="aviation-resources" id="${id}" aria-labelledby="${id}-title"><h2 id="${id}-title" ${local(several ? resourcesTitle : only.title)}</h2><div class="resource-groups">${body}</div><aside class="resource-note">${resourcesNote.map((note) => `<p ${local(note)}</p>`).join('')}</aside></section></div>`;
+}
 const ids = (markup) => [...markup.matchAll(/\sid="([^"]+)"/g)].map(([, id]) => id);
 
 export async function buildPages({ version, check = false }) {
   const names = [
-    ...Object.keys(routes).filter((page) => page !== 'tickets'),
+    ...Object.keys(routes).filter((page) => !['tickets', 'resources'].includes(page)),
     ...Object.keys(pieces),
   ];
   const [head, footer, guide, request, bookingArticle, ...sections] = await Promise.all(
@@ -205,7 +231,10 @@ export async function buildPages({ version, check = false }) {
         .map((part) => fragments[part])
         .join('\n'),
     ]);
+  // Former parts of the help page that stand on the home page now (DA-FR-255).
+  const nowHome = new Set(ids(fragments.pilot + fragments.contact));
   Object.assign(fragments, Object.fromEntries(joined));
+  for (const page of Object.keys(resources)) fragments[page] += resourceLinks(page);
   const isRedirect = (page) => !routes[page] || Boolean(routes[page].redirect);
   const anchors = new Map(
     Object.entries(fragments)
@@ -218,8 +247,13 @@ export async function buildPages({ version, check = false }) {
     const own = new Set(ids(fragments[here]));
     return Object.fromEntries(
       [...anchors]
-        .filter(([id, page]) => page !== 'home' && page !== here && !own.has(id))
-        .map(([id, page]) => [id, (root === './' ? '' : root) + routes[page].path]),
+        .filter(
+          ([id, page]) => (page !== 'home' || nowHome.has(id)) && page !== here && !own.has(id),
+        )
+        .map(([id, page]) => [
+          id,
+          (root === './' ? '' : root) + (page === 'home' ? '' : routes[page].path),
+        ]),
     );
   };
   const save = async (file, source) => {
@@ -233,9 +267,8 @@ export async function buildPages({ version, check = false }) {
   };
 
   // Four equal sections (DA-FR-254). «Главная» is the logo, on a phone also the first button;
-  // the game leaves the phone bar, «Справка» is the «?» button.
-  const sectionOf = (page) =>
-    page === 'about' ? 'help' : ['account', 'requests'].includes(page) ? 'cabinet' : page;
+  // «Справка» is a link at the bottom of the page.
+  const sectionOf = (page) => (['account', 'requests'].includes(page) ? 'cabinet' : page);
   const icons = {
     fleet:
       '<path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z" />',
@@ -245,11 +278,30 @@ export async function buildPages({ version, check = false }) {
     game: '<circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="4.5" /><path d="M12 12l6-6" />',
     cabinet:
       '<circle cx="12" cy="12" r="9" /><circle cx="12" cy="10" r="3" /><path d="M6.5 18c1.2-2.2 3-3 5.5-3s4.3.8 5.5 3" />',
-    guide:
-      '<circle cx="12" cy="12" r="9" /><path d="M9.6 9.6a2.5 2.5 0 1 1 3.6 2.2c-.8.4-1.2.9-1.2 1.8M12 16.8v.1" />',
   };
   const icon = (name) =>
     `<svg class="nav-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[name]}</svg>`;
+
+  // The menu of the profile (DA-FR-323): each item leads to its own page. request-status.js shows
+  // the items of the signed-in person and asks for the nearest ticket.
+  function profileMenu(root, current) {
+    const item = (path, words, attrs = '') =>
+      `<a href="${root}${path}"${attrs} ${local(words)}</a>`;
+    return `<details class="profile"><summary class="nav-cabinet"${current}>${icon('cabinet')}<span class="cabinet-label" ${local(text.cabinet)}</span><svg class="cabinet-arrow" viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2.5 4.5 3.5 3.5 3.5-3.5" /></svg></summary><div class="profile-menu">
+    <div data-profile-signed hidden><div class="profile-person"><span data-profile-face></span><p><b data-profile-name></b><span data-profile-tier></span></p></div>
+    <div class="profile-ticket" data-profile-ticket aria-live="polite"></div>
+    ${item('account/', ['Мой кабинет', 'My cabinet', 'La mia area'])}
+    ${item('requests.html#list-panel', ['Мои заявки', 'My requests', 'Le mie richieste'])}
+    ${item('admin/', ['Админка', 'Admin', 'Admin'], ' data-profile-admin hidden')}
+    <button type="button" data-profile-signout ${local(['Выйти', 'Sign out', 'Esci'])}</button></div>
+    <div data-profile-guest><p ${local([
+      'Войдите, и здесь появится ваш ближайший билет.',
+      'Sign in, and your nearest ticket will be here.',
+      'Accedi, e qui vedrai il tuo prossimo biglietto.',
+    ])}</p>
+    ${item('account/', ['Войти', 'Sign in', 'Accedi'], ' class="profile-enter"')}</div>
+    </div></details>`;
+  }
 
   // One control, one place (DA-FR-302): the sections and «Кабинет». The logo is the way home.
   function navigation(page, root) {
@@ -262,7 +314,7 @@ export async function buildPages({ version, check = false }) {
     ${section('fleet')}
     ${section('destinations', 'routes')}
     ${section('game')}</div>
-    <a class="nav-cabinet" href="${root}${routes.account.path}"${current('cabinet')}>${icon('cabinet')}<span class="cabinet-label" ${local(text.cabinet)}</span></a>
+    ${profileMenu(root, current('cabinet'))}
     </nav>`;
   }
 
@@ -275,7 +327,7 @@ export async function buildPages({ version, check = false }) {
   ) => `<div class="progress" aria-hidden="true"></div><a class="skip" href="#main" data-en="Skip to content" data-it="Vai al contenuto">К содержанию</a>
 <header><div class="wrap header-inner"><a class="brand" href="${root}" aria-label="Denis Komarov Virtual Aviation — на главную" data-aria-ru="Denis Komarov Virtual Aviation — на главную" data-aria-en="Denis Komarov Virtual Aviation home" data-aria-it="Denis Komarov Virtual Aviation, pagina iniziale"><img src="${root}favicon.svg" width="38" height="38" alt=""><div><strong>DENIS KOMAROV</strong> <small>VIRTUAL AVIATION</small></div></a>
 ${navigation(page, root)}
-<div class="controls"><button type="button" id="search-open" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K" aria-label="Поиск по сайту" data-aria-ru="Поиск по сайту" data-aria-en="Search the site" data-aria-it="Cerca nel sito"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="m15.5 15.5 5 5" /></svg><span aria-hidden="true" ${local(text.search)}</span><kbd aria-hidden="true">Ctrl K</kbd></button>${languageMenu}<a id="help-open" href="${root}${routes.about.path}"${sectionOf(page) === 'help' ? ' aria-current="page"' : ''} aria-label="Справка" data-aria-ru="Справка" data-aria-en="Help" data-aria-it="Aiuto">${icon('guide')}</a></div>
+<div class="controls"><button type="button" id="search-open" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K" aria-label="Поиск по сайту" data-aria-ru="Поиск по сайту" data-aria-en="Search the site" data-aria-it="Cerca nel sito"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="m15.5 15.5 5 5" /></svg><kbd aria-hidden="true">Ctrl K</kbd></button>${languageMenu}</div>
 </div></header>`;
 
   const redirectPage = (route) => {
@@ -319,17 +371,17 @@ ${navigation(page, root)}
       .replace(
         'style.css?v=cmel-links-96',
         page === 'account'
-          ? 'style.css?v=account-448'
+          ? 'style.css?v=account-450'
           : page === 'home' || page === 'flights'
-            ? 'style.css?v=booking-448'
-            : 'style.css?v=live-448',
+            ? 'style.css?v=booking-450'
+            : 'style.css?v=live-450',
       );
     const parts = partsOf(page);
-    if (!parts.includes('resources'))
+    if (!resources[page])
       pageHead = pageHead.replace(/<link[^>]*aviation-resources\.css[^>]*>/, '');
-    if (page === 'home') pageHead += `<link rel="stylesheet" href="./home.css?v=448">`;
+    if (page === 'home') pageHead += `<link rel="stylesheet" href="./home.css?v=450">`;
     if (page === 'admin') pageHead += `<link rel="stylesheet" href="${root}admin.css?v=440">`;
-    pageHead += `<link rel="stylesheet" href="${root}glass.css?v=448">`;
+    pageHead += `<link rel="stylesheet" href="${root}glass.css?v=450">`;
     if (page !== 'home') {
       const title = escape(route.label[1] + ' — Denis Aviation');
       pageHead = pageHead
@@ -348,9 +400,9 @@ ${navigation(page, root)}
     const script = (src, module = false) =>
       `<script ${module ? 'type="module"' : 'defer'} src="${root}${src}"></script>`;
     const assets = [
-      'page-shell.js?v=448',
-      'glass.js?v=448',
-      'site-guide.js?v=448',
+      'page-shell.js?v=450',
+      'glass.js?v=450',
+      'site-guide.js?v=450',
       ...parts.flatMap((part) => (routes[part] ?? pieces[part]).scripts ?? []),
       'pwa.js?v=67',
     ].filter(
@@ -379,7 +431,7 @@ ${navigation(page, root)}
 ${siteHeader(page, root)}
 <main id="main" tabindex="-1">${heading}${main.trim().replaceAll('{{root}}', root)}</main>
 ${publicFooter}${guide.trim()}
-${assets.map((src) => script(src)).join('')}${script('request-status.js?v=448', true)}</body></html>
+${assets.map((src) => script(src)).join('')}${script('request-status.js?v=450', true)}</body></html>
 `,
     );
   }

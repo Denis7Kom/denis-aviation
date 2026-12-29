@@ -67,3 +67,23 @@ Owner, 29.12.2026: four tiles of the «Кабинет» menu led to two pages, a
 | Bottom bar             | Home, Flights, Aircraft, Routes, Cabinet             | Flights, Aircraft, Routes, Game, Cabinet                         |
 
 No address changes. The page of requests keeps the form and the list on one screen (DA-FR-256).
+
+## The help page spread over the sections (#444)
+
+Owner, 29.12.2026, notes «Denis Aviation — заметки для реализации»: whole blocks move, their inside stays. No address changes.
+
+| Block                                | Before                    | After                                             | Old anchors that lead there                                                   |
+| ------------------------------------ | ------------------------- | ------------------------------------------------- | ----------------------------------------------------------------------------- |
+| How to buy a ticket                  | `about/`                  | `flights/`, after the booking                     | `#how-to-buy` is new                                                          |
+| Pilot, certificates                  | `about/#about`            | Home, after the card of the pilot                 | `#about`, `#gsx-documents`                                                    |
+| Console, Airline Manager             | `about/#projects`         | Home                                              | `#projects`                                                                   |
+| Contacts                             | `about/#contact`          | Home, at the end                                  | `#contact`, `contact/`                                                        |
+| SimBrief, Flight Helper Bot          | `about/#resources`        | `flights/#planning-links`                         |                                                                               |
+| Planespotters.net, Aeroflot          | `about/#resource-ref`     | `fleet/`                                          | `#resource-ref`                                                               |
+| Charts, Flightradar24, Volanta       | `about/#resource-nav`     | `destinations/`                                   | `#resource-nav`                                                               |
+| Simulators, networks, add-ons, rules | `about/#resources`        | `game/`                                           | `#resources`, `resources/`, `#resource-net`, `#resource-sim`, `#resource-reg` |
+| General help                         | `about/`                  | `about/`: a short page with links to the parts    | `#help`                                                                       |
+| «?» in the header                    | Header                    | «Справка» at the bottom of every page             |                                                                               |
+| «Кабинет»                            | Link to the top of a page | Menu of the profile, each item opens its own part |                                                                               |
+
+`src/data/resources.mjs` is the only list of links to other sites. The build draws the groups at the end of their section.

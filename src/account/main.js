@@ -424,7 +424,7 @@ function render(data) {
     open.className = 'button';
     open.setAttribute('aria-label', `${t('openTicket')}: ${route}, ${ticket.seat}`);
     open.dataset.ticketReference = ticket.reference;
-    // The fact of the release; who has signed it stands on the ticket itself (DA-FR-322).
+    // The fact of the release; who has signed it stands on the ticket itself (DA-FR-325).
     if (ticket.released && state === 'pending') {
       const mark = node('small', t('released'));
       mark.className = 'released';
@@ -466,6 +466,13 @@ function openTicket(event) {
 }
 for (const place of [nearest, root.querySelector('[data-account-tickets]')])
   place.addEventListener('click', openTicket);
+
+// The ticket in the menu of the profile leads here (DA-FR-323): the nearest ticket opens by itself.
+function openLinked() {
+  if (location.hash !== '#ticket' || !lastData) return;
+  nearest.querySelector('[data-ticket-reference]')?.click();
+}
+window.addEventListener('hashchange', openLinked);
 
 scrollBox(ticketsBox, root.querySelector('[data-account-tickets]'));
 
@@ -604,6 +611,7 @@ async function refresh() {
     if (id !== generation) return;
   }
   render(data);
+  openLinked();
   telegramRefresh();
   channels.refresh();
   setStatus('');

@@ -97,7 +97,7 @@
     background: none;
     pointer-events: none;
   }
-  body > header :is(a, button, summary, .languages, .nav-links) {
+  body > header :is(a, button, summary, .languages, .profile-menu, .nav-links) {
     pointer-events: auto;
   }
   body > header::before {
@@ -111,10 +111,8 @@
     mask: linear-gradient(rgb(var(--black)) 64%, rgb(var(--black) / 0));
     content: '';
   }
-  #search-open,
-  .language summary,
-  #help-open,
   .languages,
+  .profile-menu,
   dialog.palette,
   .guide-card,
   .guide-invite,
@@ -127,6 +125,7 @@
   }
   /* Windows carry more text, so their glass is thicker. */
   .languages,
+  .profile-menu,
   dialog.palette,
   .guide-card,
   .guide-invite,
@@ -134,13 +133,6 @@
     background: var(--glass-dense);
     -webkit-backdrop-filter: var(--glass-thick);
     backdrop-filter: var(--glass-thick);
-  }
-  #search-open:hover,
-  .language summary:hover,
-  .language[open] summary,
-  #help-open:is(:hover, [aria-current='page']) {
-    border-color: transparent;
-    background: rgb(var(--blue-32) / 0.65);
   }
   dialog.palette::backdrop,
   .plan-dialog::backdrop {
@@ -183,17 +175,12 @@
     background: linear-gradient(rgb(var(--slate-90b)), rgb(var(--blue-79b)));
   }
   @media (min-width: 951px) {
-    .nav-links,
-    .nav-cabinet {
+    .nav-links {
       border-color: transparent;
       background: var(--glass-tint);
       box-shadow: var(--glass-rim), var(--glass-drop);
       -webkit-backdrop-filter: var(--glass-blur);
       backdrop-filter: var(--glass-blur);
-    }
-    .nav-cabinet:is(:hover, [aria-current='page']) {
-      border-color: transparent;
-      background: rgb(var(--blue-32) / 0.65);
     }
   }
   @media (max-width: 950px) {
@@ -265,11 +252,6 @@
     scale: 1.25;
   }
   /* The light on the rim follows the pointer (glass.js gives its place). */
-  #search-open,
-  .language summary,
-  #help-open {
-    position: relative;
-  }
   [data-lit]::after {
     position: absolute;
     inset: 0;
@@ -311,7 +293,7 @@
       background 0.2s;
   }
   /* A pressed button gives way and springs back. */
-  html:not(.motion-off) :is(.button, #search-open, .language summary, #help-open, .nav-cabinet) {
+  html:not(.motion-off) :is(.button, #search-open, .language summary, .nav-cabinet) {
     transition:
       scale 0.45s var(--spring),
       transform 0.15s,
@@ -319,13 +301,14 @@
       border-color 0.15s;
   }
   html:not(.motion-off)
-    :is(.button:not(:disabled), #search-open, .language summary, #help-open, .nav-cabinet):active {
+    :is(.button:not(:disabled), #search-open, .language summary, .nav-cabinet):active {
     scale: 0.95;
     transition-duration: 0.12s;
   }
   /* The list grows out of its button. */
-  html:not(.motion-off) .language[open] .languages {
-    transform-origin: calc(100% - 22px) 0;
+  html:not(.motion-off) .language[open] .languages,
+  html:not(.motion-off) .profile[open] .profile-menu {
+    transform-origin: calc(100% - 22px) var(--from, 0);
     animation: glass-grow 0.4s var(--spring);
   }
   html:not(.motion-off) .plan-dialog[open] {
@@ -356,7 +339,7 @@
 /* A finger that leads the drop does not scroll the page. */
 @media (max-width: 950px) {
   #navigation > .nav-links a,
-  #navigation > .nav-cabinet {
+  #navigation .nav-cabinet {
     touch-action: none;
   }
 }

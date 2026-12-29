@@ -5,7 +5,7 @@ const home = fs.readFileSync('index.html', 'utf8');
 const game = fs.readFileSync('game/index.html', 'utf8');
 const style = fs.readFileSync('style.css', 'utf8');
 
-// TCS-SIM-01 / TCS-NAV-02: the game («Игра») has a page of its own; old anchors resolve (DA-FR-254).
+// TCS-SIM-01 / TCS-NAV-02: «Симуляция» has a page of its own; old anchors resolve (DA-FR-254).
 assert.equal(game.match(/id="simulation"/g)?.length, 1, 'one #simulation section');
 assert.equal(game.match(/id="atc"/g)?.length, 1, 'old #atc anchor kept');
 assert.ok(game.includes('id="pilot-challenge"') && game.includes('id="radar"'));
