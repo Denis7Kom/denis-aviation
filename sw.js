@@ -18,52 +18,59 @@ const PUBLIC_ROUTES = [
   'account/',
   'admin/',
   'privacy/',
+  'requests.html',
 ];
+// A page is kept under one name: with or without index.html, without the words after «?».
+const pageFile = (route) => './' + route + (route.endsWith('.html') ? '' : 'index.html');
+// How long a saved page may wait for the network (DA-FR-341).
+const PATIENCE = 3000;
 const SHELL = [
-  ...PUBLIC_ROUTES.map((path) => './' + path + 'index.html'),
+  ...PUBLIC_ROUTES.map(pageFile),
   './manifest.webmanifest',
   './favicon.svg',
   './vendor/fonts/manrope-latin.woff2',
   './vendor/fonts/manrope-cyrillic.woff2',
   './vendor/fonts/plex-mono-latin-400.woff2',
   './vendor/fonts/plex-mono-cyrillic-400.woff2',
-  './style.css?v=live-438',
-  './style.css?v=booking-438',
-  './style.css?v=account-438',
-  './home.css?v=438',
-  './touch.css?v=438',
-  './glass.css?v=438',
-  './glass.js?v=438',
-  './home-board.js?v=438',
+  './style.css?v=live-448',
+  './style.css?v=booking-448',
+  './style.css?v=account-448',
+  './home.css?v=448',
+  './touch.css?v=448',
+  './glass.css?v=448',
+  './glass.js?v=448',
+  './home-board.js?v=448',
   './site-guide.css?v=23',
   './aviation-resources.css?v=3',
-  './site-guide.js?v=438',
+  './site-guide.js?v=448',
   './photo-slideshow.js?v=67',
   './gallery-data.js?v=photos-43',
   './aircraft-renderer.js?v=light-438',
-  './app.js?v=438',
+  './app.js?v=448',
   './pwa.js?v=67',
-  './page-shell.js?v=438',
-  './palette.js?v=438',
-  './home-motion.js?v=438',
-  './flights-motion.js?v=438',
+  './page-shell.js?v=448',
+  './palette.js?v=448',
+  './home-motion.js?v=448',
+  './flights-motion.js?v=448',
   './home-sky.js?v=67',
-  './live-flight.js?v=438',
+  './live-flight.js?v=448',
   './events-page.js?v=246',
-  './schedule-page.js?v=438',
-  './vote-page.js?v=445',
-  './fleet-page.js?v=438',
-  './flight-log-page.js?v=438',
+  './schedule-page.js?v=448',
+  './vote-page.js?v=448',
+  './fleet-page.js?v=448',
+  './flight-log-page.js?v=448',
   './home-radar.js?v=269',
-  './booking-page.js?v=445',
-  './account-page.js?v=445',
-  './console-page.js?v=438',
+  './booking-page.js?v=448',
+  './account-page.js?v=448',
+  './console-page.js?v=448',
   './legacy-navigation.js?v=67',
   './earth-data.js?v=67',
   './gallery-page.js?v=67',
   './contact-page.js?v=67',
-  './request-view.js?v=438',
-  './request-status.js?v=438',
+  './request-view.js?v=448',
+  './request-status.js?v=448',
+  './requests.css?v=448',
+  './requests.js?v=448',
 
   './assets/apron-at-sunset.webp',
   './assets/podium-sky.webp',
@@ -117,6 +124,18 @@ async function networkFirst(request, cacheKey) {
   }
 }
 
+// The network comes first, but on a weak one the saved page opens after three seconds; the answer
+// that comes later is kept for the next visit.
+async function openPage(event, cacheKey) {
+  const online = networkFirst(event.request, cacheKey);
+  event.waitUntil(online);
+  const saved = new Promise((resolve) => setTimeout(resolve, PATIENCE)).then(async () => {
+    const cache = await caches.open(CACHE_NAME);
+    return (await cache.match(cacheKey)) || online;
+  });
+  return Promise.race([online, saved]);
+}
+
 self.addEventListener('fetch', (event) => {
   const request = event.request;
   if (request.method !== 'GET') return;
@@ -128,7 +147,7 @@ self.addEventListener('fetch', (event) => {
     const path = url.pathname.slice(scopePath.length);
     const route = path.endsWith('index.html') ? path.slice(0, -'index.html'.length) : path;
     if (PUBLIC_ROUTES.includes(route)) {
-      event.respondWith(networkFirst(request, './' + route + 'index.html'));
+      event.respondWith(openPage(event, pageFile(route)));
     }
     return;
   }
@@ -252,6 +271,7 @@ self.addEventListener('push', (event) => {
     },
     sale: { ru: 'Открыта продажа билетов', en: 'Tickets are on sale', it: 'Biglietti in vendita' },
     cancelled: { ru: 'Отмена рейса', en: 'Flight cancelled', it: 'Volo cancellato' },
+    test: { ru: 'Проверка', en: 'Check', it: 'Prova' },
     ticketCancelled: { ru: 'Отмена билета', en: 'Ticket cancelled', it: 'Biglietto annullato' },
     message: {
       ru: 'Новый ответ по заявке',
@@ -292,6 +312,7 @@ self.addEventListener('push', (event) => {
         (flight.sold ? `, ${sold[data.language] || sold.ru}: ${flight.sold}` : ''));
   const targets = {
     gate: './',
+    test: './account/#profile',
     ticket: './account/#tickets',
     purchase: './admin/',
     aircraft: './account/#tickets',
@@ -303,8 +324,14 @@ self.addEventListener('push', (event) => {
         ? `./flights/?flight=${encodeURIComponent(flight.flights[0].id)}#sim-reservations`
         : './flights/#schedule',
   };
-  const body = about
-    ? about
+  const works = {
+    ru: 'Уведомления на этом устройстве работают.',
+    en: 'Notifications work on this device.',
+    it: 'Le notifiche funzionano su questo dispositivo.',
+  };
+  const said = data.kind === 'test' ? works[data.language] || works.ru : about;
+  const body = said
+    ? said
     : gate
       ? `${gate[1] || ''}: ${word[data.language] || word.ru} ${gate[2] || ''}${gate[3] ? ` (${gate[3]})` : ''}`
       : data.language === 'it'
@@ -319,7 +346,9 @@ self.addEventListener('push', (event) => {
   event.waitUntil(
     self.registration.showNotification(title, {
       body,
-      image: new URL(`./assets/notices/${picture}.jpg`, self.registration.scope).href,
+      ...(data.kind === 'test'
+        ? {}
+        : { image: new URL(`./assets/notices/${picture}.jpg`, self.registration.scope).href }),
       actions: [{ action: 'open', title: open[data.language] || open.ru }],
       icon: new URL('./assets/icons/icon-192.png', self.registration.scope).href,
       tag: `aviation-${data.kind}-${data.requestId || 'requests'}`,
@@ -332,6 +361,24 @@ self.addEventListener('push', (event) => {
     }),
   );
 });
+// A window that is open already shows the page; one with the request form keeps what is written in it.
+async function showPage(address) {
+  const open = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+  const free = open.filter(
+    ({ url }) =>
+      url.startsWith(self.registration.scope) && !new URL(url).pathname.endsWith('/requests.html'),
+  );
+  const window = free.find(({ focused }) => focused) || free[0];
+  if (window) {
+    try {
+      const shown = await window.navigate(address);
+      if (shown) return await shown.focus();
+    } catch (_) {
+      // A window of another version of the site cannot be moved: a new one opens.
+    }
+  }
+  return self.clients.openWindow(address);
+}
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
   const target = new URL(
@@ -340,5 +387,5 @@ self.addEventListener('notificationclick', (event) => {
   );
   if (/^[A-Za-z0-9_-]{1,128}$/.test(event.notification.data?.requestId || ''))
     target.searchParams.set('request', event.notification.data.requestId);
-  event.waitUntil(self.clients.openWindow(target.href));
+  event.waitUntil(showPage(target.href));
 });
