@@ -4,6 +4,7 @@ window.DK_GALLERY = [
     alt: {
       ru: 'Самолёт-заправщик и два истребителя в Infinite Flight',
       en: 'Tanker aircraft and two fighters in Infinite Flight',
+      it: 'Aereo cisterna e due caccia in Infinite Flight',
     },
     title: {
       ru: '',
@@ -20,7 +21,7 @@ window.DK_GALLERY = [
     alt: {
       ru: 'Закат за крылом',
       en: 'Sunset beyond the wing',
-      it: 'Sunset beyond the wing',
+      it: 'Tramonto oltre l’ala',
     },
     title: {
       ru: '',
@@ -37,7 +38,7 @@ window.DK_GALLERY = [
     alt: {
       ru: 'Огни перед посадкой',
       en: 'Lights on approach',
-      it: 'Lights on approach',
+      it: 'Luci in avvicinamento',
     },
     title: {
       ru: '',
@@ -54,7 +55,7 @@ window.DK_GALLERY = [
     alt: {
       ru: 'Delta в графике',
       en: 'Delta in monochrome',
-      it: 'Delta in monochrome',
+      it: 'Delta in bianco e nero',
     },
     title: {
       ru: '',
@@ -71,7 +72,7 @@ window.DK_GALLERY = [
     alt: {
       ru: 'Ночной самолёт',
       en: 'Aircraft at night',
-      it: 'Aircraft at night',
+      it: 'Aereo di notte',
     },
     title: {
       ru: '',
@@ -88,7 +89,7 @@ window.DK_GALLERY = [
     alt: {
       ru: 'Самолёты в строю',
       en: 'Aircraft in formation',
-      it: 'Aircraft in formation',
+      it: 'Aerei in formazione',
     },
     title: {
       ru: '',
@@ -105,7 +106,7 @@ window.DK_GALLERY = [
     alt: {
       ru: 'Air Canada на полосе',
       en: 'Air Canada on the runway',
-      it: 'Air Canada on the runway',
+      it: 'Air Canada in pista',
     },
     title: {
       ru: '',
@@ -122,7 +123,7 @@ window.DK_GALLERY = [
     alt: {
       ru: 'Air Canada в полёте',
       en: 'Air Canada in flight',
-      it: 'Air Canada in flight',
+      it: 'Air Canada in volo',
     },
     title: {
       ru: '',
@@ -139,7 +140,7 @@ window.DK_GALLERY = [
     alt: {
       ru: 'Аэропорт Брюсселя',
       en: 'Brussels Airport',
-      it: 'Brussels Airport',
+      it: 'Aeroporto di Bruxelles',
     },
     title: {
       ru: '',
@@ -156,7 +157,7 @@ window.DK_GALLERY = [
     alt: {
       ru: 'KLM над облаками',
       en: 'KLM above the clouds',
-      it: 'KLM above the clouds',
+      it: 'KLM sopra le nuvole',
     },
     title: {
       ru: '',
@@ -173,7 +174,7 @@ window.DK_GALLERY = [
     alt: {
       ru: 'KLM: на земле',
       en: 'KLM on the ground',
-      it: 'KLM on the ground',
+      it: 'KLM a terra',
     },
     title: {
       ru: '',
@@ -190,7 +191,7 @@ window.DK_GALLERY = [
     alt: {
       ru: 'KLM: заход и посадка',
       en: 'KLM approach and landing',
-      it: 'KLM approach and landing',
+      it: 'Avvicinamento e atterraggio KLM',
     },
     title: {
       ru: '',
@@ -207,7 +208,7 @@ window.DK_GALLERY = [
     alt: {
       ru: 'KLM: ракурсы',
       en: 'KLM from different angles',
-      it: 'KLM from different angles',
+      it: 'KLM da diverse angolazioni',
     },
     title: {
       ru: '',
@@ -224,7 +225,7 @@ window.DK_GALLERY = [
     alt: {
       ru: 'KLM: полёт над облаками',
       en: 'KLM above the clouds',
-      it: 'KLM above the clouds',
+      it: 'KLM sopra le nuvole',
     },
     title: {
       ru: '',
@@ -241,7 +242,7 @@ window.DK_GALLERY = [
     alt: {
       ru: 'KLM: заход на посадку',
       en: 'KLM on approach',
-      it: 'KLM on approach',
+      it: 'KLM in avvicinamento',
     },
     title: {
       ru: '',
@@ -258,7 +259,7 @@ window.DK_GALLERY = [
     alt: {
       ru: 'KLM: взлёт',
       en: 'KLM departure',
-      it: 'KLM departure',
+      it: 'Partenza KLM',
     },
     title: {
       ru: '',
@@ -275,7 +276,7 @@ window.DK_GALLERY = [
     alt: {
       ru: 'American Airlines ночью',
       en: 'American Airlines at night',
-      it: 'American Airlines at night',
+      it: 'American Airlines di notte',
     },
     title: {
       ru: '',
@@ -292,7 +293,7 @@ window.DK_GALLERY = [
     alt: {
       ru: 'FedEx на взлёте',
       en: 'FedEx departure',
-      it: 'FedEx departure',
+      it: 'Partenza FedEx',
     },
     title: {
       ru: '',
@@ -309,7 +310,7 @@ window.DK_GALLERY = [
     alt: {
       ru: 'Frontier на взлёте',
       en: 'Frontier departure',
-      it: 'Frontier departure',
+      it: 'Partenza Frontier',
     },
     title: {
       ru: '',
@@ -326,7 +327,7 @@ window.DK_GALLERY = [
     alt: {
       ru: 'На посадочной прямой',
       en: 'On final approach',
-      it: 'On final approach',
+      it: 'In finale',
     },
     title: {
       ru: '',
@@ -343,7 +344,7 @@ window.DK_GALLERY = [
     alt: {
       ru: 'Frontier в вечернем небе',
       en: 'Frontier at dusk',
-      it: 'Frontier at dusk',
+      it: 'Frontier al crepuscolo',
     },
     title: {
       ru: '',
@@ -360,7 +361,7 @@ window.DK_GALLERY = [
     alt: {
       ru: 'Посадка',
       en: 'Landing',
-      it: 'Landing',
+      it: 'Atterraggio',
     },
     title: {
       ru: '',
@@ -377,7 +378,7 @@ window.DK_GALLERY = [
     alt: {
       ru: 'Аэропорт сверху',
       en: 'Airport from above',
-      it: 'Airport from above',
+      it: 'Aeroporto dall’alto',
     },
     title: {
       ru: '',
@@ -394,7 +395,7 @@ window.DK_GALLERY = [
     alt: {
       ru: 'Аэропорт и терминалы',
       en: 'Airport and terminals',
-      it: 'Airport and terminals',
+      it: 'Aeroporto e terminal',
     },
     title: {
       ru: '',
@@ -411,7 +412,7 @@ window.DK_GALLERY = [
     alt: {
       ru: 'easyJet в полёте',
       en: 'easyJet in flight',
-      it: 'easyJet in flight',
+      it: 'easyJet in volo',
     },
     title: {
       ru: '',
@@ -428,7 +429,7 @@ window.DK_GALLERY = [
     alt: {
       ru: 'Вид на крыло',
       en: 'View of the wing',
-      it: 'View of the wing',
+      it: 'Vista sull’ala',
     },
     title: {
       ru: '',
@@ -445,7 +446,7 @@ window.DK_GALLERY = [
     alt: {
       ru: 'easyJet на полосе',
       en: 'easyJet on the runway',
-      it: 'easyJet on the runway',
+      it: 'easyJet in pista',
     },
     title: {
       ru: '',
@@ -462,7 +463,7 @@ window.DK_GALLERY = [
     alt: {
       ru: 'Заход над водой',
       en: 'Approach over water',
-      it: 'Approach over water',
+      it: 'Avvicinamento sull’acqua',
     },
     title: {
       ru: '',
@@ -479,7 +480,7 @@ window.DK_GALLERY = [
     alt: {
       ru: 'easyJet сверху',
       en: 'easyJet from above',
-      it: 'easyJet from above',
+      it: 'easyJet dall’alto',
     },
     title: {
       ru: '',
@@ -496,7 +497,7 @@ window.DK_GALLERY = [
     alt: {
       ru: 'В кабине',
       en: 'In the cockpit',
-      it: 'In the cockpit',
+      it: 'In cabina di pilotaggio',
     },
     title: {
       ru: '',
@@ -513,7 +514,7 @@ window.DK_GALLERY = [
     alt: {
       ru: 'Аэродром в лесу',
       en: 'Airfield in the forest',
-      it: 'Airfield in the forest',
+      it: 'Aerodromo nella foresta',
     },
     title: {
       ru: '',
@@ -530,7 +531,7 @@ window.DK_GALLERY = [
     alt: {
       ru: 'C-17 на полосе',
       en: 'C-17 on runway',
-      it: 'C-17 on runway',
+      it: 'C-17 in pista',
     },
     title: {
       ru: '',
@@ -547,7 +548,7 @@ window.DK_GALLERY = [
     alt: {
       ru: 'Рядом с самолётом на полосе',
       en: 'Aircraft alongside on runway',
-      it: 'Aircraft alongside on runway',
+      it: 'Aerei affiancati in pista',
     },
     title: {
       ru: '',
@@ -564,7 +565,7 @@ window.DK_GALLERY = [
     alt: {
       ru: 'A-10 в полёте',
       en: 'A-10 in flight',
-      it: 'A-10 in flight',
+      it: 'A-10 in volo',
     },
     title: {
       ru: '',
@@ -581,7 +582,7 @@ window.DK_GALLERY = [
     alt: {
       ru: 'A-10 рядом',
       en: 'A-10 alongside',
-      it: 'A-10 alongside',
+      it: 'A-10 affiancato',
     },
     title: {
       ru: '',
@@ -598,7 +599,7 @@ window.DK_GALLERY = [
     alt: {
       ru: 'Frontier на посадке',
       en: 'Frontier landing',
-      it: 'Frontier landing',
+      it: 'Atterraggio Frontier',
     },
     title: {
       ru: '',
@@ -615,7 +616,7 @@ window.DK_GALLERY = [
     alt: {
       ru: 'Airbus A380 Emirates',
       en: 'Emirates A380',
-      it: 'Emirates A380',
+      it: 'A380 Emirates',
     },
     title: {
       ru: '',
@@ -632,7 +633,7 @@ window.DK_GALLERY = [
     alt: {
       ru: 'A380 ночью',
       en: 'A380 at night',
-      it: 'A380 at night',
+      it: 'A380 di notte',
     },
     title: {
       ru: '',
@@ -649,7 +650,7 @@ window.DK_GALLERY = [
     alt: {
       ru: 'A380 на посадке',
       en: 'A380 on approach',
-      it: 'A380 on approach',
+      it: 'A380 in avvicinamento',
     },
     title: {
       ru: '',
@@ -666,7 +667,7 @@ window.DK_GALLERY = [
     alt: {
       ru: 'ANA на заходе',
       en: 'ANA on approach',
-      it: 'ANA on approach',
+      it: 'ANA in avvicinamento',
     },
     title: {
       ru: '',
@@ -683,7 +684,7 @@ window.DK_GALLERY = [
     alt: {
       ru: 'Вид на ANA',
       en: 'View of ANA',
-      it: 'View of ANA',
+      it: 'Vista su un aereo ANA',
     },
     title: {
       ru: '',
@@ -700,7 +701,7 @@ window.DK_GALLERY = [
     alt: {
       ru: 'Thai Airways на аэродроме',
       en: 'Thai Airways at the airport',
-      it: 'Thai Airways at the airport',
+      it: 'Thai Airways in aeroporto',
     },
     title: {
       ru: '',
@@ -717,7 +718,7 @@ window.DK_GALLERY = [
     alt: {
       ru: 'Крыло на закате',
       en: 'Wing at dusk',
-      it: 'Wing at dusk',
+      it: 'Ala al crepuscolo',
     },
     title: {
       ru: '',
@@ -734,7 +735,7 @@ window.DK_GALLERY = [
     alt: {
       ru: 'Аэропорт и заход',
       en: 'Airport approach',
-      it: 'Airport approach',
+      it: 'Avvicinamento all’aeroporto',
     },
     title: {
       ru: '',
@@ -751,7 +752,7 @@ window.DK_GALLERY = [
     alt: {
       ru: 'Два Emirates на полосе',
       en: 'Two Emirates aircraft',
-      it: 'Two Emirates aircraft',
+      it: 'Due aerei Emirates',
     },
     title: {
       ru: '',
@@ -768,7 +769,7 @@ window.DK_GALLERY = [
     alt: {
       ru: 'Движение в аэропорту',
       en: 'Airport traffic',
-      it: 'Airport traffic',
+      it: 'Traffico in aeroporto',
     },
     title: {
       ru: '',
@@ -785,7 +786,7 @@ window.DK_GALLERY = [
     alt: {
       ru: 'KLM на закате',
       en: 'KLM at sunset',
-      it: 'KLM at sunset',
+      it: 'KLM al tramonto',
     },
     title: {
       ru: '',
@@ -802,7 +803,7 @@ window.DK_GALLERY = [
     alt: {
       ru: 'KLM на заходе',
       en: 'KLM on approach',
-      it: 'KLM on approach',
+      it: 'KLM in avvicinamento',
     },
     title: {
       ru: '',
@@ -819,7 +820,7 @@ window.DK_GALLERY = [
     alt: {
       ru: 'Трафик на аэродроме',
       en: 'Airport traffic',
-      it: 'Airport traffic',
+      it: 'Traffico in aeroporto',
     },
     title: {
       ru: '',
@@ -836,7 +837,7 @@ window.DK_GALLERY = [
     alt: {
       ru: 'Global на полосе',
       en: 'Global on runway',
-      it: 'Global on runway',
+      it: 'Global in pista',
     },
     title: {
       ru: '',
@@ -853,7 +854,7 @@ window.DK_GALLERY = [
     alt: {
       ru: 'Самолёт на посадке',
       en: 'Aircraft landing',
-      it: 'Aircraft landing',
+      it: 'Aereo in atterraggio',
     },
     title: {
       ru: '',
@@ -870,7 +871,7 @@ window.DK_GALLERY = [
     alt: {
       ru: 'Philippine Airlines на заходе',
       en: 'Philippine Airlines on approach',
-      it: 'Philippine Airlines on approach',
+      it: 'Philippine Airlines in avvicinamento',
     },
     title: {
       ru: '',
@@ -887,7 +888,7 @@ window.DK_GALLERY = [
     alt: {
       ru: 'Philippine Airlines на посадке',
       en: 'Philippine Airlines landing',
-      it: 'Philippine Airlines landing',
+      it: 'Philippine Airlines in atterraggio',
     },
     title: {
       ru: '',
@@ -904,7 +905,7 @@ window.DK_GALLERY = [
     alt: {
       ru: 'Philippine Airlines после посадки',
       en: 'Philippine Airlines after landing',
-      it: 'Philippine Airlines after landing',
+      it: 'Philippine Airlines dopo l’atterraggio',
     },
     title: {
       ru: '',
@@ -921,7 +922,7 @@ window.DK_GALLERY = [
     alt: {
       ru: 'Philippine Airlines у полосы',
       en: 'Philippine Airlines near the runway',
-      it: 'Philippine Airlines near the runway',
+      it: 'Philippine Airlines vicino alla pista',
     },
     title: {
       ru: '',
@@ -938,7 +939,7 @@ window.DK_GALLERY = [
     alt: {
       ru: 'Крыло над ночным аэропортом',
       en: 'Wing above an airport at night',
-      it: 'Wing above an airport at night',
+      it: 'Ala sopra un aeroporto di notte',
     },
     title: {
       ru: '',
@@ -955,7 +956,7 @@ window.DK_GALLERY = [
     alt: {
       ru: 'Закат над аэропортом',
       en: 'Sunset over an airport',
-      it: 'Sunset over an airport',
+      it: 'Tramonto su un aeroporto',
     },
     title: {
       ru: '',
@@ -972,7 +973,7 @@ window.DK_GALLERY = [
     alt: {
       ru: 'Lufthansa на заходе',
       en: 'Lufthansa on approach',
-      it: 'Lufthansa on approach',
+      it: 'Lufthansa in avvicinamento',
     },
     title: {
       ru: '',
@@ -989,7 +990,7 @@ window.DK_GALLERY = [
     alt: {
       ru: 'Southwest в вечернем небе',
       en: 'Southwest at dusk',
-      it: 'Southwest at dusk',
+      it: 'Southwest al crepuscolo',
     },
     title: {
       ru: '',
@@ -1006,7 +1007,7 @@ window.DK_GALLERY = [
     alt: {
       ru: 'Lufthansa в полёте',
       en: 'Lufthansa in flight',
-      it: 'Lufthansa in flight',
+      it: 'Lufthansa in volo',
     },
     title: {
       ru: '',
@@ -1023,7 +1024,7 @@ window.DK_GALLERY = [
     alt: {
       ru: 'Посадочные огни',
       en: 'Landing lights',
-      it: 'Landing lights',
+      it: 'Luci di atterraggio',
     },
     title: {
       ru: '',
@@ -1040,7 +1041,7 @@ window.DK_GALLERY = [
     alt: {
       ru: 'Southwest на заходе',
       en: 'Southwest on approach',
-      it: 'Southwest on approach',
+      it: 'Southwest in avvicinamento',
     },
     title: {
       ru: '',
@@ -1057,7 +1058,7 @@ window.DK_GALLERY = [
     alt: {
       ru: 'Spirit над аэропортом',
       en: 'Spirit over the airport',
-      it: 'Spirit over the airport',
+      it: 'Spirit sopra l’aeroporto',
     },
     title: {
       ru: '',
@@ -1074,7 +1075,7 @@ window.DK_GALLERY = [
     alt: {
       ru: 'Spirit на посадке',
       en: 'Spirit landing',
-      it: 'Spirit landing',
+      it: 'Atterraggio Spirit',
     },
     title: {
       ru: '',
@@ -1091,7 +1092,7 @@ window.DK_GALLERY = [
     alt: {
       ru: 'Boeing 777 крупным планом',
       en: 'Boeing 777 close up',
-      it: 'Boeing 777 close up',
+      it: 'Boeing 777 da vicino',
     },
     title: {
       ru: '',
@@ -1108,7 +1109,7 @@ window.DK_GALLERY = [
     alt: {
       ru: 'Boeing 777 на стоянке',
       en: 'Boeing 777 on the apron',
-      it: 'Boeing 777 on the apron',
+      it: 'Boeing 777 sul piazzale',
     },
     title: {
       ru: '',
@@ -1125,7 +1126,7 @@ window.DK_GALLERY = [
     alt: {
       ru: 'Наземное обслуживание Boeing 777',
       en: 'Boeing 777 ground handling',
-      it: 'Boeing 777 ground handling',
+      it: 'Assistenza a terra a un Boeing 777',
     },
     title: {
       ru: '',
@@ -1142,7 +1143,7 @@ window.DK_GALLERY = [
     alt: {
       ru: 'Boeing 777 и Cathay Pacific на перроне',
       en: 'Boeing 777 and Cathay Pacific on the apron',
-      it: 'Boeing 777 and Cathay Pacific on the apron',
+      it: 'Boeing 777 e Cathay Pacific sul piazzale',
     },
     title: {
       ru: '',
@@ -1159,7 +1160,7 @@ window.DK_GALLERY = [
     alt: {
       ru: 'Двигатель Boeing 777 из иллюминатора',
       en: 'Boeing 777 engine through the window',
-      it: 'Boeing 777 engine through the window',
+      it: 'Motore di un Boeing 777 dal finestrino',
     },
     title: {
       ru: '',
@@ -1176,7 +1177,7 @@ window.DK_GALLERY = [
     alt: {
       ru: 'Boeing 777 в полёте',
       en: 'Boeing 777 in flight',
-      it: 'Boeing 777 in flight',
+      it: 'Boeing 777 in volo',
     },
     title: {
       ru: '',
@@ -1193,7 +1194,7 @@ window.DK_GALLERY = [
     alt: {
       ru: 'Boeing 777 спереди',
       en: 'Boeing 777 head-on',
-      it: 'Boeing 777 head-on',
+      it: 'Boeing 777 di fronte',
     },
     title: {
       ru: '',
@@ -1210,7 +1211,7 @@ window.DK_GALLERY = [
     alt: {
       ru: 'Boeing 777 в облаках',
       en: 'Boeing 777 in the clouds',
-      it: 'Boeing 777 in the clouds',
+      it: 'Boeing 777 tra le nuvole',
     },
     title: {
       ru: '',
@@ -1227,7 +1228,7 @@ window.DK_GALLERY = [
     alt: {
       ru: 'Boeing 777 в полёте сбоку',
       en: 'Boeing 777 in flight from the side',
-      it: 'Boeing 777 in flight from the side',
+      it: 'Boeing 777 in volo visto di lato',
     },
     title: {
       ru: '',
@@ -1244,7 +1245,7 @@ window.DK_GALLERY = [
     alt: {
       ru: 'Фюзеляж Boeing 777',
       en: 'Boeing 777 fuselage',
-      it: 'Boeing 777 fuselage',
+      it: 'Fusoliera di un Boeing 777',
     },
     title: {
       ru: '',
@@ -1261,7 +1262,7 @@ window.DK_GALLERY = [
     alt: {
       ru: 'Крыло и двигатель Boeing 777',
       en: 'Boeing 777 wing and engine',
-      it: 'Boeing 777 wing and engine',
+      it: 'Ala e motore di un Boeing 777',
     },
     title: {
       ru: '',
@@ -1278,7 +1279,7 @@ window.DK_GALLERY = [
     alt: {
       ru: 'Boeing 777 сзади',
       en: 'Boeing 777 from behind',
-      it: 'Boeing 777 from behind',
+      it: 'Boeing 777 da dietro',
     },
     title: {
       ru: '',
@@ -1295,7 +1296,7 @@ window.DK_GALLERY = [
     alt: {
       ru: 'Вид из иллюминатора над морем',
       en: 'Sea view from the window',
-      it: 'Sea view from the window',
+      it: 'Vista sul mare dal finestrino',
     },
     title: {
       ru: '',
@@ -1312,7 +1313,7 @@ window.DK_GALLERY = [
     alt: {
       ru: 'Крыло над водой',
       en: 'Wing above the water',
-      it: 'Wing above the water',
+      it: 'Ala sopra l’acqua',
     },
     title: {
       ru: '',
@@ -1329,7 +1330,7 @@ window.DK_GALLERY = [
     alt: {
       ru: 'Двигатель и берег',
       en: 'Engine and coastline',
-      it: 'Engine and coastline',
+      it: 'Motore e costa',
     },
     title: {
       ru: '',
@@ -1346,7 +1347,7 @@ window.DK_GALLERY = [
     alt: {
       ru: 'Boeing 777 на заходе',
       en: 'Boeing 777 on approach',
-      it: 'Boeing 777 on approach',
+      it: 'Boeing 777 in avvicinamento',
     },
     title: {
       ru: '',
@@ -1363,7 +1364,7 @@ window.DK_GALLERY = [
     alt: {
       ru: 'Закрылки над морем',
       en: 'Flaps above the sea',
-      it: 'Flaps above the sea',
+      it: 'Flap sopra il mare',
     },
     title: {
       ru: '',
@@ -1380,7 +1381,7 @@ window.DK_GALLERY = [
     alt: {
       ru: 'Boeing 777 перед посадкой',
       en: 'Boeing 777 on final approach',
-      it: 'Boeing 777 on final approach',
+      it: 'Boeing 777 in finale',
     },
     title: {
       ru: '',
@@ -1414,7 +1415,7 @@ window.DK_GALLERY = [
     alt: {
       ru: 'Boeing 777 после посадки',
       en: 'Boeing 777 after landing',
-      it: 'Boeing 777 after landing',
+      it: 'Boeing 777 dopo l’atterraggio',
     },
     title: {
       ru: '',

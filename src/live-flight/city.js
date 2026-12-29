@@ -1,4 +1,5 @@
 import { airportCities } from '../data/airport-cities.js';
+import { italianCities } from '../data/airport-labels.js';
 import { airports } from '../data/airports.js';
 
 const cities = new Map([
@@ -10,5 +11,6 @@ const cities = new Map([
 export function airportCity(code, locale) {
   const city = cities.get(code);
   if (!city) return '';
-  return locale === 'ru' ? city.ru : city.en;
+  if (locale === 'ru') return city.ru;
+  return locale === 'it' ? italianCities[city.en] || city.en : city.en;
 }

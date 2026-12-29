@@ -775,6 +775,27 @@
 
   // src/data/airport-labels.js
   var italianCities = {
+    Sochi: "Soči",
+    Yekaterinburg: "Ekaterinburg",
+    Yerevan: "Erevan",
+    Stockholm: "Stoccolma",
+    Copenhagen: "Copenaghen",
+    Warsaw: "Varsavia",
+    Prague: "Praga",
+    Bucharest: "Bucarest",
+    Belgrade: "Belgrado",
+    Milan: "Milano",
+    Turin: "Torino",
+    Paris: "Parigi",
+    Frankfurt: "Francoforte",
+    Munich: "Monaco di Baviera",
+    Berlin: "Berlino",
+    Brussels: "Bruxelles",
+    Zurich: "Zurigo",
+    Geneva: "Ginevra",
+    Cairo: "Il Cairo",
+    Beijing: "Pechino",
+    Seoul: "Seul",
     Moscow: "Mosca",
     Rome: "Roma",
     Naples: "Napoli",
@@ -6584,7 +6605,7 @@
     let earthScene = null;
     function readEarthScene() {
       const script = document.createElement("script");
-      script.src = document.body.dataset.siteRoot + "globe-scene.js?v=364";
+      script.src = document.body.dataset.siteRoot + "globe-scene.js?v=365";
       script.addEventListener("load", () => {
         try {
           earthScene = window.DKEarth(window.DK_LAND ?? []);

@@ -77,6 +77,24 @@ let requestPageCursor = null,
   requestDirectId = null;
 const requestCounts = {};
 const italian = {
+  'Fill in a preflight briefing': 'Compila il briefing prevolo',
+  Stand: 'Parcheggio',
+  Call: 'Chiamata',
+  Taxi: 'Rullaggio',
+  Traffic: 'Traffico',
+  'Not specified': 'Non indicato',
+  High: 'Alta',
+  Medium: 'Media',
+  Low: 'Bassa',
+  'Insert into comment': 'Inserisci nel commento',
+  'Fill in at least one field.': 'Compila almeno un campo.',
+  'Shorten the briefing or draft. The comment limit is 150 characters.':
+    'Accorcia il briefing o la bozza. Il commento può avere al massimo 150 caratteri.',
+  'Briefing and clarifications': 'Briefing e chiarimenti',
+  'Request comment': 'Commento alla richiesta',
+  'Ask for clarification': 'Chiedi un chiarimento',
+  'No comments on this request yet.': 'Ancora nessun commento a questa richiesta.',
+  'Connect background notifications': 'Collega le notifiche in background',
   'Show more': 'Mostra altre',
   Active: 'Attive',
   Archive: 'Archivio',
@@ -443,11 +461,16 @@ function renderAdminAlerts() {
   const count = Number.isFinite(requestCounts.new) ? requestCounts.new : newRequests.length;
   $('#admin-alert-count').dataset.tone = '';
   $('#admin-alert-count').textContent = lastSnapshot.metadata?.fromCache
-    ? text(
-        `Новых заявок: ${count} · соединение восстанавливается`,
-        `New requests: ${count} · reconnecting`,
-      )
-    : text(`Новых заявок: ${count}`, `New requests: ${count}`);
+    ? {
+        ru: `Новых заявок: ${count} · соединение восстанавливается`,
+        en: `New requests: ${count} · reconnecting`,
+        it: `Nuove richieste: ${count} · riconnessione`,
+      }[language]
+    : {
+        ru: `Новых заявок: ${count}`,
+        en: `New requests: ${count}`,
+        it: `Nuove richieste: ${count}`,
+      }[language];
   if (count) document.title = `(${count}) ${document.title}`;
   if (newRequests.length) {
     const newest = newRequests.slice().sort((a, b) => {

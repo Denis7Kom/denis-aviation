@@ -161,5 +161,6 @@ Accessibility requirements DA-A11Y-01–10 and cases A11Y-01–10 extend DA-NFR-
 - #394: DA-SC-114 to 118 → DA-UC-81 to 83 → TCS-STAFF-01 to 05, TCS-CHECK-01 to 05, DA-FR-280 to 291; `booking-service/staff.js`, `booking-service/checklist.js`, `src/data/checklist.js`, `src/data/rights.js`, `src/admin/staff.ts`, `src/admin/checklist.ts`, `src/admin/plane.ts`, `src/admin/staff-requests.ts`, `admin.css`, `tests/staff.cjs`, `tests/checklist.cjs`, `tests/firestore-values.cjs`.
 - #398: DA-SC-119 → DA-UC-40 → TCS-BOOK-23, DA-FR-292; `src/booking/aircraft-drawing.js`, `tests/seat-map.cjs`.
 - #401: DA-SC-120 to 122 → DA-UC-74, 76 → TCS-REQ-LIST-03, TCS-HOME-06, TCS-VIEW-01, DA-FR-256, 261, 293; `requests.css`, `request-view.js`, `admin.css`, `assets/airway-chart.svg`, `src/data/hangar-types.js`, `scripts/build-pages.mjs`, `tests/home-explore.cjs`, `tests/navigation-structure.cjs`.
+- #404: DA-SC-123 → DA-UC-74 → TCS-I18N-01, DA-FR-294; `requests.js`, `gallery-data.js`, `src/data/airport-labels.js`, `src/live-flight/city.js`, `tests/live-flight-summary.cjs`.
 - #48: DA-FR-147 → TCS-NOT-15; `src/account/channels.js`, `tests/push-switch.cjs`.
 - #336: DA-NFR-011 → TCS-TRACK-09; `booking-service/vatsim.js`, `booking-service/firestore.js`, `tests/network-tracker.cjs`.
