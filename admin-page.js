@@ -4096,7 +4096,7 @@
     fuel: ["топливо", "fuel", "carburante"],
     weights: ["веса", "weights", "pesi"]
   };
-  var lower = (text9) => text9.charAt(0).toLowerCase() + text9.slice(1);
+  var lower = (text9) => text9.replace(/^\p{Lu}(?!\p{Lu})/u, (first) => first.toLowerCase());
   var MISSING = {
     aboard: [
       "впишите, сколько пассажиров на борту",

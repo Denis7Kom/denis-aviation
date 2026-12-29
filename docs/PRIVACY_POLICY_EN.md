@@ -1,6 +1,6 @@
 # Privacy and notification policy
 
-Version 2.6 · in force since 28 December 2026 · Denis Aviation website (https://denis7kom.github.io/denis-aviation/)
+Version 2.7 · in force since 29 December 2026 · Denis Aviation website (https://denis7kom.github.io/denis-aviation/)
 
 This is the English text of [the Russian policy](PRIVACY_POLICY.md) of the same version. The page `privacy/` shows Russian to Russian readers and English to readers of the English and Italian site. A change is made in both texts at once (DA-FR-134).
 
@@ -14,21 +14,22 @@ By creating an account with Google you agree to this policy, including notificat
 
 ## 3. What data is stored and why
 
-| Data                                                                                                                | Source                                           | Purpose                                                                                    |
-| ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------ | ------------------------------------------------------------------------------------------ |
-| Google account identifier and verified email address                                                                | Sign-in with Google                              | To recognise you and show only your own tickets and requests                               |
-| Nickname                                                                                                            | You enter it                                     | Shown in your account; in the public top three under the terms of section 5                |
-| Tickets: flight, seat, class, gate, passenger name, contact                                                         | Booking form                                     | Booking and the passenger list of the flight; the name is visible on your seat (section 5) |
-| Flight hours, SkyClub tier, flight log                                                                              | Calculated by the website from completed flights | Your account and the ranking                                                               |
-| Flight or air traffic control requests: type, network, date, time, callsign, route, contact, notes, status, replies | Request form                                     | To consider the request and reply                                                          |
-| Browser notification token                                                                                          | Your permission in the browser                   | To send push notifications                                                                 |
-| Telegram chat identifier                                                                                            | You connect the bot                              | To send messages in Telegram                                                               |
-| Google account email address and language of the letters                                                            | You turn email on in your profile                | To send letters with notifications and tickets                                             |
-| Records of sent notifications: ticket number or flight, and time                                                    | Sending of notifications                         | Not to send the same thing twice                                                           |
-| Your choice in the vote for a destination                                                                           | You vote on the “Flights” page                   | To count one vote; everybody sees only the number of votes                                 |
-| Your choice to be told about ticket sales for new flights                                                           | You turn it on in your profile                   | To send this notification only to those who asked for it                                   |
-| Version of the accepted policy and time of acceptance                                                               | Sign-in with Google                              | To confirm consent                                                                         |
-| Log of the administrator’s actions                                                                                  | Admin panel                                      | Control of changes                                                                         |
+| Data                                                                                                                | Source                                                              | Purpose                                                                                    |
+| ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| Google account identifier and verified email address                                                                | Sign-in with Google                                                 | To recognise you and show only your own tickets and requests                               |
+| Nickname                                                                                                            | You enter it                                                        | Shown in your account; in the public top three under the terms of section 5                |
+| Tickets: flight, seat, class, gate, passenger name, contact                                                         | Booking form                                                        | Booking and the passenger list of the flight; the name is visible on your seat (section 5) |
+| Flight hours, SkyClub tier, flight log                                                                              | Calculated by the website from completed flights                    | Your account and the ranking                                                               |
+| Flight or air traffic control requests: type, network, date, time, callsign, route, contact, notes, status, replies | Request form                                                        | To consider the request and reply                                                          |
+| Browser notification token                                                                                          | Your permission in the browser                                      | To send push notifications                                                                 |
+| Telegram chat identifier                                                                                            | You connect the bot                                                 | To send messages in Telegram                                                               |
+| Google account email address and language of the letters                                                            | You turn email on in your profile                                   | To send letters with notifications and tickets                                             |
+| Records of sent notifications: ticket number or flight, and time                                                    | Sending of notifications                                            | Not to send the same thing twice                                                           |
+| Your choice in the vote for a destination                                                                           | You vote on the “Flights” page                                      | To count one vote; everybody sees only the number of votes                                 |
+| Your choice to be told about ticket sales for new flights                                                           | You turn it on in your profile                                      | To send this notification only to those who asked for it                                   |
+| Version of the accepted policy and time of acceptance                                                               | Sign-in with Google                                                 | To confirm consent                                                                         |
+| For the staff: account identifier, name, rights and the signature under the release of a flight                     | The owner enters the name and the rights, you accept the invitation | Check the rights and know who released a flight                                            |
+| Log of the actions of the administrator and the staff: account identifier, action, time                             | Admin panel                                                         | Control of changes                                                                         |
 
 After signing in, the menu shows the photo of your Google account. The browser reads it directly from the Google server. Only you see it; the website neither copies nor stores it.
 
@@ -52,19 +53,19 @@ The nickname, tier and confirmed flight hours of the three best passengers are s
 
 ## 6. Who processes the data and where
 
-The website is hosted on GitHub Pages. The server part runs on Cloudflare Workers with a D1 database. Accounts, tickets and requests are stored by Google Firebase (Authentication and Firestore). Push notifications are delivered by Firebase Cloud Messaging, Telegram messages by Telegram, letters by Brevo (France), which receives the address, subject and text of the letter. Brevo counts letter openings and link clicks only anonymously, without linking them to the recipient. The ticket file is created in your browser and is not sent anywhere. These services may process data outside your country. The owner has access to the data only to run the website.
+The website is hosted on GitHub Pages. The server part runs on Cloudflare Workers with a D1 database. Accounts, tickets and requests are stored by Google Firebase (Authentication and Firestore). Push notifications are delivered by Firebase Cloud Messaging, Telegram messages by Telegram, letters by Brevo (France), which receives the address, subject and text of the letter. Brevo counts letter openings and link clicks only anonymously, without linking them to the recipient. The ticket file is created in your browser and is not sent anywhere. These services may process data outside your country. The owner has access to the data only to run the website. The owner can give a part of this access to members of the staff whom they invite themselves. Depending on the rights, a member of the staff sees the names of passengers with seats and ticket numbers, and the requests with the contact and the notes from the form. They do not see the email address of your account and cannot delete your data or cancel a ticket. When they release a flight for departure, passengers see only the mark, without the name.
 
 ## 7. Your rights and how to use them
 
 - Turn a channel off: in your account, under “Profile and settings”, turn off push, email or Telegram.
 - Turn off notifications about new flights: in the same place turn off “Tickets for new flights”.
-- Delete your data: the delete button in your account removes tickets, contacts, the profile, flight hours, log entries, the choice in the vote and the notification topic, the email address, the Telegram chat and the push devices; taken seats remain without a name.
+- Delete your data: the delete button in your account removes tickets, contacts, the profile, flight hours, log entries, the choice in the vote and the notification topic, the email address, the Telegram chat and the push devices; taken seats remain without a name. If you are a member of the staff, your rights and your name in signatures are removed.
 - Find out what is stored about you: the data is visible in your account; you can ask the owner for a full copy.
 - Withdraw consent: delete your data; no notifications are sent after that.
 
 ## 8. How long data is kept
 
-Data is kept for as long as the account exists. Tokens of devices that no longer accept messages are deleted automatically. The Telegram chat is deleted when you disconnect or block the bot; the email address is removed from notifications when you turn the channel off. The contact from the booking form is kept for 30 days.
+Data is kept for as long as the account exists. Tokens of devices that no longer accept messages are deleted automatically. The Telegram chat is deleted when you disconnect or block the bot; the email address is removed from notifications when you turn the channel off. The contact from the booking form is kept for 30 days. The log of the actions of the administrator and the staff is kept after your data is deleted: it holds the action, the time and the account identifier, without a name.
 
 ## 9. Security
 
