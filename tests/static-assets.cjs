@@ -29,7 +29,7 @@ function checkResource(url, base = site) {
 }
 
 (async () => {
-  const { pageFiles, requestPath, routes } = await import('../src/pages/routes.mjs');
+  const { pageFiles, parts, requestPath, routes } = await import('../src/pages/routes.mjs');
   for (const file of [...pageFiles, requestPath]) {
     const html = read(file);
     const base = new URL(file, site);
@@ -55,15 +55,15 @@ function checkResource(url, base = site) {
     const scriptNames = scripts.map((attrs) => attrs.match(/src="[^"]*?([^/"]+\.(?:js))\?/)[1]);
     const featureScripts = [
       ...new Set(
-        [route, ...(route.parts ?? []).map((part) => routes[part])].flatMap(({ scripts = [] }) =>
-          scripts.map((script) => script.split('?')[0]),
+        [route, ...(route.parts ?? []).map((part) => routes[part] ?? parts[part])].flatMap(
+          ({ scripts = [] }) => scripts.map((script) => script.split('?')[0]),
         ),
       ),
     ];
     assert.deepEqual(
       scriptNames,
       [
-        ...(file === 'index.html' ? ['legacy-navigation.js'] : []),
+        ...(html.includes('id="legacy-links"') ? ['legacy-navigation.js'] : []),
         'page-shell.js',
         'site-guide.js',
         ...featureScripts,

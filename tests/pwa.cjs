@@ -97,8 +97,8 @@ vm.runInNewContext(readFileSync('sw.js', 'utf8'), {
   await task;
   assert(entries.has(resolve('./index.html')), 'Entry page is cached');
   for (const src of [
-    'style.css?v=live-354',
-    'app.js?v=354',
+    'style.css?v=live-355',
+    'app.js?v=355',
     'assets/gallery/delta-flight-02.webp',
   ]) {
     assert(entries.has(resolve(src)), `Missing offline resource ${src}`);
@@ -139,7 +139,7 @@ vm.runInNewContext(readFileSync('sw.js', 'utf8'), {
       await handle({
         method: 'GET',
         mode: 'cors',
-        url: resolve('./app.js?v=354'),
+        url: resolve('./app.js?v=355'),
         destination: 'script',
       })
     ).ok,

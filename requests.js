@@ -361,6 +361,7 @@ function formatRequestDetails(data) {
 function openRequestFromAlert(id) {
   window.focus();
   if (!user || !lastSnapshot) return;
+  if (document.body?.dataset.view === 'form') window.location.hash = '#list-panel';
   $('#status-filter').value = 'all';
   $('#request-search').value = '';
   revealRequest(id);
@@ -2143,6 +2144,7 @@ async function start() {
       $('#filter-label').hidden = !isAdmin(u);
       $('#admin-tools').hidden = !isAdmin(u);
       $('.grid').classList.toggle('is-guest', !u);
+      $('.grid').classList.toggle('is-waiting', false);
       $('#login').hidden = !!u;
       $('#logout').hidden = !u;
       $('#consent-note').hidden = !!u;
@@ -2161,6 +2163,7 @@ async function start() {
     });
   } catch (_) {
     serviceFailed = true;
+    $('.grid').classList.toggle('is-waiting', false);
     renderControls();
     notice(
       'Не удалось загрузить сервис заявок. Проверьте подключение к интернету.',

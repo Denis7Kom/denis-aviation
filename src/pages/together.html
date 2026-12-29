@@ -1,0 +1,149 @@
+<section class="contact together" aria-labelledby="together-title">
+  <div class="wrap reveal">
+    <div class="request-card" id="booking">
+      <div class="booking-layout">
+        <div class="booking-copy">
+          <div class="eyebrow">
+            <span data-en="FLY TOGETHER / ATC" data-it="VOLO INSIEME / ATC"
+              >СОВМЕСТНЫЙ ПОЛЁТ / ATC</span
+            >
+          </div>
+          <h2 id="together-title" data-en="Let’s plan a flight." data-it="Organizziamo un volo.">
+            Давай запланируем полёт.
+          </h2>
+          <p
+            data-en="Choose a time and send me a request for a shared flight or ATC. I’ll get back to you to arrange the details."
+            data-it="Scegli un orario e inviami una richiesta per un volo insieme o per il controllo ATC. Ti risponderò per concordare i dettagli."
+          >
+            Выбери удобное время и отправь заявку на совместный полёт или диспетчерское
+            сопровождение. Я отвечу, чтобы согласовать детали.
+          </p>
+          <div class="booking-action">
+            <a class="button primary booking-link" href="requests.html#new-request"
+              ><span
+                data-en="SUBMIT A REQUEST / CHECK STATUS"
+                data-it="INVIA UNA RICHIESTA / CONTROLLA LO STATO"
+                >ОСТАВИТЬ ЗАЯВКУ / ПРОВЕРИТЬ СТАТУС</span
+              ><svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path
+                  d="M6 18 18 6M6 6h12v12"
+                  stroke="currentColor"
+                  stroke-width="1.5"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                /></svg
+            ></a>
+          </div>
+          <details class="booking-email">
+            <summary
+              data-en="Send by email instead (no online status)"
+              data-it="Invia invece un’email (senza stato online)"
+            >
+              Отправить по почте (без статуса на сайте)
+            </summary>
+            <form id="flight-request" class="request-form">
+              <label
+                ><span data-en="Request" data-it="Richiesta">Заявка</span
+                ><span class="booking-control"
+                  ><select id="request-type">
+                    <option value="flight" data-en="Fly together" data-it="Volo insieme">
+                      Совместный полёт
+                    </option>
+                    <option value="atc" data-en="ATC service" data-it="Servizio ATC">
+                      Диспетчерское сопровождение
+                    </option>
+                  </select></span
+                ></label
+              ><label
+                ><span data-en="Network" data-it="Rete">Сеть</span
+                ><span class="booking-control"
+                  ><select id="request-network">
+                    <option>Infinite Flight</option>
+                    <option>VATSIM</option>
+                    <option>IVAO</option>
+                    <option data-en="Other" data-it="Altro">Другая</option>
+                  </select></span
+                ></label
+              ><label
+                ><span data-en="Date" data-it="Data">Дата</span
+                ><span class="booking-control"
+                  ><input id="request-date" type="date" required /></span></label
+              ><label
+                ><span data-en="Time" data-it="Ora">Время</span
+                ><span class="booking-control"
+                  ><input id="request-time" type="time" required /></span></label
+              ><label
+                ><span data-en="Time zone" data-it="Fuso orario">Часовой пояс</span
+                ><input id="request-timezone" type="text" maxlength="80" required /></label
+              ><label
+                ><span data-en="Callsign or nickname" data-it="Nominativo o nickname"
+                  >Позывной или никнейм</span
+                ><input
+                  id="request-callsign"
+                  type="text"
+                  maxlength="80"
+                  placeholder="RYR3152"
+                  required /></label
+              ><label class="request-wide"
+                ><span data-en="Route or airport" data-it="Rotta o aeroporto"
+                  >Маршрут или аэропорт</span
+                ><input
+                  id="request-route"
+                  type="text"
+                  maxlength="120"
+                  placeholder="LIRF → EGLL, SVO → NAP, Los Angeles Airport"
+                  required /></label
+              ><label class="request-wide"
+                ><span
+                  data-en="Contact for reply (telegram, vkontakte, instagram, facebook, email - optional)"
+                  data-it="Contatto per la risposta (telegram, vkontakte, instagram, facebook, email - facoltativo)"
+                  >Контакт для ответа (telegram, vkontakte, instagram, facebook, email -
+                  необязательно)</span
+                ><input
+                  id="request-contact"
+                  type="text"
+                  maxlength="120"
+                  placeholder="@username / email" /></label
+              ><label class="request-wide"
+                ><span data-en="Details (optional)" data-it="Dettagli (facoltativi)"
+                  >Детали (необязательно)</span
+                ><textarea
+                  id="request-notes"
+                  rows="4"
+                  maxlength="500"
+                  aria-describedby="email-notes-counter"
+                ></textarea
+                ><small id="email-notes-counter" class="email-character-count"
+                  >0 / 500</small
+                ></label
+              >
+              <div class="request-wide request-submit">
+                <button
+                  class="button primary"
+                  type="submit"
+                  data-en="PREPARE EMAIL"
+                  data-it="PREPARA EMAIL"
+                >
+                  ПОДГОТОВИТЬ ПИСЬМО
+                </button>
+                <p
+                  data-en="Your email app will open with a prepared message. Send it to submit your request; the time is confirmed only after my reply."
+                  data-it="Si aprirà la tua app di posta con un messaggio pronto. Invialo per inoltrare la richiesta; l’orario sarà confermato solo dopo la mia risposta."
+                >
+                  Откроется почтовое приложение с готовым письмом. Отправь его, чтобы оставить
+                  заявку; время будет согласовано после моего ответа.
+                </p>
+              </div>
+            </form>
+          </details>
+        </div>
+        <figure
+          class="aviation-photo booking-photo"
+          data-photo-slideshow="assets/gallery/nov-2026-33.webp assets/gallery/nov-2026-45.webp assets/gallery/nov-2026-47.webp assets/gallery/nov-2026-52.webp assets/gallery/nov-2026-58.webp assets/gallery/nov-2026-64.webp assets/gallery/nov-2026-65.webp assets/gallery/nov-2026-67.webp assets/gallery/nov-2026-69.webp assets/gallery/nov-2026-70.webp assets/gallery/nov-2026-71.webp assets/gallery/nov-2026-76.webp assets/gallery/nov-2026-84.webp assets/gallery/nov-2026-85.webp"
+        >
+          <img src="assets/gallery/nov-2026-38.webp" alt="" loading="lazy" decoding="async" />
+        </figure>
+      </div>
+    </div>
+  </div>
+</section>

@@ -1881,12 +1881,18 @@
   ];
 
   // src/palette/entries.ts
-  var FLIGHTS = ["Полёты", "Flights", "Voli"];
+  var FLIGHTS = ["Рейсы", "Flights", "Voli"];
+  var AIRCRAFT = ["Самолёты", "Aircraft", "Aerei"];
+  var ROUTES = ["Маршруты", "Routes", "Rotte"];
+  var GAME = ["Игра", "Game", "Gioco"];
   var CABINET = ["Кабинет", "Cabinet", "Area personale"];
-  var PILOT = ["О пилоте", "About", "Chi sono"];
+  var HELP = ["Справка", "Help", "Aiuto"];
   var places = [
     { path: "./", name: ["Главная", "Home", "Home"], words: "live flight текущий рейс радар" },
     { path: "flights/", name: FLIGHTS },
+    { path: "fleet/", name: AIRCRAFT },
+    { path: "destinations/", name: ROUTES },
+    { path: "game/", name: GAME },
     {
       path: "flights/#schedule",
       name: ["Расписание рейсов", "Flight schedule", "Orario dei voli"],
@@ -1894,21 +1900,21 @@
       words: "timetable табло ближайшие рейсы"
     },
     {
-      path: "flights/#flying",
+      path: "fleet/#flying",
       name: ["Виртуальный ангар", "Virtual hangar", "Hangar virtuale"],
-      part: FLIGHTS,
+      part: AIRCRAFT,
       words: "fleet flotta флот самолёты aircraft"
     },
     {
-      path: "flights/#logbook",
+      path: "destinations/#logbook",
       name: ["Журнал полётов", "Flight log", "Diario di volo"],
-      part: FLIGHTS,
+      part: ROUTES,
       words: "logbook маршруты routes"
     },
     {
-      path: "flights/#airports",
+      path: "destinations/#airports",
       name: ["Аэропорты", "Airports", "Aeroporti"],
-      part: FLIGHTS,
+      part: ROUTES,
       words: "география destinations destinazioni карта глобус map hub"
     },
     {
@@ -1918,23 +1924,30 @@
       words: "календарь calendar calendario"
     },
     {
-      path: "flights/#simulation",
+      path: "game/#simulation",
       name: ["Радар-игра", "Radar game", "Gioco radar"],
-      part: FLIGHTS,
+      part: GAME,
       words: "диспетчер симулятор simulation atc hud"
     },
     {
-      path: "flights/#gallery",
+      path: "fleet/#gallery",
       name: ["Галерея", "Gallery", "Galleria"],
-      part: FLIGHTS,
+      part: AIRCRAFT,
       words: "фото снимки photos foto"
     },
     {
-      path: "tickets/",
-      name: ["Билеты", "Tickets", "Biglietti"],
-      words: "купить билет бронирование место buy booking seat prenotazione posto"
+      path: "flights/#sim-reservations",
+      name: ["Купить билет", "Buy a ticket", "Acquista un biglietto"],
+      part: FLIGHTS,
+      words: "билеты tickets biglietti бронирование место buy booking seat prenotazione posto"
     },
     { path: "account/", name: CABINET, words: "account аккаунт вход sign in" },
+    {
+      path: "flights/#booking",
+      name: ["Полететь вместе", "Fly together", "Voliamo insieme"],
+      part: FLIGHTS,
+      words: "заявка диспетчер request atc richiesta"
+    },
     {
       path: "account/#tickets",
       name: ["Мои билеты", "My tickets", "I miei biglietti"],
@@ -1959,23 +1972,29 @@
       part: CABINET,
       words: "совместный полёт joint flight volo insieme"
     },
-    { path: "about/", name: PILOT, words: "денис комаров denis komarov" },
+    { path: "about/", name: HELP, words: "помощь как купить билет путеводитель guide guida" },
+    {
+      path: "about/#about",
+      name: ["О пилоте", "About the pilot", "Il pilota"],
+      part: HELP,
+      words: "денис комаров denis komarov about chi sono"
+    },
     {
       path: "about/#projects",
       name: ["Консоль", "Console", "Console"],
-      part: PILOT,
+      part: HELP,
       words: "терминал terminal код code"
     },
     {
       path: "about/#resources",
       name: ["Полезные ссылки", "Resources", "Risorse"],
-      part: PILOT,
+      part: HELP,
       words: "ресурсы сайты links"
     },
     {
       path: "about/#contact",
       name: ["Контакты", "Contact", "Contatti"],
-      part: PILOT,
+      part: HELP,
       words: "написать почта email"
     },
     {
@@ -2015,7 +2034,7 @@
         flight.callsign,
         flight.aircraft ?? ""
       ],
-      path: `flights/?route=${index}#logbook`
+      path: `destinations/?route=${index}#logbook`
     }));
     const network = airports.map((airport) => {
       const [icao, iata] = airport;
@@ -2030,7 +2049,7 @@
           ...languages.flatMap((one) => [airportCity(airport, one), airportName(airport, one)]),
           airportLabel(airport, lang)
         ],
-        path: `flights/?airport=${icao}#airports`
+        path: `destinations/?airport=${icao}#airports`
       };
     });
     const hangar = fleet.map(({ code, name }, index) => ({
@@ -2039,7 +2058,7 @@
       title: name,
       note: code,
       words: [name, code, name.replace(/\D*(\d+)/, "$1")],
-      path: `flights/?aircraft=${index}#flying`
+      path: `fleet/?aircraft=${index}#flying`
     }));
     const settings = [
       ...LANGUAGES.map(([code, name, words]) => ({

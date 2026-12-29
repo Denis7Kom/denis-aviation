@@ -155,7 +155,7 @@ async function main() {
     });
   assert.equal(shown[0][0], 'Denis Aviation · Открыта продажа билетов');
   assert.match(shown[0][1].body, /^LIRF → UUEE, 10 января.* 10:00 UTC$/);
-  assert.equal(shown[0][1].data.target, './tickets/?flight=f1');
+  assert.equal(shown[0][1].data.target, './flights/?flight=f1#sim-reservations');
   assert.match(shown[1][1].body, /Other new flights: 2$/);
   assert.equal(shown[1][1].data.target, './flights/#schedule');
 

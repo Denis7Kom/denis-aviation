@@ -20,30 +20,78 @@
       href="https://fonts.googleapis.com/css2?family=Manrope:wght@400..800&family=IBM+Plex+Mono:wght@400;500&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="style.css?v=live-354" />
-    <link rel="stylesheet" href="requests.css?v=354" />
+    <link rel="stylesheet" href="style.css?v=live-355" />
+    <link rel="stylesheet" href="requests.css?v=355" />
   </head>
   <body data-page="requests" class="requests-page" data-site-root="./">
     <!-- site-header -->
     <main id="main" tabindex="-1">
       <section class="request-top" aria-labelledby="page-title">
         <div>
-          <h1
-            id="page-title"
-            data-ru="Заявка на полёт"
-            data-en="Flight request"
-            data-it="Richiesta di volo"
-          >
-            Заявка на полёт
+          <p class="request-from">
+            <a
+              class="of-form"
+              href="flights/#booking"
+              data-ru="Рейсы"
+              data-en="Flights"
+              data-it="Voli"
+              >Рейсы</a
+            ><a
+              class="of-list"
+              href="account/#requests"
+              data-ru="Кабинет"
+              data-en="Cabinet"
+              data-it="Area personale"
+              >Кабинет</a
+            >
+          </p>
+          <h1 id="page-title">
+            <span
+              class="of-form"
+              data-ru="Полететь вместе"
+              data-en="Fly together"
+              data-it="Voliamo insieme"
+              >Полететь вместе</span
+            ><span
+              class="of-list"
+              data-ru="Мои заявки"
+              data-en="My requests"
+              data-it="Le mie richieste"
+              >Мои заявки</span
+            >
           </h1>
           <p
-            data-ru="Полетаем вместе или поработаю диспетчером на вашем рейсе. Предложите дату и маршрут, ответ придёт на этой странице."
-            data-en="Let’s fly together, or I can control your flight. Suggest a date and a route; the reply comes on this page."
-            data-it="Voliamo insieme oppure faccio da controllore per il tuo volo. Proponi data e rotta: la risposta arriva in questa pagina."
+            class="of-form"
+            data-ru="Полетаем вместе или поработаю диспетчером на вашем рейсе. Предложите дату и маршрут, ответ придёт в «Кабинет»."
+            data-en="Let’s fly together, or I can control your flight. Suggest a date and a route; the reply comes to the Cabinet."
+            data-it="Voliamo insieme oppure faccio da controllore per il tuo volo. Proponi data e rotta: la risposta arriva nell’area personale."
           >
             Полетаем вместе или поработаю диспетчером на вашем рейсе. Предложите дату и маршрут,
-            ответ придёт на этой странице.
+            ответ придёт в «Кабинет».
           </p>
+          <p
+            class="of-list"
+            data-ru="Ответы и переписка по каждой заявке."
+            data-en="Replies and the chat of every request."
+            data-it="Risposte e chat di ogni richiesta."
+          >
+            Ответы и переписка по каждой заявке.
+          </p>
+          <nav class="request-views" aria-label="Заявки">
+            <a
+              href="#new-request"
+              data-ru="Новая заявка"
+              data-en="New request"
+              data-it="Nuova richiesta"
+              >Новая заявка</a
+            ><a
+              href="#list-panel"
+              data-ru="Мои заявки"
+              data-en="My requests"
+              data-it="Le mie richieste"
+              >Мои заявки</a
+            >
+          </nav>
         </div>
         <div class="account-panel">
           <p
@@ -92,7 +140,7 @@
         </div>
       </section>
       <section id="area">
-        <div class="grid is-guest">
+        <div class="grid is-guest is-waiting">
           <section id="new-request" class="card form-card" aria-labelledby="form-title">
             <h2
               id="form-title"
@@ -134,10 +182,10 @@
                 <a
                   class="confirmation-link"
                   href="#list-panel"
-                  data-ru="Посмотреть мои заявки ↓"
-                  data-en="View my requests ↓"
-                  data-it="Le mie richieste ↓"
-                  >Посмотреть мои заявки ↓</a
+                  data-ru="Посмотреть мои заявки"
+                  data-en="View my requests"
+                  data-it="Le mie richieste"
+                  >Посмотреть мои заявки</a
                 ><button
                   type="button"
                   id="new-form"
@@ -541,9 +589,10 @@
       </section>
     </main>
     <!-- site-footer -->
-    <script defer src="page-shell.js?v=354"></script>
+    <script defer src="page-shell.js?v=355"></script>
     <script defer src="pwa.js?v=67"></script>
-    <script type="module" src="requests.js?v=354"></script>
-    <script type="module" src="request-status.js?v=354"></script>
+    <script defer src="request-view.js?v=355"></script>
+    <script type="module" src="requests.js?v=355"></script>
+    <script type="module" src="request-status.js?v=355"></script>
   </body>
 </html>

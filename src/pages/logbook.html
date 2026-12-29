@@ -1,0 +1,272 @@
+<section class="section logbook" id="logbook" aria-labelledby="logbook-title">
+  <div class="wrap">
+    <div class="section-top reveal">
+      <div>
+        <div class="eyebrow">
+          <span class="num">02 /</span
+          ><span data-en="RECORDED IN VOLANTA" data-it="REGISTRATO SU VOLANTA"
+            >ЗАПИСАНО В VOLANTA</span
+          >
+        </div>
+        <h2 id="logbook-title">
+          <span data-en="Every flight." data-it="Ogni volo.">Каждый полёт.</span><br /><span
+            class="muted"
+            data-en="Part of the story."
+            data-it="Parte della storia."
+            >Часть истории.</span
+          >
+        </h2>
+      </div>
+    </div>
+    <div class="log-metrics reveal">
+      <div class="log-metric">
+        <span class="tiny" data-en="RECORDED FLIGHT TIME" data-it="ORE DI VOLO REGISTRATE"
+          >ЗАПИСАННЫЙ НАЛЁТ</span
+        ><strong>246<span data-en="h" data-it="h">ч</span></strong
+        ><small>VOLANTA LOGBOOK</small>
+      </div>
+      <div class="log-metric">
+        <span class="tiny" data-en="COMPLETED FLIGHTS" data-it="VOLI COMPLETATI"
+          >ЗАВЕРШЕНО ПОЛЁТОВ</span
+        ><strong>53</strong
+        ><small data-en="Flights recorded in Volanta" data-it="Voli registrati su Volanta"
+          >Рейсы в журнале Volanta</small
+        >
+      </div>
+      <div class="log-metric">
+        <span class="tiny" data-en="DISTANCE FLOWN" data-it="DISTANZA PERCORSA"
+          >ПРЕОДОЛЕНО РАССТОЯНИЕ</span
+        ><strong><span data-en="329.8k" data-it="329,8 mila">329,8k</span><span>NM</span></strong
+        ><small data-en="Nautical miles" data-it="Miglia nautiche">Морские мили</small>
+      </div>
+    </div>
+    <div class="flight-log" data-flight-log hidden>
+      <h3 data-en="Recorded by the site" data-it="Registrato dal sito">Записано сайтом</h3>
+      <p data-flight-log-note role="status" hidden></p>
+      <div data-flight-log-body>
+        <p data-flight-log-since></p>
+        <dl class="flight-log-facts" data-flight-log-facts></dl>
+        <dl class="flight-log-details" data-flight-log-details></dl>
+        <div
+          class="flight-log-groups"
+          role="group"
+          aria-label="Группировка рейсов"
+          data-aria-en="Group the flights"
+          data-aria-it="Raggruppa i voli"
+        >
+          <button
+            class="button"
+            type="button"
+            data-flight-log-group="aircraft"
+            aria-pressed="true"
+            data-en="Aircraft"
+            data-it="Aerei"
+          >
+            Самолёты
+          </button>
+          <button
+            class="button"
+            type="button"
+            data-flight-log-group="addon"
+            aria-pressed="false"
+            data-en="Add-ons"
+            data-it="Add-on"
+          >
+            Аддоны
+          </button>
+          <button
+            class="button"
+            type="button"
+            data-flight-log-group="simulator"
+            aria-pressed="false"
+            data-en="Simulator and network"
+            data-it="Simulatore e rete"
+          >
+            Симулятор и сеть
+          </button>
+          <button
+            class="button"
+            type="button"
+            data-flight-log-group="airport"
+            aria-pressed="false"
+            data-en="Airports"
+            data-it="Aeroporti"
+          >
+            Аэропорты
+          </button>
+          <button
+            class="button"
+            type="button"
+            data-flight-log-group="country"
+            aria-pressed="false"
+            data-en="Countries"
+            data-it="Paesi"
+          >
+            Страны
+          </button>
+          <button
+            class="button"
+            type="button"
+            data-flight-log-group="route"
+            aria-pressed="false"
+            data-en="Routes"
+            data-it="Rotte"
+          >
+            Маршруты
+          </button>
+        </div>
+        <ul class="flight-log-rows" data-flight-log-rows></ul>
+        <p data-flight-log-rest></p>
+      </div>
+    </div>
+    <div class="route-player reveal">
+      <div class="route-visual">
+        <div class="route-kicker"><span>ROUTE REPLAY</span><span id="route-state"></span></div>
+        <canvas id="route-globe" role="img" aria-label="Flight route globe"></canvas>
+        <div class="route-airports">
+          <strong id="route-from">RJFF</strong><span>→</span><strong id="route-to">BIKF</strong>
+        </div>
+      </div>
+      <div class="route-panel">
+        <div class="eyebrow">
+          <span data-en="BACK IN THE AIR" data-it="DI NUOVO IN VOLO">ВНОВЬ В ПОЛЁТ</span>
+        </div>
+        <h3 id="route-name"></h3>
+        <p id="route-meta"></p>
+        <p class="route-timing" id="route-timing"></p>
+        <div class="route-telemetry">
+          <div>
+            <small
+              ><span data-en="FLIGHT TIME" data-it="DURATA DEL VOLO">ВРЕМЯ В ПОЛЁТЕ</span></small
+            ><b id="route-duration"></b>
+          </div>
+          <div>
+            <small><span data-en="PROGRESS" data-it="AVANZAMENTO">ПРОГРЕСС</span></small
+            ><b id="route-percent">0%</b>
+          </div>
+        </div>
+        <label class="scrub-label" for="route-scrub"
+          ><span data-en="ROUTE POSITION" data-it="POSIZIONE SULLA ROTTA"
+            >ПОЛОЖЕНИЕ НА МАРШРУТЕ</span
+          ></label
+        ><input id="route-scrub" type="range" min="0" max="1000" value="0" />
+        <div class="route-actions">
+          <button class="button primary" id="route-play" aria-pressed="false"></button
+          ><button class="button" id="route-reset">
+            <span data-en="RESTART" data-it="RIAVVIA">СНАЧАЛА</span>
+          </button>
+        </div>
+        <a href="#flying" class="route-hangar" id="route-hangar"
+          ><span data-en="AIRCRAFT IN HANGAR ↗" data-it="AEREO NELL’HANGAR ↗"
+            >САМОЛЁТ В АНГАРЕ ↗</span
+          ></a
+        >
+      </div>
+    </div>
+    <div class="log-routes reveal">
+      <div class="log-routes-heading">
+        <span class="tiny" data-en="SELECTED LOGBOOK ENTRIES" data-it="VOLI SELEZIONATI DAL DIARIO"
+          >ВЫБОРКА ИЗ ЖУРНАЛА</span
+        ><span class="tiny">MSFS / VIRTUAL FLIGHTS</span>
+      </div>
+      <article class="log-flight">
+        <button class="route-select" data-route="0" aria-pressed="false">
+          <span data-en="EXPLORE ROUTE ↗" data-it="ESPLORA LA ROTTA ↗">ПОКАЗАТЬ МАРШРУТ ↗</span>
+        </button>
+        <div class="log-route-code">
+          <b>RJFF</b><span class="log-route-track" aria-hidden="true"><i>✈</i></span
+          ><b>BIKF</b>
+        </div>
+        <div class="log-route-name">
+          <span data-en="Fukuoka → Keflavík" data-it="Fukuoka → Keflavík">Фукуока → Кеблавик</span
+          ><small>ANA2037 / JA789A</small>
+        </div>
+        <span class="log-aircraft">B777-300ER</span
+        ><span class="log-duration"
+          >12:15<small data-en="FLIGHT TIME" data-it="DURATA DEL VOLO">ВРЕМЯ ПОЛЁТА</small></span
+        >
+      </article>
+      <article class="log-flight">
+        <button class="route-select" data-route="1" aria-pressed="false">
+          <span data-en="EXPLORE ROUTE ↗" data-it="ESPLORA LA ROTTA ↗">ПОКАЗАТЬ МАРШРУТ ↗</span>
+        </button>
+        <div class="log-route-code">
+          <b>KATL</b><span class="log-route-track" aria-hidden="true"><i>✈</i></span
+          ><b>PHNL</b>
+        </div>
+        <div class="log-route-name">
+          <span data-en="Atlanta → Honolulu" data-it="Atlanta → Honolulu">Атланта → Гонолулу</span
+          ><small>DAL837 / N401DZ</small>
+        </div>
+        <span class="log-aircraft">A330-900</span
+        ><span class="log-duration"
+          >10:19<small data-en="FLIGHT TIME" data-it="DURATA DEL VOLO">ВРЕМЯ ПОЛЁТА</small></span
+        >
+      </article>
+      <article class="log-flight">
+        <button class="route-select" data-route="2" aria-pressed="false">
+          <span data-en="EXPLORE ROUTE ↗" data-it="ESPLORA LA ROTTA ↗">ПОКАЗАТЬ МАРШРУТ ↗</span>
+        </button>
+        <div class="log-route-code">
+          <b>VHHH</b><span class="log-route-track" aria-hidden="true"><i>✈</i></span
+          ><b>ZSPD</b>
+        </div>
+        <div class="log-route-name">
+          <span data-en="Hong Kong → Shanghai Pudong" data-it="Hong Kong → Shanghai Pudong"
+            >Гонконг → Шанхай Пудун</span
+          ><small>CPA360 / B-HNL</small>
+        </div>
+        <span class="log-aircraft">Boeing 777</span
+        ><span class="log-duration"
+          >02:33<small data-en="FLIGHT TIME" data-it="DURATA DEL VOLO">ВРЕМЯ ПОЛЁТА</small></span
+        >
+      </article>
+      <details class="example-flights">
+        <summary>
+          <span data-en="MORE FLIGHTS · 12" data-it="ALTRI VOLI · 12">ДРУГИЕ РЕЙСЫ · 12</span>
+        </summary>
+        <p
+          data-en="Times are UTC; (+1) means the next UTC day."
+          data-it="Gli orari sono in UTC; (+1) indica il giorno UTC successivo."
+        >
+          Время указано в UTC; (+1) — следующие сутки по UTC.
+        </p>
+        <label for="example-fleet" data-en="AIRCRAFT" data-it="AEROMOBILE">САМОЛЁТ</label
+        ><select id="example-fleet">
+          <option value="0">B777-300ER</option>
+          <option value="1">A330-900</option>
+          <option value="2">A330-300</option>
+          <option value="3">A350-1000</option>
+          <option value="4">B737-700</option>
+          <option value="5">A321-200</option>
+        </select>
+        <div id="example-routes"></div>
+      </details>
+    </div>
+    <div class="route-network" data-route-network hidden>
+      <h3 data-en="How the airports are connected" data-it="Come sono collegati gli aeroporti">
+        Как связаны аэропорты
+      </h3>
+      <p class="network-key">
+        <span data-en="Flights of the log" data-it="Voli del diario">Рейсы из журнала</span
+        ><span class="is-sample" data-en="Examples of routes" data-it="Esempi di rotte"
+          >Примеры маршрутов</span
+        >
+      </p>
+      <svg aria-hidden="true"></svg>
+      <div class="network-side">
+        <label
+          ><span data-en="Airport" data-it="Aeroporto">Аэропорт</span
+          ><select></select
+        ></label>
+        <ul aria-live="polite"></ul>
+        <p
+          data-en="Choose a route: the globe above shows it."
+          data-it="Scegli una rotta: il globo qui sopra la mostra."
+        >
+          Выберите маршрут: его покажет глобус выше.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>

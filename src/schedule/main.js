@@ -71,9 +71,10 @@ function flightRow(flight, locale, labels) {
       element('span', 'schedule-type', [aircraft, registration].filter(Boolean).join(' · ')),
     );
   if (bookable) {
-    // DA-FR-189: the page of tickets opens with this flight.
+    // DA-FR-189: the block of tickets opens with this flight.
     const buy = element('a', 'button primary schedule-buy', labels.buy);
-    buy.href = document.body.dataset.siteRoot + 'tickets/?flight=' + encodeURIComponent(id);
+    buy.href =
+      document.body.dataset.siteRoot + `flights/?flight=${encodeURIComponent(id)}#sim-reservations`;
     buy.setAttribute('aria-label', `${labels.buy}: ${route.textContent}`);
     row.append(buy);
   }
@@ -99,7 +100,7 @@ function journeyRow({ flights: ids, transfers }, locale, labels) {
   const about = element('span', 'schedule-type', `${labels.transfer}: ${waits.join(', ')}`);
   const buy = element('a', 'button primary schedule-buy', labels.buyAll);
   const [flight, ...onward] = ids.map(encodeURIComponent);
-  buy.href = `${document.body.dataset.siteRoot}tickets/?flight=${flight}&onward=${onward.join(',')}`;
+  buy.href = `${document.body.dataset.siteRoot}flights/?flight=${flight}&onward=${onward.join(',')}#sim-reservations`;
   buy.setAttribute('aria-label', `${labels.buyAll}: ${names}`);
   row.append(time, route, about, buy);
   return row;

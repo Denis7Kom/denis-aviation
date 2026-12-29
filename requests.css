@@ -69,14 +69,48 @@
   /* Cards */
   .grid {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: start;
-    gap: 24px;
-    margin-top: 36px;
-  }
-  .grid.is-guest {
     grid-template-columns: minmax(0, 760px);
     justify-content: center;
+    margin-top: 28px;
+  }
+  .request-from {
+    margin-bottom: 6px !important;
+    font-size: 14px;
+  }
+  .request-from a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+    color: #9cc8f5;
+    text-decoration: none;
+  }
+  .request-from a::before {
+    margin-right: 8px;
+    content: '←';
+  }
+  .request-views {
+    display: inline-flex;
+    gap: 6px;
+    margin-top: 22px;
+    padding: 5px;
+    border: 1px solid #1f3252;
+    border-radius: 999px;
+    background: #0c1728;
+  }
+  .request-views a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 42px;
+    padding: 0 18px;
+    border-radius: 999px;
+    color: #b9c8de;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .request-views a[aria-current] {
+    background: #1b3963;
+    color: #fff;
   }
   .card {
     min-width: 0;
@@ -99,7 +133,8 @@
   }
   #new-request,
   #list-panel {
-    scroll-margin-top: 24px;
+    /* The title is above the target of a link: the page opens from its top. */
+    scroll-margin-top: 1200px;
   }
   .card h2 {
     margin: 0 0 8px;
@@ -682,9 +717,6 @@
   @media (max-width: 950px) {
     width: calc(100% - 40px);
 
-    .grid {
-      grid-template-columns: minmax(0, 1fr);
-    }
     .account-panel {
       flex: 1 1 100%;
     }
@@ -721,4 +753,17 @@
 }
 .chat-feedback {
   color: #ff8f8f;
+}
+
+/* Two views of the page (DA-FR-256): the form of «Рейсы» and the list of «Кабинет». A guest has
+   only the form. */
+.requests-page[data-view='list'] .grid:not(.is-guest) {
+  grid-template-columns: minmax(0, 980px);
+}
+.requests-page[data-view='form'] :is(#list-panel, .of-list),
+.requests-page[data-view='list'] .grid:is(.is-waiting, :not(.is-guest)) > #new-request,
+.requests-page[data-view='list']:not(:has(.is-guest:not(.is-waiting))) .of-form,
+.requests-page[data-view='list']:has(.is-guest:not(.is-waiting)) .of-list,
+.requests-page:has(.grid.is-guest) .request-views {
+  display: none;
 }

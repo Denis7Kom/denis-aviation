@@ -42,14 +42,14 @@ for (const [anchor, path] of Object.entries(routes)) {
   assert.equal(run('?via=legacy#' + anchor).visited, base + path + '?via=legacy#' + anchor);
 }
 // #162: parts of the long pages are reached on their section page.
-assert.equal(routes.booking, 'about/');
-assert.equal(routes.logbook, 'flights/');
-assert.equal(routes.flying, 'flights/');
-assert.equal(routes.gallery, 'flights/');
+assert.equal(routes.booking, 'flights/');
+assert.equal(routes.logbook, 'destinations/');
+assert.equal(routes.flying, 'fleet/');
+assert.equal(routes.gallery, 'fleet/');
 assert.equal(routes.privacy, 'privacy/');
-assert.equal(run('index.html#%66lying').visited, base + 'flights/#%66lying');
+assert.equal(run('index.html#%66lying').visited, base + 'fleet/#%66lying');
 assert.equal(run('#site-intro').visited, undefined);
 assert.equal(run('#constructor').visited, undefined);
 assert.equal(run('#invalid%').visited, undefined);
-assert.equal(run('').hashchange('#booking'), base + 'about/#booking');
+assert.equal(run('').hashchange('#booking'), base + 'flights/#booking');
 console.log('PASS: legacy fragment destinations under the GitHub Pages project base');

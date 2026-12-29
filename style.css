@@ -10701,7 +10701,8 @@ html:not(.navigation-ready) #search-open {
     background: #0c1728;
     transform: translateX(-50%);
   }
-  .nav-links .nav-icon {
+  .nav-links .nav-icon,
+  .nav-links [data-place='home'] {
     display: none;
   }
   .nav-links a {
@@ -10804,6 +10805,9 @@ html:not(.navigation-ready) #search-open {
     color: #9bacc4;
     font-size: 11px;
     font-weight: 600;
+  }
+  .nav-links [data-place='game'] {
+    display: none;
   }
   .nav-links .nav-icon,
   .nav-cabinet summary > .nav-icon {
@@ -11061,5 +11065,154 @@ html:not(.navigation-ready) #search-open {
   }
   .admin-summary > :first-child {
     grid-column: 1 / -1;
+  }
+}
+
+/* «Справка» (DA-FR-255): the «?» button, the page and the links in the footer. */
+.header-inner > .controls {
+  gap: 8px;
+}
+#help-open {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: 44px;
+  height: 44px;
+  border: 1px solid #2c456b;
+  border-radius: 50%;
+  background: #0f1d34;
+  color: #cfe3fb;
+}
+#help-open:hover,
+#help-open[aria-current='page'] {
+  border-color: #4d86c9;
+  background: #1b3963;
+  color: #fff;
+}
+#help-open:focus-visible {
+  outline: 2px solid #8ec5ff;
+  outline-offset: 2px;
+}
+.help h2 {
+  margin: 0 0 28px;
+}
+.help-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 16px;
+}
+.help-ticket,
+.help-links > * {
+  box-sizing: border-box;
+  border: 1px solid #223a5e;
+  border-radius: 22px;
+  background: linear-gradient(150deg, #11244699, #0a1424);
+  color: #eaf3ff;
+}
+.help-ticket {
+  padding: clamp(20px, 3vw, 34px);
+}
+.help-ticket h3 {
+  margin: 0;
+  font-size: 24px;
+}
+.help-ticket ol {
+  display: grid;
+  gap: 22px;
+  margin: 24px 0 28px;
+  padding: 0;
+  list-style: none;
+  counter-reset: help;
+}
+.help-ticket li {
+  position: relative;
+  display: grid;
+  gap: 4px;
+  padding-left: 56px;
+  counter-increment: help;
+}
+.help-ticket li::before {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: #1b3963;
+  color: #a9d3ff;
+  font-weight: 700;
+  content: counter(help);
+}
+.help-ticket li:not(:last-child)::after {
+  position: absolute;
+  top: 44px;
+  bottom: -16px;
+  left: 18px;
+  border-left: 2px dashed #38608f;
+  content: '';
+}
+.help :is(li, a, button) > b {
+  font-size: 16px;
+}
+.help :is(li, a, button) > span {
+  color: #b3c4d9;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.help-links {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.help-links > :not([hidden]) {
+  display: grid;
+  align-content: center;
+  gap: 6px;
+  min-height: 112px;
+  padding: 18px 20px;
+  font-family: inherit;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+.help-links > :hover {
+  border-color: #4d86c9;
+  background: #142a4e;
+}
+.help-links > :focus-visible {
+  outline: 2px solid #8ec5ff;
+  outline-offset: 2px;
+}
+.footer-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 24px;
+  padding-top: 22px;
+}
+.footer-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  color: #b9c8de;
+  font-size: 13px;
+  text-decoration: none;
+}
+.footer-links a:hover {
+  color: #fff;
+  text-decoration: underline;
+}
+@media (max-width: 950px) {
+  .help-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 420px) {
+  .help-links {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .help-links > :not([hidden]) {
+    min-height: 0;
   }
 }

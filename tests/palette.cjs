@@ -9,11 +9,11 @@ const { existsSync, readFileSync } = require('node:fs');
   const first = (query, lang = 'ru') => search(buildEntries(lang, true), query)[0];
 
   for (const [query, lang, id] of [
-    ['журнал', 'ru', 'page-flights/#logbook'],
-    ['Flight log', 'en', 'page-flights/#logbook'],
-    ['diario', 'it', 'page-flights/#logbook'],
-    ['купить билет', 'ru', 'page-tickets/'],
-    ['самолеты', 'ru', 'page-flights/#flying'],
+    ['журнал', 'ru', 'page-destinations/#logbook'],
+    ['Flight log', 'en', 'page-destinations/#logbook'],
+    ['diario', 'it', 'page-destinations/#logbook'],
+    ['купить билет', 'ru', 'page-flights/#sim-reservations'],
+    ['самолеты', 'ru', 'page-fleet/'],
     ['lirf', 'ru', 'airport-LIRF'],
     ['FCO', 'en', 'airport-LIRF'],
     ['777', 'it', 'aircraft-B77W'],

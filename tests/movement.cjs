@@ -35,7 +35,7 @@ const { readFileSync } = require('node:fs');
   const { flights } = await import('../src/data/flights.js');
   [0, 1, 2].forEach((index) => {
     const { from, to } = flights[index];
-    assert(home.includes(`href="flights/?route=${index}#logbook"`), 'link of flight ' + index);
+    assert(home.includes(`href="destinations/?route=${index}#logbook"`), 'link of flight ' + index);
     assert(home.includes(`${from} → ${to}`));
   });
   const lines = [...home.matchAll(/<path pathLength="1" d="([^"]+)"/g)];

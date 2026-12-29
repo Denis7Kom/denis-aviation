@@ -30,7 +30,8 @@ import {
   // Sections are long pages (#162): start every part that this page holds.
   const parts = (document.body.dataset.parts || document.body.dataset.page || '').split(' ');
   const hasFleet = parts.includes('fleet');
-  const hasFlights = parts.includes('flights');
+  const hasGame = parts.includes('game');
+  const hasLog = parts.includes('logbook');
   const hasDestinations = parts.includes('destinations');
   const params = new URLSearchParams(location.search);
   let lang = document.documentElement.lang;
@@ -511,7 +512,7 @@ import {
       };
     }
   }
-  if (hasFlights) addEventListener('resize', finishAtcTransition);
+  if (hasGame) addEventListener('resize', finishAtcTransition);
   function localizePage() {
     if (hasDestinations) airportText();
     if (hasFleet) {
@@ -519,11 +520,13 @@ import {
       articulationText();
       fleetLog();
     }
-    if (hasFlights) {
-      $('#atc-copy-status').textContent = '';
-      selectTab(tabIndex);
+    if (hasLog) {
       flightText();
       renderSampleFlights();
+    }
+    if (hasGame) {
+      $('#atc-copy-status').textContent = '';
+      selectTab(tabIndex);
       ownshipReadout();
       gameText();
       radarTargetDetails();
@@ -1145,7 +1148,7 @@ import {
   let earthScene = null;
   function readEarthScene() {
     const script = document.createElement('script');
-    script.src = document.body.dataset.siteRoot + 'globe-scene.js?v=354';
+    script.src = document.body.dataset.siteRoot + 'globe-scene.js?v=355';
     script.addEventListener('load', () => {
       try {
         earthScene = window.DKEarth(window.DK_LAND ?? []);
@@ -2099,9 +2102,9 @@ import {
     if (dt >= 30) {
       last = t;
       phase += dt;
-      if (hasFlights) updateFlightDeck(dt);
+      if (hasGame) updateFlightDeck(dt);
       if (hasFleet) updateModel(frameDt);
-      if (hasFlights) updateRoute(dt);
+      if (hasLog) updateRoute(dt);
       if (!gamePaused && !flightEnded) bank += (targetBank - bank) * Math.min(dt / 200, 1);
       let delta = ((targetLon - longitude + 540) % 360) - 180;
       longitude += delta * Math.min(dt / 650, 1);
@@ -2116,11 +2119,13 @@ import {
   }
   document.addEventListener('aviation:motion', ({ detail: on }) => {
     motion = on;
-    if (hasFlights) {
+    if (hasGame) {
       if (!on) finishAtcTransition();
+      gameText();
+    }
+    if (hasLog) {
       routePlaying = on && !routeManualPause;
       flightText();
-      gameText();
     }
     if (on) {
       start();
@@ -2502,7 +2507,7 @@ import {
       const b = document.createElement('a');
       b.className = 'fleet-flight';
       b.textContent = f.from + ' → ' + f.to + ' / ' + f.duration + ' ↗';
-      b.href = '../flights/?route=' + flights.indexOf(f) + '#logbook';
+      b.href = '../destinations/?route=' + flights.indexOf(f) + '#logbook';
       box.append(b);
     }
   }
@@ -2779,11 +2784,11 @@ import {
     drawRadar();
   }
   $('#hud-reset')?.addEventListener('click', resetFlightDeck);
-  if (hasFlights) {
+  if (hasGame) hudReadouts();
+  if (hasLog) {
     const route = params.get('route');
     const index = route && /^\d+$/.test(route) ? Number(route) : 0;
     selectFlight(index < flights.length ? index : 0, false);
-    hudReadouts();
     if ('IntersectionObserver' in window) {
       new IntersectionObserver(
         (entries) => {
@@ -2842,7 +2847,7 @@ import {
       .sort((a, b) => a.d - b.d)[0];
     if (closest && closest.d < 16) selectRadarTarget(closest.label);
   });
-  if (hasFlights) ownshipReadout();
+  if (hasGame) ownshipReadout();
   // Local pilot challenge; no live ATC or real-world training assessment.
   function flightCommandChecks(command, actual) {
     return {
