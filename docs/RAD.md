@@ -3,7 +3,7 @@
 | Field     | Value                     |
 | --------- | ------------------------- |
 | Reference | DA-RAD                    |
-| Version   | 0.3.23                    |
+| Version   | 0.3.24                    |
 | 0.2.38    | 2026-12-21                | Ticket as a boarding pass in the style of the owner's GitHub card and a PDF file: DA-SC-33, DA-UC-34, DA-FR-146, DA-FR-119, DA-FR-143 (#202) |
 | Date      | 2026-12-20                |
 | Owner     | Denis7Kom                 |
@@ -31,6 +31,7 @@
 | 0.3.21   | 2026-12-29 | The caption at the bottom is only «Виртуальная авиация»: change of DA-FR-279 (#432)                                                                                                                                                                                                                                   |
 | 0.3.22   | 2026-12-29 | The owner hears of every ticket; a picture and one design for every notice; the ticket of a published flight at once; policy 2.8: DA-SC-136, 137, DA-UC-87, DA-FR-149, 310, 311 (#429)                                                                                                                                |
 | 0.3.23   | 2026-12-29 | The vote moves smoothly to its new values: DA-SC-86, DA-UC-62, DA-FR-221 (#434)                                                                                                                                                                                                                                       |
+| 0.3.24   | 2026-12-29 | The cabin scheme does not lag: the shadow of the aircraft is drawn once, the seats light up by opacity only; no new requirement, DA-FR-158 and DA-FR-246 keep their words (#436)                                                                                                                                      |
 | 0.3.8    | 2026-12-29 | Roles of the staff, the pre-flight checklist as a document and the mark «Допущен»; policy 2.7: DA-SC-114 to 118, DA-UC-81 to 83, DA-FR-280 to 291, change of DA-FR-130, 177 (#394)                                                                                                                                    |
 | 0.3.7    | 2026-12-29 | Controls of the controller block told apart at a glance, no row of links at the bottom, smooth movement on every page: DA-SC-113, DA-UC-80, DA-FR-277 to 279, change of DA-FR-255 (#391)                                                                                                                              |
 | 0.3.6    | 2026-12-29 | SID, route and STAR in the replay of the log, globes turned by hand, lists that scroll inside their block: DA-SC-111, 112, DA-UC-79, DA-FR-273 to 276, change of DA-FR-175 (#390)                                                                                                                                     |

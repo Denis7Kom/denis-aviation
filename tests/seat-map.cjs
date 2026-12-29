@@ -179,6 +179,11 @@ const { readFileSync } = require('node:fs');
   assert.equal(skyclubPoints(0), 0);
 
   // The seat is chosen only on the ticket section, with neither a class list nor a second map.
+  // #436: the shadow of the aircraft has a layer of its own and no fade runs on it while seats light up.
+  const sheet = readFileSync('style.css', 'utf8');
+  assert.match(sheet.match(/\n\.aircraft-drawing \{[^}]*\}/)[0], /will-change: transform/);
+  assert.doesNotMatch(sheet, /\.aircraft\[data-wave\] [^{]*aircraft-shell/);
+  assert.doesNotMatch(sheet.match(/@keyframes seat-on \{[^}]*\{[^}]*\}[^}]*\}/)[0], /transform/);
   const home = readFileSync('index.html', 'utf8');
   assert.equal(home.split('data-booking-map').length, 2);
   assert.doesNotMatch(home, /name="cabin"|name="seat"|data-flight-cabin/);
