@@ -6165,7 +6165,7 @@
     document.addEventListener("aviation:language", (event) => {
       lang = event.detail;
       localizePage();
-      charts?.translate();
+      if (charts) charts.translate();
     });
     let atcCopyTimer = 0;
     $("#copy-atc-callsign")?.addEventListener("click", async () => {
