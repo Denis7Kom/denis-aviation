@@ -40,7 +40,7 @@ Seen in the close views on 2026-12-29, by eye and without photographs, and not c
 - the nose of the Boeing 737 has creases under the windscreen;
 - the pylons of the Boeing 737 and the Airbus A321 look long and thin.
 
-The red and green navigation lights stood on the wrong wings and are corrected (DA-FR-313).
+The red and green navigation lights stood on the wrong wings and are corrected (DA-FR-319).
 
 Planned models, appended after index 5:
 

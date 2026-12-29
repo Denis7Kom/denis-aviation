@@ -338,7 +338,7 @@
         float shine = mix(38.0, 110.0, glass);
         float highlight = pow(max(0.0, dot(n, normalize(key + view))), shine);
         float fresnel = pow(1.0 - max(0.0, dot(n, view)), 4.0);
-        // Light from the apron keeps the belly and the gear readable (DA-FR-312).
+        // Light from the apron keeps the belly and the gear readable (DA-FR-318).
         float ground = max(0.0, -n.y);
         vec3 lit = vColor * (.34 + .48 * diffuse + .13 * bounce + .1 * sky + .16 * ground);
         // What a smooth skin mirrors: the apron below, a bright horizon, the sky above.

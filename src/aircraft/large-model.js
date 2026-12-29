@@ -1,5 +1,5 @@
 /**
- * The hangar over the whole screen (DA-FR-310). The stage and its controls move into a dialog and
+ * The hangar over the whole screen (DA-FR-316). The stage and its controls move into a dialog and
  * back, so that the model, its position and its listeners stay the same.
  */
 export function bindLargeModel({ dialog, opener, onChange = () => {} }) {

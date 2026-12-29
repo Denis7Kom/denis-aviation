@@ -592,7 +592,7 @@ export function aircraftLightLayout(a) {
   }
 
   for (const sign of [-1, 1]) {
-    // The nose is at negative z, so that the left wing of the pilot is at positive x (DA-FR-313).
+    // The nose is at negative z, so that the left wing of the pilot is at positive x (DA-FR-319).
     const side = sign > 0 ? 'left' : 'right';
     const tipMount = (f) => {
       const mount = wingMount(q[0] - 0.035, f, 1);
@@ -4710,7 +4710,7 @@ export function aircraftView(name, faces) {
   return { angle, pitch, zoom, focus: low.map((v, i) => (v + high[i]) / 2) };
 }
 
-/** Close views of one part. Focus and zoom come from the size of the aircraft (DA-FR-311). */
+/** Close views of one part. Focus and zoom come from the size of the aircraft (DA-FR-317). */
 export function aircraftDetail(name, a) {
   const spec = airframe(a),
     { stations } = wingGeometry(a),

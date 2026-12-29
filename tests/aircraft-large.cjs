@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict');
 const { readFileSync } = require('node:fs');
 
-// TCS-HANGAR-03 to 05: DA-FR-310 to 313. The dialog itself is checked in a browser.
+// TCS-HANGAR-03 to 05: DA-FR-316 to 319. The dialog itself is checked in a browser.
 (async () => {
   const geometry = await import('../src/aircraft/geometry.js');
   const { aircraftDetail, aircraftLightLayout, airframe, wingGeometry } = geometry;
