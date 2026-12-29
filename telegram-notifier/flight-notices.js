@@ -4,10 +4,15 @@ import { resolveCabinLayout } from '../src/data/cabin-layouts.js';
 import { bookingsOf, getDocument, plain, scanGates } from './gate-notices.js';
 import { announceChanges } from './change-notices.js';
 import { announceSales } from './sale-notices.js';
-import { ensureNoticeTable, noticeFor, noticeForAll, once } from './notices.js';
+import { ensureNoticeTable, noticeFor, noticeForAll, noticeForOwner, once } from './notices.js';
 
 // Each new ticket costs one read; the rest of a full flight follows in the next runs.
 const TICKETS_PER_RUN = 6;
+const NEWS = 24 * 3600_000;
+// A ticket bought in the last minute before departure is found by one of the next runs.
+const SOLD_UNTIL = 3600_000;
+// Firestore compares a field with at most 30 values; one place is for the flight that is on now.
+const FLIGHTS = 29;
 
 async function announceRegistration(db, flight, gate, now) {
   if (!phasePermitsBooking(flight, now) || !resolveCabinLayout(flight.aircraft)) return;
@@ -19,11 +24,21 @@ async function announceRegistration(db, flight, gate, now) {
   await once(db, id, noticeForAll(db, flight.id, 'registration', detail), now);
 }
 
-async function announceTickets(db, token, flight, gate, fetcher, now, left) {
-  for (const { uid, reference } of await bookingsOf(token, flight.id, fetcher)) {
+// The passenger gets the ticket, the owner hears that it was bought (DA-FR-149, DA-FR-310).
+// `flights` maps the flight that is on now and the published ones to their departure gates.
+async function announceTickets(db, token, flights, fetcher, now, left) {
+  if (!flights.size) return;
+  const bookings = await bookingsOf(token, [...flights.keys()], fetcher);
+  const { results } = await db
+    .prepare(
+      "SELECT id FROM sent_notices WHERE id IN (SELECT 'ticket:' || value FROM json_each(?))",
+    )
+    .bind(JSON.stringify(bookings.map(({ reference }) => reference)))
+    .all();
+  const told = new Set(results.map(({ id }) => id));
+  for (const { uid, reference, flight } of bookings) {
     const id = 'ticket:' + reference;
-    if (await db.prepare('SELECT 1 AS sent FROM sent_notices WHERE id = ?').bind(id).first())
-      continue;
+    if (told.has(id)) continue;
     if (left-- <= 0) return;
     const ticket = plain(
       await getDocument(token, `reservationUsers/${uid}/tickets/${reference}`, fetcher),
@@ -34,7 +49,7 @@ async function announceTickets(db, token, flight, gate, fetcher, now, left) {
       await once(db, id, [], now);
       continue;
     }
-    const detail = JSON.stringify({
+    const about = {
       reference,
       callsign: ticket.callsign,
       departure: ticket.departure,
@@ -43,24 +58,40 @@ async function announceTickets(db, token, flight, gate, fetcher, now, left) {
       seat: ticket.seat,
       cabin: ticket.cabin,
       passenger: ticket.passenger,
-      gate: gate || ticket.gate || '',
+      gate: flights.get(flight) || ticket.gate || '',
       confirmedAt: ticket.confirmedAt,
       departsAt: ticket.departsAt || 0,
-    });
-    await once(db, id, noticeFor(db, uid, reference, 'ticket', detail), now);
+    };
+    const sold = bookings.filter((other) => other.flight === flight).length;
+    const notices = noticeFor(db, uid, reference, 'ticket', JSON.stringify(about));
+    // Tickets bought long before this notice existed are no news for the owner.
+    if (ticket.confirmedAt > now - NEWS)
+      notices.push(
+        ...noticeForOwner(db, reference, 'purchase', JSON.stringify({ ...about, sold })),
+      );
+    await once(db, id, notices, now);
   }
 }
 
 export async function scanFlight(db, token, fetcher, now = Date.now()) {
   await ensureNoticeTable(db);
   const changes = await announceChanges(db, token, fetcher, now);
-  await announceSales(db, token, fetcher, now);
+  const published = await announceSales(db, token, fetcher, now);
   const document = await getDocument(token, 'liveFlight/current', fetcher);
   const flight = plain(document);
   const gates = await scanGates(db, token, fetcher, document);
-  if (!['active', 'planned'].includes(flight.status) || !gates) return;
-  await announceRegistration(db, flight, gates.departure, now);
+  const flights = new Map(
+    published
+      .filter(({ departsAt }) => departsAt > now - SOLD_UNTIL)
+      .sort((a, b) => a.departsAt - b.departsAt)
+      .slice(0, FLIGHTS)
+      .map(({ id }) => [id, '']),
+  );
+  if (['active', 'planned'].includes(flight.status) && gates) {
+    await announceRegistration(db, flight, gates.departure, now);
+    flights.set(flight.id, gates.departure);
+  }
   // A run may make a limited number of requests: the reads of the changes come first.
   const left = TICKETS_PER_RUN - 2 * changes;
-  await announceTickets(db, token, flight, gates.departure, fetcher, now, left);
+  await announceTickets(db, token, flights, fetcher, now, left);
 }

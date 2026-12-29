@@ -132,7 +132,7 @@ async function main() {
   );
   assert.equal(more, 2);
   const chat = noticeText('sale', list.detail);
-  assert.ok(chat.includes('Другие новые рейсы: 2.') && chat.includes('flights/#schedule'));
+  assert.ok(chat.includes('Другие новые рейсы: 2.') && chat.includes('🛫'));
 
   // The browser writes the same facts.
   const listeners = {};

@@ -57,14 +57,19 @@ function flightsOf(document) {
   });
 }
 
+// Returns the published flights, so that the same run finds their new tickets.
 export async function announceSales(db, token, fetcher, now) {
   await ensureNoticeTable(db);
   await ensureSaleTable(db);
   const document = await getDocument(token, 'flightSchedule/current', fetcher);
-  if (now - Number(document?.fields?.updatedAt?.integerValue ?? 0) < QUIET) return;
-  const onSale = flightsOf(document).filter(
-    ({ status, departsAt }) => status === 'published' && departsAt > now + SOONEST,
-  );
+  const published = flightsOf(document).filter(({ status }) => status === 'published');
+  if (now - Number(document?.fields?.updatedAt?.integerValue ?? 0) >= QUIET)
+    await announceFlights(db, published, now);
+  return published;
+}
+
+async function announceFlights(db, published, now) {
+  const onSale = published.filter(({ departsAt }) => departsAt > now + SOONEST);
   if (!onSale.length) return;
   const { results } = await db
     .prepare("SELECT id FROM sent_notices WHERE id LIKE 'sale:%' ORDER BY at DESC LIMIT 1000")

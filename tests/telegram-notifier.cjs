@@ -131,21 +131,20 @@ const { readFileSync } = require('node:fs');
   assert.equal(cursor.lock_until, 0);
   const firstMessage = JSON.parse(
     calls.find((call) => new URL(call.url).hostname === 'api.telegram.org').options.body,
-  ).text;
+  ).caption;
   for (const part of [
-    'Новая заявка на сайте.',
-    'Тип: Диспетчер (ATC)',
-    'Сеть: VATSIM',
-    'Когда: 2026-12-23 20:30 Europe/Madrid',
-    'Позывной: LECM_CTR',
-    'Маршрут: LEMD-LEBL',
-    'Заявитель: anna@example.invalid',
-    'Статус: новая',
-    'Заметки: Training session',
+    'Новая заявка на сайте',
+    'Тип: <b>Диспетчер (ATC)</b>',
+    'Сеть: <b>VATSIM</b>',
+    'Когда: <b>2026-12-23 20:30 Europe/Madrid</b>',
+    'Позывной: <b>LECM_CTR</b>',
+    'Маршрут: <b>LEMD-LEBL</b>',
+    'Заявитель: <b>anna@example.invalid</b>',
+    'Статус: <b>новая</b>',
+    'Заметки: <b>Training session</b>',
   ])
     assert.ok(firstMessage.includes(part), `message has: ${part}`);
   assert.ok(!firstMessage.includes('Контакт:'), 'empty optional field is left out');
-  assert.ok(firstMessage.endsWith('requests.html#list-panel'));
   const { requestMessage } = await import('../telegram-notifier/worker.js');
   assert.ok(requestMessage({ notes: 'x'.repeat(500) }).includes('x'.repeat(300) + '…'));
   assert.ok(!requestMessage({ notes: 'x'.repeat(500) }).includes('x'.repeat(301)));
@@ -163,8 +162,11 @@ const { readFileSync } = require('node:fs');
     calls.find((call) => new URL(call.url).hostname === 'api.telegram.org').options.body,
   );
   assert.equal(message.chat_id, '100');
-  assert(!message.text.includes('TEST_SECRET_TOKEN'));
-  assert(!message.text.includes('flightRequests/a'));
+  const [[button]] = message.reply_markup.inline_keyboard;
+  assert.ok(button.url.endsWith('requests.html#list-panel'));
+  assert.ok(message.photo.endsWith('/assets/notices/status.jpg'));
+  assert(!JSON.stringify(message).includes('TEST_SECRET_TOKEN'));
+  assert(!JSON.stringify(message).includes('flightRequests/a'));
   calls = [];
   telegramAttempts = 0;
   failTelegramAt = -1;
