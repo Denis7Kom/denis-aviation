@@ -114,7 +114,7 @@ async function main() {
   // Telegram: the owner's chat gets the name, the passenger's chat does not.
   const sent = [];
   const telegram = async (url, options) => {
-    if (url.endsWith('/getUpdates')) return Response.json({ ok: true, result: [] });
+    if (/Webhook(Info)?$/.test(url)) return Response.json({ ok: true, result: { url: '' } });
     sent.push(JSON.parse(options.body));
     return Response.json({ ok: true });
   };

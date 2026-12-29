@@ -26,6 +26,7 @@ export async function handleForget(request, env, fetcher = fetch) {
       remove('DELETE FROM telegram_delivery WHERE uid = ?'),
       remove('DELETE FROM telegram_codes WHERE uid = ?'),
       remove('DELETE FROM telegram_links WHERE uid = ?'),
+      remove('DELETE FROM telegram_languages WHERE uid = ?'),
       remove('DELETE FROM email_delivery WHERE uid = ?'),
       remove('DELETE FROM email_links WHERE uid = ?'),
       remove('DELETE FROM sale_topic WHERE uid = ?'),

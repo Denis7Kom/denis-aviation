@@ -3,7 +3,12 @@ import { emailReady, handleEmailChannel, sendPendingEmail } from './email.js';
 import { handleForget } from './forget.js';
 import { handleSaleTopic } from './sale-notices.js';
 import { escapeHtml, noticeContent } from './notice-text.js';
-import { handleTelegramLink, runPassengerTelegram, sendCard } from './passenger-telegram.js';
+import {
+  handleTelegramLink,
+  handleTelegramUpdate,
+  runPassengerTelegram,
+  sendCard,
+} from './passenger-telegram.js';
 
 // Scheduled notification worker. It reads the request fields to build the administrator's
 // Telegram message (owner decision, #130); nothing is written to the state database except the cursor.
@@ -252,6 +257,7 @@ export default {
   async fetch(request, env) {
     return (
       (await handleTelegramLink(request, env)) ??
+      (await handleTelegramUpdate(request, env)) ??
       (await handleEmailChannel(request, env)) ??
       (await handleSaleTopic(request, env)) ??
       (await handleForget(request, env)) ??
