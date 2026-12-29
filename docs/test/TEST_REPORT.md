@@ -120,9 +120,9 @@ The eight [approved layouts](../CABIN_LAYOUTS_DESIGN.md) passed TCS-BOOK-01 and 
 
 ## Issue #417 — palette, contrast and measurements (2026-12-29)
 
-- TCS-COLOUR-01: every declaration of nine style sheets was compared with main at 4193e11. Selectors, properties and opacity are equal; the largest colour difference is ΔE00 2.5. Full-page pictures of ten pages at 1440 and 390 px have equal sizes, and the largest difference of a pixel is 4.8, where layers add up. The later contrast and phone fixes are deliberate changes and are not in this comparison.
+- TCS-COLOUR-01: every declaration of nine style sheets was compared with main at 4193e11. Selectors, properties and opacity are equal; the largest colour difference is ΔE00 2.5. Full-page pictures of ten pages at 1440 and 390 px were compared with 4.38.1 before the contrast and phone fixes: equal sizes, and the largest difference of a pixel is 4.8, where layers add up. After #416 they were compared with main at 4193e11 again: the sizes differ only where the fixes change them on purpose.
 - TCS-COLOUR-02 and TCS-FIT-01: see the [accessibility specification](../ACCESSIBILITY_SPEC.md).
-- `style.css` grew from 45.5 to 47 KB as sent (gzip).
+- `style.css` grew from 46 to 47.6 KB as sent (gzip).
 
 Globe on the owner's computer (RTX 3060 Laptop, live 4.38.1): the script takes 0.8 ms of a frame while the globe turns, 1.3 ms at most. A frame with the work of the video card takes 2.9 ms; 60 frames a second leave 16.7 ms, 144 leave 6.9 ms. The browser pane was hidden and slowed its frames, so the number of frames on the screen is not confirmed.
 
@@ -137,17 +137,17 @@ Script work per frame while each page scrolls, same computer, milliseconds:
 | Game                     | 0      | 1.4  | 2.5     |
 | Pilot, cabinet, requests | 0      | 0.1  | 0.2     |
 
-Lighthouse, mobile, this branch, local server with gzip, no video card, one run each, the services closed:
+Lighthouse, mobile, this branch after #416, local server with gzip, no video card, one run each (Hangar: five), the services closed:
 
 | Page     | Score | Largest text or picture, s | Blocking, ms | Layout shift |
 | -------- | ----- | -------------------------- | ------------ | ------------ |
-| Home     | 97    | 2.4                        | 0            | 0.009        |
+| Home     | 97    | 2.5                        | 0            | 0.009        |
 | Flights  | 100   | 1.4                        | 0            | 0            |
-| Hangar   | 63    | 5.5                        | 573          | 0            |
-| Routes   | 77    | 2.6                        | 808          | 0            |
-| Game     | 92    | 3.2                        | 1            | 0            |
-| Pilot    | 99    | 1.7                        | 0            | 0.016        |
-| Cabinet  | 99    | 1.2                        | 0            | 0.053        |
-| Requests | 100   | 1.5                        | 11           | 0            |
+| Hangar   | 66–92 | 1.2–5.1                    | 315–555      | 0.004        |
+| Routes   | 78    | 2.7                        | 775          | 0            |
+| Game     | 93    | 3.1                        | 48           | 0.011        |
+| Pilot    | 100   | 1.5                        | 0            | 0.016        |
+| Cabinet  | 99    | 1.4                        | 0            | 0.053        |
+| Requests | 100   | 1.5                        | 33           | 0            |
 
-Hangar and Routes draw in three dimensions, which the processor did here in place of a video card. One run differs from another by several points. The layout shift of Home was up to 0.138 before the fix. A real phone was not measured.
+Hangar and Routes draw in three dimensions, which the processor did here in place of a video card. One run differs from another by several points, in Hangar by up to 26. The layout shift of Home was up to 0.138 before the fix. A real phone was not measured.
