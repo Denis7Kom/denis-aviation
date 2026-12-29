@@ -69,8 +69,17 @@
       </p>
       <p data-account-wait hidden></p>
       <div data-account-private hidden>
-        <ul data-account-tickets class="cabinet-rows"></ul>
-        <button type="button" class="button cabinet-more" data-tickets-more hidden></button>
+        <div
+          class="scroll-box"
+          data-tickets-box
+          role="region"
+          aria-label="Мои билеты"
+          data-aria-ru="Мои билеты"
+          data-aria-en="My tickets"
+          data-aria-it="I miei biglietti"
+        >
+          <ul data-account-tickets class="cabinet-rows"></ul>
+        </div>
         <section data-account-ticket class="booking-ticket" tabindex="-1" hidden></section>
       </div>
     </article>

@@ -122,9 +122,16 @@
     <div class="route-player reveal">
       <div class="route-visual">
         <div class="route-kicker"><span>ROUTE REPLAY</span><span id="route-state"></span></div>
-        <canvas id="route-globe" role="img" aria-label="Flight route globe"></canvas>
+        <canvas
+          id="route-globe"
+          role="img"
+          aria-label="Маршрут рейса на глобусе"
+          data-aria-ru="Маршрут рейса на глобусе"
+          data-aria-en="Flight route on the globe"
+          data-aria-it="Rotta del volo sul globo"
+        ></canvas>
         <div class="route-airports">
-          <strong id="route-from">RJFF</strong><span>→</span><strong id="route-to">BIKF</strong>
+          <strong id="route-from">RJFF</strong><strong id="route-to">BIKF</strong>
         </div>
       </div>
       <div class="route-panel">
@@ -163,6 +170,7 @@
         >
       </div>
     </div>
+    <div class="route-charts" id="route-charts"></div>
     <div class="log-routes reveal">
       <div class="log-routes-heading">
         <span class="tiny" data-en="SELECTED LOGBOOK ENTRIES" data-it="VOLI SELEZIONATI DAL DIARIO"

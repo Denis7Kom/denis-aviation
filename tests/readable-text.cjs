@@ -5,6 +5,7 @@ const fs = require('node:fs');
 for (const file of [
   'style.css',
   'home.css',
+  'glass.css',
   'site-guide.css',
   'requests.css',
   'aviation-resources.css',

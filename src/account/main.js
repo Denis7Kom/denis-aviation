@@ -8,6 +8,7 @@ import { requestList } from './requests.js';
 import { passengerName } from '../booking/recovery.js';
 import { loadMotion, replacePass } from '../booking/ticket-motion.js';
 import { ticketView } from '../booking/ticket-view.js';
+import { scrollBox } from '../scroll-box.ts';
 import { createReplay } from '../replay/player.js';
 import { formerTicket, seenReplacements, ticketGroups } from './tickets.js';
 
@@ -26,10 +27,7 @@ let opened = '';
 const removal = root.querySelector('[data-booking-removal]');
 const dataStatus = root.querySelector('[data-account-data-status]');
 const waits = [...root.querySelectorAll('[data-account-wait]')];
-const ticketsMore = root.querySelector('[data-tickets-more]');
-// The first rows of a list; the rest open on request (DA-FR-175).
-const ROWS = 4;
-let allTickets = false;
+const ticketsBox = root.querySelector('[data-tickets-box]');
 let endpoint = '';
 let user = null;
 let generation = 0;
@@ -52,7 +50,6 @@ const copy = {
     booked: 'оформлен',
     ticketActive: 'Подтверждён',
     ticketFlown: 'Рейс завершён',
-    allTickets: 'Показать все билеты',
     pending: 'Ожидает подтверждения',
     credited: 'Подтверждён',
     reversed: 'Начисление отменено',
@@ -86,7 +83,6 @@ const copy = {
     booked: 'booked',
     ticketActive: 'Confirmed',
     ticketFlown: 'Flight completed',
-    allTickets: 'Show all tickets',
     pending: 'Awaiting verification',
     credited: 'Verified',
     reversed: 'Credit reversed',
@@ -120,7 +116,6 @@ const copy = {
     booked: 'emesso',
     ticketActive: 'Confermato',
     ticketFlown: 'Volo completato',
-    allTickets: 'Mostra tutti i biglietti',
     pending: 'In attesa di verifica',
     credited: 'Verificato',
     reversed: 'Accredito annullato',
@@ -308,16 +303,13 @@ function render(data) {
   }
   // Coming flights first, and a replaced ticket right above the one issued instead (DA-FR-195).
   const groups = ticketGroups(data.tickets, data.journeys, Date.now());
-  const shown = (allTickets ? groups : groups.slice(0, ROWS)).flat();
-  ticketsMore.hidden = shown.length === data.tickets.length;
-  ticketsMore.textContent = `${t('allTickets')} (${data.tickets.length})`;
   const day = new Intl.DateTimeFormat(language(), { day: 'numeric', month: 'short' });
   const departure = new Intl.DateTimeFormat(language(), {
     day: 'numeric',
     month: 'short',
     timeZone: 'UTC',
   });
-  for (const ticket of shown) {
+  for (const ticket of groups.flat()) {
     const journey = data.journeys.find((item) => item.reference === ticket.reference);
     const route = `${ticket.departure} → ${ticket.arrival}`;
     const item = node('li');
@@ -389,11 +381,7 @@ root.querySelector('[data-account-tickets]').addEventListener('click', (event) =
   ticketNode.focus();
 });
 
-ticketsMore.addEventListener('click', () => {
-  allTickets = true;
-  render(lastData);
-  root.querySelectorAll('[data-ticket-reference]')[ROWS]?.focus();
-});
+scrollBox(ticketsBox, root.querySelector('[data-account-tickets]'));
 
 // Removal of the reservation data (DA-FR-154, #218, #272).
 function setDataStatus(key) {
@@ -581,7 +569,7 @@ async function start() {
     removal.closest('details').open = false;
     syncRemoval();
     setDataStatus('');
-    allTickets = false;
+    ticketsBox.scrollTop = 0;
     requests.show(current, firebase);
     renderTicket();
     login.hidden = Boolean(current);

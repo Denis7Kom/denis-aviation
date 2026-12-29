@@ -1,0 +1,401 @@
+/* Liquid glass on the layer of controls: menus, windows, buttons, switches (DA-FR-268 to 271).
+   style.css keeps opaque colours for every browser; this file puts glass over them where the browser
+   can blur and the visitor has not asked for solid colours. Cards with data stay calm. */
+:root {
+  --glass-tint: linear-gradient(#bcd9ff2e, #bcd9ff0d), #0d1c3380;
+  --glass-dense: linear-gradient(160deg, #bcd9ff24, #bcd9ff08 45%), #0b1830ad;
+  --glass-blur: blur(12px) saturate(2) brightness(0.7);
+  --glass-thick: blur(28px) saturate(2) brightness(0.5);
+  --glass-strip: blur(10px) brightness(0.75);
+  --glass-shade: linear-gradient(#050a12d9, #050a12b0 55%, #050a1200);
+  --glass-rim:
+    inset 0 1px 1px -0.5px #ffffffa6, inset 0 -1px 1px -0.5px #ffffff57,
+    inset 1px 0 1px -0.5px #ffffff33, inset -1px 0 1px -0.5px #ffffff33;
+  --glass-drop: 0 10px 30px -8px #000000a6, 0 0 0 0.5px #00000080;
+  /* A spring: a little past the place and back. */
+  --spring: linear(
+    0,
+    0.009,
+    0.035 2.1%,
+    0.141 4.4%,
+    0.723 12.9%,
+    0.938 16.7%,
+    1.017 20.4%,
+    1.056 24.6%,
+    1.064 29.5%,
+    1.02 43.4%,
+    0.998 57.6%,
+    1
+  );
+}
+
+/* Solid colours for those who ask for them; a browser that does not know the question keeps the glass. */
+@media (prefers-reduced-transparency: reduce) {
+  :root {
+    --glass-tint: #0f1d34;
+    --glass-dense: #0f1d34;
+    --glass-blur: none;
+    --glass-thick: none;
+    --glass-strip: none;
+    --glass-shade: #050a12;
+  }
+}
+@media (prefers-contrast: more) {
+  :root {
+    --glass-tint: #0a1424;
+    --glass-dense: #0a1424;
+    --glass-blur: none;
+    --glass-thick: none;
+    --glass-strip: none;
+    --glass-shade: #050a12;
+    --glass-rim: inset 0 0 0 1px #a9cdf8;
+  }
+}
+
+/* The drop under the current item (DA-FR-269). glass.js moves it. */
+.glass-drop {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: -1;
+  width: var(--w, 0);
+  height: var(--h, 0);
+  border-radius: 999px;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(var(--x, 0), var(--y, 0));
+}
+.glass-drop[data-at] {
+  opacity: 1;
+}
+.glass-drop::before {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(#5f9de047, #3f7cc43d);
+  box-shadow: var(--glass-rim);
+  content: '';
+}
+.languages {
+  position: relative;
+  isolation: isolate;
+}
+.languages .glass-drop {
+  border-radius: 8px;
+}
+.languages .glass-drop::before {
+  background: #8cc4ff;
+}
+.languages:has([data-at]) button[aria-pressed='true'] {
+  background: none;
+}
+#navigation:has(.glass-drop[data-at])
+  :is(.nav-links a[aria-current='page'], .nav-cabinet:is([open], [aria-current='page']) summary) {
+  background: none;
+  box-shadow: none;
+}
+
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  /* The strip of the header: the page is blurred and darkened under it and fades in below. */
+  body > header {
+    border-bottom: 0;
+    background: none;
+    pointer-events: none;
+  }
+  body > header :is(a, button, summary, .cabinet-menu, .nav-links) {
+    pointer-events: auto;
+  }
+  body > header::before {
+    position: absolute;
+    inset: 0 0 -26px;
+    z-index: -1;
+    background: var(--glass-shade);
+    -webkit-backdrop-filter: var(--glass-strip);
+    backdrop-filter: var(--glass-strip);
+    -webkit-mask: linear-gradient(#000 64%, #0000);
+    mask: linear-gradient(#000 64%, #0000);
+    content: '';
+  }
+  #search-open,
+  #help-open,
+  .cabinet-menu,
+  dialog.palette,
+  .guide-card,
+  .guide-invite,
+  .plan-dialog {
+    border-color: transparent;
+    background: var(--glass-tint);
+    box-shadow: var(--glass-rim), var(--glass-drop);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+  }
+  /* Windows carry more text, so their glass is thicker. */
+  .cabinet-menu,
+  dialog.palette,
+  .guide-card,
+  .guide-invite,
+  .plan-dialog {
+    background: var(--glass-dense);
+    -webkit-backdrop-filter: var(--glass-thick);
+    backdrop-filter: var(--glass-thick);
+  }
+  #search-open:hover,
+  #help-open:is(:hover, [aria-current='page']) {
+    border-color: transparent;
+    background: #24508aa6;
+  }
+  dialog.palette::backdrop,
+  .plan-dialog::backdrop {
+    background: #02050b8c;
+  }
+  #navigation .cabinet-tiles a,
+  #navigation .cabinet-admin {
+    border-color: transparent;
+    background: #8cc4ff14;
+    box-shadow: inset 0 0 0 1px #c4ddff24;
+  }
+  .cabinet-tiles a:hover,
+  #navigation :is(.menu-link, .cabinet-tiles a):hover,
+  .cabinet-signout:hover {
+    border-color: transparent;
+    background: #8cc4ff2e;
+  }
+  /* Small captions stay readable over a white ticket or a photo of clouds. */
+  .cabinet-menu small,
+  .cabinet-menu .languages button:not([aria-pressed='true']),
+  dialog.palette :is(small, p, .palette-keys),
+  .guide-card :is(.guide-step, li),
+  .brand small {
+    color: #c3d2e6;
+  }
+  .cabinet-menu .languages {
+    background: #0000004d;
+  }
+  .palette .palette-mark {
+    background: #4f93e052;
+    box-shadow: var(--glass-rim);
+  }
+  /* Secondary buttons: a thin pane without blur, so that a long page costs nothing. */
+  .button:not(.primary, .text, .danger, :disabled),
+  .guide-actions button:not([data-guide-next], [data-guide-stop]) {
+    border-color: #a9cdf83d;
+    background: linear-gradient(#a9cdf824, #a9cdf80f);
+    box-shadow: var(--glass-rim);
+  }
+  .hero .button:not(.primary, .text) {
+    -webkit-backdrop-filter: blur(10px) saturate(1.6) brightness(0.7);
+    backdrop-filter: blur(10px) saturate(1.6) brightness(0.7);
+  }
+  .button:not(.primary, .text, .danger, :disabled):hover {
+    background: linear-gradient(#a9cdf83d, #a9cdf81f);
+  }
+  .button.primary:not(:disabled),
+  .guide-actions [data-guide-next],
+  .guide-invite p + button {
+    background: linear-gradient(#b4d9ff, #7dbbfb);
+    box-shadow:
+      inset 0 1px 1px -0.5px #fff,
+      inset 0 -2px 4px -2px #ffffffb3,
+      0 8px 22px -10px #5aa8f5b3;
+  }
+  .button.primary:not(:disabled):hover {
+    background: linear-gradient(#cbe5ff, #97caff);
+  }
+  @media (min-width: 951px) {
+    .nav-links,
+    .nav-cabinet summary {
+      border-color: transparent;
+      background: var(--glass-tint);
+      box-shadow: var(--glass-rim), var(--glass-drop);
+      -webkit-backdrop-filter: var(--glass-blur);
+      backdrop-filter: var(--glass-blur);
+    }
+    .nav-cabinet summary:hover,
+    .nav-cabinet[open] summary {
+      border-color: transparent;
+      background: #24508aa6;
+    }
+  }
+  @media (max-width: 950px) {
+    /* The bottom menu floats. Its pane is a pseudo-element: a filter on the menu itself would
+         become the frame of the sheet and of the shade behind it. */
+    header #navigation {
+      inset: auto 10px calc(10px + env(safe-area-inset-bottom));
+      max-width: 560px;
+      margin-inline: auto;
+      padding: 5px;
+      border: 0;
+      border-radius: 32px;
+      background: none;
+    }
+    #navigation::before {
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      border-radius: inherit;
+      background: var(--glass-tint);
+      box-shadow: var(--glass-rim), var(--glass-drop);
+      -webkit-backdrop-filter: var(--glass-blur);
+      backdrop-filter: var(--glass-blur);
+      content: '';
+    }
+    .nav-links a,
+    .nav-cabinet summary {
+      border-radius: 27px;
+      color: #c3d2e6;
+    }
+    .nav-cabinet[open]::before {
+      background: #02050b99;
+    }
+    .cabinet-menu {
+      bottom: calc(100% + 10px);
+      max-height: calc(100dvh - 104px - env(safe-area-inset-bottom));
+      border-width: 1px;
+      border-radius: 28px;
+    }
+    /* The end of the page fades under the floating menu. */
+    body::after {
+      position: fixed;
+      inset: auto 0 0;
+      z-index: 29;
+      height: calc(92px + env(safe-area-inset-bottom));
+      background: linear-gradient(#05080e00, #05080ed9);
+      pointer-events: none;
+      content: '';
+    }
+    body {
+      padding-bottom: calc(88px + env(safe-area-inset-bottom));
+    }
+    .guide-invite {
+      bottom: calc(92px + env(safe-area-inset-bottom));
+    }
+  }
+  @media (min-width: 601px) and (max-width: 950px) {
+    .cabinet-menu {
+      right: 0;
+    }
+  }
+  /* The knob of a switch is a drop; under the finger it turns into clear glass. */
+  .switch::after {
+    top: 10px;
+    width: 28px;
+    height: 24px;
+    border-radius: 99px;
+    box-shadow: 0 1px 4px #0006;
+  }
+  .switch[aria-checked='true']::after {
+    background: #fff;
+    transform: translateX(16px);
+  }
+  .switch[aria-checked='true']::before {
+    border-color: #62b0ff;
+    background: #3f8fe0;
+  }
+  .switch:not(:disabled):active::after {
+    background: #ffffff59;
+    box-shadow:
+      var(--glass-rim),
+      0 2px 8px #0008;
+    scale: 1.25;
+  }
+  /* The light on the rim follows the pointer (glass.js gives its place). */
+  #search-open,
+  #help-open {
+    position: relative;
+  }
+  [data-lit]::after {
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: radial-gradient(circle 90px at var(--lx) var(--ly), #ffffff2e, #fff0);
+    pointer-events: none;
+    content: '';
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.motion-off) .glass-drop[data-ready] {
+    transition:
+      transform 0.55s var(--spring),
+      width 0.55s var(--spring),
+      opacity 0.2s;
+  }
+  html:not(.motion-off) .glass-drop[data-drag] {
+    transition-duration: 0.12s;
+    transition-timing-function: ease-out;
+  }
+  html:not(.motion-off) .glass-drop::before {
+    transition:
+      scale 0.45s var(--spring),
+      background 0.2s;
+  }
+  html:not(.motion-off) .glass-drop[data-held]::before {
+    background: linear-gradient(#cfe5ff4d, #9cc8ff2e);
+    scale: 1.08 1.14;
+  }
+  html:not(.motion-off) .switch::after {
+    transition:
+      transform 0.45s var(--spring),
+      scale 0.3s var(--spring),
+      background 0.2s;
+  }
+  /* A pressed button gives way and springs back. */
+  html:not(.motion-off) :is(.button, #search-open, #help-open, .nav-cabinet summary) {
+    transition:
+      scale 0.45s var(--spring),
+      transform 0.15s,
+      background-color 0.15s,
+      border-color 0.15s;
+  }
+  html:not(.motion-off)
+    :is(.button:not(:disabled), #search-open, #help-open, .nav-cabinet summary):active {
+    scale: 0.95;
+    transition-duration: 0.12s;
+  }
+  /* The menu grows out of its button. */
+  html:not(.motion-off) .nav-cabinet[open] .cabinet-menu {
+    transform-origin: calc(100% - 40px) 0;
+    animation: glass-grow 0.5s var(--spring);
+  }
+  @media (max-width: 950px) {
+    html:not(.motion-off) .nav-cabinet[open] .cabinet-menu {
+      transform-origin: calc(100% - 40px) 100%;
+    }
+  }
+  html:not(.motion-off) .plan-dialog[open] {
+    animation: glass-grow 0.45s var(--spring);
+  }
+  @keyframes glass-grow {
+    from {
+      opacity: 0;
+      scale: 0.82;
+    }
+    30% {
+      opacity: 1;
+    }
+  }
+  /* Between pages the drop flows from the old section to the new one. */
+  #navigation > .glass-drop[data-at],
+  .nav-links > .glass-drop[data-at] {
+    view-transition-name: menu-drop;
+  }
+  ::view-transition-group(menu-drop) {
+    animation-duration: 0.4s;
+    animation-timing-function: cubic-bezier(0.3, 1.3, 0.5, 1);
+  }
+  .motion-off::view-transition-group(menu-drop) {
+    animation: none;
+  }
+}
+/* A finger that leads the drop does not scroll the page. */
+@media (max-width: 950px) {
+  #navigation > .nav-links a,
+  #navigation > .nav-cabinet summary {
+    touch-action: none;
+  }
+}
+@media (forced-colors: active) {
+  .glass-drop {
+    display: none;
+  }
+}

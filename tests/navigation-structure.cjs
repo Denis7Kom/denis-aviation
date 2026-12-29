@@ -72,7 +72,7 @@ for (const page of pages) {
     assert.ok(cabinet.includes(needle), `${page}: Cabinet menu has ${needle}`);
   const html = readFileSync(page, 'utf8');
   assert.ok(html.includes('id="help-open"'), `${page}: the button of the help page`);
-  assert.ok(html.includes('class="wrap footer-links"'), `${page}: help in the footer`);
+  assert.ok(!html.includes('footer-links'), `${page}: no row of links at the bottom`);
   const headerEnd = html.indexOf('</header>');
   assert.ok(!html.includes('section-tabs'), `${page}: no second row of tabs`);
   assert.ok(headerEnd > 0, `${page}: header`);

@@ -155,5 +155,8 @@ Accessibility requirements DA-A11Y-01–10 and cases A11Y-01–10 extend DA-NFR-
 - #378: DA-SC-107 → DA-UC-75 → TCS-GUIDE-01, 02, DA-FR-257, 258; `site-guide.js`, `site-guide.css`, `src/pages/guide.html`, `tests/site-guide.cjs`.
 - #380: DA-SC-108 → DA-UC-76 → TCS-HOME-04, 05, DA-FR-259 to 262; `src/home/`, `home.css`, `src/pages/home.html`, `tests/home-scenes.cjs`.
 - #382: DA-SC-109 → DA-UC-77 → TCS-TOUCH-01, 02, TCS-SEC-03, DA-FR-263 to 267; `touch.css`, `assets/small/`, `scripts/build-pages.mjs`, `tests/touch-layout.cjs`.
+- #388: DA-SC-110 → DA-UC-78 → TCS-GLASS-01 to 03, TCS-NAV-06, DA-FR-187, DA-FR-268 to 272; `glass.css`, `src/glass/`, `tests/glass.cjs`.
+- #390: DA-SC-111, 112 → DA-UC-79 → TCS-ROUTE-01 to 03, DA-FR-175, DA-FR-273 to 276; `src/routes/`, `src/globe/turn.ts`, `src/scroll-box.ts`, `src/data/runways.js`, `tests/routes.cjs`.
+- #391: DA-SC-113 → DA-UC-80 → TCS-CONTROL-01, TCS-FLOW-01, TCS-FOOTER-01, DA-FR-255, DA-FR-277 to 279; `src/motion/wheel.ts`, `src/motion/arrive.ts`, `src/pages/game.html`, `src/pages/footer.html`, `tests/flow.cjs`.
 - #48: DA-FR-147 → TCS-NOT-15; `src/account/channels.js`, `tests/push-switch.cjs`.
 - #336: DA-NFR-011 → TCS-TRACK-09; `booking-service/vatsim.js`, `booking-service/firestore.js`, `tests/network-tracker.cjs`.

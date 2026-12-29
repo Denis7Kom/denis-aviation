@@ -2245,6 +2245,23 @@ ${table}
     return show;
   }
 
+  // src/scroll-box.ts
+  function scrollBox(box, list) {
+    const check = () => {
+      const long = box.scrollHeight > box.clientHeight + 1;
+      box.toggleAttribute("data-long", long);
+      if (long) box.tabIndex = 0;
+      else box.removeAttribute("tabindex");
+      box.toggleAttribute("data-end", box.scrollTop + box.clientHeight >= box.scrollHeight - 2);
+      box.toggleAttribute("data-start", box.scrollTop <= 2);
+    };
+    box.addEventListener("scroll", check, { passive: true });
+    const sizes = new ResizeObserver(check);
+    sizes.observe(box);
+    sizes.observe(list);
+    check();
+  }
+
   // src/live-flight/state.js
   var MINUTE = 6e4;
   var HOUR = 60 * MINUTE;
@@ -2741,9 +2758,7 @@ ${table}
   var removal = root.querySelector("[data-booking-removal]");
   var dataStatus = root.querySelector("[data-account-data-status]");
   var waits = [...root.querySelectorAll("[data-account-wait]")];
-  var ticketsMore = root.querySelector("[data-tickets-more]");
-  var ROWS2 = 4;
-  var allTickets = false;
+  var ticketsBox = root.querySelector("[data-tickets-box]");
   var endpoint = "";
   var user = null;
   var generation = 0;
@@ -2765,7 +2780,6 @@ ${table}
       booked: "оформлен",
       ticketActive: "Подтверждён",
       ticketFlown: "Рейс завершён",
-      allTickets: "Показать все билеты",
       pending: "Ожидает подтверждения",
       credited: "Подтверждён",
       reversed: "Начисление отменено",
@@ -2799,7 +2813,6 @@ ${table}
       booked: "booked",
       ticketActive: "Confirmed",
       ticketFlown: "Flight completed",
-      allTickets: "Show all tickets",
       pending: "Awaiting verification",
       credited: "Verified",
       reversed: "Credit reversed",
@@ -2833,7 +2846,6 @@ ${table}
       booked: "emesso",
       ticketActive: "Confermato",
       ticketFlown: "Volo completato",
-      allTickets: "Mostra tutti i biglietti",
       pending: "In attesa di verifica",
       credited: "Verificato",
       reversed: "Accredito annullato",
@@ -3003,16 +3015,13 @@ ${table}
       tickets.append(none);
     }
     const groups = ticketGroups(data.tickets, data.journeys, Date.now());
-    const shown = (allTickets ? groups : groups.slice(0, ROWS2)).flat();
-    ticketsMore.hidden = shown.length === data.tickets.length;
-    ticketsMore.textContent = `${t("allTickets")} (${data.tickets.length})`;
     const day = new Intl.DateTimeFormat(language(), { day: "numeric", month: "short" });
     const departure = new Intl.DateTimeFormat(language(), {
       day: "numeric",
       month: "short",
       timeZone: "UTC"
     });
-    for (const ticket of shown) {
+    for (const ticket of groups.flat()) {
       const journey = data.journeys.find((item2) => item2.reference === ticket.reference);
       const route2 = `${ticket.departure} → ${ticket.arrival}`;
       const item = node3("li");
@@ -3075,11 +3084,7 @@ ${table}
     renderTicket();
     ticketNode.focus();
   });
-  ticketsMore.addEventListener("click", () => {
-    allTickets = true;
-    render(lastData);
-    root.querySelectorAll("[data-ticket-reference]")[ROWS2]?.focus();
-  });
+  scrollBox(ticketsBox, root.querySelector("[data-account-tickets]"));
   function setDataStatus(key) {
     dataStatus.dataset.code = key;
     dataStatus.textContent = key ? t(key) : "";
@@ -3251,7 +3256,7 @@ ${table}
       removal.closest("details").open = false;
       syncRemoval();
       setDataStatus("");
-      allTickets = false;
+      ticketsBox.scrollTop = 0;
       requests.show(current, firebase);
       renderTicket();
       login.hidden = Boolean(current);
