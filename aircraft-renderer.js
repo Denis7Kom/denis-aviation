@@ -268,7 +268,8 @@
     if (!gl) return softwareRenderer();
     let lost = false,
       mesh = null,
-      source = null;
+      source = null,
+      pose = '';
     canvas.addEventListener('webglcontextlost', (event) => {
       event.preventDefault();
       lost = true;
@@ -373,6 +374,8 @@
       'elevator',
       'fan',
     ]);
+    // These turn a little on every frame; the other parts stand still until a control moves them.
+    const restless = new Set(['aileron', 'elevator', 'fan']);
     const cross = (a, b) => [
       a[1] * b[2] - a[2] * b[1],
       a[2] * b[0] - a[0] * b[2],
@@ -405,27 +408,30 @@
       };
     }
     function pack(group, transform) {
+      const { data } = group;
       let offset = 0;
       for (const { face: f, indices } of group.triangles) {
         const points = indices.map((i) => (group.dynamic ? transform(f.p[i], f.part) : f.p[i]));
-        const normal = faceNormal(points);
+        const flat = f.normals ? null : faceNormal(points);
         for (let j = 0; j < 3; j++) {
-          const i = indices[j],
-            p = points[j];
-          let n = f.normals ? f.normals[i] : normal;
-          if (group.dynamic && f.normals) {
+          const p = points[j];
+          let n = flat || f.normals[indices[j]];
+          if (group.dynamic && !flat) {
             // Transform a local normal as a direction, without translation.
+            const local = f.p[indices[j]];
             const q = transform(
-              f.p[i].map((v, k) => v + n[k] * 0.01),
+              [local[0] + n[0] * 0.01, local[1] + n[1] * 0.01, local[2] + n[2] * 0.01],
               f.part,
             );
-            n = q.map((v, k) => (v - p[k]) * 100);
+            n = [q[0] - p[0], q[1] - p[1], q[2] - p[2]];
           }
-          const length = Math.hypot(...n) || 1;
-          group.data.set(
-            [...p, ...n.map((v) => v / length), ...f.color.map((v) => v / 255), f.material || 0],
-            offset,
-          );
+          const length = Math.hypot(n[0], n[1], n[2]) || 1;
+          for (let k = 0; k < 3; k++) {
+            data[offset + k] = p[k];
+            data[offset + 3 + k] = n[k] / length;
+            data[offset + 6 + k] = f.color[k] / 255;
+          }
+          data[offset + 9] = f.material || 0;
           offset += 10;
         }
       }
@@ -479,7 +485,8 @@
         gl.uniform2f(uniforms.elevation, Math.cos(pitch), Math.sin(pitch));
         gl.uniform2f(uniforms.roll, Math.cos(options.roll || 0), Math.sin(options.roll || 0));
         gl.uniform1f(uniforms.scale, scale);
-        if (source !== faces) {
+        const fresh = source !== faces;
+        if (fresh) {
           if (mesh) Object.values(mesh).forEach((g) => gl.deleteBuffer(g.buffer));
           source = faces;
           mesh = {
@@ -487,9 +494,16 @@
               faces.filter((f) => !moving.has(f.part?.kind)),
               false,
             ),
+            live: group(
+              faces.filter((f) => restless.has(f.part?.kind)),
+              true,
+            ),
             systems: group(
               faces.filter(
-                (f) => moving.has(f.part?.kind) && !['mainGear', 'noseGear'].includes(f.part.kind),
+                (f) =>
+                  moving.has(f.part?.kind) &&
+                  !restless.has(f.part.kind) &&
+                  !['mainGear', 'noseGear'].includes(f.part.kind),
               ),
               true,
             ),
@@ -500,11 +514,16 @@
           };
           pack(mesh.skin, transform);
         }
+        // DA-FR-295: a part is counted again only when its control has moved.
+        const moved = fresh || options.pose === undefined || options.pose !== pose;
+        pose = options.pose;
         drawGroup(mesh.skin);
-        pack(mesh.systems, transform);
+        pack(mesh.live, transform);
+        drawGroup(mesh.live);
+        if (moved) pack(mesh.systems, transform);
         drawGroup(mesh.systems);
         if (gear > 0.005) {
-          pack(mesh.gear, transform);
+          if (moved) pack(mesh.gear, transform);
           drawGroup(mesh.gear);
         }
         context.drawImage(canvas, 0, 0, width, height);

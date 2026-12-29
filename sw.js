@@ -1,4 +1,5 @@
-// Increase the cache version when changing the pre-cached app shell.
+// Increase the cache version when changing the pre-cached app shell. Photos are not in it: each one
+// is kept after it has been seen (DA-FR-297).
 const CACHE_PREFIX = 'denis-aviation-';
 const CACHE_NAME = `${CACHE_PREFIX}release-4.37.1`;
 const PUBLIC_ROUTES = [
@@ -22,89 +23,55 @@ const SHELL = [
   ...PUBLIC_ROUTES.map((path) => './' + path + 'index.html'),
   './manifest.webmanifest',
   './favicon.svg',
-  './style.css?v=live-365',
-  './style.css?v=booking-365',
-  './style.css?v=account-365',
-  './home.css?v=365',
-  './touch.css?v=365',
-  './glass.css?v=365',
-  './glass.js?v=365',
-  './home-board.js?v=365',
+  './style.css?v=live-366',
+  './style.css?v=booking-366',
+  './style.css?v=account-366',
+  './home.css?v=366',
+  './touch.css?v=366',
+  './glass.css?v=366',
+  './glass.js?v=366',
+  './home-board.js?v=366',
   './site-guide.css?v=22',
   './aviation-resources.css?v=2',
-  './site-guide.js?v=365',
+  './site-guide.js?v=366',
   './photo-slideshow.js?v=67',
-  './assets/developer-portfolio-preview-v2.webp',
-  './assets/infinite-flight-profile-preview.webp',
-  './assets/aerial-portfolio-preview-v2.webp',
   './gallery-data.js?v=photos-43',
-  './aircraft-renderer.js?v=bank-59',
-  './app.js?v=365',
+  './aircraft-renderer.js?v=bank-60',
+  './app.js?v=366',
   './pwa.js?v=67',
-  './page-shell.js?v=365',
-  './palette.js?v=365',
-  './home-motion.js?v=365',
-  './flights-motion.js?v=365',
+  './page-shell.js?v=366',
+  './palette.js?v=366',
+  './home-motion.js?v=366',
+  './flights-motion.js?v=366',
   './home-sky.js?v=67',
-  './live-flight.js?v=365',
+  './live-flight.js?v=366',
   './events-page.js?v=246',
-  './schedule-page.js?v=365',
-  './vote-page.js?v=365',
-  './fleet-page.js?v=365',
-  './flight-log-page.js?v=365',
+  './schedule-page.js?v=366',
+  './vote-page.js?v=366',
+  './fleet-page.js?v=366',
+  './flight-log-page.js?v=366',
   './home-radar.js?v=269',
-  './booking-page.js?v=365',
-  './account-page.js?v=365',
-  './admin-page.js?v=365',
-  './console-page.js?v=365',
+  './booking-page.js?v=366',
+  './account-page.js?v=366',
+  './console-page.js?v=366',
   './legacy-navigation.js?v=67',
   './earth-data.js?v=67',
   './gallery-page.js?v=67',
   './contact-page.js?v=67',
-  './request-view.js?v=365',
-  './request-status.js?v=365',
+  './request-view.js?v=366',
+  './request-status.js?v=366',
 
   './assets/apron-at-sunset.webp',
   './assets/podium-sky.webp',
-  './assets/gallery/msfs-2026-126.webp',
-  './assets/gallery/delta-flight-02.webp',
-  './assets/gallery/msfs-2026-120.webp',
-  './assets/gallery/nov-2026-15.webp',
-  './assets/gallery/msfs-2026-117.webp',
-  './assets/gallery/delta-apron-01.webp',
-  './assets/gallery/nov-2026-85.webp',
-  './assets/gallery/nov-2026-84.webp',
-  './assets/gallery/nov-2026-76.webp',
-  './assets/gallery/nov-2026-71.webp',
-  './assets/gallery/nov-2026-70.webp',
-  './assets/gallery/nov-2026-69.webp',
-  './assets/gallery/nov-2026-67.webp',
-  './assets/gallery/nov-2026-65.webp',
-  './assets/gallery/nov-2026-64.webp',
-  './assets/gallery/nov-2026-58.webp',
-  './assets/gallery/nov-2026-52.webp',
-  './assets/gallery/nov-2026-47.webp',
-  './assets/gallery/nov-2026-45.webp',
-  './assets/gallery/nov-2026-33.webp',
-  './assets/gallery/nov-2026-38.webp',
-  './assets/gallery/msfs-2026-122.webp',
-  './assets/gallery/moment-24.webp',
-  './assets/gallery/msfs-2026-119.webp',
-  './assets/gallery/nov-2026-29.webp',
-  './assets/gallery/nov-2026-28.webp',
-  './assets/gallery/moment-38.webp',
-  './assets/gallery/nov-2026-31.webp',
-  './assets/gallery/msfs-2026-129.webp',
-  './assets/gallery/moment-81.webp',
-  './assets/gallery/msfs-2026-128.webp',
-  './assets/if-refueling.jpg',
   './assets/icons/icon-192.png',
   './assets/icons/icon-512.png',
   './assets/icons/apple-touch-icon.png',
 ];
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(SHELL)));
+  // `no-cache` asks the server whether a stored file is still right and downloads only new ones.
+  const fresh = SHELL.map((url) => new Request(url, { cache: 'no-cache' }));
+  event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(fresh)));
 });
 
 self.addEventListener('activate', (event) => {
@@ -121,6 +88,12 @@ self.addEventListener('activate', (event) => {
       .then(() => self.clients.claim()),
   );
 });
+
+// A file with a version in its address and a picture do not change within one release.
+async function cacheFirst(request) {
+  const cache = await caches.open(CACHE_NAME);
+  return (await cache.match(request)) || networkFirst(request, request);
+}
 
 async function networkFirst(request, cacheKey) {
   try {
@@ -157,7 +130,8 @@ self.addEventListener('fetch', (event) => {
   }
 
   if (!['script', 'style', 'image', 'font', 'manifest'].includes(request.destination)) return;
-  event.respondWith(networkFirst(request, request));
+  const lasting = url.searchParams.has('v') || ['image', 'font'].includes(request.destination);
+  event.respondWith(lasting ? cacheFirst(request) : networkFirst(request, request));
 });
 
 const utcTime = (time, language) =>

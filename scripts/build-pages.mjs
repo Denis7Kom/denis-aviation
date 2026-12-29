@@ -9,7 +9,13 @@ import { airports } from '../src/data/airports.js';
 
 const origin = 'https://denis7kom.github.io/denis-aviation/';
 const read = async (path) => (await readFile(path, 'utf8')).replace(/\r\n/g, '\n');
-const template = (name) => read(`src/pages/${name}.html`);
+const { pilotMinutes } = JSON.parse(await read('src/live-flight/pilot-hours.json'));
+// The hours of the last refresh; the page asks for newer ones itself (DA-FR-296).
+const template = async (name) =>
+  (await read(`src/pages/${name}.html`)).replaceAll(
+    '{{vatsim-hours}}',
+    String(Math.floor(pilotMinutes / 60)),
+  );
 const escape = (text) =>
   text.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;');
 const local = ([ru, en, it], attrs = '') =>
@@ -351,17 +357,17 @@ ${navigation(page, root)}
       .replace(
         'style.css?v=cmel-links-96',
         page === 'account'
-          ? 'style.css?v=account-365'
+          ? 'style.css?v=account-366'
           : page === 'home' || page === 'flights'
-            ? 'style.css?v=booking-365'
-            : 'style.css?v=live-365',
+            ? 'style.css?v=booking-366'
+            : 'style.css?v=live-366',
       );
     const parts = partsOf(page);
     if (!parts.includes('resources'))
       pageHead = pageHead.replace(/<link[^>]*aviation-resources\.css[^>]*>/, '');
-    if (page === 'home') pageHead += `<link rel="stylesheet" href="./home.css?v=365">`;
-    if (page === 'admin') pageHead += `<link rel="stylesheet" href="${root}admin.css?v=365">`;
-    pageHead += `<link rel="stylesheet" href="${root}glass.css?v=365">`;
+    if (page === 'home') pageHead += `<link rel="stylesheet" href="./home.css?v=366">`;
+    if (page === 'admin') pageHead += `<link rel="stylesheet" href="${root}admin.css?v=366">`;
+    pageHead += `<link rel="stylesheet" href="${root}glass.css?v=366">`;
     if (page !== 'home') {
       const title = escape(route.label[1] + ' — Denis Aviation');
       pageHead = pageHead
@@ -380,9 +386,9 @@ ${navigation(page, root)}
     const script = (src, module = false) =>
       `<script ${module ? 'type="module"' : 'defer'} src="${root}${src}"></script>`;
     const assets = [
-      'page-shell.js?v=365',
-      'glass.js?v=365',
-      'site-guide.js?v=365',
+      'page-shell.js?v=366',
+      'glass.js?v=366',
+      'site-guide.js?v=366',
       ...parts.flatMap((part) => (routes[part] ?? pieces[part]).scripts ?? []),
       'pwa.js?v=67',
     ].filter(
@@ -411,7 +417,7 @@ ${navigation(page, root)}
 ${siteHeader(page, root)}
 <main id="main" tabindex="-1">${heading}${main.trim().replaceAll('{{root}}', root)}</main>
 ${publicFooter}${guide.trim()}
-${assets.map((src) => script(src)).join('')}${script('request-status.js?v=365', true)}</body></html>
+${assets.map((src) => script(src)).join('')}${script('request-status.js?v=366', true)}</body></html>
 `,
     );
   }

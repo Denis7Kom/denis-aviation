@@ -25,7 +25,7 @@
       </p>
     </div>
     <figure class="aviation-photo airport-photo">
-      <img src="assets/gallery/moment-23.webp" alt="" loading="lazy" decoding="async" />
+      <img src="assets/gallery/moment-23.webp" alt="" fetchpriority="high" decoding="async" />
     </figure>
     <div class="home-grid">
       <div class="globe-panel reveal">
@@ -50,9 +50,9 @@
         ></canvas>
         <span
           class="globe-hint"
-          data-en="Drag to turn the globe"
-          data-it="Trascina per girare il globo"
-          >Потяните, чтобы повернуть</span
+          data-en="Drag to turn, press a point to choose"
+          data-it="Trascina per girare, premi un punto per scegliere"
+          >Потяните, чтобы повернуть, нажмите точку, чтобы выбрать</span
         >
         <div class="globe-bottom">
           <span id="coordinates">55.97° N / 37.41° E</span
@@ -167,6 +167,25 @@
             IAH · YVR · ANC · HND · HKG · SIN
           </p></noscript
         >
+        <details class="radar-explainer">
+          <summary data-en="How to read the globe" data-it="Come leggere il globo">
+            Как читать глобус
+          </summary>
+          <p
+            data-en="The bright side is where it is day at this minute, the dark side is where it is night. The lines go from the chosen airport to all the others, and the lights along them only show the direction: they are not real aircraft."
+            data-it="Il lato chiaro è dove in questo momento è giorno, quello scuro dove è notte. Le linee vanno dall’aeroporto scelto a tutti gli altri e le luci mostrano solo la direzione: non sono aerei reali."
+          >
+            Светлая сторона: там сейчас день. Тёмная: там ночь. Линии идут от выбранного аэропорта
+            ко всем остальным, а огоньки на них показывают только направление, это не настоящие
+            самолёты.
+          </p>
+          <p
+            data-en="Without a mouse, choose an airport in the list or by search: the globe turns to it by itself."
+            data-it="Senza mouse, scegli un aeroporto dall’elenco o con la ricerca: il globo si gira da solo."
+          >
+            Без мыши выбирайте аэропорт в списке или через поиск: глобус повернётся сам.
+          </p>
+        </details>
         <p
           class="footnote"
           data-en="ICAO — four-letter identifier. IATA — three-letter airport code."

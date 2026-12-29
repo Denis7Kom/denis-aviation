@@ -5,6 +5,8 @@ import { currentTicket, openForBooking, scheduledItinerary } from './prebooking.
 import { CREDITS_PATH, trackFlight } from './tracker.js';
 import { filedRoute, readFeed, vatsimPlan } from './vatsim.js';
 import { rankTop } from './ranking.js';
+import { readPilotHistory } from '../src/live-flight/pilot-history.js';
+import { OWNER_CID } from '../src/live-flight/state.js';
 import { firestore, readTogether } from './firestore.js';
 import { googleAccessToken, lookupIdentity } from './google.js';
 import {
@@ -356,6 +358,7 @@ export function bookingApi({
   plan = vatsimPlan(),
   simbrief = lastPlan,
   where2fly = searchAirports,
+  history = readPilotHistory,
 } = {}) {
   const availability = new Map();
   let board;
@@ -364,6 +367,7 @@ export function bookingApi({
   let fleetCache = null;
   let logCache = null;
   let voteCache = null;
+  let hoursCache = { value: null, until: 0 };
   // Registration is closed unless the trusted service reads a valid filed plan.
   const filedMinutes = async (itinerary) => {
     const minutes = await plan(itinerary, now());
@@ -455,6 +459,19 @@ export function bookingApi({
         const value = await readLog(await connect(env));
         logCache = { value, at: now() };
         return response(value);
+      }
+
+      // Hours of the pilot on VATSIM, asked at most once an hour (DA-FR-296).
+      if (request.method === 'GET' && pathname === '/pilot-hours') {
+        if (now() >= hoursCache.until) {
+          // While the network does not answer, the last hours stay and it is asked less often.
+          const fresh = await history(OWNER_CID, now()).catch(() => null);
+          hoursCache = {
+            value: fresh ?? hoursCache.value,
+            until: now() + (fresh ? 3_600_000 : 300_000),
+          };
+        }
+        return hoursCache.value ? response(hoursCache.value) : response(null, 204);
       }
 
       if (request.method === 'GET' && pathname === '/vote') {

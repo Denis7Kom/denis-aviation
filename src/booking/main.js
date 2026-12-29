@@ -1,4 +1,5 @@
 import { resolveCabinLayout } from '../data/cabin-layouts.js';
+import { aircraftMark } from '../pages/fleet-links.js';
 import { airportCity } from '../live-flight/city.js';
 import { ownTickets, ticketForFlight, passengerName } from './recovery.js';
 import { formArc, formBars, formPlate } from './boarding-pass.js';
@@ -50,6 +51,7 @@ const labels = {
     details: 'Напишите имя или ник. Проверьте адрес почты, если указали его.',
     operation: 'Эта попытка уже использована. Откройте подтверждённый билет.',
     loading: 'Проверяем рейс…',
+    hangar: 'Самолёт и салон в ангаре',
     pending: 'Проверяем бронирование…',
     uncertain: 'Ответ не получен. Нажмите повторно, чтобы проверить ту же бронь.',
   },
@@ -87,6 +89,7 @@ const labels = {
     details: 'Enter a name or a nickname. Check the email address if entered.',
     operation: 'This attempt has already been used. Open your confirmed ticket.',
     loading: 'Checking flight…',
+    hangar: 'Aircraft and cabin in the hangar',
     pending: 'Checking reservation…',
     uncertain: 'No response received. Try again to check the same reservation.',
   },
@@ -125,6 +128,7 @@ const labels = {
     details: 'Inserisci un nome o un soprannome. Verifica l’indirizzo email se inserito.',
     operation: 'Questo tentativo è già stato utilizzato. Apri il biglietto confermato.',
     loading: 'Verifica del volo…',
+    hangar: 'Aereo e cabina nell’hangar',
     pending: 'Verifica della prenotazione…',
     uncertain: 'Risposta non ricevuta. Riprova per verificare la stessa prenotazione.',
   },
@@ -441,7 +445,9 @@ function renderDraft() {
   turnLetters(field('cabin'), facts.cabin);
   field('callsign').textContent = itinerary.callsign || '—';
   field('number').textContent = seat.id;
-  field('aircraft').textContent = itinerary.aircraft;
+  const type = field('aircraft');
+  const mark = aircraftMark(itinerary.aircraft, text.hangar);
+  if (type.innerHTML !== mark.outerHTML) type.replaceChildren(mark);
   field('place').textContent = facts.place;
   field('stub-cabin').textContent = facts.cabin;
   field('fare').hidden = !fare;

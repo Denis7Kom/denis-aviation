@@ -1060,6 +1060,14 @@
     return { flights: known, journeys: (journeys ?? []).filter(complete) };
   }
   var fetchSchedule = async (signal) => (await fetchTimetable(signal))?.flights ?? null;
+  async function fetchPilotMinutes(known, signal) {
+    const base = await serviceAddress(signal);
+    if (!base) return null;
+    const result = await fetch(base + "/pilot-hours", { signal, credentials: "omit" });
+    if (result.status !== 200) return null;
+    const { pilotMinutes: pilotMinutes2 } = await result.json();
+    return Number.isSafeInteger(pilotMinutes2) && pilotMinutes2 >= known ? pilotMinutes2 : null;
+  }
   function nextOfSchedule(flights, now) {
     const next = (flights ?? []).filter(
       ({ status, departsAt }) => status === "published" && departsAt > now - 3 * HOUR2 && departsAt <= now + 24 * HOUR2
@@ -1519,9 +1527,9 @@
 
   // src/live-flight/pilot-hours.json
   var pilot_hours_default = {
-    pilotMinutes: 26678,
-    sessions: 196,
-    observedAt: "2026-12-20T06:36:29.507Z"
+    pilotMinutes: 26852,
+    sessions: 205,
+    observedAt: "2026-12-29T12:21:49.122Z"
   };
 
   // src/live-flight/summary.js
@@ -1706,6 +1714,7 @@
   var details = root.querySelector("[data-flight-details]");
   var radioNode = root.querySelector("[data-flight-radio]");
   var hoursStat = document.querySelector("[data-vatsim-hours]");
+  var { pilotMinutes } = pilot_hours_default;
   var phaseNode = root.querySelector("[data-route-phase]");
   var routeNode = root.querySelector("[data-flight-route]");
   var moreNode = root.querySelector("[data-flight-more]");
@@ -2138,7 +2147,7 @@
     const labels = copy[locale];
     const format = new Intl.NumberFormat(locale);
     const duration = (minutes) => format.format(Math.floor(minutes / 60)) + " " + labels.hour + " " + format.format(minutes % 60) + " " + labels.minute;
-    const hours = recordedHours(pilot_hours_default.pilotMinutes);
+    const hours = recordedHours(pilotMinutes);
     if (hoursStat && hours !== null) hoursStat.textContent = format.format(hours);
     const number = (value, units) => value === null ? "" : format.format(value) + units;
     const shown = scheduled ? "planned" : observation.status;
@@ -2351,4 +2360,11 @@
   });
   render();
   schedule(0);
+  if (hoursStat)
+    fetchPilotMinutes(pilotMinutes, AbortSignal.timeout(2e4)).then((minutes) => {
+      if (minutes === null) return;
+      pilotMinutes = minutes;
+      render();
+    }).catch(() => {
+    });
 })();

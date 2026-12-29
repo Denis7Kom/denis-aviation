@@ -77,6 +77,17 @@ export const fetchFleet = (signal) => fetchList('/fleet', 'aircraft', signal);
 // Completed flights that the site has recorded (DA-FR-210).
 export const fetchLog = (signal) => fetchList('/log', 'flights', signal);
 
+// Hours of the pilot from the history of the network (DA-FR-296). An answer older than the copy of
+// this site, or an unclear one, is not used.
+export async function fetchPilotMinutes(known, signal) {
+  const base = await serviceAddress(signal);
+  if (!base) return null;
+  const result = await fetch(base + '/pilot-hours', { signal, credentials: 'omit' });
+  if (result.status !== 200) return null;
+  const { pilotMinutes } = await result.json();
+  return Number.isSafeInteger(pilotMinutes) && pilotMinutes >= known ? pilotMinutes : null;
+}
+
 // The nearest published flight within 24 hours, for the home card (DA-FR-185).
 export function nextOfSchedule(flights, now) {
   const next = (flights ?? [])

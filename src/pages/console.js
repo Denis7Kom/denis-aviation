@@ -1,5 +1,7 @@
 import { fleet } from '../data/aircraft.js';
 import { flights } from '../data/flights.js';
+import pilotHours from '../live-flight/pilot-hours.json';
+import { recordedHours } from '../live-flight/summary.js';
 import { fleetLink, savedAircraft } from './fleet-links.js';
 
 (() => {
@@ -88,7 +90,10 @@ import { fleetLink, savedAircraft } from './fleet-links.js';
         'help — commands\npilot — profile\nflights — flight log\nhangar [b777 | a330-900 | a330-300 | a350-1000 | b737-700 | a321-200]\nfly RJFF BIKF — explore a flight\nwireframe — solid / wireframe\nmotion on | off — animations\nhud — control your aircraft\nclear — clear console',
       );
     else if (cmd === 'pilot' && !parts.length)
-      reply = 'Denis Komarov / VATSIM 250+ h / Infinite Flight 600+ h / VATRUS';
+      reply =
+        'Denis Komarov / VATSIM ' +
+        recordedHours(pilotHours.pilotMinutes) +
+        ' h / Infinite Flight 1250+ h / VATRUS';
     else if (cmd === 'flights' && !parts.length)
       reply = flights
         .map((f) => f.from + ' → ' + f.to + ' / ' + f.aircraft + ' / ' + f.duration)

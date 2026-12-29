@@ -1642,22 +1642,22 @@
       card.className = "route-chart";
       const button = document.createElement("button");
       button.type = "button";
-      const [name, words] = [document.createElement("b"), document.createElement("span")];
+      const [name, words2] = [document.createElement("b"), document.createElement("span")];
       name.textContent = code;
-      button.append(name, words);
+      button.append(name, words2);
       button.addEventListener(
         "click",
         () => jump([0, SID_ENDS + 1e-3, STAR_BEGINS + 1e-3][index])
       );
       const body = document.createElement("div");
       card.append(button, body);
-      return { card, button, words, body };
+      return { card, button, words: words2, body };
     });
     box.replaceChildren(...cards.map(({ card }) => card));
     let charts = [];
     let phase = -1;
     const translate = () => {
-      cards.forEach(({ words }, i) => words.textContent = pick(TITLES[i][1], language()));
+      cards.forEach(({ words: words2 }, i) => words2.textContent = pick(TITLES[i][1], language()));
       for (const node of box.querySelectorAll("[data-level]"))
         node.textContent = pick(LEVELS[Number(node.dataset.level)], language());
     };
@@ -1687,12 +1687,67 @@
   function fleetLink(index, view) {
     const query = new URLSearchParams({ aircraft: index });
     if (view) query.set("view", view);
-    return "../fleet/?" + query + "#flying";
+    return (document.body?.dataset.siteRoot ?? "../") + "fleet/?" + query + "#flying";
   }
   function savedAircraft() {
     const index = Number(window.DKAviation.read("dk-aviation-aircraft"));
     return Number.isInteger(index) && fleet[index] ? index : 0;
   }
+
+  // src/data/game-words.js
+  var words = {
+    ru: {
+      heading: ["ПРАВЕЕ НА", "ЛЕВЕЕ НА"],
+      altitude: ["ВЫШЕ НА", "НИЖЕ НА"],
+      speed: ["БЫСТРЕЕ НА", "МЕДЛЕННЕЕ НА"]
+    },
+    en: {
+      heading: ["RIGHT", "LEFT"],
+      altitude: ["CLIMB", "DESCEND"],
+      speed: ["FASTER", "SLOWER"]
+    },
+    it: {
+      heading: ["A DESTRA", "A SINISTRA"],
+      altitude: ["SALI DI", "SCENDI DI"],
+      speed: ["PIÙ VELOCE", "PIÙ LENTO"]
+    }
+  };
+  var units = { heading: ["°", 1], altitude: [" FT", 50], speed: [" KT", 1] };
+  function correction(key, off, locale) {
+    const [unit, step] = units[key];
+    const left = Math.max(step, Math.round(Math.abs(off) / step) * step);
+    return `${words[locale][key][off > 0 ? 0 : 1]} ${left}${unit}`;
+  }
+
+  // src/data/hangar-words.js
+  var hints = {
+    gear: {
+      ru: "Шасси. Стойки выпускают перед посадкой и убирают сразу после взлёта: в полёте они тормозят самолёт.",
+      en: "Landing gear. It goes down before landing and up right after take-off, because it slows the aircraft in flight.",
+      it: "Carrello. Si estende prima dell’atterraggio e si ritrae subito dopo il decollo, perché in volo frena l’aereo."
+    },
+    flaps: {
+      ru: "Закрылки. Они увеличивают подъёмную силу крыла, поэтому самолёт может взлетать и садиться на меньшей скорости.",
+      en: "Flaps. They give the wing more lift, so the aircraft can take off and land at a lower speed.",
+      it: "Flap. Aumentano la portanza dell’ala, così l’aereo decolla e atterra a velocità più bassa."
+    },
+    speedbrake: {
+      ru: "Воздушные тормоза. Панели на крыле поднимаются и гасят скорость и подъёмную силу: на снижении и сразу после касания полосы.",
+      en: "Speedbrakes. Panels on the wing rise to cut speed and lift: in the descent and right after touchdown.",
+      it: "Aerofreni. I pannelli sull’ala si alzano per ridurre velocità e portanza: in discesa e subito dopo il contatto con la pista."
+    },
+    lights: {
+      ru: "Огни. Красный на левом крыле и зелёный на правом показывают другим, куда летит самолёт. Белые вспышки делают его заметным издалека.",
+      en: "Lights. Red on the left wing and green on the right show others which way the aircraft flies. White flashes make it visible from afar.",
+      it: "Luci. La rossa sull’ala sinistra e la verde sulla destra mostrano agli altri la direzione di volo. I lampi bianchi lo rendono visibile da lontano."
+    },
+    start: {
+      ru: "Нажмите любой рычаг: модель покажет движение, а здесь появится, зачем он нужен.",
+      en: "Press any control: the model shows the movement and this line says what it is for.",
+      it: "Premi un comando: il modello mostra il movimento e qui leggi a cosa serve."
+    }
+  };
+  var controlHint = (control, locale) => hints[control][locale];
 
   // src/aircraft/model-gestures.js
   function bindModelGestures(canvas, { read, rotate, zoom, dragging }) {
@@ -5849,8 +5904,8 @@
     let lang = document.documentElement.lang;
     let motion = window.DKAviation.motion;
     let aircraftIndex = 0, airportIndex = 0, tabIndex = 0, wire = false, angle2 = 26 * D, viewPitch = 0, dragging = false;
-    let phase = 0, raf = 0, last = 0, bank = 0, targetBank = 0, targetLon = 37.4125, targetLat = 40.3;
-    const airportView = { latitude: 30, longitude: -20 }, routeView = { latitude: 0, longitude: 0 };
+    let phase = 0, raf = 0, last = 0, bank = 0, targetBank = 0, targetLon = null, targetLat = null;
+    const airportView = { latitude: 40.3, longitude: 37.4125 }, routeView = { latitude: 0, longitude: 0 };
     let flightIndex = 0, routeProgress = 0, routePlaying = false, routeInView = false, routeManualPause = false, routeArrivalHold = 0;
     let fanAngle = 0, fanSpeed = 0, systemsClock = 0, lightsOn = true;
     let gearDown = false, gearPosition = 0, flapTarget = 0, flapPosition = 0, speedbrakeTarget = 0, speedbrakePosition = 0, autoTurnResume = 0, detail = "all", zoom = 1, visualZoom = 1, visualFocus = [0, 0, 0], visualAngle = 26 * D;
@@ -6154,6 +6209,7 @@
       if (hasFleet) {
         modelText();
         articulationText();
+        hangarHint();
         fleetLog();
       }
       if (hasLog) {
@@ -6475,6 +6531,7 @@
         scale,
         focus: visualFocus,
         gear: gearPosition,
+        pose: [gearPosition, flapPosition, speedbrakePosition].join(),
         transform: (p, part) => articulatedPoint(p, part, fleet[aircraftIndex])
       });
       model.el.dataset.renderer = rendered ? renderer.mode : "canvas";
@@ -6605,7 +6662,7 @@
     let earthScene = null;
     function readEarthScene() {
       const script = document.createElement("script");
-      script.src = document.body.dataset.siteRoot + "globe-scene.js?v=365";
+      script.src = document.body.dataset.siteRoot + "globe-scene.js?v=366";
       script.addEventListener("load", () => {
         try {
           earthScene = window.DKEarth(window.DK_LAND ?? []);
@@ -7428,7 +7485,7 @@
       const share = 1 - Math.exp(-dt / 420), across = (targetLon - airportView.longitude + 540) % 360 - 180, up = targetLat - airportView.latitude;
       airportView.longitude += across * share;
       airportView.latitude += up * share;
-      if (Math.abs(across) + Math.abs(up) < 0.04) targetLon = targetLat = null;
+      if (Math.abs(across) + Math.abs(up) < 0.12) targetLon = targetLat = null;
       if (globe.visible) drawGlobe();
     }
     function tick(t) {
@@ -7834,10 +7891,18 @@
     }
     $("#gear-toggle")?.addEventListener("click", () => {
       gearDown = !gearDown;
+      hangarHint("gear");
       if (!motion) snapModel();
       articulationText();
       drawPlane();
     });
+    let hintOf = "start";
+    function hangarHint(control = hintOf) {
+      hintOf = control;
+      const line2 = $("#control-hint");
+      if (line2.textContent !== controlHint(control, lang))
+        line2.textContent = controlHint(control, lang);
+    }
     function configureFlaps() {
       const settings = fleet[aircraftIndex].code === "B737" ? ["0", "1", "2", "5", "10", "15", "25", "30", "40"] : fleet[aircraftIndex].code === "B77W" ? ["0", "1", "5", "15", "20", "25", "30"] : ["0", "1", "2", "3", "FULL"];
       const group = $("#flaps-choices");
@@ -7857,6 +7922,7 @@
       const button = event.target.closest("button[data-flap]");
       if (!button) return;
       flapTarget = Number(button.dataset.flap);
+      hangarHint("flaps");
       $$("#flaps-choices button").forEach(
         (item) => item.setAttribute("aria-pressed", String(item === button))
       );
@@ -7867,6 +7933,7 @@
       const button = event.target.closest("button[data-speedbrake]");
       if (!button) return;
       speedbrakeTarget = Number(button.dataset.speedbrake);
+      hangarHint("speedbrake");
       $$("#speedbrake-choices button").forEach(
         (item) => item.setAttribute("aria-pressed", String(item === button))
       );
@@ -7876,6 +7943,7 @@
     if (hasFleet) configureFlaps();
     $("#lights-toggle")?.addEventListener("click", () => {
       lightsOn = !lightsOn;
+      hangarHint("lights");
       articulationText();
       drawPlane();
     });
@@ -8030,15 +8098,16 @@
       $("#game-pause").textContent = gamePaused ? en ? lang === "it" ? "RIPRENDI" : "RESUME" : "ПРОДОЛЖИТЬ" : en ? lang === "it" ? "PAUSA" : "PAUSE" : "ПАУЗА";
       $("#game-pause").setAttribute("aria-pressed", String(gamePaused));
       $("#game-targets").hidden = !active;
-      for (const [key, value, unit] of [
-        ["heading", command.heading + "°", "HDG"],
-        ["altitude", command.altitude + " FT", "ALT"],
-        ["speed", command.speed + " KT", "IAS"]
+      $("#game-steps").hidden = gameState !== "idle";
+      for (const [key, value, off] of [
+        ["heading", command.heading + "°", (command.heading - heading + 540) % 360 - 180],
+        ["altitude", command.altitude + " FT", command.altitude - altitude],
+        ["speed", command.speed + " KT", command.speed - airspeed]
       ]) {
         const el = $("#game-" + key);
         el.querySelector("strong").textContent = value;
         el.dataset.met = String(checks[key]);
-        el.querySelector("small").textContent = checks[key] ? en ? lang === "it" ? "IN TOLLERANZA" : "ON TARGET" : "В ДОПУСКЕ" : en ? lang === "it" ? "CORREGGI" : "ADJUST" : "СКОРРЕКТИРУЙ";
+        el.querySelector("small").textContent = checks[key] ? en ? lang === "it" ? "IN TOLLERANZA" : "ON TARGET" : "В ДОПУСКЕ" : correction(key, off, lang);
       }
       $("#game-hold").value = gameHold;
       $("#game-hold-label").textContent = (en ? lang === "it" ? "MANTENIMENTO " : "STABLE HOLD " : "УДЕРЖАНИЕ ") + gameHold.toFixed(1) + " / 5 " + (en ? "s" : "с");

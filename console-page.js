@@ -283,11 +283,23 @@
     ...sampleFlights
   ];
 
+  // src/live-flight/pilot-hours.json
+  var pilot_hours_default = {
+    pilotMinutes: 26852,
+    sessions: 205,
+    observedAt: "2026-12-29T12:21:49.122Z"
+  };
+
+  // src/live-flight/summary.js
+  function recordedHours(minutes) {
+    return Number.isSafeInteger(minutes) && minutes >= 0 ? Math.floor(minutes / 60) : null;
+  }
+
   // src/pages/fleet-links.js
   function fleetLink(index, view) {
     const query = new URLSearchParams({ aircraft: index });
     if (view) query.set("view", view);
-    return "../fleet/?" + query + "#flying";
+    return (document.body?.dataset.siteRoot ?? "../") + "fleet/?" + query + "#flying";
   }
   function savedAircraft() {
     const index = Number(window.DKAviation.read("dk-aviation-aircraft"));
@@ -374,7 +386,7 @@
           "help — commands\npilot — profile\nflights — flight log\nhangar [b777 | a330-900 | a330-300 | a350-1000 | b737-700 | a321-200]\nfly RJFF BIKF — explore a flight\nwireframe — solid / wireframe\nmotion on | off — animations\nhud — control your aircraft\nclear — clear console"
         );
       else if (cmd === "pilot" && !parts.length)
-        reply = "Denis Komarov / VATSIM 250+ h / Infinite Flight 600+ h / VATRUS";
+        reply = "Denis Komarov / VATSIM " + recordedHours(pilot_hours_default.pilotMinutes) + " h / Infinite Flight 1250+ h / VATRUS";
       else if (cmd === "flights" && !parts.length)
         reply = flights.map((f) => f.from + " → " + f.to + " / " + f.aircraft + " / " + f.duration).join("\n");
       else if (cmd === "hangar" && parts.length <= 1) {
