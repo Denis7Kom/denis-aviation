@@ -89,6 +89,36 @@ const { readFileSync } = require('node:fs');
               `${code} ${seat.id}: over the wing`,
             );
         }
+        // TCS-BOOK-23: the number of a row is in the middle of every aisle (DA-FR-292).
+        const [side, size] = view.tall ? ['x', 'width'] : ['y', 'height'];
+        const lines = Map.groupBy(places, ({ seat }) => parseInt(seat.id, 10));
+        const marks = [
+          ...picture.svg
+            .match(/<g class="aircraft-numbers">.*?<\/g>/)[0]
+            .matchAll(/x="([\d.]+)" y="([\d.]+)">(\d+)</g),
+        ].map(([, x, y, row]) => ({ row: +row, middle: view.tall ? +x : y - 4 }));
+        for (const { number, blocks } of deck.plan.flatMap(({ cabin, rows }) =>
+          cabin ? rows : [],
+        )) {
+          const middles = marks.filter(({ row }) => row === number).map(({ middle }) => middle);
+          assert.equal(middles.length, blocks.length - 1, `${code} row ${number}: every aisle`);
+          blocks.slice(1).forEach((block, aisle) => {
+            // Beside a toilet there is no seat to measure from.
+            if (!block.length || !blocks[aisle].length) return;
+            const near = (list) => lines.get(number).filter(({ seat }) => list.includes(seat));
+            const reach = (list) => [
+              Math.min(...near(list).map((place) => place[side])),
+              Math.max(...near(list).map((place) => place[side] + place[size])),
+            ];
+            const [first, second] = [reach(blocks[aisle]), reach(block)].sort(
+              (one, two) => one[0] - two[0],
+            );
+            assert(
+              middles.some((middle) => Math.abs(middle - (first[1] + second[0]) / 2) < 0.2),
+              `${code} row ${number}: in the middle of the aisle`,
+            );
+          });
+        }
         for (const [index, a] of places.entries()) {
           const least = view.close ? 19.9 : 23.9;
           assert(a.width > least && a.height > 23.9, `${code} ${a.seat.id}: big enough`);
