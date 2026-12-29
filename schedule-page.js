@@ -912,6 +912,7 @@
       empty: "Пока нет опубликованных рейсов.",
       cancelled: "Отменён",
       buy: "Купить билет",
+      released: "Допущен к вылету",
       buyAll: "Купить билеты",
       transfer: "пересадка"
     },
@@ -921,6 +922,7 @@
       empty: "No published flights yet.",
       cancelled: "Cancelled",
       buy: "Buy a ticket",
+      released: "Released for departure",
       buyAll: "Buy tickets",
       transfer: "transfer"
     },
@@ -930,6 +932,7 @@
       empty: "Ancora nessun volo pubblicato.",
       cancelled: "Cancellato",
       buy: "Compra il biglietto",
+      released: "Autorizzato alla partenza",
       buyAll: "Compra i biglietti",
       transfer: "scalo"
     }
@@ -968,6 +971,7 @@
       row.append(
         element("span", "schedule-type", [aircraft, registration].filter(Boolean).join(" · "))
       );
+    if (flight.released) route.append(element("small", "released", labels.released));
     if (bookable) {
       const buy = element("a", "button primary schedule-buy", labels.buy);
       buy.href = document.body.dataset.siteRoot + `flights/?flight=${encodeURIComponent(id)}#sim-reservations`;

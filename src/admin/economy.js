@@ -43,7 +43,7 @@ const keys = {
 };
 
 // «Экономика»: the virtual money of the airline, for the owner only (DA-FR-228).
-export function createEconomy(card, load, send) {
+export function createEconomy(card, load, send, mayChange = () => true) {
   const find = (name) => card.querySelector('[data-economy-' + name + ']');
   const [body, facts, costs, rows, rest, uncounted, status, form] = [
     ...['body', 'facts', 'costs', 'rows', 'rest', 'uncounted', 'status', 'form'].map(find),
@@ -112,7 +112,7 @@ export function createEconomy(card, load, send) {
     const number = new Intl.NumberFormat(language(), { maximumFractionDigits: 3 });
     for (const [name, value] of Object.entries(data.rates))
       form.elements[name].value = number.format(value);
-    form.hidden = false;
+    form.hidden = !mayChange();
     note(status, data.flights.length ? '' : 'economyEmpty');
     render();
   }

@@ -8878,6 +8878,19 @@ form:not([hidden]) ~ .admin-no-gates {
   font-size: 14px;
   font-weight: 700;
 }
+/* The release by a supervisor, as passengers see it (DA-FR-288). */
+.released {
+  display: block;
+  width: fit-content;
+  margin-top: 4px;
+  color: #c2ff8a;
+  font-size: 13px;
+  font-weight: 700;
+}
+.released::before {
+  content: '✓';
+  margin-right: 6px;
+}
 .schedule-type {
   color: #9bacc4;
   font-size: 15px;

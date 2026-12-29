@@ -2,6 +2,8 @@ import { createFlightAdmin } from '../../flight-admin.js';
 import { readPublicFlight } from '../flight-lifecycle/store.js';
 import { createAboard } from './aboard.js';
 import { createBriefing } from './briefing.js';
+import { createChecklist } from './checklist.ts';
+import { confirm } from './confirm.js';
 import { copy, language, note } from './copy.js';
 import { createEconomy } from './economy.js';
 import { createFleet } from './fleet.js';
@@ -10,10 +12,14 @@ import { createReplay } from '../replay/player.js';
 import { createPanel } from './panel.js';
 import { createReview } from './review.js';
 import { createRouteFinder } from './route-finder.js';
+import { createInvited, invitationOf } from './invited.ts';
 import { createSchedule } from './schedule.js';
+import { createStaff } from './staff.ts';
+import { createStaffRequests } from './staff-requests.ts';
 import { createVote } from './vote.js';
 
 const REFRESH = 60_000;
+const STAFF_KEY = 'dk-aviation-staff';
 const root = document.querySelector('.admin-panel');
 const find = (name) => root.querySelector('[data-admin-' + name + ']');
 const status = find('status');
@@ -93,7 +99,31 @@ const economy = createEconomy(
   root.querySelector('#admin-economy'),
   () => api('/admin/economy'),
   (input) => api('/admin/economy', input),
+  () => may('rates'),
 );
+const checklist = createChecklist(root.querySelector('#admin-checklist'), api, {
+  get aboard() {
+    return may('passengers') ? watch : null;
+  },
+  changed: panel.setChecks,
+});
+const staff = createStaff(root.querySelector('#admin-staff'), api, confirm);
+const staffRequests = createStaffRequests(
+  root.querySelector('[data-staff-requests]'),
+  api,
+  ({ callsign, route }) => {
+    const { title, rows, end, sure, back } = copy[language()].declineWindow;
+    const facts = [callsign, route].map((value, index) => [rows[index], value]);
+    return confirm({ title, lead: '', facts, end, sure, back });
+  },
+  panel.setRequests,
+);
+let invitation = invitationOf(location);
+const invited = createInvited(find('invited'), api, () => {
+  invitation = '';
+  history.replaceState(null, '', '#admin-checklist');
+  open(account);
+});
 const fleet = createFleet(
   root.querySelector('#admin-fleet'),
   (input) => api('/admin/fleet', input),
@@ -106,7 +136,11 @@ const fleet = createFleet(
 let gates = null;
 let newRequests = null;
 let endpoint = '';
+// The signed-in person whose rights the service has confirmed, and these rights: `null` for the owner.
 let owner = null;
+let rights = null;
+let account = null;
+const may = (right) => Boolean(owner) && (!rights || rights.includes(right));
 let clubData = [];
 let generation = 0;
 
@@ -120,7 +154,7 @@ async function api(path, payload) {
   const response = await fetch(endpoint + path, {
     method: payload ? 'POST' : 'GET',
     headers: {
-      authorization: 'Bearer ' + (await owner.getIdToken()),
+      authorization: 'Bearer ' + (await (owner ?? account).getIdToken()),
       ...(payload ? { 'content-type': 'application/json' } : {}),
     },
     body: payload ? JSON.stringify(payload) : undefined,
@@ -182,7 +216,8 @@ async function loadSchedule(id) {
 
 async function loadFleet(id) {
   try {
-    const { aircraft } = await api('/admin/fleet');
+    // A dispatcher without the right to the fleet takes the public list for the form of a flight.
+    const { aircraft } = await api(may('fleet') ? '/admin/fleet' : '/fleet');
     if (id === generation) fleet.show(aircraft);
   } catch {
     if (id === generation) fleet.fail();
@@ -310,18 +345,39 @@ createReview(
   (code) => note(reviewStatus, code),
 );
 
+// Only a mark on this device, so that the menu shows «Админка» to the staff; it opens nothing.
+function remember(member) {
+  try {
+    if (member) localStorage.setItem(STAFF_KEY, account.uid);
+    else localStorage.removeItem(STAFF_KEY);
+  } catch {
+    // Without the storage the address of the page still works.
+  }
+}
+
+async function loadChecklist(id) {
+  const flights = await checklist.load(may('release'));
+  if (id !== generation) return;
+  // Without the schedule the list of the checklists names the flight with tickets.
+  if (may('schedule')) return;
+  planned ??= flights;
+  offerNearest();
+}
+
 function deny() {
   generation += 1;
   owner = null;
+  remember(false);
   tools.hidden = true;
   delete root.dataset.open;
   gates?.(null);
   note(status, 'denied');
 }
 
-function open(user) {
+async function open(user) {
   const id = ++generation;
-  owner = null;
+  account = user;
+  owner = rights = null;
   clubData = [];
   renderClub();
   tools.hidden = true;
@@ -329,13 +385,32 @@ function open(user) {
   login.hidden = Boolean(user);
   gates?.(null);
   for (const node of [flightStatus, reviewStatus]) note(node, '');
-  if (!user) return note(status, 'auth');
-  if (!isOwner(user)) return deny();
+  invited.close();
+  if (!user) return note(status, invitation ? 'invited' : 'auth');
+  if (invitation && !isOwner(user)) {
+    note(status, '');
+    return invited.open(invitation);
+  }
+  if (!isOwner(user)) {
+    note(status, 'loading');
+    try {
+      const access = await api('/admin/access');
+      if (id !== generation) return;
+      rights = access.rights;
+    } catch (error) {
+      if (id !== generation) return;
+      return error.message === 'denied' ? deny() : note(status, 'unavailable');
+    }
+    remember(true);
+  }
   owner = user;
   note(status, '');
+  panel.allow(rights);
+  root.querySelector('[data-staff-requests]').hidden = !rights;
+  for (const node of root.querySelectorAll('[data-owner-requests]')) node.hidden = Boolean(rights);
   tools.hidden = false;
   root.dataset.open = '';
-  gates?.(user);
+  if (!rights) gates?.(user);
   watched = '';
   current = planned = undefined;
   nowButton.hidden = true;
@@ -348,16 +423,23 @@ function open(user) {
   routeFinder.wait();
   vote.wait();
   briefing.close();
-  loadAboard(id);
-  loadSchedule(id);
-  loadFleet(id);
+  checklist.wait();
+  if (may('passengers')) loadAboard(id);
+  if (may('schedule')) loadSchedule(id);
+  if (may('schedule') || may('fleet')) loadFleet(id);
+  if (may('economy')) economy.load(() => id === generation);
+  if (may('checklist')) loadChecklist(id);
+  if (rights) {
+    if (may('requests')) staffRequests.load();
+    return;
+  }
   flightLog.load(() => id === generation);
-  economy.load(() => id === generation);
   vote.load(() => id === generation);
   loadDiscount(id);
   loadFlightData(id);
   loadClub(id);
   loadRequests(id);
+  staff.load();
 }
 
 async function start() {
@@ -401,13 +483,19 @@ async function start() {
 
 // New tickets appear without a reload while the page is in sight.
 const refresh = () => {
-  if (owner && !document.hidden) loadAboard(generation);
+  if (!owner || document.hidden) return;
+  if (may('passengers')) loadAboard(generation);
+  if (may('checklist')) checklist.refresh();
 };
 setInterval(refresh, REFRESH);
 document.addEventListener('visibilitychange', refresh);
 new MutationObserver(() => {
   for (const node of root.querySelectorAll('[data-note]')) note(node, node.dataset.note);
+  invited.render();
   if (!owner) return;
+  if (!rights) staff.render();
+  else staffRequests.render();
+  checklist.render();
   panel.render();
   aboard.render();
   schedule.render();
@@ -419,5 +507,10 @@ new MutationObserver(() => {
   briefing.render();
   renderClub();
 }).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
+
+// A link of an invitation opened in a tab where this page is already open.
+window.addEventListener('hashchange', () => {
+  if (location.hash.startsWith('#invite=')) location.reload();
+});
 
 start().catch(() => note(status, 'unavailable'));

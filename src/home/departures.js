@@ -13,6 +13,7 @@ const copy = {
     planned: 'По расписанию',
     cancelled: 'Отменён',
     buy: 'Купить билет',
+    released: 'Допущен к вылету',
   },
   en: {
     loading: 'Loading departures…',
@@ -21,6 +22,7 @@ const copy = {
     planned: 'On schedule',
     cancelled: 'Cancelled',
     buy: 'Buy a ticket',
+    released: 'Released for departure',
   },
   it: {
     loading: 'Caricamento delle partenze…',
@@ -29,6 +31,7 @@ const copy = {
     planned: 'In orario',
     cancelled: 'Cancellato',
     buy: 'Compra il biglietto',
+    released: 'Autorizzato alla partenza',
   },
 };
 const root = document.querySelector('[data-departures]');
@@ -56,7 +59,7 @@ function flaps(text, start) {
 }
 
 function row(flight, locale, labels, index) {
-  const { id, departsAt, departure, arrival, aircraft, status, bookable } = flight;
+  const { id, departsAt, departure, arrival, aircraft, status, bookable, released } = flight;
   const line = document.createElement('tr');
   const moment = new Date(departsAt);
   const day = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', timeZone: 'UTC' });
@@ -75,7 +78,13 @@ function row(flight, locale, labels, index) {
   cell('board-time', time, date);
   const from = document.createElement('small');
   from.textContent = `${departure} → ${arrival}`;
-  cell('board-place', ...flaps(placeName(arrival, locale), index * 3 + 4), from);
+  const place = cell('board-place', ...flaps(placeName(arrival, locale), index * 3 + 4), from);
+  if (released) {
+    const mark = document.createElement('small');
+    mark.className = 'released';
+    mark.textContent = labels.released;
+    place.append(mark);
+  }
   cell('board-type', aircraft);
   if (bookable) {
     const buy = document.createElement('a');

@@ -912,7 +912,8 @@
       empty: "Новые рейсы появятся здесь, как только их опубликуют.",
       planned: "По расписанию",
       cancelled: "Отменён",
-      buy: "Купить билет"
+      buy: "Купить билет",
+      released: "Допущен к вылету"
     },
     en: {
       loading: "Loading departures…",
@@ -920,7 +921,8 @@
       empty: "New flights appear here as soon as they are published.",
       planned: "On schedule",
       cancelled: "Cancelled",
-      buy: "Buy a ticket"
+      buy: "Buy a ticket",
+      released: "Released for departure"
     },
     it: {
       loading: "Caricamento delle partenze…",
@@ -928,7 +930,8 @@
       empty: "I nuovi voli appaiono qui appena vengono pubblicati.",
       planned: "In orario",
       cancelled: "Cancellato",
-      buy: "Compra il biglietto"
+      buy: "Compra il biglietto",
+      released: "Autorizzato alla partenza"
     }
   };
   var root = document.querySelector("[data-departures]");
@@ -953,7 +956,7 @@
     return [whole, cells];
   }
   function row(flight, locale, labels, index) {
-    const { id, departsAt, departure, arrival, aircraft, status, bookable } = flight;
+    const { id, departsAt, departure, arrival, aircraft, status, bookable, released } = flight;
     const line = document.createElement("tr");
     const moment = new Date(departsAt);
     const day = new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", timeZone: "UTC" });
@@ -972,7 +975,13 @@
     cell("board-time", time, date);
     const from = document.createElement("small");
     from.textContent = `${departure} → ${arrival}`;
-    cell("board-place", ...flaps(placeName(arrival, locale), index * 3 + 4), from);
+    const place = cell("board-place", ...flaps(placeName(arrival, locale), index * 3 + 4), from);
+    if (released) {
+      const mark = document.createElement("small");
+      mark.className = "released";
+      mark.textContent = labels.released;
+      place.append(mark);
+    }
     cell("board-type", aircraft);
     if (bookable) {
       const buy = document.createElement("a");

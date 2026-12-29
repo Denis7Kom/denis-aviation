@@ -282,8 +282,8 @@
   }
   function drawSeat({ cabin, suite, close, console: consoleAtEnd, tall, along, across }) {
     const part2 = (name, x0, x1, y0, y1, radius = 2) => {
-      const [x2, y2, w, h] = tall ? [y0, x0, y1 - y0, x1 - x0] : [x0, y0, x1 - x0, y1 - y0];
-      return `<rect class="${name}" x="${x2.toFixed(1)}" y="${y2.toFixed(1)}" width="${Math.max(0, w).toFixed(1)}" height="${Math.max(0, h).toFixed(1)}" rx="${radius}"/>`;
+      const [x2, y2, w, h2] = tall ? [y0, x0, y1 - y0, x1 - x0] : [x0, y0, x1 - x0, y1 - y0];
+      return `<rect class="${name}" x="${x2.toFixed(1)}" y="${y2.toFixed(1)}" width="${Math.max(0, w).toFixed(1)}" height="${Math.max(0, h2).toFixed(1)}" rx="${radius}"/>`;
     };
     const chair = (x0, x1, y0, y1, arms) => (arms ? part2("seat-dark", x0 + 5, x1 - 3, y0, y0 + arms, arms / 2) + part2("seat-dark", x0 + 5, x1 - 3, y1 - arms, y1, arms / 2) : "") + part2("seat-body", x0, x1 - 2, y0 + (arms ? arms * 0.8 : 0), y1 - (arms ? arms * 0.8 : 0), 4) + part2("seat-dark", x1 - 6, x1, y0 + 0.8, y1 - 0.8, 2.8);
     let middle = [along / 2 - 2.5, across / 2];
@@ -405,8 +405,8 @@
       };
     };
     const box = (name, radius, ...place) => {
-      const { x, y, width: w, height: h } = frame(...place);
-      return `<rect class="${name}" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="${radius}"/>`;
+      const { x, y, width: w, height: h2 } = frame(...place);
+      return `<rect class="${name}" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h2.toFixed(1)}" rx="${radius}"/>`;
     };
     let edge = cabin / 2;
     const sides = lanes.map((seats2) => {
@@ -533,7 +533,7 @@
     const from = nose + 8;
     const reach = from - front;
     const hull = `M${at(front, 0)}C${at(front, half * 0.34)} ${at(front + reach * 0.42, half)} ${at(from, half)}L${at(end - 8, half)}C${at(end + tail * 0.34, half)} ${at(length - 40, half * 0.3)} ${at(length - 7, 8)}Q${at(length - 2, 0)} ${at(length - 7, -8)}C${at(length - 40, -half * 0.3)} ${at(end + tail * 0.34, -half)} ${at(end - 8, -half)}L${at(from, -half)}C${at(front + reach * 0.42, -half)} ${at(front, -half * 0.34)} ${at(front, 0)}Z`;
-    const shape = (fill, points) => `<path class="aircraft-wing" fill="${fill}" d="M${points.map(([x, a]) => at(x, a)).join("L")}Z"/>`;
+    const shape2 = (fill, points) => `<path class="aircraft-wing" fill="${fill}" d="M${points.map(([x, a]) => at(x, a)).join("L")}Z"/>`;
     let wings = "";
     let fin = "";
     if (wing) {
@@ -555,7 +555,7 @@
         });
         for (const { p } of mounts)
           wings += `<path class="aircraft-core" d="M${p(2.6, -0.62)}L${p(3.9, -0.3)}Q${p(4.05, 0)} ${p(3.9, 0.3)}L${p(2.6, 0.62)}Z"/><path class="aircraft-engine" fill="url(#aircraft-nacelle)" d="M${p(0.16, -0.86)}C${p(0.9, -1.08)} ${p(2, -1.06)} ${p(3, -0.72)}L${p(3, 0.72)}C${p(2, 1.06)} ${p(0.9, 1.08)} ${p(0.16, 0.86)}Z"/><path class="aircraft-lip" d="M${p(0.16, -0.86)}Q${p(-0.1, 0)} ${p(0.16, 0.86)}L${p(0.42, 0.95)}Q${p(0.16, 0)} ${p(0.42, -0.95)}Z"/><path class="aircraft-line" d="M${p(1.5, -1.05)}Q${p(1.3, 0)} ${p(1.5, 1.05)}"/>`;
-        wings += shape(metal2, [
+        wings += shape2(metal2, [
           [lead(half) - 16, side * (half - 6)],
           [lead(half + 26), side * (half + 26)],
           [lead(tip), side * tip],
@@ -2144,7 +2144,7 @@
         viewport.replaceChildren(aircraft, node("p", "aircraft-wait", caption));
         return;
       }
-      buttons = seats.map(({ seat, art, x, y, width: w, height: h }) => {
+      buttons = seats.map(({ seat, art, x, y, width: w, height: h2 }) => {
         const button2 = node("button", "seat");
         button2.type = "button";
         button2.value = seat.id;
@@ -2161,7 +2161,7 @@
           left: x + "px",
           top: y + "px",
           width: w + "px",
-          height: h + "px"
+          height: h2 + "px"
         });
         const facts = seatFacts(seat, locale);
         button2.dataset.about = [
@@ -3151,7 +3151,15 @@
     ru: {
       loading: "Загружаем…",
       auth: "Войдите через Google, чтобы открыть админку.",
-      denied: "Доступ закрыт: админка только для администратора.",
+      invited: "Вас пригласили в команду Denis Aviation. Войдите через Google, чтобы посмотреть приглашение.",
+      declineWindow: {
+        title: "Отклонение заявки",
+        rows: ["Позывной", "Маршрут"],
+        end: "Заявитель увидит статус «Отклонена». Вернуть заявку в работу сможет только владелец сайта.",
+        sure: "Отклонить",
+        back: "Вернуться"
+      },
+      denied: "Доступ закрыт: «Админка» открыта только владельцу и сотрудникам.",
       unavailable: "Админка сейчас недоступна. Попробуйте позже.",
       partDown: "Не удалось загрузить: сервис бронирования не отвечает.",
       empty: "На этот рейс пока никто не взял билет.",
@@ -3236,7 +3244,15 @@
     en: {
       loading: "Loading…",
       auth: "Sign in with Google to open the admin page.",
-      denied: "Access denied: this page is for the administrator only.",
+      invited: "You are invited to the team of Denis Aviation. Sign in with Google to see the invitation.",
+      declineWindow: {
+        title: "Declining a request",
+        rows: ["Callsign", "Route"],
+        end: "Its author will see the status “Declined”. Only the owner of the site can take the request up again.",
+        sure: "Decline",
+        back: "Go back"
+      },
+      denied: "Access denied: this page is for the owner and the staff only.",
       unavailable: "The admin page is unavailable now. Try again later.",
       partDown: "Could not load: the booking service does not answer.",
       empty: "Nobody has a ticket for this flight yet.",
@@ -3321,7 +3337,15 @@
     it: {
       loading: "Caricamento…",
       auth: "Accedi con Google per aprire la pagina admin.",
-      denied: "Accesso negato: la pagina è solo per l’amministratore.",
+      invited: "Sei invitato nel team di Denis Aviation. Accedi con Google per vedere l’invito.",
+      declineWindow: {
+        title: "Rifiuto della richiesta",
+        rows: ["Nominativo", "Rotta"],
+        end: "L’autore vedrà lo stato «Rifiutata». Solo il proprietario del sito può riprendere la richiesta.",
+        sure: "Rifiuta",
+        back: "Torna indietro"
+      },
+      denied: "Accesso negato: la pagina è solo per il proprietario e lo staff.",
       unavailable: "La pagina admin non è disponibile ora. Riprova più tardi.",
       partDown: "Caricamento non riuscito: il servizio di prenotazione non risponde.",
       empty: "Nessuno ha ancora un biglietto per questo volo.",
@@ -3406,6 +3430,7 @@
   };
   var language = () => copy[document.documentElement.lang] ? document.documentElement.lang : "ru";
   var calm = [
+    "invited",
     "",
     "loading",
     "auth",
@@ -3776,17 +3801,17 @@
       const count = new Intl.NumberFormat(language());
       const mass = (value) => `${count.format(value)} ${labels2[own.units]}`;
       const limited = ([value, max]) => value === null ? "" : mass(value) + (max ? `, ${labels2.limit} ${mass(max)}` : "");
-      const known = (value, format) => value === null ? "" : format(value);
+      const known2 = (value, format) => value === null ? "" : format(value);
       const values = {
         route: own.route,
-        level: known(own.altitude, (feet) => "FL" + String(Math.round(feet / 100)).padStart(3, "0")),
+        level: known2(own.altitude, (feet) => "FL" + String(Math.round(feet / 100)).padStart(3, "0")),
         block: flightTime(own.blockMinutes * 6e4, language()),
         alternate: own.alternate && placeName(own.alternate, language()),
-        distance: known(own.distance, (miles) => `${count.format(miles)} ${labels2.nm}`),
-        passengers: known(own.passengers, String),
-        index: known(own.costIndex, String),
-        ramp: known(own.fuel.ramp, mass),
-        burn: known(own.fuel.burn, mass),
+        distance: known2(own.distance, (miles) => `${count.format(miles)} ${labels2.nm}`),
+        passengers: known2(own.passengers, String),
+        index: known2(own.costIndex, String),
+        ramp: known2(own.fuel.ramp, mass),
+        burn: known2(own.fuel.burn, mass),
         zfw: limited(own.weights.zfw),
         tow: limited(own.weights.tow),
         ldw: limited(own.weights.ldw)
@@ -3881,6 +3906,823 @@
     };
   }
 
+  // src/data/checklist.js
+  var SECTIONS = {
+    documents: { site: ["fresh", "filed", "time", "type"], points: ["weather", "notam"] },
+    cabin: { site: [], points: ["baggage"], numbers: ["aboard"] },
+    fuel: { site: [], points: [], numbers: ["fuel"] },
+    weights: { site: ["weights"], points: ["balance"] },
+    aircraft: { site: ["registration", "place"], points: ["walkaround", "doors", "ice"] }
+  };
+  var POINTS = Object.values(SECTIONS).flatMap(({ points }) => points);
+  var MAX = { aboard: 999, fuel: 999999, remark: 500 };
+  function weightsOf(plan2, fuel) {
+    const more = Number.isInteger(fuel) && Number.isInteger(plan2?.ramp) ? fuel - plan2.ramp : 0;
+    const { zfw = [], tow = [], ldw = [] } = plan2?.weights ?? {};
+    return [
+      ["zfw", zfw, 0],
+      ["tow", tow, more],
+      ["ldw", ldw, more]
+    ].filter(([, pair]) => pair.length === 2 && pair.every(Number.isInteger)).map(([code, [value, limit], extra]) => ({ code, value: value + extra, limit }));
+  }
+  function review(sheet, { tickets, plan: plan2, checks }) {
+    const { done: done2 = [], aboard: aboard2, fuel, remark = "" } = sheet ?? {};
+    const states = Object.fromEntries(checks.map(({ code, state }) => [code, state]));
+    const missing = POINTS.filter((point) => !done2.includes(point));
+    const doubts = Object.values(SECTIONS).flatMap(({ site }) => site).filter((code) => code !== "weights" && states[code] !== "ready");
+    if (!Number.isInteger(aboard2)) missing.push("aboard");
+    else if (aboard2 > tickets) missing.push("aboardOver");
+    else if (aboard2 < tickets) doubts.push("aboard");
+    if (!Number.isInteger(fuel) || !fuel) missing.push("fuel");
+    else if (!Number.isInteger(plan2?.ramp)) doubts.push("fuel");
+    else if (fuel < plan2.ramp) missing.push("fuelLow");
+    const weights = weightsOf(plan2, fuel);
+    if (weights.some(({ value, limit }) => value > limit)) missing.push("overweight");
+    else if (weights.length < 3) doubts.push("weights");
+    if (doubts.length && !remark.trim()) missing.push("remark");
+    return { missing, doubts, ready: !missing.length };
+  }
+
+  // src/data/language.ts
+  var language2 = () => {
+    const { lang } = document.documentElement;
+    return lang === "en" || lang === "it" ? lang : "ru";
+  };
+  var pick = ([ru, en, it], lang) => ({ ru, en, it })[lang];
+
+  // src/admin/dom.ts
+  function h(tag, attributes = {}, ...content) {
+    const node2 = document.createElement(tag);
+    for (const [name, value] of Object.entries(attributes))
+      if (value !== false) node2.setAttribute(name, value === true ? "" : value);
+    node2.append(...content);
+    return node2;
+  }
+  var codeOf = (error) => error instanceof Error ? error.message : "";
+
+  // src/admin/plane.ts
+  var SVG = "http://www.w3.org/2000/svg";
+  var [LEFT, WIDTH, FRONT, BACK] = [179, 42, 122, 452];
+  var HULL = "M200 28c18 0 28 42 28 82v330c0 48-14 120-28 132-14-12-28-84-28-132V110c0-40 10-82 28-82z";
+  var WINGS = "M172 250 22 366q-6 5-6 14v24l156-56zM228 250l150 116q6 5 6 14v24l-156-56zM182 484l-58 44v18l64-16zM218 484l58 44v18l-64-16z";
+  var TANKS = ["M170 262 28 372v22l142-52z", "M230 262 372 372v22l-142-52z"];
+  var DOORS = "M172 104v14M228 104v14M172 456v14M228 456v14";
+  function shape(name, attributes) {
+    const node2 = document.createElementNS(SVG, name);
+    for (const [key, value] of Object.entries(attributes)) node2.setAttribute(key, String(value));
+    return node2;
+  }
+  function createPlane(aircraft, sold) {
+    const layout = resolveCabinLayout(aircraft);
+    const rows = (layout?.sections ?? []).flatMap((section) => section.rows);
+    const step = (BACK - FRONT) / Math.max(rows.length, 1);
+    const seats = /* @__PURE__ */ new Map();
+    const drawn = rows.flatMap(({ blocks }, row) => {
+      const count = blocks.flat().length;
+      const aisles = Math.max(blocks.length - 1, 0) * 0.8;
+      const side = Math.min(WIDTH / Math.max(count + aisles, 6), 7);
+      let x = LEFT + (WIDTH - side * (count + aisles)) / 2;
+      return blocks.flatMap((block) => {
+        const nodes = block.map(({ id }) => {
+          const seat = shape("rect", {
+            ...{
+              class: "plane-seat",
+              x: (x + side * 0.1).toFixed(2),
+              y: (FRONT + row * step).toFixed(2)
+            },
+            ...{
+              width: (side * 0.8).toFixed(2),
+              height: Math.min(step * 0.68, 8).toFixed(2),
+              rx: 1.2
+            }
+          });
+          seats.set(id, seat);
+          x += side;
+          return seat;
+        });
+        x += side * 0.8;
+        return nodes;
+      });
+    });
+    const order = [...sold.filter((id) => seats.has(id)), ...seats.keys()];
+    for (const id of sold) seats.get(id)?.classList.add("sold");
+    const node2 = shape("svg", { viewBox: "10 20 380 560", class: "plane", "aria-hidden": "true" });
+    const fuel = TANKS.map((path, side) => {
+      const clip = shape("clipPath", { id: `tank-${side}` });
+      clip.append(shape("path", { d: path }));
+      const level = shape("rect", {
+        class: "plane-fuel",
+        x: side ? 228 : 26,
+        y: 258,
+        width: 148,
+        height: 140
+      });
+      const tank = shape("g", { "clip-path": `url(#tank-${side})` });
+      tank.append(level);
+      node2.append(clip, tank);
+      return level;
+    });
+    const wings = shape("path", { class: "plane-hull plane-wings", d: WINGS });
+    node2.prepend(wings);
+    const nose = shape("path", {
+      class: "plane-nose",
+      d: "M200 44c9 0 15 20 18 44h-36c3-24 9-44 18-44z"
+    });
+    const hold = shape("rect", { class: "plane-hold", x: 186, y: 474, width: 28, height: 40, rx: 8 });
+    const doors = shape("path", { class: "plane-doors", d: DOORS });
+    node2.append(shape("path", { class: "plane-hull", d: HULL }), nose, ...drawn, hold, doors);
+    return {
+      node: node2,
+      // `fuel` is a share of the tanks that are drawn, from 0 to 1.
+      show(load) {
+        const taken = new Set([...new Set(order)].slice(0, load.aboard));
+        for (const [id, seat] of seats) seat.classList.toggle("on", taken.has(id));
+        for (const level of fuel)
+          level.style.transform = `translateY(${Math.round(140 * (1 - Math.min(load.fuel, 1)))}px)`;
+        hold.classList.toggle("on", load.baggage);
+        doors.classList.toggle("on", load.doors);
+        nose.classList.toggle("on", load.papers);
+      }
+    };
+  }
+
+  // src/admin/checklist.ts
+  var SECTION_NAMES = {
+    documents: ["Документы", "Documents", "Documenti"],
+    cabin: ["Пассажиры и багаж", "Passengers and baggage", "Passeggeri e bagagli"],
+    fuel: ["Топливо", "Fuel", "Carburante"],
+    weights: ["Веса", "Weights", "Pesi"],
+    aircraft: ["Самолёт", "Aircraft", "Aereo"]
+  };
+  var POINT_NAMES = {
+    weather: [
+      "Погода изучена: вылет, прилёт, запасной",
+      "Weather studied: departure, arrival, alternate",
+      "Meteo esaminato: partenza, arrivo, alternato"
+    ],
+    notam: ["Сообщения NOTAM прочитаны", "NOTAMs read", "NOTAM letti"],
+    baggage: [
+      "Багаж загружен и закреплён",
+      "Baggage loaded and secured",
+      "Bagagli caricati e fissati"
+    ],
+    balance: [
+      "Веса и центровка сверены",
+      "Weight and balance checked",
+      "Peso e bilanciamento verificati"
+    ],
+    walkaround: ["Внешний осмотр выполнен", "Walk-around completed", "Ispezione esterna eseguita"],
+    doors: ["Двери и люки закрыты", "Doors and hatches closed", "Porte e portelli chiusi"],
+    ice: [
+      "Обработка от льда выполнена или не нужна",
+      "De-icing done or not needed",
+      "Antighiaccio eseguito o non necessario"
+    ],
+    fresh: ["План полёта не старше суток", "Flight plan made within a day", "Piano di volo di oggi"],
+    filed: ["План подан в VATSIM", "Plan filed in VATSIM", "Piano presentato su VATSIM"],
+    time: ["Время вылета как в плане", "Departure time as in the plan", "Orario come nel piano"],
+    type: [
+      "Тип самолёта как в плане",
+      "Aircraft type as in the plan",
+      "Tipo di aereo come nel piano"
+    ],
+    registration: ["Борт как в плане", "Registration as in the plan", "Marche come nel piano"],
+    place: [
+      "Самолёт стоит в аэропорту вылета",
+      "Aircraft is at the departure airport",
+      "Aereo all’aeroporto di partenza"
+    ],
+    aboard: ["число пассажиров", "number of passengers", "numero di passeggeri"],
+    fuel: ["топливо", "fuel", "carburante"],
+    weights: ["веса", "weights", "pesi"]
+  };
+  var lower = (text9) => text9.charAt(0).toLowerCase() + text9.slice(1);
+  var MISSING = {
+    aboard: [
+      "впишите, сколько пассажиров на борту",
+      "enter the passengers on board",
+      "inserisci i passeggeri a bordo"
+    ],
+    aboardOver: [
+      "на борту больше людей, чем билетов",
+      "more people on board than tickets",
+      "a bordo più persone che biglietti"
+    ],
+    fuel: ["впишите залитое топливо", "enter the fuel loaded", "inserisci il carburante caricato"],
+    fuelLow: [
+      "топлива меньше, чем нужно по плану",
+      "less fuel than the plan needs",
+      "meno carburante del piano"
+    ],
+    overweight: ["вес выше предела", "a weight is above its limit", "un peso supera il limite"],
+    remark: [
+      "объясните расхождения в замечаниях",
+      "explain the discrepancies in the remarks",
+      "spiega le discrepanze nelle note"
+    ]
+  };
+  var CHANGED = {
+    time: ["время вылета", "departure time", "orario di partenza"],
+    route: ["маршрут", "route", "rotta"],
+    type: ["тип самолёта", "aircraft type", "tipo di aereo"],
+    registration: ["борт", "registration", "marche"],
+    tickets: ["число билетов", "number of tickets", "numero di biglietti"],
+    plan: ["план полёта", "flight plan", "piano di volo"]
+  };
+  var STATES = {
+    empty: ["Не начат", "Not started", "Non iniziata"],
+    started: ["Заполняется", "In progress", "In compilazione"],
+    released: ["Допущен", "Released", "Autorizzato"],
+    withdrawn: ["Допуск снят", "Release withdrawn", "Autorizzazione ritirata"]
+  };
+  var NOTES = {
+    loading: ["Загружаем…", "Loading…", "Caricamento…"],
+    none: [
+      "Проверять пока нечего. Чеклист появится, когда в расписании будет запланированный рейс.",
+      "Nothing to check yet. A checklist appears with a planned flight of the schedule.",
+      "Niente da verificare. La lista appare con un volo in programma."
+    ],
+    down: [
+      "Не удалось загрузить чеклист.",
+      "Could not load the checklist.",
+      "Impossibile caricare la lista."
+    ],
+    saving: ["Сохраняем…", "Saving…", "Salvataggio…"],
+    saved: ["Все записи сохранены.", "All entries are saved.", "Tutto salvato."],
+    failed: [
+      "Не удалось сохранить. Проверьте связь: следующая правка сохранит всё.",
+      "Could not save. Check the connection: the next change saves everything.",
+      "Impossibile salvare. Controlla la connessione: la prossima modifica salva tutto."
+    ],
+    changed: [
+      "Документ только что изменил другой сотрудник. Показаны его записи.",
+      "Somebody else has just changed the document. Their entries are shown.",
+      "Un altro ha appena modificato il documento. Ecco le sue voci."
+    ],
+    gone: [
+      "Рейс уже вылетел или отменён: документ закрыт.",
+      "The flight has left or is cancelled: the document is closed.",
+      "Il volo è partito o è annullato: il documento è chiuso."
+    ],
+    denied: [
+      "Это право у вас уже снято.",
+      "You no longer have this right.",
+      "Non hai più questo permesso."
+    ]
+  };
+  var say = (...words) => pick(words, language2());
+  var known = (list, code) => list[code] ? pick(list[code], language2()) : code;
+  var TICK = "M4.5 12.6c1.7 1.3 3.1 3 4.3 5.2 2.3-6 5.6-10.3 10.7-13.9";
+  var DELAY = 600;
+  function createChecklist(card, api2, actions) {
+    const [list, message, paper] = ["flights", "status", "paper"].map(
+      (name) => card.querySelector(`[data-checklist-${name}]`)
+    );
+    let rows = [];
+    let opened = "";
+    let view = null;
+    let sheet = { done: [], remark: "", updatedAt: 0 };
+    let mayRelease = false;
+    let dirty = false;
+    let sending = null;
+    let timer = 0;
+    let code = "";
+    let update = () => {
+    };
+    const note2 = (value) => {
+      code = value;
+      message.textContent = value ? known(NOTES, value) : "";
+      message.dataset.tone = ["down", "failed", "gone", "denied"].includes(value) ? "error" : "";
+    };
+    const count = (value) => new Intl.NumberFormat(language2()).format(value);
+    const moment2 = (value, style) => new Intl.DateTimeFormat(language2(), { timeZone: "UTC", ...style }).format(value);
+    const unit = () => view?.plan?.units === "lbs" ? say("фунтов", "lb", "lb") : say("кг", "kg", "kg");
+    const judge = () => review(sheet, view);
+    function edit(change) {
+      if (!view || view.released) return;
+      sheet = { ...sheet, ...change };
+      dirty = true;
+      note2("saving");
+      update();
+      clearTimeout(timer);
+      timer = window.setTimeout(save, DELAY);
+    }
+    async function save() {
+      clearTimeout(timer);
+      await sending;
+      if (!dirty || !view) return;
+      dirty = false;
+      sending = send("save").then(
+        () => note2(dirty ? "saving" : "saved"),
+        (error) => fail(error)
+      );
+      await sending;
+      sending = null;
+    }
+    async function send(action) {
+      const id = opened;
+      const { done: done2, aboard: aboard2, fuel, remark, updatedAt } = sheet;
+      const saved = await api2("/admin/checklist", {
+        ...{ id, action, done: done2, remark, updatedAt },
+        ...aboard2 === void 0 ? {} : { aboard: aboard2 },
+        ...fuel === void 0 ? {} : { fuel }
+      });
+      if (id !== opened) return;
+      const facts = ({ tickets, checks, plan: plan2 }) => JSON.stringify([tickets, checks, plan2]);
+      const moved = facts(view) !== facts(saved);
+      view = saved;
+      sheet = { ...dirty ? sheet : saved.sheet, updatedAt: saved.sheet.updatedAt };
+      const row = rows.find((item) => item.id === id);
+      if (row?.state === "empty") {
+        row.state = "started";
+        drawList();
+      }
+      if (!moved || action !== "save") return;
+      const field = document.activeElement?.dataset.field;
+      draw2();
+      if (field) paper.querySelector(`[data-field=${field}]`)?.focus();
+    }
+    async function fail(error) {
+      const reason = codeOf(error);
+      if (["changed", "released"].includes(reason)) {
+        await open2(opened, false);
+        return note2("changed");
+      }
+      if (["notFound", "closed"].includes(reason)) {
+        paper.replaceChildren();
+        return note2("gone");
+      }
+      dirty = true;
+      note2(reason === "denied" ? "denied" : "failed");
+    }
+    async function sign(action) {
+      await save();
+      if (dirty) return;
+      paper.inert = true;
+      try {
+        await send(action);
+        note2("");
+        draw2(action === "release");
+        paper.querySelector("[data-sign]")?.focus({ preventScroll: true });
+        if (action === "release")
+          paper.querySelector(".sheet-stamp")?.scrollIntoView({ block: "center", behavior: "smooth" });
+        await loadList();
+      } catch (error) {
+        await fail(error);
+      }
+      paper.inert = false;
+    }
+    function drawList() {
+      list.hidden = !rows.length;
+      list.replaceChildren(
+        ...rows.map((row) => {
+          const state = h("small", { "data-state": row.state }, known(STATES, row.state));
+          const button2 = h(
+            "button",
+            { type: "button", "aria-pressed": String(row.id === opened) },
+            h("strong", {}, `${row.departure} → ${row.arrival}`),
+            h(
+              "span",
+              {},
+              `${moment2(row.departsAt, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" })} UTC`
+            ),
+            state
+          );
+          button2.addEventListener("click", async () => {
+            await save();
+            await open2(row.id);
+            list.querySelector("[aria-pressed=true]")?.focus();
+          });
+          return button2;
+        })
+      );
+    }
+    function siteLine(name) {
+      const state = view.checks.find((check) => check.code === name)?.state;
+      const ok = state === "ready";
+      const words = ok ? say("подтвердил сайт", "confirmed by the site", "confermato dal sito") : state === "notReady" ? name === "filed" ? say("ещё не подан", "not filed yet", "non ancora presentato") : name === "fresh" ? say("устарел", "out of date", "scaduto") : say("не совпадает", "does not match", "non corrisponde") : say("нет данных", "no data", "nessun dato");
+      return h(
+        "li",
+        { class: "sheet-line", "data-ok": String(ok) },
+        h("i", { class: "sheet-mark", "aria-hidden": "true" }, ok ? "✓" : "!"),
+        h("span", {}, known(POINT_NAMES, name)),
+        h("em", {}, words)
+      );
+    }
+    function pointLine(name) {
+      const input = h("input", { type: "checkbox", "data-field": name });
+      input.checked = sheet.done.includes(name);
+      input.addEventListener(
+        "change",
+        () => edit({
+          done: input.checked ? [...sheet.done, name] : sheet.done.filter((other) => other !== name)
+        })
+      );
+      const box = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      box.setAttribute("viewBox", "0 0 24 24");
+      box.setAttribute("class", "sheet-box");
+      box.setAttribute("aria-hidden", "true");
+      const tick = document.createElementNS(box.namespaceURI, "path");
+      tick.setAttribute("d", TICK);
+      tick.setAttribute("pathLength", "1");
+      box.append(tick);
+      return h(
+        "li",
+        {},
+        h("label", { class: "sheet-line" }, input, box, h("span", {}, known(POINT_NAMES, name)))
+      );
+    }
+    function numberLine(name, label, after, extra) {
+      const hint = h("p", { class: "sheet-hint", id: `sheet-${name}` });
+      const input = h("input", {
+        ...{ inputmode: "numeric", autocomplete: "off", maxlength: "7", "data-field": name },
+        ...{ "aria-describedby": hint.id }
+      });
+      const value = sheet[name];
+      input.value = value === void 0 ? "" : count(value);
+      input.addEventListener("input", () => {
+        const digits = input.value.replace(/\D/g, "");
+        if (digits) return edit({ [name]: Math.min(Number(digits), MAX[name]) });
+        const { [name]: _, ...rest } = sheet;
+        sheet = rest;
+        edit({});
+      });
+      input.addEventListener("blur", () => {
+        const entered = sheet[name];
+        input.value = entered === void 0 ? "" : count(entered);
+      });
+      const line2 = h(
+        "li",
+        { class: "sheet-number" },
+        h("label", {}, h("span", {}, label), input, h("span", {}, after)),
+        ...extra,
+        hint
+      );
+      return { line: line2, input, hint };
+    }
+    const fill = (text9, name, value) => {
+      const button2 = h("button", { type: "button", class: "sheet-fill" }, text9);
+      button2.addEventListener("click", () => {
+        paper.querySelector(`[data-field=${name}]`).value = count(value);
+        edit({ [name]: value });
+      });
+      return button2;
+    };
+    function draw2(fresh = false) {
+      const data = view;
+      const { flight, plan: plan2, tickets } = data;
+      const plane = createPlane(flight.aircraft, data.seats);
+      const cell2 = (label, value) => h("div", {}, h("dt", {}, label), h("dd", {}, value || "—"));
+      const time2 = { hour: "2-digit", minute: "2-digit", hourCycle: "h23" };
+      const head = h(
+        "header",
+        { class: "sheet-head" },
+        h(
+          "div",
+          {},
+          h("b", {}, "DENIS AVIATION"),
+          h(
+            "h3",
+            {},
+            say(
+              "Карта предполётной проверки",
+              "Pre-flight release sheet",
+              "Scheda di controllo prevolo"
+            )
+          )
+        ),
+        h("span", {}, `№ ${flight.id.slice(0, 8).toUpperCase()}`),
+        h(
+          "dl",
+          {},
+          cell2(say("Маршрут", "Route", "Rotta"), `${flight.departure} → ${flight.arrival}`),
+          cell2(
+            say("Дата", "Date", "Data"),
+            moment2(flight.departsAt, { day: "numeric", month: "long", year: "numeric" })
+          ),
+          cell2(say("Вылет, UTC", "Departure, UTC", "Partenza, UTC"), moment2(flight.departsAt, time2)),
+          cell2(say("Самолёт", "Aircraft", "Aereo"), aircraftName(flight.aircraft)),
+          cell2(say("Борт", "Registration", "Marche"), flight.registration),
+          cell2(say("Продано билетов", "Tickets sold", "Biglietti venduti"), count(tickets))
+        )
+      );
+      const aboard2 = numberLine(
+        "aboard",
+        say("На борту", "On board", "A bordo"),
+        say(`из ${count(tickets)}`, `of ${count(tickets)}`, `su ${count(tickets)}`),
+        [
+          h(
+            "div",
+            { class: "sheet-buttons" },
+            fill(
+              tickets ? say(
+                `Все ${count(tickets)} на борту`,
+                `All ${count(tickets)} on board`,
+                `Tutti e ${count(tickets)} a bordo`
+              ) : say("Пассажиров нет", "No passengers", "Nessun passeggero"),
+              "aboard",
+              tickets
+            ),
+            ...actions.aboard && tickets ? [namesButton(flight.id)] : []
+          )
+        ]
+      );
+      const ramp = plan2?.ramp ?? null;
+      const fuel = numberLine(
+        "fuel",
+        say("Залито", "Loaded", "Caricato"),
+        unit(),
+        ramp ? [
+          h(
+            "p",
+            { class: "sheet-plan" },
+            `${say("По плану нужно", "The plan needs", "Il piano richiede")} ${count(ramp)} ${unit()}`
+          )
+        ] : []
+      );
+      const bars = h("li", { class: "sheet-bars" });
+      const custom = {
+        cabin: [aboard2.line],
+        fuel: [fuel.line],
+        weights: [bars]
+      };
+      const sections = Object.entries(SECTIONS).map(
+        ([name, { site, points }], index) => h(
+          "section",
+          { "data-part": name },
+          h("h4", {}, h("i", {}, String(index + 1)), known(SECTION_NAMES, name)),
+          h(
+            "ul",
+            {},
+            ...custom[name] ?? [],
+            ...site.filter((item) => item !== "weights").map(siteLine),
+            ...points.map(pointLine)
+          )
+        )
+      );
+      const remark = h("textarea", {
+        ...{ rows: "3", maxlength: String(MAX.remark), "data-field": "remark" },
+        ...{ "aria-describedby": "sheet-doubts", "aria-labelledby": "sheet-remark" }
+      });
+      remark.value = sheet.remark;
+      remark.addEventListener("input", () => edit({ remark: remark.value }));
+      const doubts = h("p", { class: "sheet-hint", id: "sheet-doubts" });
+      const remarks = h(
+        "section",
+        { "data-part": "remark" },
+        h("h4", { id: "sheet-remark" }, h("i", {}, "6"), say("Замечания", "Remarks", "Note")),
+        remark,
+        doubts
+      );
+      const why = h("p", { class: "sheet-why" });
+      const button2 = h("button", { type: "button", class: "sheet-sign", "data-sign": true });
+      button2.addEventListener("click", () => {
+        if (view.released) return void sign("withdraw");
+        const [first] = judge().missing;
+        if (!first) return void sign("release");
+        const field = first.startsWith("aboard") ? "aboard" : ["fuelLow", "overweight"].includes(first) ? "fuel" : first;
+        paper.querySelector(`[data-field=${field}]`)?.focus();
+      });
+      const progress = h("i", {});
+      const signature = h(
+        "footer",
+        { class: "sheet-foot" },
+        h("div", { class: "sheet-progress", "aria-hidden": "true" }, progress)
+      );
+      if (data.released) {
+        const { name, at } = data.signed;
+        const person = name || say("сотрудник", "member of the staff", "membro dello staff");
+        signature.append(
+          h(
+            "div",
+            { class: "sheet-signature" },
+            h("span", { class: "sheet-hand" }, person),
+            h(
+              "small",
+              {},
+              `${say("Проверку выполнил", "Checked by", "Verificato da")}: ${person}, ${moment2(at, { day: "numeric", month: "long", ...time2 })} UTC`
+            )
+          ),
+          h(
+            "div",
+            { class: "sheet-stamp" },
+            h("b", {}, say("ДОПУЩЕН", "RELEASED", "AUTORIZZATO")),
+            h(
+              "small",
+              {},
+              `${flight.departure} → ${flight.arrival} · ${moment2(at, { day: "2-digit", month: "2-digit", year: "numeric" })}`
+            )
+          )
+        );
+      }
+      signature.append(why, button2);
+      const alarm = h("p", { class: "sheet-alarm", role: "status" });
+      alarm.hidden = data.released || !data.signed;
+      if (!alarm.hidden) {
+        const what = data.withdrawn.map((key) => known(CHANGED, key)).join(", ");
+        alarm.textContent = what ? say(
+          `Допуск снят: после подписи изменилось: ${what}. Проверьте документ и поставьте отметку снова.`,
+          `Release withdrawn: changed after signing: ${what}. Check the document and sign it again.`,
+          `Autorizzazione ritirata: dopo la firma è cambiato: ${what}. Verifica e firma di nuovo.`
+        ) : say(
+          "Допуск снят. Проверьте документ и поставьте отметку снова.",
+          "Release withdrawn. Check the document and sign it again.",
+          "Autorizzazione ritirata. Verifica il documento e firma di nuovo."
+        );
+      }
+      update = () => {
+        const { missing, doubts: open3, ready } = judge();
+        const all = [...paper.querySelectorAll("[data-field]")].length - 1;
+        const left = missing.filter((item) => !["remark", "overweight"].includes(item)).length;
+        progress.style.transform = `scaleX(${1 - left / all})`;
+        const done2 = sheet.done;
+        plane.show({
+          aboard: Math.min(sheet.aboard ?? 0, tickets),
+          fuel: (sheet.fuel ?? 0) / (ramp ? ramp * 1.2 : sheet.fuel || 1),
+          baggage: done2.includes("baggage"),
+          doors: done2.includes("doors"),
+          papers: SECTIONS.documents.points.every((point) => done2.includes(point))
+        });
+        for (const [name, { points, ...part2 }] of Object.entries(SECTIONS)) {
+          const numbers = "numbers" in part2 ? part2.numbers : [];
+          const bad = missing.some(
+            (item) => points.includes(item) || numbers.some((number) => item.startsWith(number)) || name === "weights" && item === "overweight"
+          );
+          paper.querySelector(`[data-part=${name}]`)?.toggleAttribute("data-complete", !bad);
+        }
+        const short = tickets - (sheet.aboard ?? 0);
+        aboard2.hint.dataset.tone = sheet.aboard === void 0 ? "" : short ? "bad" : "good";
+        aboard2.hint.textContent = sheet.aboard === void 0 ? "" : short > 0 ? say(
+          `Не явились: ${count(short)}. Напишите об этом в замечаниях.`,
+          `Not on board: ${count(short)}. Write about it in the remarks.`,
+          `Assenti: ${count(short)}. Scrivilo nelle note.`
+        ) : short < 0 ? say(
+          `Лишних: ${count(-short)}. Билетов меньше.`,
+          `Too many: ${count(-short)}. There are fewer tickets.`,
+          `In più: ${count(-short)}. I biglietti sono meno.`
+        ) : say("Совпадает с билетами.", "Matches the tickets.", "Corrisponde ai biglietti.");
+        const more = ramp && sheet.fuel ? sheet.fuel - ramp : 0;
+        fuel.hint.dataset.tone = !sheet.fuel ? "" : more < 0 || !ramp ? "bad" : "good";
+        fuel.hint.textContent = !sheet.fuel ? "" : !ramp ? say(
+          "Плана нет, сверить не с чем. Напишите об этом в замечаниях.",
+          "No plan to compare with. Write about it in the remarks.",
+          "Nessun piano per il confronto. Scrivilo nelle note."
+        ) : more < 0 ? `${say("Не хватает", "Short by", "Mancano")} ${count(-more)} ${unit()}.` : more ? `${say("Достаточно, запас", "Enough, extra", "Sufficiente, riserva")} ${count(more)} ${unit()}.` : say("Ровно по плану.", "Exactly as planned.", "Come da piano.");
+        const names = {
+          zfw: ["Без топлива", "Zero fuel", "Senza carburante"],
+          tow: ["Взлётный", "Take-off", "Al decollo"],
+          ldw: ["Посадочный", "Landing", "All’atterraggio"]
+        };
+        const weights = weightsOf(plan2, sheet.fuel);
+        const old = [...bars.children];
+        if (old.length !== weights.length || !weights.length)
+          bars.replaceChildren(
+            ...weights.length ? weights.map(
+              ({ code: name }) => h(
+                "div",
+                {},
+                h("span", {}, known(names, name)),
+                h("i", {}, h("b", {})),
+                h("em", {})
+              )
+            ) : [
+              h(
+                "p",
+                { class: "sheet-hint", "data-tone": "bad" },
+                say("В плане нет весов.", "The plan has no weights.", "Il piano non ha pesi.")
+              )
+            ]
+          );
+        weights.forEach(({ value, limit }, index) => {
+          const row = bars.children[index];
+          row.toggleAttribute("data-over", value > limit);
+          row.querySelector("b").style.transform = `scaleX(${Math.min(value / limit, 1)})`;
+          row.querySelector("em").textContent = `${count(value)} ${say("из", "of", "su")} ${count(limit)} ${unit()}`;
+        });
+        doubts.textContent = open3.length ? `${say("Объясните здесь", "Explain here", "Spiega qui")}: ${open3.map((item) => lower(known(POINT_NAMES, item))).join(", ")}.` : say(
+          "Расхождений нет, можно оставить пустым.",
+          "No discrepancies, may stay empty.",
+          "Nessuna discrepanza, può restare vuoto."
+        );
+        doubts.dataset.tone = open3.length ? missing.includes("remark") ? "bad" : "" : "good";
+        if (data.released) {
+          button2.textContent = say("Снять допуск", "Withdraw the release", "Ritira l’autorizzazione");
+          button2.hidden = !mayRelease;
+          return;
+        }
+        button2.textContent = say("Поставить «Допущен»", "Release the flight", "Autorizza il volo");
+        button2.dataset.ready = String(ready);
+        button2.hidden = !mayRelease;
+        const [first] = missing;
+        why.textContent = ready ? mayRelease ? say(
+          "Всё проверено. Отметку увидят пассажиры.",
+          "Everything is checked. Passengers will see the mark.",
+          "Tutto verificato. I passeggeri vedranno il segno."
+        ) : say(
+          "Всё проверено. Допуск ставит сотрудник с этим правом.",
+          "Everything is checked. A person with the right releases the flight.",
+          "Tutto verificato. Autorizza chi ha il permesso."
+        ) : `${say("Осталось", "Left", "Restano")}: ${missing.length}. ${say("Дальше", "Next", "Poi")}: ${MISSING[first] ? known(MISSING, first) : lower(known(POINT_NAMES, first))}.`;
+      };
+      const form = h(
+        "fieldset",
+        { class: "sheet-body", disabled: data.released },
+        h("legend", { class: "sr-only" }, say("Проверка", "Check", "Controllo")),
+        h("figure", { class: "sheet-plane" }, plane.node),
+        h("div", { class: "sheet-sections" }, ...sections, remarks)
+      );
+      paper.replaceChildren(
+        h(
+          "article",
+          { class: "sheet", "data-released": data.released, "data-fresh": fresh },
+          head,
+          alarm,
+          form,
+          signature
+        )
+      );
+      update();
+    }
+    function namesButton(id) {
+      const button2 = h(
+        "button",
+        { type: "button", class: "sheet-fill" },
+        say("Кто на борту", "Who is on board", "Chi è a bordo")
+      );
+      button2.addEventListener("click", () => actions.aboard?.(id));
+      return button2;
+    }
+    async function open2(id, loud = true) {
+      opened = id;
+      dirty = false;
+      clearTimeout(timer);
+      drawList();
+      if (loud) note2("loading");
+      try {
+        const loaded = await api2("/admin/checklist?flight=" + encodeURIComponent(id));
+        if (id !== opened || dirty) return;
+        view = loaded;
+        sheet = loaded.sheet;
+        draw2();
+        if (loud) note2("");
+      } catch (error) {
+        if (id === opened) await fail(error);
+      }
+    }
+    async function loadList() {
+      ({ flights: rows } = await api2("/admin/checklist"));
+      drawList();
+      actions.changed(rows);
+      return rows;
+    }
+    return {
+      async load(right) {
+        mayRelease = right;
+        note2("loading");
+        try {
+          await loadList();
+          const [next] = rows;
+          if (next) await open2(rows.some(({ id }) => id === opened) ? opened : next.id);
+          else {
+            paper.replaceChildren();
+            note2("none");
+          }
+        } catch {
+          note2("down");
+        }
+        return rows;
+      },
+      // A change of the flight shows without a reload while nobody is writing.
+      async refresh() {
+        if (!view || dirty || sending || paper.contains(document.activeElement)) return;
+        const before = JSON.stringify(view);
+        const id = opened;
+        const loaded = await api2("/admin/checklist?flight=" + id).catch(() => null);
+        if (!loaded || id !== opened || dirty || sending || JSON.stringify(loaded) === before) return;
+        view = loaded;
+        sheet = loaded.sheet;
+        draw2();
+        await loadList().catch(() => {
+        });
+      },
+      wait() {
+        rows = [];
+        view = null;
+        opened = "";
+        dirty = false;
+        clearTimeout(timer);
+        list.replaceChildren();
+        paper.replaceChildren();
+        note2("loading");
+      },
+      render() {
+        note2(code);
+        drawList();
+        if (view) draw2();
+      }
+    };
+  }
+
   // src/admin/economy.js
   var SHOWN = 10;
   var COSTS = ["fuel", "crew", "airports"];
@@ -3921,7 +4763,7 @@
     aircraft: ({ aircraft }) => aircraft,
     flight: ({ id }) => id
   };
-  function createEconomy(card, load, send) {
+  function createEconomy(card, load, send, mayChange = () => true) {
     const find2 = (name) => card.querySelector("[data-economy-" + name + "]");
     const [body, facts, costs, rows, rest, uncounted, status2, form] = [
       ...["body", "facts", "costs", "rows", "rest", "uncounted", "status", "form"].map(find2)
@@ -3984,7 +4826,7 @@
       const number = new Intl.NumberFormat(language(), { maximumFractionDigits: 3 });
       for (const [name, value] of Object.entries(data.rates))
         form.elements[name].value = number.format(value);
-      form.hidden = false;
+      form.hidden = !mayChange();
       note(status2, data.flights.length ? "" : "economyEmpty");
       render();
     }
@@ -4598,16 +5440,16 @@
     const project = projection(track, width, height);
     const places = track.map(project);
     drawLand(svg, project, width, height);
-    const known = [{ first: 0, way: [] }];
+    const known2 = [{ first: 0, way: [] }];
     const gaps = [];
     places.forEach((place, index) => {
       if (gapAfter(track, index - 1)) {
         gaps.push([places[index - 1], place]);
-        known.push({ first: index, way: [] });
+        known2.push({ first: index, way: [] });
       }
-      known.at(-1).way.push(place);
+      known2.at(-1).way.push(place);
     });
-    draw(svg, "path", { class: "replay-way", d: known.map(({ way }) => line(way)).join("") });
+    draw(svg, "path", { class: "replay-way", d: known2.map(({ way }) => line(way)).join("") });
     draw(svg, "path", { class: "replay-gap", d: gaps.map(line).join("") });
     const flown = draw(svg, "path", { class: "replay-flown" });
     for (const [index, name] of ends) {
@@ -4633,7 +5475,7 @@
         "transform",
         `translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${angle.toFixed(1)})`
       );
-      const parts = known.filter(({ first }) => first <= now2.index);
+      const parts = known2.filter(({ first }) => first <= now2.index);
       const done2 = parts.map(({ first, way: way2 }) => way2.slice(0, now2.index - first + 1));
       if (!gapAfter(track, now2.index)) done2.at(-1).push([x, y]);
       flown.setAttribute("d", done2.map(line).join(""));
@@ -4695,7 +5537,7 @@
     node2.addEventListener("click", action);
     return node2;
   }
-  function createReplay(load, language2) {
+  function createReplay(load, language3) {
     const dialog2 = element5("dialog", "replay");
     document.body.append(dialog2);
     let stop = () => {
@@ -4710,7 +5552,7 @@
       if (target === dialog2) dialog2.close();
     });
     function show(flight, words, body) {
-      const number = new Intl.NumberFormat(language2());
+      const number = new Intl.NumberFormat(language3());
       const amount = (value, unit) => `${number.format(value)} ${unit}`;
       const map = document.createElementNS("http://www.w3.org/2000/svg", "svg");
       map.setAttribute("class", "replay-map");
@@ -4863,7 +5705,7 @@
     }
     return {
       async open({ id, title }) {
-        const words = replayWords[language2()];
+        const words = replayWords[language3()];
         const turn = ++opened;
         const head = element5("div", "replay-head");
         const heading = element5("h2", "", words.replay);
@@ -4937,6 +5779,10 @@
     }
   };
   var FIRST = "schedule";
+  var RIGHT = {
+    ...{ schedule: "schedule", briefing: "schedule", manifest: "passengers", fleet: "fleet" },
+    ...{ checklist: "checklist", requests: "requests", economy: "economy" }
+  };
   var MINUTE2 = 6e4;
   function nextFlight(flights) {
     return flights.filter(({ status: status2 }) => ["scheduled", "published", "departed"].includes(status2)).toSorted((a, b) => a.departsAt - b.departsAt)[0];
@@ -4951,17 +5797,18 @@
     const links = [...tools2.querySelectorAll("[data-section]")];
     const groups = [...tools2.querySelectorAll("[data-group]")];
     const chips = [...tools2.querySelectorAll("[data-open-group]")];
-    const pick = tools2.querySelector("[data-panel-pick]");
+    const pick2 = tools2.querySelector("[data-panel-pick]");
     const summary = tools2.querySelector("[data-panel-summary]");
     const counts = {};
     let current2 = "";
     let flights = null;
     let requests = null;
     const linkOf = (name) => links.find((link) => link.dataset.section === name);
-    const known = (hash) => {
+    const known2 = (hash) => {
       const name = hash.replace(/^#admin-/, "");
-      return linkOf(name) ? name : "";
+      return linkOf(name) && !linkOf(name).hidden ? name : "";
     };
+    const first = () => known2(FIRST) || known2("checklist") || links.find((link) => !link.hidden)?.dataset.section;
     function show(name, { scroll = true } = {}) {
       current2 = name;
       for (const link of links) {
@@ -4979,8 +5826,8 @@
     }
     function choices(name) {
       const group = groups.find((item) => item.dataset.group === name);
-      pick.replaceChildren(
-        ...[...group.querySelectorAll("[data-section]")].map((link) => {
+      pick2.replaceChildren(
+        ...[...group.querySelectorAll("[data-section]:not([hidden])")].map((link) => {
           const count2 = counts[link.dataset.section];
           const label = link.querySelector("span").textContent + (count2 ? ` (${count2})` : "");
           return new Option(label, link.dataset.section, false, link.dataset.section === current2);
@@ -5047,15 +5894,27 @@
       chip.addEventListener(
         "click",
         () => go(
-          groups.find((item) => item.dataset.group === chip.dataset.openGroup).querySelector("[data-section]").dataset.section
+          groups.find((item) => item.dataset.group === chip.dataset.openGroup).querySelector("[data-section]:not([hidden])").dataset.section
         )
       );
-    pick.addEventListener("change", () => go(pick.value));
-    window.addEventListener("popstate", () => show(known(location.hash) || FIRST));
-    show(known(location.hash) || FIRST, { scroll: false });
+    pick2.addEventListener("change", () => go(pick2.value));
+    window.addEventListener("popstate", () => show(known2(location.hash) || first()));
+    show(known2(location.hash) || first(), { scroll: false });
     return {
       go,
       render,
+      // `null` for the owner, otherwise the rights of a member of the staff.
+      allow(rights2) {
+        for (const link of links)
+          link.hidden = Boolean(rights2) && !rights2.includes(RIGHT[link.dataset.section]);
+        groups.forEach((group) => {
+          const empty = !group.querySelector("[data-section]:not([hidden])");
+          group.hidden = empty;
+          chips.find((chip) => chip.dataset.openGroup === group.dataset.group).hidden = empty;
+        });
+        summary.querySelector('[data-sum="requests"]').hidden = Boolean(rights2);
+        show(known2(location.hash) || first(), { scroll: false });
+      },
       setFlights(list) {
         flights = list;
         count("schedule", nextFlight(list) ? list.filter((f) => nextFlight([f])).length : 0);
@@ -5066,6 +5925,10 @@
         count("requests", Number.isInteger(number) ? number : 0);
         render();
       },
+      // How many of the coming flights still wait for their release.
+      setChecks(flights2) {
+        count("checklist", flights2.filter(({ state }) => state !== "released").length);
+      },
       setAboard(number) {
         count("manifest", number);
       }
@@ -5073,7 +5936,7 @@
   }
 
   // src/admin/review.js
-  function createReview(form, send, say) {
+  function createReview(form, send, say4) {
     const times = form.querySelector("[data-review-times]");
     const button2 = form.querySelector("button");
     const fields = form.elements;
@@ -5099,9 +5962,9 @@
         await send(input);
         form.reset();
         syncTimes();
-        say("saved");
+        say4("saved");
       } catch (error) {
-        say(["notFound", "details"].includes(error.message) ? error.message : "saveFailed");
+        say4(["notFound", "details"].includes(error.message) ? error.message : "saveFailed");
       } finally {
         button2.disabled = false;
       }
@@ -5286,6 +6149,542 @@
         note(status2, "");
         render();
       }
+    };
+  }
+
+  // src/data/rights.js
+  var RIGHTS = [
+    "checklist",
+    "release",
+    "passengers",
+    "requests",
+    "economy",
+    "rates",
+    "schedule",
+    "fleet"
+  ];
+  var INCLUDES = { release: "checklist", rates: "economy" };
+  var ROLES = {
+    supervisor: ["checklist", "release", "passengers", "requests", "economy", "rates"],
+    dispatcher: ["checklist", "passengers", "schedule", "fleet"],
+    observer: ["economy"]
+  };
+  function completeRights(rights2) {
+    const asked = new Set(Array.isArray(rights2) ? rights2 : []);
+    for (const [right, included] of Object.entries(INCLUDES))
+      if (asked.has(right)) asked.add(included);
+    return RIGHTS.filter((right) => asked.has(right));
+  }
+  function roleOf(rights2) {
+    const own = completeRights(rights2).join();
+    return Object.keys(ROLES).find((role) => ROLES[role].join() === own) ?? "";
+  }
+
+  // src/admin/staff.ts
+  var RIGHT_NAMES = {
+    checklist: [
+      ["Чеклист", "Checklist", "Lista di controllo"],
+      [
+        "Заполняет документ перед вылетом",
+        "Fills in the document before a flight",
+        "Compila il documento prima del volo"
+      ]
+    ],
+    release: [
+      ["Отметка «Допущен»", "Release of a flight", "Autorizzazione al volo"],
+      [
+        "Ставит и снимает допуск рейса",
+        "Releases a flight and withdraws it",
+        "Autorizza un volo e ritira l’autorizzazione"
+      ]
+    ],
+    passengers: [
+      ["Пассажиры", "Passengers", "Passeggeri"],
+      [
+        "Видит имена и места, билеты не отменяет",
+        "Sees names and seats, cannot cancel tickets",
+        "Vede nomi e posti, non annulla biglietti"
+      ]
+    ],
+    requests: [
+      ["Заявки", "Requests", "Richieste"],
+      [
+        "Берёт в рассмотрение или отклоняет",
+        "Takes into review or declines",
+        "Prende in esame o rifiuta"
+      ]
+    ],
+    economy: [
+      ["Экономика", "Economy", "Economia"],
+      ["Видит доходы и расходы", "Sees revenue and costs", "Vede ricavi e costi"]
+    ],
+    rates: [
+      ["Ставки", "Rates", "Tariffe"],
+      [
+        "Меняет ставки экономики",
+        "Changes the rates of the economy",
+        "Modifica le tariffe dell’economia"
+      ]
+    ],
+    schedule: [
+      ["Расписание", "Schedule", "Programma"],
+      [
+        "Добавляет, меняет и отменяет рейсы",
+        "Adds, changes and cancels flights",
+        "Aggiunge, modifica e annulla voli"
+      ]
+    ],
+    fleet: [
+      ["Авиапарк", "Fleet", "Flotta"],
+      [
+        "Меняет самолёты и их данные",
+        "Changes aircraft and their data",
+        "Modifica gli aerei e i loro dati"
+      ]
+    ]
+  };
+  var ROLE_NAMES = {
+    supervisor: ["Супервайзер", "Supervisor", "Supervisore"],
+    dispatcher: ["Диспетчер", "Dispatcher", "Dispatcher"],
+    observer: ["Наблюдатель", "Observer", "Osservatore"],
+    "": ["Свой набор прав", "Own set of rights", "Permessi personalizzati"]
+  };
+  var NOTES2 = {
+    loading: ["Загружаем…", "Loading…", "Caricamento…"],
+    down: [
+      "Не удалось загрузить список.",
+      "Could not load the list.",
+      "Impossibile caricare l’elenco."
+    ],
+    saved: [
+      "Права сохранены. Они действуют сразу.",
+      "Rights saved. They apply at once.",
+      "Permessi salvati. Valgono subito."
+    ],
+    removed: ["Доступ закрыт.", "Access is closed.", "Accesso chiuso."],
+    withdrawn: [
+      "Приглашение отозвано, ссылка больше не работает.",
+      "The invitation is withdrawn, the link no longer works.",
+      "Invito ritirato, il link non funziona più."
+    ],
+    copied: ["Ссылка скопирована.", "Link copied.", "Link copiato."],
+    failed: [
+      "Не удалось сохранить. Попробуйте ещё раз.",
+      "Could not save. Try again.",
+      "Impossibile salvare. Riprova."
+    ],
+    staffName: [
+      "Напишите имя, до 60 знаков.",
+      "Write a name, up to 60 characters.",
+      "Scrivi un nome, fino a 60 caratteri."
+    ],
+    staffRights: [
+      "Нужно хотя бы одно право. Чтобы закрыть доступ, нажмите «Закрыть доступ».",
+      "At least one right is needed. To end the access press “Close access”.",
+      "Serve almeno un permesso. Per chiudere l’accesso premi «Chiudi accesso»."
+    ],
+    staffFull: [
+      "Можно не больше 30 сотрудников и приглашений.",
+      "No more than 30 people and invitations.",
+      "Non più di 30 persone e inviti."
+    ],
+    staffGone: [
+      "Список уже изменился. Обновите страницу.",
+      "The list has changed. Reload the page.",
+      "L’elenco è cambiato. Ricarica la pagina."
+    ]
+  };
+  var say2 = (...words) => pick(words, language2());
+  var roleName = (rights2) => pick(ROLE_NAMES[roleOf(rights2)], language2());
+  var rightName = (right) => pick(RIGHT_NAMES[right][0], language2());
+  var initials2 = (name) => name.split(/\s+/).slice(0, 2).map((word) => word[0]).join("").toUpperCase();
+  var rightsList = (rights2) => h(
+    "ul",
+    { class: "staff-list" },
+    ...rights2.map(
+      (right) => h(
+        "li",
+        {},
+        h("strong", {}, rightName(right)),
+        h("small", {}, pick(RIGHT_NAMES[right][1], language2()))
+      )
+    )
+  );
+  function createStaff(card, api2, confirm2) {
+    const [message, people, side] = ["status", "people", "side"].map(
+      (name) => card.querySelector(`[data-staff-${name}]`)
+    );
+    let staff2 = { people: [], invitations: [] };
+    let chosen = "";
+    let draft = { name: "", rights: [...ROLES.supervisor] };
+    let link = "";
+    let code = "";
+    const note2 = (value) => {
+      code = !value || NOTES2[value] ? value : "failed";
+      message.textContent = code ? pick(NOTES2[code], language2()) : "";
+      message.dataset.tone = ["", "loading", "saved", "removed", "withdrawn", "copied"].includes(code) ? "" : "error";
+    };
+    async function manage(input, done2) {
+      card.inert = true;
+      let ok = true;
+      try {
+        staff2 = await api2("/admin/staff", input);
+        note2(done2);
+      } catch (error) {
+        ok = false;
+        note2(codeOf(error));
+      }
+      card.inert = false;
+      return ok;
+    }
+    function redraw(focus = "") {
+      draw2();
+      if (focus) card.querySelector(focus)?.focus();
+    }
+    async function setRights(rights2, focus) {
+      if (chosen) await manage({ action: "rights", id: chosen, rights: rights2 }, "saved");
+      else draft = { ...draft, rights: completeRights(rights2) };
+      redraw(focus);
+    }
+    function editor(rights2) {
+      const roles = Object.keys(ROLES).map((role) => {
+        const button2 = h(
+          "button",
+          { type: "button", "data-role": role, "aria-pressed": String(roleOf(rights2) === role) },
+          h("strong", {}, pick(ROLE_NAMES[role], language2())),
+          h("small", {}, ROLES[role].map(rightName).join(", "))
+        );
+        button2.addEventListener(
+          "click",
+          () => setRights(ROLES[role], `[data-role=${role}]`)
+        );
+        return button2;
+      });
+      const switches = RIGHTS.map((right) => {
+        const [name, about] = RIGHT_NAMES[right];
+        const on = rights2.includes(right);
+        const toggle2 = h("button", {
+          ...{ type: "button", role: "switch", class: "switch", "data-right": right },
+          ...{ "aria-checked": String(on), "aria-labelledby": `right-${right}` }
+        });
+        toggle2.addEventListener("click", () => {
+          const needs = { checklist: "release", economy: "rates" };
+          const next = on ? rights2.filter((other) => other !== right && other !== needs[right]) : [...rights2, right];
+          setRights(next, `[data-right=${right}]`);
+        });
+        return h(
+          "li",
+          {},
+          h(
+            "div",
+            { id: `right-${right}` },
+            h("strong", {}, pick(name, language2())),
+            h("small", {}, pick(about, language2()))
+          ),
+          toggle2
+        );
+      });
+      return [
+        h(
+          "div",
+          { class: "staff-roles", role: "group", "aria-label": say2("Роль", "Role", "Ruolo") },
+          ...roles
+        ),
+        h("ul", { class: "staff-rights" }, ...switches)
+      ];
+    }
+    async function invite() {
+      if (!await manage({ action: "invite", ...draft }, "")) {
+        redraw(code === "staffName" ? "[data-staff-name]" : "");
+        return;
+      }
+      link = `${location.origin}${location.pathname}#invite=${staff2.token}`;
+      delete staff2.token;
+      redraw("[data-staff-copy]");
+    }
+    function invitationSide() {
+      if (link) {
+        const field = h("input", {
+          type: "text",
+          readonly: true,
+          "aria-label": say2("Ссылка", "Link", "Link")
+        });
+        field.value = link;
+        field.addEventListener("focus", () => field.select());
+        const copy2 = h(
+          "button",
+          { type: "button", class: "button primary", "data-staff-copy": true },
+          say2("Скопировать ссылку", "Copy the link", "Copia il link")
+        );
+        copy2.addEventListener("click", async () => {
+          await navigator.clipboard.writeText(link).then(
+            () => note2("copied"),
+            () => field.focus()
+          );
+        });
+        const again = h(
+          "button",
+          { type: "button", class: "button" },
+          say2("Готово", "Done", "Fatto")
+        );
+        again.addEventListener("click", () => {
+          link = "";
+          draft = { name: "", rights: [...ROLES.supervisor] };
+          note2("");
+          redraw("[data-staff-name]");
+        });
+        return [
+          h("h3", {}, `${say2("Ссылка для", "Link for", "Link per")}: ${draft.name}`),
+          h(
+            "p",
+            {},
+            say2(
+              "Отправьте её лично. Она сработает один раз в течение 7 дней, после входа через Google. Больше эту ссылку увидеть нельзя.",
+              "Send it in person. It works once within 7 days, after signing in with Google. The link cannot be shown again.",
+              "Inviala di persona. Funziona una volta entro 7 giorni, dopo l’accesso con Google. Non potrà più essere mostrata."
+            )
+          ),
+          field,
+          h("div", { class: "admin-buttons" }, copy2, again)
+        ];
+      }
+      const name = h("input", {
+        type: "text",
+        maxlength: "60",
+        autocomplete: "off",
+        "data-staff-name": true
+      });
+      name.value = draft.name;
+      name.addEventListener("input", () => draft = { ...draft, name: name.value });
+      const send = h(
+        "button",
+        { type: "submit", class: "button primary" },
+        say2("Создать ссылку", "Create the link", "Crea il link")
+      );
+      const form = h(
+        "form",
+        { class: "staff-form", novalidate: true },
+        h(
+          "label",
+          {},
+          h("span", {}, say2("Имя сотрудника", "Name of the person", "Nome della persona")),
+          name
+        ),
+        ...editor(draft.rights),
+        send
+      );
+      form.addEventListener("submit", (event) => {
+        event.preventDefault();
+        void invite();
+      });
+      return [
+        h("h3", {}, say2("Новый сотрудник", "New member of the staff", "Nuovo membro dello staff")),
+        form
+      ];
+    }
+    function personSide(person) {
+      const close = h(
+        "button",
+        { type: "button", class: "button staff-close" },
+        say2("Закрыть доступ", "Close access", "Chiudi accesso")
+      );
+      close.addEventListener("click", async () => {
+        const agreed = await confirm2({
+          title: say2("Закрытие доступа", "Closing the access", "Chiusura dell’accesso"),
+          lead: "",
+          facts: [
+            [say2("Сотрудник", "Person", "Persona"), person.name],
+            [say2("Роль", "Role", "Ruolo"), roleName(person.rights)]
+          ],
+          end: say2(
+            "Сотрудник сразу потеряет все права. Поставленные им отметки «Допущен» останутся. Вернуть доступ можно новым приглашением.",
+            "The person loses all rights at once. The releases they signed stay. A new invitation can give the access back.",
+            "La persona perde subito tutti i permessi. Le autorizzazioni firmate restano. Un nuovo invito può ridare l’accesso."
+          ),
+          sure: say2("Закрыть доступ", "Close access", "Chiudi accesso"),
+          back: say2("Вернуться", "Go back", "Torna indietro")
+        });
+        if (!agreed) return;
+        if (await manage({ action: "remove", id: person.id }, "removed")) chosen = "";
+        redraw("[data-person]");
+      });
+      const since = new Intl.DateTimeFormat(language2(), { dateStyle: "long" }).format(person.since);
+      return [
+        h("h3", {}, person.name),
+        h("p", {}, `${roleName(person.rights)}, ${say2("с", "since", "dal")} ${since}`),
+        ...editor(person.rights),
+        close
+      ];
+    }
+    function draw2() {
+      const entry = (id, mark, title, about) => {
+        const button2 = h(
+          "button",
+          { type: "button", "data-person": id, "aria-pressed": String(id === chosen) },
+          h("i", { "aria-hidden": "true" }, mark),
+          h("span", {}, h("strong", {}, title), h("small", {}, about))
+        );
+        button2.addEventListener("click", () => {
+          chosen = id;
+          link = "";
+          note2("");
+          redraw(`[data-person="${id}"]`);
+        });
+        return h("li", {}, button2);
+      };
+      const until = new Intl.DateTimeFormat(language2(), { day: "numeric", month: "long" });
+      const waiting = staff2.invitations.map((item) => {
+        const cancel = h(
+          "button",
+          { type: "button", class: "button" },
+          say2("Отозвать", "Withdraw", "Ritira")
+        );
+        cancel.setAttribute("aria-label", `${cancel.textContent}: ${item.name}`);
+        cancel.addEventListener("click", async () => {
+          if (await manage({ action: "withdraw", id: item.id }, "withdrawn")) link = "";
+          redraw("[data-person]");
+        });
+        return h(
+          "li",
+          { class: "staff-waiting" },
+          h(
+            "span",
+            {},
+            h("strong", {}, item.name),
+            h(
+              "small",
+              {},
+              `${roleName(item.rights)}, ${say2("ссылка до", "link until", "link fino al")} ${until.format(item.expiresAt)}`
+            )
+          ),
+          cancel
+        );
+      });
+      people.replaceChildren(
+        ...staff2.people.map(
+          ({ id, name, rights: rights2 }) => entry(id, initials2(name), name, roleName(rights2))
+        ),
+        entry(
+          "",
+          "+",
+          say2("Пригласить", "Invite", "Invita"),
+          say2("по одноразовой ссылке", "with a link that works once", "con un link valido una volta")
+        ),
+        ...waiting
+      );
+      const person = staff2.people.find(({ id }) => id === chosen);
+      side.replaceChildren(...person ? personSide(person) : invitationSide());
+    }
+    return {
+      async load() {
+        note2("loading");
+        try {
+          staff2 = await api2("/admin/staff");
+          note2("");
+          draw2();
+        } catch {
+          note2("down");
+        }
+      },
+      render() {
+        note2(code);
+        if (people.childElementCount) draw2();
+      }
+    };
+  }
+
+  // src/admin/invited.ts
+  function invitationOf({ hash }) {
+    const token = /^#invite=([\w-]{43})$/.exec(hash)?.[1] ?? "";
+    if (hash.startsWith("#invite=")) history.replaceState(null, "", location.pathname);
+    return token;
+  }
+  var PROBLEMS = {
+    invitation: [
+      "Приглашение не действует: ссылку уже использовали, отозвали или прошло 7 дней. Попросите новую.",
+      "The invitation is not valid: the link was used, withdrawn or is older than 7 days. Ask for a new one.",
+      "L’invito non è valido: il link è stato usato, ritirato o ha più di 7 giorni. Chiedine uno nuovo."
+    ],
+    staffGoogle: [
+      "Принять приглашение можно только с аккаунтом Google.",
+      "Only a Google account can accept the invitation.",
+      "Solo un account Google può accettare l’invito."
+    ],
+    down: [
+      "Сервис сейчас не отвечает. Обновите страницу по той же ссылке.",
+      "The service does not answer now. Open the same link again.",
+      "Il servizio non risponde. Apri di nuovo lo stesso link."
+    ]
+  };
+  var say3 = (...words) => pick(words, language2());
+  function createInvited(box, api2, accepted) {
+    let found = null;
+    let problem = "";
+    let secret = "";
+    function draw2() {
+      if (problem)
+        return box.replaceChildren(
+          h("p", { "data-tone": "error" }, pick(PROBLEMS[problem], language2()))
+        );
+      if (!found) return box.replaceChildren();
+      const accept = h(
+        "button",
+        { type: "button", class: "button primary" },
+        say3("Принять приглашение", "Accept the invitation", "Accetta l’invito")
+      );
+      accept.addEventListener("click", async () => {
+        accept.disabled = true;
+        if (await ask(true)) accepted();
+      });
+      const policy = h(
+        "a",
+        { href: "../privacy/" },
+        say3("политикой конфиденциальности", "privacy policy", "informativa sulla privacy")
+      );
+      box.replaceChildren(
+        h("small", {}, say3("Приглашение в команду", "Invitation to the team", "Invito nel team")),
+        h(
+          "h3",
+          {},
+          `${found.name}, ${say3("ваша роль", "your role", "il tuo ruolo")}: ${roleName(found.rights)}`
+        ),
+        rightsList(found.rights),
+        h(
+          "p",
+          {},
+          say3(
+            "Имена пассажиров и заявки нельзя передавать другим. Ваши действия записываются в закрытый журнал. Принимая приглашение, вы соглашаетесь с ",
+            "Names of passengers and requests must not be passed on. Your actions are written to a closed log. By accepting you agree to the ",
+            "I nomi dei passeggeri e le richieste non vanno condivisi. Le tue azioni finiscono in un registro chiuso. Accettando approvi l’"
+          ),
+          policy,
+          "."
+        ),
+        accept
+      );
+    }
+    async function ask(accept) {
+      try {
+        found = await api2("/staff/invitation", { token: secret, accept });
+        problem = "";
+      } catch (error) {
+        problem = Object.hasOwn(PROBLEMS, codeOf(error)) ? codeOf(error) : "down";
+      }
+      draw2();
+      return !problem;
+    }
+    return {
+      open(token) {
+        secret = token;
+        box.hidden = false;
+        return ask(false);
+      },
+      close() {
+        found = null;
+        problem = "";
+        box.hidden = true;
+      },
+      render: draw2
     };
   }
 
@@ -5490,8 +6889,8 @@
     }
     function ask(action, input, { tickets, moved, otherClass, cancelled }) {
       const labels2 = text7[language()];
-      const known = flights.find(({ id }) => id === input.id);
-      const time2 = action === "save" ? Date.parse(`${input.date}T${input.time}Z`) : known.departsAt;
+      const known2 = flights.find(({ id }) => id === input.id);
+      const time2 = action === "save" ? Date.parse(`${input.date}T${input.time}Z`) : known2.departsAt;
       const words = labels2[action === "save" && moved === void 0 ? "time" : action];
       const format = new Intl.DateTimeFormat(language(), {
         dateStyle: "long",
@@ -5500,16 +6899,16 @@
         timeZone: "UTC"
       });
       const when = (value) => format.format(value) + " UTC";
-      const route2 = `${known.departure} → ${known.arrival}`;
+      const route2 = `${known2.departure} → ${known2.arrival}`;
       const times = [
         [labels2.time.rows[0], when(time2)],
-        [labels2.time.rows[1], when(known.departsAt)]
+        [labels2.time.rows[1], when(known2.departsAt)]
       ];
       const facts = {
         [labels2.time.title]: [...times, [labels2.tickets, tickets]],
         [labels2.end.title]: [[labels2.end.lost, tickets]],
         [labels2.save.title]: [
-          ...time2 === known.departsAt ? [] : times,
+          ...time2 === known2.departsAt ? [] : times,
           [labels2.save.rows[0], tickets - cancelled],
           [labels2.save.rows[1], moved],
           [labels2.save.rows[2], otherClass],
@@ -5520,7 +6919,7 @@
         ...words,
         lead: words.lead({
           flight: words === labels2.time ? route2 : `${route2}, ${when(time2)}`,
-          from: aircraftName(known.aircraft),
+          from: aircraftName(known2.aircraft),
           to: aircraftName(input.aircraft)
         }),
         facts: facts[words.title],
@@ -5712,6 +7111,132 @@
     stored: "scheduleStored",
     airframeType: "scheduleAirframeType"
   };
+
+  // src/admin/staff-requests.ts
+  var STATES2 = {
+    new: ["Новая", "New", "Nuova"],
+    review: ["Рассматривается", "In review", "In esame"]
+  };
+  var NOTES3 = {
+    loading: ["Загружаем…", "Loading…", "Caricamento…"],
+    none: [
+      "Все заявки разобраны.",
+      "No request waits for an answer.",
+      "Nessuna richiesta in attesa."
+    ],
+    down: [
+      "Не удалось загрузить заявки.",
+      "Could not load the requests.",
+      "Impossibile caricare le richieste."
+    ],
+    failed: [
+      "Не удалось сохранить. Попробуйте ещё раз.",
+      "Could not save. Try again.",
+      "Impossibile salvare. Riprova."
+    ],
+    requestClosed: [
+      "Эту заявку уже рассмотрели.",
+      "This request has already been answered.",
+      "Questa richiesta è già stata esaminata."
+    ],
+    denied: [
+      "Это право у вас уже снято.",
+      "You no longer have this right.",
+      "Non hai più questo permesso."
+    ],
+    review: [
+      "Заявка взята в рассмотрение. Заявитель увидит новый статус.",
+      "The request is in review. Its author will see the new status.",
+      "Richiesta in esame. L’autore vedrà il nuovo stato."
+    ],
+    declined: ["Заявка отклонена.", "The request is declined.", "Richiesta rifiutata."]
+  };
+  function createStaffRequests(part2, api2, sure, changed) {
+    const [list, message] = ["list", "status"].map(
+      (name) => part2.querySelector(`[data-staff-requests-${name}]`)
+    );
+    let requests = [];
+    let code = "";
+    const say4 = (...words) => pick(words, language2());
+    const note2 = (value) => {
+      code = NOTES3[value] || !value ? value : "failed";
+      message.textContent = code ? pick(NOTES3[code], language2()) : "";
+      message.dataset.tone = ["down", "failed", "denied", "requestClosed"].includes(code) ? "error" : "";
+    };
+    async function decide(request, status2) {
+      if (status2 === "declined" && !await sure(request, request.route)) return;
+      part2.inert = true;
+      try {
+        const { id } = request;
+        ({ requests } = await api2("/admin/requests", { id, status: status2 }));
+        note2(status2);
+      } catch (error) {
+        note2(codeOf(error));
+      }
+      part2.inert = false;
+      draw2();
+      message.focus();
+    }
+    function draw2() {
+      changed(requests.filter(({ status: status2 }) => status2 === "new").length);
+      list.replaceChildren(
+        ...requests.map((request) => {
+          const button2 = (name, words, status2) => {
+            const node2 = h("button", { type: "button", class: name }, words);
+            node2.setAttribute("aria-label", `${words}: ${request.callsign}, ${request.route}`);
+            node2.addEventListener("click", () => decide(request, status2));
+            return node2;
+          };
+          const kind = request.type === "atc" ? say4("Диспетчерский контроль", "ATC control", "Controllo ATC") : say4("Совместный полёт", "Fly together", "Volo insieme");
+          const facts = [
+            `${kind}, ${request.network}`,
+            `${request.date.split("-").reverse().join(".")}, ${request.time} (${request.timezone})`,
+            request.contact && `${say4("Контакт", "Contact", "Contatto")}: ${request.contact}`
+          ].filter(Boolean);
+          return h(
+            "li",
+            { "data-state": request.status },
+            h(
+              "div",
+              {},
+              h("small", {}, pick(STATES2[request.status], language2())),
+              h("strong", {}, `${request.callsign} · ${request.route}`),
+              ...facts.map((fact) => h("span", {}, fact)),
+              ...request.notes ? [h("p", {}, request.notes)] : []
+            ),
+            h(
+              "div",
+              { class: "admin-buttons" },
+              ...request.status === "new" ? [
+                button2(
+                  "button primary",
+                  say4("Взять в рассмотрение", "Take into review", "Prendi in esame"),
+                  "review"
+                )
+              ] : [],
+              button2("button", say4("Отклонить", "Decline", "Rifiuta"), "declined")
+            )
+          );
+        })
+      );
+    }
+    return {
+      async load() {
+        note2("loading");
+        try {
+          ({ requests } = await api2("/admin/requests"));
+          note2(requests.length ? "" : "none");
+          draw2();
+        } catch {
+          note2("down");
+        }
+      },
+      render() {
+        note2(code);
+        draw2();
+      }
+    };
+  }
 
   // src/data/icao-countries.js
   var beginnings = {
@@ -6099,6 +7624,7 @@
 
   // src/admin/main.js
   var REFRESH = 6e4;
+  var STAFF_KEY = "dk-aviation-staff";
   var root = document.querySelector(".admin-panel");
   var find = (name) => root.querySelector("[data-admin-" + name + "]");
   var status = find("status");
@@ -6176,8 +7702,32 @@
   var economy = createEconomy(
     root.querySelector("#admin-economy"),
     () => api("/admin/economy"),
-    (input) => api("/admin/economy", input)
+    (input) => api("/admin/economy", input),
+    () => may("rates")
   );
+  var checklist = createChecklist(root.querySelector("#admin-checklist"), api, {
+    get aboard() {
+      return may("passengers") ? watch : null;
+    },
+    changed: panel.setChecks
+  });
+  var staff = createStaff(root.querySelector("#admin-staff"), api, confirm);
+  var staffRequests = createStaffRequests(
+    root.querySelector("[data-staff-requests]"),
+    api,
+    ({ callsign, route: route2 }) => {
+      const { title, rows, end, sure, back } = copy[language()].declineWindow;
+      const facts = [callsign, route2].map((value, index) => [rows[index], value]);
+      return confirm({ title, lead: "", facts, end, sure, back });
+    },
+    panel.setRequests
+  );
+  var invitation = invitationOf(location);
+  var invited = createInvited(find("invited"), api, () => {
+    invitation = "";
+    history.replaceState(null, "", "#admin-checklist");
+    open(account);
+  });
   var fleet = createFleet(
     root.querySelector("#admin-fleet"),
     (input) => api("/admin/fleet", input),
@@ -6191,6 +7741,9 @@
   var newRequests = null;
   var endpoint = "";
   var owner = null;
+  var rights = null;
+  var account = null;
+  var may = (right) => Boolean(owner) && (!rights || rights.includes(right));
   var clubData = [];
   var generation = 0;
   var isOwner = (user) => user.email === "deniska7best@gmail.com" && user.emailVerified && user.providerData.some((item) => item.providerId === "google.com");
@@ -6198,7 +7751,7 @@
     const response = await fetch(endpoint + path, {
       method: payload ? "POST" : "GET",
       headers: {
-        authorization: "Bearer " + await owner.getIdToken(),
+        authorization: "Bearer " + await (owner ?? account).getIdToken(),
         ...payload ? { "content-type": "application/json" } : {}
       },
       body: payload ? JSON.stringify(payload) : void 0,
@@ -6255,7 +7808,7 @@
   }
   async function loadFleet(id) {
     try {
-      const { aircraft } = await api("/admin/fleet");
+      const { aircraft } = await api(may("fleet") ? "/admin/fleet" : "/fleet");
       if (id === generation) fleet.show(aircraft);
     } catch {
       if (id === generation) fleet.fail();
@@ -6374,17 +7927,33 @@
     (input) => api("/admin/review", input),
     (code) => note(reviewStatus, code)
   );
+  function remember(member) {
+    try {
+      if (member) localStorage.setItem(STAFF_KEY, account.uid);
+      else localStorage.removeItem(STAFF_KEY);
+    } catch {
+    }
+  }
+  async function loadChecklist(id) {
+    const flights = await checklist.load(may("release"));
+    if (id !== generation) return;
+    if (may("schedule")) return;
+    planned ??= flights;
+    offerNearest();
+  }
   function deny() {
     generation += 1;
     owner = null;
+    remember(false);
     tools.hidden = true;
     delete root.dataset.open;
     gates?.(null);
     note(status, "denied");
   }
-  function open(user) {
+  async function open(user) {
     const id = ++generation;
-    owner = null;
+    account = user;
+    owner = rights = null;
     clubData = [];
     renderClub();
     tools.hidden = true;
@@ -6392,13 +7961,32 @@
     login.hidden = Boolean(user);
     gates?.(null);
     for (const node2 of [flightStatus, reviewStatus]) note(node2, "");
-    if (!user) return note(status, "auth");
-    if (!isOwner(user)) return deny();
+    invited.close();
+    if (!user) return note(status, invitation ? "invited" : "auth");
+    if (invitation && !isOwner(user)) {
+      note(status, "");
+      return invited.open(invitation);
+    }
+    if (!isOwner(user)) {
+      note(status, "loading");
+      try {
+        const access = await api("/admin/access");
+        if (id !== generation) return;
+        rights = access.rights;
+      } catch (error) {
+        if (id !== generation) return;
+        return error.message === "denied" ? deny() : note(status, "unavailable");
+      }
+      remember(true);
+    }
     owner = user;
     note(status, "");
+    panel.allow(rights);
+    root.querySelector("[data-staff-requests]").hidden = !rights;
+    for (const node2 of root.querySelectorAll("[data-owner-requests]")) node2.hidden = Boolean(rights);
     tools.hidden = false;
     root.dataset.open = "";
-    gates?.(user);
+    if (!rights) gates?.(user);
     watched = "";
     current = planned = void 0;
     nowButton.hidden = true;
@@ -6411,16 +7999,23 @@
     routeFinder.wait();
     vote.wait();
     briefing.close();
-    loadAboard(id);
-    loadSchedule(id);
-    loadFleet(id);
+    checklist.wait();
+    if (may("passengers")) loadAboard(id);
+    if (may("schedule")) loadSchedule(id);
+    if (may("schedule") || may("fleet")) loadFleet(id);
+    if (may("economy")) economy.load(() => id === generation);
+    if (may("checklist")) loadChecklist(id);
+    if (rights) {
+      if (may("requests")) staffRequests.load();
+      return;
+    }
     flightLog.load(() => id === generation);
-    economy.load(() => id === generation);
     vote.load(() => id === generation);
     loadDiscount(id);
     loadFlightData(id);
     loadClub(id);
     loadRequests(id);
+    staff.load();
   }
   async function start() {
     note(status, "loading");
@@ -6459,13 +8054,19 @@
     sdk.onAuthStateChanged(auth, open);
   }
   var refresh = () => {
-    if (owner && !document.hidden) loadAboard(generation);
+    if (!owner || document.hidden) return;
+    if (may("passengers")) loadAboard(generation);
+    if (may("checklist")) checklist.refresh();
   };
   setInterval(refresh, REFRESH);
   document.addEventListener("visibilitychange", refresh);
   new MutationObserver(() => {
     for (const node2 of root.querySelectorAll("[data-note]")) note(node2, node2.dataset.note);
+    invited.render();
     if (!owner) return;
+    if (!rights) staff.render();
+    else staffRequests.render();
+    checklist.render();
     panel.render();
     aboard.render();
     schedule.render();
@@ -6477,5 +8078,8 @@
     briefing.render();
     renderClub();
   }).observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
+  window.addEventListener("hashchange", () => {
+    if (location.hash.startsWith("#invite=")) location.reload();
+  });
   start().catch(() => note(status, "unavailable"));
 })();

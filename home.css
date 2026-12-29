@@ -49,6 +49,12 @@
   font: 13px var(--sans);
 }
 .board th:last-child,
+.board td small.released {
+  color: #c2ff8a;
+}
+.board td:has(.released) {
+  padding-block: 12px;
+}
 .board td:last-child {
   padding-right: 0;
   text-align: right;

@@ -10,6 +10,7 @@ const copy = {
     empty: 'Пока нет опубликованных рейсов.',
     cancelled: 'Отменён',
     buy: 'Купить билет',
+    released: 'Допущен к вылету',
     buyAll: 'Купить билеты',
     transfer: 'пересадка',
   },
@@ -19,6 +20,7 @@ const copy = {
     empty: 'No published flights yet.',
     cancelled: 'Cancelled',
     buy: 'Buy a ticket',
+    released: 'Released for departure',
     buyAll: 'Buy tickets',
     transfer: 'transfer',
   },
@@ -28,6 +30,7 @@ const copy = {
     empty: 'Ancora nessun volo pubblicato.',
     cancelled: 'Cancellato',
     buy: 'Compra il biglietto',
+    released: 'Autorizzato alla partenza',
     buyAll: 'Compra i biglietti',
     transfer: 'scalo',
   },
@@ -70,6 +73,8 @@ function flightRow(flight, locale, labels) {
     row.append(
       element('span', 'schedule-type', [aircraft, registration].filter(Boolean).join(' · ')),
     );
+  // The mark of the supervisor, without the name (DA-FR-288).
+  if (flight.released) route.append(element('small', 'released', labels.released));
   if (bookable) {
     // DA-FR-189: the block of tickets opens with this flight.
     const buy = element('a', 'button primary schedule-buy', labels.buy);

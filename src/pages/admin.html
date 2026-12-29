@@ -12,6 +12,7 @@
     >
       Войти через Google
     </button>
+    <section class="staff-invited" data-admin-invited aria-live="polite" hidden></section>
   </div>
   <div class="wrap admin-layout" data-admin-tools hidden>
     <nav
@@ -49,6 +50,8 @@
           ><em hidden></em></a
         ><a href="#admin-briefing" data-section="briefing"
           ><span data-en="Preparation" data-it="Preparazione">Подготовка</span><em hidden></em></a
+        ><a href="#admin-checklist" data-section="checklist"
+          ><span data-en="Checklist" data-it="Lista di controllo">Чеклист</span><em hidden></em></a
         ><a href="#admin-routes" data-section="routes"
           ><span data-en="Choice of a route" data-it="Scelta della rotta">Подбор маршрута</span
           ><em hidden></em></a
@@ -86,7 +89,9 @@
           ><span data-en="Flight log" data-it="Diario dei voli">Журнал полётов</span
           ><em hidden></em></a
         ><a href="#admin-economy" data-section="economy"
-          ><span data-en="Economy" data-it="Economia">Экономика</span><em hidden></em
+          ><span data-en="Economy" data-it="Economia">Экономика</span><em hidden></em></a
+        ><a href="#admin-staff" data-section="staff"
+          ><span data-en="Staff" data-it="Staff">Сотрудники</span><em hidden></em
         ></a>
       </div>
     </nav>
@@ -131,6 +136,38 @@
           </thead>
           <tbody data-admin-rows></tbody>
         </table>
+      </article>
+      <article class="live-flight-card" id="admin-checklist">
+        <h2 data-en="Pre-flight checklist" data-it="Lista di controllo prevolo">
+          Чеклист перед вылетом
+        </h2>
+        <div
+          class="sheet-flights"
+          role="group"
+          data-checklist-flights
+          aria-label="Рейс"
+          data-aria-ru="Рейс"
+          data-aria-en="Flight"
+          data-aria-it="Volo"
+          hidden
+        ></div>
+        <p data-checklist-status role="status"></p>
+        <div class="sheet-place" data-checklist-paper></div>
+      </article>
+      <article class="live-flight-card" id="admin-staff">
+        <h2 data-en="Staff" data-it="Staff">Сотрудники</h2>
+        <p
+          data-en="Give other people a part of Admin. Only you give rights and take them away; every action of the staff goes to the closed log."
+          data-it="Affida ad altri una parte di Admin. Solo tu dai e togli i permessi; ogni azione dello staff finisce nel registro chiuso."
+        >
+          Доверьте другим часть «Админки». Права даёте и снимаете только вы, каждое действие
+          сотрудников попадает в закрытый журнал.
+        </p>
+        <p data-staff-status role="status"></p>
+        <div class="staff-desk">
+          <ul class="staff-people" data-staff-people></ul>
+          <div class="staff-side" data-staff-side></div>
+        </div>
       </article>
       <article class="live-flight-card" id="admin-schedule">
         <div class="admin-title">
@@ -622,11 +659,11 @@
       <article class="live-flight-card" id="admin-economy">
         <h2 data-en="Economy" data-it="Economia">Экономика</h2>
         <p
-          data-en="Virtual money: what the flights of the log would earn with a normally filled aircraft at the fares of the site. Only you see it; ticket prices do not depend on it."
-          data-it="Denaro virtuale: quanto renderebbero i voli del diario con un aereo normalmente pieno alle tariffe del sito. Lo vedi solo tu; i prezzi dei biglietti non ne dipendono."
+          data-en="Virtual money: what the flights of the log would earn with a normally filled aircraft at the fares of the site. Passengers do not see it; ticket prices do not depend on it."
+          data-it="Denaro virtuale: quanto renderebbero i voli del diario con un aereo normalmente pieno alle tariffe del sito. I passeggeri non lo vedono; i prezzi dei biglietti non ne dipendono."
         >
           Деньги виртуальные: сколько принесли бы рейсы из журнала при обычной загрузке самолёта и
-          тарифах сайта. Видите их только вы, цены билетов от них не зависят.
+          тарифах сайта. Пассажиры их не видят, цены билетов от них не зависят.
         </p>
         <div class="flight-log" data-economy-body hidden>
           <dl class="flight-log-facts" data-economy-facts></dl>
@@ -885,7 +922,12 @@
       </article>
       <article class="live-flight-card" id="admin-requests" data-admin-requests>
         <h2 data-en="Flight requests" data-it="Richieste di volo">Заявки на полёты</h2>
+        <div class="staff-requests" data-staff-requests hidden>
+          <p data-staff-requests-status role="status" tabindex="-1"></p>
+          <ul data-staff-requests-list></ul>
+        </div>
         <p
+          data-owner-requests
           data-en="Accept or decline a request and reply to the passenger."
           data-it="Accetta o rifiuta una richiesta e rispondi al passeggero."
         >
@@ -893,6 +935,7 @@
         </p>
         <a
           class="button primary"
+          data-owner-requests
           href="{{root}}requests.html#list-panel"
           data-en="Open requests"
           data-it="Apri le richieste"
