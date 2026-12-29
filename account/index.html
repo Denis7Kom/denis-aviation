@@ -69,16 +69,13 @@
     <a data-place="game" href="../game/"><svg class="nav-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="4.5" /><path d="M12 12l6-6" /></svg><span data-en="Simulation" data-it="Simulazione">Симуляция</span></a></div>
     <details class="profile"><summary class="nav-cabinet" aria-current="page"><svg class="nav-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9" /><circle cx="12" cy="10" r="3" /><path d="M6.5 18c1.2-2.2 3-3 5.5-3s4.3.8 5.5 3" /></svg><span class="cabinet-label" data-en="Cabinet" data-it="Area personale">Кабинет</span><svg class="cabinet-arrow" viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2.5 4.5 3.5 3.5 3.5-3.5" /></svg></summary><div class="profile-menu">
     <div data-profile-signed hidden><div class="profile-person"><span data-profile-face></span><p><b data-profile-name></b><span data-profile-tier></span></p></div>
-    <a href="../account/" data-en="Cabinet" data-it="Area personale">Личный кабинет</a>
-    <a href="../account/#tickets" data-en="My tickets" data-it="I miei biglietti">Мои билеты</a>
-    <a href="../account/#overview" data-en="My journeys" data-it="I miei viaggi">Мои рейсы</a>
+    <div class="profile-ticket" data-profile-ticket aria-live="polite"></div>
+    <a href="../account/" data-en="My cabinet" data-it="La mia area">Мой кабинет</a>
     <a href="../requests.html#list-panel" data-en="My requests" data-it="Le mie richieste">Мои заявки</a>
-    <a href="../account/#club" data-en="SkyClub" data-it="SkyClub">SkyClub</a>
-    <a href="../account/#profile" data-en="Settings" data-it="Impostazioni">Настройки</a>
     <a href="../admin/" data-profile-admin hidden data-en="Admin" data-it="Admin">Админка</a>
     <button type="button" data-profile-signout data-en="Sign out" data-it="Esci">Выйти</button></div>
-    <div data-profile-guest><a href="../account/#overview" data-en="Sign in" data-it="Accedi">Войти</a>
-    <a href="../account/#club" data-en="About SkyClub" data-it="Il club SkyClub">О клубе SkyClub</a></div>
+    <div data-profile-guest><p data-en="Sign in, and your nearest ticket will be here." data-it="Accedi, e qui vedrai il tuo prossimo biglietto.">Войдите, и здесь появится ваш ближайший билет.</p>
+    <a href="../account/" class="profile-enter" data-en="Sign in" data-it="Accedi">Войти</a></div>
     </div></details>
     </nav>
 <div class="controls"><button type="button" id="search-open" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K" aria-label="Поиск по сайту" data-aria-ru="Поиск по сайту" data-aria-en="Search the site" data-aria-it="Cerca nel sito"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="m15.5 15.5 5 5" /></svg><kbd aria-hidden="true">Ctrl K</kbd></button><details class="language"><summary aria-label="Язык: RU" data-aria-ru="Язык: RU" data-aria-en="Language: EN" data-aria-it="Lingua: IT"><span data-en="EN" data-it="IT">RU</span></summary><div class="languages" role="group" aria-label="Язык" data-aria-ru="Язык" data-aria-en="Language" data-aria-it="Lingua"><button type="button" data-lang="ru" lang="ru" aria-pressed="true">Русский</button><button type="button" data-lang="en" lang="en" aria-pressed="false">English</button><button type="button" data-lang="it" lang="it" aria-pressed="false">Italiano</button></div></details></div>

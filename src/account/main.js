@@ -467,6 +467,13 @@ function openTicket(event) {
 for (const place of [nearest, root.querySelector('[data-account-tickets]')])
   place.addEventListener('click', openTicket);
 
+// The ticket in the menu of the profile leads here (DA-FR-320): the nearest ticket opens by itself.
+function openLinked() {
+  if (location.hash !== '#ticket' || !lastData) return;
+  nearest.querySelector('[data-ticket-reference]')?.click();
+}
+window.addEventListener('hashchange', openLinked);
+
 scrollBox(ticketsBox, root.querySelector('[data-account-tickets]'));
 
 // Removal of the reservation data (DA-FR-154, #218, #272).
@@ -589,8 +596,6 @@ async function refresh() {
   // «Админка» stands at the top for a member of the staff, on this device from now on.
   if (data.staff) root.querySelector('[data-cabinet-admin]').hidden = false;
   try {
-    // The menu of the profile shows the tier while this tab is open (DA-FR-320).
-    sessionStorage.setItem('dk-aviation-tier', `${user.uid} ${data.summary.tier}`);
     if (data.staff) localStorage.setItem('dk-aviation-staff', user.uid);
     else localStorage.removeItem('dk-aviation-staff');
   } catch {
@@ -606,6 +611,7 @@ async function refresh() {
     if (id !== generation) return;
   }
   render(data);
+  openLinked();
   telegramRefresh();
   channels.refresh();
   setStatus('');

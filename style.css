@@ -10814,7 +10814,7 @@ html:not(.navigation-ready) #search-open {
   rotate: 180deg;
 }
 .profile-menu {
-  width: 248px;
+  width: 300px;
 }
 .profile-menu > :not([hidden]) {
   display: grid;
@@ -10860,6 +10860,98 @@ html:not(.navigation-ready) #search-open {
 .profile-person p span {
   color: rgb(var(--slate-79));
   font-size: 13px;
+}
+
+/* The nearest ticket in the menu: a small beige boarding pass with a stub (DA-FR-320). */
+.profile-ticket {
+  min-height: 118px;
+  margin-bottom: 4px;
+}
+.profile-ticket > p,
+[data-profile-guest] > p {
+  margin: 0;
+  padding: 10px 14px;
+  color: rgb(var(--slate-79));
+  font-size: 14px;
+  line-height: 1.45;
+}
+.profile-ticket:is([data-state='loading'], [data-state='unavailable']) {
+  display: grid;
+  align-items: center;
+}
+#navigation .profile-pass {
+  position: relative;
+  display: grid;
+  gap: 3px;
+  min-height: 118px;
+  padding: 12px 58px 12px 16px;
+  border-top: 5px solid rgb(var(--blue-38));
+  border-radius: 12px;
+  background: linear-gradient(
+    to right,
+    rgb(var(--sand-94)) calc(100% - 44px),
+    rgb(var(--sand-89)) calc(100% - 44px)
+  );
+  color: rgb(var(--sand-36));
+  font-size: 13px;
+  line-height: 1.35;
+}
+.profile-pass::before {
+  position: absolute;
+  inset: 0 43px 0 auto;
+  border-left: 2px dashed rgb(var(--sand-60));
+  content: '';
+}
+.profile-pass::after {
+  position: absolute;
+  right: 15px;
+  color: rgb(var(--blue-38));
+  font-size: 20px;
+  content: '›';
+}
+#navigation .profile-pass:hover {
+  background: linear-gradient(
+    to right,
+    rgb(var(--sand-98)) calc(100% - 44px),
+    rgb(var(--sand-94)) calc(100% - 44px)
+  );
+}
+.profile-pass small {
+  color: rgb(var(--blue-38));
+  font-size: 12px;
+}
+.profile-pass b {
+  overflow-wrap: anywhere;
+  color: rgb(var(--slate-7));
+  font-size: 18px;
+  line-height: 1.25;
+}
+/* Without a ticket: only its outline, with the way to the schedule. */
+#navigation .profile-pass.empty {
+  align-content: center;
+  border: 2px dashed rgb(var(--blue-32));
+  background: none;
+  color: rgb(var(--blue-77));
+}
+#navigation .profile-pass.empty:hover {
+  background: rgb(var(--blue-25));
+}
+.profile-pass.empty::before {
+  content: none;
+}
+.profile-pass.empty::after {
+  color: inherit;
+}
+.profile-pass.empty b {
+  color: rgb(var(--slate-90));
+}
+#navigation .profile-enter {
+  justify-content: center;
+  background: rgb(var(--blue-77));
+  color: rgb(var(--slate-8));
+}
+#navigation .profile-enter:hover {
+  background: rgb(var(--blue-86));
 }
 
 /* The top of the cabinet: the person, the nearest ticket and the newest request (DA-FR-303). */
@@ -11142,7 +11234,7 @@ html:not(.navigation-ready) #search-open {
     --from: 100%;
     top: auto;
     bottom: calc(100% + 14px);
-    max-height: calc(100dvh - 190px);
+    max-height: calc(100dvh - 120px);
     overflow-y: auto;
   }
   .profile-menu > :not([hidden]) {

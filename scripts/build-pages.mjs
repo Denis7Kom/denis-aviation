@@ -282,23 +282,24 @@ export async function buildPages({ version, check = false }) {
   const icon = (name) =>
     `<svg class="nav-icon" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[name]}</svg>`;
 
-  // The menu of the profile (DA-FR-320): each item leads to its own part. request-status.js shows
-  // the items of the signed-in person.
+  // The menu of the profile (DA-FR-320): each item leads to its own page. request-status.js shows
+  // the items of the signed-in person and asks for the nearest ticket.
   function profileMenu(root, current) {
     const item = (path, words, attrs = '') =>
       `<a href="${root}${path}"${attrs} ${local(words)}</a>`;
     return `<details class="profile"><summary class="nav-cabinet"${current}>${icon('cabinet')}<span class="cabinet-label" ${local(text.cabinet)}</span><svg class="cabinet-arrow" viewBox="0 0 12 12" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2.5 4.5 3.5 3.5 3.5-3.5" /></svg></summary><div class="profile-menu">
     <div data-profile-signed hidden><div class="profile-person"><span data-profile-face></span><p><b data-profile-name></b><span data-profile-tier></span></p></div>
-    ${item('account/', ['Личный кабинет', 'Cabinet', 'Area personale'])}
-    ${item('account/#tickets', ['Мои билеты', 'My tickets', 'I miei biglietti'])}
-    ${item('account/#overview', ['Мои рейсы', 'My journeys', 'I miei viaggi'])}
+    <div class="profile-ticket" data-profile-ticket aria-live="polite"></div>
+    ${item('account/', ['Мой кабинет', 'My cabinet', 'La mia area'])}
     ${item('requests.html#list-panel', ['Мои заявки', 'My requests', 'Le mie richieste'])}
-    ${item('account/#club', ['SkyClub', 'SkyClub', 'SkyClub'])}
-    ${item('account/#profile', ['Настройки', 'Settings', 'Impostazioni'])}
     ${item('admin/', ['Админка', 'Admin', 'Admin'], ' data-profile-admin hidden')}
     <button type="button" data-profile-signout ${local(['Выйти', 'Sign out', 'Esci'])}</button></div>
-    <div data-profile-guest>${item('account/#overview', ['Войти', 'Sign in', 'Accedi'])}
-    ${item('account/#club', ['О клубе SkyClub', 'About SkyClub', 'Il club SkyClub'])}</div>
+    <div data-profile-guest><p ${local([
+      'Войдите, и здесь появится ваш ближайший билет.',
+      'Sign in, and your nearest ticket will be here.',
+      'Accedi, e qui vedrai il tuo prossimo biglietto.',
+    ])}</p>
+    ${item('account/', ['Войти', 'Sign in', 'Accedi'], ' class="profile-enter"')}</div>
     </div></details>`;
   }
 

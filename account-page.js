@@ -3273,6 +3273,11 @@ ${table}
   }
   for (const place2 of [nearest, root.querySelector("[data-account-tickets]")])
     place2.addEventListener("click", openTicket);
+  function openLinked() {
+    if (location.hash !== "#ticket" || !lastData) return;
+    nearest.querySelector("[data-ticket-reference]")?.click();
+  }
+  window.addEventListener("hashchange", openLinked);
   scrollBox(ticketsBox, root.querySelector("[data-account-tickets]"));
   function setDataStatus(key) {
     dataStatus.dataset.code = key;
@@ -3386,7 +3391,6 @@ ${table}
     if (id !== generation) return;
     if (data.staff) root.querySelector("[data-cabinet-admin]").hidden = false;
     try {
-      sessionStorage.setItem("dk-aviation-tier", `${user.uid} ${data.summary.tier}`);
       if (data.staff) localStorage.setItem("dk-aviation-staff", user.uid);
       else localStorage.removeItem("dk-aviation-staff");
     } catch {
@@ -3398,6 +3402,7 @@ ${table}
       if (id !== generation) return;
     }
     render(data);
+    openLinked();
     telegramRefresh();
     channels.refresh();
     setStatus("");

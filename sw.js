@@ -45,6 +45,7 @@ const SHELL = [
   './pwa.js?v=67',
   './page-shell.js?v=444',
   './palette.js?v=444',
+  './profile-ticket.js?v=444',
   './home-motion.js?v=444',
   './flights-motion.js?v=444',
   './home-sky.js?v=67',

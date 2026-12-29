@@ -24,7 +24,7 @@ function isStaff(user) {
     return false;
   }
 }
-let signedIn = null; // { uid, name, email, photo, admin, signOut }
+let signedIn = null; // { user, name, email, photo, admin, signOut }
 // The photo of the Google account comes straight from Google and is not stored (DA-FR-248).
 function photoOf(address) {
   try {
@@ -57,20 +57,26 @@ function face() {
   avatar.append(photo);
   return avatar;
 }
-// The tier is known after «Кабинет» has been open in this tab; nothing is read for the menu.
-function knownTier() {
-  try {
-    const [uid, tier] = (sessionStorage.getItem('dk-aviation-tier') ?? '').split(' ');
-    return tier && uid === signedIn?.uid ? `SkyClub ${tier}` : '';
-  } catch {
-    return '';
-  }
+// The nearest ticket is read when a signed-in person reaches for the menu, not on every page.
+let ticketReady;
+function loadTicket() {
+  ticketReady ??= new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src = document.body.dataset.siteRoot + 'profile-ticket.js?v=444';
+    script.addEventListener('load', resolve);
+    script.addEventListener('error', reject);
+    document.head.append(script);
+  });
+  return ticketReady;
 }
-function forgetTier() {
+async function askTicket() {
+  if (!signedIn && !ticketReady) return;
   try {
-    sessionStorage.removeItem('dk-aviation-tier');
+    await loadTicket();
+    document.dispatchEvent(new CustomEvent('aviation:profile', { detail: signedIn?.user ?? null }));
   } catch {
-    /* Storage is optional. */
+    // Without a connection the links still work; the next press tries again.
+    ticketReady = undefined;
   }
 }
 function renderMenu() {
@@ -80,7 +86,6 @@ function renderMenu() {
   part('guest').hidden = !!signedIn;
   part('face').replaceChildren(...(signedIn ? [face()] : []));
   part('name').textContent = signedIn?.name || signedIn?.email || '';
-  part('tier').textContent = knownTier();
   part('admin').hidden = !signedIn?.admin;
 }
 function renderCabinet() {
@@ -101,7 +106,11 @@ function renderCabinet() {
 person
   ?.querySelector('[data-cabinet-signout]')
   .addEventListener('click', () => signedIn?.signOut());
-menu?.parentElement.addEventListener('toggle', renderMenu);
+menu?.parentElement.addEventListener('toggle', ({ target }) => {
+  renderMenu();
+  if (target.open) askTicket();
+});
+cabinet?.addEventListener('pointerenter', askTicket);
 menu?.querySelector('[data-profile-signout]').addEventListener('click', () => signedIn?.signOut());
 (async () => {
   try {
@@ -114,7 +123,7 @@ menu?.querySelector('[data-profile-signout]').addEventListener('click', () => si
     authSdk.onAuthStateChanged(auth, (user) => {
       signedIn = user
         ? {
-            uid: user.uid,
+            user,
             name: user.displayName || '',
             email: user.email || '',
             photo: photoOf(user.photoURL),
@@ -122,8 +131,9 @@ menu?.querySelector('[data-profile-signout]').addEventListener('click', () => si
             signOut: () => authSdk.signOut(auth),
           }
         : null;
-      if (!user) forgetTier();
       renderCabinet();
+      // The ticket of the former account leaves the menu; an open menu asks for the new one.
+      if (ticketReady || menu?.parentElement.open) askTicket();
     });
   } catch {
     // Without the sign-in service the button still opens the cabinet.
