@@ -31,26 +31,61 @@ async function hours() {
   await assert.rejects(read([{ ...rows[0], vatsim_id: '1' }]), /mismatched/);
 
   const { bookingApi } = await import('../booking-service/worker.js');
+  const HOUR = 3_600_000;
   let time = now;
   let asked = 0;
   let down = false;
-  const api = bookingApi({
-    now: () => time,
-    history: async () => {
-      asked++;
-      if (down) throw new Error('down');
-      return { pilotMinutes: 26_852 + asked };
+  let saved = null;
+  const write = (path, data) => ({ path, data });
+  const store = {
+    transaction: async (run) => {
+      const { result, writes } = await run({
+        get: async () => [saved],
+        create: write,
+        update: write,
+      });
+      for (const { path, data } of writes) {
+        assert.equal(path, 'pilotHours/current');
+        saved = data;
+      }
+      return result;
     },
-  });
+  };
+  // Cloudflare runs several copies of the service and restarts them; the stored answer is common.
+  const copy = () =>
+    bookingApi({
+      connect: async () => store,
+      now: () => time,
+      history: async () => {
+        asked++;
+        if (down) throw new Error('down');
+        return { pilotMinutes: 26_852 + asked };
+      },
+    });
+  let api = copy();
   const ask = () => api(new Request('https://x.example/pilot-hours'), {});
-  assert.equal((await (await ask()).json()).pilotMinutes, 26_853);
-  await ask();
-  assert.equal(asked, 1, 'The network is asked once an hour');
-  time += 3_600_000;
+  const minutes = async () => (await (await ask()).json()).pilotMinutes;
   down = true;
-  assert.equal((await (await ask()).json()).pilotMinutes, 26_853, 'The last hours stay');
+  assert.equal((await ask()).status, 204, 'No hours before the first answer');
+  time += HOUR;
+  down = false;
+  assert.equal(await minutes(), 26_854, 'A failed question is repeated after an hour');
+  assert.match((await ask()).headers.get('cache-control'), /max-age=3600/);
+  api = copy();
+  time += 23 * HOUR;
+  assert.equal(await minutes(), 26_854);
+  assert.equal(asked, 2, 'Another copy of the service does not ask within the day');
+  time += HOUR;
+  down = true;
+  assert.equal(await minutes(), 26_854, 'The last hours stay');
+  time += HOUR / 2;
+  api = copy();
   await ask();
-  assert.equal(asked, 2, 'A silent network is not asked on every visit');
+  assert.equal(asked, 3, 'A silent network is not asked before an hour has passed');
+  time += HOUR / 2;
+  down = false;
+  assert.equal(await minutes(), 26_856);
+  assert.deepEqual(Object.keys(await (await ask()).json()), ['pilotMinutes']);
 
   const { pilotMinutes } = JSON.parse(readFileSync('src/live-flight/pilot-hours.json', 'utf8'));
   const shown = String(Math.floor(pilotMinutes / 60));

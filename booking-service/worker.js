@@ -1,12 +1,12 @@
 import { resolveCabinLayout } from '../src/data/cabin-layouts.js';
 import { phasePermitsBooking } from '../src/flight-lifecycle/phase.js';
 import { estimatedMinutes, quoteFare, supportsRoute } from './fare.js';
+import { dailyHours } from './pilot-hours.js';
 import { currentTicket, openForBooking, scheduledItinerary } from './prebooking.js';
 import { CREDITS_PATH, trackFlight } from './tracker.js';
 import { filedRoute, readFeed, vatsimPlan } from './vatsim.js';
 import { rankTop } from './ranking.js';
 import { readPilotHistory } from '../src/live-flight/pilot-history.js';
-import { OWNER_CID } from '../src/live-flight/state.js';
 import { firestore, readTogether } from './firestore.js';
 import { googleAccessToken, lookupIdentity } from './google.js';
 import {
@@ -367,7 +367,7 @@ export function bookingApi({
   let fleetCache = null;
   let logCache = null;
   let voteCache = null;
-  let hoursCache = { value: null, until: 0 };
+  let hoursCache = null;
   // Registration is closed unless the trusted service reads a valid filed plan.
   const filedMinutes = async (itinerary) => {
     const minutes = await plan(itinerary, now());
@@ -461,17 +461,13 @@ export function bookingApi({
         return response(value);
       }
 
-      // Hours of the pilot on VATSIM, asked at most once an hour (DA-FR-296).
       if (request.method === 'GET' && pathname === '/pilot-hours') {
-        if (now() >= hoursCache.until) {
-          // While the network does not answer, the last hours stay and it is asked less often.
-          const fresh = await history(OWNER_CID, now()).catch(() => null);
-          hoursCache = {
-            value: fresh ?? hoursCache.value,
-            until: now() + (fresh ? 3_600_000 : 300_000),
-          };
-        }
-        return hoursCache.value ? response(hoursCache.value) : response(null, 204);
+        if (!hoursCache || now() >= hoursCache.askAt)
+          hoursCache = await dailyHours(await connect(env), now(), history);
+        const { askAt, ...value } = hoursCache;
+        // A browser keeps the answer for an hour and does not come back on every page.
+        headers['cache-control'] = 'public, max-age=3600';
+        return value.pilotMinutes ? response(value) : response(null, 204);
       }
 
       if (request.method === 'GET' && pathname === '/vote') {
