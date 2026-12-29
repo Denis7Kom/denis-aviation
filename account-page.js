@@ -1314,13 +1314,13 @@
     }
   }
   function requestTime({ date: date2, time, timezone }, language2) {
-    const day = /^\d{4}-\d{2}-\d{2}$/.test(date2) ? /* @__PURE__ */ new Date(date2 + "T00:00:00Z") : null;
-    const shown = day && !Number.isNaN(day.getTime()) ? new Intl.DateTimeFormat(language2, {
+    const day2 = /^\d{4}-\d{2}-\d{2}$/.test(date2) ? /* @__PURE__ */ new Date(date2 + "T00:00:00Z") : null;
+    const shown = day2 && !Number.isNaN(day2.getTime()) ? new Intl.DateTimeFormat(language2, {
       day: "numeric",
       month: "short",
       year: "numeric",
       timeZone: "UTC"
-    }).format(day) : String(date2 ?? "");
+    }).format(day2) : String(date2 ?? "");
     const zone = timezone === "Zulu" ? "UTC" : String(timezone ?? "").replaceAll("_", " ");
     return `${shown}, ${time ?? ""}${zone ? ` (${zone})` : ""}`;
   }
@@ -1586,7 +1586,7 @@
   var SERIF = "'Iowan Old Style','Palatino Linotype',Palatino,Georgia,'Times New Roman',serif";
   var PLANE = "M0-4 L14 0 L0 4 L3 0Z M2-1 L-6-9 L-2-9 L8-1Z M2 1 L-6 9 L-2 9 L8 1Z";
   var entities = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
-  var escape = (value) => String(value ?? "").replace(/[&<>"']/g, (sign) => entities[sign]);
+  var escape = (value) => String(value ?? "").replace(/[&<>"']/g, (sign2) => entities[sign2]);
   function fit(value, width, size, smallest, ratio) {
     const letters = [...String(value ?? "")];
     const wanted = width / (letters.length * ratio);
@@ -1605,7 +1605,7 @@
   var CODE128 = "212222222122222221121223121322131222122213122312132212221213221312231212112232122132122231113222123122123221223211221132221231213212223112312131311222321122321221312212322112322211212123212321232121111323131123131321112313132113132311211313231113231311112133112331132131113123113321133121313121211331231131213113213311213131311123311321331121312113312311332111314111221411431111111224111422121124121421141122141221112214112412122114122411142112142211241211221114413111241112134111111242121142121241114212124112124211411212421112421211212141214121412121111143111341131141114113114311411113411311113141114131311141411131211412211214211232";
   var STOP = "2331112";
   function code128(value) {
-    const codes = [104, ...[...value].map((sign) => sign.charCodeAt(0) - 32)];
+    const codes = [104, ...[...value].map((sign2) => sign2.charCodeAt(0) - 32)];
     codes.push(codes.reduce((sum, code, index) => sum + code * Math.max(1, index), 0) % 103);
     const widths = codes.map((code) => CODE128.slice(code * 6, code * 6 + 6)).join("") + STOP;
     const bars = [];
@@ -1671,20 +1671,20 @@
     const { departsAt } = ticket;
     const cancelled = ticket.status === "cancelled";
     const change = aircraftChange(ticket);
-    const sign = (...mark) => signature(locale, ...mark);
-    const clock2 = departsAt ? new Date(departsAt).toISOString().slice(11, 16) + " UTC" : "";
-    const day = departsAt || ticket.confirmedAt;
-    const date2 = day ? calendar(locale, day, { day: "2-digit", month: "short", year: "numeric" }) : "—";
+    const sign2 = (...mark) => signature(locale, ...mark);
+    const clock3 = departsAt ? new Date(departsAt).toISOString().slice(11, 16) + " UTC" : "";
+    const day2 = departsAt || ticket.confirmedAt;
+    const date2 = day2 ? calendar(locale, day2, { day: "2-digit", month: "short", year: "numeric" }) : "—";
     return {
       text,
       arrived,
-      cancelled: cancelled && sign(
+      cancelled: cancelled && sign2(
         text.cancelled,
         text.reasons[ticket.cancelReason] ?? text.reasons.flight,
         ticket.cancelledAt
       ),
-      replaced: change && sign(text.replaced, change.from ? `${change.from} → ${change.to}` : change.to, change.at),
-      released: Boolean(ticket.released) && sign(
+      replaced: change && sign2(text.replaced, change.from ? `${change.from} → ${change.to}` : change.to, change.at),
+      released: Boolean(ticket.released) && sign2(
         text.released,
         ticket.callsign ? `${ticket.departure} · ${ticket.callsign}` : `${ticket.departure} → ${ticket.arrival}`,
         ticket.releasedAt,
@@ -1696,13 +1696,13 @@
       to: airportCity(ticket.arrival, locale),
       // Known when the plan is filed; until then the plate shows the day of the flight.
       callsign: ticket.callsign || "—",
-      plate: ticket.callsign || calendar(locale, day, { day: "numeric", month: "short" }),
+      plate: ticket.callsign || calendar(locale, day2, { day: "numeric", month: "short" }),
       passenger: ticket.passenger,
       cabin: text[ticket.cabin] ?? ticket.cabin,
       seat: ticket.seat,
       gate: gate || "—",
-      date: clock2 ? `${date2}, ${clock2}` : date2,
-      shortDate: clock2 ? `${calendar(locale, day, { day: "numeric", month: "short" })} ${clock2}` : date2,
+      date: clock3 ? `${date2}, ${clock3}` : date2,
+      shortDate: clock3 ? `${calendar(locale, day2, { day: "numeric", month: "short" })} ${clock3}` : date2,
       aircraft: ticket.aircraft,
       time: (ticket.estimated ? "≈ " : "") + duration(ticket.filedMinutes, text),
       fare: money.format((ticket.totalCents ?? 0) / 100),
@@ -2093,8 +2093,8 @@ ${table}
   }
   function flap(gsap, field2, from) {
     const last = field2.textContent;
-    const signs = "ABCDEFGHJK0123456789";
-    const noise = () => [...last].map(() => signs[Math.floor(Math.random() * signs.length)]).join("");
+    const signs2 = "ABCDEFGHJK0123456789";
+    const noise = () => [...last].map(() => signs2[Math.floor(Math.random() * signs2.length)]).join("");
     const run = gsap.timeline();
     field2.textContent = from;
     for (const value of [noise, noise, noise, () => last])
@@ -2822,13 +2822,13 @@ ${table}
     dialog.addEventListener("click", ({ target }) => {
       if (target === dialog) dialog.close();
     });
-    function show(flight, words, body) {
+    function show(flight, words2, body) {
       const number = new Intl.NumberFormat(language2());
       const amount = (value, unit) => `${number.format(value)} ${unit}`;
       const map = document.createElementNS("http://www.w3.org/2000/svg", "svg");
       map.setAttribute("class", "replay-map");
       map.setAttribute("role", "img");
-      map.setAttribute("aria-label", words.map(`${flight.departure} → ${flight.arrival}`));
+      map.setAttribute("aria-label", words2.map(`${flight.departure} → ${flight.arrival}`));
       const profile = document.createElementNS("http://www.w3.org/2000/svg", "svg");
       profile.setAttribute("class", "replay-profile");
       profile.setAttribute("aria-hidden", "true");
@@ -2836,20 +2836,20 @@ ${table}
       const values = FACTS.map((name) => {
         const item = element("div", "");
         const value = element("dd", "");
-        item.append(element("dt", "", words[name]), value);
+        item.append(element("dt", "", words2[name]), value);
         facts.append(item);
         return value;
       });
       const slider = element("input", "replay-slider");
       Object.assign(slider, { type: "range", min: 0, max: flight.seconds, step: 1, value: 0 });
-      slider.setAttribute("aria-label", words.slider);
+      slider.setAttribute("aria-label", words2.slider);
       const controls = element("div", "replay-controls");
       const steps = element("div", "replay-events");
       const views = element("div", "replay-views");
       const answer = element("p", "replay-status");
       answer.setAttribute("role", "status");
       body.replaceChildren(map, views, facts, profile, slider, controls, steps);
-      body.append(element("p", "replay-source", words.source));
+      body.append(element("p", "replay-source", words2.source));
       const width = Math.max(280, Math.round(map.clientWidth || 720));
       const height = Math.round(Math.min(380, Math.max(220, width * 0.5)));
       const ends = [
@@ -2860,7 +2860,7 @@ ${table}
       const moveProfile = drawProfile(profile, flight, { width, height: PROFILE });
       const happened = events(flight);
       const chips = happened.map(({ name, seconds }) => {
-        const text = `${words.events[name]}, ${clock(flight.start + seconds * 1e3)}`;
+        const text = `${words2.events[name]}, ${clock(flight.start + seconds * 1e3)}`;
         return button("button", text, () => {
           pause();
           go(seconds);
@@ -2871,34 +2871,34 @@ ${table}
       let world = null;
       let closed = false;
       const place2 = element("div", "replay-world");
-      const view = button("button", words.world, () => world ? showDrawing() : showWorld());
+      const view = button("button", words2.world, () => world ? showDrawing() : showWorld());
       views.append(view, answer);
       function showDrawing() {
         world?.remove();
         world = null;
         place2.replaceWith(map);
-        view.textContent = words.world;
+        view.textContent = words2.world;
       }
       async function showWorld() {
         if (view.getAttribute("aria-disabled") === "true") return;
         view.setAttribute("aria-disabled", "true");
-        answer.textContent = words.worldLoading;
+        answer.textContent = words2.worldLoading;
         try {
           const open = await readLibrary();
           if (closed) return;
           map.replaceWith(place2);
           const opened3 = await open(place2, {
             ...{ flight, ends, plane: PLANE2, still: !moves(), land: window.DK_LAND ?? [] },
-            words: { ...words.worldTools, title: map.getAttribute("aria-label") }
+            words: { ...words2.worldTools, title: map.getAttribute("aria-label") }
           });
           if (closed) return opened3.remove();
           world = opened3;
           world.move(moment(flight, current));
-          view.textContent = words.drawing;
+          view.textContent = words2.drawing;
           answer.textContent = "";
         } catch {
           showDrawing();
-          answer.textContent = words.worldDown;
+          answer.textContent = words2.worldDown;
         } finally {
           view.removeAttribute("aria-disabled");
         }
@@ -2912,10 +2912,10 @@ ${table}
         const time = clock(flight.start + current * 1e3);
         const texts = [
           time,
-          words.phases[now.phase],
-          amount(Math.round(now.altitude / 10) * 10, words.feet),
-          amount(Math.round(now.speed), words.knots),
-          amount(Math.round(now.distance), words.miles)
+          words2.phases[now.phase],
+          amount(Math.round(now.altitude / 10) * 10, words2.feet),
+          amount(Math.round(now.speed), words2.knots),
+          amount(Math.round(now.distance), words2.miles)
         ];
         values.forEach((value, index) => value.textContent = texts[index]);
         slider.value = Math.round(current);
@@ -2929,15 +2929,15 @@ ${table}
       const pace = flight.seconds / Math.min(90, Math.max(30, 24 + flight.seconds / 600));
       let frame = 0;
       let before = 0;
-      const toggle = button("button primary", words.play, () => frame ? pause() : play());
-      const restart = button("button", words.restart, () => {
+      const toggle = button("button primary", words2.play, () => frame ? pause() : play());
+      const restart = button("button", words2.restart, () => {
         go(0);
         if (frame) before = performance.now();
       });
       function pause() {
         cancelAnimationFrame(frame);
         frame = 0;
-        toggle.textContent = words.play;
+        toggle.textContent = words2.play;
       }
       function tick(time) {
         go(current + Math.min(100, Math.max(0, time - before)) / 1e3 * pace);
@@ -2948,7 +2948,7 @@ ${table}
       function play() {
         if (current >= flight.seconds) go(0);
         before = performance.now();
-        toggle.textContent = words.pause;
+        toggle.textContent = words2.pause;
         frame = requestAnimationFrame(tick);
       }
       function settle() {
@@ -2976,30 +2976,30 @@ ${table}
     }
     return {
       async open({ id, title }) {
-        const words = replayWords[language2()];
+        const words2 = replayWords[language2()];
         const turn = ++opened2;
         const head = element("div", "replay-head");
-        const heading = element("h2", "", words.replay);
+        const heading = element("h2", "", words2.replay);
         heading.id = "replay-title";
         dialog.setAttribute("aria-labelledby", heading.id);
         const names = element("div", "");
         names.append(heading, element("p", "", title));
         head.append(
           names,
-          button("button", words.close, () => dialog.close())
+          button("button", words2.close, () => dialog.close())
         );
         const body = element("div", "replay-body");
-        const status2 = element("p", "replay-status", words.loading);
+        const status2 = element("p", "replay-status", words2.loading);
         status2.setAttribute("role", "status");
         body.append(status2);
         dialog.replaceChildren(head, body);
         dialog.showModal();
         try {
           const flight = readTrack(await load(id));
-          if (turn === opened2) show(flight, words, body);
+          if (turn === opened2) show(flight, words2, body);
         } catch {
           if (turn !== opened2) return;
-          status2.textContent = words.down;
+          status2.textContent = words2.down;
           status2.dataset.tone = "error";
         }
       },
@@ -3010,7 +3010,8 @@ ${table}
   // src/account/tickets.js
   var comingFlight = (journeys, now) => {
     const flown = new Set(journeys.map(({ reference: reference2 }) => reference2));
-    return ({ departsAt, status: status2, reference: reference2 }) => status2 !== "cancelled" && departsAt > now - DAY && !flown.has(reference2);
+    return ({ departsAt, status: status2, reference: reference2, course }) => status2 !== "cancelled" && departsAt > now - DAY && !flown.has(reference2) && // The flight is over, although its hours are not here yet (DA-FR-350).
+    !["landed", "uncredited"].includes(course?.state);
   };
   var nearestTicket = (tickets, journeys, now) => tickets.filter(comingFlight(journeys, now)).sort((left, right) => left.departsAt - right.departsAt)[0] ?? null;
   function ticketGroups(tickets, journeys, now) {
@@ -3045,6 +3046,219 @@ ${table}
         } catch {
         }
       }
+    };
+  }
+
+  // src/account/ticket-state.js
+  var words = {
+    ru: {
+      seat: "место",
+      booked: "оформлен",
+      left: "Вылет",
+      arrived: "Прилёт",
+      confirmed: [
+        "Подтверждён",
+        ({ seat }) => `Место ${seat} закреплено за вами. Если рейс изменится, придёт уведомление.`
+      ],
+      changed: [
+        "Подтверждён",
+        ({ seat }) => `Самолёт изменился, место ${seat} закреплено за вами без доплаты.`
+      ],
+      released: ["Вылет разрешён", "Проверка перед вылетом закончена, продажа билетов закрыта."],
+      flying: [
+        "В полёте",
+        ({ due }) => `${due ? `Прилёт около ${due}. ` : ""}Часы начислятся сами после прилёта.`
+      ],
+      landed: ["Прибыл", "Начисляем часы, обычно это занимает несколько минут."],
+      credited: ["Завершён", ({ time }) => `В SkyClub добавлено ${time}.`],
+      unseen: [
+        "Часы проверяются",
+        "Связь с VATSIM пропала. Когда самолёт появится снова, часы начислятся сами. Если прилёт не был виден, время подтвердит администратор."
+      ],
+      uncredited: [
+        "Завершён без часов",
+        "Прилёт подтвердить не удалось, поэтому часы за этот рейс не начислены."
+      ],
+      reversed: ["Начисление отменено", "Администратор отменил начисление часов за этот рейс."],
+      flight: [
+        "Отменён",
+        "Рейс отменён, билет больше не действует. Выберите другой рейс в «Расписании»."
+      ],
+      admin: [
+        "Отменён",
+        "Билет отменён администрацией Denis Aviation. Если есть вопросы, отправьте заявку на сайте."
+      ],
+      seats: [
+        "Отменён",
+        "Самолёт заменён на меньший, свободного места не осталось. Выберите другой рейс в «Расписании»."
+      ],
+      replaced: [
+        "Заменён",
+        ({ from, to }) => `Самолёт изменился${to && to !== from ? `: ${to} вместо ${from}` : ""}. Ваш новый билет стоит ниже, доплаты нет.`
+      ]
+    },
+    en: {
+      seat: "seat",
+      booked: "booked",
+      left: "Departed",
+      arrived: "Arrived",
+      confirmed: [
+        "Confirmed",
+        ({ seat }) => `Seat ${seat} is yours. If the flight changes, you will get a notice.`
+      ],
+      changed: [
+        "Confirmed",
+        ({ seat }) => `The aircraft has changed, seat ${seat} is yours at no extra cost.`
+      ],
+      released: [
+        "Cleared to depart",
+        "The check before departure is finished and ticket sales are closed."
+      ],
+      flying: [
+        "In flight",
+        ({ due }) => `${due ? `Arrival at about ${due}. ` : ""}Your hours are added by themselves after the arrival.`
+      ],
+      landed: ["Arrived", "We are adding your hours, this usually takes a few minutes."],
+      credited: ["Completed", ({ time }) => `${time} added to SkyClub.`],
+      unseen: [
+        "Hours being checked",
+        "The connection with VATSIM is lost. When the aircraft appears again, your hours are added by themselves. If the arrival was not seen, the administrator confirms the time."
+      ],
+      uncredited: [
+        "Completed without hours",
+        "The arrival could not be confirmed, so no hours were added for this flight."
+      ],
+      reversed: ["Credit reversed", "The administrator has reversed the hours of this flight."],
+      flight: [
+        "Cancelled",
+        "The flight is cancelled and the ticket is no longer valid. Choose another flight in “Flight schedule”."
+      ],
+      admin: [
+        "Cancelled",
+        "The administration of Denis Aviation has cancelled this ticket. If you have questions, send a request on the website."
+      ],
+      seats: [
+        "Cancelled",
+        "The new aircraft is smaller and no seat was left. Choose another flight in “Flight schedule”."
+      ],
+      replaced: [
+        "Replaced",
+        ({ from, to }) => `The aircraft has changed${to && to !== from ? `: ${to} instead of ${from}` : ""}. Your new ticket is below, at no extra cost.`
+      ]
+    },
+    it: {
+      seat: "posto",
+      booked: "emesso",
+      left: "Partenza",
+      arrived: "Arrivo",
+      confirmed: [
+        "Confermato",
+        ({ seat }) => `Il posto ${seat} è tuo. Se il volo cambia, riceverai un avviso.`
+      ],
+      changed: [
+        "Confermato",
+        ({ seat }) => `L’aereo è cambiato, il posto ${seat} è tuo senza costi aggiuntivi.`
+      ],
+      released: [
+        "Partenza autorizzata",
+        "Il controllo prima della partenza è finito e la vendita dei biglietti è chiusa."
+      ],
+      flying: [
+        "In volo",
+        ({ due }) => `${due ? `Arrivo verso le ${due}. ` : ""}Le ore si aggiungono da sole dopo l’arrivo.`
+      ],
+      landed: ["Arrivato", "Stiamo aggiungendo le ore, di solito bastano pochi minuti."],
+      credited: ["Completato", ({ time }) => `Aggiunte a SkyClub: ${time}.`],
+      unseen: [
+        "Ore in verifica",
+        "Il collegamento con VATSIM è perso. Quando l’aereo riappare, le ore si aggiungono da sole. Se l’arrivo non è stato visto, l’amministratore conferma l’orario."
+      ],
+      uncredited: [
+        "Completato senza ore",
+        "Non è stato possibile confermare l’arrivo, quindi per questo volo non ci sono ore."
+      ],
+      reversed: ["Accredito annullato", "L’amministratore ha annullato le ore di questo volo."],
+      flight: [
+        "Annullato",
+        "Il volo è cancellato e il biglietto non è più valido. Scegli un altro volo in «Orario voli»."
+      ],
+      admin: [
+        "Annullato",
+        "L’amministrazione di Denis Aviation ha annullato il biglietto. Per domande invia una richiesta sul sito."
+      ],
+      seats: [
+        "Annullato",
+        "Il nuovo aereo è più piccolo e non è rimasto un posto. Scegli un altro volo in «Orario voli»."
+      ],
+      replaced: [
+        "Sostituito",
+        ({ from, to }) => `L’aereo è cambiato${to && to !== from ? `: ${to} al posto di ${from}` : ""}. Il nuovo biglietto è qui sotto, senza costi aggiuntivi.`
+      ]
+    }
+  };
+  var signs = {
+    ok: "M4 12l5 5L20 6",
+    go: "M12 3v18M5 10l7-7 7 7",
+    fly: "M3 13l18-8-6 16-3-7z",
+    clock: "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18M12 7v5l3 2",
+    no: "M6 6l12 12M18 6L6 18",
+    swap: "M4 8h14l-4-4M20 16H6l4 4"
+  };
+  var looks = {
+    confirmed: ["ok", ""],
+    changed: ["ok", ""],
+    released: ["go", "good"],
+    flying: ["fly", ""],
+    landed: ["clock", "wait"],
+    credited: ["ok", "good"],
+    unseen: ["clock", "wait"],
+    uncredited: ["no", ""],
+    reversed: ["no", ""],
+    flight: ["no", "bad"],
+    admin: ["no", "bad"],
+    seats: ["no", "bad"],
+    replaced: ["swap", ""]
+  };
+  function stateOf(ticket, journey, next) {
+    if (journey) return journey.status === "credited" ? "credited" : "reversed";
+    if (ticket.status === "cancelled") {
+      if (next || ticket.cancelReason === "aircraft") return "replaced";
+      return ["admin", "seats"].includes(ticket.cancelReason) ? ticket.cancelReason : "flight";
+    }
+    if (ticket.course) return ticket.course.state;
+    if (ticket.released) return "released";
+    return ticket.replaces || ticket.airframeChange ? "changed" : "confirmed";
+  }
+  var clock2 = (time) => `${new Date(time).toISOString().slice(11, 16)} UTC`;
+  var day = (time, language2, month) => new Intl.DateTimeFormat(language2, { day: "numeric", month, timeZone: "UTC" }).format(time);
+  function ticketState(ticket, { journey, next, language: language2 }) {
+    const text = words[language2];
+    const key = stateOf(ticket, journey, next);
+    const { course, seat, departsAt } = ticket;
+    const [label2, line2] = text[key];
+    const [sign2, tone] = looks[key];
+    const when = {
+      flying: () => `${text.left} ${clock2(course.at)}`,
+      unseen: () => `${text.left} ${clock2(course.at)}`,
+      landed: () => `${text.arrived} ${clock2(course.at)}`,
+      credited: () => day(journey.blockOffAt, language2, "long"),
+      reversed: () => day(journey.blockOffAt, language2, "long"),
+      uncredited: () => day(course.at, language2, "long")
+    }[key];
+    const planned = departsAt ? `${day(departsAt, language2, "long")}, ${clock2(departsAt)}` : `${text.booked} ${day(ticket.confirmedAt, language2, "long")}`;
+    return {
+      key,
+      label: label2,
+      tone,
+      sign: signs[sign2],
+      facts: `${when ? when() : planned} · ${text.seat} ${seat}`,
+      line: typeof line2 === "string" ? line2 : line2({
+        seat,
+        due: course?.arrivesAt ? clock2(course.arrivesAt) : "",
+        time: journey ? flightTime(journey.durationMs, language2) : "",
+        from: ticket.aircraft,
+        to: next?.aircraft
+      })
     };
   }
 
@@ -3090,15 +3304,10 @@ ${table}
       toSchedule: "К расписанию",
       openPass: "Открыть талон",
       seat: "Место",
-      booked: "оформлен",
-      ticketActive: "Подтверждён",
-      ticketFlown: "Рейс завершён",
       pending: "Ожидает подтверждения",
       credited: "Подтверждён",
       reversed: "Начисление отменено",
       cancelled: "Отменён",
-      released: "Допущен к вылету",
-      replaced: "Замена борта",
       flights: "Завершённые рейсы",
       hours: "Часы полёта",
       distance: "Расстояние, км",
@@ -3128,15 +3337,10 @@ ${table}
       toSchedule: "To the schedule",
       openPass: "Open the pass",
       seat: "Seat",
-      booked: "booked",
-      ticketActive: "Confirmed",
-      ticketFlown: "Flight completed",
       pending: "Awaiting verification",
       credited: "Verified",
       reversed: "Credit reversed",
       cancelled: "Cancelled",
-      released: "Released for departure",
-      replaced: "New aircraft",
       flights: "Completed flights",
       hours: "Flight hours",
       distance: "Distance, km",
@@ -3166,15 +3370,10 @@ ${table}
       toSchedule: "All’orario",
       openPass: "Apri la carta",
       seat: "Posto",
-      booked: "emesso",
-      ticketActive: "Confermato",
-      ticketFlown: "Volo completato",
       pending: "In attesa di verifica",
       credited: "Verificato",
       reversed: "Accredito annullato",
       cancelled: "Annullato",
-      released: "Autorizzato alla partenza",
-      replaced: "Cambio aereo",
       flights: "Voli completati",
       hours: "Ore di volo",
       distance: "Distanza, km",
@@ -3199,9 +3398,9 @@ ${table}
     status.dataset.drawn = drawn;
     status.dataset.code = key;
     if (key === "loading") {
-      const words = node3("span", t(key));
-      words.className = "sr-only";
-      status.replaceChildren(words, waitingLines());
+      const words2 = node3("span", t(key));
+      words2.className = "sr-only";
+      status.replaceChildren(words2, waitingLines());
     } else status.textContent = key ? t(key) : "";
     status.dataset.tone = ["", "loading", "saved", "auth"].includes(key) ? "" : "error";
     for (const wait of waits) {
@@ -3216,6 +3415,16 @@ ${table}
     const element2 = document.createElement(tag);
     element2.textContent = value;
     return element2;
+  };
+  var sign = (d) => {
+    const ns = "http://www.w3.org/2000/svg";
+    const svg = document.createElementNS(ns, "svg");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("aria-hidden", "true");
+    const path = document.createElementNS(ns, "path");
+    path.setAttribute("d", d);
+    svg.append(path);
+    return svg;
   };
   var hours = (milliseconds) => new Intl.NumberFormat(language(), { maximumFractionDigits: 1 }).format(milliseconds / 36e5);
   var date = (milliseconds) => new Intl.DateTimeFormat(language(), { dateStyle: "medium", timeStyle: "short" }).format(
@@ -3280,12 +3489,12 @@ ${table}
     holder.append(svg);
   }
   var departureTime = (milliseconds) => {
-    const day = new Intl.DateTimeFormat(language(), {
+    const day2 = new Intl.DateTimeFormat(language(), {
       day: "numeric",
       month: "short",
       timeZone: "UTC"
     });
-    return `${day.format(milliseconds)}, ${new Date(milliseconds).toISOString().slice(11, 16)} UTC`;
+    return `${day2.format(milliseconds)}, ${new Date(milliseconds).toISOString().slice(11, 16)} UTC`;
   };
   var city = (code) => airportCity(code, language()) || code;
   function renderNearest() {
@@ -3395,45 +3604,32 @@ ${table}
       tickets.append(none);
     }
     const groups = ticketGroups(data.tickets, data.journeys, Date.now());
-    const day = new Intl.DateTimeFormat(language(), { day: "numeric", month: "short" });
     for (const ticket of groups.flat()) {
       const journey = data.journeys.find((item2) => item2.reference === ticket.reference);
       const route2 = `${ticket.departure} → ${ticket.arrival}`;
       const item = node3("li");
       const line2 = node3("div");
-      line2.append(
-        node3("strong", route2),
-        node3(
-          "span",
-          ticket.departsAt ? `${departureTime(ticket.departsAt)} · ${t("seat")} ${ticket.seat}` : `${t("seat")} ${ticket.seat} · ${t("booked")} ${day.format(ticket.confirmedAt)}`
-        )
-      );
+      const next = data.tickets.find(({ replaces }) => replaces === ticket.reference);
+      const state = ticketState(ticket, { journey, next, language: language() });
+      line2.append(node3("strong", route2), node3("span", state.facts));
       if (ticket.transfer) {
         const { airport, minutes } = ticket.transfer;
         const time = flightTime(minutes * 6e4, language());
         line2.append(node3("small", `${t("transfer")}: ${placeName(airport, language())}, ${time}`));
       }
-      const state = ticket.status === "cancelled" ? "cancelled" : journey?.status ?? "pending";
-      const chip = node3(
-        "span",
-        t(
-          state === "pending" && (ticket.replaces || ticket.airframeChange) ? "replaced" : { pending: "ticketActive", credited: "ticketFlown" }[state] ?? state
-        )
-      );
-      chip.className = "chip";
-      chip.dataset.tone = { pending: "good", cancelled: "bad" }[state] ?? "";
+      const chip = node3("span");
+      chip.className = "chip ticket-chip";
+      chip.dataset.tone = state.tone;
+      chip.append(sign(state.sign), state.label);
+      const meaning = node3("p", state.line);
+      meaning.className = "ticket-line";
       if (ticket.replacedBy) item.dataset.replaced = "";
       const open = node3("button", t("openTicket"));
       open.type = "button";
       open.className = "button";
       open.setAttribute("aria-label", `${t("openTicket")}: ${route2}, ${ticket.seat}`);
       open.dataset.ticketReference = ticket.reference;
-      if (ticket.released && state === "pending") {
-        const mark = node3("small", t("released"));
-        mark.className = "released";
-        line2.append(mark);
-      }
-      item.append(line2, chip);
+      item.append(line2, chip, meaning);
       if (journey?.replay) {
         const again = node3("button", replayWords[language()].replay);
         again.type = "button";
@@ -3578,6 +3774,7 @@ ${table}
     setStatus("loading");
     await api("/account/reconcile", {});
     const data = await api("/account");
+    readAt = Date.now();
     if (data.consentVersion !== POLICY_VERSION)
       await api("/account/consent", { version: POLICY_VERSION }).catch(() => {
       });
@@ -3600,6 +3797,19 @@ ${table}
     channels.refresh();
     setStatus("");
   }
+  var readAt = 0;
+  window.addEventListener("focus", async () => {
+    if (!lastData || Date.now() - readAt < 6e4) return;
+    readAt = Date.now();
+    const id = generation;
+    const data = await api("/account").catch(() => null);
+    if (!data || id !== generation) return;
+    const list = root.querySelector("[data-account-tickets]");
+    const pressed = list.contains(document.activeElement) && document.activeElement;
+    render(data);
+    if (pressed?.dataset.ticketReference)
+      list.querySelector(`[data-ticket-reference="${pressed.dataset.ticketReference}"]`)?.focus();
+  });
   async function start() {
     const config = await fetch("../booking-config.json", { cache: "no-store" }).then(
       (response) => response.json()

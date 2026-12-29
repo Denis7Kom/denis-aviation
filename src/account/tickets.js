@@ -1,7 +1,11 @@
 const comingFlight = (journeys, now) => {
   const flown = new Set(journeys.map(({ reference }) => reference));
-  return ({ departsAt, status, reference }) =>
-    status !== 'cancelled' && departsAt > now - DAY && !flown.has(reference);
+  return ({ departsAt, status, reference, course }) =>
+    status !== 'cancelled' &&
+    departsAt > now - DAY &&
+    !flown.has(reference) &&
+    // The flight is over, although its hours are not here yet (DA-FR-350).
+    !['landed', 'uncredited'].includes(course?.state);
 };
 
 // The ticket of the next flight, for the top of the cabinet (DA-FR-303).

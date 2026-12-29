@@ -7,6 +7,7 @@ import { withTransfers } from './connections.js';
 import { currentTicket } from './prebooking.js';
 import { SCHEDULE_PATH } from './schedule.js';
 import { CREDITS_PATH } from './tracker.js';
+import { ticketCourse } from './ticket-course.js';
 
 const referencePattern = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
 
@@ -96,7 +97,21 @@ export async function reconcileTicket(store, uid, reference) {
   return credited;
 }
 
-export async function accountData(store, uid) {
+// The state of the flight at every valid ticket whose hours are not credited yet (DA-FR-350).
+const withCourse = (store, tickets, journeys, flights, now) => {
+  const counted = new Set(journeys.map(({ reference }) => reference));
+  return Promise.all(
+    tickets.map(async (ticket) => {
+      if (ticket.status === 'cancelled' || counted.has(ticket.reference)) return ticket;
+      const flight = ticket.scheduled ? flights.find(({ id }) => id === ticket.id) : null;
+      const record = await store.get('flightHistory/' + (flight?.flight || ticket.id));
+      const course = ticketCourse(ticket, record, flight, now);
+      return course ? { ...ticket, course } : ticket;
+    }),
+  );
+};
+
+export async function accountData(store, uid, now = Date.now()) {
   const root = `reservationUsers/${uid}`;
   if ((await store.get(root))?.removing) throw new Error('removing');
   const tickets = await store.listDocuments(root + '/tickets');
@@ -107,13 +122,18 @@ export async function accountData(store, uid) {
   const [live, schedule] = coming
     ? await Promise.all([store.get('liveFlight/current'), store.get(SCHEDULE_PATH)])
     : [];
+  const flights = schedule?.flights ?? [];
+  const known = await withCourse(
+    store,
+    tickets.map((ticket) => currentTicket(ticket, live, flights)),
+    journeys,
+    flights,
+    now,
+  );
   return {
     nickname: profile?.nickname ?? '',
     consentVersion: profile?.consent?.version ?? '',
-    tickets: withTransfers(
-      tickets.map((ticket) => currentTicket(ticket, live, schedule?.flights ?? [])),
-      schedule?.flights ?? [],
-    ).sort((a, b) => b.confirmedAt - a.confirmedAt),
+    tickets: withTransfers(known, flights).sort((a, b) => b.confirmedAt - a.confirmedAt),
     journeys: journeys
       .map((journey) => (replays.has(journey.flight) ? { ...journey, replay: true } : journey))
       .sort((a, b) => b.blockOnAt - a.blockOnAt),
