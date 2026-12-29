@@ -6057,7 +6057,7 @@
       $("#airport-city").textContent = airportCity(a, lang);
       $("#airport-name").textContent = airportName(a, lang);
       $("#coordinates").textContent = Math.abs(a[6]).toFixed(2) + "° " + (a[6] < 0 ? "S" : "N") + " / " + Math.abs(a[7]).toFixed(2) + "° " + (a[7] < 0 ? "W" : "E");
-      $$("[data-airport]").forEach((b) => {
+      $$("#network-list [data-airport]").forEach((b) => {
         const i = Number(b.dataset.airport), x = airports[i];
         b.querySelector("span").textContent = airportLabel(x, lang);
         b.setAttribute("aria-pressed", String(i === airportIndex));

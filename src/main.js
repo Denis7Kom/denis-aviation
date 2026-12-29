@@ -400,7 +400,8 @@ import {
       Math.abs(a[7]).toFixed(2) +
       '° ' +
       (a[7] < 0 ? 'W' : 'E');
-    $$('[data-airport]').forEach((b) => {
+    // The network of the log and the votes name their airports by code, not by a place in this list.
+    $$('#network-list [data-airport]').forEach((b) => {
       const i = Number(b.dataset.airport),
         x = airports[i];
       b.querySelector('span').textContent = airportLabel(x, lang);

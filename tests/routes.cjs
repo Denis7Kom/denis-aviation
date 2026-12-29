@@ -73,6 +73,10 @@ const { readFileSync } = require('node:fs');
   assert.match(css, /#globe,\s*#route-globe \{[^}]*touch-action: pan-y/, 'a finger still scrolls');
   assert.match(css, /#network-box \{[^}]*height: 342px/, 'the list of airports keeps its height');
   assert.match(readFileSync('account/index.html', 'utf8'), /data-tickets-box\s+role="region"/);
+  assert(
+    !readFileSync('src/main.js', 'utf8').includes("$$('[data-airport]')"),
+    'a change of language touches only the list of airports',
+  );
   console.log('PASS: SID, route, STAR and the turned globe');
 })().catch((error) => {
   console.error(error);
