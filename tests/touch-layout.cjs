@@ -32,3 +32,10 @@ assert.match(css, /--text-min: 12px/);
 assert.match(css, /max-width: 640px/);
 assert.match(css, /min-width: 641px/);
 console.log('PASS: touch layouts, lighter photos, scripts only from the site and Google');
+
+// Every style of a page is stored for work without network under the same address.
+const worker = readFileSync('sw.js', 'utf8');
+for (const [, style] of readFileSync('index.html', 'utf8').matchAll(
+  /rel="stylesheet"\s+href="(?:\.\/)?([\w-]+\.css\?v=[^"]+)"/g,
+))
+  if (!style.startsWith('style.css')) assert.ok(worker.includes(`'./${style}'`), style);
