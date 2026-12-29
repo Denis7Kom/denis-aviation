@@ -16,7 +16,7 @@ const text = {
     cancel: 'Отменить рейс',
     complete: 'Завершить',
     remove: 'Удалить',
-    sure: 'Точно?',
+    withdraw: 'Снять с публикации',
     prepare: 'Подготовка',
     onward: 'Следующий участок',
     goesOn: (route, time) => `Продолжение рейса ${route}, стоянка ${time}`,
@@ -38,6 +38,23 @@ const text = {
       end: 'Билеты и места сохраняются. Уведомление о новом времени поступит по каналам, которые подключил пассажир: браузер, почта, Telegram.',
       sure: 'Подтвердить время',
     },
+    empty: {
+      title: 'Отмена рейса',
+      end: 'Билетов на этот рейс нет. Пассажиры увидят, что он отменён. Восстановить отменённый рейс нельзя.',
+      sure: 'Отменить рейс',
+    },
+    completion: {
+      title: 'Завершение рейса',
+      rows: ['Начало движения', 'Билетов'],
+      moment: 'Время прилёта, UTC',
+      end: 'Связь с VATSIM потеряна, посадку сайт не видел. Укажите время прилёта, и часы за этот рейс получат все пассажиры. Без времени рейс завершится без часов. Изменить это потом нельзя.',
+      sure: 'Завершить рейс',
+    },
+    removal: {
+      title: 'Удаление рейса',
+      end: 'Рейс исчезнет из «Моих рейсов» вместе с подготовкой. Билеты и часы пассажиров не изменятся. Вернуть его нельзя.',
+      sure: 'Удалить рейс',
+    },
     end: {
       title: 'Отмена рейса',
       lead: ({ flight }) => `Рейс ${flight}.`,
@@ -58,7 +75,7 @@ const text = {
     cancel: 'Cancel flight',
     complete: 'Complete',
     remove: 'Delete',
-    sure: 'Are you sure?',
+    withdraw: 'Withdraw',
     prepare: 'Prepare',
     onward: 'Next leg',
     goesOn: (route, time) => `Goes on from ${route}, ${time} on the ground`,
@@ -80,6 +97,23 @@ const text = {
       end: 'Tickets and seats are kept. Passengers will be notified of the new time through the channels they have turned on: browser, email, Telegram.',
       sure: 'Confirm the time',
     },
+    empty: {
+      title: 'Flight cancellation',
+      end: 'This flight has no tickets. Passengers will see that it is cancelled. A cancelled flight cannot be restored.',
+      sure: 'Cancel the flight',
+    },
+    completion: {
+      title: 'Completion of the flight',
+      rows: ['First movement', 'Tickets'],
+      moment: 'Arrival time, UTC',
+      end: 'The connection to VATSIM was lost and the site has not seen the landing. Enter the arrival time and all passengers get the hours of this flight. Without a time the flight is completed without hours. This cannot be changed later.',
+      sure: 'Complete the flight',
+    },
+    removal: {
+      title: 'Deletion of the flight',
+      end: 'The flight and its preparation leave “My flights”. Tickets and hours of the passengers do not change. It cannot be brought back.',
+      sure: 'Delete the flight',
+    },
     end: {
       title: 'Flight cancellation',
       lead: ({ flight }) => `Flight ${flight}.`,
@@ -100,7 +134,7 @@ const text = {
     cancel: 'Cancella volo',
     complete: 'Completa',
     remove: 'Elimina',
-    sure: 'Confermi?',
+    withdraw: 'Ritira',
     prepare: 'Prepara',
     onward: 'Prossima tratta',
     goesOn: (route, time) => `Prosegue da ${route}, a terra ${time}`,
@@ -122,6 +156,23 @@ const text = {
       end: 'Biglietti e posti restano validi. L’avviso del nuovo orario arriverà sui canali attivati dal passeggero: browser, email, Telegram.',
       sure: 'Conferma l’orario',
     },
+    empty: {
+      title: 'Cancellazione del volo',
+      end: 'Questo volo non ha biglietti. I passeggeri vedranno che è cancellato. Un volo cancellato non si può ripristinare.',
+      sure: 'Cancella il volo',
+    },
+    completion: {
+      title: 'Completamento del volo',
+      rows: ['Primo movimento', 'Biglietti'],
+      moment: 'Orario di arrivo, UTC',
+      end: 'Il collegamento con VATSIM è caduto e il sito non ha visto l’atterraggio. Indica l’orario di arrivo e tutti i passeggeri riceveranno le ore di questo volo. Senza orario il volo si chiude senza ore. Dopo non si può cambiare.',
+      sure: 'Completa il volo',
+    },
+    removal: {
+      title: 'Eliminazione del volo',
+      end: 'Il volo e la sua preparazione spariscono da «I miei voli». Biglietti e ore dei passeggeri non cambiano. Non si può recuperare.',
+      sure: 'Elimina il volo',
+    },
     end: {
       title: 'Cancellazione del volo',
       lead: ({ flight }) => `Volo ${flight}.`,
@@ -131,17 +182,28 @@ const text = {
     },
   },
 };
+// What the owner may do with a flight in each state (DA-FR-336). A flight with tickets is not
+// withdrawn, only cancelled; one that VATSIM still sees ends by itself (DA-FR-332).
 const actionsOf = {
   draft: ['edit', 'publish', 'prepare', 'onward', 'remove'],
   scheduled: ['edit', 'publish', 'prepare', 'onward', 'cancel', 'remove'],
-  published: ['edit', 'prepare', 'onward', 'cancel', 'remove'],
+  published: ['edit', 'prepare', 'onward', 'withdraw', 'cancel'],
   departed: ['onward', 'complete', 'cancel'],
   completed: ['remove'],
   cancelled: ['remove'],
 };
-const CONFIRMED = ['cancel', 'complete', 'remove'];
+const allowed = (flight) => (name) =>
+  !(flight.tickets && name === 'withdraw') &&
+  !(flight.flying && ['complete', 'cancel'].includes(name));
 const finished = ({ status }) => ['completed', 'cancelled'].includes(status);
 const stamp = (time) => new Date(time).toISOString();
+const when = (time) =>
+  new Intl.DateTimeFormat(language(), {
+    dateStyle: 'long',
+    timeStyle: 'short',
+    hourCycle: 'h23',
+    timeZone: 'UTC',
+  }).format(time) + ' UTC';
 const MINUTE = 60_000;
 const TURNAROUND = 60 * MINUTE;
 const STEP = 5 * MINUTE;
@@ -175,6 +237,8 @@ export function createSchedule(card, send, { showAboard, prepare, changed }) {
   const field = form.elements;
   let flights = [];
   let editing = '';
+  // Grows with every answer of the service, so that an older list never replaces a newer one.
+  let version = 0;
   field.aircraft.append(
     ...Object.entries(aircraftTypes).map(([code, name]) => new Option(name + ' · ' + code, code)),
   );
@@ -226,13 +290,6 @@ export function createSchedule(card, send, { showAboard, prepare, changed }) {
     const time = action === 'save' ? Date.parse(`${input.date}T${input.time}Z`) : known.departsAt;
     // Without another aircraft the service asks about the new time only (DA-FR-198).
     const words = labels[action === 'save' && moved === undefined ? 'time' : action];
-    const format = new Intl.DateTimeFormat(language(), {
-      dateStyle: 'long',
-      timeStyle: 'short',
-      hourCycle: 'h23',
-      timeZone: 'UTC',
-    });
-    const when = (value) => format.format(value) + ' UTC';
     const route = `${known.departure} → ${known.arrival}`;
     const times = [
       [labels.time.rows[0], when(time)],
@@ -261,8 +318,29 @@ export function createSchedule(card, send, { showAboard, prepare, changed }) {
     });
   }
 
+  // What cannot be taken back is asked in a window that names the consequences (DA-FR-336).
+  function warn(name, { departure, arrival, departsAt, departedAt, tickets = 0 }) {
+    const { lead } = text[language()].end;
+    const { rows, moment, ...words } = text[language()][name];
+    return confirm({
+      ...words,
+      lead: lead({ flight: `${departure} → ${arrival}, ${when(departsAt)}` }),
+      back: text[language()].back,
+      ...(name === 'completion'
+        ? {
+            facts: [
+              [rows[0], when(departedAt)],
+              [rows[1], tickets],
+            ],
+            moment: { label: moment, min: departedAt + MINUTE, max: Date.now() },
+          }
+        : {}),
+    });
+  }
+
   async function run(action, input, done) {
     let question = null;
+    version += 1;
     card.inert = true;
     try {
       const result = await send({ action, ...input });
@@ -323,41 +401,39 @@ export function createSchedule(card, send, { showAboard, prepare, changed }) {
         ...{ date: ready.slice(0, 10), time: ready.slice(11, 16) },
       });
     },
-    publish: (flight) =>
-      run(
-        'save',
-        {
-          ...flight,
-          status: 'published',
-          date: stamp(flight.departsAt).slice(0, 10),
-          time: stamp(flight.departsAt).slice(11, 16),
-        },
-        'saved',
-      ),
-    cancel: async ({ id, tickets }) =>
-      (!tickets || (await ask('end', { id }, { tickets }))) &&
-      run('end', { id, status: 'cancelled', confirmed: tickets }, 'saved'),
-    complete: ({ id }) => run('end', { id, status: 'completed' }, 'saved'),
-    remove: ({ id }) => run('remove', { id }, 'saved'),
+    publish: (flight) => restate(flight, 'published'),
+    withdraw: (flight) => restate(flight, 'draft'),
+    cancel: async (flight) => {
+      const { id, tickets } = flight;
+      const sure = tickets ? await ask('end', { id }, { tickets }) : await warn('empty', flight);
+      return sure && run('end', { id, status: 'cancelled', confirmed: tickets }, 'saved');
+    },
+    complete: async (flight) => {
+      const answer = await warn('completion', flight);
+      const landed = answer.time ? { blockOnAt: answer.time } : {};
+      return answer && run('end', { id: flight.id, status: 'completed', ...landed }, 'saved');
+    },
+    remove: async (flight) =>
+      (await warn('removal', flight)) && run('remove', { id: flight.id }, 'saved'),
   };
+
+  function restate(flight, state) {
+    const [date, time] = [
+      stamp(flight.departsAt).slice(0, 10),
+      stamp(flight.departsAt).slice(11, 16),
+    ];
+    return run('save', { ...flight, status: state, date, time }, 'saved');
+  }
 
   function button(name, flight, labels) {
     const node = element('button', 'button', labels[name]);
     node.type = 'button';
+    node.dataset.action = name;
     const route = flight.departure + ' → ' + flight.arrival;
     node.setAttribute('aria-label', labels[name] + ': ' + route);
     node.addEventListener('click', async () => {
       if (name === 'aboard') return showAboard(flight.id);
       if (name === 'prepare') return prepare(flight.id, node);
-      // The second press confirms what cannot be taken back; tickets are named in a window.
-      const asks = name === 'cancel' && flight.tickets;
-      if (CONFIRMED.includes(name) && !asks && !node.dataset.sure) {
-        node.dataset.sure = 'true';
-        node.textContent = labels.sure;
-        node.setAttribute('aria-label', labels[name] + ': ' + route + '. ' + labels.sure);
-        node.addEventListener('blur', render, { once: true });
-        return;
-      }
       if ((await act[name](flight)) && !add.hidden) add.focus();
     });
     return node;
@@ -378,11 +454,15 @@ export function createSchedule(card, send, { showAboard, prepare, changed }) {
         const { departsAt, departure, arrival, aircraft, callsign, status: state } = flight;
         const row = element('li', 'plan', '');
         row.dataset.state = state;
+        row.dataset.flight = flight.id;
         const when = day.format(departsAt) + ' · ' + stamp(departsAt).slice(11, 16) + ' UTC';
         const before = flightBefore(flight, flights);
         const extra = [aircraftName(aircraft), flight.registration, callsign, flight.note];
         const buttons = element('div', 'admin-buttons', '');
-        const names = [...actionsOf[state], ...(flight.tickets ? ['aboard'] : [])];
+        const names = [
+          ...actionsOf[state].filter(allowed(flight)),
+          ...(flight.tickets ? ['aboard'] : []),
+        ];
         buttons.append(...names.map((name) => button(name, flight, labels)));
         const sold = flight.tickets ? `${labels.tickets}: ${flight.tickets}` : '';
         row.append(
@@ -436,6 +516,7 @@ export function createSchedule(card, send, { showAboard, prepare, changed }) {
       list.replaceChildren();
     },
     show(loaded) {
+      version += 1;
       flights = loaded;
       note(status, '');
       render();
@@ -450,6 +531,22 @@ export function createSchedule(card, send, { showAboard, prepare, changed }) {
       field.airframe.value = chosen;
     },
     fail: () => note(status, 'partDown'),
+    // The list follows the flights by itself (DA-FR-336): the form, an open window and the place of
+    // the keyboard stay as they are.
+    async refresh(read) {
+      const before = version;
+      const { flights: loaded } = await read();
+      const busy = version !== before || card.inert || document.querySelector('dialog[open]');
+      if (busy || JSON.stringify(loaded) === JSON.stringify(flights)) return;
+      flights = loaded;
+      const focused = list.contains(document.activeElement) ? document.activeElement : null;
+      const { flight } = focused?.closest('[data-flight]')?.dataset ?? {};
+      render();
+      if (!focused) return;
+      const row = [...list.children].find((item) => item.dataset.flight === flight);
+      const same = row?.querySelector(`[data-action="${focused.dataset.action}"]`);
+      (same ?? row?.querySelector('button') ?? add).focus({ preventScroll: true });
+    },
   };
 }
 
@@ -468,4 +565,10 @@ const scheduleErrors = {
   airframe: 'scheduleAirframe',
   stored: 'scheduleStored',
   airframeType: 'scheduleAirframeType',
+  filedType: 'scheduleFiledType',
+  flying: 'scheduleFlying',
+  departed: 'scheduleFlying',
+  published: 'schedulePublished',
+  crediting: 'scheduleCrediting',
+  arrival: 'scheduleArrival',
 };

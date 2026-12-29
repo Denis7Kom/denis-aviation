@@ -23,16 +23,29 @@ export const sheetsOf = (saved) => (Array.isArray(saved?.sheets) ? saved.sheets 
 const seatsPath = (id) => 'reservationFlights/' + id + '/seats';
 
 // What a release is signed for. When any of it changes, the release is no longer valid.
-const signedFor = (flight, tickets, plan) => ({
+const signedFor = (flight, seats, plan) => ({
   time: flight.departsAt,
   route: flight.departure + flight.arrival,
   type: flight.aircraft,
   registration: flight.registration ?? '',
-  tickets,
+  // The tickets themselves: another passenger in place of a cancelled one is a change (DA-FR-335).
+  tickets: seats
+    .map(({ reference }) => String(reference).slice(0, 8))
+    .sort()
+    .join(' '),
   plan: plan?.generatedAt ?? 0,
 });
-const changed = (signed, facts) =>
-  Object.keys(facts).filter((key) => signed.for[key] !== facts[key]);
+function changed(signed, facts) {
+  const before = signed.for;
+  const count = facts.tickets ? facts.tickets.split(' ').length : 0;
+  return Object.keys(facts).filter((key) => {
+    if (key !== 'tickets') return before[key] !== facts[key];
+    // Another type issues every ticket anew: the type is the reason that is named.
+    if (before.type !== facts.type) return false;
+    // A release signed before DA-FR-335 holds the number of the tickets.
+    return before.tickets !== (typeof before.tickets === 'number' ? count : facts.tickets);
+  });
+}
 
 const planFor = (plan) =>
   plan && {
@@ -55,7 +68,7 @@ function document({ flight, plan, fleet, live, seats, sheet, now }) {
   const airframe = aircraftOf(fleet).find((item) => item.id === flight.airframe);
   const tickets = seats.length;
   const signed = sheet?.signed;
-  const withdrawn = signed ? changed(signed, signedFor(flight, tickets, plan)) : [];
+  const withdrawn = signed ? changed(signed, signedFor(flight, seats, plan)) : [];
   const { id, departsAt, departure, arrival, aircraft, registration = '', callsign } = flight;
   return {
     flight: { id, departsAt, departure, arrival, aircraft, registration, callsign },
@@ -165,7 +178,7 @@ export async function fillChecklist(store, by, input, now) {
         at: now,
         by: by.uid,
         name: by.name,
-        for: signedFor(flight, seats.length, plan),
+        for: signedFor(flight, seats, plan),
       };
     } else if (action === 'save' && previous?.signed)
       // The page still says why the release is gone, and nothing can bring it back.
@@ -193,6 +206,16 @@ export async function fillChecklist(store, by, input, now) {
   });
 }
 
+// Is this flight released? Read inside the transaction of a purchase (DA-FR-335).
+export async function releasedFlight(tx, flight) {
+  const [saved] = flight ? await tx.get(CHECKLIST_PATH) : [];
+  const signed = sheetsOf(saved).find(({ id }) => id === flight.id)?.signed;
+  if (!signed || signed.void) return false;
+  const [plan] = await tx.get(briefingPath(flight.id));
+  const seats = await tx.list(seatsPath(flight.id));
+  return !changed(signed, signedFor(flight, seats, plan)).length;
+}
+
 // The flights whose release is valid now, each with who has signed it and when (DA-FR-287, 288). It
 // stays valid on the way (DA-FR-322). Without a signature it costs one read.
 export async function released(store) {
@@ -210,7 +233,7 @@ export async function released(store) {
         store.listDocuments(seatsPath(sheet.id)),
       ]);
       const { at, name } = sheet.signed;
-      return changed(sheet.signed, signedFor(flight, seats.length, plan)).length
+      return changed(sheet.signed, signedFor(flight, seats, plan)).length
         ? null
         : [sheet.id, { at, name }];
     }),

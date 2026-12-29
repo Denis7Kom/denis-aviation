@@ -247,6 +247,14 @@ const statuses = {
   completed: ['Завершена', 'Completed', 'Completata'],
   cancelled: ['Отменена', 'Cancelled', 'Annullata'],
 };
+// Where the administrator may lead a request (DA-FR-338): never back to «Новая», and «Завершена» and
+// «Отменена» are final. The database rules hold the same table.
+const nextStatuses = {
+  new: ['review', 'confirmed', 'declined'],
+  review: ['confirmed', 'declined'],
+  confirmed: ['review', 'declined', 'completed'],
+  declined: ['review'],
+};
 function displayDate(value) {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value || ''));
   return match ? `${match[3]}-${match[2]}-${match[1]}` : String(value || '');
@@ -1837,14 +1845,14 @@ function renderList(snapshot) {
       label.className = 'request-status-control';
       span.textContent = text('Статус', 'Status');
       for (const [value, labels] of Object.entries(statuses)) {
-        if (value === 'cancelled' && d.status !== 'cancelled') continue;
+        if (value !== d.status && !nextStatuses[d.status]?.includes(value)) continue;
         const option = document.createElement('option');
         option.value = value;
         option.textContent = labels[language === 'it' ? 2 : language === 'en' ? 1 : 0];
         select.append(option);
       }
       select.value = d.status;
-      if (d.status === 'cancelled') select.disabled = true;
+      select.disabled = !nextStatuses[d.status];
       select.addEventListener('change', async () => {
         const selectedStatus = select.value;
         card.dataset.status = selectedStatus;
@@ -1861,7 +1869,7 @@ function renderList(snapshot) {
             'list',
           );
         } finally {
-          select.disabled = false;
+          select.disabled = !nextStatuses[d.status];
         }
       });
       label.append(span, select);

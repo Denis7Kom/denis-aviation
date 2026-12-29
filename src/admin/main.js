@@ -215,6 +215,16 @@ async function loadSchedule(id) {
   }
 }
 
+// A failed refresh changes nothing: the next one comes in a minute.
+const refreshSchedule = (id) =>
+  schedule
+    .refresh(async () => {
+      const loaded = await api('/admin/schedule');
+      if (id !== generation) throw new Error('late');
+      return loaded;
+    })
+    .catch(() => {});
+
 async function loadFleet(id) {
   try {
     // A dispatcher without the right to the fleet takes the public list for the form of a flight.
@@ -494,6 +504,7 @@ const refresh = () => {
   if (!owner || document.hidden) return;
   if (may('passengers')) loadAboard(generation);
   if (may('checklist')) checklist.refresh();
+  if (may('schedule')) refreshSchedule(generation);
 };
 setInterval(refresh, REFRESH);
 document.addEventListener('visibilitychange', refresh);

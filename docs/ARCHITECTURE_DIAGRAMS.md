@@ -92,6 +92,82 @@ stateDiagram-v2
 
 This simplified state model is proposed. Exact phases, permitted transitions and evidence thresholds require design approval. Offline display is not a terminal flight state. See RAD and TCS-LIVE-02 for phase-specific gate and weather behavior.
 
+## Flight of the planner: states and actions
+
+DA-FR-184, 188, 330 to 337. Texts on the arrows in quotation marks are buttons of «Админка»; the others happen by themselves.
+
+```mermaid
+stateDiagram-v2
+    state "Черновик" as Draft
+    state "Запланирован" as Scheduled
+    state "Опубликован, продажа открыта" as Published
+    state "Допущен, продажа закрыта" as Released
+    state "В полёте" as Departed
+    state "Связь потеряна" as Lost
+    state "Завершён" as Completed
+    state "Отменён" as Cancelled
+    [*] --> Draft
+    Draft --> Scheduled: «Изменить»
+    Draft --> Published: «Опубликовать»
+    Scheduled --> Published: «Опубликовать»
+    Published --> Draft: «Снять с публикации», без билетов
+    Published --> Released: «Допущен»
+    Released --> Published: Допуск снят или рейс изменён
+    Published --> Departed: Начало движения
+    Released --> Departed: Начало движения
+    Departed --> Completed: Прилёт, часы начислены
+    Departed --> Lost: 10 минут без связи
+    Lost --> Departed: Снова виден в воздухе, до 12 часов
+    Lost --> Completed: «Завершить», с часами или без
+    Lost --> Cancelled: «Отменить рейс»
+    Scheduled --> Cancelled: «Отменить рейс» или 3 часа без вылета
+    Published --> Cancelled: «Отменить рейс» или 3 часа без вылета
+    Released --> Cancelled: «Отменить рейс»
+```
+
+| Button               | Offered when                                     | Tickets                                    | Passengers are told    | Asked first              |
+| -------------------- | ------------------------------------------------ | ------------------------------------------ | ---------------------- | ------------------------ |
+| «Опубликовать»       | Draft, scheduled                                 | The sale opens                             | Those who asked for it | No                       |
+| «Снять с публикации» | Published without tickets                        | The sale closes                            | No                     | No                       |
+| «Изменить»: time     | Before the departure                             | Stay, new time                             | Yes                    | Window, if there are any |
+| «Изменить»: type     | Before the departure, not against the filed type | Replaced by new ones                       | Yes                    | Window, if there are any |
+| «Изменить»: route    | Before the departure, without tickets            | None                                       | No                     | No                       |
+| «Допущен»            | Before the departure, checklist complete         | The sale closes, green stamp               | No                     | The checklist itself     |
+| «Отменить рейс»      | Before the departure, or contact lost            | «Отменён»                                  | Yes                    | Window                   |
+| «Завершить»          | Contact lost                                     | Hours to the arrival time entered, or none | No                     | Window with the time     |
+| «Удалить»            | Draft, scheduled, completed, cancelled           | Not changed                                | No                     | Window                   |
+
+One flight has one identifier in the planner, in VATSIM and on the ticket. A change that makes the filed plan another flight gives the plan a new identifier, so that the two never disagree (DA-FR-331).
+
+## Request: statuses
+
+DA-FR-338. The passenger cancels; every other step is the administrator's.
+
+```mermaid
+stateDiagram-v2
+    state "Новая" as New
+    state "Рассматривается" as Review
+    state "Подтверждена" as Confirmed
+    state "Отклонена" as Declined
+    state "Завершена" as Completed
+    state "Отменена" as Cancelled
+    [*] --> New
+    New --> Review
+    New --> Confirmed
+    New --> Declined
+    Review --> Confirmed
+    Review --> Declined
+    Confirmed --> Review
+    Confirmed --> Declined
+    Confirmed --> Completed
+    Declined --> Review
+    New --> Cancelled
+    Review --> Cancelled
+    Confirmed --> Cancelled
+    Completed --> [*]
+    Cancelled --> [*]
+```
+
 ## TO-BE: actors and use cases
 
 ```mermaid

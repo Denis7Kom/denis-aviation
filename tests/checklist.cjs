@@ -103,7 +103,12 @@ const { bookingWorld } = require('./helpers/booking-world.cjs');
 
   // TCS-CHECK-03.
   const cases = {
-    tickets: async (x) => assert.equal((await x.w.buy('dan', x.flight.id, '10D')).status, 200),
+    tickets: async (x) => {
+      // The release closes the sale (DA-FR-335): only a cancellation changes the tickets.
+      assert.equal((await x.w.buy('dan', x.flight.id, '10D')).status, 400);
+      const [{ reference }] = await x.w.valid('anna');
+      assert.equal((await x.w.call('/admin/ticket/cancel', 'owner', { reference })).status, 200);
+    },
     time: (x) => x.w.publish({ ...x.flight, time: '15:00', confirmed: 3 }),
     type: (x) => x.w.publish({ ...x.flight, aircraft: 'A320', confirmed: 3 }),
     registration: async (x) => {

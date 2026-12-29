@@ -204,9 +204,9 @@
           });
         });
         message(
-          "Полёт закрыт без подтверждённого завершения",
-          "Flight closed without completion",
-          "Volo chiuso senza completamento"
+          "Полёт закрыт. Засчитать часы или нет, решите кнопкой «Завершить» в «Моих рейсах»",
+          "The flight is closed. Decide about the hours with “Complete” in “My flights”",
+          "Volo chiuso. Decidi se contare le ore con «Completa» in «I miei voli»"
         );
       } catch {
         message(
@@ -3179,7 +3179,12 @@
 
   // src/admin/confirm.js
   var dialog = document.querySelector("[data-plan-dialog]");
-  function confirm({ title, lead, facts, end, sure, back }) {
+  var SETTLE_MS = 500;
+  var opened = 0;
+  dialog.querySelector("form").addEventListener("submit", (event) => {
+    if (performance.now() - opened < SETTLE_MS) event.preventDefault();
+  });
+  function confirm({ title, lead = "", facts = [], end, sure, back, moment: moment2 }) {
     const part2 = (name) => dialog.querySelector("[data-plan-" + name + "]");
     const texts = { title, lead, end, sure, back };
     for (const [name, value] of Object.entries(texts)) part2(name).textContent = value;
@@ -3194,11 +3199,27 @@
         return row;
       })
     );
+    const field = part2("moment");
+    const input = field.querySelector("input");
+    field.hidden = !moment2;
+    input.disabled = !moment2;
+    input.value = "";
+    if (moment2) {
+      field.querySelector("span").textContent = moment2.label;
+      for (const edge of ["min", "max"])
+        input[edge] = new Date(moment2[edge]).toISOString().slice(0, 16);
+    }
     dialog.returnValue = "";
     dialog.showModal();
+    opened = performance.now();
     enter(dialog);
     return new Promise((resolve) => {
-      dialog.addEventListener("close", () => resolve(dialog.returnValue === "sure"), { once: true });
+      const answer = () => {
+        const agreed = dialog.returnValue === "sure";
+        if (!agreed || !moment2) return resolve(agreed);
+        resolve({ time: input.value ? Date.parse(input.value.slice(0, 16) + ":00Z") : 0 });
+      };
+      dialog.addEventListener("close", answer, { once: true });
     });
   }
 
@@ -3296,7 +3317,12 @@
       scheduleClosed: "Этот рейс уже изменился. Обновите страницу.",
       scheduleFull: "В списке 200 рейсов. Удалите старые.",
       scheduleSoldRoute: ({ tickets }) => `На этот рейс продано билетов: ${tickets}. Маршрут изменить нельзя: отмените рейс и создайте новый.`,
-      scheduleSold: ({ tickets }) => `На этот рейс продано билетов: ${tickets}. Его нельзя снять с продажи или удалить, можно только отменить.`
+      scheduleSold: ({ tickets }) => `На этот рейс продано билетов: ${tickets}. Его нельзя снять с продажи или удалить, можно только отменить.`,
+      scheduleFiledType: ({ aircraft }) => `В VATSIM подан план с типом ${aircraft}. Сначала измените тип в плане VATSIM, потом здесь.`,
+      scheduleFlying: "VATSIM видит этот полёт. Он завершится сам, часы начислятся после прилёта.",
+      schedulePublished: "Рейс опубликован. Сначала снимите его с публикации или отмените.",
+      scheduleCrediting: "Пассажирам начисляются часы за этот рейс. Удалите его через несколько минут.",
+      scheduleArrival: "Проверьте время прилёта: UTC, после начала движения и не позже этой минуты."
     },
     en: {
       loading: "Loading…",
@@ -3390,7 +3416,12 @@
       scheduleClosed: "This flight has changed already. Reload the page.",
       scheduleFull: "The list holds 200 flights. Delete old ones.",
       scheduleSoldRoute: ({ tickets }) => `Tickets sold for this flight: ${tickets}. The route cannot change: cancel the flight and make a new one.`,
-      scheduleSold: ({ tickets }) => `Tickets sold for this flight: ${tickets}. It cannot be withdrawn or deleted, only cancelled.`
+      scheduleSold: ({ tickets }) => `Tickets sold for this flight: ${tickets}. It cannot be withdrawn or deleted, only cancelled.`,
+      scheduleFiledType: ({ aircraft }) => `The plan filed in VATSIM has the type ${aircraft}. Change the plan in VATSIM first, then here.`,
+      scheduleFlying: "VATSIM sees this flight. It ends by itself, and the hours come after arrival.",
+      schedulePublished: "The flight is published. Withdraw or cancel it first.",
+      scheduleCrediting: "The hours of this flight are being credited. Delete it in a few minutes.",
+      scheduleArrival: "Check the arrival time: UTC, after the first movement and not in the future."
     },
     it: {
       loading: "Caricamento…",
@@ -3484,7 +3515,12 @@
       scheduleClosed: "Questo volo è già cambiato. Ricarica la pagina.",
       scheduleFull: "L’elenco contiene 200 voli. Elimina quelli vecchi.",
       scheduleSoldRoute: ({ tickets }) => `Biglietti venduti per questo volo: ${tickets}. La rotta non può cambiare: cancella il volo e creane uno nuovo.`,
-      scheduleSold: ({ tickets }) => `Biglietti venduti per questo volo: ${tickets}. Non si può ritirare o eliminare, solo cancellare.`
+      scheduleSold: ({ tickets }) => `Biglietti venduti per questo volo: ${tickets}. Non si può ritirare o eliminare, solo cancellare.`,
+      scheduleFiledType: ({ aircraft }) => `Il piano inviato a VATSIM ha il tipo ${aircraft}. Cambia prima il piano in VATSIM, poi qui.`,
+      scheduleFlying: "VATSIM vede questo volo. Finirà da solo e le ore arriveranno dopo l’arrivo.",
+      schedulePublished: "Il volo è pubblicato. Prima ritiralo o cancellalo.",
+      scheduleCrediting: "Le ore di questo volo sono in accredito. Eliminalo tra qualche minuto.",
+      scheduleArrival: "Controlla l’orario di arrivo: UTC, dopo il primo movimento e non nel futuro."
     }
   };
   var language = () => copy[document.documentElement.lang] ? document.documentElement.lang : "ru";
@@ -3551,7 +3587,7 @@
       button2.setAttribute("aria-label", `${cancelTicket2}: ${row.seat}, ${row.passenger}`);
       button2.addEventListener("click", async () => {
         const { callsign, departure, arrival, departsAt } = data.flight;
-        const when = new Intl.DateTimeFormat(language(), {
+        const when2 = new Intl.DateTimeFormat(language(), {
           dateStyle: "long",
           timeStyle: "short",
           hourCycle: "h23",
@@ -3561,7 +3597,7 @@
         const seat = [row.seat, facts(row, layout).cabin].filter(Boolean).join(", ");
         const agreed = await confirm({
           ...words,
-          lead: words.lead(route2 + (departsAt ? `, ${when.format(departsAt)} UTC` : "")),
+          lead: words.lead(route2 + (departsAt ? `, ${when2.format(departsAt)} UTC` : "")),
           facts: [row.passenger, seat, row.reference].map((value, i) => [words.rows[i], value])
         });
         if (!agreed) return;
@@ -4185,7 +4221,7 @@
     route: ["маршрут", "route", "rotta"],
     type: ["тип самолёта", "aircraft type", "tipo di aereo"],
     registration: ["борт", "registration", "marche"],
-    tickets: ["число билетов", "number of tickets", "numero di biglietti"],
+    tickets: ["список билетов", "list of tickets", "elenco dei biglietti"],
     plan: ["план полёта", "flight plan", "piano di volo"]
   };
   var STATES = {
@@ -4238,7 +4274,7 @@
       (name) => card.querySelector(`[data-checklist-${name}]`)
     );
     let rows = [];
-    let opened = "";
+    let opened2 = "";
     let view = null;
     let sheet = { done: [], remark: "", updatedAt: 0 };
     let mayRelease = false;
@@ -4279,14 +4315,14 @@
       sending = null;
     }
     async function send(action) {
-      const id = opened;
+      const id = opened2;
       const { done: done2, aboard: aboard2, fuel, remark, updatedAt } = sheet;
       const saved = await api2("/admin/checklist", {
         ...{ id, action, done: done2, remark, updatedAt },
         ...aboard2 === void 0 ? {} : { aboard: aboard2 },
         ...fuel === void 0 ? {} : { fuel }
       });
-      if (id !== opened) return;
+      if (id !== opened2) return;
       const facts = ({ tickets, checks, plan: plan2 }) => JSON.stringify([tickets, checks, plan2]);
       const moved = facts(view) !== facts(saved);
       view = saved;
@@ -4304,7 +4340,7 @@
     async function fail(error) {
       const reason = codeOf(error);
       if (["changed", "released"].includes(reason)) {
-        await open2(opened, false);
+        await open2(opened2, false);
         return note2("changed");
       }
       if (["notFound", "closed"].includes(reason)) {
@@ -4338,7 +4374,7 @@
           const state = h("small", { "data-state": row.state }, known(STATES, row.state));
           const button2 = h(
             "button",
-            { type: "button", "aria-pressed": String(row.id === opened) },
+            { type: "button", "aria-pressed": String(row.id === opened2) },
             h("strong", {}, `${row.departure} → ${row.arrival}`),
             h(
               "span",
@@ -4712,20 +4748,20 @@
       return button2;
     }
     async function open2(id, loud = true) {
-      opened = id;
+      opened2 = id;
       dirty = false;
       clearTimeout(timer);
       drawList();
       if (loud) note2("loading");
       try {
         const loaded = await api2("/admin/checklist?flight=" + encodeURIComponent(id));
-        if (id !== opened || dirty) return;
+        if (id !== opened2 || dirty) return;
         view = loaded;
         sheet = loaded.sheet;
         draw2();
         if (loud) note2("");
       } catch (error) {
-        if (id === opened) await fail(error);
+        if (id === opened2) await fail(error);
       }
     }
     async function loadList() {
@@ -4741,7 +4777,7 @@
         try {
           await loadList();
           const [next] = rows;
-          if (next) await open2(rows.some(({ id }) => id === opened) ? opened : next.id);
+          if (next) await open2(rows.some(({ id }) => id === opened2) ? opened2 : next.id);
           else {
             paper.replaceChildren();
             note2("none");
@@ -4755,9 +4791,9 @@
       async refresh() {
         if (!view || dirty || sending || paper.contains(document.activeElement)) return;
         const before = JSON.stringify(view);
-        const id = opened;
+        const id = opened2;
         const loaded = await api2("/admin/checklist?flight=" + id).catch(() => null);
-        if (!loaded || id !== opened || dirty || sending || JSON.stringify(loaded) === before) return;
+        if (!loaded || id !== opened2 || dirty || sending || JSON.stringify(loaded) === before) return;
         view = loaded;
         sheet = loaded.sheet;
         draw2();
@@ -4767,7 +4803,7 @@
       wait() {
         rows = [];
         view = null;
-        opened = "";
+        opened2 = "";
         dirty = false;
         clearTimeout(timer);
         list.replaceChildren();
@@ -4931,9 +4967,36 @@
 
   // src/admin/fleet.js
   var text3 = {
-    ru: { edit: "Изменить", remove: "Удалить", sure: "Точно?" },
-    en: { edit: "Edit", remove: "Delete", sure: "Are you sure?" },
-    it: { edit: "Modifica", remove: "Elimina", sure: "Confermi?" }
+    ru: {
+      edit: "Изменить",
+      remove: "Удалить",
+      window: {
+        title: "Удаление борта",
+        end: "Борт исчезнет из авиапарка. Записи о прошлых рейсах останутся. Вернуть его можно, только добавив заново.",
+        sure: "Удалить борт",
+        back: "Вернуться"
+      }
+    },
+    en: {
+      edit: "Edit",
+      remove: "Delete",
+      window: {
+        title: "Deletion of the aircraft",
+        end: "The aircraft leaves the fleet. Records of past flights stay. To have it back you add it again.",
+        sure: "Delete the aircraft",
+        back: "Go back"
+      }
+    },
+    it: {
+      edit: "Modifica",
+      remove: "Elimina",
+      window: {
+        title: "Eliminazione dell’aereo",
+        end: "L’aereo lascia la flotta. I voli passati restano registrati. Per riaverlo bisogna aggiungerlo di nuovo.",
+        sure: "Elimina l’aereo",
+        back: "Indietro"
+      }
+    }
   };
   var errors2 = {
     registration: "fleetRegistration",
@@ -5030,18 +5093,10 @@
           const buttons = element3("div", "admin-buttons", "");
           buttons.append(
             button2("edit", item, labels2, () => open2(item)),
-            button2("remove", item, labels2, async (node2) => {
-              if (node2.dataset.sure) {
-                if (await run("remove", { id: item.id })) add.focus();
-                return;
-              }
-              node2.dataset.sure = "true";
-              node2.textContent = labels2.sure;
-              node2.setAttribute(
-                "aria-label",
-                `${labels2.remove}: ${item.registration}. ${labels2.sure}`
-              );
-              node2.addEventListener("blur", render, { once: true });
+            button2("remove", item, labels2, async () => {
+              const lead = `${item.registration}, ${aircraftName(item.aircraft)}.`;
+              if (!await confirm({ ...labels2.window, lead })) return;
+              if (await run("remove", { id: item.id })) add.focus();
             })
           );
           row.append(
@@ -5606,9 +5661,9 @@
     document.body.append(dialog2);
     let stop = () => {
     };
-    let opened = 0;
+    let opened2 = 0;
     dialog2.addEventListener("close", () => {
-      opened++;
+      opened2++;
       stop();
       dialog2.replaceChildren();
     });
@@ -5680,12 +5735,12 @@
           const open2 = await readLibrary();
           if (closed) return;
           map.replaceWith(place);
-          const opened2 = await open2(place, {
+          const opened3 = await open2(place, {
             ...{ flight, ends, plane: PLANE, still: !moves(), land: window.DK_LAND ?? [] },
             words: { ...words.worldTools, title: map.getAttribute("aria-label") }
           });
-          if (closed) return opened2.remove();
-          world = opened2;
+          if (closed) return opened3.remove();
+          world = opened3;
           world.move(moment(flight, current2));
           view.textContent = words.drawing;
           answer.textContent = "";
@@ -5770,7 +5825,7 @@
     return {
       async open({ id, title }) {
         const words = replayWords[language3()];
-        const turn = ++opened;
+        const turn = ++opened2;
         const head = element5("div", "replay-head");
         const heading = element5("h2", "", words.replay);
         heading.id = "replay-title";
@@ -5789,9 +5844,9 @@
         dialog2.showModal();
         try {
           const flight = readTrack(await load(id));
-          if (turn === opened) show(flight, words, body);
+          if (turn === opened2) show(flight, words, body);
         } catch {
-          if (turn !== opened) return;
+          if (turn !== opened2) return;
           status2.textContent = words.down;
           status2.dataset.tone = "error";
         }
@@ -6766,7 +6821,7 @@
       cancel: "Отменить рейс",
       complete: "Завершить",
       remove: "Удалить",
-      sure: "Точно?",
+      withdraw: "Снять с публикации",
       prepare: "Подготовка",
       onward: "Следующий участок",
       goesOn: (route2, time2) => `Продолжение рейса ${route2}, стоянка ${time2}`,
@@ -6788,6 +6843,23 @@
         end: "Билеты и места сохраняются. Уведомление о новом времени поступит по каналам, которые подключил пассажир: браузер, почта, Telegram.",
         sure: "Подтвердить время"
       },
+      empty: {
+        title: "Отмена рейса",
+        end: "Билетов на этот рейс нет. Пассажиры увидят, что он отменён. Восстановить отменённый рейс нельзя.",
+        sure: "Отменить рейс"
+      },
+      completion: {
+        title: "Завершение рейса",
+        rows: ["Начало движения", "Билетов"],
+        moment: "Время прилёта, UTC",
+        end: "Связь с VATSIM потеряна, посадку сайт не видел. Укажите время прилёта, и часы за этот рейс получат все пассажиры. Без времени рейс завершится без часов. Изменить это потом нельзя.",
+        sure: "Завершить рейс"
+      },
+      removal: {
+        title: "Удаление рейса",
+        end: "Рейс исчезнет из «Моих рейсов» вместе с подготовкой. Билеты и часы пассажиров не изменятся. Вернуть его нельзя.",
+        sure: "Удалить рейс"
+      },
       end: {
         title: "Отмена рейса",
         lead: ({ flight }) => `Рейс ${flight}.`,
@@ -6808,7 +6880,7 @@
       cancel: "Cancel flight",
       complete: "Complete",
       remove: "Delete",
-      sure: "Are you sure?",
+      withdraw: "Withdraw",
       prepare: "Prepare",
       onward: "Next leg",
       goesOn: (route2, time2) => `Goes on from ${route2}, ${time2} on the ground`,
@@ -6830,6 +6902,23 @@
         end: "Tickets and seats are kept. Passengers will be notified of the new time through the channels they have turned on: browser, email, Telegram.",
         sure: "Confirm the time"
       },
+      empty: {
+        title: "Flight cancellation",
+        end: "This flight has no tickets. Passengers will see that it is cancelled. A cancelled flight cannot be restored.",
+        sure: "Cancel the flight"
+      },
+      completion: {
+        title: "Completion of the flight",
+        rows: ["First movement", "Tickets"],
+        moment: "Arrival time, UTC",
+        end: "The connection to VATSIM was lost and the site has not seen the landing. Enter the arrival time and all passengers get the hours of this flight. Without a time the flight is completed without hours. This cannot be changed later.",
+        sure: "Complete the flight"
+      },
+      removal: {
+        title: "Deletion of the flight",
+        end: "The flight and its preparation leave “My flights”. Tickets and hours of the passengers do not change. It cannot be brought back.",
+        sure: "Delete the flight"
+      },
       end: {
         title: "Flight cancellation",
         lead: ({ flight }) => `Flight ${flight}.`,
@@ -6850,7 +6939,7 @@
       cancel: "Cancella volo",
       complete: "Completa",
       remove: "Elimina",
-      sure: "Confermi?",
+      withdraw: "Ritira",
       prepare: "Prepara",
       onward: "Prossima tratta",
       goesOn: (route2, time2) => `Prosegue da ${route2}, a terra ${time2}`,
@@ -6872,6 +6961,23 @@
         end: "Biglietti e posti restano validi. L’avviso del nuovo orario arriverà sui canali attivati dal passeggero: browser, email, Telegram.",
         sure: "Conferma l’orario"
       },
+      empty: {
+        title: "Cancellazione del volo",
+        end: "Questo volo non ha biglietti. I passeggeri vedranno che è cancellato. Un volo cancellato non si può ripristinare.",
+        sure: "Cancella il volo"
+      },
+      completion: {
+        title: "Completamento del volo",
+        rows: ["Primo movimento", "Biglietti"],
+        moment: "Orario di arrivo, UTC",
+        end: "Il collegamento con VATSIM è caduto e il sito non ha visto l’atterraggio. Indica l’orario di arrivo e tutti i passeggeri riceveranno le ore di questo volo. Senza orario il volo si chiude senza ore. Dopo non si può cambiare.",
+        sure: "Completa il volo"
+      },
+      removal: {
+        title: "Eliminazione del volo",
+        end: "Il volo e la sua preparazione spariscono da «I miei voli». Biglietti e ore dei passeggeri non cambiano. Non si può recuperare.",
+        sure: "Elimina il volo"
+      },
       end: {
         title: "Cancellazione del volo",
         lead: ({ flight }) => `Volo ${flight}.`,
@@ -6884,14 +6990,20 @@
   var actionsOf = {
     draft: ["edit", "publish", "prepare", "onward", "remove"],
     scheduled: ["edit", "publish", "prepare", "onward", "cancel", "remove"],
-    published: ["edit", "prepare", "onward", "cancel", "remove"],
+    published: ["edit", "prepare", "onward", "withdraw", "cancel"],
     departed: ["onward", "complete", "cancel"],
     completed: ["remove"],
     cancelled: ["remove"]
   };
-  var CONFIRMED = ["cancel", "complete", "remove"];
+  var allowed = (flight) => (name) => !(flight.tickets && name === "withdraw") && !(flight.flying && ["complete", "cancel"].includes(name));
   var finished = ({ status: status2 }) => ["completed", "cancelled"].includes(status2);
   var stamp = (time2) => new Date(time2).toISOString();
+  var when = (time2) => new Intl.DateTimeFormat(language(), {
+    dateStyle: "long",
+    timeStyle: "short",
+    hourCycle: "h23",
+    timeZone: "UTC"
+  }).format(time2) + " UTC";
   var MINUTE3 = 6e4;
   var TURNAROUND = 60 * MINUTE3;
   var STEP = 5 * MINUTE3;
@@ -6913,6 +7025,7 @@
     const field = form.elements;
     let flights = [];
     let editing = "";
+    let version = 0;
     field.aircraft.append(
       ...Object.entries(aircraftTypes).map(([code, name]) => new Option(name + " · " + code, code))
     );
@@ -6956,13 +7069,6 @@
       const known2 = flights.find(({ id }) => id === input.id);
       const time2 = action === "save" ? Date.parse(`${input.date}T${input.time}Z`) : known2.departsAt;
       const words = labels2[action === "save" && moved === void 0 ? "time" : action];
-      const format = new Intl.DateTimeFormat(language(), {
-        dateStyle: "long",
-        timeStyle: "short",
-        hourCycle: "h23",
-        timeZone: "UTC"
-      });
-      const when = (value) => format.format(value) + " UTC";
       const route2 = `${known2.departure} → ${known2.arrival}`;
       const times = [
         [labels2.time.rows[0], when(time2)],
@@ -6990,8 +7096,25 @@
         back: labels2.back
       });
     }
+    function warn(name, { departure, arrival, departsAt, departedAt, tickets = 0 }) {
+      const { lead } = text7[language()].end;
+      const { rows, moment: moment2, ...words } = text7[language()][name];
+      return confirm({
+        ...words,
+        lead: lead({ flight: `${departure} → ${arrival}, ${when(departsAt)}` }),
+        back: text7[language()].back,
+        ...name === "completion" ? {
+          facts: [
+            [rows[0], when(departedAt)],
+            [rows[1], tickets]
+          ],
+          moment: { label: moment2, min: departedAt + MINUTE3, max: Date.now() }
+        } : {}
+      });
+    }
     async function run(action, input, done2) {
       let question = null;
+      version += 1;
       card.inert = true;
       try {
         const result = await send({ action, ...input });
@@ -7042,36 +7165,36 @@
           ...{ date: ready.slice(0, 10), time: ready.slice(11, 16) }
         });
       },
-      publish: (flight) => run(
-        "save",
-        {
-          ...flight,
-          status: "published",
-          date: stamp(flight.departsAt).slice(0, 10),
-          time: stamp(flight.departsAt).slice(11, 16)
-        },
-        "saved"
-      ),
-      cancel: async ({ id, tickets }) => (!tickets || await ask("end", { id }, { tickets })) && run("end", { id, status: "cancelled", confirmed: tickets }, "saved"),
-      complete: ({ id }) => run("end", { id, status: "completed" }, "saved"),
-      remove: ({ id }) => run("remove", { id }, "saved")
+      publish: (flight) => restate(flight, "published"),
+      withdraw: (flight) => restate(flight, "draft"),
+      cancel: async (flight) => {
+        const { id, tickets } = flight;
+        const sure = tickets ? await ask("end", { id }, { tickets }) : await warn("empty", flight);
+        return sure && run("end", { id, status: "cancelled", confirmed: tickets }, "saved");
+      },
+      complete: async (flight) => {
+        const answer = await warn("completion", flight);
+        const landed = answer.time ? { blockOnAt: answer.time } : {};
+        return answer && run("end", { id: flight.id, status: "completed", ...landed }, "saved");
+      },
+      remove: async (flight) => await warn("removal", flight) && run("remove", { id: flight.id }, "saved")
     };
+    function restate(flight, state) {
+      const [date, time2] = [
+        stamp(flight.departsAt).slice(0, 10),
+        stamp(flight.departsAt).slice(11, 16)
+      ];
+      return run("save", { ...flight, status: state, date, time: time2 }, "saved");
+    }
     function button2(name, flight, labels2) {
       const node2 = element7("button", "button", labels2[name]);
       node2.type = "button";
+      node2.dataset.action = name;
       const route2 = flight.departure + " → " + flight.arrival;
       node2.setAttribute("aria-label", labels2[name] + ": " + route2);
       node2.addEventListener("click", async () => {
         if (name === "aboard") return showAboard(flight.id);
         if (name === "prepare") return prepare(flight.id, node2);
-        const asks = name === "cancel" && flight.tickets;
-        if (CONFIRMED.includes(name) && !asks && !node2.dataset.sure) {
-          node2.dataset.sure = "true";
-          node2.textContent = labels2.sure;
-          node2.setAttribute("aria-label", labels2[name] + ": " + route2 + ". " + labels2.sure);
-          node2.addEventListener("blur", render, { once: true });
-          return;
-        }
         if (await act[name](flight) && !add.hidden) add.focus();
       });
       return node2;
@@ -7091,15 +7214,19 @@
           const { departsAt, departure, arrival, aircraft, callsign, status: state } = flight;
           const row = element7("li", "plan", "");
           row.dataset.state = state;
-          const when = day.format(departsAt) + " · " + stamp(departsAt).slice(11, 16) + " UTC";
+          row.dataset.flight = flight.id;
+          const when2 = day.format(departsAt) + " · " + stamp(departsAt).slice(11, 16) + " UTC";
           const before = flightBefore(flight, flights);
           const extra = [aircraftName(aircraft), flight.registration, callsign, flight.note];
           const buttons = element7("div", "admin-buttons", "");
-          const names = [...actionsOf[state], ...flight.tickets ? ["aboard"] : []];
+          const names = [
+            ...actionsOf[state].filter(allowed(flight)),
+            ...flight.tickets ? ["aboard"] : []
+          ];
           buttons.append(...names.map((name) => button2(name, flight, labels2)));
           const sold = flight.tickets ? `${labels2.tickets}: ${flight.tickets}` : "";
           row.append(
-            element7("span", "plan-time", when),
+            element7("span", "plan-time", when2),
             element7("span", "plan-state", labels2[state]),
             element7("strong", "plan-route", departure + " → " + arrival),
             element7("span", "plan-type", extra.filter(Boolean).join(" · ")),
@@ -7145,6 +7272,7 @@
         list.replaceChildren();
       },
       show(loaded) {
+        version += 1;
         flights = loaded;
         note(status2, "");
         render();
@@ -7156,7 +7284,23 @@
         field.airframe.replaceChildren(field.airframe.options[0], ...options);
         field.airframe.value = chosen;
       },
-      fail: () => note(status2, "partDown")
+      fail: () => note(status2, "partDown"),
+      // The list follows the flights by itself (DA-FR-336): the form, an open window and the place of
+      // the keyboard stay as they are.
+      async refresh(read) {
+        const before = version;
+        const { flights: loaded } = await read();
+        const busy = version !== before || card.inert || document.querySelector("dialog[open]");
+        if (busy || JSON.stringify(loaded) === JSON.stringify(flights)) return;
+        flights = loaded;
+        const focused = list.contains(document.activeElement) ? document.activeElement : null;
+        const { flight } = focused?.closest("[data-flight]")?.dataset ?? {};
+        render();
+        if (!focused) return;
+        const row = [...list.children].find((item) => item.dataset.flight === flight);
+        const same = row?.querySelector(`[data-action="${focused.dataset.action}"]`);
+        (same ?? row?.querySelector("button") ?? add).focus({ preventScroll: true });
+      }
     };
   }
   var scheduleErrors = {
@@ -7173,7 +7317,13 @@
     soldRoute: "scheduleSoldRoute",
     airframe: "scheduleAirframe",
     stored: "scheduleStored",
-    airframeType: "scheduleAirframeType"
+    airframeType: "scheduleAirframeType",
+    filedType: "scheduleFiledType",
+    flying: "scheduleFlying",
+    departed: "scheduleFlying",
+    published: "schedulePublished",
+    crediting: "scheduleCrediting",
+    arrival: "scheduleArrival"
   };
 
   // src/admin/staff-requests.ts
@@ -7588,9 +7738,54 @@
 
   // src/admin/vote.js
   var text8 = {
-    ru: { plan: "Запланировать", end: "Завершить голосование", remove: "Удалить", sure: "Точно?" },
-    en: { plan: "Plan it", end: "End the vote", remove: "Delete", sure: "Are you sure?" },
-    it: { plan: "Pianifica", end: "Chiudi la votazione", remove: "Elimina", sure: "Confermi?" }
+    ru: {
+      ...{ plan: "Запланировать", end: "Завершить голосование", remove: "Удалить" },
+      back: "Вернуться",
+      windows: {
+        end: {
+          title: "Завершение голосования",
+          end: "Голосовать больше будет нельзя, пассажиры увидят итог. Открыть это голосование снова нельзя.",
+          sure: "Завершить голосование"
+        },
+        remove: {
+          title: "Удаление голосования",
+          end: "Голосование и все голоса исчезнут с сайта. Вернуть их нельзя.",
+          sure: "Удалить голосование"
+        }
+      }
+    },
+    en: {
+      ...{ plan: "Plan it", end: "End the vote", remove: "Delete" },
+      back: "Go back",
+      windows: {
+        end: {
+          title: "End of the vote",
+          end: "Nobody can vote any more and passengers see the result. This vote cannot be opened again.",
+          sure: "End the vote"
+        },
+        remove: {
+          title: "Deletion of the vote",
+          end: "The vote and all its votes leave the site. They cannot be brought back.",
+          sure: "Delete the vote"
+        }
+      }
+    },
+    it: {
+      ...{ plan: "Pianifica", end: "Chiudi la votazione", remove: "Elimina" },
+      back: "Indietro",
+      windows: {
+        end: {
+          title: "Chiusura della votazione",
+          end: "Non si potrà più votare e i passeggeri vedranno il risultato. Questa votazione non si può riaprire.",
+          sure: "Chiudi la votazione"
+        },
+        remove: {
+          title: "Eliminazione della votazione",
+          end: "La votazione e tutti i voti spariscono dal sito. Non si possono recuperare.",
+          sure: "Elimina la votazione"
+        }
+      }
+    }
   };
   var errors5 = {
     ...{ voteCount: "voteCount", voteTwice: "voteCount", airport: "scheduleAirport" },
@@ -7628,12 +7823,8 @@
       const labels2 = text8[language()];
       const node2 = element8("button", "button", labels2[action]);
       node2.type = "button";
-      node2.addEventListener("click", () => {
-        if (node2.dataset.sure) return run({ action });
-        node2.dataset.sure = "true";
-        node2.textContent = labels2.sure;
-        node2.setAttribute("aria-label", `${labels2[action]}. ${labels2.sure}`);
-        node2.addEventListener("blur", render, { once: true });
+      node2.addEventListener("click", async () => {
+        if (await confirm({ ...labels2.windows[action], back: labels2.back })) run({ action });
       });
       return node2;
     }
@@ -7870,6 +8061,12 @@
       if (id === generation) schedule.fail();
     }
   }
+  var refreshSchedule = (id) => schedule.refresh(async () => {
+    const loaded = await api("/admin/schedule");
+    if (id !== generation) throw new Error("late");
+    return loaded;
+  }).catch(() => {
+  });
   async function loadFleet(id) {
     try {
       const { aircraft } = await api(may("fleet") ? "/admin/fleet" : "/fleet");
@@ -8128,6 +8325,7 @@
     if (!owner || document.hidden) return;
     if (may("passengers")) loadAboard(generation);
     if (may("checklist")) checklist.refresh();
+    if (may("schedule")) refreshSchedule(generation);
   };
   setInterval(refresh, REFRESH);
   document.addEventListener("visibilitychange", refresh);

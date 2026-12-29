@@ -265,6 +265,11 @@ export function replaceSales(tx, sales, flight, now, previous = flight) {
   return writes;
 }
 
+// The time of a flight: the filed plan wins, unless the owner has changed the time after that plan
+// was filed (DA-FR-331).
+export const departureOf = (flight, live) =>
+  (live?.departsAt && live.departsAt !== flight?.filedAt ? live.departsAt : 0) || flight?.departsAt;
+
 // A ticket is read with the callsign and the time that are known now (DA-FR-191).
 export function currentTicket(ticket, live, flights) {
   if (!ticket.scheduled || ticket.status === 'cancelled') return ticket;
@@ -273,6 +278,6 @@ export function currentTicket(ticket, live, flights) {
   return {
     ...ticket,
     callsign: own?.callsign || ticket.callsign,
-    departsAt: own?.departsAt || flight?.departsAt || ticket.departsAt,
+    departsAt: departureOf(flight, own) || ticket.departsAt,
   };
 }
