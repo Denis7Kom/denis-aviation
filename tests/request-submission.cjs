@@ -24,7 +24,7 @@ class Element {
   setAttribute() {}
 }
 
-function boot(failImports = false, search = '', storage = new Map()) {
+function boot(failImports = false, search = '', storage = new Map(), pushConfig = null) {
   const elements = new Map();
   const get = (selector) => {
     if (!elements.has(selector)) elements.set(selector, new Element());
@@ -147,6 +147,7 @@ function boot(failImports = false, search = '', storage = new Map()) {
     document,
     window: { location: { search } },
     URLSearchParams,
+    ...(pushConfig && { URL, AbortSignal, fetch: pushConfig }),
     localStorage: {
       getItem: (key) => storage.get(key) || null,
       setItem: (key, value) => storage.set(key, value),
@@ -176,6 +177,7 @@ function boot(failImports = false, search = '', storage = new Map()) {
       "import('https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js')",
       'fakeFsImport',
     );
+  if (pushConfig) get('meta[name="request-push-endpoint"]').content = 'https://worker.test';
   vm.runInContext(source, context);
   const submit = () => {
     let prevented = false;
@@ -190,6 +192,7 @@ function boot(failImports = false, search = '', storage = new Map()) {
   };
   return {
     get,
+    connect: () => (context.fakeAppImport = Promise.resolve(appSdk)),
     form,
     auth,
     fakeUser,
@@ -372,9 +375,27 @@ const flush = () => new Promise((resolve) => setImmediate(resolve));
   const offline = boot(true);
   await flush();
   await offline.submit();
-  assert.equal(offline.get('#send').disabled, true);
   assert.equal(offline.getWrites().length, 0);
   assert.match(offline.get('#notice').textContent, /Не удалось загрузить/);
+  // TCS-REQ-RETRY-01: the button is not dead after a failure, it starts the service again.
+  const press = () => offline.get('#send').listeners.click({ preventDefault() {} });
+  assert.equal(offline.get('#send').disabled, false);
+  assert.equal(offline.get('#send-label').textContent, 'Повторить');
+  press();
+  assert.equal(offline.get('#send').disabled, true, 'One attempt at a time');
+  await flush();
+  assert.equal(offline.get('#send-label').textContent, 'Повторить');
+  offline.connect();
+  press();
+  await flush();
+  assert.match(offline.get('#send-label').textContent, /Google/);
+  assert.equal(offline.get('#notice').textContent, '');
+  assert.equal(offline.form.fields.callsign, ' TEST01 ', 'The form keeps what is written');
+
+  // TCS-REQ-RETRY-02: the push service that does not answer does not hold the form.
+  const waiting = boot(false, '', new Map(), () => new Promise(() => {}));
+  await flush();
+  assert.equal(waiting.get('#send').disabled, false);
   console.log(
     'PASS: guest form, sign-in, submission, cancellation, duplicate and failure handling',
   );

@@ -6517,7 +6517,7 @@
       if (!planeMeshes.has(key)) planeMeshes.set(key, buildPlane(a, wireframe));
       return planeMeshes.get(key);
     }
-    let faces = hasFleet ? getPlaneMesh(fleet[0]) : null, planeDrawRequest = 0;
+    let faces = null, hangarOpen = false, planeDrawRequest = 0;
     function requestPlaneDraw() {
       if (!planeDrawRequest)
         planeDrawRequest = requestAnimationFrame(() => {
@@ -6527,6 +6527,7 @@
     }
     let cloudSprite = null;
     function drawPlane() {
+      if (!faces) return;
       if (planeDrawRequest) {
         cancelAnimationFrame(planeDrawRequest);
         planeDrawRequest = 0;
@@ -6672,7 +6673,7 @@
       (b) => b.addEventListener("click", () => {
         aircraftIndex = +b.dataset.aircraft;
         save("dk-aviation-aircraft", String(aircraftIndex));
-        faces = getPlaneMesh(fleet[aircraftIndex]);
+        if (hangarOpen) faces = getPlaneMesh(fleet[aircraftIndex]);
         $$("[data-aircraft]").forEach((n) => n.setAttribute("aria-pressed", String(n === b)));
         modelText();
         fleetLog();
@@ -8347,5 +8348,13 @@
     }
     draw();
     start();
+    if (hasFleet)
+      requestAnimationFrame(
+        () => setTimeout(() => {
+          hangarOpen = true;
+          faces = getPlaneMesh(fleet[aircraftIndex]);
+          requestPlaneDraw();
+        })
+      );
   })();
 })();

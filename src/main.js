@@ -862,7 +862,9 @@ import {
     if (!planeMeshes.has(key)) planeMeshes.set(key, buildPlane(a, wireframe));
     return planeMeshes.get(key);
   }
-  let faces = hasFleet ? getPlaneMesh(fleet[0]) : null,
+  // The first model is built after the page is on the screen (DA-FR-334).
+  let faces = null,
+    hangarOpen = false,
     planeDrawRequest = 0;
   function requestPlaneDraw() {
     if (!planeDrawRequest)
@@ -873,6 +875,7 @@ import {
   }
   let cloudSprite = null;
   function drawPlane() {
+    if (!faces) return;
     if (planeDrawRequest) {
       cancelAnimationFrame(planeDrawRequest);
       planeDrawRequest = 0;
@@ -1061,7 +1064,7 @@ import {
     b.addEventListener('click', () => {
       aircraftIndex = +b.dataset.aircraft;
       save('dk-aviation-aircraft', String(aircraftIndex));
-      faces = getPlaneMesh(fleet[aircraftIndex]);
+      if (hangarOpen) faces = getPlaneMesh(fleet[aircraftIndex]);
       $$('[data-aircraft]').forEach((n) => n.setAttribute('aria-pressed', String(n === b)));
       modelText();
       fleetLog();
@@ -3213,4 +3216,13 @@ import {
   }
   draw();
   start();
+  // One step in a task, so that a press or a scroll is answered between them.
+  if (hasFleet)
+    requestAnimationFrame(() =>
+      setTimeout(() => {
+        hangarOpen = true;
+        faces = getPlaneMesh(fleet[aircraftIndex]);
+        requestPlaneDraw();
+      }),
+    );
 })();

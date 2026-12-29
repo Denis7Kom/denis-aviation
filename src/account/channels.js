@@ -8,6 +8,7 @@ const labels = {
     unsupported: 'Этот браузер не поддерживает push-уведомления.',
     soon: 'Почта подключается, скоро её можно будет включить.',
     down: 'Сервис уведомлений недоступен. Попробуйте позже.',
+    sent: 'Отправлено. Если через минуту ничего нет, проверьте уведомления в настройках устройства, закройте все окна сайта и откройте его снова.',
   },
   en: {
     checking: 'Checking…',
@@ -15,6 +16,7 @@ const labels = {
     unsupported: 'This browser does not support push notifications.',
     soon: 'Email is being set up and will be available soon.',
     down: 'The notification service is unavailable. Try again later.',
+    sent: 'Sent. If nothing comes within a minute, check notifications in the device settings, close all windows of the site and open it again.',
   },
   it: {
     checking: 'Verifica…',
@@ -23,6 +25,7 @@ const labels = {
     unsupported: 'Questo browser non supporta le notifiche push.',
     soon: 'L’email è in preparazione e sarà presto disponibile.',
     down: 'Il servizio di notifica non è disponibile. Riprova più tardi.',
+    sent: 'Inviata. Se entro un minuto non arriva nulla, controlla le notifiche nelle impostazioni del dispositivo, chiudi tutte le finestre del sito e riaprilo.',
   },
 };
 const SDK = 'https://www.gstatic.com/firebasejs/12.6.0/firebase-messaging.js';
@@ -94,6 +97,13 @@ const push = {
     if (!on) await forget().catch(() => {});
     return { on };
   },
+  // A real notice to this device, so that the passenger sees that messages come (DA-FR-333).
+  async test({ user, app, language }) {
+    const { token } = await deviceToken(app);
+    await notifier(user, '/push/device', { token, language });
+    await notifier(user, '/push/test', { token, language });
+    return { on: true, said: 'sent' };
+  },
 };
 
 const emailState = ({ available, enabled, email }) =>
@@ -119,22 +129,28 @@ const sale = {
 function row(node, channel, session) {
   const state = node.querySelector('[data-channel-state]');
   const button = node.querySelector('button');
+  const test = node.querySelector('[data-channel-test]');
   let current = null;
   let turn = 0;
 
   function draw() {
-    const { on = false, note = '', problem } = current ?? { problem: 'checking' };
+    const { on = false, note = '', problem, said } = current ?? { problem: 'checking' };
     state.dataset.tone = problem && problem !== 'checking' ? 'error' : '';
-    state.textContent = problem ? labels[session.language()][problem] : note;
+    state.textContent = problem || said ? labels[session.language()][problem || said] : note;
     button.setAttribute('aria-checked', String(on));
     // After a failed request the passenger may try again.
     button.disabled = Boolean(problem) && problem !== 'down';
+    if (test) {
+      test.hidden = !on;
+      test.disabled = false;
+    }
   }
 
   async function ask(work) {
     const id = ++turn;
     const on = current?.on;
     button.disabled = true;
+    if (test) test.disabled = true;
     const result = await work().catch(() => ({ on, problem: 'down' }));
     if (id !== turn) return;
     current = result;
@@ -142,6 +158,7 @@ function row(node, channel, session) {
   }
 
   button.addEventListener('click', () => ask(() => channel.turn(session.context(), !current?.on)));
+  test?.addEventListener('click', () => ask(() => channel.test(session.context())));
   return {
     draw,
     refresh() {
