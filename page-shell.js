@@ -83,18 +83,78 @@
       if (!motion) viewTransition.skipTransition();
     });
   }
+  // The light view (DA-FR-395): a page that cannot keep its pace draws less. Only the pace that the
+  // page has measured decides, not the name of the device; it is remembered until the tab closes.
+  const lightKey = 'dk-aviation-light';
+  let light = false;
+  try {
+    light = sessionStorage.getItem(lightKey) === 'on';
+  } catch {
+    /* Storage is optional. */
+  }
+  root.classList.toggle('light', light);
+  function lighten() {
+    light = true;
+    root.classList.add('light');
+    try {
+      sessionStorage.setItem(lightKey, 'on');
+    } catch {
+      /* Storage is optional. */
+    }
+    document.dispatchEvent(new CustomEvent('aviation:light'));
+  }
+  // A series is slow when two frames of five are; two slow series in a row decide.
+  const SERIES_MS = 600;
+  const SLOW_FRAME_MS = 25;
+  let watching = false;
+  let slowSeries = 0;
+  function watchPace(series) {
+    if (watching || light || !motion) return;
+    watching = true;
+    let began = 0;
+    let before = 0;
+    let frames = 0;
+    let slow = 0;
+    const look = (now) => {
+      // One long task of the loading or a hidden tab is not the pace of the page.
+      if (!began || now - before > 350) {
+        began = now;
+        frames = slow = 0;
+      } else {
+        frames++;
+        if (now - before > SLOW_FRAME_MS) slow++;
+      }
+      before = now;
+      if (now - began >= SERIES_MS) {
+        slowSeries = slow > frames * 0.4 ? slowSeries + 1 : 0;
+        began = now;
+        frames = slow = 0;
+        series--;
+        if (slowSeries === 2) lighten();
+      }
+      if (series > 0 && !light && motion) requestAnimationFrame(look);
+      else watching = false;
+    };
+    requestAnimationFrame(look);
+  }
+  window.addEventListener('load', () => setTimeout(watchPace, 800, 6));
+  window.addEventListener('scroll', () => watchPace(2), { passive: true });
+
   window.DKAviation = {
     read,
     save,
     setLang,
     setMotion,
+    get light() {
+      return light;
+    },
     get motion() {
       return motion;
     },
   };
 
   // Search over the site (DA-FR-232): its file is read at the first opening.
-  const searchFile = new URL('palette.js?v=482', document.currentScript.src).href;
+  const searchFile = new URL('palette.js?v=485', document.currentScript.src).href;
   let searchReady;
   async function openSearch() {
     searchReady ??= new Promise((resolve, reject) => {
@@ -159,18 +219,26 @@
   }
 
   let progressFrame = 0;
+  // The height is asked for only after it has changed: asking in every frame of a scroll makes the
+  // browser lay the page out again (DA-FR-396).
+  const progressLine = $('.progress');
+  let max = 0;
   function progress() {
-    const max = root.scrollHeight - innerHeight;
-    $('.progress').style.transform = 'scaleX(' + (max > 0 ? Math.min(scrollY / max, 1) : 0) + ')';
+    progressLine.style.transform = 'scaleX(' + (max > 0 ? Math.min(scrollY / max, 1) : 0) + ')';
     progressFrame = 0;
   }
   function queueProgress() {
     if (!progressFrame) progressFrame = requestAnimationFrame(progress);
   }
   window.addEventListener('scroll', queueProgress, { passive: true });
-  window.addEventListener('resize', queueProgress);
   window.addEventListener('pageshow', queueProgress);
-  progress();
+  function measure() {
+    max = root.scrollHeight - innerHeight;
+    queueProgress();
+  }
+  window.addEventListener('resize', measure);
+  if ('ResizeObserver' in window) new ResizeObserver(measure).observe(document.body);
+  else measure();
 
   const utc = $('#utc');
   function clock() {
