@@ -371,10 +371,10 @@ ${navigation(page, root)}
       .replace(
         'style.css?v=cmel-links-96',
         page === 'account'
-          ? 'style.css?v=account-456'
+          ? 'style.css?v=account-457'
           : page === 'home' || page === 'flights'
-            ? 'style.css?v=booking-456'
-            : 'style.css?v=live-456',
+            ? 'style.css?v=booking-457'
+            : 'style.css?v=live-457',
       );
     const parts = partsOf(page);
     if (!resources[page])
@@ -431,7 +431,7 @@ ${navigation(page, root)}
 ${siteHeader(page, root)}
 <main id="main" tabindex="-1">${heading}${main.trim().replaceAll('{{root}}', root)}</main>
 ${publicFooter}${guide.trim()}
-${assets.map((src) => script(src)).join('')}${script('request-status.js?v=456', true)}</body></html>
+${assets.map((src) => script(src)).join('')}${script('request-status.js?v=457', true)}</body></html>
 `,
     );
   }
