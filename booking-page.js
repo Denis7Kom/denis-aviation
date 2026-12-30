@@ -2963,16 +2963,17 @@ ${table}
     }
     function redraw() {
       if (!layout2 && !caption2 || !viewport?.isConnected) return;
-      const focused = document.activeElement?.closest?.(".seat")?.value;
+      const focused = viewport.contains(document.activeElement) ? document.activeElement.closest(".seat")?.value : "";
       drawAircraft();
       if (caption2) return;
       mark();
       if (focused) buttons.find(({ value }) => value === focused)?.focus({ preventScroll: true });
     }
     tallPage.addEventListener("change", redraw);
-    new ResizeObserver(() => {
+    const observer = new ResizeObserver(() => {
       if (viewport?.clientWidth && viewport.clientWidth !== drawnWidth) redraw();
-    }).observe(root2);
+    });
+    observer.observe(root2);
     function startAt(button) {
       for (const other of buttons) {
         const index = other === button ? 0 : -1;
@@ -3063,6 +3064,11 @@ ${table}
     });
     let drawn = "";
     return {
+      destroy() {
+        observer.disconnect();
+        tallPage.removeEventListener("change", redraw);
+        folding?.cancel();
+      },
       // DA-FR-180: the silhouette of an aircraft with the message while the flight is read.
       wait(message2, nextLocale) {
         if (caption2 === message2) return;

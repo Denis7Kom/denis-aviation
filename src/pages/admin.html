@@ -104,38 +104,35 @@
         ></a>
       </div>
       <article class="live-flight-card" id="admin-manifest">
-        <div class="admin-title">
-          <h2 data-en="Who is on board" data-it="Chi è a bordo">Кто на борту</h2>
-          <strong data-admin-count></strong>
-        </div>
-        <p data-admin-flight></p>
-        <button
-          class="button"
-          type="button"
-          data-admin-now
-          data-en="Show the current flight"
-          data-it="Mostra il volo attuale"
-          hidden
-        >
-          Показать текущий рейс
-        </button>
+        <h2 data-en="Who is on board" data-it="Chi è a bordo">Кто на борту</h2>
         <p data-admin-manifest-note role="status"></p>
-        <div class="booking-scheme" data-admin-scheme></div>
-        <p data-admin-ticket-note role="status" tabindex="-1"></p>
-        <p class="admin-seat" data-admin-seat aria-live="polite" hidden></p>
-        <table class="admin-table" data-admin-table hidden>
-          <thead>
-            <tr>
-              <th data-en="Seat" data-it="Posto">Место</th>
-              <th data-en="Passenger" data-it="Passeggero">Пассажир</th>
-              <th data-en="Class" data-it="Classe">Класс</th>
-              <th data-en="Booked" data-it="Prenotato">Билет выдан</th>
-              <th data-en="Ticket number" data-it="Numero del biglietto">Номер билета</th>
-              <th data-admin-cancel data-en="Action" data-it="Azione" hidden>Действие</th>
-            </tr>
-          </thead>
-          <tbody data-admin-rows></tbody>
-        </table>
+        <div class="admin-manifests" data-admin-manifests></div>
+        <template data-admin-manifest-template>
+          <section class="admin-manifest-flight">
+            <div class="admin-title">
+              <h3 data-admin-flight tabindex="-1"></h3>
+              <strong data-admin-count></strong>
+            </div>
+            <p data-admin-manifest-details></p>
+            <p data-admin-flight-note></p>
+            <div class="booking-scheme" data-admin-scheme></div>
+            <p data-admin-ticket-note role="status" tabindex="-1"></p>
+            <p class="admin-seat" data-admin-seat aria-live="polite" hidden></p>
+            <table class="admin-table" data-admin-table hidden>
+              <thead>
+                <tr>
+                  <th>Место</th>
+                  <th>Пассажир</th>
+                  <th>Класс</th>
+                  <th>Билет выдан</th>
+                  <th>Номер билета</th>
+                  <th data-admin-cancel hidden>Действие</th>
+                </tr>
+              </thead>
+              <tbody data-admin-rows></tbody>
+            </table>
+          </section>
+        </template>
       </article>
       <article class="live-flight-card" id="admin-checklist">
         <h2 data-en="Pre-flight checklist" data-it="Lista di controllo prevolo">

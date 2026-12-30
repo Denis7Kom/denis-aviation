@@ -122,6 +122,10 @@ const { bookingWorld } = require('./helpers/booking-world.cjs');
   const seen = (await w.call('/admin/manifest?flight=' + flight.id, 'marco')).data;
   assert.deepEqual([seen.rows[0].passenger, seen.open], ['anna Test', false]);
   assert.equal((await w.call('/admin/manifest?flight=' + flight.id, 'owner')).data.open, true);
+  const overview = await w.call('/admin/manifest?view=upcoming', 'marco');
+  const card = overview.data.manifests.find(({ id }) => id === flight.id);
+  assert.equal(card.open, false, 'staff may view the overview but cannot cancel a ticket');
+  assert.equal(card.rows.length, seen.rows.length);
 
   // TCS-STAFF-04.
   const request = {

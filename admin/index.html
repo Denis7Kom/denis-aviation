@@ -58,7 +58,7 @@
 /><link
   rel="stylesheet"
   href="../touch.css?v=505"
-/><link rel="stylesheet" href="../admin.css?v=505"><link rel="stylesheet" href="../glass.css?v=506"></head>
+/><link rel="stylesheet" href="../admin.css?v=manifest-505"><link rel="stylesheet" href="../glass.css?v=506"></head>
 <body data-page="admin" data-parts="admin" data-site-root="../" data-title-ru="Админ-панель — Denis Aviation" data-title-en="Admin panel — Denis Aviation" data-title-it="Pannello admin — Denis Aviation">
 <div class="progress" aria-hidden="true"></div><a class="skip" href="#main" data-en="Skip to content" data-it="Vai al contenuto">К содержанию</a>
 <header><div class="wrap header-inner"><a class="brand" href="../" aria-label="Denis Komarov Virtual Aviation — на главную" data-aria-ru="Denis Komarov Virtual Aviation — на главную" data-aria-en="Denis Komarov Virtual Aviation home" data-aria-it="Denis Komarov Virtual Aviation, pagina iniziale"><img src="../favicon.svg" width="38" height="38" alt=""><div><strong>DENIS KOMAROV</strong> <small>VIRTUAL AVIATION</small></div></a>
@@ -187,38 +187,35 @@
         ></a>
       </div>
       <article class="live-flight-card" id="admin-manifest">
-        <div class="admin-title">
-          <h2 data-en="Who is on board" data-it="Chi è a bordo">Кто на борту</h2>
-          <strong data-admin-count></strong>
-        </div>
-        <p data-admin-flight></p>
-        <button
-          class="button"
-          type="button"
-          data-admin-now
-          data-en="Show the current flight"
-          data-it="Mostra il volo attuale"
-          hidden
-        >
-          Показать текущий рейс
-        </button>
+        <h2 data-en="Who is on board" data-it="Chi è a bordo">Кто на борту</h2>
         <p data-admin-manifest-note role="status"></p>
-        <div class="booking-scheme" data-admin-scheme></div>
-        <p data-admin-ticket-note role="status" tabindex="-1"></p>
-        <p class="admin-seat" data-admin-seat aria-live="polite" hidden></p>
-        <table class="admin-table" data-admin-table hidden>
-          <thead>
-            <tr>
-              <th data-en="Seat" data-it="Posto">Место</th>
-              <th data-en="Passenger" data-it="Passeggero">Пассажир</th>
-              <th data-en="Class" data-it="Classe">Класс</th>
-              <th data-en="Booked" data-it="Prenotato">Билет выдан</th>
-              <th data-en="Ticket number" data-it="Numero del biglietto">Номер билета</th>
-              <th data-admin-cancel data-en="Action" data-it="Azione" hidden>Действие</th>
-            </tr>
-          </thead>
-          <tbody data-admin-rows></tbody>
-        </table>
+        <div class="admin-manifests" data-admin-manifests></div>
+        <template data-admin-manifest-template>
+          <section class="admin-manifest-flight">
+            <div class="admin-title">
+              <h3 data-admin-flight tabindex="-1"></h3>
+              <strong data-admin-count></strong>
+            </div>
+            <p data-admin-manifest-details></p>
+            <p data-admin-flight-note></p>
+            <div class="booking-scheme" data-admin-scheme></div>
+            <p data-admin-ticket-note role="status" tabindex="-1"></p>
+            <p class="admin-seat" data-admin-seat aria-live="polite" hidden></p>
+            <table class="admin-table" data-admin-table hidden>
+              <thead>
+                <tr>
+                  <th>Место</th>
+                  <th>Пассажир</th>
+                  <th>Класс</th>
+                  <th>Билет выдан</th>
+                  <th>Номер билета</th>
+                  <th data-admin-cancel hidden>Действие</th>
+                </tr>
+              </thead>
+              <tbody data-admin-rows></tbody>
+            </table>
+          </section>
+        </template>
       </article>
       <article class="live-flight-card" id="admin-checklist">
         <h2 data-en="Pre-flight checklist" data-it="Lista di controllo prevolo">
@@ -1143,4 +1140,4 @@
     </div>
   </div>
 </dialog>
-<script defer src="../page-shell.js?v=505"></script><script defer src="../glass.js?v=506"></script><script defer src="../site-guide.js?v=505"></script><script defer src="../earth-data.js?v=67"></script><script defer src="../admin-page.js?v=505"></script><script defer src="../pwa.js?v=67"></script><script type="module" src="../request-status.js?v=505"></script></body></html>
+<script defer src="../page-shell.js?v=505"></script><script defer src="../glass.js?v=506"></script><script defer src="../site-guide.js?v=505"></script><script defer src="../earth-data.js?v=67"></script><script defer src="../admin-page.js?v=manifest-505"></script><script defer src="../pwa.js?v=67"></script><script type="module" src="../request-status.js?v=505"></script></body></html>

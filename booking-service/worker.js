@@ -56,6 +56,7 @@ import {
   discountOf,
   flightManual,
   manifest,
+  manifestOverview,
   passengers,
   saveFlightManual,
   saveSettings,
@@ -661,6 +662,12 @@ export function bookingApi({
         return response(await setNickname(store, uid, input.nickname));
       }
       if (pathname === '/admin/manifest') {
+        if (searchParams.get('view') === 'upcoming') {
+          const manifests = await manifestOverview(store, currentPath, now());
+          return response({
+            manifests: owner ? manifests : manifests.map((aboard) => ({ ...aboard, open: false })),
+          });
+        }
         const aboard = await manifest(store, currentPath, wanted);
         // Only the owner can cancel a ticket (DA-FR-283).
         return response(owner ? aboard : { ...aboard, open: false });

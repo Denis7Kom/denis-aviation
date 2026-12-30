@@ -3,27 +3,24 @@ import { resolveCabinLayout } from '../data/cabin-layouts.js';
 import { confirm } from './confirm.js';
 import { copy, language, note } from './copy.js';
 
-const over = ['past', 'completed', 'cancelled'];
-
 function cell(content) {
   const node = document.createElement('td');
   node.append(content);
   return node;
 }
 
-// The aircraft of the current flight with its passengers (DA-FR-177). `cancel` sends the
-// cancellation of one ticket to the service (DA-FR-199).
-export function createAboard(card, cancel) {
+// One aircraft and its passengers (DA-FR-177, 199).
+function createFlightCard(card, cancel) {
   const find = (name) => card.querySelector('[data-admin-' + name + ']');
   const line = find('flight');
   const count = find('count');
-  const message = find('manifest-note');
+  const message = find('flight-note');
+  const details = find('manifest-details');
   const seatLine = find('seat');
   const table = find('table');
   const result = find('ticket-note');
   const body = find('rows');
   let data = null;
-  let status = '';
   let chosen = '';
   const scheme = createSeatMap(find('scheme'), choose, { manifest: true });
 
@@ -52,7 +49,7 @@ export function createAboard(card, cancel) {
         hourCycle: 'h23',
         timeZone: 'UTC',
       });
-      const route = `${callsign} ${departure} → ${arrival}`.trim();
+      const route = [callsign, `${departure} → ${arrival}`].filter(Boolean).join(' ');
       const seat = [row.seat, facts(row, layout).cabin].filter(Boolean).join(', ');
       const agreed = await confirm({
         ...words,
@@ -71,25 +68,31 @@ export function createAboard(card, cancel) {
 
   function render() {
     const text = copy[language()];
-    const flight = data?.flight;
-    const rows = data?.rows ?? [];
-    const layout = flight ? resolveCabinLayout(flight.aircraft) : null;
+    const { flight, rows, current } = data;
+    const layout = resolveCabinLayout(flight.aircraft);
     const date = new Intl.DateTimeFormat(language(), { dateStyle: 'medium', timeStyle: 'short' });
-    line.textContent = flight
-      ? [flight.callsign, `${flight.departure} → ${flight.arrival}`, flight.aircraft]
-          .filter(Boolean)
-          .join(', ')
-      : '';
+    const departureTime = new Intl.DateTimeFormat(language(), {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+      timeZone: 'UTC',
+      hourCycle: 'h23',
+    });
+    line.textContent = [flight.callsign, `${flight.departure} → ${flight.arrival}`, flight.aircraft]
+      .filter(Boolean)
+      .join(', ');
+    details.textContent = [
+      current ? text.currentManifest : '',
+      flight.departsAt ? departureTime.format(flight.departsAt) + ' UTC' : '',
+      flight.registration,
+    ]
+      .filter(Boolean)
+      .join(' · ');
+    details.hidden = !details.textContent;
     const seats = layout?.sections.flatMap(({ rows: lines }) =>
       lines.flatMap(({ blocks }) => blocks.flat()),
     );
-    count.textContent = seats ? text.occupied(rows.length, seats.length) : '';
-    let code = '';
-    if (!flight) code = 'none';
-    else if (over.includes(status)) code = rows.length ? 'past' : 'none';
-    else if (!layout) code = 'noCabin';
-    else if (!rows.length) code = 'empty';
-    note(message, code);
+    count.textContent = text.occupied(rows.length, seats?.length);
+    note(message, !layout ? 'noCabin' : !rows.length ? 'empty' : '');
 
     const names = new Map(rows.map((row) => [row.seat, row.passenger]));
     if (!names.has(chosen)) chosen = '';
@@ -107,7 +110,10 @@ export function createAboard(card, cancel) {
     } else seatLine.textContent = text.pressSeat;
 
     table.hidden = !rows.length;
-    find('cancel').hidden = !data?.open;
+    find('cancel').hidden = !data.open;
+    table.querySelectorAll('th').forEach((header, i) => {
+      header.textContent = text.manifestHeaders[i];
+    });
     body.replaceChildren(
       ...rows.map((row) => {
         const item = document.createElement('tr');
@@ -127,20 +133,67 @@ export function createAboard(card, cancel) {
 
   return {
     render,
-    show(nextData, nextStatus) {
+    show(nextData) {
+      const unchanged = data && JSON.stringify(data) === JSON.stringify(nextData);
       data = nextData;
-      status = nextStatus;
-      render();
+      if (!unchanged) render();
+    },
+    destroy: scheme.destroy,
+  };
+}
+
+// The overview keeps each aircraft's seat selection and map across automatic refreshes.
+export function createAboard(card, cancel) {
+  const list = card.querySelector('[data-admin-manifests]');
+  const template = card.querySelector('[data-admin-manifest-template]');
+  const message = card.querySelector('[data-admin-manifest-note]');
+  const cards = new Map();
+  let ids = new Map();
+
+  function clear(id, entry) {
+    entry.aircraft.destroy();
+    entry.node.remove();
+    cards.delete(id);
+  }
+
+  return {
+    render() {
+      for (const { aircraft } of cards.values()) aircraft.render();
+    },
+    show(manifests) {
+      ids = new Map(
+        manifests
+          .filter(({ scheduleId }) => scheduleId)
+          .map(({ id, scheduleId }) => [scheduleId, id]),
+      );
+      const seen = new Set(manifests.map(({ id }) => id));
+      for (const [id, entry] of cards) if (!seen.has(id)) clear(id, entry);
+      manifests.forEach((manifest, index) => {
+        let entry = cards.get(manifest.id);
+        if (!entry) {
+          const node = template.content.firstElementChild.cloneNode(true);
+          entry = { node, aircraft: createFlightCard(node, cancel) };
+          cards.set(manifest.id, entry);
+        }
+        const place = list.children[index] ?? null;
+        if (place !== entry.node) list.insertBefore(entry.node, place);
+        entry.aircraft.show(manifest);
+      });
+      note(message, manifests.length ? '' : 'none');
+    },
+    focus(id) {
+      const entry = cards.get(ids.get(id) ?? id);
+      if (!entry) return false;
+      entry.node.querySelector('[data-admin-flight]').focus({ preventScroll: true });
+      entry.node.scrollIntoView({ block: 'start' });
+      return true;
     },
     fail() {
-      // What is already on the page stays: the next refresh comes in a minute.
-      if (!data) note(message, 'partDown');
+      note(message, 'partDown');
     },
     wait() {
-      data = null;
-      chosen = '';
-      render();
-      note(result, '');
+      ids.clear();
+      for (const [id, entry] of cards) clear(id, entry);
       note(message, 'loading');
     },
   };

@@ -175,27 +175,21 @@ const { memoryD1 } = require('./helpers/memory-d1.cjs');
     }
   }
 
-  // 20: the flight that «Кто на борту» shows by itself.
+  // 20: the current VATSIM flight stays in the overview while it can resume.
   {
-    const { nearestSold, stateOf } = await import('../src/admin/on-board.js');
+    const { isCurrentFlight } = await import('../booking-service/admin.js');
     const now = at('2026-12-30T11:40');
-    const seen = (status, telemetryTime, blockOffAt) =>
-      stateOf({ status, telemetryTime, blockOffAt }, now);
-    assert.equal(stateOf(null, now), '');
-    assert.equal(seen('planned', now), 'on');
-    assert.equal(seen('active', now, now - 1), 'on');
-    assert.equal(seen('uncertain', now - 3600_000, now - 7200_000), 'on', 'lost in the air');
-    assert.equal(seen('uncertain', now - 3600_000), '', 'lost before it moved');
-    assert.equal(seen('uncertain', at('2026-12-23T18:00'), at('2026-12-23T17:00')), '');
-    assert.equal(seen('completed', now - 3600_000, now - 7200_000), 'past');
-    assert.equal(seen('completed', at('2026-12-28T18:00'), at('2026-12-28T17:00')), '');
-    const plan = (id, departsAt, tickets, status = 'published') => ({
-      ...{ id, departsAt, status },
-      ...(tickets ? { tickets } : {}),
-    });
-    const flights = [plan('c', 3, 2), plan('a', 1), plan('b', 2, 1), plan('d', 0, 4, 'cancelled')];
-    assert.equal(nearestSold(flights).id, 'b');
-    assert.equal(nearestSold([plan('a', 1)]), undefined);
+    const seen = (status, telemetryTime, blockOffAt, blockOnAt) =>
+      isCurrentFlight({ status, telemetryTime, blockOffAt, blockOnAt }, now);
+    assert.equal(isCurrentFlight(null, now), false);
+    assert.equal(isCurrentFlight({ status: 'planned', departsAt: now + 60_000 }, now), true);
+    assert.equal(isCurrentFlight({ status: 'planned', departsAt: now - 7 * 3600_000 }, now), false);
+    assert.equal(seen('active', now, now - 1), true);
+    assert.equal(seen('uncertain', now - 3600_000, now - 7200_000), true, 'lost in the air');
+    assert.equal(seen('uncertain', now - 3600_000), false, 'lost before it moved');
+    assert.equal(seen('uncertain', at('2026-12-23T18:00'), at('2026-12-23T17:00')), false);
+    assert.equal(seen('uncertain', now, now - 7200_000, now - 1), false, 'arrived at the stand');
+    assert.equal(seen('completed', now - 3600_000, now - 7200_000), false);
   }
 
   // 21: «Регистрация открыта» only for a flight that is sold.
