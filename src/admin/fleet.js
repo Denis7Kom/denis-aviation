@@ -44,6 +44,7 @@ const errors = {
   identity: 'fleetIdentity',
   full: 'fleetFull',
   planned: 'fleetPlanned',
+  flown: 'fleetFlown',
   notFound: 'fleetGone',
 };
 
@@ -66,6 +67,7 @@ export function createFleet(card, send, changed) {
   const field = form.elements;
   let aircraft = [];
   let editing = '';
+  let seen = 0;
   field.aircraft.append(
     ...Object.entries(aircraftTypes).map(([code, name]) => new Option(name + ' · ' + code, code)),
   );
@@ -79,6 +81,7 @@ export function createFleet(card, send, changed) {
   function open(item) {
     form.reset();
     editing = item?.id ?? '';
+    seen = item?.lastFlightAt ?? 0;
     field.aircraft.disabled = Boolean(item);
     if (item) {
       field.addon.value = item.addon ?? '';
@@ -178,7 +181,7 @@ export function createFleet(card, send, changed) {
     event.preventDefault();
     const input = Object.fromEntries(new FormData(form));
     input.stored = input.stored === 'yes';
-    if (editing) Object.assign(input, { id: editing, aircraft: field.aircraft.value });
+    if (editing) Object.assign(input, { id: editing, seen, aircraft: field.aircraft.value });
     if (await run('save', input)) add.focus();
   });
 
@@ -192,5 +195,12 @@ export function createFleet(card, send, changed) {
       render();
     },
     fail: () => note(status, 'partDown'),
+    // A landing changes the place and the hours; an open form stays as it is (DA-FR-384).
+    async refresh(read) {
+      const { aircraft: loaded } = await read();
+      const busy = !form.hidden || card.inert || card.contains(document.activeElement);
+      if (busy || JSON.stringify(loaded) === JSON.stringify(aircraft)) return;
+      show(loaded);
+    },
   };
 }

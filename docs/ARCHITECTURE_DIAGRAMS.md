@@ -122,7 +122,8 @@ stateDiagram-v2
     Lost --> Cancelled: «Отменить рейс»
     Scheduled --> Cancelled: «Отменить рейс» или 3 часа без вылета
     Published --> Cancelled: «Отменить рейс» или 3 часа без вылета
-    Released --> Cancelled: «Отменить рейс»
+    Released --> Cancelled: «Отменить рейс» или 3 часа без вылета
+    Published --> Published: Связь потеряна у гейта, продажа и билеты остаются
 ```
 
 | Button               | Offered when                                     | Tickets                                    | Passengers are told    | Asked first              |
@@ -165,6 +166,38 @@ stateDiagram-v2
   CompletedWithoutHours --> [*]
   Cancelled --> [*]
   Replaced --> [*]
+```
+
+## A completed flight: hours, log and aircraft
+
+DA-FR-381, 384. A flight completes by itself or by «Завершить»; the order of the flights does not matter.
+
+```mermaid
+flowchart TD
+    A["Прилёт виден в VATSIM"] --> Q["Очередь завершённых рейсов"]
+    B["«Завершить» со временем прилёта"] --> Q
+    Q -->|"по одному, каждый один раз"| H["Часы пассажирам"]
+    Q --> L["Запись в журнале"]
+    A --> P["Самолёт: место, рейсы, налёт"]
+    B --> P
+    C["«Завершить» без времени или «Отменить рейс»"] --> F["Самолёт свободен, налёт прежний"]
+```
+
+## «Кто на борту»: which flight is shown
+
+DA-FR-380.
+
+```mermaid
+flowchart TD
+    S["Открыта «Админка» или прошла минута"] --> C{"Рейс выбран кнопкой?"}
+    C -->|"да"| W["Выбранный рейс"]
+    C -->|"нет"| N{"Есть план в VATSIM или рейс идёт?"}
+    N -->|"да"| L["Текущий рейс"]
+    N -->|"нет"| T{"Есть опубликованный рейс с билетами?"}
+    T -->|"да"| F["Ближайший из них"]
+    T -->|"нет"| E{"Рейс закончился меньше 12 часов назад?"}
+    E -->|"да"| P["Его пассажиры и слова, что рейс закончился"]
+    E -->|"нет"| O["Сейчас рейса нет"]
 ```
 
 ## Request: statuses

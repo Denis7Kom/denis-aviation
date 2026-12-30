@@ -57,15 +57,16 @@ function flightsOf(document) {
   });
 }
 
-// Returns the published flights, so that the same run finds their new tickets.
+// Returns the flights of the planner; the same run finds the new tickets of the published ones.
 export async function announceSales(db, token, fetcher, now) {
   await ensureNoticeTable(db);
   await ensureSaleTable(db);
   const document = await getDocument(token, 'flightSchedule/current', fetcher);
-  const published = flightsOf(document).filter(({ status }) => status === 'published');
+  const flights = flightsOf(document);
+  const published = flights.filter(({ status }) => status === 'published');
   if (now - Number(document?.fields?.updatedAt?.integerValue ?? 0) >= QUIET)
     await announceFlights(db, published, now);
-  return published;
+  return flights;
 }
 
 async function announceFlights(db, published, now) {

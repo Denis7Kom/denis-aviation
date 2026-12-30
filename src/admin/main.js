@@ -9,6 +9,7 @@ import { createEconomy } from './economy.js';
 import { createFleet } from './fleet.js';
 import { isClock, refusalNote } from './flight-data.js';
 import { createFlightLog } from './flight-log.js';
+import { nearestSold, stateOf } from './on-board.js';
 import { createReplay } from '../replay/player.js';
 import { createPanel } from './panel.js';
 import { createReview } from './review.js';
@@ -40,18 +41,24 @@ const panel = createPanel(tools);
 const nowButton = root.querySelector('[data-admin-now]');
 // A flight of the schedule opened in «Кто на борту»; empty means the current flight.
 let watched = '';
-// Without a current flight «Кто на борту» starts with the nearest flight that has tickets (DA-FR-253).
+// Without a current flight «Кто на борту» shows the nearest flight that has tickets, until the owner
+// chooses one (DA-FR-253, 380). `current` is unknown before the first answer.
 let current;
-let planned;
+let planned = [];
+let chosen = false;
 function offerNearest() {
-  if (watched || current !== null || !planned) return;
-  const flight = planned.find(({ status, tickets }) => status === 'published' && tickets);
-  planned = undefined;
-  if (!flight) return;
-  watched = flight.id;
+  if (chosen || current === undefined) return;
+  const id = (current !== 'on' && nearestSold(planned)?.id) || '';
+  if (id === watched) return;
+  watched = id;
   loadAboard(generation);
 }
+function setPlanned(flights) {
+  planned = flights;
+  offerNearest();
+}
 function watch(id) {
+  chosen = Boolean(id);
   watched = id;
   nowButton.hidden = !id;
   aboard.wait();
@@ -76,7 +83,10 @@ const schedule = createSchedule(
       panel.go('briefing');
       return briefing.open(id, button);
     },
-    changed: panel.setFlights,
+    changed(flights) {
+      panel.setFlights(flights);
+      setPlanned(flights);
+    },
   },
 );
 const routeFinder = createRouteFinder(
@@ -106,7 +116,11 @@ const checklist = createChecklist(root.querySelector('#admin-checklist'), api, {
   get aboard() {
     return may('passengers') ? watch : null;
   },
-  changed: panel.setChecks,
+  changed(flights) {
+    panel.setChecks(flights);
+    // Without the schedule the list of the checklists names the flight with tickets.
+    if (!may('schedule')) setPlanned(flights);
+  },
 });
 const staff = createStaff(root.querySelector('#admin-staff'), api, confirm);
 const staffRequests = createStaffRequests(
@@ -176,13 +190,15 @@ async function loadAboard(id) {
   try {
     const [manifest, flight] = await Promise.all([
       api('/admin/manifest' + (flightId ? '?flight=' + flightId : '')),
-      readPublicFlight(AbortSignal.timeout(20000)).catch(() => null),
+      readPublicFlight(AbortSignal.timeout(20000)).catch(() => undefined),
     ]);
     if (id !== generation || flightId !== watched) return;
-    aboard.show(manifest, flightId ? 'published' : flight?.status);
-    panel.setAboard(manifest.rows?.length ?? 0);
-    if (flightId) return;
-    current = manifest.flight ?? null;
+    // Without the answer of the public record the flight of the service is the current one.
+    current = flight === undefined ? 'on' : stateOf(flight, Date.now());
+    const own = planned.find((item) => item.id === flightId);
+    const shown = flightId || current ? manifest : { flight: null, rows: [] };
+    aboard.show(shown, flightId ? own?.status : current);
+    panel.setAboard(shown.rows?.length ?? 0);
     offerNearest();
   } catch (error) {
     if (id !== generation) return;
@@ -208,8 +224,6 @@ async function loadSchedule(id) {
     const { flights } = await api('/admin/schedule');
     if (id !== generation) return;
     schedule.show(flights);
-    planned ??= flights;
-    offerNearest();
   } catch {
     if (id === generation) schedule.fail();
   }
@@ -220,6 +234,15 @@ const refreshSchedule = (id) =>
   schedule
     .refresh(async () => {
       const loaded = await api('/admin/schedule');
+      if (id !== generation) throw new Error('late');
+      return loaded;
+    })
+    .catch(() => {});
+
+const refreshFleet = (id) =>
+  fleet
+    .refresh(async () => {
+      const loaded = await api(may('fleet') ? '/admin/fleet' : '/fleet');
       if (id !== generation) throw new Error('late');
       return loaded;
     })
@@ -373,13 +396,8 @@ function remember(member) {
   }
 }
 
-async function loadChecklist(id) {
-  const flights = await checklist.load(may('release'));
-  if (id !== generation) return;
-  // Without the schedule the list of the checklists names the flight with tickets.
-  if (may('schedule')) return;
-  planned ??= flights;
-  offerNearest();
+async function loadChecklist() {
+  await checklist.load(may('release'));
 }
 
 function deny() {
@@ -430,7 +448,9 @@ async function open(user) {
   root.dataset.open = '';
   if (!rights) gates?.(user);
   watched = '';
-  current = planned = undefined;
+  current = undefined;
+  planned = [];
+  chosen = false;
   nowButton.hidden = true;
   aboard.wait();
   schedule.wait();
@@ -446,7 +466,7 @@ async function open(user) {
   if (may('schedule')) loadSchedule(id);
   if (may('schedule') || may('fleet')) loadFleet(id);
   if (may('economy')) economy.load(() => id === generation);
-  if (may('checklist')) loadChecklist(id);
+  if (may('checklist')) loadChecklist();
   if (rights) {
     if (may('requests')) staffRequests.load();
     return;
@@ -505,6 +525,7 @@ const refresh = () => {
   if (may('passengers')) loadAboard(generation);
   if (may('checklist')) checklist.refresh();
   if (may('schedule')) refreshSchedule(generation);
+  if (may('schedule') || may('fleet')) refreshFleet(generation);
 };
 setInterval(refresh, REFRESH);
 document.addEventListener('visibilitychange', refresh);

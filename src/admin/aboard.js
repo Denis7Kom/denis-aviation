@@ -3,7 +3,7 @@ import { resolveCabinLayout } from '../data/cabin-layouts.js';
 import { confirm } from './confirm.js';
 import { copy, language, note } from './copy.js';
 
-const over = ['completed', 'closed'];
+const over = ['past', 'completed', 'cancelled'];
 
 function cell(content) {
   const node = document.createElement('td');
