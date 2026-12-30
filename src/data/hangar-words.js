@@ -26,9 +26,19 @@ const hints = {
     it: 'Porte. Si aprono in piazzola: a sinistra salgono i passeggeri, a destra si caricano pasti e bagagli. Le uscite di emergenza sull’ala restano chiuse.',
   },
   compare: {
-    ru: 'Сравнение. Оба самолёта стоят в одном масштабе, рычаги двигают сразу оба. Размеры в таблице под моделью.',
-    en: 'Comparison. Both aircraft stand in the same scale, and the controls move both. The figures are in the table under the model.',
-    it: 'Confronto. I due aerei sono nella stessa scala e i comandi li muovono entrambi. Le misure sono nella tabella sotto il modello.',
+    ru: 'Сравнение. Оба самолёта стоят в одном масштабе, рычаги двигают сразу оба. Размеры показаны в таблице.',
+    en: 'Comparison. Both aircraft stand in the same scale, and the controls move both. The figures are in the table.',
+    it: 'Confronto. I due aerei sono nella stessa scala e i comandi li muovono entrambi. Le misure sono nella tabella.',
+  },
+  view: {
+    ru: 'Выберите сторону или деталь. Модель можно повернуть мышью или пальцем.',
+    en: 'Choose a side or a detail. The model turns with the mouse or a finger.',
+    it: 'Scegli un lato o un dettaglio. Il modello si ruota con il mouse o con un dito.',
+  },
+  pick: {
+    ru: 'Выберите второй самолёт: он встанет рядом в том же масштабе.',
+    en: 'Choose a second aircraft: it will stand beside this one in the same scale.',
+    it: 'Scegli un secondo aereo: apparirà accanto a questo nella stessa scala.',
   },
   start: {
     ru: 'Нажмите любой рычаг: модель покажет движение, а здесь появится, зачем он нужен.',

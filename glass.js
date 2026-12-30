@@ -2,7 +2,7 @@
 "use strict";
 (() => {
   // src/motion/arrive.ts
-  var GROUPS = ".help-links, .atc-links, .route-charts, .flight-tiles, .airframes-list, .events-list, [data-account-tickets], .surface-choices, #network-list";
+  var GROUPS = ".help-links, .atc-links, .route-charts, .flight-tiles, .airframes-list, .events-list, [data-account-tickets], #network-list";
   var ROWS = 9;
   var seen = (nodes, reached) => {
     const sight = new IntersectionObserver(
