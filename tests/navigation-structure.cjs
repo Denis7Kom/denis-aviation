@@ -88,6 +88,12 @@ for (const page of pages) {
   assert.match(nav, /data-profile-admin\s+hidden/);
   assert.doesNotMatch(nav, /data-lang|search/, `${page}: the menu repeats no control`);
   const html = readFileSync(page, 'utf8');
+  // DA-FR-269: the mark is in the page before any script, or it could not flow from the page before (#483).
+  assert.match(
+    html,
+    /<nav id="navigation"[^>]*>\s*<span class="glass-drop" aria-hidden="true"><\/span>\s*<div class="nav-links">\s*<span class="glass-drop"/,
+    `${page}: the mark of the menu comes with the page`,
+  );
   const header = html.slice(html.indexOf('<header'), html.indexOf('</header>'));
   // The logo leads home too, as on every site (#461).
   const signed = header

@@ -1366,10 +1366,13 @@
 
   // src/glass/drop.ts
   function drop(bar, { items, chosen, hover, drag }) {
-    const node = document.createElement("span");
-    node.className = "glass-drop";
-    node.setAttribute("aria-hidden", "true");
-    bar.prepend(node);
+    const ready = bar.querySelector(":scope > .glass-drop");
+    const node = ready ?? document.createElement("span");
+    if (!ready) {
+      node.className = "glass-drop";
+      node.setAttribute("aria-hidden", "true");
+      bar.prepend(node);
+    }
     const all = () => [...bar.querySelectorAll(items)].filter((item) => item.offsetWidth > 0);
     let place = 0;
     function spot(item) {
@@ -1396,6 +1399,7 @@
       place = left;
     }
     function flow(item) {
+      node.dataset.led = "";
       if (!item?.offsetWidth) {
         delete node.dataset.at;
         return;
