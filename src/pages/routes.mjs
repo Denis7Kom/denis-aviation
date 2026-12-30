@@ -8,7 +8,7 @@ export const routes = {
       'photo-slideshow.js?v=67',
       'home-sky.js?v=67',
       'live-flight.js?v=456',
-      'booking-page.js?v=456',
+      'booking-page.js?v=458',
       'home-radar.js?v=269',
       'home-board.js?v=456',
       'home-motion.js?v=456',
@@ -19,7 +19,7 @@ export const routes = {
     redirect: 'flights/#sim-reservations',
     label: ['Бронирование', 'Booking', 'Prenotazione'],
     description: 'Reserve a simulator flight seat and view your private ticket.',
-    scripts: ['booking-page.js?v=456'],
+    scripts: ['booking-page.js?v=458'],
   },
   // The address of messages sent before the four sections (DA-FR-254).
   tickets: {
@@ -38,7 +38,7 @@ export const routes = {
     path: 'account/',
     label: ['Кабинет', 'Cabinet', 'Area personale'],
     description: 'SkyClub tiers, private simulator tickets and completed journeys.',
-    scripts: ['earth-data.js?v=67', 'account-page.js?v=456'],
+    scripts: ['earth-data.js?v=67', 'account-page.js?v=458'],
   },
   admin: {
     path: 'admin/',
@@ -59,7 +59,7 @@ export const routes = {
       'Flight schedule, tickets, the vote for the next destination, VATSIM events and joint flights.',
     // One long page (#162): the parts below are joined in this order after the page itself.
     parts: ['booking', 'ticket-help', 'events', 'together'],
-    scripts: ['schedule-page.js?v=456', 'vote-page.js?v=456', 'flights-motion.js?v=456'],
+    scripts: ['schedule-page.js?v=456', 'vote-page.js?v=458', 'flights-motion.js?v=456'],
   },
   fleet: {
     path: 'fleet/',

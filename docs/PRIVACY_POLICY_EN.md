@@ -1,6 +1,6 @@
 # Privacy and notification policy
 
-Version 2.9 · in force since 29 December 2026 · Denis Aviation website (https://denis7kom.github.io/denis-aviation/)
+Version 2.10 · in force since 29 December 2026 · Denis Aviation website (https://denis7kom.github.io/denis-aviation/)
 
 This is the English text of [the Russian policy](PRIVACY_POLICY.md) of the same version. The page `privacy/` shows Russian to Russian readers and English to readers of the English and Italian site. A change is made in both texts at once (DA-FR-134).
 
@@ -22,7 +22,7 @@ By creating an account with Google you agree to this policy, including notificat
 | Flight hours, SkyClub tier, flight log                                                                              | Calculated by the website from completed flights                    | Your account and the ranking                                                                |
 | Flight or air traffic control requests: type, network, date, time, callsign, route, contact, notes, status, replies | Request form                                                        | To consider the request and reply                                                           |
 | Browser notification token                                                                                          | Your permission in the browser                                      | To send push notifications                                                                  |
-| Telegram chat identifier                                                                                            | You connect the bot                                                 | To send messages in Telegram                                                                |
+| Telegram chat identifier and language of the messages                                                               | You connect the bot                                                 | To send messages in Telegram                                                                |
 | Google account email address and language of the letters                                                            | You turn email on in your profile                                   | To send letters with notifications and tickets                                              |
 | Records of sent notifications: ticket number or flight, and time                                                    | Sending of notifications                                            | Not to send the same thing twice                                                            |
 | Your choice in the vote for a destination                                                                           | You vote on the “Flights” page                                      | To count one vote; everybody sees only the number of votes                                  |
