@@ -7,11 +7,11 @@ export const routes = {
     scripts: [
       'photo-slideshow.js?v=67',
       'home-sky.js?v=67',
-      'live-flight.js?v=472',
-      'booking-page.js?v=472',
+      'live-flight.js?v=473',
+      'booking-page.js?v=473',
       'home-radar.js?v=269',
-      'home-board.js?v=472',
-      'home-motion.js?v=472',
+      'home-board.js?v=473',
+      'home-motion.js?v=473',
     ],
   },
   booking: {
@@ -19,7 +19,7 @@ export const routes = {
     redirect: 'flights/#sim-reservations',
     label: ['Бронирование', 'Booking', 'Prenotazione'],
     description: 'Reserve a simulator flight seat and view your private ticket.',
-    scripts: ['booking-page.js?v=472'],
+    scripts: ['booking-page.js?v=473'],
   },
   // The address of messages sent before the four sections (DA-FR-254).
   tickets: {
@@ -38,13 +38,13 @@ export const routes = {
     path: 'account/',
     label: ['Кабинет', 'Cabinet', 'Area personale'],
     description: 'SkyClub tiers, private simulator tickets and completed journeys.',
-    scripts: ['earth-data.js?v=67', 'account-page.js?v=472'],
+    scripts: ['earth-data.js?v=67', 'account-page.js?v=473'],
   },
   admin: {
     path: 'admin/',
     label: ['Админ-панель', 'Admin panel', 'Pannello admin'],
     description: 'Owner-only administrator panel: tickets and manifest of the current flight.',
-    scripts: ['earth-data.js?v=67', 'admin-page.js?v=473'],
+    scripts: ['earth-data.js?v=67', 'admin-page.js?v=474'],
   },
   privacy: {
     path: 'privacy/',
@@ -59,7 +59,7 @@ export const routes = {
       'Flight schedule, tickets, the vote for the next destination, VATSIM events and joint flights.',
     // One long page (#162): the parts below are joined in this order after the page itself.
     parts: ['booking', 'ticket-help', 'events', 'together'],
-    scripts: ['schedule-page.js?v=472', 'vote-page.js?v=472', 'flights-motion.js?v=472'],
+    scripts: ['schedule-page.js?v=473', 'vote-page.js?v=473', 'flights-motion.js?v=473'],
   },
   fleet: {
     path: 'fleet/',
@@ -67,10 +67,10 @@ export const routes = {
     description: 'Explore the aircraft in the interactive virtual hangar and the photo gallery.',
     parts: ['gallery'],
     scripts: [
-      'aircraft-renderer.js?v=doors-472',
-      'app.js?v=472',
-      'fleet-page.js?v=472',
-      'flights-motion.js?v=472',
+      'aircraft-renderer.js?v=doors-473',
+      'app.js?v=473',
+      'fleet-page.js?v=473',
+      'flights-motion.js?v=473',
     ],
   },
   destinations: {
@@ -78,13 +78,13 @@ export const routes = {
     label: ['Маршруты', 'Routes', 'Rotte'],
     description: 'The map of airports, the flight log with route replay and links of the airports.',
     parts: ['logbook'],
-    scripts: ['earth-data.js?v=67', 'app.js?v=472'],
+    scripts: ['earth-data.js?v=67', 'app.js?v=473'],
   },
   game: {
     path: 'game/',
     label: ['Симуляция', 'Simulation', 'Simulazione'],
     description: 'Fly the aircraft by instruments and keep the traffic apart on the radar.',
-    scripts: ['app.js?v=472'],
+    scripts: ['app.js?v=473'],
   },
   gallery: {
     path: 'gallery/',
@@ -114,11 +114,11 @@ export const routes = {
 
 // Parts without an address of their own: a fragment of src/pages and its scripts.
 export const parts = {
-  logbook: { scripts: ['flight-log-page.js?v=472'] },
+  logbook: { scripts: ['flight-log-page.js?v=473'] },
   events: { scripts: ['events-page.js?v=246'] },
   together: { scripts: ['photo-slideshow.js?v=67', 'contact-page.js?v=67'] },
   // The pilot, the certificates and the projects at the end of the home page (DA-FR-255).
-  pilot: { scripts: ['console-page.js?v=472'] },
+  pilot: { scripts: ['console-page.js?v=473'] },
   'ticket-help': {},
 };
 
