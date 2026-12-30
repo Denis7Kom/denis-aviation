@@ -1375,6 +1375,8 @@
     }
     const all = () => [...bar.querySelectorAll(items)].filter((item) => item.offsetWidth > 0);
     let place = 0;
+    let hovered = null;
+    let focused = null;
     function spot(item) {
       let [left, top2] = [0, 0];
       for (let at = item; at && at !== bar; at = at.offsetParent) {
@@ -1389,7 +1391,7 @@
       node.style.setProperty("--y", `${spot(item)[1]}px`);
       node.style.setProperty("--w", `${item.offsetWidth}px`);
       node.style.setProperty("--h", `${item.offsetHeight}px`);
-      if (far > 12 && "ready" in node.dataset && window.DKAviation.motion) {
+      if (!hover && far > 12 && "ready" in node.dataset && window.DKAviation.motion) {
         const stretch = Math.min(far / 600, 0.22);
         node.animate(
           { scale: ["1 1", `${1 + stretch} ${1 - stretch}`, "1 1"] },
@@ -1408,18 +1410,28 @@
       node.dataset.at = "";
       if (!("ready" in node.dataset)) requestAnimationFrame(() => node.dataset.ready = "");
     }
-    const rest = () => flow(chosen());
+    const rest = () => flow(hovered?.offsetWidth ? hovered : focused?.offsetWidth ? focused : chosen());
     if (hover) {
       bar.addEventListener("pointerover", (event) => {
         const item = event.target.closest(items);
-        if (event.pointerType === "mouse" && item) flow(item);
+        if (event.pointerType !== "mouse" || !item || item === hovered || !bar.contains(item)) return;
+        hovered = item;
+        rest();
       });
-      bar.addEventListener("pointerleave", rest);
+      bar.addEventListener("pointerleave", () => {
+        hovered = null;
+        rest();
+      });
       bar.addEventListener("focusin", (event) => {
-        const item = event.target;
-        if (item.matches(`${items}:focus-visible`)) flow(item);
+        const item = event.target.closest(items);
+        focused = item?.matches(":focus-visible") ? item : null;
+        rest();
       });
-      bar.addEventListener("focusout", rest);
+      bar.addEventListener("focusout", (event) => {
+        const next = event.relatedTarget;
+        focused = next && bar.contains(next) && next.matches(":focus-visible") ? next : null;
+        rest();
+      });
     }
     if (drag) lead();
     function lead() {
