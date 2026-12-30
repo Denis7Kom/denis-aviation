@@ -200,8 +200,9 @@
     background: rgb(var(--blue-60b) / 0.32);
     box-shadow: var(--glass-rim);
   }
-  /* Secondary buttons: a thin pane without blur, so that a long page costs nothing. */
-  .button:not(.primary, .text, .danger, :disabled),
+  /* Secondary buttons: a thin pane without blur, so that a long page costs nothing.
+     Paper tickets keep their own opaque button colours. */
+  .button:not(.primary, .text, .danger, :disabled, :where(.air-ticket *)),
   .guide-actions button:not([data-guide-next], [data-guide-stop]) {
     border-color: rgb(var(--blue-79) / 0.24);
     background: linear-gradient(rgb(var(--blue-79) / 0.14), rgb(var(--blue-79) / 0.06));
@@ -211,7 +212,7 @@
     -webkit-backdrop-filter: blur(10px) saturate(1.6) brightness(0.7);
     backdrop-filter: blur(10px) saturate(1.6) brightness(0.7);
   }
-  .button:not(.primary, .text, .danger, :disabled):hover {
+  .button:not(.primary, .text, .danger, :disabled, :where(.air-ticket *)):hover {
     background: linear-gradient(rgb(var(--blue-79) / 0.24), rgb(var(--blue-79) / 0.12));
   }
   .button.primary:not(:disabled),
