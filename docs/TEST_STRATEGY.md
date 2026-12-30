@@ -974,3 +974,9 @@ Revision 0.2.0 (BOOK-04 and BOOK-07 frames revised in 0.2.4, #89). The preceding
 | Action                 | Observe the transition and existing ticket snapshots; attempt new reservation with mismatched version                                            |
 | Oracle                 | The seats follow DA-FR-192, checked in detail by TCS-PRE-04; no two passengers hold one seat; a reservation with a mismatched version is refused |
 | Status                 | Decided by the owner on 2026-12-28; automated in `tests/prebooking.cjs`                                                                          |
+
+### Regression for #499 (TCS-GLASS-02, TCS-COLOUR-02)
+
+Move rapidly between nested labels and icons, leave the navigation, resize while hovering, press Tab and enable reduced motion. The drop must not jump to the selected page before the pointer leaves or stretch on desktop. Check enabled, hovered and disabled ticket actions on beige paper at 390 and 1440 px; ensure old cache keys are not used. Automated event and style checks are in tests/glass-hover.cjs; live production acceptance remains pending until release.
+
+The Code checks workflow runs scripts/browser-smoke.mjs in headless Chromium at 1440 and 390 px, using the actual stylesheet and compiled drop module in an isolated local fixture with no production requests. This checks computed ticket colors, desktop hover/restore and whether an independent scale animation is created. CI browser execution must succeed before merge; this is not authenticated production acceptance.

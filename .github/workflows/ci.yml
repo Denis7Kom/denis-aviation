@@ -16,6 +16,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run check
+      - name: Browser regression (local fixture, no cloud access)
+        run: node scripts/browser-smoke.mjs
 
   firestore-rules:
     runs-on: ubuntu-latest

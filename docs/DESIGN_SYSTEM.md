@@ -127,3 +127,7 @@ Former addresses redirect; see [Multipage navigation](MULTIPAGE_NAVIGATION.md). 
 | ------- | ---------- | ------------------------------------------------------------------------------ |
 | 0.1.0   | 2026-12-20 | Draft before release 4.0                                                       |
 | 0.2.0   | 2026-12-29 | Rewritten for the built site: palette, roles, layers, components, pages (#417) |
+
+### Desktop navigation and paper ticket (#499)
+
+The desktop hover marker moves over 240 ms with a bounded easing curve; it does not stretch and it retains its current target when layout is resized. Keyboard focus and touch drag remain supported; reduced-motion mode remains immediate. A paper-ticket action uses opaque blue-38 with white text, blue-30 on hover, and an opaque slate-45 disabled state. The general glass style does not apply to the ticket. Browser acceptance and production cache validation are separate from source checks.

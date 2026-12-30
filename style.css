@@ -6869,19 +6869,27 @@ body[data-page='resources'] .resources-page {
   background: rgb(var(--red-49));
   box-shadow: 0 0 14px 5px rgb(var(--red-49) / 0.45);
 }
-.air-ticket-stub .button {
+.air-ticket .air-ticket-stub .button {
   width: 100%;
   min-height: 52px;
   margin: 0;
   padding-inline: 12px;
   border-color: var(--blue);
   background: var(--blue);
+  opacity: 1;
   color: rgb(var(--white));
   font-size: 17px;
   white-space: nowrap;
 }
-.air-ticket-stub .button:hover {
+.air-ticket .air-ticket-stub .button:not(:disabled):hover {
   background: rgb(var(--blue-30));
+}
+.air-ticket .air-ticket-stub .button:disabled {
+  background: rgb(var(--slate-45));
+  border-color: rgb(var(--slate-45));
+  color: rgb(var(--white));
+  cursor: not-allowed;
+  transform: none;
 }
 .air-ticket :is(input, .button):focus-visible {
   outline: 3px solid rgb(var(--slate-7));
