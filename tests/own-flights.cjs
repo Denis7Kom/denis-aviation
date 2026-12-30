@@ -1,63 +1,58 @@
 const assert = require('node:assert/strict');
 
-// TCS-OWNED-02 (DA-FR-406): the flights with an own ticket are remembered on the device only.
 (async () => {
-  const { rememberOwnFlights, forgetOwnFlights, ownFlights, OWN_FLIGHTS_KEY } =
-    await import('../src/booking/own-flights.js');
-  const memory = () => {
-    const data = new Map();
-    return {
-      getItem: (key) => data.get(key) ?? null,
-      setItem: (key, value) => data.set(key, String(value)),
-      removeItem: (key) => data.delete(key),
-      data,
-    };
-  };
-
-  const storage = memory();
-  assert.deepEqual([...ownFlights(storage)], []);
-
-  rememberOwnFlights(
-    [
-      { id: 'f1', seat: '12A', reference: 'secret-1' },
-      { id: 'f1', seat: '12B' },
-      { id: 'f2', status: 'cancelled' },
-      { id: '<script>' },
-      null,
-    ],
-    storage,
+  const { createOwnership } = await import('../src/booking/own-flights.js');
+  const pending = [];
+  const changes = [];
+  const state = createOwnership(
+    (user) => new Promise((resolve, reject) => pending.push({ user, resolve, reject })),
+    () => changes.push(state.offer(['a'])),
   );
-  assert.deepEqual([...ownFlights(storage)], ['f1']);
-  assert.equal(storage.getItem(OWN_FLIGHTS_KEY), '["f1"]', 'only the identifier is stored');
-
-  // The next account replaces the list; sign-out empties it.
-  rememberOwnFlights([{ id: 'f3' }], storage);
-  assert.deepEqual([...ownFlights(storage)], ['f3']);
-  forgetOwnFlights(storage);
-  assert.deepEqual([...ownFlights(storage)], []);
-
-  // A damaged value, a foreign value and a device without storage give an empty list, no error.
-  storage.setItem(OWN_FLIGHTS_KEY, '{broken');
-  assert.deepEqual([...ownFlights(storage)], []);
-  storage.setItem(OWN_FLIGHTS_KEY, '{"a":1}');
-  assert.deepEqual([...ownFlights(storage)], []);
-  const broken = {
-    getItem() {
-      throw new Error('denied');
-    },
-    setItem() {
-      throw new Error('denied');
-    },
-    removeItem() {
-      throw new Error('denied');
-    },
-  };
-  assert.deepEqual([...ownFlights(broken)], []);
-  rememberOwnFlights([{ id: 'f1' }], broken);
-  forgetOwnFlights(broken);
-
-  console.log('own-flights tests passed');
+  const ticket = (id, status = 'confirmed') => ({
+    id,
+    status,
+    reference: '12345678-1234-1234-1234-123456789abc',
+    seat: '12A',
+  });
+  assert.equal(state.offer(['a']), 'check');
+  await state.setUser(null);
+  assert.equal(state.offer(['a']), 'buy');
+  const first = state.setUser('anna');
+  assert.equal(state.offer(['a']), 'check');
+  pending.shift().resolve({ tickets: [ticket('a'), ticket('b', 'cancelled')] });
+  await first;
+  assert.equal(state.offer(['a']), 'own');
+  assert.equal(state.offer(['b']), 'buy');
+  assert.equal(state.offer(['a', 'b']), 'remaining');
+  const old = state.refresh();
+  const oldRead = pending.shift();
+  const second = state.setUser('bob');
+  assert.equal(state.offer(['a']), 'check');
+  pending.shift().resolve({ tickets: [ticket('b')] });
+  await second;
+  oldRead.resolve({ tickets: [ticket('a')] });
+  await old;
+  assert.equal(state.offer(['a']), 'buy');
+  assert.equal(state.offer(['b']), 'own');
+  const fail = state.refresh();
+  pending.shift().reject(new Error('offline'));
+  await fail;
+  assert.equal(state.offer(['b']), 'check');
+  const recover = state.refresh();
+  pending.shift().resolve({ tickets: [ticket('a'), ticket('b')] });
+  await recover;
+  assert.equal(state.offer(['a', 'b']), 'own');
+  const late = state.refresh();
+  const lateRead = pending.shift();
+  await state.setUser(null);
+  lateRead.resolve({ tickets: [ticket('a')] });
+  await late;
+  assert.equal(state.offer(['a']), 'buy');
+  assert.ok(changes.length >= 7);
+  console.log(
+    'PASS: TCS-OWNED-02 authenticated ownership, cancellation, transfers, failure and account races',
+  );
 })().catch((error) => {
   console.error(error);
-  process.exit(1);
+  process.exitCode = 1;
 });

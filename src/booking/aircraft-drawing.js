@@ -16,7 +16,7 @@ const ROWS = ['front', 'quiet', 'last'];
 const range = (value, low, high) => Math.min(high, Math.max(low, value));
 
 // `close`: a mouse is exact enough for seats of 20 px along the aircraft, a finger is not.
-export function drawDeck(source, { tall, width, close = false }) {
+export function drawDeck(source, { tall, width, close = false, measureOnly = false }) {
   const { plan, wing } = source;
   const parts = plan.filter(({ cabin }) => cabin);
   const wide = parts.some(({ letters }) => letters.split('/').length === 3);
@@ -66,6 +66,10 @@ export function drawDeck(source, { tall, width, close = false }) {
   let depth = cabin + 90;
   if (tall) depth = width;
   else if (wing) depth = 2 * (half + engines.at(-1) + (wide ? 66 : 74));
+
+  const sheet = [tall ? width : length + 40, tall ? length + 44 : depth].map(Math.round);
+  // Fit checks need dimensions only, not the SVG or artwork of every seat.
+  if (measureOnly) return { width: sheet[0], height: sheet[1] };
 
   const point = (l, a) => (tall ? [width / 2 - a, l + 10] : [l + 8, depth / 2 + a]);
   const at = (l, a) =>
@@ -375,7 +379,6 @@ export function drawDeck(source, { tall, width, close = false }) {
     [0.78, 'aircraft-top'],
     [1, 'aircraft-side'],
   ];
-  const sheet = [tall ? width : length + 40, tall ? length + 44 : depth].map(Math.round);
   const svg =
     `<svg class="aircraft-drawing" viewBox="0 0 ${sheet.join(' ')}" width="${sheet[0]}" height="${sheet[1]}" aria-hidden="true"><defs>` +
     lit('aircraft-paint', paint) +

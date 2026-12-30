@@ -1330,33 +1330,40 @@
       (item) => item && typeof item.reference === "string" && reference.test(item.reference) && typeof item.seat === "string" && item.status !== "cancelled"
     ).sort((a, b) => (Number(b.confirmedAt) || 0) - (Number(a.confirmedAt) || 0));
   }
-  function ticketForFlight(tickets2, flight) {
-    if (typeof flight !== "string" || !flight) return null;
-    return tickets2.find((item) => item.id === flight) ?? null;
-  }
   function passengerName(data) {
     return data?.nickname || ownTickets(data)[0]?.passenger || "";
   }
 
+  // src/data/policy-version.js
+  var POLICY_VERSION = "2.10";
+
+  // src/live-flight/state.js
+  var MINUTE = 6e4;
+  var HOUR = 60 * MINUTE;
+  var PLANNED_PAST = 2 * HOUR;
+  var PLANNED_AHEAD = 24 * HOUR;
+  var airportCoordinates = new Map(airports.map((airport) => [airport[0], airport.slice(6, 8)]));
+  var radians = Math.PI / 180;
+
   // src/booking/own-flights.js
-  var OWN_FLIGHTS_KEY = "dk-aviation-own-flights-v1";
-  var identifier = /^[\w-]{1,80}$/;
-  function rememberOwnFlights(tickets2, storage = globalThis.localStorage) {
+  var event = "aviation:ticket-change";
+  function channel() {
     try {
-      const ids = [
-        ...new Set(
-          (Array.isArray(tickets2) ? tickets2 : []).filter((item) => item && item.status !== "cancelled" && identifier.test(item.id)).map((item) => item.id)
-        )
-      ];
-      storage.setItem(OWN_FLIGHTS_KEY, JSON.stringify(ids));
+      return new BroadcastChannel(event);
     } catch {
+      return null;
     }
   }
-  function forgetOwnFlights(storage = globalThis.localStorage) {
-    try {
-      storage.removeItem(OWN_FLIGHTS_KEY);
-    } catch {
-    }
+  function notifyTicketChange() {
+    document.dispatchEvent(new Event(event));
+    const bus = channel();
+    bus?.postMessage("refresh");
+    bus?.close();
+  }
+  function listenTicketChanges(refresh) {
+    document.addEventListener(event, refresh);
+    const bus = channel();
+    if (bus) bus.onmessage = refresh;
   }
 
   // src/booking/boarding-pass.js
@@ -1951,7 +1958,7 @@ ${table}
   var GAP = 14;
   var ROWS = ["front", "quiet", "last"];
   var range = (value, low, high) => Math.min(high, Math.max(low, value));
-  function drawDeck(source, { tall: tall2, width, close = false }) {
+  function drawDeck(source, { tall: tall2, width, close = false, measureOnly = false }) {
     const { plan, wing } = source;
     const parts = plan.filter(({ cabin: cabin2 }) => cabin2);
     const wide2 = parts.some(({ letters }) => letters.split("/").length === 3);
@@ -1994,6 +2001,8 @@ ${table}
     let depth = cabin + 90;
     if (tall2) depth = width;
     else if (wing) depth = 2 * (half + engines.at(-1) + (wide2 ? 66 : 74));
+    const sheet = [tall2 ? width : length + 40, tall2 ? length + 44 : depth].map(Math.round);
+    if (measureOnly) return { width: sheet[0], height: sheet[1] };
     const point = (l2, a) => tall2 ? [width / 2 - a, l2 + 10] : [l2 + 8, depth / 2 + a];
     const at = (l2, a) => point(l2, a).map((value) => value.toFixed(1)).join(" ");
     const frame = (l0, l1, a0, a1) => {
@@ -2249,7 +2258,6 @@ ${table}
       [0.78, "aircraft-top"],
       [1, "aircraft-side"]
     ];
-    const sheet = [tall2 ? width : length + 40, tall2 ? length + 44 : depth].map(Math.round);
     const svg = `<svg class="aircraft-drawing" viewBox="0 0 ${sheet.join(" ")}" width="${sheet[0]}" height="${sheet[1]}" aria-hidden="true"><defs>` + lit("aircraft-paint", paint) + lit("aircraft-metal-a", metal, tall2) + lit("aircraft-metal-k", metal, !tall2) + lit("aircraft-nacelle", nacelle) + `</defs><g class="aircraft-shell">${wings2}<path class="aircraft-hull" fill="url(#aircraft-paint)" d="${hull}"/></g>${cockpit}${fin}${windows}${signs}${exits}${rooms}<g class="aircraft-numbers">${numbers}</g></svg>`;
     return { svg, seats, width: sheet[0], height: sheet[1] };
   }
@@ -2798,8 +2806,30 @@ ${table}
     }
     return list;
   }
+  function createSeatMarker({ manifest = false, view = false } = {}) {
+    const previous = /* @__PURE__ */ new WeakMap();
+    return (button, occupied, name, selected, takenLabel) => {
+      const old = previous.get(button);
+      if (old && old.occupied === occupied && old.name === name && old.selected === selected && old.takenLabel === takenLabel)
+        return;
+      const shown = Boolean(name) && !manifest;
+      button.disabled = occupied !== manifest && !shown;
+      button.toggleAttribute("data-named", shown);
+      button.toggleAttribute("data-initials", Boolean(name));
+      if (shown) button.setAttribute("aria-disabled", "true");
+      else button.removeAttribute("aria-disabled");
+      button.lastElementChild.textContent = name ? initials(name) : button.value.replace(/\d+/, "");
+      if (!view) button.setAttribute("aria-pressed", String(selected));
+      button.setAttribute(
+        "aria-label",
+        button.dataset.about + (occupied ? ", " + (manifest ? name : takenLabel + (name ? ": " + name : "")) : "")
+      );
+      previous.set(button, { occupied, name, selected, takenLabel });
+    };
+  }
   function createSeatMap(root2, choose, { manifest = false, view = false } = {}) {
     let buttons = [];
+    const markSeat = createSeatMarker({ manifest, view });
     let layout2 = null;
     let locale2 = "ru";
     let taken2 = /* @__PURE__ */ new Set();
@@ -2820,8 +2850,8 @@ ${table}
       const source = caption2 ? decks[0] : decks.find((item) => item.deck === deck);
       drawnWidth = viewport.clientWidth;
       const page = drawnWidth || 1200;
-      const draw = (item, tall3) => drawDeck({ ...item, engines }, { tall: tall3, width: page, close: mouse.matches });
-      const tall2 = tallPage.matches || decks.some((item) => draw(item, false).width > page);
+      const draw = (item, tall3, measureOnly = false) => drawDeck({ ...item, engines }, { tall: tall3, width: page, close: mouse.matches, measureOnly });
+      const tall2 = tallPage.matches || decks.some((item) => draw(item, false, true).width > page);
       const { svg, seats, width, height } = draw(source, tall2);
       const aircraft = node("div", "aircraft");
       aircraft.dataset.view = tall2 ? "tall" : "wide";
@@ -2917,8 +2947,8 @@ ${table}
         button.append(node("small", "", Array.from(cabins, (cabin) => text.names[cabin]).join(", ")));
         group.append(button);
       }
-      group.addEventListener("click", (event) => {
-        const button = event.target.closest("button");
+      group.addEventListener("click", (event2) => {
+        const button = event2.target.closest("button");
         if (!button || button.value === deck) return;
         showDeck(button.value);
       });
@@ -2944,7 +2974,10 @@ ${table}
       if (viewport?.clientWidth && viewport.clientWidth !== drawnWidth) redraw();
     }).observe(root2);
     function startAt(button) {
-      for (const other of buttons) other.tabIndex = other === button ? 0 : -1;
+      for (const other of buttons) {
+        const index = other === button ? 0 : -1;
+        if (other.tabIndex !== index) other.tabIndex = index;
+      }
     }
     function showName(button) {
       if (!bubble) return;
@@ -2963,57 +2996,50 @@ ${table}
       if (manifest)
         for (const button of root2.querySelectorAll(".deck-switch button")) {
           const seats = deckSeats(layout2.decks.find((item) => item.deck === button.value));
-          button.lastChild.textContent = labels2[locale2].occupied + ": " + seats.filter(({ id }) => taken2.has(id)).length;
+          const count2 = labels2[locale2].occupied + ": " + seats.filter(({ id }) => taken2.has(id)).length;
+          if (button.lastChild.textContent !== count2) button.lastChild.textContent = count2;
         }
       for (const button of buttons) {
         const occupied = taken2.has(button.value);
         const name = occupied ? taken2.get(button.value) : "";
-        const shown = Boolean(name) && !manifest;
-        button.disabled = occupied !== manifest && !shown;
-        button.toggleAttribute("data-named", shown);
-        button.toggleAttribute("data-initials", Boolean(name));
-        if (shown) button.setAttribute("aria-disabled", "true");
-        else button.removeAttribute("aria-disabled");
-        button.lastElementChild.textContent = name ? initials(name) : button.value.replace(/\d+/, "");
-        if (!view) button.setAttribute("aria-pressed", String(button.value === chosen));
-        button.setAttribute(
-          "aria-label",
-          button.dataset.about + (occupied ? ", " + (manifest ? name : labels2[locale2].taken + (name ? ": " + name : "")) : "")
-        );
+        markSeat(button, occupied, name, !view && button.value === chosen, labels2[locale2].taken);
       }
       const key = root2.querySelector('.seat-swatch[data-kind="named"]')?.parentElement;
-      if (key) key.hidden = !Array.from(taken2.values()).some(Boolean);
+      if (key) {
+        const hidden = !Array.from(taken2.values()).some(Boolean);
+        if (key.hidden !== hidden) key.hidden = hidden;
+      }
       const free = buttons.filter((button) => !button.disabled && !button.hasAttribute("data-named"));
       const start2 = free.find((button) => button.value === chosen) ?? free[0];
       if (start2) startAt(start2);
     }
-    root2.addEventListener("click", (event) => {
-      const button = event.target.closest(".seat");
+    root2.addEventListener("click", (event2) => {
+      const button = event2.target.closest(".seat");
       if (!button || button.disabled) return showName(null);
       if (button.hasAttribute("data-named")) return showName(button);
       showName(manifest || view ? button : null);
       choose(button.value);
     });
-    for (const [event, shown] of [
+    for (const [event2, shown] of [
       ["pointerover", true],
       ["pointerout", false],
       ["focusin", true],
       ["focusout", false]
     ])
-      root2.addEventListener(event, ({ target, pointerType }) => {
+      root2.addEventListener(event2, ({ target, pointerType }) => {
         if (pointerType === "touch") return;
         const button = target.closest(".seat");
         if (button) showName(shown ? button : null);
       });
-    root2.addEventListener("keydown", (event) => {
+    root2.addEventListener("keydown", (event2) => {
       const side = {
         ArrowLeft: [-1, 0],
         ArrowRight: [1, 0],
         ArrowUp: [0, -1],
         ArrowDown: [0, 1]
-      }[event.key];
-      const button = event.target.closest(".seat");
-      if (!side || !button || event.altKey || event.ctrlKey || event.metaKey) return;
+      }[event2.key];
+      const button = event2.target.closest(".seat");
+      if (!side || !button || event2.altKey || event2.ctrlKey || event2.metaKey) return;
       const middle = (element) => {
         const box = element.getBoundingClientRect();
         return [box.left + box.width / 2, box.top + box.height / 2];
@@ -3030,7 +3056,7 @@ ${table}
         best = ahead + aside * 3;
         next2 = other;
       }
-      event.preventDefault();
+      event2.preventDefault();
       if (!next2) return;
       startAt(next2);
       next2.focus();
@@ -3414,9 +3440,6 @@ ${table}
     return show;
   }
 
-  // src/data/policy-version.js
-  var POLICY_VERSION = "2.10";
-
   // src/data/skyclub-points.js
   var POINTS_PER_HOUR = 100;
   function skyclubPoints(durationMs) {
@@ -3441,6 +3464,7 @@ ${table}
       taken: "Место уже занято",
       closed: "Регистрация закрыта. Она открывается, когда рейс запланирован, и закрывается, когда самолёт начинает движение.",
       currentTicket: "Посмотреть мой билет",
+      checkingTickets: "Проверяем ваши билеты…",
       topPassengers: "Топ пассажиров",
       topLead: "Летайте с нами и зарабатывайте SkyClub Points.",
       topFree: "Место свободно",
@@ -3478,6 +3502,7 @@ ${table}
       taken: "Seat already taken",
       closed: "Registration is closed. It opens when a flight is planned and closes when the aircraft starts moving.",
       currentTicket: "View my ticket",
+      checkingTickets: "Checking your tickets…",
       topPassengers: "Top passengers",
       topLead: "Fly with us and earn SkyClub Points.",
       topFree: "Place available",
@@ -3515,6 +3540,7 @@ ${table}
       taken: "Posto già occupato",
       closed: "Registrazione chiusa. Si apre quando il volo è pianificato e si chiude quando l’aereo inizia a muoversi.",
       currentTicket: "Vedi il mio biglietto",
+      checkingTickets: "Verifica dei tuoi biglietti…",
       topPassengers: "Migliori passeggeri",
       topLead: "Vola con noi e guadagna SkyClub Points.",
       topFree: "Posto libero",
@@ -3571,6 +3597,7 @@ ${table}
   var wanted = docked ? "" : new URLSearchParams(location.search).get("flight") ?? "";
   var isFlight = (id) => /^[a-f0-9-]{36}$/.test(id);
   if (!isFlight(wanted)) wanted = "";
+  var requested = wanted;
   var journey = wanted ? [wanted, ...(new URLSearchParams(location.search).get("onward") ?? "").split(",")].filter(isFlight).slice(0, 3) : [];
   var taken = /* @__PURE__ */ new Map();
   var fare = null;
@@ -3581,6 +3608,8 @@ ${table}
   var tickets = [];
   var journeys = [];
   var top = null;
+  var ticketsReady = false;
+  var ticketRead = 0;
   var savedName = "";
   var locale = () => Object.hasOwn(labels4, document.documentElement.lang) ? document.documentElement.lang : "ru";
   var copy = () => labels4[locale()];
@@ -3636,7 +3665,7 @@ ${table}
         button.type = "button";
         button.dataset.flight = flight.id;
         button.disabled = busy || uncertain;
-        button.setAttribute("aria-pressed", String(flight.id === itinerary.id));
+        button.setAttribute("aria-pressed", String(flight.id === (currentOwn()?.id ?? itinerary.id)));
         button.append(
           node3("span", flight.departsAt ? `${dayOf(flight)}, ${clockOf(flight)}` : flight.aircraft),
           node3("strong", `${flight.departure} → ${flight.arrival}`)
@@ -3665,10 +3694,11 @@ ${table}
     showTicket.sign(signPass);
   }
   var ownTicket = (id) => tickets.find((item) => item.id === id && item.status !== "cancelled");
+  var currentOwn = () => account && (ownTicket(requested) || ownTicket(itinerary?.id));
   var knownFlight = (id) => id === itinerary?.id ? itinerary : flights.find((flight) => flight.id === id) ?? ownTicket(id);
   function renderJourney() {
     const text = copy();
-    const place2 = journey.length > 1 ? journey.indexOf(ticket?.id ?? itinerary?.id) : -1;
+    const place2 = journey.length > 1 ? journey.indexOf(ticket?.id ?? currentOwn()?.id ?? itinerary?.id) : -1;
     const legs = journey.map(knownFlight);
     const known = place2 >= 0 && legs.every(Boolean);
     const names = known ? [legs[0].departure, ...legs.map((leg) => leg.arrival)] : [];
@@ -3750,7 +3780,7 @@ ${table}
   }
   function renderTickets() {
     mine.hidden = !account;
-    const current = account && !ticket ? ticketForFlight(tickets, itinerary?.id) : null;
+    const current = !ticket && currentOwn();
     listNode.hidden = !current;
     listNode.replaceChildren();
     if (!current) return;
@@ -3760,24 +3790,41 @@ ${table}
     listNode.append(button);
   }
   async function loadTickets(id) {
+    const read = ++ticketRead;
+    const firstCheck = !ticketsReady;
+    const requester = account;
+    if (!requester) return;
     try {
-      const data = await api("/account");
+      const data = await api("/account", void 0, requester);
+      if (id !== generation || read !== ticketRead) return;
+      if (!Array.isArray(data?.tickets)) throw new Error("Invalid account response");
       if (data.consentVersion !== POLICY_VERSION)
-        await api("/account/consent", { version: POLICY_VERSION }).catch(() => {
+        await api("/account/consent", { version: POLICY_VERSION }, requester).catch(() => {
         });
-      if (id !== generation) return;
+      if (id !== generation || read !== ticketRead) return;
+      ticketsReady = true;
       inputs.passenger.defaultValue = passengerName(data);
       savedName = data.nickname ?? "";
       tickets = ownTickets(data);
-      rememberOwnFlights(tickets);
       journeys = Array.isArray(data.journeys) ? data.journeys : [];
+      if (ticket && !busy)
+        ticket = tickets.find((item) => item.reference === ticket.reference) ?? null;
     } catch {
-      if (id !== generation) return;
-      tickets = [];
-      journeys = [];
+      if (id !== generation || read !== ticketRead) return;
+      ticketsReady = false;
+      statusText("unavailable");
+      render();
+      return;
     }
     const free = journey.find((flight) => !ownTicket(flight));
-    if (!ticket && !seat && free && journey.includes(wanted) && ownTicket(wanted)) openOther(free);
+    if (firstCheck && !busy && !uncertain && !ticket && !seat && free && journey.includes(requested) && ownTicket(requested))
+      openOther(free);
+    if (currentOwn() && !busy && !uncertain) {
+      seat = null;
+      pending = null;
+      uncertain = false;
+      statusText("");
+    }
     render();
   }
   function renderDraft() {
@@ -3807,22 +3854,28 @@ ${table}
     consent.hidden = login.hidden;
     login.disabled = busy;
     next.hidden = !account;
-    next.disabled = busy;
-    next.textContent = busy ? text.issuing : uncertain ? text.retry : text.confirm;
+    next.disabled = busy || !ticketsReady && !uncertain;
+    next.textContent = busy ? text.issuing : uncertain ? text.retry : !ticketsReady ? text.checkingTickets : text.confirm;
     for (const input of [inputs.passenger, inputs.email]) input.readOnly = busy || uncertain;
   }
   function render() {
     if (docked) docked.hidden = [void 0, "none"].includes(docked.dataset.flight);
-    const owned = Boolean(account && itinerary && ownTicket(itinerary.id));
+    const owned = currentOwn();
+    const reserve = docked && document.querySelector("[data-live-reserve]");
+    if (reserve)
+      reserve.textContent = owned || ticket ? copy().currentTicket : { ru: "Открыть бронирование", en: "Open reservation", it: "Apri prenotazione" }[locale()];
     const open = Boolean(itinerary && !ticket && !owned);
-    const wait = waiting() ? copy()[shownMessage()] : "";
+    const heading = root.querySelector("[data-booking-heading]");
+    if (heading)
+      heading.textContent = owned || ticket ? { ru: "Ваш билет", en: "Your ticket", it: "Il tuo biglietto" }[locale()] : { ru: "Бронирование рейса", en: "Flight reservations", it: "Prenotazione del volo" }[locale()];
+    const wait = !owned && waiting() ? copy()[shownMessage()] : "";
     lead.hidden = !open && !wait;
     if (wait) scheme.wait(wait, locale());
     else scheme.show(open ? layout() : null, taken, seat?.id ?? "", locale(), itinerary?.id);
     renderFlights();
     form.hidden = !open || !seat;
     if (!form.hidden) renderDraft();
-    statusText(message);
+    statusText(owned && !busy ? "" : message);
     renderTicket();
     renderJourney();
     renderTickets();
@@ -3839,7 +3892,7 @@ ${table}
     render();
   }
   function chooseSeat(value) {
-    if (busy || uncertain || seat?.id === value) return;
+    if (busy || uncertain || currentOwn() || seat?.id === value) return;
     const first = !seat;
     seat = findSeat(layout(), value);
     statusText("");
@@ -3931,9 +3984,10 @@ ${table}
     await api("/account/profile", { nickname: name }).catch(() => {
     });
   }
-  form.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    if (busy || !account || !itinerary || !seat) return;
+  form.addEventListener("submit", async (event2) => {
+    event2.preventDefault();
+    if (busy || !account || !itinerary || !seat || currentOwn() || !ticketsReady && !uncertain)
+      return;
     const name = inputs.passenger.value.trim();
     if (!name || !inputs.email.checkValidity()) {
       statusText("details");
@@ -3959,6 +4013,9 @@ ${table}
       await tearTicket(form);
       if (id !== generation) return;
       ticket = receipt;
+      ++ticketRead;
+      tickets = [receipt, ...tickets.filter((item) => item.id !== receipt.id)];
+      notifyTicketChange();
       form.reset();
       seat = null;
       pending = null;
@@ -3995,8 +4052,8 @@ ${table}
       }
     }
   });
-  listNode.addEventListener("click", (event) => {
-    const reference2 = event.target.closest("button")?.dataset.ticketReference;
+  listNode.addEventListener("click", (event2) => {
+    const reference2 = event2.target.closest("button")?.dataset.ticketReference;
     const chosen = tickets.find((item) => item.reference === reference2);
     if (busy || !chosen) return;
     ticket = chosen;
@@ -4006,6 +4063,7 @@ ${table}
   });
   async function openOther(id) {
     wanted = id;
+    requested = id;
     ticket = null;
     seat = null;
     pending = null;
@@ -4018,13 +4076,13 @@ ${table}
     await opening;
     await openFlight();
   }
-  flightsNode.addEventListener("click", (event) => {
-    const id = event.target.closest("button")?.dataset.flight;
-    if (busy || uncertain || !id || id === itinerary?.id && !ticket) return;
+  flightsNode.addEventListener("click", (event2) => {
+    const id = event2.target.closest("button")?.dataset.flight;
+    if (busy || uncertain || !id || id === (currentOwn()?.id ?? itinerary?.id) && !ticket) return;
     openOther(id);
   });
-  onwardNode.addEventListener("click", async (event) => {
-    const id = event.target.closest("button")?.dataset.flight;
+  onwardNode.addEventListener("click", async (event2) => {
+    const id = event2.target.closest("button")?.dataset.flight;
     if (busy || !id) return;
     const own = ownTicket(id);
     if (own) {
@@ -4056,6 +4114,7 @@ ${table}
       itinerary = null;
       flights = [];
       wanted = "";
+      requested = "";
       ticket = null;
       pending = null;
       fare = null;
@@ -4109,6 +4168,7 @@ ${table}
       busy = false;
       ticket = null;
       tickets = [];
+      ticketsReady = false;
       journeys = [];
       pending = null;
       uncertain = false;
@@ -4118,9 +4178,14 @@ ${table}
       readFare();
       render();
       if (user) loadTickets(id);
-      else forgetOwnFlights();
     });
   }
+  var syncTickets = () => {
+    if (account && !busy && !uncertain && !document.hidden) loadTickets(generation);
+  };
+  listenTicketChanges(syncTickets);
+  document.addEventListener("visibilitychange", syncTickets);
+  globalThis.setInterval?.(syncTickets, 6e4);
   start().catch(() => {
     endpoint = null;
     itinerary = null;

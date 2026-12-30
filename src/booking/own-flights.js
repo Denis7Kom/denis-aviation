@@ -1,39 +1,82 @@
-// The flights the signed-in passenger already holds a ticket for (DA-FR-406). Only flight
-// identifiers stay on the device, so «Расписание» and the board of the home page can offer
-// «Посмотреть мой билет» without the sign-in service. The service stays the judge: a second
-// ticket for the same flight is refused there.
-export const OWN_FLIGHTS_KEY = 'dk-aviation-own-flights-v1';
+import { connectAccount, request } from '../vote/account.js';
+import { serviceAddress } from '../live-flight/sources.js';
+import { ownTickets } from './recovery.js';
 
-const identifier = /^[\w-]{1,80}$/;
+// DA-FR-406: ownership is scoped to the current authenticated session, never localStorage.
+export function createOwnership(read, changed) {
+  let user;
+  let revision = 0;
+  let ids = null;
+  const publish = (next) => {
+    ids = next;
+    changed();
+  };
+  async function refresh() {
+    if (!user) return;
+    const current = user;
+    const id = ++revision;
+    try {
+      const data = await read(current);
+      if (id !== revision) return;
+      if (!Array.isArray(data?.tickets)) throw new Error('Invalid account response');
+      publish(new Set(ownTickets(data).map((ticket) => ticket.id)));
+    } catch {
+      if (id === revision) publish(null);
+    }
+  }
+  return {
+    async setUser(next) {
+      ++revision;
+      user = next;
+      publish(next === null ? new Set() : null);
+      await refresh();
+    },
+    refresh,
+    offer(flights) {
+      if (!ids) return 'check';
+      const count = flights.filter((id) => ids.has(id)).length;
+      return count === flights.length ? 'own' : count ? 'remaining' : 'buy';
+    },
+  };
+}
 
-export function rememberOwnFlights(tickets, storage = globalThis.localStorage) {
+const event = 'aviation:ticket-change';
+function channel() {
   try {
-    const ids = [
-      ...new Set(
-        (Array.isArray(tickets) ? tickets : [])
-          .filter((item) => item && item.status !== 'cancelled' && identifier.test(item.id))
-          .map((item) => item.id),
-      ),
-    ];
-    storage.setItem(OWN_FLIGHTS_KEY, JSON.stringify(ids));
+    return new BroadcastChannel(event);
   } catch {
-    // A device without storage keeps the offer to buy; the service still refuses a second ticket.
+    return null;
   }
 }
 
-export function forgetOwnFlights(storage = globalThis.localStorage) {
-  try {
-    storage.removeItem(OWN_FLIGHTS_KEY);
-  } catch {
-    // Nothing was stored.
-  }
+// No ticket or user identifiers are broadcast. Other tabs re-read their own account.
+export function notifyTicketChange() {
+  document.dispatchEvent(new Event(event));
+  const bus = channel();
+  bus?.postMessage('refresh');
+  bus?.close();
 }
 
-export function ownFlights(storage = globalThis.localStorage) {
-  try {
-    const saved = JSON.parse(storage.getItem(OWN_FLIGHTS_KEY));
-    return new Set(Array.isArray(saved) ? saved.filter((id) => identifier.test(id)) : []);
-  } catch {
-    return new Set();
-  }
+export function listenTicketChanges(refresh) {
+  document.addEventListener(event, refresh);
+  const bus = channel();
+  if (bus) bus.onmessage = refresh;
+}
+
+export function watchOwnFlights(changed) {
+  const state = createOwnership(async (user) => {
+    const base = await serviceAddress(AbortSignal.timeout(15000));
+    if (!base) throw new Error('Unavailable');
+    return request(base, '/account', user);
+  }, changed);
+  let started = false;
+  return {
+    offer: state.offer,
+    refresh() {
+      if (started) return state.refresh();
+      started = true;
+      listenTicketChanges(state.refresh);
+      connectAccount(state.setUser).catch(() => state.setUser(undefined));
+    },
+  };
 }

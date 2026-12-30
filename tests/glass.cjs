@@ -23,6 +23,11 @@ for (const question of ['prefers-reduced-transparency: reduce', 'prefers-contras
   for (const name of ['blur', 'thick', 'strip'])
     assert.match(answer, new RegExp(`--glass-${name}: none;`), `${question}: ${name}`);
 }
+// DA-FR-159, DA-FR-307 / TCS-COLOUR-02 (#492): paper has its own opaque buttons.
+const secondary = '.button:not(.primary, .text, .danger, :disabled, :where(.air-ticket *))';
+assert.ok(css.includes(`${secondary},`), 'paper excluded from regular secondary glass');
+assert.ok(css.includes(`${secondary}:hover {`), 'paper excluded from hover glass');
+assert.doesNotMatch(css, /\.button:not\(\.primary, \.text, \.danger, :disabled\)/);
 // All that springs waits for the setting of the visitor.
 const still = css.slice(0, css.indexOf('@media (prefers-reduced-motion: no-preference)'));
 assert.doesNotMatch(still, /^\s*(?:transition|animation)/m);

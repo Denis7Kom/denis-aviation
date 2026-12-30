@@ -8,8 +8,7 @@ import { telegramChannel } from './telegram.js';
 import { flightLoader, waitingLines } from './loading.js';
 import { notifier } from './notifier.js';
 import { requestCard } from './requests.js';
-import { ownTickets, passengerName } from '../booking/recovery.js';
-import { rememberOwnFlights, forgetOwnFlights } from '../booking/own-flights.js';
+import { passengerName } from '../booking/recovery.js';
 import { loadMotion, replacePass, signPass } from '../booking/ticket-motion.js';
 import { ticketView } from '../booking/ticket-view.js';
 import { scrollBox } from '../scroll-box.ts';
@@ -323,7 +322,6 @@ function markCurrentTier(tier) {
 
 function render(data) {
   lastData = data;
-  rememberOwnFlights(ownTickets(data));
   showPrivate(true);
   markCurrentTier(data.summary.tier);
   markNextTier(data.summary);
@@ -603,7 +601,6 @@ async function start() {
     user = current;
     replay.close();
     lastData = null;
-    if (!current) forgetOwnFlights();
     showPrivate(false);
     // Signed in: no guest texts, even while the data loads or the service is down.
     for (const hint of guestHints) hint.hidden = Boolean(current);
