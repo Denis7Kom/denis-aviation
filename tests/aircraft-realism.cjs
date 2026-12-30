@@ -7,6 +7,7 @@ const ctx = { Math, D: Math.PI / 180, fanAngle: 0, gearPosition: 1, flapPosition
 vm.createContext(ctx);
 vm.runInContext(declarationSource('fleet'), ctx);
 vm.runInContext(declarationSource('liveryMarks'), ctx);
+vm.runInContext(declarationSource('letterMarks'), ctx);
 for (const n of [
   'airframe',
   'wingGeometry',

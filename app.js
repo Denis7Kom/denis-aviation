@@ -1907,9 +1907,9 @@
       "0 45 86,5 -4 3;5 34 101,8 -13 10,17 -11 11;5 164 270,7 -4 0,24 1 -1,4 3 -4;30 10 59,9 -4 -15,10 -1 -4,9 1 6,2 1 3,1 1 7,9 4 18,1 1 7,4 4 8;30 76 123,8 13 3,12 3 4,5 7 -4;40 225 265,5 3 -2,9 -4 -12,16 -14 -8,11 -5 -8,16 -10 -5,13 -2 -5,12 -7 -4,18 -6 -6,24 0 -5,10 2 -2,1 2 -2;75 18 101,8 3 13,7 8 5,4 8 7,6 12 4,1 7 0,4 8 0;105 81 130,9 15 5,11 4 0,15 -2 -2,5 -6 -3,5 -11 0;120 1 31,7 -1 4,10 5 4,8 0 10,5 2 10;150 8 130,9 4 -2,4 7 -8,7 5 -7,5 10 -7;175 41 94,5 4 -3"
     ],
     spirit: [
-      475,
+      453,
       180,
-      "0 240 270,24 2 -2,1 2 -2;0 370 395,24 2 -2,1 2 -2;5 445 445,3 -5 4,11 -14 1,20 -3 2,1 -2 2;35 34 61,5 -8 8,1 -7 7,12 -13 10,2 -1 1;35 174 186,5 -8 8,1 -7 3,8 -6 9;35 339 346,8 -9 13,5 -5 1;40 124 141,7 -4 5,2 0 1;40 244 266,7 -4 4,91 2 -1,2 2 -3;40 299 316,8 -4 6;40 374 391,7 -4 4,91 2 -1,2 2 -3;40 414 466,7 -4 4,12 2 -2,1 2 -2;48 295 359,17 0 -13;49 120 207,6 0 5;55 5 39,9 0 -8,6 0 3,5 0 10,1 0 7,4 0 8;55 51 88,8 13 5,2 1 -3,1 0 -6,4 4 -8;55 120 164,9 0 -8,18 0 -11,18 0 2,24 0 15,1 0 2;55 171 213,8 13 2,17 6 5,25 0 -2,11 -3 -3,4 -5 0,5 -11 -3;60 421 454,7 4 -4,52 0 2,6 0 7;65 295 334,9 0 -8,16 0 -6,48 2 -1,2 2 -3;80 5 71,9 7 15,6 12 6,1 7 1,4 8 2;100 51 95,9 15 0,7 1 0,9 -11 -2;110 3 26,5 -2 6,10 6 12;120 474 475,5 -8 0;125 8 92,15 16 -16,1 7 -7,4 8 -8;125 120 209,8 0 -4;125 425 475,12 4 0,3 5 0,1 3 -6,4 7 -8;133 120 147,47 0 -2;133 150 204,7 9 -8,1 3 -7,4 7 -8"
+      "0 216 242,4 -3 3,25 1 -1,1 2 -2;0 341 366,4 -4 4,25 1 -1,1 3 -3;8 395 423,7 -2 3,19 0 0;32 37 55,2 -9 8,6 -12 12,11 -9 11,10 -3 3;32 143 159,3 -11 12,1 -1 1;34 314 321,1 -5 4,2 -8 2,4 -7 0;34 104 129,2 -2 1;34 215 243,6 -2 2,96 1 -1,2 2 -1;34 265 290,7 -2 3;34 340 367,7 -3 3,95 1 -1,2 2 -2;34 379 451,6 -2 2,21 1 -1;36 102 173,11 -1 13,15 0 10;41 263 327,24 0 -1;61 4 42,1 0 -5,4 -1 0,5 1 16,2 0 4;61 47 90,2 6 0,5 4 -2,4 1 -20,1 1 -3;61 393 426,46 0 1,2 0 4,1 0 3;62 101 142,5 0 -6,15 0 -5,20 0 3,7 0 6,1 0 4;62 153 196,4 7 2,13 6 2,19 -1 -1,10 -6 -2,2 -6 -1;65 263 312,2 0 -7,8 0 -7,21 0 -2,40 1 -1,2 2 -2;73 4 60,6 2 14,8 7 11,7 12 4,10 31 2,5 1 0,2 -3 -1;97 25 31,4 -20 2,2 -4 1,6 0 6,2 0 4;109 448 450,1 -6 1;110 101 196,16 0 -10,10 0 -13,1 0 -2;110 393 452,16 6 1,9 9 0,3 8 -3,1 6 -7,1 7 -9;111 1 90,15 8 -6,9 11 -10,4 11 -11,1 7 -7;137 101 134,41 1 -1,2 2 -1;137 135 169,3 7 -7"
     ],
     AEROFLOT: [
       1345,
@@ -1960,6 +1960,115 @@
       1583,
       150,
       "0 59 78,3 -11 11,6 -15 14,11 -14 14;0 239 258,3 -11 11,6 -15 14,11 -14 14;0 917 935,3 -11 12,6 -15 14,11 -14 14;0 1338 1357,3 -11 11,6 -14 15,11 -14 14;3 371 392,38 0 25;3 463 484,106 0 0;3 546 567,38 0 25;3 638 659,106 0 0;3 721 813,20 0 0;3 1034 1151,20 0 0;3 1203 1223,144 0 0;3 1470 1491,38 0 25;3 1562 1583,106 0 0;20 18 60,4 -2 -11,9 -6 -13,19 -7 -11,31 -3 -3,26 6 7,14 7 13,5 4 9,2 1 9;20 77 118,4 11 2,9 13 6,14 8 6,5 2 -18;20 198 239,4 -2 -11,9 -6 -12,19 -7 -10,32 -2 -3,25 5 7,14 7 12,5 4 10,2 1 8;20 257 298,4 11 3,9 12 6,18 11 6,30 3 3,26 -6 -5,15 -12 -7,6 -10 -4,2 -8 -2;20 876 917,4 -2 -10,9 -6 -13,18 -7 -10,30 -3 -4,26 5 6,15 7 12,6 4 11,2 2 8;20 935 976,4 11 2,9 12 6,14 9 6,5 2 -18;20 1298 1338,4 -3 -10,9 -6 -13,19 -7 -10,31 -2 -3,25 5 7,14 7 11,6 4 11,2 2 8;20 1356 1398,4 11 2,9 13 6,18 10 7,30 3 3,27 -6 -5,14 -11 -7,6 -11 -5,2 -8 -1;23 721 742,40 0 0;23 1082 1103,124 0 0;41 371 392,106 0 0;41 393 417,68 44 45;41 546 567,106 0 0;41 568 592,68 44 45;41 1470 1491,106 0 0;41 1492 1516,68 44 45;63 721 801,20 0 0;83 721 742,44 0 0;98 111 114,6 -2 18,16 -11 -7,7 -10 -5,3 -11 -2;98 969 972,6 -2 18,16 -11 -7,7 -10 -5,3 -11 -2;109 438 484,38 24 0;109 613 659,38 24 0;109 1537 1583,38 24 0;127 721 813,20 0 0;130 19 117,13 16 -15,5 13 -13,2 11 -11;130 199 297,13 16 -15,5 13 -13,2 11 -11;130 877 975,13 16 -16,5 13 -12,2 11 -12;130 1299 1397,13 15 -16,5 13 -13,2 11 -11"
+    ]
+  };
+  var letterMarks = {
+    1: [36, 100, "0 19 35,12 -19 1,7 0 0;19 0 18,11 0 -17;19 19 36,81 0 0"],
+    2: [
+      69,
+      100,
+      "0 22 47,5 -10 9,9 -7 8;14 4 32,3 -1 -7,8 -2 -7,6 -1 -1;14 38 64,2 5 1,8 7 3,11 1 0,11 -7 -2,14 -16 -13,24 -26 -27;84 1 69,16 -1 0"
+    ],
+    3: [
+      67,
+      100,
+      "0 5 65,16 -1 0;16 45 65,21 -25 -22,4 -3 9,9 5 9,1 1 1;51 23 29,2 1 -4;51 36 62,3 6 1,8 6 3,12 1 0,8 -5 -2,3 -6 -2,1 -3 0;74 15 16,4 -14 2,6 1 6,2 2 6;86 4 62,10 9 -9,4 8 -8"
+    ],
+    5: [
+      67,
+      100,
+      "0 7 60,16 -1 1;16 5 21,24 -1 -1;36 31 40,2 -7 8,2 -3 3;40 4 52,9 0 10,2 -1 0;51 3 30,2 0 -6,4 14 -6;51 35 63,3 7 1,8 7 3,12 1 0,8 -6 -3,3 -6 -1,1 -3 -1;73 14 16,4 -14 2,7 3 8,1 0 2,1 1 4;86 4 62,10 9 -10,4 7 -7"
+    ],
+    6: [
+      69,
+      100,
+      "0 23 49,5 -9 9,4 -5 4,5 -3 -4;14 5 33,3 -1 -7,8 -3 -7,15 -1 -2,3 0 0;14 39 57,2 6 -2,4 5 -4;36 32 43,3 -8 8,4 -6 6;43 0 58,8 0 6;51 0 32,3 0 -7,8 0 -7,12 1 0,8 2 6,3 2 6,1 0 2;51 37 64,3 7 2,8 7 2,12 0 0,8 -6 -2,3 -6 -2,1 -2 0;86 5 63,10 10 -9,4 6 -7"
+    ],
+    7: [61, 100, "0 1 61,16 -1 0;16 43 61,84 -34 -34"],
+    8: [
+      68,
+      100,
+      "0 21 47,6 -10 9,8 -6 7;14 5 31,2 -1 -5,5 -1 -5,11 0 0,5 2 6,2 0 3;14 37 63,2 5 0,6 5 2,10 0 0,5 -6 -2,2 -3 0;39 5 63,8 6 -6,8 -7 7;55 4 29,3 -2 -6,9 -2 -5,12 1 2,5 2 5,2 1 5;55 39 64,3 6 2,8 5 2,12 -1 -1,6 -6 -2,2 -5 -1;86 4 64,10 9 -9,4 7 -7"
+    ],
+    9: [
+      69,
+      100,
+      "0 23 46,6 -10 10,8 -8 7;14 5 31,4 -2 -7,8 -2 -6,12 0 0,8 2 6,3 1 6,1 1 2;14 38 64,4 7 1,8 6 3,12 0 1,8 -7 0,3 -5 0,1 -2 0;50 5 69,7 6 0;57 11 52,5 9 -8,2 7 -8;57 52 69,18 -1 -1,8 -7 -3,3 -7 -1;80 18 18,5 -6 9,1 0 1;86 11 63,6 -4 -4,7 10 -10,1 2 -2"
+    ],
+    A: [
+      87,
+      100,
+      "0 32 55,17 -6 6;17 26 43,46 -14 -14;17 44 61,46 14 14;63 11 76,15 -4 4;78 7 24,22 -7 -7;78 63 80,22 7 7"
+    ],
+    B: [
+      73,
+      100,
+      "0 0 46,3 0 7,6 0 9,7 0 4;16 0 17,24 0 0;16 42 66,3 6 1,7 4 2,9 -3 -1,4 -4 -2,1 -4 0;40 0 66,7 0 -7,7 0 9,2 0 1;56 0 17,28 0 0;56 46 69,3 6 2,9 4 2,10 -2 0,5 -6 -2,1 -3 0;84 0 71,10 0 -8,4 0 -8,1 0 -3,1 0 -4"
+    ],
+    C: [
+      93,
+      100,
+      "0 32 64,5 -10 10,9 -10 10;14 12 43,2 -2 -7,6 -3 -9,11 -5 -7,22 -2 -2,18 4 5,9 5 8,3 2 9,1 0 3;14 52 84,2 7 2,5 9 3,9 6 4,5 2 -16;66 76 78,4 -2 14,11 -8 -4,4 -8 -3,1 -4 0;86 12 84,10 11 -11,4 9 -9"
+    ],
+    D: [
+      81,
+      100,
+      "0 0 44,3 0 8,6 0 11,7 0 7;16 0 17,68 0 0;16 37 70,1 5 1,2 6 1,6 8 4,15 6 4,21 0 0,15 -7 -5,5 -6 -3,2 -6 -1,1 -3 -1;84 0 70,10 0 -11,4 0 -10,2 0 -8"
+    ],
+    E: [64, 100, "0 0 64,16 0 0;16 0 16,25 0 1;41 0 56,15 0 0;56 0 16,28 0 0;84 0 64,16 0 0"],
+    F: [60, 100, "0 0 59,17 0 1;17 0 16,25 0 0;42 0 51,16 0 1;58 0 16,42 0 0"],
+    H: [80, 100, "0 0 16,42 0 0;0 64 80,42 0 0;42 0 80,16 0 0;58 0 16,42 0 0;58 64 80,42 0 0"],
+    I: [17, 100, "0 1 17,100 -1 0"],
+    K: [
+      80,
+      100,
+      "0 0 16,46 0 0;0 57 76,46 -40 -39;46 0 37,4 0 -2,4 0 3;54 0 16,46 0 0;54 17 39,46 41 41"
+    ],
+    M: [
+      99,
+      100,
+      "0 0 15,37 0 18;0 84 98,37 -18 1;37 0 15,63 0 0;37 16 33,34 16 16;37 66 83,34 -17 -16;37 83 99,63 0 0;71 32 67,29 14 -14"
+    ],
+    N: [80, 100, "0 0 16,30 0 20;0 64 79,70 -1 1;30 0 17,70 0 0;30 17 37,40 26 25;70 43 80,30 20 0"],
+    O: [
+      96,
+      100,
+      "0 32 63,5 -10 11,9 -10 10;14 12 43,2 -2 -8,6 -4 -8,13 -4 -7,23 -1 -2,16 4 6,8 4 8,3 2 8,1 0 3;14 51 84,2 8 1,5 8 4,11 8 4,21 3 3,19 -4 -4,10 -9 -5,3 -9 -2,1 -2 -1;86 12 84,10 11 -11,4 9 -9"
+    ],
+    P: [
+      74,
+      100,
+      "0 0 44,1 0 7,3 0 9,8 0 9,4 0 2;16 0 16,34 0 0;16 45 71,3 6 1,8 6 2,13 -1 0,7 -5 -2,3 -6 -1;50 0 71,9 0 -8,5 0 -10,1 0 -4;65 0 16,35 0 0"
+    ],
+    R: [
+      76,
+      100,
+      "0 0 44,1 0 7,3 0 9,8 0 9,4 0 2;16 0 16,34 0 0;16 45 71,3 6 1,8 6 2,13 -1 0,7 -5 -2,3 -6 -1;50 0 71,9 0 -8,4 0 -5,2 0 1;65 0 16,35 0 0;65 40 59,35 17 17"
+    ],
+    T: [81, 100, "0 0 81,16 0 0;16 32 49,84 0 0"],
+    V: [87, 100, "0 0 17,83 26 26;0 71 86,83 -27 -25;83 26 61,17 5 -5"],
+    Y: [84, 100, "0 0 19,40 22 23;0 65 84,40 -23 -22;40 22 61,21 11 -11,39 0 0"],
+    "-": [42, 100, "50 0 41,13 0 1"],
+    ".": [17, 100, "83 1 17,17 -1 0"],
+    s: [
+      64,
+      100,
+      "23 25 39,2 -8 8,6 -8 9,7 -5 5;38 4 27,2 -1 -6,7 0 -2,4 0 5,4 1 12,4 3 13,5 9 9,9 27 5,3 4 1,8 -2 -1,3 -5 -1,1 -3 0;38 35 61,2 6 1,5 5 1,3 0 -14;76 15 17,2 -15 1,7 2 6,2 1 5,1 0 2;88 3 62,8 8 -7,4 7 -7"
+    ],
+    u: [
+      69,
+      100,
+      "25 0 17,48 0 1,10 2 6,3 1 5;25 52 69,49 -1 0,9 -6 0,3 -7 0;86 4 69,6 3 0;92 7 53,7 8 -9,1 2 -1;92 54 69,8 0 0"
+    ],
+    r: [
+      42,
+      100,
+      "25 34 41,1 -7 1,6 -8 0,5 -4 0;25 0 15,12 0 0;37 0 42,3 0 0;40 0 32,3 0 -7,8 0 -6,18 0 -2,31 0 0;40 40 42,1 0 0"
+    ],
+    w: [
+      105,
+      100,
+      "25 0 16,48 14 15;25 46 60,24 -8 7;25 89 105,48 -14 -14;49 38 52,24 -7 -7;49 53 67,24 7 7;73 14 45,27 9 -9;73 61 91,27 8 -8"
     ]
   };
 
@@ -2225,22 +2334,16 @@
       ];
       s.cockpit = [
         [
-          [null, 2.3],
-          [1.05, 2.6],
-          [0.42, 1.95],
-          [null, 1.5]
+          [null, 2.46],
+          [1.1, 2.68],
+          [0.66, 2.36],
+          [null, 1.78]
         ],
         [
-          [1.06, 2.68],
-          [1.02, 3.15],
-          [0.35, 3.15],
-          [0.42, 2.05]
-        ],
-        [
-          [1, 3.23],
-          [0.85, 3.75],
-          [0.38, 3.7],
-          [0.35, 3.23]
+          [1.08, 2.79],
+          [1.05, 3.25],
+          [0.6, 3.2],
+          [0.65, 2.47]
         ]
       ];
       s.fin = 7.17;
@@ -2261,7 +2364,7 @@
     if (a.code === "CRJ7" && !s.nose) {
       s.nose = [
         [0, 0.025, -0.62, -0.66],
-        [0.15, 0.2, -0.47, -0.85],
+        [0.15, 0.22, -0.45, -0.85],
         [0.3, 0.3, -0.38, -0.93],
         [0.5, 0.41, -0.28, -1],
         [0.75, 0.53, -0.16, -1.07],
@@ -2286,22 +2389,16 @@
       ];
       s.cockpit = [
         [
-          [null, 2.6],
-          [0.86, 2.9],
-          [0.3, 2.3],
-          [null, 1.75]
+          [null, 2.32],
+          [0.82, 2.5],
+          [0.41, 2.12],
+          [null, 1.56]
         ],
         [
-          [0.87, 2.98],
-          [0.85, 3.4],
-          [0.22, 3.4],
-          [0.3, 2.4]
-        ],
-        [
-          [0.84, 3.48],
-          [0.7, 3.95],
-          [0.25, 3.9],
-          [0.22, 3.48]
+          [0.79, 2.61],
+          [0.76, 3.25],
+          [0.38, 3.23],
+          [0.4, 2.23]
         ]
       ];
       s.fin = 4.72;
@@ -2324,8 +2421,8 @@
       s.bodyVertical = b ? 2.005 / a.r : 2.07 / a.r;
       s.nose = b ? [
         [0, 0.025, -0.45, -0.5],
-        [0.15, 0.22, -0.22, -0.79],
-        [0.3, 0.36, -0.08, -0.97],
+        [0.15, 0.27, -0.17, -0.85],
+        [0.3, 0.38, -0.04, -1.01],
         [0.5, 0.49, 0.09, -1.16],
         [0.75, 0.63, 0.31, -1.32],
         [1, 0.76, 0.5, -1.45],
@@ -2442,27 +2539,27 @@
         [8, 3.1, 3.007, -3.007],
         [9.2, 3.1, 3.007, -3.007]
       ] : xwb ? [
-        [0, 0.025, -0.78, -0.83],
-        [0.25, 0.4, -0.24, -1.15],
-        [0.5, 0.63, 0.03, -1.38],
-        [1, 1.02, 0.46, -1.72],
-        [1.5, 1.3, 0.89, -1.99],
-        [2, 1.54, 1.35, -2.2],
-        [2.8, 1.91, 1.89, -2.45],
-        [3.8, 2.25, 2.27, -2.65],
-        [5, 2.6, 2.62, -2.82],
+        [0, 0.025, -1.14, -1.19],
+        [0.25, 0.45, -0.77, -1.56],
+        [0.5, 0.65, -0.52, -1.74],
+        [1, 1.02, -0.05, -2.05],
+        [1.5, 1.3, 0.34, -2.28],
+        [2, 1.54, 0.72, -2.45],
+        [2.8, 1.91, 1.45, -2.62],
+        [3.8, 2.25, 2.1, -2.74],
+        [5, 2.6, 2.55, -2.82],
         [6.5, 2.84, 2.82, -2.89],
         [8, 2.96, 2.89, -2.89],
         [10.2, 2.98, 2.8906, -2.8906]
       ] : [
         [0, 0.025, -0.32, -0.37],
-        [0.25, 0.42, 0.16, -0.88],
+        [0.25, 0.47, 0.16, -0.88],
         [0.5, 0.65, 0.36, -1.07],
         [1, 0.93, 0.55, -1.33],
-        [1.5, 1.16, 1, -1.52],
-        [2, 1.4, 1.46, -1.72],
-        [2.5, 1.58, 1.72, -1.91],
-        [3, 1.77, 1.91, -2.04],
+        [1.5, 1.16, 0.88, -1.52],
+        [2, 1.4, 1.32, -1.72],
+        [2.5, 1.58, 1.66, -1.91],
+        [3, 1.77, 1.89, -2.04],
         [3.5, 1.91, 2.04, -2.17],
         [4, 2.05, 2.17, -2.3],
         [5, 2.33, 2.43, -2.43],
@@ -2693,15 +2790,18 @@
     if (d < spec.noseLength || spec.aft && d >= spec.tailStart) {
       let i = 1;
       while (i < profile2.length - 1 && d > profile2[i][0]) i++;
-      const p = profile2[i - 1], q = profile2[i], h = q[0] - p[0], u = (d - p[0]) / h, t2 = i === 1 && profile2 === spec.nose ? Math.sqrt(u) : u;
+      const p = profile2[i - 1], q = profile2[i], along2 = profile2 === spec.nose ? Math.sqrt : (v) => v, h = along2(q[0]) - along2(p[0]), t2 = (along2(d) - along2(p[0])) / h;
+      const knots = [i - 1, i, i + 1].map(
+        (j) => j > 0 && j < profile2.length ? along2(profile2[j][0]) - along2(profile2[j - 1][0]) : 1
+      );
       const value = (k) => {
-        const slope = (j) => {
-          if (j === 0) return (profile2[1][k] - profile2[0][k]) / (profile2[1][0] - profile2[0][0]);
+        const chord = (j) => (profile2[j][k] - profile2[j - 1][k]) / knots[j - i + 1], slope = (j) => {
+          if (j === 0) return chord(1);
           if (j === profile2.length - 1) return 0;
-          const v = (profile2[j][k] - profile2[j - 1][k]) / (profile2[j][0] - profile2[j - 1][0]), w = (profile2[j + 1][k] - profile2[j][k]) / (profile2[j + 1][0] - profile2[j][0]);
+          const v = chord(j), w = chord(j + 1);
           return v * w <= 0 ? 0 : 2 * v * w / (v + w);
         };
-        return (2 * t2 * t2 * t2 - 3 * t2 * t2 + 1) * p[k] + (t2 * t2 * t2 - 2 * t2 * t2 + t2) * (i === 1 && profile2 === spec.nose ? q[k] - p[k] : h * slope(i - 1)) + (-2 * t2 * t2 * t2 + 3 * t2 * t2) * q[k] + (t2 * t2 * t2 - t2 * t2) * h * slope(i) * (i === 1 && profile2 === spec.nose ? 2 : 1);
+        return (2 * t2 * t2 * t2 - 3 * t2 * t2 + 1) * p[k] + (t2 * t2 * t2 - 2 * t2 * t2 + t2) * h * slope(i - 1) + (-2 * t2 * t2 * t2 + 3 * t2 * t2) * q[k] + (t2 * t2 * t2 - t2 * t2) * h * slope(i);
       };
       const radius2 = Math.max(0.025, value(1)), top = value(2), bottom = value(3);
       return { radius: radius2, center: (top + bottom) / 2, vertical: (top - bottom) / (2 * radius2) };
@@ -2887,14 +2987,14 @@
     }[a.code], body = {
       condor: [238, 241, 240],
       Lufthansa: [14, 27, 82],
-      S7: [158, 202, 28],
+      S7: [164, 208, 30],
       spirit: [247, 210, 23],
       Alitalia: [240, 242, 242],
       DELTA: [236, 238, 240]
     }[airline] || [205, 214, 222], engineColor = {
       condor: [238, 241, 240],
       Lufthansa: [242, 244, 246],
-      S7: [52, 168, 72],
+      S7: [62, 150, 48],
       spirit: body,
       Alitalia: [214, 219, 223],
       DELTA: [232, 235, 238],
@@ -2909,7 +3009,7 @@
       AEROFLOT: [24, 51, 105],
       American: [226, 231, 236]
     }[airline], outlineColor = airline === "Lufthansa" ? [150, 165, 190] : [87, 103, 120], wingColor = [150, 171, 194], dark = [12, 27, 44], airlineColor = {
-      AEROFLOT: [25, 69, 133],
+      AEROFLOT: [24, 51, 105],
       American: [74, 84, 95],
       spirit: [20, 21, 22],
       condor: [24, 28, 30],
@@ -2920,6 +3020,30 @@
       ...Array.from({ length: 14 }, (_, i) => [3.9 + 4 * i, 5.9 + 4 * i]),
       [62.7, 99]
     ] : [];
+    const registrations = {
+      B77W: ["RA-73131", 49.4, 1.45, 0.42],
+      A339: ["D-ANRE", 51.9, 0.35, 0.4, 54, 0.55],
+      A35K: ["D-AIFA", 62.3, 0.4, 0.42, 64.5, 0.61],
+      A321: ["N657NK", 37.1, 0.42, 0.29, 37.1, 0.16],
+      A332: ["N286AY", 43.6, 0.02, 0.34, 42.6, 0.19],
+      B738: ["VP-BDF", 32.55, 0.3, 0.3, 3.68, 0.42],
+      E190: ["EI-RNE", 24.8, 1.2, 0.27],
+      CRJ7: ["N659CA", 20.5, 0.72, 0.28, 22.1, 0.86]
+    };
+    const antennas = {
+      B77W: { blades: [9.6, 24, 41], hump: 28.8 },
+      A339: { blades: [7.4, 28.5], hump: 45 },
+      A333: { blades: [7.4, 28.5], hump: 24.8 },
+      A35K: { blades: [9.4, 31], hump: 53.6 },
+      A332: { blades: [8.7, 26], hump: 39.6 },
+      A321: { blades: [6.9, 16.3, 30.5], hump: null },
+      B737: { blades: [6.4, 18.4], hump: null },
+      B738: { blades: [6.6, 21.4], hump: null },
+      E190: { blades: [6.6, 17.6], hump: null },
+      CRJ7: { blades: [7.3, 13.9], hump: null }
+    };
+    const HULL = 0.06;
+    const radome = { A35K: 1.75, B77W: 1.35, B737: 1.33, B738: 1.33 }[a.code] ?? 1.05;
     let part = null;
     const add = (p, color = body, edge = true, normals = null, material = 0) => faces.push({ p, color, edge, part, normals, material });
     const radius = (z) => fuselageSection(a, z).radius;
@@ -2939,12 +3063,32 @@
         const n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]], len = Math.hypot(...n) || 1;
         return n.map((v2) => v2 / len);
       }
-      const z = p[2], s = fuselageSection(a, z), before = fuselageSection(a, z - 0.01), after = fuselageSection(a, z + 0.01), ny = (p[1] - s.center) / (s.radius * s.vertical * s.vertical), nx = p[0] / s.radius;
+      const z = p[2];
+      if (z < 2e-3 - half) return [0, 0, -1];
+      const s = fuselageSection(a, z), before = fuselageSection(a, z - 0.01), after = fuselageSection(a, z + 0.01), ny = (p[1] - s.center) / (s.radius * s.vertical * s.vertical), nx = p[0] / s.radius;
       return [
         nx,
         ny,
         -(after.radius - before.radius) / 0.02 - ny * (after.center - before.center) / 0.02 - ny * (p[1] - s.center) / s.vertical * (after.vertical - before.vertical) / 0.02
       ];
+    }
+    function range(points, axis) {
+      let from = Infinity, to = -Infinity;
+      for (const point of points) {
+        if (point[axis] < from) from = point[axis];
+        if (point[axis] > to) to = point[axis];
+      }
+      return [from, to];
+    }
+    function apart({ p }, fromZ, toZ, fromY, toY) {
+      let ahead = true, behind = true, below = true, above = true;
+      for (const [, y, z] of p) {
+        ahead &&= z < fromZ;
+        behind &&= z > toZ;
+        below &&= y < fromY;
+        above &&= y > toY;
+      }
+      return ahead || behind || below || above;
     }
     function paint(targets, outline, color, lift = 0.012, side = 0) {
       if (wireframe) return;
@@ -2955,7 +3099,9 @@
           return sum + z * yy - zz * y;
         }, 0)
       );
+      const [fromZ, toZ] = range(shape2, 0), [fromY, toY] = range(shape2, 1);
       for (const face of targets) {
+        if (apart(face, fromZ, toZ, fromY, toY)) continue;
         const across = face.p.reduce((sum, q) => sum + q[0], 0);
         if (side && Math.sign(across) !== side) continue;
         let ring = face.p.map((q, i) => {
@@ -3063,8 +3209,8 @@
         [-0.34, -0.52]
       ]
     ];
-    const letters = (name) => {
-      const [width, height, runs] = liveryMarks[name];
+    const letters = (name, marks = liveryMarks) => {
+      const [width, height, runs] = marks[name];
       return runs.split(";").flatMap((run) => {
         let edge = [0, 0, 0];
         const edges = run.split(",").map((step) => {
@@ -3082,7 +3228,24 @@
         });
       });
     };
-    const stations = (wireframe ? [0.1, 0.2] : [0.025, 0.06, 0.12, 0.21]).map((d) => -half + d);
+    function line(text) {
+      let x = 0;
+      const shapes = [];
+      for (const char of text) {
+        if (char === " ") {
+          x += 0.42;
+          continue;
+        }
+        const width = letterMarks[char][0] / 100;
+        for (const shape2 of letters(char, letterMarks))
+          shapes.push(shape2.map(([u, v]) => [x + u * width, v]));
+        x += width + 0.14;
+      }
+      return { shapes, length: x - 0.14 };
+    }
+    const stations = (wireframe ? [0.1, 0.2] : [0.025, 0.06, 0.12, 0.21, 0.47, 0.8]).map(
+      (d) => -half + d
+    );
     for (let d = 0; d <= spec.noseLength; d += wireframe ? 0.7 : 0.32) stations.push(-half + d);
     for (let z = -half + spec.noseLength; z < half; z += wireframe ? 2.7 : 1.35) stations.push(z);
     if (b737) for (const d of [1.05, 1.4, 1.8, 2.2, 2.6, 3.2, 3.6, 4.6]) stations.push(-half + d);
@@ -3094,22 +3257,29 @@
       for (const d of [from, to]) if (d > 0 && d < a.len) stations.push(-half + d);
     stations.push(half);
     stations.sort((x, y) => x - y);
-    function aeroflotBoundary(z) {
-      const t = Math.max(0, Math.min(1, (z + half) / a.len)), u = Math.max(0, Math.min(1, (t - 0.58) / 0.42)), smooth = u * u * (3 - 2 * u);
-      return -0.42 + 0.76 * smooth;
+    if (!wireframe) {
+      const tip = Array.from({ length: 16 }, (_, j) => surface(j * Math.PI / 8, -half));
+      add(
+        tip,
+        stripes.length ? GREEN : body,
+        false,
+        tip.map(() => [0, 0, -1])
+      );
     }
+    const smooth = (v) => {
+      const u = Math.max(0, Math.min(1, v));
+      return u * u * (3 - 2 * u);
+    };
     if (airline === "AEROFLOT" && !wireframe) {
-      let paintAngle = function(z, range, fraction) {
-        const boundary = aeroflotBoundary(z), lower = Math.asin(boundary), upper = Math.asin(Math.min(0.95, boundary + 0.12));
-        const cuts = [
-          upper,
-          Math.PI - upper,
-          Math.PI - lower,
-          Math.PI * 2 + lower,
-          Math.PI * 2 + upper
-        ];
-        return cuts[range] + (cuts[range + 1] - cuts[range]) * fraction;
+      let paintAngle = function(z, range2, fraction) {
+        const d = z + half, lower = -Math.PI / 2 + 0.68 * smooth((d - 5) / 9) + (Math.PI - 0.68) * smooth((d - 43) / 18) ** 1.25, upper = Math.min(
+          Math.PI / 2,
+          lower + 0.13 * smooth((d - 5) / 3) * (1 - smooth((d - 58) / 3))
+        ), cuts = [upper, Math.PI - upper, Math.PI - lower, Math.PI * 2 + lower, Math.PI * 2 + upper];
+        return cuts[range2] + (cuts[range2 + 1] - cuts[range2]) * fraction;
       };
+      for (let d = 44; d < 61.5; d += 0.5) stations.push(d - half);
+      stations.sort((x, y) => x - y);
       const regions = [
         [24, body],
         [2, [231, 73, 34]],
@@ -3126,7 +3296,7 @@
               surface(paintAngle(right, region, f1), right),
               surface(paintAngle(left, region, f1), left)
             ];
-            add(p, paint2, true, p.map(surfaceNormal));
+            add(p, paint2, true, p.map(surfaceNormal), right + half <= radome ? 0 : HULL);
           }
         }
     } else {
@@ -3144,7 +3314,8 @@
         for (let j = 0; j < N * fine; j++) {
           const corners = (key) => [from[key][j], to[key][j], to[key][j + 1], from[key][j + 1]], p = corners("points").map((q) => [...q]);
           const d = (stations[k - 1] + stations[k]) / 2 + half, striped = stripes.some(([from2, to2]) => d > from2 && d < to2);
-          add(p, striped ? GREEN : body, true, corners("normals"));
+          const low = airline === "S7" ? smooth((-Math.sin((j + 0.5) / N / fine * 2 * Math.PI) - 0.2) / 0.65) * smooth((d - 0.6) / 4) : 0, paint2 = striped ? GREEN : low ? body.map((v, i) => v + ([70, 150, 44][i] - v) * low) : body;
+          add(p, paint2, true, corners("normals"), d < radome ? 0 : HULL);
         }
       }
     }
@@ -3242,42 +3413,17 @@
         ]
       ])
         paint(hull, shape2, airlineColor);
-    if (airline === "S7") {
-      paint(
-        hull,
-        [
-          [1.2, -1.25],
-          [a.len - 9.5, -1.25],
-          [a.len - 6, -0.2],
-          [a.len - 6, -2.1],
-          [1.2, -2.1]
-        ],
-        [104, 188, 48]
-      );
-      paint(
-        hull,
-        [
-          [1.4, -1.6],
-          [a.len - 10, -1.6],
-          [a.len - 10, -2.1],
-          [1.4, -2.1]
-        ],
-        engineColor,
-        0.018
-      );
-      paint(hull, circle(7.1, -0.45, 0.66), [206, 35, 48], 0.024);
+    if (airline === "S7") paint(hull, circle(7.1, -0.32, 0.84), [206, 35, 48], 0.024);
+    if (airline === "American") {
+      const bar = [
+        [a.len - 11.8, 0.8],
+        [a.len - 2.6, 0.8],
+        [a.len - 2.6, 1.75],
+        [a.len - 10.9, 1.75]
+      ];
+      paint(hull, bar, [192, 43, 50]);
+      paint(hull, [bar[0], bar[1], [bar[1][0], 1.08], [a.len - 11.54, 1.08]], [166, 32, 42], 0.018);
     }
-    if (airline === "American")
-      paint(
-        hull,
-        [
-          [a.len - 11.6, 1.1],
-          [a.len - 6, 1.1],
-          [a.len - 6, 1.95],
-          [a.len - 11.6, 1.95]
-        ],
-        [192, 43, 50]
-      );
     function tube(x, y, sections, color = body, n = wireframe ? 18 : 36, round = false) {
       for (let k = 1; k < sections.length; k++)
         for (let j = 0; j < n; j++) {
@@ -3634,25 +3780,28 @@
           [0, 0]
         );
         part = { kind: "decal", marking, sign, normal: surfaceNormal(at(center)) };
-        function triangle(chart, depth = 0) {
-          const pts = chart.map(at);
-          let edge = -1, error = 0, mid = null;
+        function triangle(chart, pts, depth = 0) {
+          let edge = -1, error = 0, mid = null, midPoint = null;
           for (let i = 0; i < 3; i++) {
             const j = (i + 1) % 3, q = chart[i].map((v, k) => (v + chart[j][k]) / 2), p = at(q), deviation = Math.hypot(...p.map((v, k) => v - (pts[i][k] + pts[j][k]) / 2));
             if (deviation > error) {
               error = deviation;
               edge = i;
               mid = q;
+              midPoint = p;
             }
           }
           if (error > 3e-3 && depth < 9) {
             const j = (edge + 1) % 3, k = (edge + 2) % 3;
-            triangle([chart[edge], mid, chart[k]], depth + 1);
-            triangle([mid, chart[j], chart[k]], depth + 1);
+            triangle([chart[edge], mid, chart[k]], [pts[edge], midPoint, pts[k]], depth + 1);
+            triangle([mid, chart[j], chart[k]], [midPoint, pts[j], pts[k]], depth + 1);
           } else add(pts, color, false, pts.map(surfaceNormal), material);
         }
-        for (let i = 0; i < outline.length; i++)
-          triangle([center, outline[i], outline[(i + 1) % outline.length]]);
+        const rim = outline.map(at), middle = at(center);
+        for (let i = 0; i < outline.length; i++) {
+          const next = (i + 1) % outline.length;
+          triangle([center, outline[i], outline[next]], [middle, rim[i], rim[next]]);
+        }
         part = null;
       }, skinStroke = function(points, color, width2 = 0.025, lift = 0.043) {
         for (let i = 1; i < points.length; i++) {
@@ -3670,35 +3819,35 @@
         }
       }, cockpitPatch = function(corners, color, lift, material = 1, outline = false) {
         if (wireframe) return;
-        const mix2 = (a2, b, t) => a2.map((x, i) => x + (b[i] - x) * t), flat = b737 ? corners.map(([t, d]) => surface(sign > 0 ? t : Math.PI - t, -half + d, lift)) : null, physical = ["A339", "A35K"].includes(a.code) ? corners.map(([t, d]) => [surface(t, -half + d)[1], d]) : null, fromHeight = (y, d) => {
+        const mix2 = (a2, b, t) => a2.map((x, i) => x + (b[i] - x) * t), flat = b737 ? corners.map(([t, d]) => surface(sign > 0 ? t : Math.PI - t, -half + d, lift)) : null, physical = ["A339", "A35K"].includes(a.code) ? corners.map(([t, d]) => [surface(t, -half + d)[1], d]) : null, glass = corners.map(([t, d]) => outline ? null : surface(t, -half + d)), fromHeight = (y, d) => {
           const q = fuselageSection(a, -half + d), t = Math.asin(Math.max(-1, Math.min(1, (y - q.center) / (q.radius * q.vertical))));
           return surface(sign > 0 ? t : Math.PI - t, -half + d, lift);
         }, at = (u, v) => {
           if (outline) return fromHeight(u, v);
           if (physical) {
-            let [y, d2] = mix2(mix2(physical[0], physical[1], u), mix2(physical[3], physical[2], u), v);
+            let [y2, d] = mix2(mix2(physical[0], physical[1], u), mix2(physical[3], physical[2], u), v);
             if (Math.abs(corners[0][0] - 1.54) < 1e-3 && Math.abs(corners[3][0] - 1.54) < 1e-3) {
               const dd = physical[0][1] * (1 - v) + physical[3][1] * v, actual = surface(1.54, -half + dd)[1], linear = physical[0][0] * (1 - v) + physical[3][0] * v;
-              y += (actual - linear) * (1 - u);
+              y2 += (actual - linear) * (1 - u);
             }
-            return fromHeight(y, d2);
+            return fromHeight(y2, d);
           }
           if (flat)
             return flat[0].map(
-              (x, i) => u >= v ? x * (1 - u) + flat[1][i] * (u - v) + flat[2][i] * v : x * (1 - v) + flat[2][i] * u + flat[3][i] * (v - u)
+              (x2, i) => u >= v ? x2 * (1 - u) + flat[1][i] * (u - v) + flat[2][i] * v : x2 * (1 - v) + flat[2][i] * u + flat[3][i] * (v - u)
             );
-          const [t, d] = mix2(mix2(corners[0], corners[1], u), mix2(corners[3], corners[2], u), v);
-          return surface(sign > 0 ? t : Math.PI - t, -half + d, lift);
+          const [x, y, z2] = mix2(mix2(glass[0], glass[1], u), mix2(glass[3], glass[2], u), v), q = fuselageSection(a, z2), t = Math.atan2((y - q.center) / q.vertical, x);
+          return surface(sign > 0 ? t : Math.PI - t, z2, lift);
         };
-        function triangle(chart, depth = 0) {
-          const pts = chart.map((q) => at(...q));
-          let error = 0, edge = -1, mid = null;
+        function triangle(chart, pts = chart.map((q) => at(...q)), depth = 0) {
+          let error = 0, edge = -1, mid = null, midPoint = null;
           for (let i = 0; i < 3; i++) {
             const j = (i + 1) % 3, q = chart[i].map((v, k) => (v + chart[j][k]) / 2), p = at(...q), e = Math.hypot(...p.map((v, k) => v - (pts[i][k] + pts[j][k]) / 2));
             if (e > error) {
               error = e;
               edge = i;
               mid = q;
+              midPoint = p;
             }
           }
           if (physical && depth < 10) {
@@ -3706,14 +3855,17 @@
               ...sample.map((v, i) => v - (pts[0][i] + pts[1][i] + pts[2][i]) / 3)
             );
             if (deviation > 2e-3 && deviation > error) {
-              for (let i = 0; i < 3; i++) triangle([chart[i], chart[(i + 1) % 3], center], depth + 1);
+              for (let i = 0; i < 3; i++) {
+                const j = (i + 1) % 3;
+                triangle([chart[i], chart[j], center], [pts[i], pts[j], sample], depth + 1);
+              }
               return;
             }
           }
           if (error > (physical ? 2e-3 : 3e-3) && depth < (physical ? 10 : 8)) {
             const j = (edge + 1) % 3, k = (edge + 2) % 3;
-            triangle([chart[edge], mid, chart[k]], depth + 1);
-            triangle([mid, chart[j], chart[k]], depth + 1);
+            triangle([chart[edge], mid, chart[k]], [pts[edge], midPoint, pts[k]], depth + 1);
+            triangle([mid, chart[j], chart[k]], [midPoint, pts[j], pts[k]], depth + 1);
           } else {
             part = outline ? { kind: "glazing", component: "mask", normal: surfaceNormal(pts[0]) } : { kind: "glazing", normal: surfaceNormal(pts[0]) };
             add(pts, color, false, pts.map(surfaceNormal), material);
@@ -3836,7 +3988,7 @@
           contour.map((q) => [z + q[0], er * q[1]]),
           engineColor || [181, 198, 217]
         );
-        if (!wireframe && (airline === "spirit" || airline === "S7")) {
+        if (!wireframe && airline === "spirit") {
           const enginePoint = (distance, dy, lift = 0.03) => {
             let k = 1;
             while (k < contour.length - 1 && distance > contour[k][0]) k++;
@@ -3845,30 +3997,21 @@
           };
           const normal = [sign, 0, 0];
           part = { kind: "decal", marking: "engine-livery", sign, normal };
-          if (airline === "S7") {
-            const center = enginePoint(1.35, 0, 0.04), segments = 32;
-            for (let i = 0; i < segments; i++) {
-              const t0 = i * Math.PI * 2 / segments, t1 = (i + 1) * Math.PI * 2 / segments;
+          for (const [text, size, bottom] of [
+            ["HOME OF THE", 0.17, 0.24],
+            ["BARE FARE", 0.34, -0.17]
+          ]) {
+            const { shapes } = line(text), begin = 1.5 - 1.05 * sign;
+            for (const shape2 of shapes)
               add(
-                [
-                  center,
-                  enginePoint(1.35 + 0.43 * Math.cos(t0), 0.43 * Math.sin(t0), 0.04),
-                  enginePoint(1.35 + 0.43 * Math.cos(t1), 0.43 * Math.sin(t1), 0.04)
-                ],
-                [206, 35, 48],
+                shape2.map(
+                  ([x, y]) => enginePoint(begin + sign * x * size * (2.1 / 2.35), bottom + y * size, 0.065)
+                ),
+                airlineColor,
                 false,
-                [normal, normal, normal]
+                [normal, normal, normal, normal]
               );
-            }
           }
-          const width2 = airline === "spirit" ? 1.75 : 0.57, height = airline === "spirit" ? 0.31 : 0.3, begin = 1.35 - width2 / 2, along2 = (x) => sign > 0 ? begin + x * width2 : begin + (1 - x) * width2;
-          for (const shape2 of letters(airline))
-            add(
-              shape2.map(([x, y]) => enginePoint(along2(x), height * (y - 0.5), 0.065)),
-              airlineColor,
-              false,
-              [normal, normal, normal, normal]
-            );
           part = null;
         }
         const fy = ey + (b ? 0.1 : 0), outer = er * (b ? 0.87 : 0.91), inner = er * (b ? 0.79 : 0.86), lipSegments = wireframe ? 18 : 36;
@@ -4199,11 +4342,17 @@
         marking = "livery";
         const front2 = -half + spec.doors[0] + 2, left = sign > 0, words2 = {
           AEROFLOT: [
-            [left ? "АЭРОФЛОТ" : "AEROFLOT", front2, 10.8, 1.54, 0.78],
-            [left ? "Российские авиалинии" : "Russian Airlines", front2 + 3.564, 5.94, 1.27, 0.19]
+            [left ? "АЭРОФЛОТ" : "AEROFLOT", front2, 12.4, 1.62, 0.9],
+            [
+              left ? "Российские авиалинии" : "Russian Airlines",
+              front2 + (left ? 5.6 : 0),
+              6.8,
+              1.27,
+              0.19
+            ]
           ],
-          American: [["American", -half + 9.6, 12.6, -0.3, 1.95]],
-          spirit: [["spirit", -half + spec.noseLength + 1.5, 8.8, -0.78, 1.35]],
+          American: [["American", -half + 9.95, 12.6, -0.05, 1.95]],
+          spirit: [["spirit", -half + 12.45, 12.3, -1.05, 3]],
           S7: [["S7", -half + 6.66, 0.88, -0.74, 0.58]],
           condor: [["condor", -half + 8.7, 7.4, -1.25, 1.75]],
           Lufthansa: [
@@ -4250,23 +4399,60 @@
             );
         if (airline === "American")
           for (const [shape2, ink] of [
+            ...[
+              [0, [70, 160, 222]],
+              [1, [44, 126, 200]],
+              [2, [26, 92, 168]]
+            ].map(([i, ink2]) => {
+              const from = i / 3, to = (i + 1) / 3;
+              return [
+                [
+                  [2.3 - 0.75 * from, 2.2 - 0.74 * from],
+                  [1.8 - 0.95 * from, 2.2 - 0.74 * from],
+                  [1.8 - 0.95 * to, 2.2 - 0.74 * to],
+                  [2.3 - 0.75 * to, 2.2 - 0.74 * to]
+                ],
+                ink2
+              ];
+            }),
             [
               [
-                [0, 0.62],
-                [0.62, 1.55],
-                [1.3, 1.15],
-                [0.66, 0.24]
+                [1.55, 1.38],
+                [0.95, 1.38],
+                [0.2, 1.26],
+                [0.12, 1.14],
+                [0.62, 1.16],
+                [1.42, 0.92]
               ],
-              [45, 92, 145]
+              [236, 240, 244]
             ],
             [
               [
-                [0.72, 0.22],
-                [1.32, 1.12],
-                [1.68, 0.7],
-                [1, -0.12]
+                [0.95, 1.38],
+                [0.2, 1.26],
+                [0.12, 1.14],
+                [0.62, 1.25]
               ],
-              [192, 43, 50]
+              [128, 139, 153]
+            ],
+            [
+              [
+                [1.12, 0.78],
+                [0.62, 1.16],
+                [0.32, 0.86],
+                [0.88, 0.42]
+              ],
+              [214, 38, 48]
+            ],
+            [
+              [
+                [0.88, 0.42],
+                [0.32, 0.86],
+                [-0.36, 0],
+                [0.48, 0],
+                [0.68, 0.14]
+              ],
+              [178, 24, 36]
             ]
           ])
             skinPatch(
@@ -4274,7 +4460,146 @@
               ink,
               0.021
             );
-        const flagZ = airline === "AEROFLOT" ? -half + spec.noseLength * 0.52 : half - (spec.windowEnd ? spec.windowEnd - 0.4 : spec.narrow ? 6.8 : 11.5), flagW = spec.narrow ? 0.58 : 0.78, flagH = spec.narrow ? 0.3 : 0.4, yFlag = spec.rear ? 0.3 : 0.54;
+        const inscribe = (text, start, bottom, size, ink, lift = 0.03) => {
+          const { shapes, length } = line(text);
+          for (const shape2 of shapes)
+            skinPatch(
+              shape2.map(([x, y]) => [
+                -half + start + (left ? x : length - x) * size,
+                bottom + y * size
+              ]),
+              ink,
+              lift
+            );
+        };
+        if (airline === "spirit")
+          for (let i = 0; i < 46; i++) {
+            const x = i * 0.618 % 1 * 11.6, y = i * 0.377 % 1 * 1.9 - 0.45, size = 0.22 + i * 0.53 % 1 * 0.3;
+            skinStroke(
+              [
+                [-half + 12.7 + x, y],
+                [-half + 12.7 + x + size * (left ? 0.75 : -0.75), y + size]
+              ],
+              body,
+              0.026,
+              0.028
+            );
+          }
+        if (airline === "S7") {
+          inscribe("www.s7.ru", 8.25, -0.62, 0.42, [206, 35, 48]);
+          const people = [
+            [23.4, 2.35, 0.1],
+            [24.35, 2.5, 0.26],
+            [25.2, 1.45, 0.12],
+            [26.05, 2.4, 0.3],
+            [27.05, 2.55, 0.08],
+            [28, 2.3, 0.24],
+            [28.95, 2.45, 0.12],
+            [29.9, 2.25, 0.28],
+            [30.8, 2.4, 0.1]
+          ];
+          for (const [at, tall, stride] of people)
+            for (const shape2 of [
+              Array.from({ length: 10 }, (_, i) => [
+                0.055 * Math.cos(i * Math.PI / 5),
+                0.925 + 0.07 * Math.sin(i * Math.PI / 5)
+              ]),
+              [
+                [-0.1, 0.83],
+                [0.1, 0.83],
+                [0.075, 0.46],
+                [-0.075, 0.46]
+              ],
+              [
+                [-0.075, 0.5],
+                [0.015, 0.5],
+                [-stride / 2 + 0.03, 0],
+                [-stride / 2 - 0.05, 0]
+              ],
+              [
+                [-0.015, 0.5],
+                [0.075, 0.5],
+                [stride / 2 + 0.05, 0],
+                [stride / 2 - 0.03, 0]
+              ],
+              [
+                [-0.1, 0.83],
+                [-0.06, 0.78],
+                [-0.1 - stride * 0.35, 0.42],
+                [-0.14 - stride * 0.35, 0.44]
+              ],
+              [
+                [0.1, 0.83],
+                [0.06, 0.78],
+                [0.1 + stride * 0.3, 0.44],
+                [0.14 + stride * 0.3, 0.47]
+              ]
+            ])
+              skinPatch(
+                shape2.map(([x, y]) => [-half + at + x * tall, -1.32 + y * tall]),
+                [116, 176, 40],
+                0.02
+              );
+        }
+        if (airline === "AEROFLOT")
+          for (const shape2 of [
+            ...[-1, 1].flatMap(
+              (way) => [0, 1, 2].map((k) => [
+                [way * 0.14, 0.05 - k * 0.05],
+                [way * (0.95 - k * 0.24), 0.13 - k * 0.09],
+                [way * (0.8 - k * 0.22), 0.07 - k * 0.09],
+                [way * 0.14, 0.01 - k * 0.05]
+              ])
+            ),
+            Array.from({ length: 10 }, (_, i) => [
+              0.11 * Math.cos(i * Math.PI / 5),
+              0.11 * Math.sin(i * Math.PI / 5)
+            ])
+          ])
+            skinPatch(
+              shape2.map(([x, y]) => [front2 + (left ? 1.3 : 11.1) + x, 1.4 + y]),
+              airlineColor,
+              0.024
+            );
+        const registration = registrations[a.code];
+        if (registration) {
+          const [text, start, bottom, size] = registration;
+          marking = "registration";
+          inscribe(
+            text,
+            start,
+            bottom,
+            size,
+            { Lufthansa: [240, 243, 246], S7: [40, 118, 44], DELTA: airlineColor }[airline] || [
+              24,
+              30,
+              44
+            ]
+          );
+          marking = "livery";
+        }
+        marking = "technical";
+        for (const y of spec.narrow ? [-0.72] : [-1.05, -1.35]) {
+          const d = spec.doors[0] + (spec.narrow ? 0.95 : 1.5), ring = (size) => Array.from({ length: 14 }, (_, i) => [
+            -half + d + size * Math.cos(i * Math.PI / 7),
+            y * (spec.rear ? 0.75 : 1) + size * Math.sin(i * Math.PI / 7)
+          ]);
+          skinPatch(ring(0.115), [176, 48, 50], 0.03);
+          skinPatch(ring(0.085), [186, 194, 202], 0.036);
+          skinPatch(ring(0.025), [52, 62, 74], 0.042);
+        }
+        for (const [d, y, w, h] of [
+          [spec.rear ? spec.doors[0] + 1.6 : (spec.noseGearD || 8.6) + 1.5, -0.62, 0.5, 0.36],
+          ...left ? [
+            [spec.doors.at(-1) - 3.2, -0.5, 0.62, 0.42],
+            [spec.doors.at(-1) - 2.2, -0.5, 0.36, 0.42]
+          ] : []
+        ]) {
+          const edges = rounded(-half + d, y * a.r, w, h, 0.05);
+          skinStroke([...edges, edges[0]], outlineColor, 0.018, 0.03);
+        }
+        marking = "livery";
+        const flagZ = airline === "AEROFLOT" ? -half + spec.noseLength * 0.52 : registration?.[4] ? -half + registration[4] : half - (spec.windowEnd ? spec.windowEnd - 0.4 : spec.narrow ? 6.8 : 11.5), flagW = spec.narrow ? 0.58 : 0.78, flagH = spec.narrow ? 0.3 : 0.4, yFlag = registration?.[5] ?? (spec.rear ? 0.3 : 0.54);
         const cols = {
           AEROFLOT: [
             [245, 245, 242],
@@ -4375,67 +4700,67 @@
           [0.62, 1.9]
         ],
         [
-          [1.15, 3.03],
-          [1.05, 3.51],
-          [0.56, 3.51],
+          [1.13, 3.03],
+          [0.98, 3.42],
+          [0.55, 3.54],
           [0.55, 3.02]
         ]
       ] : boeing ? [
         [
-          [null, 2.63],
-          [1.62, 3.06],
-          [0.7, 2.4],
-          [null, 1.64]
+          [null, 2.25],
+          [1.43, 2.55],
+          [0.87, 2.3],
+          [null, 1.42]
         ],
         [
-          [1.64, 3.15],
-          [1.62, 3.56],
-          [0.61, 3.6],
-          [0.71, 2.53]
+          [1.45, 2.67],
+          [1.45, 3.17],
+          [0.76, 3.1],
+          [0.86, 2.4]
         ],
         [
-          [1.62, 3.65],
-          [1.57, 4.06],
-          [0.62, 4.05],
-          [0.61, 3.7]
+          [1.44, 3.28],
+          [1.38, 3.76],
+          [0.82, 3.84],
+          [0.75, 3.21]
         ]
       ] : xwb ? [
         [
-          [null, 2.75],
-          [1.71, 3.95],
-          [0.75, 3.1],
-          [null, 1.35]
+          [null, 2.58],
+          [1.19, 2.72],
+          [0.55, 2.42],
+          [null, 1.98]
         ],
         [
-          [1.73, 4.04],
-          [1.8, 4.48],
-          [0.66, 4.45],
-          [0.77, 3.25]
+          [1.2, 2.82],
+          [1.19, 3.12],
+          [0.47, 3.1],
+          [0.53, 2.53]
         ],
         [
-          [1.8, 4.56],
-          [1.76, 5.23],
-          [0.69, 5.15],
-          [0.64, 4.52]
+          [1.18, 3.21],
+          [0.98, 3.58],
+          [0.57, 3.55],
+          [0.47, 3.19]
         ]
       ] : [
         [
-          [null, a.code === "A339" ? 1.91 : 2.22],
-          [1.4, 2.71],
-          [0.65, 2.15],
-          [null, a.code === "A339" ? 1.05 : 1.34]
+          [null, 1.93],
+          [1.22, 2.12],
+          [0.66, 1.74],
+          [null, 1.24]
         ],
         [
-          [1.42, 2.8],
-          [1.44, 3.21],
-          [0.63, 3.22],
-          [0.66, 2.27]
+          [1.23, 2.21],
+          [1.23, 2.47],
+          [0.64, 2.46],
+          [0.66, 1.85]
         ],
         [
-          [1.44, 3.3],
-          [1.42, 3.93],
-          [0.61, 3.91],
-          [0.62, 3.3]
+          [1.23, 2.56],
+          [1.12, 2.91],
+          [0.65, 3.02],
+          [0.64, 2.55]
         ]
       ];
       const cockpitChart = ([y, d]) => {
@@ -4448,29 +4773,29 @@
       const masked = xwb || a.code === "A339";
       if (masked) {
         const border = xwb ? [
-          [null, 2.92],
-          [1.91, 3.94],
-          [1.99, 4.55],
-          [1.94, 5.1],
-          [1.83, 5.36],
-          [1.54, 5.45],
-          [0.91, 5.4],
-          [0.57, 5.22],
-          [0.5, 4.49],
-          [0.56, 3.12],
-          [null, 1.23]
+          [null, 2.7],
+          [1.3, 2.76],
+          [1.3, 3.18],
+          [1.18, 3.48],
+          [0.95, 3.72],
+          [0.7, 3.75],
+          [0.47, 3.55],
+          [0.36, 3.2],
+          [0.38, 2.8],
+          [0.46, 2.36],
+          [null, 1.84]
         ] : [
           [null, 2.02],
-          [1.55, 2.73],
-          [1.6, 3.28],
-          [1.58, 3.73],
-          [1.49, 4.02],
-          [1.21, 4.13],
-          [0.8, 4.1],
-          [0.48, 3.94],
-          [0.46, 3.27],
-          [0.5, 2.15],
-          [null, 0.95]
+          [1.33, 2.13],
+          [1.35, 2.5],
+          [1.29, 2.82],
+          [1.12, 3.08],
+          [0.86, 3.2],
+          [0.64, 3.18],
+          [0.54, 3.02],
+          [0.53, 2.5],
+          [0.55, 1.78],
+          [null, 1.12]
         ];
         const mask = border.map(([y, d]) => [y === null ? surface(Math.PI / 2, -half + d)[1] : y, d]);
         for (let d = border.at(-1)[1] + 0.12; d < border[0][1]; d += 0.12)
@@ -4776,11 +5101,17 @@
         [0.45, 0.57],
         [0.68, 0.8],
         [0.91, 1]
-      ])
-        paint(finFaces, bar(from, to, -0.2, 1.1), [192, 43, 50]);
-      paint(finFaces, bar(0.23, 1, -0.2, 0.48), finColor, 0.02);
-      for (let i = 0; i < 7; i++)
-        paint(finFaces, bar(0.23 + i * 0.11, 0.32 + i * 0.11, -0.2, 0.48), [30, 74, 134], 0.028);
+      ]) {
+        paint(finFaces, bar(from, to, 0.03, 1.1), [192, 43, 50]);
+        paint(finFaces, bar(from, from + 0.045, 0.03, 1.1), [166, 32, 42], 0.018);
+        if (to < 1) paint(finFaces, bar(to, to + 0.03, 0.48, 1.1), [201, 208, 216], 0.018);
+      }
+      paint(finFaces, bar(0.23, 1, 0.03, 0.48), finColor, 0.024);
+      for (let i = 0; i < 7; i++) {
+        const from = 0.23 + i * 0.11;
+        paint(finFaces, bar(from, from + 0.09, 0.03, 0.48), [26, 66, 126], 0.03);
+        paint(finFaces, bar(from + 0.045, from + 0.09, 0.03, 0.48), [44, 100, 168], 0.036);
+      }
     }
     const finAt = (height, fraction, side, lift = 0.045) => {
       const y = baseFinSections[0][0] + height * (baseFinSections.at(-1)[0] - baseFinSections[0][0]);
@@ -4796,63 +5127,72 @@
       for (const side of [-1, 1]) {
         const normal = [side, 0, 0];
         part = { kind: "decal", marking: "aeroflot-tail-stripe", sign: side, normal };
-        for (let i = 0; i < 40; i++) {
-          const f0 = i / 40, f1 = (i + 1) / 40, curve = (f) => 0.18 + 0.55 * f + 0.07 * Math.sin(Math.PI * f), strips = [
-            [[238, 239, 233], 0.2, 0.32],
-            [[46, 94, 151], 0.08, 0.2],
-            [[201, 36, 50], -0.04, 0.08]
-          ];
-          for (const [colour, low, high] of strips) {
-            const clip = (v) => Math.max(0.015, Math.min(0.985, v)), y00 = clip(curve(f0) + low), y01 = clip(curve(f0) + high), y10 = clip(curve(f1) + low), y11 = clip(curve(f1) + high);
+        const FOLD = 0.68, ribbon = (f, behind) => {
+          if (behind) return [0.41 + 0.1 * ((f - FOLD) / (1 - FOLD)), 0.31];
+          const u = f / FOLD;
+          return [0.05 + 0.3 * u + 0.07 * Math.sin(Math.PI * u), 0.1 + 0.17 * u];
+        }, colours = [
+          [201, 36, 50],
+          [46, 94, 171],
+          [240, 242, 240]
+        ], steps = 44;
+        for (let i = 0; i < steps; i++) {
+          const behind = i >= 30, at = (k) => behind ? FOLD + (k - 30) / 14 * (0.985 - FOLD) : 0.03 + k / 30 * (FOLD - 0.03), f0 = at(i), f1 = at(i + 1), shade = behind ? 1 : 1 - 0.28 * smooth((f1 - FOLD + 0.16) / 0.16);
+          colours.forEach((colour, k) => {
+            const [low0, wide0] = ribbon(f0, behind), [low1, wide1] = ribbon(f1, behind);
             add(
               [
-                finAt(y00, f0, side, 0.065),
-                finAt(y10, f1, side, 0.065),
-                finAt(y11, f1, side, 0.065),
-                finAt(y01, f0, side, 0.065)
+                finAt(low0 + wide0 * k / 3, f0, side, 0.065),
+                finAt(low1 + wide1 * k / 3, f1, side, 0.065),
+                finAt(low1 + wide1 * (k + 1) / 3, f1, side, 0.065),
+                finAt(low0 + wide0 * (k + 1) / 3, f0, side, 0.065)
               ],
-              colour,
+              colour.map((v) => v * shade),
               false,
               [normal, normal, normal, normal]
             );
-          }
+          });
         }
         part = null;
       }
     }
-    if (!wireframe && (airline === "spirit" || airline === "S7")) {
+    if (!wireframe && airline === "spirit")
       for (const side of [-1, 1]) {
-        const normal = [side, 0, 0];
-        part = { kind: "decal", marking: "tail-livery", sign: side, normal };
-        if (airline === "S7") {
-          const center = finAt(0.54, 0.46, side), segments = 36;
-          for (let i = 0; i < segments; i++) {
-            const t0 = i * Math.PI * 2 / segments, t1 = (i + 1) * Math.PI * 2 / segments;
-            add(
-              [
-                center,
-                finAt(0.54 + 0.23 * Math.sin(t0), 0.46 + 0.34 * Math.cos(t0), side),
-                finAt(0.54 + 0.23 * Math.sin(t1), 0.46 + 0.34 * Math.cos(t1), side)
-              ],
-              [206, 35, 48],
-              false,
-              [normal, normal, normal]
-            );
-          }
-        }
-        const along2 = (x) => side > 0 ? 0.13 + 0.67 * x : 0.8 - 0.67 * x;
-        for (const shape2 of letters(airline))
-          add(
-            shape2.map(
-              ([x, y]) => finAt(0.38 + 0.32 * y, along2(x), side, airline === "S7" ? 0.1 : 0.045)
-            ),
+        const first = faces.length, ahead = [0.489, 0.872], up = [-0.872, 0.489];
+        for (const shape2 of letters("spirit"))
+          paint(
+            finFaces,
+            shape2.map(([x, y]) => {
+              const along2 = (side > 0 ? x : 1 - x) * 5.5;
+              return [0, 1].map(
+                (k) => [40.75, 1.95][k] + ahead[k] * along2 + up[k] * (y * 1.75 - 0.38)
+              );
+            }),
             airlineColor,
-            false,
-            [normal, normal, normal, normal]
+            0.03,
+            side
           );
-        part = null;
+        for (const face of faces.slice(first))
+          face.part = { kind: "decal", marking: "tail-livery", sign: side, normal: [side, 0, 0] };
       }
-    }
+    if (!wireframe && airline === "S7")
+      for (const side of [-1, 1]) {
+        const first = faces.length, [d, y, size] = [a.len - 2.45, 5.75, 1.62];
+        paint(finFaces, circle(d, y, size), [206, 35, 48], 0.02, side);
+        for (const shape2 of letters("S7"))
+          paint(
+            finFaces,
+            shape2.map(([x, up]) => [
+              d + side * (x - 0.5) * size * 1.42,
+              y + (up - 0.5) * size * 0.95
+            ]),
+            airlineColor,
+            0.03,
+            side
+          );
+        for (const face of faces.slice(first))
+          face.part = { kind: "decal", marking: "tail-livery", sign: side, normal: [side, 0, 0] };
+      }
     const cap = finSections.at(-1);
     for (let j = 1; j < fractions.length; j++)
       add(
@@ -4958,12 +5298,9 @@
       wheel(0, wy, z, spec.noseTire || 0.47, spec.rear ? 0.16 : spec.narrow ? 0.24 : 0.35);
       part = null;
     }
-    for (const d of [
-      spec.narrow ? b737 ? 1.33 : 1.05 : a.code === "A35K" ? 1.75 : a.code === "B77W" ? 1.35 : 1.05,
-      a.len - 5.8
-    ])
+    for (const d of [radome, a.len - 5.8])
       for (let j = 0; j < N; j++) {
-        const t = j / N * Math.PI * 2, tt = (j + 1) / N * Math.PI * 2, z = -half + d, at = (angle2, delta) => surface(angle2, z + delta - (b737 && d === 1.33 ? 0.42 * Math.sin(angle2) : 0), 0.018);
+        const t = j / N * Math.PI * 2, tt = (j + 1) / N * Math.PI * 2, z = -half + d, at = (angle2, delta) => surface(angle2, z + delta - (b737 && d === radome ? 0.42 * Math.sin(angle2) : 0), 0.018);
         const p = [at(t, -0.012), at(tt, -0.012), at(tt, 0.012), at(t, 0.012)];
         add(p, [116, 136, 154], false, p.map(surfaceNormal));
       }
@@ -4979,29 +5316,37 @@
           add(p, [183, 198, 213], false, p.map(surfaceNormal));
         }
     }
-    for (const d of [13, a.len * 0.52]) {
-      const z = -half + d, y = fuselageSection(a, z).center + fuselageSection(a, z).radius * fuselageSection(a, z).vertical;
-      add(
-        [
-          [-0.055, y, z],
-          [0.055, y, z],
-          [0.04, y + 0.56, z + 0.5],
-          [-0.04, y + 0.56, z + 0.5]
-        ],
-        [127, 149, 173]
-      );
-      add(
-        [
-          [-0.04, y + 0.56, z + 0.5],
-          [0.04, y + 0.56, z + 0.5],
-          [0.035, y + 0.12, z + 0.9],
-          [-0.035, y + 0.12, z + 0.9]
-        ],
-        [168, 189, 209]
-      );
+    const { blades, hump } = antennas[a.code], crown = (d) => {
+      const q = fuselageSection(a, d - half);
+      return q.center + q.radius * q.vertical;
+    };
+    for (const d of blades) {
+      const size = spec.narrow ? 0.36 : 0.46, at = (x, up, along2) => [x, crown(d + along2) - 0.03 + up * size, d - half + along2];
+      for (const side of [-1, 1])
+        add(
+          [
+            at(0, 0, 0),
+            at(side * 0.045, 0, size * 0.55),
+            at(side * 0.022, 1, size * 1.15),
+            at(0, 1, size * 0.85)
+          ],
+          [186, 196, 206],
+          false
+        );
+      for (const side of [-1, 1])
+        add(
+          [
+            at(side * 0.045, 0, size * 0.55),
+            at(0, 0, size * 1.15),
+            at(0, 1, size * 1.4),
+            at(side * 0.022, 1, size * 1.15)
+          ],
+          [168, 180, 192],
+          false
+        );
     }
-    if (!wireframe && !["E190", "CRJ7"].includes(a.code)) {
-      const z = -half + a.len * 0.39, q = fuselageSection(a, z), y = q.center + q.radius * q.vertical - 0.04;
+    if (!wireframe && hump !== null) {
+      const z = -half + hump, q = fuselageSection(a, z), y = q.center + q.radius * q.vertical - 0.04;
       for (let k = 0; k < 5; k++)
         for (let j = 0; j < 16; j++) {
           const point = (u, t) => {
@@ -5104,7 +5449,7 @@
         ), leaves = /* @__PURE__ */ new Map(), kept = [];
         for (const face of faces) {
           const { p, normals, color, edge, material } = face;
-          if (!(skin.has(face) || ["paint", "decal"].includes(face.part?.kind)) || p[0][0] * sign < 0 || p.every((q) => q[2] < z0) || p.every((q) => q[2] > z1) || p.every((q) => q[1] < y0) || p.every((q) => q[1] > y1)) {
+          if (p[0][0] * sign < 0 || apart(face, z0, z1, y0, y1) || !(skin.has(face) || ["paint", "decal"].includes(face.part?.kind))) {
             kept.push(face);
             continue;
           }
@@ -6010,6 +6355,8 @@
           scale,
           focus,
           perspective: visualPerspective,
+          // The light view goes without the texture of the skin (DA-FR-415).
+          plain: Boolean(window.DKAviation?.light),
           gear: gearPosition,
           pose: [gearPosition, flapPosition, speedbrakePosition, doorPosition].join(),
           transform: (p, part) => articulatedPoint(p, part, a)

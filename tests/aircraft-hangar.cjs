@@ -4,7 +4,7 @@ const { readFileSync } = require('node:fs');
 const page = readFileSync('src/pages/fleet.html', 'utf8');
 (async () => {
   const { buildPlane, fuselageSection } = await import('../src/aircraft/geometry.js');
-  const { liveryMarks } = await import('../src/aircraft/livery-marks.js');
+  const { letterMarks, liveryMarks } = await import('../src/aircraft/livery-marks.js');
   const { fleet, hangarIndex } = await import('../src/data/aircraft.js');
 
   // The flight log refers to models by number: old numbers stay, new ones are appended.
@@ -34,7 +34,7 @@ const page = readFileSync('src/pages/fleet.html', 'utf8');
   ])
     assert.equal(hangarIndex(asked), opened, `choice ${asked}`);
 
-  for (const [name, [width, height, runs]] of Object.entries(liveryMarks))
+  for (const [name, [width, height, runs]] of Object.entries({ ...liveryMarks, ...letterMarks }))
     for (const run of runs.split(';')) {
       const steps = run.split(',').map((step) => step.split(' ').map(Number));
       assert(steps.length > 1, `${name}: a run has two edges or more`);
@@ -59,8 +59,8 @@ const page = readFileSync('src/pages/fleet.html', 'utf8');
   for (const [code, colours] of Object.entries({
     A339: ['0,146,90', '24,28,30'],
     A35K: ['242,244,246'],
-    A332: ['192,43,50', '30,74,134'],
-    B738: ['104,188,48', '206,35,48'],
+    A332: ['192,43,50', '26,66,126'],
+    B738: ['70,150,44', '206,35,48'],
     E190: ['0,104,64', '205,32,44'],
     CRJ7: ['20,45,98', '200,32,52'],
   })) {

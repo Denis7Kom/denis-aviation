@@ -11,7 +11,7 @@ const assert = require('node:assert/strict');
       const tail = faces.filter(
         (face) => face.part?.marking === 'aeroflot-tail-stripe' && face.part.sign === side,
       );
-      for (const color of ['238,239,233', '46,94,151', '201,36,50'])
+      for (const color of ['240,242,240', '46,94,171', '201,36,50'])
         assert(
           tail.some((face) => face.color.join(',') === color),
           `${code}: tail colour ${color} on side ${side}`,
@@ -21,7 +21,7 @@ const assert = require('node:assert/strict');
           (face) =>
             face.part?.marking === 'livery' &&
             face.part.sign === side &&
-            face.color.join(',') === '25,69,133',
+            face.color.join(',') === '24,51,105',
         ),
         `${code}: side wordmark`,
       );

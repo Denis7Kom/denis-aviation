@@ -1117,6 +1117,8 @@ import {
         scale,
         focus,
         perspective: visualPerspective,
+        // The light view goes without the texture of the skin (DA-FR-415).
+        plain: Boolean(window.DKAviation?.light),
         gear: gearPosition,
         pose: [gearPosition, flapPosition, speedbrakePosition, doorPosition].join(),
         transform: (p, part) => articulatedPoint(p, part, a),
