@@ -581,7 +581,10 @@ export function bookingApi({
       const store = await connect(env);
       const owner = identity.owner === true;
       if (pathname === '/account') {
-        const [data, staff] = await Promise.all([accountData(store, uid), store.get(STAFF_PATH)]);
+        const [data, staff] = await Promise.all([
+          accountData(store, uid, now()),
+          store.get(STAFF_PATH),
+        ]);
         const coming = data.tickets.filter((item) => item.scheduled && item.status !== 'cancelled');
         const ready = coming.length ? await released(store) : new Map();
         // The passenger sees who has released the own flight (DA-FR-322).

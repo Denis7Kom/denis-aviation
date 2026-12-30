@@ -46,7 +46,7 @@ Corrected on 2026-12-29 (DA-FR-352 to 354): stepped edges of the letters, hexago
 
 Doors are simplified (DA-FR-381): one path for all passenger doors, and all of them open together. That the cargo doors of the E190 open outward, and that those of the Boeing 737 open inward, is not confirmed by a document of the manufacturer. What is behind a door is a plain doorway without a cabin.
 
-Still open: the documents of the manufacturers could not be opened.
+Still open: enlarged more than twice, the Boeing 737 has small ripples under the centre pane of the windscreen; the documents of the manufacturers could not be opened.
 
 ## Cabin configuration
 

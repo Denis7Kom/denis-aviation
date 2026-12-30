@@ -74,6 +74,7 @@ for (const page of pages) {
     [
       'flights/',
       'fleet/',
+      '',
       'destinations/',
       'game/',
       'account/',
@@ -88,7 +89,10 @@ for (const page of pages) {
   assert.doesNotMatch(nav, /data-lang|search/, `${page}: the menu repeats no control`);
   const html = readFileSync(page, 'utf8');
   const header = html.slice(html.indexOf('<header'), html.indexOf('</header>'));
-  const signed = header.replace(/<div data-profile-guest[\s\S]*?<\/div>/, '');
+  // The logo leads home too, as on every site (#461).
+  const signed = header
+    .replace(/<a class="brand"[^>]*>/, '')
+    .replace(/<div data-profile-guest[\s\S]*?<\/div>/, '');
   const places = [...signed.matchAll(/<a\s[^>]*href="([^"]+)"/g)].map(([, href]) => href);
   assert.equal(new Set(places).size, places.length, `${page}: no two controls open one place`);
   // DA-FR-304: the language in the header, the animation in the cabinet only.
@@ -103,12 +107,7 @@ for (const page of pages) {
   const footer = html.slice(html.lastIndexOf('<footer>'));
   assert.deepEqual(
     [...footer.matchAll(/<a\s[^>]*href="([^"]+)"/g)].map(([, href]) => href),
-    [
-      root + 'about/',
-      root + '#contact',
-      root + 'privacy/',
-      'https://github.com/Denis7Kom/denis-aviation',
-    ],
+    [root + 'about/', root + 'privacy/'],
   );
   assert.match(
     html,

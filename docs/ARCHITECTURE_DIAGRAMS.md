@@ -139,6 +139,34 @@ stateDiagram-v2
 
 One flight has one identifier in the planner, in VATSIM and on the ticket. A change that makes the filed plan another flight gives the plan a new identifier, so that the two never disagree (DA-FR-331).
 
+## Ticket: states seen by the passenger
+
+DA-FR-370, 371 (#457). `booking-service/ticket-course.js` decides, `src/account/ticket-state.js` holds the words.
+
+```mermaid
+stateDiagram-v2
+  [*] --> Confirmed: ticket bought
+  Confirmed --> Released: checklist signed
+  Released --> Confirmed: release withdrawn
+  Confirmed --> InFlight: first movement
+  Released --> InFlight: first movement
+  InFlight --> HoursChecked: no contact for 10 minutes
+  HoursChecked --> InFlight: seen again in the air
+  InFlight --> Arrived: standing at the arrival airport
+  HoursChecked --> Arrived: owner enters the arrival time
+  Arrived --> Completed: hours credited
+  HoursChecked --> CompletedWithoutHours: owner completes without a time
+  HoursChecked --> CompletedWithoutHours: 12 hours, not in the planner
+  Confirmed --> Cancelled: flight or ticket cancelled
+  Released --> Cancelled: flight or ticket cancelled
+  Confirmed --> Replaced: another type, new ticket
+  Released --> Replaced: another type, new ticket
+  Completed --> [*]
+  CompletedWithoutHours --> [*]
+  Cancelled --> [*]
+  Replaced --> [*]
+```
+
 ## Request: statuses
 
 DA-FR-338. The passenger cancels; every other step is the administrator's.

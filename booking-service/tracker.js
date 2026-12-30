@@ -28,7 +28,7 @@ const TAXI_MAX_KT = 45;
 const COLLECTOR_FRESH_MS = 2 * MINUTE;
 export const RECONNECT_MS = 10 * MINUTE;
 // The longest silence in the air after which the same flight goes on (DA-FR-333).
-const SILENCE_MS = 12 * 60 * MINUTE;
+export const SILENCE_MS = 12 * 60 * MINUTE;
 const PARKED_AFTER_MS = 5 * MINUTE;
 const OFFLINE_CONFIRM_MS = 2 * MINUTE;
 const CLIMB_RATE = 300;
