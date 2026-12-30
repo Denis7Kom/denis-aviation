@@ -1,4 +1,4 @@
-import { liveryMarks } from './livery-marks.js';
+import { letterMarks, liveryMarks } from './livery-marks.js';
 
 /** Procedural meshes in metres: x = span, y = up, z = nose to tail. */
 export function airframe(a) {
@@ -1066,6 +1066,38 @@ export function aircraftLightVisible(point, normal, a, eye) {
   return true;
 }
 
+/**
+ * Registrations of the aircraft in the hangar (DA-FR-413): the text, where it starts in metres from
+ * the nose, its lower edge and height, and the start and middle of the flag beside it.
+ */
+const registrations = {
+  B77W: ['RA-73131', 49.4, 1.45, 0.42],
+  A339: ['D-ANRE', 51.9, 0.35, 0.4, 54, 0.55],
+  A35K: ['D-AIFA', 62.3, 0.4, 0.42, 64.5, 0.61],
+  A321: ['N657NK', 37.1, 0.42, 0.29, 37.1, 0.16],
+  A332: ['N286AY', 43.6, 0.02, 0.34, 42.6, 0.19],
+  B738: ['VP-BDF', 32.55, 0.3, 0.3, 3.68, 0.42],
+  E190: ['EI-RNE', 24.8, 1.2, 0.27],
+  CRJ7: ['N659CA', 20.5, 0.72, 0.28, 22.1, 0.86],
+};
+
+/**
+ * Antennas on the crown (DA-FR-414), in metres from the nose: blades, and the hump of the
+ * satellite link where the photographs show one.
+ */
+const antennas = {
+  B77W: { blades: [9.6, 24, 41], hump: 28.8 },
+  A339: { blades: [7.4, 28.5], hump: 45 },
+  A333: { blades: [7.4, 28.5], hump: 24.8 },
+  A35K: { blades: [9.4, 31], hump: 53.6 },
+  A332: { blades: [8.7, 26], hump: 39.6 },
+  A321: { blades: [6.9, 16.3, 30.5], hump: null },
+  B737: { blades: [6.4, 18.4], hump: null },
+  B738: { blades: [6.6, 21.4], hump: null },
+  E190: { blades: [6.6, 17.6], hump: null },
+  CRJ7: { blades: [7.3, 13.9], hump: null },
+};
+
 export function buildPlane(a, wireframe = false) {
   const faces = [],
     half = a.len / 2,
@@ -1088,7 +1120,7 @@ export function buildPlane(a, wireframe = false) {
     body = {
       condor: [238, 241, 240],
       Lufthansa: [14, 27, 82],
-      S7: [158, 202, 28],
+      S7: [164, 208, 30],
       spirit: [247, 210, 23],
       Alitalia: [240, 242, 242],
       DELTA: [236, 238, 240],
@@ -1096,7 +1128,7 @@ export function buildPlane(a, wireframe = false) {
     engineColor = {
       condor: [238, 241, 240],
       Lufthansa: [242, 244, 246],
-      S7: [52, 168, 72],
+      S7: [62, 150, 48],
       spirit: body,
       Alitalia: [214, 219, 223],
       DELTA: [232, 235, 238],
@@ -1117,7 +1149,7 @@ export function buildPlane(a, wireframe = false) {
     wingColor = [150, 171, 194],
     dark = [12, 27, 44],
     airlineColor = {
-      AEROFLOT: [25, 69, 133],
+      AEROFLOT: [24, 51, 105],
       American: [74, 84, 95],
       spirit: [20, 21, 22],
       condor: [24, 28, 30],
@@ -1134,6 +1166,10 @@ export function buildPlane(a, wireframe = false) {
             [62.7, 99],
           ]
         : [];
+  // Smooth painted skin: the renderer draws the panel lines on it (DA-FR-415).
+  const HULL = 0.06;
+  // Where the radome ends, in metres from the nose.
+  const radome = { A35K: 1.75, B77W: 1.35, B737: 1.33, B738: 1.33 }[a.code] ?? 1.05;
   let part = null;
   const add = (p, color = body, edge = true, normals = null, material = 0) =>
     faces.push({ p, color, edge, part, normals, material });
@@ -1309,8 +1345,8 @@ export function buildPlane(a, wireframe = false) {
       ],
     ];
   /** Letters of a mark as quadrilaterals: across from 0 to 1, up from 0 to 1. */
-  const letters = (name) => {
-    const [width, height, runs] = liveryMarks[name];
+  const letters = (name, marks = liveryMarks) => {
+    const [width, height, runs] = marks[name];
     return runs.split(';').flatMap((run) => {
       let edge = [0, 0, 0];
       const edges = run.split(',').map((step) => {
@@ -1328,6 +1364,22 @@ export function buildPlane(a, wireframe = false) {
       });
     });
   };
+  /** A line of single letters in units of their height, and its length (DA-FR-413). */
+  function line(text) {
+    let x = 0;
+    const shapes = [];
+    for (const char of text) {
+      if (char === ' ') {
+        x += 0.42;
+        continue;
+      }
+      const width = letterMarks[char][0] / 100;
+      for (const shape of letters(char, letterMarks))
+        shapes.push(shape.map(([u, v]) => [x + u * width, v]));
+      x += width + 0.14;
+    }
+    return { shapes, length: x - 0.14 };
+  }
   const stations = (wireframe ? [0.1, 0.2] : [0.025, 0.06, 0.12, 0.21, 0.47, 0.8]).map(
     (d) => -half + d,
   );
@@ -1352,26 +1404,26 @@ export function buildPlane(a, wireframe = false) {
       tip.map(() => [0, 0, -1]),
     );
   }
-  // The painted boundary is part of the hull mesh. It follows the circular
-  // cross-section and rises smoothly into the navy tail, as on the reference.
-  function aeroflotBoundary(z) {
-    const t = Math.max(0, Math.min(1, (z + half) / a.len)),
-      u = Math.max(0, Math.min(1, (t - 0.58) / 0.42)),
-      smooth = u * u * (3 - 2 * u);
-    return -0.42 + 0.76 * smooth;
-  }
+  // The painted boundary is part of the hull mesh (DA-FR-412). The navy starts under the belly at
+  // the nose gear, runs low and sweeps up behind the wing to the crown at the foot of the fin.
+  const smooth = (v) => {
+    const u = Math.max(0, Math.min(1, v));
+    return u * u * (3 - 2 * u);
+  };
   if (airline === 'AEROFLOT' && !wireframe) {
+    for (let d = 44; d < 61.5; d += 0.5) stations.push(d - half);
+    stations.sort((x, y) => x - y);
     function paintAngle(z, range, fraction) {
-      const boundary = aeroflotBoundary(z),
-        lower = Math.asin(boundary),
-        upper = Math.asin(Math.min(0.95, boundary + 0.12));
-      const cuts = [
-        upper,
-        Math.PI - upper,
-        Math.PI - lower,
-        Math.PI * 2 + lower,
-        Math.PI * 2 + upper,
-      ];
+      const d = z + half,
+        lower =
+          -Math.PI / 2 +
+          0.68 * smooth((d - 5) / 9) +
+          (Math.PI - 0.68) * smooth((d - 43) / 18) ** 1.25,
+        upper = Math.min(
+          Math.PI / 2,
+          lower + 0.13 * smooth((d - 5) / 3) * (1 - smooth((d - 58) / 3)),
+        ),
+        cuts = [upper, Math.PI - upper, Math.PI - lower, Math.PI * 2 + lower, Math.PI * 2 + upper];
       return cuts[range] + (cuts[range + 1] - cuts[range]) * fraction;
     }
     const regions = [
@@ -1394,7 +1446,7 @@ export function buildPlane(a, wireframe = false) {
               surface(paintAngle(right, region, f1), right),
               surface(paintAngle(left, region, f1), left),
             ];
-          add(p, paint, true, p.map(surfaceNormal));
+          add(p, paint, true, p.map(surfaceNormal), right + half <= radome ? 0 : HULL);
         }
       }
   } else {
@@ -1419,7 +1471,19 @@ export function buildPlane(a, wireframe = false) {
           p = corners('points').map((q) => [...q]);
         const d = (stations[k - 1] + stations[k]) / 2 + half,
           striped = stripes.some(([from, to]) => d > from && d < to);
-        add(p, striped ? GREEN : body, true, corners('normals'));
+        // The belly of S7 is darker than the sides, with a soft transition.
+        const low =
+            airline === 'S7'
+              ? smooth((-Math.sin(((j + 0.5) / N / fine) * 2 * Math.PI) - 0.2) / 0.65) *
+                smooth((d - 0.6) / 4)
+              : 0,
+          paint = striped
+            ? GREEN
+            : low
+              ? body.map((v, i) => v + ([70, 150, 44][i] - v) * low)
+              : body;
+        // The radome is one piece without joints.
+        add(p, paint, true, corners('normals'), d < radome ? 0 : HULL);
       }
     }
   }
@@ -1519,42 +1583,17 @@ export function buildPlane(a, wireframe = false) {
       ],
     ])
       paint(hull, shape, airlineColor);
-  if (airline === 'S7') {
-    paint(
-      hull,
-      [
-        [1.2, -1.25],
-        [a.len - 9.5, -1.25],
-        [a.len - 6, -0.2],
-        [a.len - 6, -2.1],
-        [1.2, -2.1],
-      ],
-      [104, 188, 48],
-    );
-    paint(
-      hull,
-      [
-        [1.4, -1.6],
-        [a.len - 10, -1.6],
-        [a.len - 10, -2.1],
-        [1.4, -2.1],
-      ],
-      engineColor,
-      0.018,
-    );
-    paint(hull, circle(7.1, -0.45, 0.66), [206, 35, 48], 0.024);
+  if (airline === 'S7') paint(hull, circle(7.1, -0.32, 0.84), [206, 35, 48], 0.024);
+  if (airline === 'American') {
+    const bar = [
+      [a.len - 11.8, 0.8],
+      [a.len - 2.6, 0.8],
+      [a.len - 2.6, 1.75],
+      [a.len - 10.9, 1.75],
+    ];
+    paint(hull, bar, [192, 43, 50]);
+    paint(hull, [bar[0], bar[1], [bar[1][0], 1.08], [a.len - 11.54, 1.08]], [166, 32, 42], 0.018);
   }
-  if (airline === 'American')
-    paint(
-      hull,
-      [
-        [a.len - 11.6, 1.1],
-        [a.len - 6, 1.1],
-        [a.len - 6, 1.95],
-        [a.len - 11.6, 1.95],
-      ],
-      [192, 43, 50],
-    );
   function tube(x, y, sections, color = body, n = wireframe ? 18 : 36, round = false) {
     for (let k = 1; k < sections.length; k++)
       for (let j = 0; j < n; j++) {
@@ -2094,7 +2133,7 @@ export function buildPlane(a, wireframe = false) {
         engineColor || [181, 198, 217],
       );
       // Airline marks are attached to each engine cowling, not drawn in screen space.
-      if (!wireframe && (airline === 'spirit' || airline === 'S7')) {
+      if (!wireframe && airline === 'spirit') {
         const enginePoint = (distance, dy, lift = 0.03) => {
           let k = 1;
           while (k < contour.length - 1 && distance > contour[k][0]) k++;
@@ -2107,35 +2146,23 @@ export function buildPlane(a, wireframe = false) {
         };
         const normal = [sign, 0, 0];
         part = { kind: 'decal', marking: 'engine-livery', sign, normal };
-        if (airline === 'S7') {
-          const center = enginePoint(1.35, 0, 0.04),
-            segments = 32;
-          for (let i = 0; i < segments; i++) {
-            const t0 = (i * Math.PI * 2) / segments,
-              t1 = ((i + 1) * Math.PI * 2) / segments;
+        // «Home of the bare fare» in two lines, as on N657NK.
+        for (const [text, size, bottom] of [
+          ['HOME OF THE', 0.17, 0.24],
+          ['BARE FARE', 0.34, -0.17],
+        ]) {
+          const { shapes } = line(text),
+            begin = 1.5 - 1.05 * sign;
+          for (const shape of shapes)
             add(
-              [
-                center,
-                enginePoint(1.35 + 0.43 * Math.cos(t0), 0.43 * Math.sin(t0), 0.04),
-                enginePoint(1.35 + 0.43 * Math.cos(t1), 0.43 * Math.sin(t1), 0.04),
-              ],
-              [206, 35, 48],
+              shape.map(([x, y]) =>
+                enginePoint(begin + sign * x * size * (2.1 / 2.35), bottom + y * size, 0.065),
+              ),
+              airlineColor,
               false,
-              [normal, normal, normal],
+              [normal, normal, normal, normal],
             );
-          }
         }
-        const width = airline === 'spirit' ? 1.75 : 0.57,
-          height = airline === 'spirit' ? 0.31 : 0.3,
-          begin = 1.35 - width / 2,
-          along = (x) => (sign > 0 ? begin + x * width : begin + (1 - x) * width);
-        for (const shape of letters(airline))
-          add(
-            shape.map(([x, y]) => enginePoint(along(x), height * (y - 0.5), 0.065)),
-            airlineColor,
-            false,
-            [normal, normal, normal, normal],
-          );
         part = null;
       }
       const fy = ey + (b ? 0.1 : 0),
@@ -2572,11 +2599,17 @@ export function buildPlane(a, wireframe = false) {
         left = sign > 0,
         words = {
           AEROFLOT: [
-            [left ? 'АЭРОФЛОТ' : 'AEROFLOT', front, 10.8, 1.54, 0.78],
-            [left ? 'Российские авиалинии' : 'Russian Airlines', front + 3.564, 5.94, 1.27, 0.19],
+            [left ? 'АЭРОФЛОТ' : 'AEROFLOT', front, 12.4, 1.62, 0.9],
+            [
+              left ? 'Российские авиалинии' : 'Russian Airlines',
+              front + (left ? 5.6 : 0),
+              6.8,
+              1.27,
+              0.19,
+            ],
           ],
-          American: [['American', -half + 9.6, 12.6, -0.3, 1.95]],
-          spirit: [['spirit', -half + spec.noseLength + 1.5, 8.8, -0.78, 1.35]],
+          American: [['American', -half + 9.95, 12.6, -0.05, 1.95]],
+          spirit: [['spirit', -half + 12.45, 12.3, -1.05, 3]],
           S7: [['S7', -half + 6.66, 0.88, -0.74, 0.58]],
           condor: [['condor', -half + 8.7, 7.4, -1.25, 1.75]],
           Lufthansa: [
@@ -2624,24 +2657,63 @@ export function buildPlane(a, wireframe = false) {
             0.021,
           );
       if (airline === 'American')
+        // The flight symbol: a blue wing above, the head of an eagle between and a red wing below.
         for (const [shape, ink] of [
+          ...[
+            [0, [70, 160, 222]],
+            [1, [44, 126, 200]],
+            [2, [26, 92, 168]],
+          ].map(([i, ink]) => {
+            const from = i / 3,
+              to = (i + 1) / 3;
+            return [
+              [
+                [2.3 - 0.75 * from, 2.2 - 0.74 * from],
+                [1.8 - 0.95 * from, 2.2 - 0.74 * from],
+                [1.8 - 0.95 * to, 2.2 - 0.74 * to],
+                [2.3 - 0.75 * to, 2.2 - 0.74 * to],
+              ],
+              ink,
+            ];
+          }),
           [
             [
-              [0, 0.62],
-              [0.62, 1.55],
-              [1.3, 1.15],
-              [0.66, 0.24],
+              [1.55, 1.38],
+              [0.95, 1.38],
+              [0.2, 1.26],
+              [0.12, 1.14],
+              [0.62, 1.16],
+              [1.42, 0.92],
             ],
-            [45, 92, 145],
+            [236, 240, 244],
           ],
           [
             [
-              [0.72, 0.22],
-              [1.32, 1.12],
-              [1.68, 0.7],
-              [1, -0.12],
+              [0.95, 1.38],
+              [0.2, 1.26],
+              [0.12, 1.14],
+              [0.62, 1.25],
             ],
-            [192, 43, 50],
+            [128, 139, 153],
+          ],
+          [
+            [
+              [1.12, 0.78],
+              [0.62, 1.16],
+              [0.32, 0.86],
+              [0.88, 0.42],
+            ],
+            [214, 38, 48],
+          ],
+          [
+            [
+              [0.88, 0.42],
+              [0.32, 0.86],
+              [-0.36, 0],
+              [0.48, 0],
+              [0.68, 0.14],
+            ],
+            [178, 24, 36],
           ],
         ])
           skinPatch(
@@ -2649,15 +2721,163 @@ export function buildPlane(a, wireframe = false) {
             ink,
             0.021,
           );
-      // Small registration-country flags are intentionally generic and do not
-      // pretend that a fictional model represents a particular airframe.
+      const inscribe = (text, start, bottom, size, ink, lift = 0.03) => {
+        const { shapes, length } = line(text);
+        for (const shape of shapes)
+          skinPatch(
+            shape.map(([x, y]) => [
+              -half + start + (left ? x : length - x) * size,
+              bottom + y * size,
+            ]),
+            ink,
+            lift,
+          );
+      };
+      if (airline === 'spirit')
+        // The letters look scratched by hand: thin yellow strokes run through them.
+        for (let i = 0; i < 46; i++) {
+          const x = ((i * 0.618) % 1) * 11.6,
+            y = ((i * 0.377) % 1) * 1.9 - 0.45,
+            size = 0.22 + ((i * 0.53) % 1) * 0.3;
+          skinStroke(
+            [
+              [-half + 12.7 + x, y],
+              [-half + 12.7 + x + size * (left ? 0.75 : -0.75), y + size],
+            ],
+            body,
+            0.026,
+            0.028,
+          );
+        }
+      if (airline === 'S7') {
+        inscribe('www.s7.ru', 8.25, -0.62, 0.42, [206, 35, 48]);
+        // Green figures of passengers stand and walk from the wing to the rear door.
+        const people = [
+          [23.4, 2.35, 0.1],
+          [24.35, 2.5, 0.26],
+          [25.2, 1.45, 0.12],
+          [26.05, 2.4, 0.3],
+          [27.05, 2.55, 0.08],
+          [28, 2.3, 0.24],
+          [28.95, 2.45, 0.12],
+          [29.9, 2.25, 0.28],
+          [30.8, 2.4, 0.1],
+        ];
+        for (const [at, tall, stride] of people)
+          for (const shape of [
+            Array.from({ length: 10 }, (_, i) => [
+              0.055 * Math.cos((i * Math.PI) / 5),
+              0.925 + 0.07 * Math.sin((i * Math.PI) / 5),
+            ]),
+            [
+              [-0.1, 0.83],
+              [0.1, 0.83],
+              [0.075, 0.46],
+              [-0.075, 0.46],
+            ],
+            [
+              [-0.075, 0.5],
+              [0.015, 0.5],
+              [-stride / 2 + 0.03, 0],
+              [-stride / 2 - 0.05, 0],
+            ],
+            [
+              [-0.015, 0.5],
+              [0.075, 0.5],
+              [stride / 2 + 0.05, 0],
+              [stride / 2 - 0.03, 0],
+            ],
+            [
+              [-0.1, 0.83],
+              [-0.06, 0.78],
+              [-0.1 - stride * 0.35, 0.42],
+              [-0.14 - stride * 0.35, 0.44],
+            ],
+            [
+              [0.1, 0.83],
+              [0.06, 0.78],
+              [0.1 + stride * 0.3, 0.44],
+              [0.14 + stride * 0.3, 0.47],
+            ],
+          ])
+            skinPatch(
+              shape.map(([x, y]) => [-half + at + x * tall, -1.32 + y * tall]),
+              [116, 176, 40],
+              0.02,
+            );
+      }
+      if (airline === 'AEROFLOT')
+        // The winged emblem under the first letters of the name.
+        for (const shape of [
+          ...[-1, 1].flatMap((way) =>
+            [0, 1, 2].map((k) => [
+              [way * 0.14, 0.05 - k * 0.05],
+              [way * (0.95 - k * 0.24), 0.13 - k * 0.09],
+              [way * (0.8 - k * 0.22), 0.07 - k * 0.09],
+              [way * 0.14, 0.01 - k * 0.05],
+            ]),
+          ),
+          Array.from({ length: 10 }, (_, i) => [
+            0.11 * Math.cos((i * Math.PI) / 5),
+            0.11 * Math.sin((i * Math.PI) / 5),
+          ]),
+        ])
+          skinPatch(
+            shape.map(([x, y]) => [front + (left ? 1.3 : 11.1) + x, 1.4 + y]),
+            airlineColor,
+            0.024,
+          );
+      const registration = registrations[a.code];
+      if (registration) {
+        const [text, start, bottom, size] = registration;
+        marking = 'registration';
+        inscribe(
+          text,
+          start,
+          bottom,
+          size,
+          { Lufthansa: [240, 243, 246], S7: [40, 118, 44], DELTA: airlineColor }[airline] || [
+            24, 30, 44,
+          ],
+        );
+        marking = 'livery';
+      }
+      // The static ports behind the nose have a red ring that nothing may cover.
+      marking = 'technical';
+      for (const y of spec.narrow ? [-0.72] : [-1.05, -1.35]) {
+        const d = spec.doors[0] + (spec.narrow ? 0.95 : 1.5),
+          ring = (size) =>
+            Array.from({ length: 14 }, (_, i) => [
+              -half + d + size * Math.cos((i * Math.PI) / 7),
+              y * (spec.rear ? 0.75 : 1) + size * Math.sin((i * Math.PI) / 7),
+            ]);
+        skinPatch(ring(0.115), [176, 48, 50], 0.03);
+        skinPatch(ring(0.085), [186, 194, 202], 0.036);
+        skinPatch(ring(0.025), [52, 62, 74], 0.042);
+      }
+      // Service panels: ground power behind the nose gear, water and waste ahead of the tail.
+      for (const [d, y, w, h] of [
+        [spec.rear ? spec.doors[0] + 1.6 : (spec.noseGearD || 8.6) + 1.5, -0.62, 0.5, 0.36],
+        ...(left
+          ? [
+              [spec.doors.at(-1) - 3.2, -0.5, 0.62, 0.42],
+              [spec.doors.at(-1) - 2.2, -0.5, 0.36, 0.42],
+            ]
+          : []),
+      ]) {
+        const edges = rounded(-half + d, y * a.r, w, h, 0.05);
+        skinStroke([...edges, edges[0]], outlineColor, 0.018, 0.03);
+      }
+      marking = 'livery';
       const flagZ =
           airline === 'AEROFLOT'
             ? -half + spec.noseLength * 0.52
-            : half - (spec.windowEnd ? spec.windowEnd - 0.4 : spec.narrow ? 6.8 : 11.5),
+            : registration?.[4]
+              ? -half + registration[4]
+              : half - (spec.windowEnd ? spec.windowEnd - 0.4 : spec.narrow ? 6.8 : 11.5),
         flagW = spec.narrow ? 0.58 : 0.78,
         flagH = spec.narrow ? 0.3 : 0.4,
-        yFlag = spec.rear ? 0.3 : 0.54;
+        yFlag = registration?.[5] ?? (spec.rear ? 0.3 : 0.54);
       const cols = {
         AEROFLOT: [
           [245, 245, 242],
@@ -3356,11 +3576,17 @@ export function buildPlane(a, wireframe = false) {
       [0.45, 0.57],
       [0.68, 0.8],
       [0.91, 1],
-    ])
-      paint(finFaces, bar(from, to, -0.2, 1.1), [192, 43, 50]);
-    paint(finFaces, bar(0.23, 1, -0.2, 0.48), finColor, 0.02);
-    for (let i = 0; i < 7; i++)
-      paint(finFaces, bar(0.23 + i * 0.11, 0.32 + i * 0.11, -0.2, 0.48), [30, 74, 134], 0.028);
+    ]) {
+      paint(finFaces, bar(from, to, 0.03, 1.1), [192, 43, 50]);
+      paint(finFaces, bar(from, from + 0.045, 0.03, 1.1), [166, 32, 42], 0.018);
+      if (to < 1) paint(finFaces, bar(to, to + 0.03, 0.48, 1.1), [201, 208, 216], 0.018);
+    }
+    paint(finFaces, bar(0.23, 1, 0.03, 0.48), finColor, 0.024);
+    for (let i = 0; i < 7; i++) {
+      const from = 0.23 + i * 0.11;
+      paint(finFaces, bar(from, from + 0.09, 0.03, 0.48), [26, 66, 126], 0.03);
+      paint(finFaces, bar(from + 0.045, from + 0.09, 0.03, 0.48), [44, 100, 168], 0.036);
+    }
   }
   // Paint and markings follow the airfoil on each side of the fin.
   const finAt = (height, fraction, side, lift = 0.045) => {
@@ -3379,73 +3605,89 @@ export function buildPlane(a, wireframe = false) {
     for (const side of [-1, 1]) {
       const normal = [side, 0, 0];
       part = { kind: 'decal', marking: 'aeroflot-tail-stripe', sign: side, normal };
-      for (let i = 0; i < 40; i++) {
-        const f0 = i / 40,
-          f1 = (i + 1) / 40,
-          curve = (f) => 0.18 + 0.55 * f + 0.07 * Math.sin(Math.PI * f),
-          strips = [
-            [[238, 239, 233], 0.2, 0.32],
-            [[46, 94, 151], 0.08, 0.2],
-            [[201, 36, 50], -0.04, 0.08],
-          ];
-        for (const [colour, low, high] of strips) {
-          const clip = (v) => Math.max(0.015, Math.min(0.985, v)),
-            y00 = clip(curve(f0) + low),
-            y01 = clip(curve(f0) + high),
-            y10 = clip(curve(f1) + low),
-            y11 = clip(curve(f1) + high);
+      // The ribbon of the flag waves (DA-FR-412): narrow at the foot of the leading edge, it folds
+      // at the rudder and goes on wider to the trailing edge.
+      const FOLD = 0.68,
+        ribbon = (f, behind) => {
+          if (behind) return [0.41 + 0.1 * ((f - FOLD) / (1 - FOLD)), 0.31];
+          const u = f / FOLD;
+          return [0.05 + 0.3 * u + 0.07 * Math.sin(Math.PI * u), 0.1 + 0.17 * u];
+        },
+        colours = [
+          [201, 36, 50],
+          [46, 94, 171],
+          [240, 242, 240],
+        ],
+        steps = 44;
+      for (let i = 0; i < steps; i++) {
+        const behind = i >= 30,
+          at = (k) =>
+            behind ? FOLD + ((k - 30) / 14) * (0.985 - FOLD) : 0.03 + (k / 30) * (FOLD - 0.03),
+          f0 = at(i),
+          f1 = at(i + 1),
+          // The cloth darkens as it goes into the fold.
+          shade = behind ? 1 : 1 - 0.28 * smooth((f1 - FOLD + 0.16) / 0.16);
+        colours.forEach((colour, k) => {
+          const [low0, wide0] = ribbon(f0, behind),
+            [low1, wide1] = ribbon(f1, behind);
           add(
             [
-              finAt(y00, f0, side, 0.065),
-              finAt(y10, f1, side, 0.065),
-              finAt(y11, f1, side, 0.065),
-              finAt(y01, f0, side, 0.065),
+              finAt(low0 + (wide0 * k) / 3, f0, side, 0.065),
+              finAt(low1 + (wide1 * k) / 3, f1, side, 0.065),
+              finAt(low1 + (wide1 * (k + 1)) / 3, f1, side, 0.065),
+              finAt(low0 + (wide0 * (k + 1)) / 3, f0, side, 0.065),
             ],
-            colour,
+            colour.map((v) => v * shade),
             false,
             [normal, normal, normal, normal],
           );
-        }
+        });
       }
       part = null;
     }
   }
   // Airline logos are attached to each side of the vertical stabilizer.
-  if (!wireframe && (airline === 'spirit' || airline === 'S7')) {
+  if (!wireframe && airline === 'spirit')
     for (const side of [-1, 1]) {
-      const normal = [side, 0, 0];
-      part = { kind: 'decal', marking: 'tail-livery', sign: side, normal };
-      if (airline === 'S7') {
-        const center = finAt(0.54, 0.46, side),
-          segments = 36;
-        for (let i = 0; i < segments; i++) {
-          const t0 = (i * Math.PI * 2) / segments,
-            t1 = ((i + 1) * Math.PI * 2) / segments;
-          add(
-            [
-              center,
-              finAt(0.54 + 0.23 * Math.sin(t0), 0.46 + 0.34 * Math.cos(t0), side),
-              finAt(0.54 + 0.23 * Math.sin(t1), 0.46 + 0.34 * Math.cos(t1), side),
-            ],
-            [206, 35, 48],
-            false,
-            [normal, normal, normal],
-          );
-        }
-      }
-      const along = (x) => (side > 0 ? 0.13 + 0.67 * x : 0.8 - 0.67 * x);
-      for (const shape of letters(airline))
-        add(
-          shape.map(([x, y]) =>
-            finAt(0.38 + 0.32 * y, along(x), side, airline === 'S7' ? 0.1 : 0.045),
-          ),
+      // The word climbs along the fin; on the right-hand side it reads from the top down.
+      const first = faces.length,
+        ahead = [0.489, 0.872],
+        up = [-0.872, 0.489];
+      for (const shape of letters('spirit'))
+        paint(
+          finFaces,
+          shape.map(([x, y]) => {
+            const along = (side > 0 ? x : 1 - x) * 5.5;
+            return [0, 1].map(
+              (k) => [40.75, 1.95][k] + ahead[k] * along + up[k] * (y * 1.75 - 0.38),
+            );
+          }),
           airlineColor,
-          false,
-          [normal, normal, normal, normal],
+          0.03,
+          side,
         );
-      part = null;
+      for (const face of faces.slice(first))
+        face.part = { kind: 'decal', marking: 'tail-livery', sign: side, normal: [side, 0, 0] };
     }
-  }
+  if (!wireframe && airline === 'S7')
+    for (const side of [-1, 1]) {
+      const first = faces.length,
+        [d, y, size] = [a.len - 2.45, 5.75, 1.62];
+      paint(finFaces, circle(d, y, size), [206, 35, 48], 0.02, side);
+      for (const shape of letters('S7'))
+        paint(
+          finFaces,
+          shape.map(([x, up]) => [
+            d + side * (x - 0.5) * size * 1.42,
+            y + (up - 0.5) * size * 0.95,
+          ]),
+          airlineColor,
+          0.03,
+          side,
+        );
+      for (const face of faces.slice(first))
+        face.part = { kind: 'decal', marking: 'tail-livery', sign: side, normal: [side, 0, 0] };
+    }
   const cap = finSections.at(-1);
   for (let j = 1; j < fractions.length; j++)
     add(
@@ -3577,16 +3819,13 @@ export function buildPlane(a, wireframe = false) {
     part = null;
   }
   // Radome seam and small dorsal antennas.
-  for (const d of [
-    spec.narrow ? (b737 ? 1.33 : 1.05) : a.code === 'A35K' ? 1.75 : a.code === 'B77W' ? 1.35 : 1.05,
-    a.len - 5.8,
-  ])
+  for (const d of [radome, a.len - 5.8])
     for (let j = 0; j < N; j++) {
       const t = (j / N) * Math.PI * 2,
         tt = ((j + 1) / N) * Math.PI * 2,
         z = -half + d,
         at = (angle, delta) =>
-          surface(angle, z + delta - (b737 && d === 1.33 ? 0.42 * Math.sin(angle) : 0), 0.018);
+          surface(angle, z + delta - (b737 && d === radome ? 0.42 * Math.sin(angle) : 0), 0.018);
       const p = [at(t, -0.012), at(tt, -0.012), at(tt, 0.012), at(t, 0.012)];
       add(p, [116, 136, 154], false, p.map(surfaceNormal));
     }
@@ -3607,35 +3846,43 @@ export function buildPlane(a, wireframe = false) {
         add(p, [183, 198, 213], false, p.map(surfaceNormal));
       }
   }
-  for (const d of [13, a.len * 0.52]) {
-    const z = -half + d,
-      y =
-        fuselageSection(a, z).center +
-        fuselageSection(a, z).radius * fuselageSection(a, z).vertical;
-    add(
-      [
-        [-0.055, y, z],
-        [0.055, y, z],
-        [0.04, y + 0.56, z + 0.5],
-        [-0.04, y + 0.56, z + 0.5],
-      ],
-      [127, 149, 173],
-    );
-    add(
-      [
-        [-0.04, y + 0.56, z + 0.5],
-        [0.04, y + 0.56, z + 0.5],
-        [0.035, y + 0.12, z + 0.9],
-        [-0.035, y + 0.12, z + 0.9],
-      ],
-      [168, 189, 209],
-    );
+  const { blades, hump } = antennas[a.code],
+    crown = (d) => {
+      const q = fuselageSection(a, d - half);
+      return q.center + q.radius * q.vertical;
+    };
+  for (const d of blades) {
+    // A swept blade: a leading edge, a trailing edge and a small tip.
+    const size = spec.narrow ? 0.36 : 0.46,
+      at = (x, up, along) => [x, crown(d + along) - 0.03 + up * size, d - half + along];
+    for (const side of [-1, 1])
+      add(
+        [
+          at(0, 0, 0),
+          at(side * 0.045, 0, size * 0.55),
+          at(side * 0.022, 1, size * 1.15),
+          at(0, 1, size * 0.85),
+        ],
+        [186, 196, 206],
+        false,
+      );
+    for (const side of [-1, 1])
+      add(
+        [
+          at(side * 0.045, 0, size * 0.55),
+          at(0, 0, size * 1.15),
+          at(0, 1, size * 1.4),
+          at(side * 0.022, 1, size * 1.15),
+        ],
+        [168, 180, 192],
+        false,
+      );
   }
 
-  if (!wireframe && !['E190', 'CRJ7'].includes(a.code)) {
-    // Low silhouette satcom radome and static dischargers; these are omitted
+  if (!wireframe && hump !== null) {
+    // Low silhouette satcom radome of the satellite link; it is omitted
     // from the lightweight wire mesh.
-    const z = -half + a.len * 0.39,
+    const z = -half + hump,
       q = fuselageSection(a, z),
       y = q.center + q.radius * q.vertical - 0.04;
     for (let k = 0; k < 5; k++)

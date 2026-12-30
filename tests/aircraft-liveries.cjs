@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
   const { buildPlane } = await import('../src/aircraft/geometry.js');
   const { fleet } = await import('../src/data/aircraft.js');
   for (const [code, expectedInk] of [
-    ['B77W', '25,69,133'],
+    ['B77W', '24,51,105'],
     ['A333', '74,84,95'],
     ['A321', '20,21,22'],
     ['B737', '250,252,247'],
@@ -30,7 +30,7 @@ const assert = require('node:assert/strict');
       `${code} airline colour`,
     );
     assert(!buildPlane(aircraft, true).some((face) => face.part?.marking === 'livery'));
-    if (code === 'A321' || code.startsWith('B73')) {
+    if (code === 'A321') {
       const engine = solid.filter((face) => face.part?.marking === 'engine-livery');
       for (const side of [-1, 1])
         assert(
@@ -41,12 +41,10 @@ const assert = require('node:assert/strict');
         !buildPlane(aircraft, true).some((face) => face.part?.marking === 'engine-livery'),
         'wireframe omits engine paint',
       );
-      if (code.startsWith('B73'))
-        assert(
-          engine.some((face) => face.color.join(',') === '206,35,48'),
-          'S7 red engine badge',
-        );
     }
+    if (code === 'B738')
+      // The nacelles of VP-BDF are plain green (DA-FR-412).
+      assert(!solid.some((face) => face.part?.marking === 'engine-livery'));
     if (code === 'A321') {
       assert(
         solid.some((face) => face.color.join(',') === '247,210,23'),

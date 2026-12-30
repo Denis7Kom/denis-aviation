@@ -302,7 +302,9 @@
       varying vec3 vColor;
       varying vec3 vView;
       varying float vMaterial;
+      varying vec3 vPlace;
       void main() {
+        vPlace = position;
         vec3 rotated = vec3(position.x * roll.x - position.y * roll.y, position.x * roll.y + position.y * roll.x, position.z);
         vec3 p = rotated - focus;
         float x = p.x * rotation.x + p.z * rotation.y;
@@ -321,7 +323,22 @@
         vView = eye - rotated;
       }`;
     const fragmentSource = `
+      #ifdef GL_FRAGMENT_PRECISION_HIGH
+      precision highp float;
+      #else
       precision mediump float;
+      #endif
+      // Strength of the panel lines and the size of a screen pixel in metres (DA-FR-415).
+      uniform float sheets;
+      uniform float pixel;
+      varying vec3 vPlace;
+      float line(float at, float period) {
+        float away = abs(fract(at / period + .5) - .5) * period;
+        return 1.0 - smoothstep(.004 + pixel * .35, .012 + pixel * 1.1, away);
+      }
+      float tone(vec2 cell) {
+        return fract(sin(dot(cell, vec2(12.9898, 4.1414))) * 437.585) - .5;
+      }
       varying vec3 vNormal;
       varying vec3 vColor;
       varying vec3 vView;
@@ -351,6 +368,21 @@
         lit += mirrored * fresnel * (1.0 - glass) * .22;
         lit += vec3(.86, .92, 1.0) * highlight * (.14 + metal * .25 + glass * .35);
         lit += vec3(.1, .22, .32) * fresnel * glass * .45;
+        // Painted skin only: the hull is .06 and the fin .12. Joints of the sheets, a slightly
+        // different tone of each sheet and rows of rivets that show only from near.
+        float skin = step(.04, vMaterial) * step(vMaterial, .15) * sheets;
+        if (skin > 0.0) {
+          float fin = step(.09, vMaterial);
+          float along = vPlace.z;
+          float around = mix(atan(vPlace.y, abs(vPlace.x)) * 2.4, vPlace.y, fin);
+          float span = mix(2.7, 1.9, fin), wide = mix(1.25, 1.6, fin);
+          float joint = max(line(along, span), line(around, wide) * .8);
+          float close = 1.0 - smoothstep(.012, .03, pixel);
+          float rivets = max(line(along + .06, span) * line(around, .09),
+            line(around + .06, wide) * line(along, .09)) * close;
+          float sheet = tone(vec2(floor(along / span + .5), floor(around / wide + .5)) + vec2(7.0, 3.0));
+          lit *= 1.0 + skin * (sheet * .035 - joint * .17 - rivets * .1);
+        }
         gl_FragColor = vec4(lit, 1.0);
       }`;
     function shader(type, text) {
@@ -378,11 +410,21 @@
       gl.getAttribLocation(program, name),
     );
     const uniforms = Object.fromEntries(
-      ['focus', 'viewport', 'rotation', 'elevation', 'roll', 'scale', 'perspective'].map((name) => [
-        name,
-        gl.getUniformLocation(program, name),
-      ]),
+      [
+        'focus',
+        'viewport',
+        'rotation',
+        'elevation',
+        'roll',
+        'scale',
+        'perspective',
+        'sheets',
+        'pixel',
+      ].map((name) => [name, gl.getUniformLocation(program, name)]),
     );
+    // A place along the hull needs more digits than a small phone chip may keep.
+    const fine =
+      (gl.getShaderPrecisionFormat?.(gl.FRAGMENT_SHADER, gl.HIGH_FLOAT)?.precision ?? 0) > 16;
     const moving = new Set([
       'mainGear',
       'noseGear',
@@ -507,6 +549,13 @@
         gl.uniform2f(uniforms.roll, Math.cos(options.roll || 0), Math.sin(options.roll || 0));
         gl.uniform1f(uniforms.scale, scale);
         gl.uniform1f(uniforms.perspective, options.perspective ?? 1);
+        // From far away the lines would only shimmer, so they fade out with the scale.
+        const pixel = 1 / (scale * dpr);
+        gl.uniform1f(uniforms.pixel, pixel);
+        gl.uniform1f(
+          uniforms.sheets,
+          options.plain || !fine ? 0 : Math.max(0, Math.min(1, (0.16 - pixel) / 0.08)),
+        );
         const fresh = source !== faces;
         if (fresh) {
           if (mesh) Object.values(mesh).forEach((g) => gl.deleteBuffer(g.buffer));
