@@ -1376,12 +1376,12 @@
     const all = () => [...bar.querySelectorAll(items)].filter((item) => item.offsetWidth > 0);
     let place = 0;
     function spot(item) {
-      let [left, top] = [0, 0];
+      let [left, top2] = [0, 0];
       for (let at = item; at && at !== bar; at = at.offsetParent) {
         left += at.offsetLeft;
-        top += at.offsetTop;
+        top2 += at.offsetTop;
       }
-      return [left, top];
+      return [left, top2];
     }
     function move(left, item) {
       const far = Math.abs(left - place);
@@ -1556,16 +1556,22 @@
   var root = document.documentElement;
   var nav = document.querySelector("#navigation");
   var links = nav.querySelector(".nav-links");
-  var cabinet = nav.querySelector(".nav-cabinet");
   var current = () => links.querySelector('a[aria-current="page"]');
   var phone = matchMedia("(max-width: 950px)");
-  drop(links, { items: "a", chosen: () => phone.matches ? null : current(), hover: true });
+  var top = drop(links, {
+    items: "a",
+    chosen: () => phone.matches ? null : current(),
+    hover: true
+  });
   var bottom = drop(nav, {
     items: ".nav-links a, .nav-cabinet",
     chosen: () => phone.matches ? nav.querySelector('[aria-current="page"]') : null,
     drag: true
   });
-  new MutationObserver(bottom).observe(cabinet, { attributeFilter: ["aria-current"] });
+  new MutationObserver(() => {
+    top();
+    bottom();
+  }).observe(nav, { subtree: true, attributeFilter: ["aria-current"] });
   window.addEventListener("pageshow", bottom);
   for (const tabs of document.querySelectorAll(".procedure-tabs")) {
     const chosen = drop(tabs, {

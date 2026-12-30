@@ -192,4 +192,5 @@ Accessibility requirements DA-A11Y-01–10 and cases A11Y-01–10 extend DA-NFR-
 - #473: DA-SC-195 → DA-UC-74 → TCS-NAV-11, DA-FR-247; `style.css`.
 - #483: DA-SC-222 → DA-UC-74 → TCS-NAV-18, DA-FR-269; `scripts/build-pages.mjs`, `src/glass/drop.ts`, `glass.css`, `tests/navigation-structure.cjs`.
 - #470: DA-SC-210 to 215 → DA-UC-98 → TCS-LOGIC-14 to 21, DA-FR-148, 253, 390 to 394; `booking-service/tracker.js`, `booking-service/account.js`, `booking-service/flight-log.js`, `booking-service/fleet.js`, `booking-service/schedule.js`, `booking-service/worker.js`, `booking-service/admin.js`, `telegram-notifier/flight-notices.js`, `telegram-notifier/sale-notices.js`, `src/admin/on-board.js`, `src/admin/main.js`, `src/admin/fleet.js`, `tests/lost-flights.cjs`.
+- #479: DA-SC-218, 219 → DA-UC-74 → TCS-VIEW-02, 03, DA-FR-293, 397, 398; `style.css`, `requests.css`, `admin.css`, `assets/podium-sky.webp`, `assets/wave-far.svg`, `assets/wave-near.svg`, `docs/DESIGN_SYSTEM.md`, `tests/colour-tokens.cjs`.
 - #478: DA-SC-220, 221 → DA-UC-99 → TCS-SPEED-05, DA-FR-395, 396; `page-shell.js`, `home-sky.js`, `src/main.js`, `glass.css`, `style.css`, `tests/light-view.cjs`.
