@@ -2225,22 +2225,16 @@
       ];
       s.cockpit = [
         [
-          [null, 2.3],
-          [1.05, 2.6],
-          [0.42, 1.95],
-          [null, 1.5]
+          [null, 2.46],
+          [1.1, 2.68],
+          [0.66, 2.36],
+          [null, 1.78]
         ],
         [
-          [1.06, 2.68],
-          [1.02, 3.15],
-          [0.35, 3.15],
-          [0.42, 2.05]
-        ],
-        [
-          [1, 3.23],
-          [0.85, 3.75],
-          [0.38, 3.7],
-          [0.35, 3.23]
+          [1.08, 2.79],
+          [1.05, 3.25],
+          [0.6, 3.2],
+          [0.65, 2.47]
         ]
       ];
       s.fin = 7.17;
@@ -2261,7 +2255,7 @@
     if (a.code === "CRJ7" && !s.nose) {
       s.nose = [
         [0, 0.025, -0.62, -0.66],
-        [0.15, 0.2, -0.47, -0.85],
+        [0.15, 0.22, -0.45, -0.85],
         [0.3, 0.3, -0.38, -0.93],
         [0.5, 0.41, -0.28, -1],
         [0.75, 0.53, -0.16, -1.07],
@@ -2286,22 +2280,16 @@
       ];
       s.cockpit = [
         [
-          [null, 2.6],
-          [0.86, 2.9],
-          [0.3, 2.3],
-          [null, 1.75]
+          [null, 2.32],
+          [0.82, 2.5],
+          [0.41, 2.12],
+          [null, 1.56]
         ],
         [
-          [0.87, 2.98],
-          [0.85, 3.4],
-          [0.22, 3.4],
-          [0.3, 2.4]
-        ],
-        [
-          [0.84, 3.48],
-          [0.7, 3.95],
-          [0.25, 3.9],
-          [0.22, 3.48]
+          [0.79, 2.61],
+          [0.76, 3.25],
+          [0.38, 3.23],
+          [0.4, 2.23]
         ]
       ];
       s.fin = 4.72;
@@ -2324,8 +2312,8 @@
       s.bodyVertical = b ? 2.005 / a.r : 2.07 / a.r;
       s.nose = b ? [
         [0, 0.025, -0.45, -0.5],
-        [0.15, 0.22, -0.22, -0.79],
-        [0.3, 0.36, -0.08, -0.97],
+        [0.15, 0.27, -0.17, -0.85],
+        [0.3, 0.38, -0.04, -1.01],
         [0.5, 0.49, 0.09, -1.16],
         [0.75, 0.63, 0.31, -1.32],
         [1, 0.76, 0.5, -1.45],
@@ -2442,27 +2430,27 @@
         [8, 3.1, 3.007, -3.007],
         [9.2, 3.1, 3.007, -3.007]
       ] : xwb ? [
-        [0, 0.025, -0.78, -0.83],
-        [0.25, 0.4, -0.24, -1.15],
-        [0.5, 0.63, 0.03, -1.38],
-        [1, 1.02, 0.46, -1.72],
-        [1.5, 1.3, 0.89, -1.99],
-        [2, 1.54, 1.35, -2.2],
-        [2.8, 1.91, 1.89, -2.45],
-        [3.8, 2.25, 2.27, -2.65],
-        [5, 2.6, 2.62, -2.82],
+        [0, 0.025, -1.14, -1.19],
+        [0.25, 0.45, -0.77, -1.56],
+        [0.5, 0.65, -0.52, -1.74],
+        [1, 1.02, -0.05, -2.05],
+        [1.5, 1.3, 0.34, -2.28],
+        [2, 1.54, 0.72, -2.45],
+        [2.8, 1.91, 1.45, -2.62],
+        [3.8, 2.25, 2.1, -2.74],
+        [5, 2.6, 2.55, -2.82],
         [6.5, 2.84, 2.82, -2.89],
         [8, 2.96, 2.89, -2.89],
         [10.2, 2.98, 2.8906, -2.8906]
       ] : [
         [0, 0.025, -0.32, -0.37],
-        [0.25, 0.42, 0.16, -0.88],
+        [0.25, 0.47, 0.16, -0.88],
         [0.5, 0.65, 0.36, -1.07],
         [1, 0.93, 0.55, -1.33],
-        [1.5, 1.16, 1, -1.52],
-        [2, 1.4, 1.46, -1.72],
-        [2.5, 1.58, 1.72, -1.91],
-        [3, 1.77, 1.91, -2.04],
+        [1.5, 1.16, 0.88, -1.52],
+        [2, 1.4, 1.32, -1.72],
+        [2.5, 1.58, 1.66, -1.91],
+        [3, 1.77, 1.89, -2.04],
         [3.5, 1.91, 2.04, -2.17],
         [4, 2.05, 2.17, -2.3],
         [5, 2.33, 2.43, -2.43],
@@ -2693,15 +2681,15 @@
     if (d < spec.noseLength || spec.aft && d >= spec.tailStart) {
       let i = 1;
       while (i < profile2.length - 1 && d > profile2[i][0]) i++;
-      const p = profile2[i - 1], q = profile2[i], h = q[0] - p[0], u = (d - p[0]) / h, t2 = i === 1 && profile2 === spec.nose ? Math.sqrt(u) : u;
+      const p = profile2[i - 1], q = profile2[i], along2 = profile2 === spec.nose ? Math.sqrt : (v) => v, h = along2(q[0]) - along2(p[0]), t2 = (along2(d) - along2(p[0])) / h;
       const value = (k) => {
-        const slope = (j) => {
-          if (j === 0) return (profile2[1][k] - profile2[0][k]) / (profile2[1][0] - profile2[0][0]);
+        const chord = (j) => (profile2[j][k] - profile2[j - 1][k]) / (along2(profile2[j][0]) - along2(profile2[j - 1][0])), slope = (j) => {
+          if (j === 0) return chord(1);
           if (j === profile2.length - 1) return 0;
-          const v = (profile2[j][k] - profile2[j - 1][k]) / (profile2[j][0] - profile2[j - 1][0]), w = (profile2[j + 1][k] - profile2[j][k]) / (profile2[j + 1][0] - profile2[j][0]);
+          const v = chord(j), w = chord(j + 1);
           return v * w <= 0 ? 0 : 2 * v * w / (v + w);
         };
-        return (2 * t2 * t2 * t2 - 3 * t2 * t2 + 1) * p[k] + (t2 * t2 * t2 - 2 * t2 * t2 + t2) * (i === 1 && profile2 === spec.nose ? q[k] - p[k] : h * slope(i - 1)) + (-2 * t2 * t2 * t2 + 3 * t2 * t2) * q[k] + (t2 * t2 * t2 - t2 * t2) * h * slope(i) * (i === 1 && profile2 === spec.nose ? 2 : 1);
+        return (2 * t2 * t2 * t2 - 3 * t2 * t2 + 1) * p[k] + (t2 * t2 * t2 - 2 * t2 * t2 + t2) * h * slope(i - 1) + (-2 * t2 * t2 * t2 + 3 * t2 * t2) * q[k] + (t2 * t2 * t2 - t2 * t2) * h * slope(i);
       };
       const radius2 = Math.max(0.025, value(1)), top = value(2), bottom = value(3);
       return { radius: radius2, center: (top + bottom) / 2, vertical: (top - bottom) / (2 * radius2) };
@@ -2939,7 +2927,9 @@
         const n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]], len = Math.hypot(...n) || 1;
         return n.map((v2) => v2 / len);
       }
-      const z = p[2], s = fuselageSection(a, z), before = fuselageSection(a, z - 0.01), after = fuselageSection(a, z + 0.01), ny = (p[1] - s.center) / (s.radius * s.vertical * s.vertical), nx = p[0] / s.radius;
+      const z = p[2];
+      if (z < 2e-3 - half) return [0, 0, -1];
+      const s = fuselageSection(a, z), before = fuselageSection(a, z - 0.01), after = fuselageSection(a, z + 0.01), ny = (p[1] - s.center) / (s.radius * s.vertical * s.vertical), nx = p[0] / s.radius;
       return [
         nx,
         ny,
@@ -3082,7 +3072,9 @@
         });
       });
     };
-    const stations = (wireframe ? [0.1, 0.2] : [0.025, 0.06, 0.12, 0.21]).map((d) => -half + d);
+    const stations = (wireframe ? [0.1, 0.2] : [0.025, 0.06, 0.12, 0.21, 0.47, 0.8]).map(
+      (d) => -half + d
+    );
     for (let d = 0; d <= spec.noseLength; d += wireframe ? 0.7 : 0.32) stations.push(-half + d);
     for (let z = -half + spec.noseLength; z < half; z += wireframe ? 2.7 : 1.35) stations.push(z);
     if (b737) for (const d of [1.05, 1.4, 1.8, 2.2, 2.6, 3.2, 3.6, 4.6]) stations.push(-half + d);
@@ -3094,6 +3086,15 @@
       for (const d of [from, to]) if (d > 0 && d < a.len) stations.push(-half + d);
     stations.push(half);
     stations.sort((x, y) => x - y);
+    if (!wireframe) {
+      const tip = Array.from({ length: 16 }, (_, j) => surface(j * Math.PI / 8, -half));
+      add(
+        tip,
+        stripes.length ? GREEN : body,
+        false,
+        tip.map(() => [0, 0, -1])
+      );
+    }
     function aeroflotBoundary(z) {
       const t = Math.max(0, Math.min(1, (z + half) / a.len)), u = Math.max(0, Math.min(1, (t - 0.58) / 0.42)), smooth = u * u * (3 - 2 * u);
       return -0.42 + 0.76 * smooth;
@@ -3670,25 +3671,25 @@
         }
       }, cockpitPatch = function(corners, color, lift, material = 1, outline = false) {
         if (wireframe) return;
-        const mix2 = (a2, b, t) => a2.map((x, i) => x + (b[i] - x) * t), flat = b737 ? corners.map(([t, d]) => surface(sign > 0 ? t : Math.PI - t, -half + d, lift)) : null, physical = ["A339", "A35K"].includes(a.code) ? corners.map(([t, d]) => [surface(t, -half + d)[1], d]) : null, fromHeight = (y, d) => {
+        const mix2 = (a2, b, t) => a2.map((x, i) => x + (b[i] - x) * t), flat = b737 ? corners.map(([t, d]) => surface(sign > 0 ? t : Math.PI - t, -half + d, lift)) : null, physical = ["A339", "A35K"].includes(a.code) ? corners.map(([t, d]) => [surface(t, -half + d)[1], d]) : null, glass = corners.map(([t, d]) => outline ? null : surface(t, -half + d)), fromHeight = (y, d) => {
           const q = fuselageSection(a, -half + d), t = Math.asin(Math.max(-1, Math.min(1, (y - q.center) / (q.radius * q.vertical))));
           return surface(sign > 0 ? t : Math.PI - t, -half + d, lift);
         }, at = (u, v) => {
           if (outline) return fromHeight(u, v);
           if (physical) {
-            let [y, d2] = mix2(mix2(physical[0], physical[1], u), mix2(physical[3], physical[2], u), v);
+            let [y2, d] = mix2(mix2(physical[0], physical[1], u), mix2(physical[3], physical[2], u), v);
             if (Math.abs(corners[0][0] - 1.54) < 1e-3 && Math.abs(corners[3][0] - 1.54) < 1e-3) {
               const dd = physical[0][1] * (1 - v) + physical[3][1] * v, actual = surface(1.54, -half + dd)[1], linear = physical[0][0] * (1 - v) + physical[3][0] * v;
-              y += (actual - linear) * (1 - u);
+              y2 += (actual - linear) * (1 - u);
             }
-            return fromHeight(y, d2);
+            return fromHeight(y2, d);
           }
           if (flat)
             return flat[0].map(
-              (x, i) => u >= v ? x * (1 - u) + flat[1][i] * (u - v) + flat[2][i] * v : x * (1 - v) + flat[2][i] * u + flat[3][i] * (v - u)
+              (x2, i) => u >= v ? x2 * (1 - u) + flat[1][i] * (u - v) + flat[2][i] * v : x2 * (1 - v) + flat[2][i] * u + flat[3][i] * (v - u)
             );
-          const [t, d] = mix2(mix2(corners[0], corners[1], u), mix2(corners[3], corners[2], u), v);
-          return surface(sign > 0 ? t : Math.PI - t, -half + d, lift);
+          const [x, y, z2] = mix2(mix2(glass[0], glass[1], u), mix2(glass[3], glass[2], u), v), q = fuselageSection(a, z2), t = Math.atan2((y - q.center) / q.vertical, x);
+          return surface(sign > 0 ? t : Math.PI - t, z2, lift);
         };
         function triangle(chart, depth = 0) {
           const pts = chart.map((q) => at(...q));
@@ -4375,67 +4376,67 @@
           [0.62, 1.9]
         ],
         [
-          [1.15, 3.03],
-          [1.05, 3.51],
-          [0.56, 3.51],
+          [1.13, 3.03],
+          [0.98, 3.42],
+          [0.55, 3.54],
           [0.55, 3.02]
         ]
       ] : boeing ? [
         [
-          [null, 2.63],
-          [1.62, 3.06],
-          [0.7, 2.4],
-          [null, 1.64]
+          [null, 2.25],
+          [1.43, 2.55],
+          [0.87, 2.3],
+          [null, 1.42]
         ],
         [
-          [1.64, 3.15],
-          [1.62, 3.56],
-          [0.61, 3.6],
-          [0.71, 2.53]
+          [1.45, 2.67],
+          [1.45, 3.17],
+          [0.76, 3.1],
+          [0.86, 2.4]
         ],
         [
-          [1.62, 3.65],
-          [1.57, 4.06],
-          [0.62, 4.05],
-          [0.61, 3.7]
+          [1.44, 3.28],
+          [1.38, 3.76],
+          [0.82, 3.84],
+          [0.75, 3.21]
         ]
       ] : xwb ? [
         [
-          [null, 2.75],
-          [1.71, 3.95],
-          [0.75, 3.1],
-          [null, 1.35]
+          [null, 2.58],
+          [1.19, 2.72],
+          [0.55, 2.42],
+          [null, 1.98]
         ],
         [
-          [1.73, 4.04],
-          [1.8, 4.48],
-          [0.66, 4.45],
-          [0.77, 3.25]
+          [1.2, 2.82],
+          [1.19, 3.12],
+          [0.47, 3.1],
+          [0.53, 2.53]
         ],
         [
-          [1.8, 4.56],
-          [1.76, 5.23],
-          [0.69, 5.15],
-          [0.64, 4.52]
+          [1.18, 3.21],
+          [0.98, 3.58],
+          [0.57, 3.55],
+          [0.47, 3.19]
         ]
       ] : [
         [
-          [null, a.code === "A339" ? 1.91 : 2.22],
-          [1.4, 2.71],
-          [0.65, 2.15],
-          [null, a.code === "A339" ? 1.05 : 1.34]
+          [null, 1.93],
+          [1.22, 2.12],
+          [0.66, 1.74],
+          [null, 1.24]
         ],
         [
-          [1.42, 2.8],
-          [1.44, 3.21],
-          [0.63, 3.22],
-          [0.66, 2.27]
+          [1.23, 2.21],
+          [1.23, 2.47],
+          [0.64, 2.46],
+          [0.66, 1.85]
         ],
         [
-          [1.44, 3.3],
-          [1.42, 3.93],
-          [0.61, 3.91],
-          [0.62, 3.3]
+          [1.23, 2.56],
+          [1.12, 2.91],
+          [0.65, 3.02],
+          [0.64, 2.55]
         ]
       ];
       const cockpitChart = ([y, d]) => {
@@ -4448,29 +4449,29 @@
       const masked = xwb || a.code === "A339";
       if (masked) {
         const border = xwb ? [
-          [null, 2.92],
-          [1.91, 3.94],
-          [1.99, 4.55],
-          [1.94, 5.1],
-          [1.83, 5.36],
-          [1.54, 5.45],
-          [0.91, 5.4],
-          [0.57, 5.22],
-          [0.5, 4.49],
-          [0.56, 3.12],
-          [null, 1.23]
+          [null, 2.7],
+          [1.3, 2.76],
+          [1.3, 3.18],
+          [1.18, 3.48],
+          [0.95, 3.72],
+          [0.7, 3.75],
+          [0.47, 3.55],
+          [0.36, 3.2],
+          [0.38, 2.8],
+          [0.46, 2.36],
+          [null, 1.84]
         ] : [
           [null, 2.02],
-          [1.55, 2.73],
-          [1.6, 3.28],
-          [1.58, 3.73],
-          [1.49, 4.02],
-          [1.21, 4.13],
-          [0.8, 4.1],
-          [0.48, 3.94],
-          [0.46, 3.27],
-          [0.5, 2.15],
-          [null, 0.95]
+          [1.33, 2.13],
+          [1.35, 2.5],
+          [1.29, 2.82],
+          [1.12, 3.08],
+          [0.86, 3.2],
+          [0.64, 3.18],
+          [0.54, 3.02],
+          [0.53, 2.5],
+          [0.55, 1.78],
+          [null, 1.12]
         ];
         const mask = border.map(([y, d]) => [y === null ? surface(Math.PI / 2, -half + d)[1] : y, d]);
         for (let d = border.at(-1)[1] + 0.12; d < border[0][1]; d += 0.12)

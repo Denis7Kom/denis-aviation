@@ -263,24 +263,19 @@ export function airframe(a) {
       [35, 0.36, 1.25, 0.5],
       [36.24, 0.16, 1.1, 0.78],
     ];
+    // The E190 has four cockpit windows: two windscreens and one pane on each side.
     s.cockpit = [
       [
-        [null, 2.3],
-        [1.05, 2.6],
-        [0.42, 1.95],
-        [null, 1.5],
+        [null, 2.46],
+        [1.1, 2.68],
+        [0.66, 2.36],
+        [null, 1.78],
       ],
       [
-        [1.06, 2.68],
-        [1.02, 3.15],
-        [0.35, 3.15],
-        [0.42, 2.05],
-      ],
-      [
-        [1.0, 3.23],
-        [0.85, 3.75],
-        [0.38, 3.7],
-        [0.35, 3.23],
+        [1.08, 2.79],
+        [1.05, 3.25],
+        [0.6, 3.2],
+        [0.65, 2.47],
       ],
     ];
     s.fin = 7.17;
@@ -301,7 +296,7 @@ export function airframe(a) {
   if (a.code === 'CRJ7' && !s.nose) {
     s.nose = [
       [0, 0.025, -0.62, -0.66],
-      [0.15, 0.2, -0.47, -0.85],
+      [0.15, 0.22, -0.45, -0.85],
       [0.3, 0.3, -0.38, -0.93],
       [0.5, 0.41, -0.28, -1.0],
       [0.75, 0.53, -0.16, -1.07],
@@ -324,24 +319,19 @@ export function airframe(a) {
       [30.2, 0.42, 0.9, 0.1],
       [31.2, 0.2, 0.72, 0.3],
     ];
+    // So has the CRJ700, with a side pane that is longer and lies lower.
     s.cockpit = [
       [
-        [null, 2.6],
-        [0.86, 2.9],
-        [0.3, 2.3],
-        [null, 1.75],
+        [null, 2.32],
+        [0.82, 2.5],
+        [0.41, 2.12],
+        [null, 1.56],
       ],
       [
-        [0.87, 2.98],
-        [0.85, 3.4],
-        [0.22, 3.4],
-        [0.3, 2.4],
-      ],
-      [
-        [0.84, 3.48],
-        [0.7, 3.95],
-        [0.25, 3.9],
-        [0.22, 3.48],
+        [0.79, 2.61],
+        [0.76, 3.25],
+        [0.38, 3.23],
+        [0.4, 2.23],
       ],
     ];
     s.fin = 4.72;
@@ -370,8 +360,8 @@ export function airframe(a) {
     s.nose = b
       ? [
           [0, 0.025, -0.45, -0.5],
-          [0.15, 0.22, -0.22, -0.79],
-          [0.3, 0.36, -0.08, -0.97],
+          [0.15, 0.27, -0.17, -0.85],
+          [0.3, 0.38, -0.04, -1.01],
           [0.5, 0.49, 0.09, -1.16],
           [0.75, 0.63, 0.31, -1.32],
           [1, 0.76, 0.5, -1.45],
@@ -504,28 +494,28 @@ export function airframe(a) {
         ]
       : xwb
         ? [
-            [0, 0.025, -0.78, -0.83],
-            [0.25, 0.4, -0.24, -1.15],
-            [0.5, 0.63, 0.03, -1.38],
-            [1, 1.02, 0.46, -1.72],
-            [1.5, 1.3, 0.89, -1.99],
-            [2, 1.54, 1.35, -2.2],
-            [2.8, 1.91, 1.89, -2.45],
-            [3.8, 2.25, 2.27, -2.65],
-            [5, 2.6, 2.62, -2.82],
+            [0, 0.025, -1.14, -1.19],
+            [0.25, 0.45, -0.77, -1.56],
+            [0.5, 0.65, -0.52, -1.74],
+            [1, 1.02, -0.05, -2.05],
+            [1.5, 1.3, 0.34, -2.28],
+            [2, 1.54, 0.72, -2.45],
+            [2.8, 1.91, 1.45, -2.62],
+            [3.8, 2.25, 2.1, -2.74],
+            [5, 2.6, 2.55, -2.82],
             [6.5, 2.84, 2.82, -2.89],
             [8, 2.96, 2.89, -2.89],
             [10.2, 2.98, 2.8906, -2.8906],
           ]
         : [
             [0, 0.025, -0.32, -0.37],
-            [0.25, 0.42, 0.16, -0.88],
+            [0.25, 0.47, 0.16, -0.88],
             [0.5, 0.65, 0.36, -1.07],
             [1, 0.93, 0.55, -1.33],
-            [1.5, 1.16, 1.0, -1.52],
-            [2, 1.4, 1.46, -1.72],
-            [2.5, 1.58, 1.72, -1.91],
-            [3, 1.77, 1.91, -2.04],
+            [1.5, 1.16, 0.88, -1.52],
+            [2, 1.4, 1.32, -1.72],
+            [2.5, 1.58, 1.66, -1.91],
+            [3, 1.77, 1.89, -2.04],
             [3.5, 1.91, 2.04, -2.17],
             [4, 2.05, 2.17, -2.3],
             [5, 2.33, 2.43, -2.43],
@@ -819,26 +809,27 @@ export function fuselageSection(a, z, theta = null, lift = 0) {
     while (i < profile.length - 1 && d > profile[i][0]) i++;
     const p = profile[i - 1],
       q = profile[i],
-      h = q[0] - p[0],
-      u = (d - p[0]) / h,
-      t = i === 1 && profile === spec.nose ? Math.sqrt(u) : u;
-    // A square-root parameter rounds the tip; cubic interpolation avoids
-    // pointed joins and overshoot near
-    // the radome or crown; top and belly are shaped independently of width.
+      // Along the nose the parameter is the square root of the distance: a radome is a blunt
+      // paraboloid, and its tip stays round from every side (DA-FR-410). Cubic interpolation avoids
+      // joins and overshoot; top and belly are shaped independently of width.
+      along = profile === spec.nose ? Math.sqrt : (v) => v,
+      h = along(q[0]) - along(p[0]),
+      t = (along(d) - along(p[0])) / h;
     const value = (k) => {
-      const slope = (j) => {
-        if (j === 0) return (profile[1][k] - profile[0][k]) / (profile[1][0] - profile[0][0]);
-        if (j === profile.length - 1) return 0;
-        const v = (profile[j][k] - profile[j - 1][k]) / (profile[j][0] - profile[j - 1][0]),
-          w = (profile[j + 1][k] - profile[j][k]) / (profile[j + 1][0] - profile[j][0]);
-        return v * w <= 0 ? 0 : (2 * v * w) / (v + w);
-      };
+      const chord = (j) =>
+          (profile[j][k] - profile[j - 1][k]) / (along(profile[j][0]) - along(profile[j - 1][0])),
+        slope = (j) => {
+          if (j === 0) return chord(1);
+          if (j === profile.length - 1) return 0;
+          const v = chord(j),
+            w = chord(j + 1);
+          return v * w <= 0 ? 0 : (2 * v * w) / (v + w);
+        };
       return (
         (2 * t * t * t - 3 * t * t + 1) * p[k] +
-        (t * t * t - 2 * t * t + t) *
-          (i === 1 && profile === spec.nose ? q[k] - p[k] : h * slope(i - 1)) +
+        (t * t * t - 2 * t * t + t) * h * slope(i - 1) +
         (-2 * t * t * t + 3 * t * t) * q[k] +
-        (t * t * t - t * t) * h * slope(i) * (i === 1 && profile === spec.nose ? 2 : 1)
+        (t * t * t - t * t) * h * slope(i)
       );
     };
     const radius = Math.max(0.025, value(1)),
@@ -1174,8 +1165,9 @@ export function buildPlane(a, wireframe = false) {
         len = Math.hypot(...n) || 1;
       return n.map((v) => v / len);
     }
-    const z = p[2],
-      s = fuselageSection(a, z),
+    const z = p[2];
+    if (z < 0.002 - half) return [0, 0, -1];
+    const s = fuselageSection(a, z),
       before = fuselageSection(a, z - 0.01),
       after = fuselageSection(a, z + 0.01),
       ny = (p[1] - s.center) / (s.radius * s.vertical * s.vertical),
@@ -1336,7 +1328,9 @@ export function buildPlane(a, wireframe = false) {
       });
     });
   };
-  const stations = (wireframe ? [0.1, 0.2] : [0.025, 0.06, 0.12, 0.21]).map((d) => -half + d);
+  const stations = (wireframe ? [0.1, 0.2] : [0.025, 0.06, 0.12, 0.21, 0.47, 0.8]).map(
+    (d) => -half + d,
+  );
   for (let d = 0; d <= spec.noseLength; d += wireframe ? 0.7 : 0.32) stations.push(-half + d);
   for (let z = -half + spec.noseLength; z < half; z += wireframe ? 2.7 : 1.35) stations.push(z);
   if (b737) for (const d of [1.05, 1.4, 1.8, 2.2, 2.6, 3.2, 3.6, 4.6]) stations.push(-half + d);
@@ -1348,6 +1342,16 @@ export function buildPlane(a, wireframe = false) {
     for (const d of [from, to]) if (d > 0 && d < a.len) stations.push(-half + d);
   stations.push(half);
   stations.sort((x, y) => x - y);
+  // The first ring is closed, or a hole shows at the very tip of the nose.
+  if (!wireframe) {
+    const tip = Array.from({ length: 16 }, (_, j) => surface((j * Math.PI) / 8, -half));
+    add(
+      tip,
+      stripes.length ? GREEN : body,
+      false,
+      tip.map(() => [0, 0, -1]),
+    );
+  }
   // The painted boundary is part of the hull mesh. It follows the circular
   // cross-section and rises smoothly into the navy tail, as on the reference.
   function aeroflotBoundary(z) {
@@ -2756,6 +2760,9 @@ export function buildPlane(a, wireframe = false) {
         physical = ['A339', 'A35K'].includes(a.code)
           ? corners.map(([t, d]) => [surface(t, -half + d)[1], d])
           : null,
+        // A pane is flat glass with straight edges: the chart lies on its corners in space and is
+        // then pressed onto the skin (DA-FR-411).
+        glass = corners.map(([t, d]) => (outline ? null : surface(t, -half + d))),
         fromHeight = (y, d) => {
           const q = fuselageSection(a, -half + d),
             t = Math.asin(Math.max(-1, Math.min(1, (y - q.center) / (q.radius * q.vertical))));
@@ -2779,8 +2786,10 @@ export function buildPlane(a, wireframe = false) {
                 ? x * (1 - u) + flat[1][i] * (u - v) + flat[2][i] * v
                 : x * (1 - v) + flat[2][i] * u + flat[3][i] * (v - u),
             );
-          const [t, d] = mix(mix(corners[0], corners[1], u), mix(corners[3], corners[2], u), v);
-          return surface(sign > 0 ? t : Math.PI - t, -half + d, lift);
+          const [x, y, z] = mix(mix(glass[0], glass[1], u), mix(glass[3], glass[2], u), v),
+            q = fuselageSection(a, z),
+            t = Math.atan2((y - q.center) / q.vertical, x);
+          return surface(sign > 0 ? t : Math.PI - t, z, lift);
         };
       function triangle(chart, depth = 0) {
         const pts = chart.map((q) => at(...q));
@@ -2868,72 +2877,72 @@ export function buildPlane(a, wireframe = false) {
               [0.62, 1.9],
             ],
             [
-              [1.15, 3.03],
-              [1.05, 3.51],
-              [0.56, 3.51],
+              [1.13, 3.03],
+              [0.98, 3.42],
+              [0.55, 3.54],
               [0.55, 3.02],
             ],
           ]
         : boeing
           ? [
               [
-                [null, 2.63],
-                [1.62, 3.06],
-                [0.7, 2.4],
-                [null, 1.64],
+                [null, 2.25],
+                [1.43, 2.55],
+                [0.87, 2.3],
+                [null, 1.42],
               ],
               [
-                [1.64, 3.15],
-                [1.62, 3.56],
-                [0.61, 3.6],
-                [0.71, 2.53],
+                [1.45, 2.67],
+                [1.45, 3.17],
+                [0.76, 3.1],
+                [0.86, 2.4],
               ],
               [
-                [1.62, 3.65],
-                [1.57, 4.06],
-                [0.62, 4.05],
-                [0.61, 3.7],
+                [1.44, 3.28],
+                [1.38, 3.76],
+                [0.82, 3.84],
+                [0.75, 3.21],
               ],
             ]
           : xwb
             ? [
                 [
-                  [null, 2.75],
-                  [1.71, 3.95],
-                  [0.75, 3.1],
-                  [null, 1.35],
+                  [null, 2.58],
+                  [1.19, 2.72],
+                  [0.55, 2.42],
+                  [null, 1.98],
                 ],
                 [
-                  [1.73, 4.04],
-                  [1.8, 4.48],
-                  [0.66, 4.45],
-                  [0.77, 3.25],
+                  [1.2, 2.82],
+                  [1.19, 3.12],
+                  [0.47, 3.1],
+                  [0.53, 2.53],
                 ],
                 [
-                  [1.8, 4.56],
-                  [1.76, 5.23],
-                  [0.69, 5.15],
-                  [0.64, 4.52],
+                  [1.18, 3.21],
+                  [0.98, 3.58],
+                  [0.57, 3.55],
+                  [0.47, 3.19],
                 ],
               ]
             : [
                 [
-                  [null, a.code === 'A339' ? 1.91 : 2.22],
-                  [1.4, 2.71],
-                  [0.65, 2.15],
-                  [null, a.code === 'A339' ? 1.05 : 1.34],
+                  [null, 1.93],
+                  [1.22, 2.12],
+                  [0.66, 1.74],
+                  [null, 1.24],
                 ],
                 [
-                  [1.42, 2.8],
-                  [1.44, 3.21],
-                  [0.63, 3.22],
-                  [0.66, 2.27],
+                  [1.23, 2.21],
+                  [1.23, 2.47],
+                  [0.64, 2.46],
+                  [0.66, 1.85],
                 ],
                 [
-                  [1.44, 3.3],
-                  [1.42, 3.93],
-                  [0.61, 3.91],
-                  [0.62, 3.3],
+                  [1.23, 2.56],
+                  [1.12, 2.91],
+                  [0.65, 3.02],
+                  [0.64, 2.55],
                 ],
               ];
     const cockpitChart = ([y, d]) => {
@@ -2952,30 +2961,30 @@ export function buildPlane(a, wireframe = false) {
       // the two halves form one continuous mask, without a white nose seam.
       const border = xwb
         ? [
-            [null, 2.92],
-            [1.91, 3.94],
-            [1.99, 4.55],
-            [1.94, 5.1],
-            [1.83, 5.36],
-            [1.54, 5.45],
-            [0.91, 5.4],
-            [0.57, 5.22],
-            [0.5, 4.49],
-            [0.56, 3.12],
-            [null, 1.23],
+            [null, 2.7],
+            [1.3, 2.76],
+            [1.3, 3.18],
+            [1.18, 3.48],
+            [0.95, 3.72],
+            [0.7, 3.75],
+            [0.47, 3.55],
+            [0.36, 3.2],
+            [0.38, 2.8],
+            [0.46, 2.36],
+            [null, 1.84],
           ]
         : [
             [null, 2.02],
-            [1.55, 2.73],
-            [1.6, 3.28],
-            [1.58, 3.73],
-            [1.49, 4.02],
-            [1.21, 4.13],
-            [0.8, 4.1],
-            [0.48, 3.94],
-            [0.46, 3.27],
-            [0.5, 2.15],
-            [null, 0.95],
+            [1.33, 2.13],
+            [1.35, 2.5],
+            [1.29, 2.82],
+            [1.12, 3.08],
+            [0.86, 3.2],
+            [0.64, 3.18],
+            [0.54, 3.02],
+            [0.53, 2.5],
+            [0.55, 1.78],
+            [null, 1.12],
           ];
       const mask = border.map(([y, d]) => [y === null ? surface(Math.PI / 2, -half + d)[1] : y, d]);
       for (let d = border.at(-1)[1] + 0.12; d < border[0][1]; d += 0.12)
