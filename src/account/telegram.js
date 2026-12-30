@@ -6,21 +6,21 @@ const labels = {
   ru: {
     wait: 'Нажмите «Открыть Telegram», затем Start в чате с ботом. Ссылка действует 15 минут.',
     slow: 'Нет связи с сервисом. Проверяем снова, страницу можно не обновлять.',
-    done: 'Готово, Telegram подключён. Бот прислал вам сообщение.',
+    done: 'Готово, Telegram подключён.',
     expired: 'Ссылка больше не действует. Включите Telegram ещё раз.',
     down: 'Сервис уведомлений недоступен. Попробуйте позже.',
   },
   en: {
     wait: 'Press “Open Telegram”, then Start in the chat with the bot. The link works for 15 minutes.',
     slow: 'No connection to the service. Checking again, there is no need to reload the page.',
-    done: 'Done, Telegram is connected. The bot has sent you a message.',
+    done: 'Done, Telegram is connected.',
     expired: 'The link no longer works. Turn Telegram on again.',
     down: 'The notification service is unavailable. Try again later.',
   },
   it: {
     wait: 'Premi «Apri Telegram», poi Start nella chat con il bot. Il link vale 15 minuti.',
     slow: 'Nessuna connessione al servizio. Riproviamo, non serve ricaricare la pagina.',
-    done: 'Fatto, Telegram è collegato. Il bot ti ha inviato un messaggio.',
+    done: 'Fatto, Telegram è collegato.',
     expired: 'Il link non è più valido. Attiva di nuovo Telegram.',
     down: 'Il servizio di notifica non è disponibile. Riprova più tardi.',
   },
@@ -29,6 +29,7 @@ const POLL_MS = 3000;
 
 export function telegramChannel(node, session) {
   const line = node.querySelector('[data-channel-state]');
+  const hint = node.querySelector('[data-channel-hint]');
   const button = node.querySelector('button');
   const open = node.querySelector('[data-telegram-open]');
   let linked = false;
@@ -43,6 +44,8 @@ export function telegramChannel(node, session) {
     line.dataset.tone = ['down', 'expired'].includes(label) ? 'error' : '';
     button.setAttribute('aria-checked', String(linked));
     open.hidden = !expiresAt;
+    // How to connect is for those who are not connected yet.
+    hint.hidden = linked;
   }
   function show(next) {
     label = next;
@@ -72,7 +75,7 @@ export function telegramChannel(node, session) {
       // The last answer decides: Start may have been pressed in the last second.
       const late = waiting && !linked && Date.now() > expiresAt;
       if (late) stopWaiting();
-      show(late ? 'expired' : waiting ? (linked ? 'done' : 'wait') : '');
+      show(linked ? 'done' : late ? 'expired' : waiting ? 'wait' : '');
     } catch {
       if (id !== turn) return;
       // A lost answer does not end the waiting.
