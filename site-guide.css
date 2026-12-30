@@ -416,7 +416,7 @@
   padding: 24px 28px;
   border: 1px solid rgb(var(--blue-55));
   border-radius: 22px;
-  background: rgb(var(--blue-13));
+  background: rgb(var(--plum-13));
   box-shadow: 0 24px 60px rgb(var(--black) / 0.667);
 }
 .site-guide .guide-step {
@@ -456,7 +456,7 @@
   width: calc(var(--part) * 5);
   height: 2px;
   background: linear-gradient(rgb(var(--blue-77)), rgb(var(--blue-77))) no-repeat
-    rgb(var(--blue-28));
+    rgb(var(--plum-28));
   background-size: calc(var(--at, 0) * 20%) 100%;
 }
 .guide-stops::after {
@@ -549,7 +549,7 @@
   padding: 18px 20px;
   border: 1px solid rgb(var(--blue-37));
   border-radius: 20px;
-  background: rgb(var(--blue-13) / 0.95);
+  background: rgb(var(--plum-13) / 0.95);
   box-shadow: 0 18px 50px rgb(var(--black) / 0.667);
 }
 .guide-invite p {

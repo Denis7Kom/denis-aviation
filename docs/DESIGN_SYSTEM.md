@@ -1,6 +1,6 @@
 # Design system
 
-Reference: DA-DS · Version: 0.2.0 · Status: Describes the release with #417 · Date: 2026-12-29
+Reference: DA-DS · Version: 0.3.0 · Status: Describes the release with #479 · Date: 2026-12-30
 
 This document describes the look of the site as it is built. The rules live in the style sheets; the [accessibility specification](ACCESSIBILITY_SPEC.md) has the limits that they must keep.
 
@@ -13,22 +13,23 @@ color: rgb(var(--blue-77));
 background: rgb(var(--slate-11) / 0.8);
 ```
 
-| Family | Colours | Lightness | Use                                  |
-| ------ | ------- | --------- | ------------------------------------ |
-| white  | 1       |           | Highlights and rims of glass         |
-| black  | 1       |           | Shadows                              |
-| slate  | 69      | 2–96      | Backgrounds, surfaces, text, borders |
-| blue   | 48      | 13–86     | Accent, buttons, links, active state |
-| violet | 15      | 5–86      | Dusk skies, tiers                    |
-| rose   | 7       | 10–76     | Errors, livery                       |
-| red    | 17      | 29–84     | Danger, cancelled                    |
-| orange | 16      | 9–94      | Dusk skies, metals                   |
-| amber  | 28      | 17–96     | Warnings, premium, metals            |
-| sand   | 12      | 5–98      | Paper of the ticket                  |
-| lime   | 7       | 13–94     | Emphasis, success, focus ring        |
-| green  | 14      | 14–89     | Confirmed, released                  |
+| Family | Colours | Lightness | Use                                    |
+| ------ | ------- | --------- | -------------------------------------- |
+| white  | 1       |           | Highlights and rims of glass           |
+| black  | 1       |           | Shadows                                |
+| slate  | 69      | 2–96      | Backgrounds, surfaces, text, borders   |
+| blue   | 42      | 30–86     | Accent, buttons, links, active state   |
+| violet | 15      | 5–86      | Dusk skies, tiers                      |
+| plum   | 6       | 13–28     | Fills of cards, tiles and chosen items |
+| rose   | 7       | 10–76     | Errors, livery                         |
+| red    | 17      | 29–84     | Danger, cancelled                      |
+| orange | 16      | 9–94      | Dusk skies, metals                     |
+| amber  | 28      | 17–96     | Warnings, premium, metals              |
+| sand   | 12      | 5–98      | Paper of the ticket                    |
+| lime   | 7       | 13–94     | Emphasis, success, focus ring          |
+| green  | 14      | 14–89     | Confirmed, released                    |
 
-235 colours in all. Most of the interface is slate and blue; the rest are mostly drawings: skies, metals of the tiers, paper of the ticket, cabins.
+234 colours in all. The dark steps of slate and all of plum are a violet grey, so that cards belong to the dusk sky behind them. Most of the interface is slate, plum and blue; the rest are mostly drawings: skies, metals of the tiers, paper of the ticket, cabins.
 
 Roles are names for the colours that the whole page shares. Prefer a role when it says what you mean:
 
@@ -41,6 +42,8 @@ Roles are names for the colours that the whole page shares. Prefer a role when i
 | `--blue`  | `blue-74`       | Accent                                                      |
 | `--lime`  | `lime-94`       | Emphasis and focus ring                                     |
 | `--line`  | `blue-79`, 15 % | Decorative line, not enough alone for the edge of a control |
+
+Behind every page stands the sky above the clouds, `body::before` in `style.css` (DA-FR-397): the picture `assets/podium-sky.webp` under a shade. «Админка» puts its chart there. Text straight on the sky is `--muted` or lighter: a paler step falls under 4.5:1 at the horizon. Two pictures of waves, `assets/wave-far.svg` and `assets/wave-near.svg`, slide over it (DA-FR-398); they carry their own colours, because a picture cannot read the palette, and are absent on a weak device (`html.light`).
 
 Three things to know before a change:
 

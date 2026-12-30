@@ -100,33 +100,33 @@
   --white: 255 255 255;
   --black: 0 0 0;
   /* slate */
-  --slate-2: 5 8 14;
-  --slate-4: 8 15 23;
-  --slate-5: 3 17 29;
-  --slate-5b: 11 17 28;
+  --slate-2: 8 7 11;
+  --slate-4: 14 14 19;
+  --slate-5: 14 15 21;
+  --slate-5b: 17 16 23;
   --slate-7: 27 20 22;
-  --slate-8: 11 23 43;
-  --slate-9: 11 26 41;
-  --slate-9c: 11 27 37;
-  --slate-9b: 10 26 53;
-  --slate-10: 16 29 34;
-  --slate-11b: 26 29 36;
-  --slate-11: 17 30 48;
-  --slate-13: 29 32 48;
-  --slate-14: 18 36 63;
-  --slate-15: 24 39 53;
-  --slate-17: 28 42 60;
-  --slate-17b: 19 43 64;
-  --slate-19: 29 47 73;
-  --slate-21: 33 51 71;
-  --slate-21b: 27 53 71;
-  --slate-24: 30 59 88;
-  --slate-24b: 52 58 70;
-  --slate-27: 45 66 81;
-  --slate-28: 43 68 91;
-  --slate-28b: 38 70 90;
-  --slate-29: 55 68 90;
-  --slate-33: 53 81 106;
+  --slate-8: 22 21 31;
+  --slate-9: 24 23 33;
+  --slate-9c: 24 24 32;
+  --slate-9b: 24 24 36;
+  --slate-10: 27 26 34;
+  --slate-11b: 31 27 37;
+  --slate-11: 29 27 39;
+  --slate-13: 35 31 43;
+  --slate-14: 34 33 48;
+  --slate-15: 38 35 48;
+  --slate-17: 42 39 53;
+  --slate-17b: 39 38 53;
+  --slate-19: 46 43 61;
+  --slate-21: 50 47 64;
+  --slate-21b: 49 47 64;
+  --slate-24: 56 53 74;
+  --slate-24b: 62 55 73;
+  --slate-27: 65 60 80;
+  --slate-28: 67 62 84;
+  --slate-28b: 66 62 84;
+  --slate-29: 71 63 87;
+  --slate-33: 80 74 100;
   --slate-36: 55 87 119;
   --slate-39: 61 96 120;
   --slate-41: 81 99 126;
@@ -170,12 +170,6 @@
   --slate-95: 230 244 255;
   --slate-96: 238 244 255;
   /* blue */
-  --blue-13: 13 33 69;
-  --blue-16: 30 37 74;
-  --blue-17: 20 42 78;
-  --blue-22: 28 53 87;
-  --blue-25: 28 60 100;
-  --blue-28: 42 67 102;
   --blue-30: 19 68 136;
   --blue-30b: 54 67 127;
   --blue-32: 29 76 133;
@@ -185,7 +179,6 @@
   --blue-39: 35 98 135;
   --blue-40: 56 96 143;
   --blue-40b: 75 90 160;
-  --blue-42: 44 99 176;
   --blue-42b: 74 101 142;
   --blue-45: 20 103 214;
   --blue-47b: 47 115 180;
@@ -234,6 +227,12 @@
   --violet-80: 230 180 255;
   --violet-83: 214 198 255;
   --violet-86: 217 210 243;
+  --plum-13: 31 30 46;
+  --plum-16: 40 36 54;
+  --plum-17: 40 38 57;
+  --plum-22: 51 48 69;
+  --plum-25: 56 54 78;
+  --plum-28: 66 61 86;
   /* rose */
   --rose-10: 41 21 29;
   --rose-12: 52 22 28;
@@ -369,6 +368,83 @@ body {
   font: 15px/1.65 var(--sans);
   overflow-x: clip;
 }
+/* The sky above the clouds at dusk behind every page (DA-FR-397). It stands still on a layer of its
+   own, so that scrolling does not paint it again; the shade over it keeps the contrast of the text. */
+body::before {
+  position: fixed;
+  inset: 0;
+  z-index: -2;
+  background:
+    linear-gradient(
+      rgb(var(--slate-4) / 0.64),
+      rgb(var(--slate-4) / 0.68) 40%,
+      rgb(var(--slate-4) / 0.72)
+    ),
+    rgb(var(--violet-5)) url('assets/podium-sky.webp') 50% 0 / cover;
+  will-change: transform;
+  content: '';
+}
+@media (forced-colors: active), (prefers-contrast: more) {
+  body::before {
+    display: none;
+  }
+}
+/* Slow waves of cloud over the sky (DA-FR-398). Each is a picture on a layer of its own that only
+   slides by one tile, so nothing is painted while it moves. They come after three seconds: by then
+   page-shell.js knows a weak device and gives it the class `light`, which has no waves. They stand
+   above the lower bar of a phone, because glass over a moving picture is blurred again every frame. */
+@media (min-height: 500px) and (prefers-reduced-motion: no-preference) and (forced-colors: none) and (not (prefers-contrast: more)) {
+  html:not(.motion-off, .light)::before,
+  html:not(.motion-off, .light)::after {
+    position: fixed;
+    right: calc(-1 * var(--wave));
+    /* In a low window they go down, away from the bright horizon. */
+    bottom: min(0px, (100vh - 800px) * 0.6);
+    left: 0;
+    z-index: -1;
+    height: 320px;
+    background: 0 0 / var(--wave) 100% repeat-x;
+    animation:
+      wave-drift var(--wave-time) linear infinite,
+      wave-rise 3s ease-out 3s backwards;
+    content: '';
+    pointer-events: none;
+  }
+  html:not(.motion-off, .light)::before {
+    --wave: 1600px;
+    --wave-time: 80s;
+
+    margin-bottom: 70px;
+    background-image: url('assets/wave-far.svg');
+  }
+  html:not(.motion-off, .light)::after {
+    --wave: 1200px;
+    --wave-time: 44s;
+
+    background-image: url('assets/wave-near.svg');
+    animation-direction: reverse, normal;
+  }
+  @media (max-width: 950px) {
+    html:not(.motion-off, .light)::before,
+    html:not(.motion-off, .light)::after {
+      bottom: calc(92px + env(safe-area-inset-bottom) + min(0px, (100vh - 800px) * 0.6));
+    }
+  }
+  html:has(.admin-panel)::before,
+  html:has(.admin-panel)::after {
+    display: none !important;
+  }
+}
+@keyframes wave-drift {
+  to {
+    transform: translate3d(calc(-1 * var(--wave)), 0, 0);
+  }
+}
+@keyframes wave-rise {
+  from {
+    opacity: 0;
+  }
+}
 button,
 input {
   font: inherit;
@@ -429,7 +505,7 @@ img {
   animation: beacon 3s infinite;
 }
 .muted {
-  color: rgb(var(--slate-59));
+  color: var(--muted);
 }
 .blue {
   color: var(--blue);
@@ -632,7 +708,7 @@ body > header {
 .button.danger:disabled {
   background: rgb(var(--slate-11));
   color: rgb(var(--slate-64));
-  border-color: rgb(var(--blue-22));
+  border-color: rgb(var(--plum-22));
   cursor: not-allowed;
   transform: none;
 }
@@ -821,7 +897,7 @@ body > header {
   margin: 0 0 4px;
 }
 .num {
-  color: rgb(var(--slate-56));
+  color: var(--muted);
   margin-right: 12px;
 }
 .section h2 {
@@ -1148,7 +1224,7 @@ body > header {
   left: 10px;
   font: max(10px, var(--text-min, 0px)) var(--mono);
   letter-spacing: 1.5px;
-  color: rgb(var(--blue-64));
+  color: var(--muted);
 }
 .globe-bottom {
   position: absolute;
@@ -1161,7 +1237,7 @@ body > header {
   padding: 18px 0;
   font: max(10px, var(--text-min, 0px)) var(--mono);
   letter-spacing: 1px;
-  color: rgb(var(--blue-64));
+  color: var(--muted);
 }
 .airport-detail {
   padding: 22px 25px;
@@ -1233,11 +1309,11 @@ body > header {
 }
 .footnote {
   font: max(10px, var(--text-min, 0px))/1.8 var(--mono);
-  color: rgb(var(--slate-59));
+  color: var(--muted);
   margin: 15px 0 0;
 }
 .flight-deck {
-  background: radial-gradient(ellipse at 15% 50%, rgb(var(--blue-25) / 0.12), transparent 60%);
+  background: radial-gradient(ellipse at 15% 50%, rgb(var(--plum-25) / 0.12), transparent 60%);
 }
 .deck-grid {
   display: grid;
@@ -1409,7 +1485,7 @@ body > header {
   margin-top: 45px;
   display: inline-block;
   font: max(10px, var(--text-min, 0px)) var(--mono);
-  color: rgb(var(--blue-64));
+  color: var(--muted);
 }
 footer {
   border-top: 1px solid var(--line);
@@ -1420,7 +1496,7 @@ footer {
   justify-content: space-between;
   gap: 20px;
   font: max(10px, var(--text-min, 0px))/1.8 var(--mono);
-  color: rgb(var(--slate-59));
+  color: var(--muted);
   letter-spacing: 1px;
   flex-wrap: wrap;
 }
@@ -2129,7 +2205,7 @@ footer {
 }
 /* Volanta logbook: screenshot-backed snapshot, separate from network totals. */
 .logbook {
-  background: radial-gradient(ellipse at 5% 15%, rgb(var(--blue-16) / 0.208), transparent 65%);
+  background: radial-gradient(ellipse at 5% 15%, rgb(var(--plum-16) / 0.208), transparent 65%);
 }
 .log-metrics {
   display: grid;
@@ -2293,7 +2369,7 @@ footer {
 .log-source p {
   margin: 0;
   font: max(10px, var(--text-min, 0px))/1.9 var(--mono);
-  color: rgb(var(--slate-59));
+  color: var(--muted);
   max-width: 490px;
 }
 @keyframes log-flight {
@@ -2488,7 +2564,7 @@ input[type='range'] {
   display: grid;
   grid-template-columns: 1.3fr 1fr;
   background:
-    radial-gradient(ellipse at 20% 40%, rgb(var(--blue-17) / 0.533), transparent 65%),
+    radial-gradient(ellipse at 20% 40%, rgb(var(--plum-17) / 0.533), transparent 65%),
     rgb(var(--slate-5b));
   border: 1px solid rgb(var(--blue-74) / 0.208);
   overflow: hidden;
@@ -4660,7 +4736,7 @@ body.motion-off .radar-switch:after {
 /* Contact: one primary action, quiet links to other platforms. */
 .contact {
   padding: 72px 0 30px;
-  background: radial-gradient(ellipse at 50% 100%, rgb(var(--blue-25) / 0.2), transparent 70%);
+  background: radial-gradient(ellipse at 50% 100%, rgb(var(--plum-25) / 0.2), transparent 70%);
   text-align: left;
 }
 .contact:before {
@@ -4675,7 +4751,7 @@ body.motion-off .radar-switch:after {
   border: 1px solid rgb(var(--blue-74) / 0.208);
   border-radius: 12px;
   background:
-    radial-gradient(ellipse at 0 0, rgb(var(--blue-25) / 0.333), transparent 65%),
+    radial-gradient(ellipse at 0 0, rgb(var(--plum-25) / 0.333), transparent 65%),
     rgb(var(--slate-5b));
   box-shadow: 0 12px 65px rgb(var(--black) / 0.2);
   overflow: hidden;
@@ -4807,7 +4883,7 @@ body.motion-off .radar-switch:after {
   gap: 10px;
   min-height: 44px;
   margin: 0;
-  color: rgb(var(--slate-67));
+  color: var(--muted);
   font: max(10px, var(--text-min, 0px)) var(--mono);
 }
 .contact a:focus-visible {
@@ -5661,7 +5737,7 @@ body[data-page='resources'] .resources-page {
 .live-flight-card,
 .flight-card {
   padding: clamp(20px, 3.4vw, 40px);
-  border: 1px solid rgb(var(--blue-22));
+  border: 1px solid rgb(var(--plum-22));
   border-radius: 24px;
   background: linear-gradient(160deg, rgb(var(--slate-14)), rgb(var(--slate-8)) 60%);
 }
@@ -5696,7 +5772,7 @@ body[data-page='resources'] .resources-page {
 .flight-top:has(.flight-callsign:not([hidden])) {
   justify-content: center;
   padding-bottom: clamp(18px, 2.4vw, 28px);
-  border-bottom: 1px solid rgb(var(--blue-22));
+  border-bottom: 1px solid rgb(var(--plum-22));
 }
 .flight-callsign {
   margin: 0;
@@ -5740,7 +5816,7 @@ body[data-page='resources'] .resources-page {
   align-items: center;
   gap: 8px;
   padding: 6px 14px;
-  border: 1px solid rgb(var(--blue-28));
+  border: 1px solid rgb(var(--plum-28));
   border-radius: 99px;
   color: rgb(var(--slate-79));
   font-size: 14px;
@@ -5785,7 +5861,7 @@ body[data-page='resources'] .resources-page {
   box-sizing: content-box;
   padding: 14px;
   border-radius: 50%;
-  background: rgb(var(--blue-17));
+  background: rgb(var(--plum-17));
   color: rgb(var(--blue-77));
 }
 /* A planned flight: the route comes first and the booking part below replaces the buttons. */
@@ -5928,7 +6004,7 @@ body[data-page='resources'] .resources-page {
   height: 6px;
   margin-inline: 15px;
   border-radius: 3px;
-  background: rgb(var(--blue-22));
+  background: rgb(var(--plum-22));
 }
 .live-route-line::before,
 .live-route-line::after {
@@ -6055,7 +6131,7 @@ body[data-page='resources'] .resources-page {
   gap: 6px;
   min-height: 40px;
   padding: 0 12px;
-  border: 1px solid rgb(var(--blue-22));
+  border: 1px solid rgb(var(--plum-22));
   border-radius: 10px;
   background: rgb(var(--slate-9b));
   color: rgb(var(--slate-79));
@@ -6166,7 +6242,7 @@ body[data-page='resources'] .resources-page {
   font-size: 15px;
 }
 .airport-weather dl > div + div {
-  border-top: 1px solid rgb(var(--blue-22));
+  border-top: 1px solid rgb(var(--plum-22));
 }
 .airport-weather dt {
   color: var(--muted);
@@ -6192,7 +6268,7 @@ body[data-page='resources'] .resources-page {
 .live-flight-more {
   margin: 0;
   padding-top: 8px;
-  border-top: 1px solid rgb(var(--blue-22));
+  border-top: 1px solid rgb(var(--plum-22));
 }
 .live-flight-more summary {
   min-height: 44px;
@@ -6289,7 +6365,7 @@ body[data-page='resources'] .resources-page {
 .booking-scheme [data-kind='economy'] {
   --fill: rgb(var(--slate-91));
   --edge: rgb(var(--blue-64));
-  --letter: rgb(var(--blue-22));
+  --letter: rgb(var(--plum-22));
 }
 .booking-scheme :is([data-row='exit'], [data-kind='exitSeat']) {
   --fill: rgb(var(--orange-79));
@@ -6334,7 +6410,7 @@ body[data-page='resources'] .resources-page {
   align-items: center;
   gap: 0 12px;
   padding: 11px 14px;
-  border: 1px solid rgb(var(--blue-28));
+  border: 1px solid rgb(var(--plum-28));
   border-radius: 12px;
   background: rgb(var(--slate-8));
 }
@@ -6413,7 +6489,7 @@ body[data-page='resources'] .resources-page {
   max-width: 560px;
   margin-bottom: 18px;
   padding: 5px;
-  border: 1px solid rgb(var(--blue-28));
+  border: 1px solid rgb(var(--plum-28));
   border-radius: 16px;
   background: rgb(var(--slate-8));
 }
@@ -6438,14 +6514,14 @@ body[data-page='resources'] .resources-page {
   font-weight: 500;
 }
 .deck-switch button:hover {
-  background: rgb(var(--blue-17));
+  background: rgb(var(--plum-17));
 }
 .deck-switch button[aria-pressed='true'] {
   background: rgb(var(--blue-77));
   color: rgb(var(--slate-5b));
 }
 .deck-switch button[aria-pressed='true'] small {
-  color: rgb(var(--blue-22));
+  color: rgb(var(--plum-22));
 }
 .deck-switch button:focus-visible {
   outline: 3px solid rgb(var(--white));
@@ -6455,8 +6531,8 @@ body[data-page='resources'] .resources-page {
   --bleed: clamp(20px, 3.4vw, 40px);
   overflow: auto hidden;
   margin-inline: calc(-1 * var(--bleed));
-  border-block: 1px solid rgb(var(--blue-22));
-  background: radial-gradient(80% 90% at 45% 50%, rgb(var(--blue-17)), rgb(var(--slate-8)));
+  border-block: 1px solid rgb(var(--plum-22));
+  background: radial-gradient(80% 90% at 45% 50%, rgb(var(--plum-17)), rgb(var(--slate-8)));
   scrollbar-color: rgb(var(--blue-37)) transparent;
 }
 .aircraft {
@@ -6686,11 +6762,11 @@ body[data-page='resources'] .resources-page {
   stroke-width: 0.8;
 }
 .seat-mark {
-  fill: rgb(var(--blue-22));
+  fill: rgb(var(--plum-22));
 }
 .seat-mark-last {
   fill: none;
-  stroke: rgb(var(--blue-22));
+  stroke: rgb(var(--plum-22));
   stroke-width: 1.8;
 }
 .seat-sign {
@@ -7108,7 +7184,7 @@ body[data-page='resources'] .resources-page {
 .booking-ticket {
   margin-top: 24px;
   padding: clamp(18px, 2.6vw, 28px);
-  border: 1px solid rgb(var(--blue-22));
+  border: 1px solid rgb(var(--plum-22));
   border-radius: 20px;
   background: rgb(var(--slate-8));
 }
@@ -7512,7 +7588,7 @@ body[data-page='resources'] .resources-page {
 .account-airports li {
   padding: 6px 12px;
   border-radius: 8px;
-  background: rgb(var(--blue-22));
+  background: rgb(var(--plum-22));
   color: rgb(var(--slate-90b));
   font-size: 14px;
 }
@@ -7542,7 +7618,7 @@ body[data-page='resources'] .resources-page {
 /* Status, booking and ranking as one block on the home page (DA-FR-153, #218). */
 .flight-hub {
   overflow: hidden;
-  border: 1px solid rgb(var(--blue-22));
+  border: 1px solid rgb(var(--plum-22));
   border-radius: 24px;
   background: linear-gradient(160deg, rgb(var(--slate-14)), rgb(var(--slate-8)) 60%);
 }
@@ -7552,7 +7628,7 @@ body[data-page='resources'] .resources-page {
   background: none;
 }
 .hub-part {
-  border-top: 1px solid rgb(var(--blue-22));
+  border-top: 1px solid rgb(var(--plum-22));
 }
 .hub-part[hidden],
 #top-passengers:has(> [data-top-passengers][hidden]) {
@@ -7751,7 +7827,7 @@ body[data-page='resources'] .resources-page {
 .account-tier {
   padding: 4px 12px;
   border-radius: 8px;
-  background: rgb(var(--blue-22));
+  background: rgb(var(--plum-22));
   color: rgb(var(--slate-90b));
   font-size: 14px;
   font-weight: 700;
@@ -7768,7 +7844,7 @@ body[data-page='resources'] .resources-page {
   width: 100%;
   min-height: 48px;
   padding: 0 14px;
-  border: 1px solid rgb(var(--blue-28));
+  border: 1px solid rgb(var(--plum-28));
   border-radius: 12px;
   background: rgb(var(--slate-4));
   color: var(--ink);
@@ -7853,7 +7929,7 @@ body[data-page='resources'] .resources-page {
   flex-direction: column;
   gap: 12px;
   padding: 24px;
-  border: 1px solid rgb(var(--blue-22));
+  border: 1px solid rgb(var(--plum-22));
   border-radius: 20px;
   background: rgb(var(--slate-8));
 }
@@ -7913,7 +7989,7 @@ body[data-page='resources'] .resources-page {
   fill: rgb(var(--blue-81));
 }
 .mini-map-land {
-  fill: rgb(var(--blue-25));
+  fill: rgb(var(--plum-25));
   stroke: rgb(var(--blue-37));
   stroke-width: 0.35;
 }
@@ -7975,7 +8051,7 @@ body[data-page='resources'] .resources-page {
   width: 88px;
   height: 88px;
   border-radius: 50%;
-  background: rgb(var(--blue-17));
+  background: rgb(var(--plum-17));
   font: 600 24px var(--sans);
   letter-spacing: 1px;
 }
@@ -8020,7 +8096,7 @@ body[data-page='resources'] .resources-page {
   display: grid;
   gap: 12px;
   padding: 22px;
-  border: 1px solid rgb(var(--blue-22));
+  border: 1px solid rgb(var(--plum-22));
   border-radius: 20px;
   background: rgb(var(--slate-8));
 }
@@ -8061,7 +8137,7 @@ body[data-page='resources'] .resources-page {
 }
 .game-keys kbd {
   padding: 2px 7px;
-  border: 1px solid rgb(var(--blue-28));
+  border: 1px solid rgb(var(--plum-28));
   border-radius: 6px;
   font: 12px var(--mono);
 }
@@ -8342,7 +8418,7 @@ body[data-page='resources'] .resources-page {
   inset: 7px 0;
   border: 1px solid rgb(var(--slate-56));
   border-radius: 99px;
-  background: rgb(var(--blue-28));
+  background: rgb(var(--plum-28));
 }
 .switch::after {
   content: '';
@@ -8464,7 +8540,7 @@ body[data-page='resources'] .resources-page {
   background:
     radial-gradient(90% 60% at 0 100%, rgb(var(--orange-63)), rgb(var(--rose-38) / 0) 70%),
     radial-gradient(70% 45% at 45% 104%, rgb(var(--blue-47)), rgb(var(--black) / 0)),
-    linear-gradient(200deg, rgb(var(--slate-5b)), rgb(var(--blue-13)) 55%, rgb(var(--blue-32)));
+    linear-gradient(200deg, rgb(var(--slate-5b)), rgb(var(--plum-13)) 55%, rgb(var(--blue-32)));
 }
 /* Stars in the dark corner. */
 .club-sky::before {
@@ -8615,9 +8691,9 @@ body[data-page='resources'] .resources-page {
       radial-gradient(130% 30% at 20% 86%, rgb(var(--orange-58)), rgb(var(--black) / 0)),
       linear-gradient(
         rgb(var(--slate-5b)),
-        rgb(var(--blue-13)) 45%,
+        rgb(var(--plum-13)) 45%,
         rgb(var(--blue-32)) 80%,
-        rgb(var(--blue-17))
+        rgb(var(--plum-17))
       );
   }
   .club-climb {
@@ -8717,7 +8793,7 @@ body[data-page='resources'] .resources-page {
 .hangar-tools .aircraft-actions .button {
   min-height: 44px;
   padding: 10px 16px;
-  border: 1px solid rgb(var(--blue-28));
+  border: 1px solid rgb(var(--plum-28));
   border-radius: 12px;
   background: transparent;
   color: rgb(var(--slate-91));
@@ -8801,7 +8877,7 @@ body[data-page='resources'] .resources-page {
 .network-tabs button:last-child {
   min-height: 48px;
   padding: 10px 8px;
-  border: 1px solid rgb(var(--blue-28));
+  border: 1px solid rgb(var(--plum-28));
   border-radius: 12px;
   color: rgb(var(--slate-91));
   font: 600 13px/1.3 var(--sans);
@@ -8815,7 +8891,7 @@ body[data-page='resources'] .resources-page {
   gap: 8px;
 }
 .network-list .airport-btn {
-  border: 1px solid rgb(var(--blue-22));
+  border: 1px solid rgb(var(--plum-22));
   border-radius: 12px;
 }
 .network-list .airport-btn[aria-pressed='true'] {
@@ -8882,7 +8958,7 @@ body[data-page='resources'] .resources-page {
   stroke: rgb(var(--amber-87));
 }
 .weather-icon .wx-cloud {
-  fill: rgb(var(--blue-28));
+  fill: rgb(var(--plum-28));
   stroke: rgb(var(--slate-79));
 }
 .weather-icon .wx-mist {
@@ -8989,7 +9065,7 @@ body[data-page='resources'] .resources-page {
   width: 100%;
   min-height: 48px;
   padding: 0 14px;
-  border: 1px solid rgb(var(--blue-28));
+  border: 1px solid rgb(var(--plum-28));
   border-radius: 12px;
   background: rgb(var(--slate-4));
   color: var(--ink);
@@ -9049,7 +9125,7 @@ form:not([hidden]) ~ .admin-no-gates {
 }
 .admin-table :is(th, td) {
   padding: 12px 16px 12px 0;
-  border-bottom: 1px solid rgb(var(--blue-22));
+  border-bottom: 1px solid rgb(var(--plum-22));
   text-align: left;
 }
 .admin-table th {
@@ -9069,8 +9145,8 @@ form:not([hidden]) ~ .admin-no-gates {
   font-weight: 700;
 }
 .admin-table [data-chosen] {
-  background: rgb(var(--blue-22));
-  box-shadow: 0 0 0 12px rgb(var(--blue-22));
+  background: rgb(var(--plum-22));
+  box-shadow: 0 0 0 12px rgb(var(--plum-22));
   clip-path: inset(0 -12px);
 }
 #admin-manifest .booking-scheme,
@@ -9284,7 +9360,7 @@ form:not([hidden]) ~ .admin-no-gates {
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 6px 20px;
   padding: 20px;
-  border: 1px solid rgb(var(--blue-22));
+  border: 1px solid rgb(var(--plum-22));
   border-radius: 16px;
 }
 .plan-time,
@@ -9390,7 +9466,7 @@ form:not([hidden]) ~ .admin-no-gates {
   grid-template-columns: 104px minmax(0, 1fr);
   gap: 16px;
   padding-block: 12px;
-  border-top: 1px solid rgb(var(--blue-22));
+  border-top: 1px solid rgb(var(--plum-22));
   font-size: 16px;
   line-height: 1.4;
 }
@@ -9421,7 +9497,7 @@ form:not([hidden]) ~ .admin-no-gates {
   grid-template-columns: 168px minmax(0, 1fr);
   gap: 16px;
   padding-block: 12px;
-  border-top: 1px solid rgb(var(--blue-22));
+  border-top: 1px solid rgb(var(--plum-22));
 }
 .briefing-facts dt {
   color: var(--muted);
@@ -9473,7 +9549,7 @@ form:not([hidden]) ~ .admin-no-gates {
   align-items: flex-start;
   gap: 12px;
   padding: 24px;
-  border: 1px solid rgb(var(--blue-22));
+  border: 1px solid rgb(var(--plum-22));
   border-radius: 16px;
 }
 .airframe-head {
@@ -9514,7 +9590,7 @@ form:not([hidden]) ~ .admin-no-gates {
   justify-content: space-between;
   gap: 16px;
   padding-block: 8px;
-  border-top: 1px solid rgb(var(--blue-22));
+  border-top: 1px solid rgb(var(--plum-22));
 }
 .airframe dt {
   color: var(--muted);
@@ -9585,7 +9661,7 @@ form:not([hidden]) ~ .admin-no-gates {
 }
 .flight-log-details > div {
   padding-block: 14px;
-  border-top: 1px solid rgb(var(--blue-22));
+  border-top: 1px solid rgb(var(--plum-22));
 }
 .flight-log dt {
   color: var(--muted);
@@ -9613,7 +9689,7 @@ form:not([hidden]) ~ .admin-no-gates {
 }
 .flight-log-groups .button[aria-pressed='true'] {
   border-color: var(--blue);
-  background: rgb(var(--blue-22));
+  background: rgb(var(--plum-22));
   color: rgb(var(--white));
 }
 .flight-log-rows {
@@ -9728,7 +9804,7 @@ form:not([hidden]) ~ .admin-no-gates {
   align-items: center;
   gap: 10px 16px;
   padding: 20px;
-  border: 1px solid rgb(var(--blue-22));
+  border: 1px solid rgb(var(--plum-22));
   border-radius: 16px;
   transition: border-color 0.5s ease;
 }
@@ -9753,7 +9829,7 @@ form:not([hidden]) ~ .admin-no-gates {
   height: 8px;
   overflow: hidden;
   border-radius: 999px;
-  background: rgb(var(--blue-22));
+  background: rgb(var(--plum-22));
 }
 .vote-bar::before {
   display: block;
@@ -9804,7 +9880,7 @@ form:not([hidden]) ~ .admin-no-gates {
   width: 100%;
   margin-top: 24px;
   padding: 20px;
-  border: 1px solid rgb(var(--blue-22));
+  border: 1px solid rgb(var(--plum-22));
   border-radius: 16px;
 }
 .flight-onward h3 {
@@ -9919,7 +9995,7 @@ form:not([hidden]) ~ .admin-no-gates {
   gap: 2px;
   min-height: 60px;
   padding: 10px 18px;
-  border: 1px solid rgb(var(--blue-28));
+  border: 1px solid rgb(var(--plum-28));
   border-radius: 14px;
   background: rgb(var(--slate-8));
   color: rgb(var(--slate-79));
@@ -10047,6 +10123,7 @@ main {
   align-self: start;
 }
 footer .project-version {
+  color: var(--muted);
   font-size: max(10px, var(--text-min, 0px));
 }
 input[type='range'] {
@@ -10504,7 +10581,7 @@ button.network-route[aria-pressed='true'] {
   gap: 2px 20px;
   align-items: center;
   padding-block: 12px;
-  border-top: 1px solid rgb(var(--blue-22));
+  border-top: 1px solid rgb(var(--plum-22));
 }
 .economy-rows span {
   color: var(--muted);
@@ -10678,10 +10755,10 @@ button.network-route[aria-pressed='true'] {
       linear-gradient(160deg, rgb(var(--slate-14)), rgb(var(--slate-8)) 60%) padding-box,
       conic-gradient(
           from var(--ring-turn),
-          rgb(var(--blue-22)) 0 62%,
+          rgb(var(--plum-22)) 0 62%,
           rgb(var(--blue-77)) 88%,
           var(--lime) 94%,
-          rgb(var(--blue-22))
+          rgb(var(--plum-22))
         )
         border-box;
     animation: flight-edge 9s linear infinite;
@@ -10786,7 +10863,7 @@ button.network-route[aria-pressed='true'] {
   color: rgb(var(--white));
 }
 #navigation .nav-links a[aria-current='page'] {
-  background: rgb(var(--blue-25));
+  background: rgb(var(--plum-25));
   color: rgb(var(--white));
 }
 #navigation :is(a, summary, button):focus-visible,
@@ -10814,7 +10891,7 @@ button.network-route[aria-pressed='true'] {
   place-items: center;
   overflow: hidden;
   border-radius: 50%;
-  background: rgb(var(--blue-25));
+  background: rgb(var(--plum-25));
   color: rgb(var(--slate-91));
   font-weight: 700;
 }
@@ -10891,7 +10968,7 @@ html:not(.navigation-ready) #search-open {
   gap: 4px;
   width: 168px;
   padding: 8px;
-  border: 1px solid rgb(var(--blue-28));
+  border: 1px solid rgb(var(--plum-28));
   border-radius: 18px;
   background: rgb(var(--slate-8));
   box-shadow: 0 20px 50px rgb(var(--black) / 0.733);
@@ -10910,7 +10987,7 @@ html:not(.navigation-ready) #search-open {
 }
 .languages button:hover,
 .profile-menu :is(a, button):hover {
-  background: rgb(var(--blue-25));
+  background: rgb(var(--plum-25));
 }
 .languages button[aria-pressed='true'] {
   background: rgb(var(--blue-77));
@@ -11068,7 +11145,7 @@ html:not(.navigation-ready) #search-open {
   color: rgb(var(--blue-77));
 }
 #navigation .profile-pass.empty:hover {
-  background: rgb(var(--blue-25));
+  background: rgb(var(--plum-25));
 }
 .profile-pass.empty::before {
   content: none;
@@ -11142,9 +11219,9 @@ html:not(.navigation-ready) #search-open {
 }
 .now-card {
   padding: 24px 28px;
-  border: 1px solid rgb(var(--blue-28));
+  border: 1px solid rgb(var(--plum-28));
   border-radius: 24px;
-  background: linear-gradient(160deg, rgb(var(--blue-17)), rgb(var(--slate-8)));
+  background: linear-gradient(160deg, rgb(var(--plum-17)), rgb(var(--slate-8)));
   scroll-margin-top: 100px;
 }
 .now-card h3 {
@@ -11248,7 +11325,7 @@ html:not(.navigation-ready) #search-open {
     width: max-content;
     gap: 4px;
     padding: 5px;
-    border: 1px solid rgb(var(--blue-22));
+    border: 1px solid rgb(var(--plum-22));
     border-radius: 999px;
     background: rgb(var(--slate-8));
     transform: translateX(-50%);
@@ -11327,7 +11404,7 @@ html:not(.navigation-ready) #search-open {
     padding: 5px;
     box-sizing: border-box;
     border-radius: 50%;
-    background: rgb(var(--blue-25));
+    background: rgb(var(--plum-25));
     color: rgb(var(--blue-86));
   }
   .nav-cabinet > .cabinet-avatar {
@@ -11395,7 +11472,7 @@ html:not(.navigation-ready) #search-open {
     grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(min-content, 1fr);
     gap: 2px;
     padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
-    border-top: 1px solid rgb(var(--blue-22));
+    border-top: 1px solid rgb(var(--plum-22));
     background: rgb(var(--slate-5b));
   }
   .nav-links a,
@@ -11421,7 +11498,7 @@ html:not(.navigation-ready) #search-open {
     font-size: max(10px, var(--text-min, 0px));
   }
   #navigation .nav-cabinet[aria-current='page'] {
-    background: rgb(var(--blue-25));
+    background: rgb(var(--plum-25));
     color: rgb(var(--white));
   }
   .cabinet-arrow {
@@ -11505,7 +11582,7 @@ html:not(.navigation-ready) #search-open {
   background: rgb(var(--slate-9b));
 }
 .admin-group a[aria-current] {
-  background: rgb(var(--blue-25));
+  background: rgb(var(--plum-25));
   box-shadow: inset 3px 0 rgb(var(--blue-77));
   color: rgb(var(--white));
 }
@@ -11536,7 +11613,7 @@ html:not(.navigation-ready) #search-open {
   gap: 2px;
   align-content: start;
   padding: 16px 18px;
-  border: 1px solid rgb(var(--blue-22));
+  border: 1px solid rgb(var(--plum-22));
   border-radius: 16px;
   background: rgb(var(--slate-8));
   color: var(--ink);
@@ -11599,7 +11676,7 @@ html:not(.navigation-ready) #search-open {
     gap: 6px;
     min-height: 44px;
     padding: 0 13px;
-    border: 1px solid rgb(var(--blue-22));
+    border: 1px solid rgb(var(--plum-22));
     border-radius: 99px;
     background: none;
     color: rgb(var(--slate-83));
@@ -11653,9 +11730,9 @@ html:not(.navigation-ready) #search-open {
 .help-ticket,
 .help-links > * {
   box-sizing: border-box;
-  border: 1px solid rgb(var(--blue-22));
+  border: 1px solid rgb(var(--plum-22));
   border-radius: 22px;
-  background: linear-gradient(150deg, rgb(var(--blue-13) / 0.6), rgb(var(--slate-8)));
+  background: linear-gradient(150deg, rgb(var(--plum-13) / 0.6), rgb(var(--slate-8)));
   color: rgb(var(--slate-96));
 }
 .help-ticket {
@@ -11689,7 +11766,7 @@ html:not(.navigation-ready) #search-open {
   width: 38px;
   height: 38px;
   border-radius: 50%;
-  background: rgb(var(--blue-25));
+  background: rgb(var(--plum-25));
   color: rgb(var(--blue-86));
   font-weight: 700;
   content: counter(help);
@@ -11734,7 +11811,7 @@ html:not(.navigation-ready) #search-open {
 }
 .help-links > :hover {
   border-color: rgb(var(--blue-55));
-  background: rgb(var(--blue-17));
+  background: rgb(var(--plum-17));
 }
 .help-links > :focus-visible {
   outline: 2px solid rgb(var(--blue-77));
@@ -11844,7 +11921,7 @@ html:not(.navigation-ready) #search-open {
 .route-chart {
   --chart: rgb(var(--blue-74));
   overflow: hidden;
-  border: 1px solid rgb(var(--blue-22));
+  border: 1px solid rgb(var(--plum-22));
   border-radius: 20px;
   background: linear-gradient(160deg, rgb(var(--slate-8)), rgb(var(--slate-5b)));
   transition:
@@ -12064,7 +12141,7 @@ html:not(.navigation-ready) #search-open {
   padding: 4px;
   border-radius: 16px;
   background: rgb(var(--slate-2));
-  box-shadow: inset 0 0 0 1px rgb(var(--blue-22));
+  box-shadow: inset 0 0 0 1px rgb(var(--plum-22));
 }
 .procedure-tabs button {
   min-width: 0;
@@ -12082,7 +12159,7 @@ html:not(.navigation-ready) #search-open {
   color: rgb(var(--white));
 }
 .procedure-tabs button[aria-selected='true'] {
-  background: rgb(var(--blue-28));
+  background: rgb(var(--plum-28));
 }
 .procedure-tabs:has(.glass-drop[data-at]) button[aria-selected='true'] {
   background: none;
@@ -12241,7 +12318,7 @@ html:not(.navigation-ready) #search-open {
 }
 .ties-classes li {
   padding: 8px 14px;
-  border: 1px solid rgb(var(--blue-28));
+  border: 1px solid rgb(var(--plum-28));
   border-radius: 99px;
   font-size: 14px;
 }
@@ -12457,7 +12534,7 @@ a.schedule-type,
   padding: 4px;
   border-radius: 999px;
   background: rgb(var(--slate-2));
-  box-shadow: inset 0 0 0 1px rgb(var(--blue-28));
+  box-shadow: inset 0 0 0 1px rgb(var(--plum-28));
 }
 .view-modes {
   position: relative;
@@ -12478,7 +12555,7 @@ a.schedule-type,
   color: rgb(var(--white));
 }
 .view-modes button[aria-pressed='true'] {
-  background: rgb(var(--blue-28));
+  background: rgb(var(--plum-28));
 }
 .view-modes:has(.glass-drop[data-at]) button[aria-pressed='true'] {
   background: none;
@@ -12495,7 +12572,7 @@ a.schedule-type,
   position: absolute;
   left: -5px;
   height: 20px;
-  border-left: 1px solid rgb(var(--blue-28));
+  border-left: 1px solid rgb(var(--plum-28));
   content: '';
 }
 .hangar-large-open svg {
@@ -12515,7 +12592,7 @@ a.schedule-type,
   min-height: 44px;
   min-width: 44px;
   padding: 10px 16px;
-  border: 1px solid rgb(var(--blue-28));
+  border: 1px solid rgb(var(--plum-28));
   border-radius: 12px;
   background: transparent;
   color: rgb(var(--slate-91));

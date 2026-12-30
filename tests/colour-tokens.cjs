@@ -1,6 +1,6 @@
 // DA-FR-306, 308 / TCS-COLOUR-01, TCS-FIT-01 (#417): one palette, no colour outside it, no name without a value.
 const assert = require('node:assert/strict');
-const { readFileSync, readdirSync } = require('node:fs');
+const { readFileSync, readdirSync, statSync } = require('node:fs');
 
 const files = [
   ...readdirSync('.').filter((name) => name.endsWith('.css')),
@@ -67,3 +67,36 @@ assert.equal(
   read('page-shell.js').match(/palette\.js\?v=\w+/)[0],
   read('sw.js').match(/palette\.js\?v=\w+/)[0],
 );
+// DA-FR-397 / TCS-VIEW-02 (#479): one still sky behind every page, light and kept offline, and text
+// straight on it is not paler than the muted ink.
+const sky = style.match(/\nbody::before \{[^}]*\}/)[0];
+assert.match(sky, /position: fixed/);
+assert.match(sky, /url\('assets\/podium-sky\.webp'\)/);
+assert.doesNotMatch(sky, /animation|filter/);
+assert.ok(statSync('assets/podium-sky.webp').size < 25_000);
+assert.match(read('sw.js'), /assets\/podium-sky\.webp/);
+assert.match(
+  style,
+  /@media \(forced-colors: active\), \(prefers-contrast: more\) \{\s*body::before \{\s*display: none/,
+);
+for (const name of ['.muted', '.num', '.footnote', '.globe-label', '.footer-inner', '.back-top'])
+  assert.match(
+    style.slice(style.indexOf(`\n${name} {`)).split('}')[0],
+    /[^-]color: var\(--muted\);/,
+    `${name} is readable on the sky`,
+  );
+// DA-FR-398 / TCS-VIEW-03 (#479): light waves that only slide, none on a weak device or without motion.
+for (const name of ['far', 'near']) {
+  assert.ok(statSync(`assets/wave-${name}.svg`).size < 6_000);
+  assert.ok(read('sw.js').includes(`./assets/wave-${name}.svg`));
+}
+assert.match(
+  style,
+  /html:not\(\.motion-off, \.light\)::before,\s*html:not\(\.motion-off, \.light\)::after/,
+);
+const waves = style.slice(
+  style.indexOf('@keyframes wave-drift'),
+  style.indexOf('@keyframes wave-rise'),
+);
+assert.match(waves, /transform: translate3d/);
+assert.doesNotMatch(waves, /background|filter|left|right/);
