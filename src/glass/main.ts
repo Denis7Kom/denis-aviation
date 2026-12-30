@@ -33,6 +33,18 @@ for (const tabs of document.querySelectorAll<HTMLElement>('.procedure-tabs')) {
   });
 }
 
+// The switch of the model in the hangar: solid or wireframe (DA-FR-355).
+for (const modes of document.querySelectorAll<HTMLElement>('.view-modes')) {
+  const chosen = drop(modes, {
+    items: 'button',
+    chosen: () => modes.querySelector<HTMLElement>('[aria-pressed="true"]'),
+  });
+  new MutationObserver(chosen).observe(modes, {
+    subtree: true,
+    attributeFilter: ['aria-pressed'],
+  });
+}
+
 softWheel();
 arrivals();
 
