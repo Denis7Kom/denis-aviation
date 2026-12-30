@@ -55,6 +55,7 @@ function offerNearest() {
 }
 function setPlanned(flights) {
   planned = flights;
+  gates?.setFlights(flights);
   offerNearest();
 }
 function watch(id) {
@@ -510,7 +511,9 @@ async function start() {
     const waiting = fs.query(fs.collection(db, 'flightRequests'), fs.where('status', '==', 'new'));
     return (await fs.getCountFromServer(waiting)).data().count;
   };
-  gates = createFlightAdmin(find('gates'), db, fs, Boolean);
+  gates = createFlightAdmin(find('gates'), db, fs, Boolean, (input) =>
+    api('/admin/schedule', { action: 'gates', ...input }),
+  );
   login.addEventListener('click', () => {
     const provider = new sdk.GoogleAuthProvider();
     provider.setCustomParameters({ prompt: 'select_account' });
@@ -522,6 +525,7 @@ async function start() {
 // New tickets appear without a reload while the page is in sight.
 const refresh = () => {
   if (!owner || document.hidden) return;
+  gates?.refresh();
   if (may('passengers')) loadAboard(generation);
   if (may('checklist')) checklist.refresh();
   if (may('schedule')) refreshSchedule(generation);

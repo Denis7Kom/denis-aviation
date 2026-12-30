@@ -70,7 +70,7 @@ const { memoryD1 } = require('./helpers/memory-d1.cjs');
     assert.deepEqual(credits([...w.rows]), credits(before), 'nothing is queued again');
   }
 
-  // 15: the flight is ended without a landing. The aircraft is free and not «В полёте».
+  // 15: manual completion counts the landing; cancellation just frees the aircraft.
   for (const [action, input] of [
     ['end', { status: 'completed' }],
     ['end', { status: 'cancelled', confirmed: 1 }],
@@ -81,7 +81,7 @@ const { memoryD1 } = require('./helpers/memory-d1.cjs');
     await w.minute(2);
     assert.equal(w.rows.get('fleet/current').open, null);
     const [item] = await fleetOf(w);
-    assert.equal(item.location, 'LIRN');
+    assert.equal(item.location, input.status === 'completed' ? 'EGLL' : 'LIRN');
     const removed = await w.call('/admin/fleet', 'owner', { action: 'remove', id: aircraft });
     assert.equal(removed.status, 200, JSON.stringify(removed.data));
   }

@@ -10,10 +10,11 @@ const assert = require('node:assert/strict');
   const historyPath = `flightHistory/${flightId}`;
   const gatesPath = `liveFlightGates/${flightId}`;
 
-  async function submit(overrides = {}, archiveExists = true, actualGate = 'B6') {
+  async function submit(overrides = {}, archiveExists = true, actualGate = 'B6', next = null) {
     const nodes = new Map();
     const subscriptions = new Map();
     const writes = [];
+    const plannedWrites = [];
     const flight = {
       id: flightId,
       callsign: 'TEST01',
@@ -68,13 +69,28 @@ const assert = require('node:assert/strict');
         writes.push(...staged);
       },
     };
-    const signIn = createFlightAdmin(shell, {}, firestore, (user) => user === admin);
+    const signIn = createFlightAdmin(
+      shell,
+      {},
+      firestore,
+      (user) => user === admin,
+      async (input) => plannedWrites.push(input),
+    );
     signIn(admin);
     subscriptions.get(currentPath)(snapshot(flight));
-    subscriptions.get(gatesPath)(snapshot(null));
+    if (next) signIn.setFlights([next]);
+    subscriptions.get(next ? 'liveFlightGates/' + next.id : gatesPath)(snapshot(null));
+    if (next) nodes.get('#flight-departure-gate').value = 'a12';
     nodes.get('#flight-actual-gate').value = actualGate;
     await nodes.get('#flight-gate-form').submit({ preventDefault() {} });
-    return { writes, flight, status: nodes.get('#flight-admin-status').textContent };
+    return {
+      writes,
+      flight,
+      plannedWrites,
+      target: nodes.get('#flight-admin-target').textContent,
+      actualDisabled: nodes.get('#flight-actual-gate').disabled,
+      status: nodes.get('#flight-admin-status').textContent,
+    };
   }
 
   const valid = await submit();
@@ -110,6 +126,27 @@ const assert = require('node:assert/strict');
     noActual.writes.some((write) => write.kind === 'update'),
     false,
   );
+  const next = {
+    id: 'next',
+    status: 'published',
+    departure: 'LIRF',
+    arrival: 'EGLL',
+    departsAt: Date.now() + 3600000,
+  };
+  const upcoming = await submit({ status: 'closed' }, true, '', next);
+  assert.equal(upcoming.target, 'LIRF → EGLL');
+  assert.equal(upcoming.actualDisabled, true);
+  assert.equal(upcoming.status, 'Gate assignments saved');
+  assert.deepEqual(upcoming.writes, []);
+  assert.deepEqual(upcoming.plannedWrites, [
+    {
+      id: 'next',
+      departure: 'LIRF',
+      arrival: 'EGLL',
+      departureGate: 'A12',
+      plannedArrivalGate: '',
+    },
+  ]);
   console.log(
     'PASS: manual arrival handler timing, atomic records, gate audit and invalid evidence',
   );

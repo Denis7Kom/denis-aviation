@@ -30,707 +30,6 @@
     mod
   ));
 
-  // flight-admin.js
-  function createFlightAdmin(shell, db, firestore, isAdmin) {
-    const { doc, onSnapshot, runTransaction, serverTimestamp } = firestore;
-    const selector = (id) => shell.querySelector(id);
-    const gateForm = selector("#flight-gate-form");
-    const collectorForm = selector("#flight-collector-form");
-    const status2 = selector("#flight-admin-status");
-    const target = selector("#flight-admin-target");
-    const close = selector("#flight-end-uncertain");
-    const actual = selector("#flight-actual-gate");
-    const planned2 = selector("#flight-planned-gate");
-    const departure = selector("#flight-departure-gate");
-    const current2 = doc(db, "liveFlight", "current");
-    let user = null;
-    let flight = null;
-    let unsubscribeFlight = null;
-    let unsubscribeGates = null;
-    let displayedId = null;
-    function message(ru, en, it, failed = false) {
-      status2.dataset.tone = failed ? "error" : "";
-      status2.textContent = { ru, en, it }[document.documentElement.lang] || en;
-    }
-    function showFlight(next) {
-      const nextId = next?.id ?? null;
-      const targetChanged = nextId !== displayedId || next?.arrival !== flight?.arrival;
-      flight = next;
-      displayedId = nextId;
-      target.textContent = next ? next.callsign + " · " + next.departure + " → " + next.arrival : "";
-      gateForm.hidden = !next || next.status === "closed";
-      actual.disabled = next?.phase !== "parked" && !next?.arrivalStationary;
-      if (close) close.hidden = next?.status !== "uncertain";
-      if (!targetChanged) return;
-      if (unsubscribeGates) unsubscribeGates();
-      unsubscribeGates = null;
-      gateForm.reset();
-      if (!nextId) return;
-      unsubscribeGates = onSnapshot(
-        doc(db, "liveFlightGates", nextId),
-        (snapshot) => {
-          if (displayedId !== nextId || !user) return;
-          const data = snapshot.data();
-          departure.value = data?.departureAirport === flight.departure ? data.departureGate : "";
-          planned2.value = data?.arrivalAirport === flight.arrival ? data.plannedArrivalGate : "";
-          actual.value = data?.arrivalAirport === flight.arrival ? data.actualArrivalGate : "";
-        },
-        () => message(
-          "Гейты недоступны",
-          "Gate records unavailable",
-          "Dati dei gate non disponibili",
-          true
-        )
-      );
-    }
-    function signIn(next) {
-      if (unsubscribeFlight) unsubscribeFlight();
-      unsubscribeFlight = null;
-      showFlight(null);
-      status2.textContent = "";
-      user = isAdmin(next) ? next : null;
-      shell.hidden = !user;
-      if (user) {
-        unsubscribeFlight = onSnapshot(
-          current2,
-          (snapshot) => {
-            if (user === next) showFlight(snapshot.data());
-          },
-          () => message(
-            "Статус недоступен",
-            "Flight status unavailable",
-            "Stato del volo non disponibile",
-            true
-          )
-        );
-      }
-    }
-    const normalize = (value) => value.trim().toUpperCase();
-    gateForm.addEventListener("submit", async (event) => {
-      event.preventDefault();
-      if (!user || !flight) return;
-      const operator = user;
-      const expected = flight;
-      const inputs = [departure, planned2, actual].map((input) => normalize(input.value));
-      if (inputs.some((value) => !/^[A-Z0-9 -]{0,16}$/.test(value))) {
-        message(
-          "Допустимы буквы A–Z, цифры, пробел и дефис.",
-          "Use A–Z, digits, spaces or hyphens.",
-          "Usa A–Z, cifre, spazi o trattini.",
-          true
-        );
-        return;
-      }
-      const gates2 = doc(db, "liveFlightGates", expected.id);
-      const auditId = crypto.randomUUID();
-      try {
-        await runTransaction(db, async (transaction) => {
-          const [live, previous] = await Promise.all([
-            transaction.get(current2),
-            transaction.get(gates2)
-          ]);
-          if (operator !== user || live.data()?.id !== expected.id || live.data()?.arrival !== expected.arrival || live.data()?.status === "closed")
-            throw new Error("Flight changed");
-          const prior = previous.data() ?? null;
-          const active = live.data();
-          const manualArrival = inputs[2] && active.phase === "taxiIn" && active.arrivalStationary;
-          if (manualArrival) {
-            const history2 = doc(db, "flightHistory", expected.id);
-            const archive = await transaction.get(history2);
-            if (!archive.exists() || !Number.isFinite(active.telemetryTime) || Date.now() - active.telemetryTime > 2e4)
-              throw new Error("Stationary evidence expired");
-            const final = {
-              phase: "parked",
-              status: "completed",
-              blockOnAt: active.telemetryTime,
-              updatedAt: serverTimestamp()
-            };
-            transaction.update(current2, final);
-            transaction.update(history2, final);
-          }
-          const next = {
-            departureAirport: expected.departure,
-            arrivalAirport: expected.arrival,
-            departureGate: inputs[0],
-            plannedArrivalGate: inputs[1],
-            actualArrivalGate: active.phase === "parked" || manualArrival ? inputs[2] : prior?.arrivalAirport === expected.arrival ? prior.actualArrivalGate : "",
-            revision: (prior?.revision ?? 0) + 1,
-            event: auditId,
-            updatedAt: serverTimestamp()
-          };
-          transaction.set(gates2, next);
-          transaction.set(doc(db, "liveFlightGates", expected.id, "audit", auditId), {
-            actor: operator.uid,
-            previous: prior,
-            next,
-            updatedAt: serverTimestamp()
-          });
-        });
-        message("Гейты сохранены", "Gate assignments saved", "Gate salvati");
-      } catch {
-        message(
-          "Не удалось сохранить гейты",
-          "Could not save gate assignments",
-          "Impossibile salvare i gate",
-          true
-        );
-      }
-    });
-    close?.addEventListener("click", async () => {
-      if (!user || flight?.status !== "uncertain") return;
-      const operator = user;
-      const expectedId = flight.id;
-      try {
-        await runTransaction(db, async (transaction) => {
-          const history2 = doc(db, "flightHistory", expectedId);
-          const [live, privateRecord] = await Promise.all([
-            transaction.get(current2),
-            transaction.get(history2)
-          ]);
-          const publicData = live.data();
-          if (operator !== user || publicData?.id !== expectedId || publicData.status !== "uncertain" || !privateRecord.exists())
-            throw new Error("Flight changed");
-          const update = {
-            status: "closed",
-            boardingClosed: true,
-            arrivalStationary: false,
-            updatedAt: serverTimestamp()
-          };
-          transaction.update(current2, update);
-          transaction.update(history2, update);
-          transaction.set(doc(db, "flightHistory", expectedId, "review", "closed"), {
-            actor: operator.uid,
-            updatedAt: serverTimestamp()
-          });
-        });
-        message(
-          "Полёт закрыт. Засчитать часы или нет, решите кнопкой «Завершить» в «Моих рейсах»",
-          "The flight is closed. Decide about the hours with “Complete” in “My flights”",
-          "Volo chiuso. Decidi se contare le ore con «Completa» in «I miei voli»"
-        );
-      } catch {
-        message(
-          "Не удалось закрыть полёт",
-          "Could not close the flight",
-          "Impossibile chiudere il volo",
-          true
-        );
-      }
-    });
-    collectorForm?.addEventListener("submit", async (event) => {
-      event.preventDefault();
-      if (!user) return;
-      const operator = user;
-      const code = selector("#flight-pair-code");
-      try {
-        const token = await operator.getIdToken();
-        if (operator !== user) return;
-        const response = await fetch("http://127.0.0.1:4176/pair", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ code: code.value.trim().toLowerCase(), token }),
-          signal: AbortSignal.timeout(12e3)
-        });
-        if (!response.ok) throw new Error("Pairing rejected");
-        code.value = "";
-        message("Коннектор подключён", "Collector paired", "Connettore associato");
-      } catch {
-        message(
-          "Не удалось подключить коннектор",
-          "Could not pair the collector",
-          "Impossibile associare il connettore",
-          true
-        );
-      }
-    });
-    return signIn;
-  }
-
-  // src/flight-lifecycle/store.js
-  var FIRESTORE_PROJECT = "denis-komarov---aviation";
-  var database = "projects/" + FIRESTORE_PROJECT + "/databases/(default)";
-  var documents = "https://firestore.googleapis.com/v1/" + database + "/documents";
-  function decode(fields) {
-    return Object.fromEntries(
-      Object.entries(fields ?? {}).map(([key, value]) => {
-        if (Object.hasOwn(value, "integerValue")) return [key, Number(value.integerValue)];
-        return [key, value.stringValue ?? value.booleanValue ?? value.timestampValue ?? null];
-      })
-    );
-  }
-  async function document2(path, { token, signal } = {}) {
-    const headers = token ? { Authorization: "Bearer " + token } : {};
-    const response = await fetch(documents + "/" + path, { signal, headers, cache: "no-store" });
-    if (response.status === 404) return null;
-    if (!response.ok) throw new Error("Firestore HTTP " + response.status);
-    const body = await response.json();
-    return { data: decode(body.fields), updateTime: body.updateTime };
-  }
-  async function readPublicFlight(signal) {
-    const current2 = await document2("liveFlight/current", { signal });
-    return current2?.data ?? null;
-  }
-
-  // src/booking/seat-art.js
-  var MARKS = {
-    front: "M2 8V2h3v4h4v2z",
-    quiet: "M7.6 6.7A3.9 3.9 0 1 1 4.6 1.2 3.2 3.2 0 0 0 7.6 6.7z",
-    last: "M1.5 5h6"
-  };
-  function seatMark(id) {
-    return `<path class="seat-mark seat-mark-${id}" d="${MARKS[id]}"/>`;
-  }
-  function drawSeat({ cabin, suite, close, console: consoleAtEnd, tall, along, across }) {
-    const part2 = (name, x0, x1, y0, y1, radius = 2) => {
-      const [x2, y2, w, h2] = tall ? [y0, x0, y1 - y0, x1 - x0] : [x0, y0, x1 - x0, y1 - y0];
-      return `<rect class="${name}" x="${x2.toFixed(1)}" y="${y2.toFixed(1)}" width="${Math.max(0, w).toFixed(1)}" height="${Math.max(0, h2).toFixed(1)}" rx="${radius}"/>`;
-    };
-    const chair = (x0, x1, y0, y1, arms) => (arms ? part2("seat-dark", x0 + 5, x1 - 3, y0, y0 + arms, arms / 2) + part2("seat-dark", x0 + 5, x1 - 3, y1 - arms, y1, arms / 2) : "") + part2("seat-body", x0, x1 - 2, y0 + (arms ? arms * 0.8 : 0), y1 - (arms ? arms * 0.8 : 0), 4) + part2("seat-dark", x1 - 6, x1, y0 + 0.8, y1 - 0.8, 2.8);
-    let middle = [along / 2 - 2.5, across / 2];
-    let art = "";
-    if (suite && cabin === "first") {
-      const bed = Math.max(9, Math.min(20, across - 32));
-      const start2 = close === "start";
-      const lane = (from, to) => start2 ? [from, to] : [across - to, across - from];
-      const back = along - 5;
-      art += part2("seat-shell", 1.4, along - 1.4, 1.4, across - 1.4, 7);
-      art += part2("seat-bed", 6, back, ...lane(across - 4.5 - bed, across - 4.5), 4);
-      art += part2("seat-pillow", back - 9, back - 2, ...lane(across - 2.5 - bed, across - 6.5), 2.5);
-      const chairWide = across - bed - 11;
-      art += part2("seat-table", 6, along * 0.32, ...lane(5, 4 + chairWide), 6);
-      art += chair(along * 0.42, back, ...lane(4.5, 4.5 + chairWide), 4);
-      const door = consoleAtEnd ? across - 1.4 : 1.4;
-      art += part2("seat-door", along * 0.36, along * 0.64, door - 1.6, door + 1.6, 1.6);
-      const [y0, y1] = lane(4.5, 4.5 + chairWide);
-      middle = [(along * 0.42 + back) / 2 - 2, (y0 + y1) / 2];
-    } else if (suite) {
-      const wide = Math.min(across * 0.6, 28);
-      const y0 = close === "start" ? 2.5 : across - 2.5 - wide;
-      const y1 = y0 + wide;
-      const table = close === "start" ? [y1 + 1.5, across - 3] : [3, y0 - 1.5];
-      const back = along - 3.4;
-      art += part2("seat-rest", 2, along * 0.27, y0 + 4, y1 - 4, 3);
-      art += part2("seat-table", along * 0.5, back, table[0], table[1], 3);
-      art += part2(
-        "seat-dark",
-        back - 1.5,
-        along - 0.6,
-        Math.min(y0, table[0]),
-        Math.max(y1, table[1]),
-        1.6
-      );
-      art += chair(along * 0.3, back, y0, y1, 3.4);
-      middle = [(along * 0.3 + back) / 2 - 2, (y0 + y1) / 2];
-    } else if (cabin === "business") {
-      art += part2("seat-rest", 2, along * 0.26, 5, across - 5, 2);
-      art += chair(along * 0.3, along - 2.5, 2, across - 2, 4.4);
-      middle = [along * 0.62 - 2, across / 2];
-    } else if (cabin === "comfort") {
-      art += chair(2, along - 2, 1.4, across - 1.4, 3.2);
-      art += part2("seat-head", along - 7, along - 3.4, across * 0.28, across * 0.72, 1.8);
-    } else art += chair(2, along - 2, 1.6, across - 1.6, 0);
-    const [width, height] = tall ? [across, along] : [along, across];
-    const [x, y] = tall ? [middle[1], middle[0]] : middle;
-    return {
-      svg: `<svg class="seat-art" viewBox="0 0 ${width.toFixed(1)} ${height.toFixed(1)}" aria-hidden="true">${art}</svg>`,
-      x,
-      y
-    };
-  }
-
-  // src/booking/aircraft-drawing.js
-  var AISLE = 27;
-  var LENGTH = {
-    wide: { first: 62, business: 35, comfort: 30, economy: 27 },
-    narrow: { business: 46, comfort: 31, economy: 28 }
-  };
-  var ROOM = 31;
-  var BAR = 84;
-  var GAP = 14;
-  var ROWS = ["front", "quiet", "last"];
-  var range = (value, low, high) => Math.min(high, Math.max(low, value));
-  function drawDeck(source, { tall, width, close = false, measureOnly = false }) {
-    const { plan: plan2, wing } = source;
-    const parts = plan2.filter(({ cabin: cabin2 }) => cabin2);
-    const wide = parts.some(({ letters }) => letters.split("/").length === 3);
-    const isSuite = (cabin2) => cabin2 === "first" || wide && cabin2 === "business";
-    const lanes = (wide ? [0, 1, 2] : [0, 1]).map(
-      (lane) => Math.max(
-        ...parts.map(
-          ({ cabin: cabin2, letters }) => letters.split("/")[lane].length * (isSuite(cabin2) ? 1.6 : 1)
-        )
-      )
-    );
-    const across = lanes.reduce((sum, seats2) => sum + seats2, 0);
-    const aisles = lanes.length - 1;
-    const aisle = tall && wide ? 24 : AISLE;
-    const seat = tall ? range((width - 44 - aisles * aisle) / across, 24, 32) : 26;
-    const cabin = across * seat + aisles * aisle;
-    const half = cabin / 2 + 12;
-    let nose = tall ? 118 : Math.max(88, half * 0.78);
-    let tail = wing ? tall ? 200 : Math.max(150, half * 1.12) : 84;
-    const sizes = LENGTH[wide ? "wide" : "narrow"];
-    const size = (item) => {
-      if (item.room) return item.room[1] === "bar" ? BAR : ROOM;
-      if (item.wall) return GAP;
-      return item.rows.length * sizes[item.cabin];
-    };
-    const cabins = plan2.reduce((sum, item) => sum + size(item), 0);
-    const stretch = tall || !wing ? 1 : range(
-      (width - (nose + tail) * (close ? 0.72 : 1) - 42) / cabins,
-      close ? 0.741 : 0.9,
-      1.35
-    );
-    if (!tall && wing) {
-      const ends = range((width - 42 - cabins * stretch) / (nose + tail), 0.64, 1);
-      nose *= ends;
-      tail *= ends;
-    }
-    const end = nose + cabins * stretch;
-    const length = end + tail;
-    const engines = source.engines === 4 ? [72, 176] : [wide ? 96 : 72];
-    let depth = cabin + 90;
-    if (tall) depth = width;
-    else if (wing) depth = 2 * (half + engines.at(-1) + (wide ? 66 : 74));
-    const sheet = [tall ? width : length + 40, tall ? length + 44 : depth].map(Math.round);
-    if (measureOnly) return { width: sheet[0], height: sheet[1] };
-    const point = (l2, a) => tall ? [width / 2 - a, l2 + 10] : [l2 + 8, depth / 2 + a];
-    const at = (l2, a) => point(l2, a).map((value) => value.toFixed(1)).join(" ");
-    const frame = (l0, l1, a0, a1) => {
-      const [x0, y0] = point(l0, a0);
-      const [x1, y1] = point(l1, a1);
-      return {
-        x: Math.min(x0, x1),
-        y: Math.min(y0, y1),
-        width: Math.abs(x1 - x0),
-        height: Math.abs(y1 - y0)
-      };
-    };
-    const box = (name, radius, ...place) => {
-      const { x, y, width: w, height: h2 } = frame(...place);
-      return `<rect class="${name}" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h2.toFixed(1)}" rx="${radius}"/>`;
-    };
-    let edge = cabin / 2;
-    const sides = lanes.map((seats2) => {
-      const lane = [edge, edge - seats2 * seat];
-      edge = lane[1] - aisle;
-      return lane;
-    });
-    const icon = (kind, l2, a) => {
-      const [x, y] = point(l2, a);
-      const path = kind === "bar" ? '<path class="aircraft-cup" d="M2.5 1.5h13L9 8.5zM9 8.5V15M5.5 15h7"/>' : kind === "galley" ? '<path class="aircraft-cup" d="M2 5h9v5a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3zM11 6.3h1.6a2 2 0 0 1 0 4H11M5 .6v1.8M8 .6v1.8"/>' : '<circle cx="5" cy="2.6" r="2"/><path d="M2.4 5.6h5.2l.6 5H7V16H3v-5.4H1.8z"/><circle cx="13.4" cy="2.6" r="2"/><path d="M11.6 5.6h3.6l2 6h-2V16h-3.6v-4.4h-2z"/>';
-      return `<g class="aircraft-icon" transform="translate(${(x - 9).toFixed(1)} ${(y - 8).toFixed(1)})">${path}</g>`;
-    };
-    const seats = [];
-    let rooms = "";
-    let numbers = "";
-    let windows = "";
-    let signs = "";
-    const doors = [];
-    const cell2 = (kind, l0, l1, [a0, a1]) => box("aircraft-room", 4, l0 + 3, l1 - 3, a0, a1) + icon(kind, (l0 + l1) / 2, (a0 + a1) / 2);
-    const drawBar = (l0, l1) => {
-      const middle = (l0 + l1) / 2;
-      const r = (l1 - l0) * 0.3;
-      const reach2 = half * 0.42;
-      let bar = `<path class="aircraft-bar" d="M${at(middle - r, reach2)}L${at(middle, reach2)}C${at(middle + r * 1.3, reach2)} ${at(middle + r * 1.3, -reach2)} ${at(middle, -reach2)}L${at(middle - r, -reach2)}"/>`;
-      for (const side of [1, -1])
-        bar += box("aircraft-sofa", 5, l0 + 8, l1 - 8, side * (half - 10), side * (half - 24));
-      for (const [x, a] of [
-        [middle - r * 0.4, reach2 + 11],
-        [middle + r * 0.5, reach2 + 5],
-        [middle + r * 1.35, reach2 * 0.36],
-        [middle + r * 1.35, -reach2 * 0.36],
-        [middle + r * 0.5, -reach2 - 5],
-        [middle - r * 0.4, -reach2 - 11]
-      ]) {
-        const [cx, cy] = point(x, a);
-        bar += `<circle class="aircraft-stool" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="4"/>`;
-      }
-      return bar + icon("bar", middle - r * 0.2, 0);
-    };
-    let l = nose;
-    for (const item of plan2) {
-      const next = l + size(item) * stretch;
-      if (item.wall) {
-        const middle = (l + next) / 2;
-        rooms += box("aircraft-wall", 1, middle - 1, middle + 1, half - 4, 4 - half);
-      } else if (item.room) {
-        const [left, centre, right] = item.room;
-        const outer = item.door ? seat * 0.6 : 0;
-        const last = sides.at(-1);
-        if (left === "wc2") {
-          const middle = (sides[0][0] - outer + sides[0][1]) / 2;
-          rooms += cell2("wc", l, next, [sides[0][0] - outer, middle + 1.5]) + cell2("wc", l, next, [middle - 1.5, sides[0][1]]);
-        } else if (left) rooms += cell2(left, l, next, [sides[0][0] - outer, sides[0][1]]);
-        if (right) rooms += cell2(right, l, next, [last[0], last[1] + outer]);
-        if (centre === "bar") rooms += drawBar(l, next);
-        else if (centre && wide) {
-          const [a0, a1] = sides[1];
-          const middle = (a0 + a1) / 2;
-          if (centre === "wc2")
-            rooms += cell2("wc", l, next, [a0, middle + 1.5]) + cell2("wc", l, next, [middle - 1.5, a1]);
-          else rooms += cell2(centre, l, next, [a0, a1]);
-        }
-        if (item.door) doors.push([(l + next) / 2, 10]);
-      } else {
-        const pitch = (next - l) / item.rows.length;
-        const suite = isSuite(item.cabin);
-        const settle = (lane, count) => {
-          const [a0, a1] = sides[lane];
-          const own = Math.min((a0 - a1) / count, seat * (suite ? 1.9 : 1.32));
-          if (lane === 0) return [a0, own];
-          if (lane === sides.length - 1) return [a1 + own * count, own];
-          return [(a0 + a1) / 2 + own * count / 2, own];
-        };
-        const taken = (row) => sides.map((side, lane) => {
-          const count = row.blocks[lane].length || Math.max(...item.rows.map(({ blocks }) => blocks[lane].length));
-          if (!count) return side;
-          const [start2, own] = settle(lane, count);
-          return [start2, start2 - own * count];
-        });
-        item.rows.forEach((row, index) => {
-          const l0 = l + index * pitch;
-          const l1 = l0 + pitch;
-          if (row.exit && !wide) doors.push([l0 + pitch * 0.4, 7]);
-          row.blocks.forEach((block, lane) => {
-            const [a0, a1] = sides[lane];
-            if (row.wc[lane]) rooms += cell2("wc", l0 - 2, l1 + 2, [a0, a1]);
-            if (!block.length) return;
-            const [start2, own] = settle(lane, block.length);
-            block.forEach((data, column) => {
-              const place = frame(l0, l1, start2 - column * own, start2 - (column + 1) * own);
-              const centre = wide && lanes.length === 3 && lane === 1;
-              const windowAtA = centre ? column === 0 : lane === 0;
-              const byWindow = centre ? !data.attributes.includes("pair") : row.number % 2 === 1;
-              const towardA = windowAtA === byWindow;
-              const art = drawSeat({
-                cabin: item.cabin,
-                suite,
-                // The positive side is the end of the page on a wide page and its start on a phone.
-                close: towardA === tall ? "start" : "end",
-                console: (centre ? column === 0 : lane > 0) !== tall,
-                tall,
-                along: tall ? place.height : place.width,
-                across: tall ? place.width : place.height
-              });
-              seats.push({ seat: data, suite, art, ...place });
-            });
-          });
-          const edges = taken(row);
-          edges.slice(1).forEach(([facing], lane) => {
-            const [x, y] = point((l0 + l1) / 2, (edges[lane][1] + facing) / 2);
-            numbers += `<text x="${x.toFixed(1)}" y="${(y + 4).toFixed(1)}">${row.number}</text>`;
-          });
-          const special = ROWS.find(
-            (id) => row.blocks.flat().some(({ attributes }) => attributes.includes(id))
-          );
-          for (const side of [1, -1]) {
-            if (special) {
-              const [cx, cy] = point((l0 + l1) / 2, side * (half - 0.5));
-              signs += `<g transform="translate(${(cx - 6.6).toFixed(1)} ${(cy - 6.8).toFixed(1)}) scale(1.4)"><circle class="seat-badge" cx="4.7" cy="4.8" r="5"/>${seatMark(special)}</g>`;
-              continue;
-            }
-            windows += box(
-              "aircraft-window",
-              1.4,
-              (l0 + l1) / 2 - 3,
-              (l0 + l1) / 2 + 3,
-              side * (half - 2.6),
-              side * (half - 5.4)
-            );
-          }
-        });
-      }
-      l = next;
-    }
-    const front = 8;
-    const from = nose + 8;
-    const reach = from - front;
-    const hull = `M${at(front, 0)}C${at(front, half * 0.34)} ${at(front + reach * 0.42, half)} ${at(from, half)}L${at(end - 8, half)}C${at(end + tail * 0.34, half)} ${at(length - 40, half * 0.3)} ${at(length - 7, 8)}Q${at(length - 2, 0)} ${at(length - 7, -8)}C${at(length - 40, -half * 0.3)} ${at(end + tail * 0.34, -half)} ${at(end - 8, -half)}L${at(from, -half)}C${at(front + reach * 0.42, -half)} ${at(front, -half * 0.34)} ${at(front, 0)}Z`;
-    const shape2 = (fill, points) => `<path class="aircraft-wing" fill="${fill}" d="M${points.map(([x, a]) => at(x, a)).join("L")}Z"/>`;
-    let wings = "";
-    let fin = "";
-    if (wing) {
-      const root2 = length * 0.345;
-      const chord = length * 0.225;
-      const tip = half + (tall ? 420 : 340);
-      const span = tip - half;
-      const kink = half + span * 0.36;
-      const lead = (a) => root2 + (a - half) * 0.62;
-      const trail = (a) => a < kink ? root2 + chord + (a - half) * 0.04 : root2 + chord + (kink - half) * 0.04 + (a - kink) * 0.42;
-      const r = wide ? 31 : 24;
-      for (const side of [1, -1]) {
-        const line2 = (edgeAt, from2, to) => `<path class="aircraft-line" d="M${at(edgeAt(half + from2), side * (half + from2))}L${at(edgeAt(half + to), side * (half + to))}"/>`;
-        const metal2 = `url(#aircraft-metal-${side > 0 ? "a" : "k"})`;
-        const mounts = engines.map((from2) => {
-          const a = half + from2;
-          const e = lead(a) - r * 1.95;
-          return { e, p: (x, y) => at(e + x * r, side * a + r * y) };
-        });
-        for (const { p } of mounts)
-          wings += `<path class="aircraft-core" d="M${p(2.6, -0.62)}L${p(3.9, -0.3)}Q${p(4.05, 0)} ${p(3.9, 0.3)}L${p(2.6, 0.62)}Z"/><path class="aircraft-engine" fill="url(#aircraft-nacelle)" d="M${p(0.16, -0.86)}C${p(0.9, -1.08)} ${p(2, -1.06)} ${p(3, -0.72)}L${p(3, 0.72)}C${p(2, 1.06)} ${p(0.9, 1.08)} ${p(0.16, 0.86)}Z"/><path class="aircraft-lip" d="M${p(0.16, -0.86)}Q${p(-0.1, 0)} ${p(0.16, 0.86)}L${p(0.42, 0.95)}Q${p(0.16, 0)} ${p(0.42, -0.95)}Z"/><path class="aircraft-line" d="M${p(1.5, -1.05)}Q${p(1.3, 0)} ${p(1.5, 1.05)}"/>`;
-        wings += shape2(metal2, [
-          [lead(half) - 16, side * (half - 6)],
-          [lead(half + 26), side * (half + 26)],
-          [lead(tip), side * tip],
-          [trail(tip), side * tip],
-          [trail(kink), side * kink],
-          [trail(half) + 10, side * (half - 6)]
-        ]);
-        for (const { p } of mounts)
-          wings += `<path class="aircraft-pylon" d="M${p(1.1, 0)}Q${p(1.6, -0.1)} ${p(2, -0.1)}L${p(2.7, 0)}L${p(2, 0.1)}Q${p(1.6, 0.1)} ${p(1.1, 0)}Z"/>`;
-        wings += line2((a) => lead(a) + 11, 30, span);
-        wings += line2((a) => trail(a) - chord * 0.17, 4, span * 0.36);
-        wings += line2((a) => trail(a) - chord * 0.15, span * 0.36, span * 0.78);
-        for (const share of [0.12, 0.3, 0.5, 0.66]) {
-          const a = half + span * share;
-          wings += `<path class="aircraft-flap" d="M${at(trail(a) - chord * 0.14, side * a)}L${at(trail(a) + 8, side * a)}"/>`;
-        }
-        const base = end + tail * 0.34;
-        const deep = tail * 0.4;
-        const inner = half * 0.3;
-        const reachOut = half + (wide ? 92 : 78);
-        const edge2 = (a) => base + (a - inner) * 0.46;
-        const outer = edge2(reachOut) + deep * 0.42;
-        wings += `<path class="aircraft-wing" fill="${metal2}" d="M${at(base, side * inner)}L${at(edge2(reachOut - 8), side * (reachOut - 8))}Q${at(edge2(reachOut), side * reachOut)} ${at(edge2(reachOut) + 9, side * reachOut)}L${at(outer, side * reachOut)}L${at(base + deep * 1.12, side * inner)}Z"/>`;
-        wings += `<path class="aircraft-line" d="M${at(outer - deep * 0.14, side * reachOut)}L${at(base + deep * 0.8, side * inner)}"/>`;
-      }
-      const blade = end + tail * 0.22;
-      const last = length + 2;
-      fin = `<path class="aircraft-fin" d="M${at(blade, 0)}Q${at(blade + tail * 0.3, 4.5)} ${at(blade + tail * 0.45, 4.5)}L${at(last, 1.4)}L${at(last, -1.4)}L${at(blade + tail * 0.45, -4.5)}Q${at(blade + tail * 0.3, -4.5)} ${at(blade, 0)}Z"/>`;
-    }
-    let exits = "";
-    for (const [middle, reach2] of doors)
-      for (const side of [1, -1]) {
-        exits += box(
-          "aircraft-door",
-          2,
-          middle - reach2,
-          middle + reach2,
-          side * (half + 2.5),
-          side * (half - 2.5)
-        );
-        exits += `<path class="aircraft-arrow" d="M${at(middle - 5, side * (half + 8))}L${at(middle, side * (half + 14))}L${at(middle + 5, side * (half + 8))}"/>`;
-      }
-    const c = front + reach * 0.3;
-    const deepPane = reach * 0.14;
-    const band = (share) => {
-      const a = half * share;
-      const bend = reach * 0.62 * share * share * 1.5;
-      return [c + bend, a];
-    };
-    let cockpit = "";
-    for (const side of [1, -1])
-      for (const [near, far] of [
-        [0.015, 0.2],
-        [0.225, 0.385],
-        [0.41, 0.53]
-      ]) {
-        const [x0, a0] = band(near);
-        const [x1, a1] = band(far);
-        const thin = far > 0.5 ? 0.55 : 1;
-        cockpit += `<path class="aircraft-cockpit" d="M${at(x0, side * a0)}L${at(x1, side * a1)}L${at(x1 + deepPane * thin, side * a1 * 0.93)}L${at(x0 + deepPane, side * a0 * 0.95)}Z"/>`;
-      }
-    cockpit += `<path class="aircraft-line" d="M${at(front + reach * 0.13, half * 0.33)}Q${at(front + reach * 0.2, 0)} ${at(front + reach * 0.13, -half * 0.33)}"/>`;
-    const lit = (id, stops, back) => `<linearGradient id="${id}" ${tall ? `x1="${back ? 1 : 0}" x2="${back ? 0 : 1}"` : `x2="0" y1="${back ? 1 : 0}" y2="${back ? 0 : 1}"`}>${stops.map(([offset, name]) => `<stop offset="${offset}" class="${name}"/>`).join("")}</linearGradient>`;
-    const metal = [
-      [0, "aircraft-shade"],
-      [0.25, "aircraft-light"],
-      [1, "aircraft-shade"]
-    ];
-    const nacelle = [
-      [0, "aircraft-shade"],
-      [0.4, "aircraft-top"],
-      [1, "aircraft-shade"]
-    ];
-    const paint = [
-      [0, "aircraft-side"],
-      [0.22, "aircraft-top"],
-      [0.78, "aircraft-top"],
-      [1, "aircraft-side"]
-    ];
-    const svg = `<svg class="aircraft-drawing" viewBox="0 0 ${sheet.join(" ")}" width="${sheet[0]}" height="${sheet[1]}" aria-hidden="true"><defs>` + lit("aircraft-paint", paint) + lit("aircraft-metal-a", metal, tall) + lit("aircraft-metal-k", metal, !tall) + lit("aircraft-nacelle", nacelle) + `</defs><g class="aircraft-shell">${wings}<path class="aircraft-hull" fill="url(#aircraft-paint)" d="${hull}"/></g>${cockpit}${fin}${windows}${signs}${exits}${rooms}<g class="aircraft-numbers">${numbers}</g></svg>`;
-    return { svg, seats, width: sheet[0], height: sheet[1] };
-  }
-
-  // src/data/airport-cities.js
-  var airportCities = {
-    UMMS: ["Минск", "Minsk"],
-    UMGG: ["Гомель", "Gomel"],
-    UMBB: ["Брест", "Brest"],
-    UUWW: ["Москва", "Moscow"],
-    UUBW: ["Москва", "Moscow"],
-    ULLI: ["Санкт-Петербург", "Saint Petersburg"],
-    URSS: ["Сочи", "Sochi"],
-    UMKK: ["Калининград", "Kaliningrad"],
-    UWKD: ["Казань", "Kazan"],
-    USSS: ["Екатеринбург", "Yekaterinburg"],
-    UNNT: ["Новосибирск", "Novosibirsk"],
-    UHWW: ["Владивосток", "Vladivostok"],
-    UGTB: ["Тбилиси", "Tbilisi"],
-    UDYZ: ["Ереван", "Yerevan"],
-    UBBB: ["Баку", "Baku"],
-    UAAA: ["Алматы", "Almaty"],
-    UACC: ["Астана", "Astana"],
-    UTTT: ["Ташкент", "Tashkent"],
-    EVRA: ["Рига", "Riga"],
-    EYVI: ["Вильнюс", "Vilnius"],
-    EETN: ["Таллин", "Tallinn"],
-    EFHK: ["Хельсинки", "Helsinki"],
-    ESSA: ["Стокгольм", "Stockholm"],
-    ENGM: ["Осло", "Oslo"],
-    EKCH: ["Копенгаген", "Copenhagen"],
-    EPWA: ["Варшава", "Warsaw"],
-    LKPR: ["Прага", "Prague"],
-    LOWW: ["Вена", "Vienna"],
-    LHBP: ["Будапешт", "Budapest"],
-    LROP: ["Бухарест", "Bucharest"],
-    LBSF: ["София", "Sofia"],
-    LYBE: ["Белград", "Belgrade"],
-    LGAV: ["Афины", "Athens"],
-    LTFM: ["Стамбул", "Istanbul"],
-    LTFJ: ["Стамбул", "Istanbul"],
-    LTAI: ["Анталья", "Antalya"],
-    LIMC: ["Милан", "Milan"],
-    LIMF: ["Турин", "Turin"],
-    LIPZ: ["Венеция", "Venice"],
-    LIRN: ["Неаполь", "Naples"],
-    LIRF: ["Рим", "Rome"],
-    LFPG: ["Париж", "Paris"],
-    LFPO: ["Париж", "Paris"],
-    LFMN: ["Ницца", "Nice"],
-    LEMD: ["Мадрид", "Madrid"],
-    LEBL: ["Барселона", "Barcelona"],
-    LPPT: ["Лиссабон", "Lisbon"],
-    EDDF: ["Франкфурт", "Frankfurt"],
-    EDDM: ["Мюнхен", "Munich"],
-    EDDB: ["Берлин", "Berlin"],
-    EHAM: ["Амстердам", "Amsterdam"],
-    EBBR: ["Брюссель", "Brussels"],
-    LSZH: ["Цюрих", "Zurich"],
-    LSGG: ["Женева", "Geneva"],
-    EGLL: ["Лондон", "London"],
-    EGKK: ["Лондон", "London"],
-    EIDW: ["Дублин", "Dublin"],
-    OMDB: ["Дубай", "Dubai"],
-    OTHH: ["Доха", "Doha"],
-    LLBG: ["Тель-Авив", "Tel Aviv"],
-    HECA: ["Каир", "Cairo"],
-    VTBS: ["Бангкок", "Bangkok"],
-    WSSS: ["Сингапур", "Singapore"],
-    VHHH: ["Гонконг", "Hong Kong"],
-    ZBAA: ["Пекин", "Beijing"],
-    RKSI: ["Сеул", "Seoul"],
-    RJTT: ["Токио", "Tokyo"],
-    RJAA: ["Токио", "Tokyo"],
-    KJFK: ["Нью-Йорк", "New York"],
-    KLAX: ["Лос-Анджелес", "Los Angeles"],
-    KMIA: ["Майами", "Miami"],
-    KORD: ["Чикаго", "Chicago"],
-    KSFO: ["Сан-Франциско", "San Francisco"],
-    CYYZ: ["Торонто", "Toronto"]
-  };
-
   // src/data/airports.js
   var airports = [
     [
@@ -1472,6 +771,806 @@
       "gb"
     ]
   ];
+
+  // src/live-flight/state.js
+  var MINUTE = 6e4;
+  var HOUR = 60 * MINUTE;
+  var PLANNED_PAST = 2 * HOUR;
+  var PLANNED_AHEAD = 24 * HOUR;
+  var airportCoordinates = new Map(airports.map((airport) => [airport[0], airport.slice(6, 8)]));
+  var radians = Math.PI / 180;
+  function milesBetween(coordinates, data) {
+    if (!coordinates || data.latitude === null || data.longitude === null) return Infinity;
+    const [latitude, longitude] = coordinates;
+    const a = Math.sin((latitude - data.latitude) * radians / 2) ** 2 + Math.cos(latitude * radians) * Math.cos(data.latitude * radians) * Math.sin((longitude - data.longitude) * radians / 2) ** 2;
+    return 3440.065 * 2 * Math.asin(Math.sqrt(Math.min(1, a)));
+  }
+
+  // src/flight-lifecycle/phase.js
+  var PHASES = [
+    "unknown",
+    "gate",
+    "pushback",
+    "taxiOut",
+    "takeoff",
+    "climb",
+    "cruise",
+    "descent",
+    "approach",
+    "landing",
+    "taxiIn",
+    "parked"
+  ];
+  var DISPLAY_PUSHBACK_AFTER = 30 * 6e4;
+  var TELEMETRY_MAX_AGE = 15e4;
+  var PLAN_KEPT = 6 * 60 * 6e4;
+  function awaitsDeparture(flight, now2) {
+    return flight?.status === "planned" && Number.isSafeInteger(flight.departsAt) && now2 <= flight.departsAt + PLAN_KEPT;
+  }
+
+  // src/flight-lifecycle/gate-target.js
+  function gateTarget(live, flights, now2) {
+    const linked = live && flights.find(({ id, flight }) => id === live.id || flight === live.id);
+    const terminal = ["completed", "cancelled"].includes(linked?.status);
+    if (!terminal && live?.status === "active" && now2 - live.telemetryTime <= 10 * 6e4)
+      return { flight: live, scheduled: false };
+    if (!terminal && awaitsDeparture(live, now2) && !live.boardingClosed)
+      return { flight: live, scheduled: false };
+    const next = flights.filter(
+      ({ id, status: status2, departsAt }) => ["scheduled", "published"].includes(status2) && departsAt >= now2 && !(id === live?.id && ["completed", "closed"].includes(live.status))
+    ).toSorted((a, b) => a.departsAt - b.departsAt)[0];
+    if (next) return { flight: next, scheduled: true };
+    if (!terminal && ["active", "uncertain"].includes(live?.status))
+      return { flight: live, scheduled: false };
+    if (live?.status === "completed" && now2 - live.telemetryTime <= TELEMETRY_MAX_AGE)
+      return { flight: live, scheduled: false };
+    return { flight: null, scheduled: false };
+  }
+
+  // flight-admin.js
+  function createFlightAdmin(shell, db, firestore, isAdmin, savePlanned) {
+    const { doc, onSnapshot, runTransaction, serverTimestamp } = firestore;
+    const selector = (id) => shell.querySelector(id);
+    const gateForm = selector("#flight-gate-form");
+    const collectorForm = selector("#flight-collector-form");
+    const status2 = selector("#flight-admin-status");
+    const target = selector("#flight-admin-target");
+    const close = selector("#flight-end-uncertain");
+    const actual = selector("#flight-actual-gate");
+    const planned2 = selector("#flight-planned-gate");
+    const departure = selector("#flight-departure-gate");
+    const current2 = doc(db, "liveFlight", "current");
+    let user = null;
+    let flight = null;
+    let live = null;
+    let flights = [];
+    let scheduled = false;
+    let unsubscribeFlight = null;
+    let unsubscribeGates = null;
+    let displayedId = null;
+    function message(ru, en, it, failed = false) {
+      status2.dataset.tone = failed ? "error" : "";
+      status2.textContent = { ru, en, it }[document.documentElement.lang] || en;
+    }
+    function chooseFlight() {
+      const target2 = gateTarget(live, flights, Date.now());
+      scheduled = target2.scheduled;
+      showFlight(target2.flight);
+    }
+    function showFlight(next) {
+      const nextId = next?.id ?? null;
+      const targetChanged = nextId !== displayedId || next?.arrival !== flight?.arrival || next?.departure !== flight?.departure;
+      flight = next;
+      displayedId = nextId;
+      target.textContent = next ? [next.callsign, next.departure + " → " + next.arrival].filter(Boolean).join(" · ") : "";
+      gateForm.hidden = !next || next.status === "closed";
+      actual.disabled = scheduled || next?.phase !== "parked" && !next?.arrivalStationary;
+      if (close) close.hidden = scheduled || next?.status !== "uncertain";
+      if (!targetChanged) return;
+      if (unsubscribeGates) unsubscribeGates();
+      unsubscribeGates = null;
+      gateForm.reset();
+      if (!nextId) return;
+      unsubscribeGates = onSnapshot(
+        doc(db, "liveFlightGates", nextId),
+        (snapshot) => {
+          if (displayedId !== nextId || !user) return;
+          const data = snapshot.data();
+          departure.value = data?.departureAirport === flight.departure ? data.departureGate : "";
+          planned2.value = data?.arrivalAirport === flight.arrival ? data.plannedArrivalGate : "";
+          actual.value = data?.arrivalAirport === flight.arrival ? data.actualArrivalGate : "";
+        },
+        () => message(
+          "Гейты недоступны",
+          "Gate records unavailable",
+          "Dati dei gate non disponibili",
+          true
+        )
+      );
+    }
+    function signIn(next) {
+      if (unsubscribeFlight) unsubscribeFlight();
+      unsubscribeFlight = null;
+      live = null;
+      flights = [];
+      scheduled = false;
+      showFlight(null);
+      status2.textContent = "";
+      user = isAdmin(next) ? next : null;
+      shell.hidden = !user;
+      if (user) {
+        unsubscribeFlight = onSnapshot(
+          current2,
+          (snapshot) => {
+            if (user === next) {
+              live = snapshot.data();
+              chooseFlight();
+            }
+          },
+          () => message(
+            "Статус недоступен",
+            "Flight status unavailable",
+            "Stato del volo non disponibile",
+            true
+          )
+        );
+      }
+    }
+    const normalize = (value) => value.trim().toUpperCase();
+    gateForm.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      if (!user || !flight) return;
+      const operator = user;
+      const expected = flight;
+      const inputs = [departure, planned2, actual].map((input) => normalize(input.value));
+      if (inputs.some((value) => !/^[A-Z0-9 -]{0,16}$/.test(value))) {
+        message(
+          "Допустимы буквы A–Z, цифры, пробел и дефис.",
+          "Use A–Z, digits, spaces or hyphens.",
+          "Usa A–Z, cifre, spazi o trattini.",
+          true
+        );
+        return;
+      }
+      if (scheduled) {
+        try {
+          await savePlanned({
+            id: expected.id,
+            departure: expected.departure,
+            arrival: expected.arrival,
+            departureGate: inputs[0],
+            plannedArrivalGate: inputs[1]
+          });
+          if (operator === user && displayedId === expected.id)
+            message("Гейты сохранены", "Gate assignments saved", "Gate salvati");
+        } catch {
+          if (operator === user && displayedId === expected.id)
+            message(
+              "Не удалось сохранить гейты",
+              "Could not save gate assignments",
+              "Impossibile salvare i gate",
+              true
+            );
+        }
+        return;
+      }
+      const gates2 = doc(db, "liveFlightGates", expected.id);
+      const auditId = crypto.randomUUID();
+      try {
+        await runTransaction(db, async (transaction) => {
+          const [live2, previous] = await Promise.all([
+            transaction.get(current2),
+            transaction.get(gates2)
+          ]);
+          if (operator !== user || live2.data()?.id !== expected.id || live2.data()?.arrival !== expected.arrival || live2.data()?.status === "closed")
+            throw new Error("Flight changed");
+          const prior = previous.data() ?? null;
+          const active = live2.data();
+          const manualArrival = inputs[2] && active.phase === "taxiIn" && active.arrivalStationary;
+          if (manualArrival) {
+            const history2 = doc(db, "flightHistory", expected.id);
+            const archive = await transaction.get(history2);
+            if (!archive.exists() || !Number.isFinite(active.telemetryTime) || Date.now() - active.telemetryTime > 2e4)
+              throw new Error("Stationary evidence expired");
+            const final = {
+              phase: "parked",
+              status: "completed",
+              blockOnAt: active.telemetryTime,
+              updatedAt: serverTimestamp()
+            };
+            transaction.update(current2, final);
+            transaction.update(history2, final);
+          }
+          const next = {
+            departureAirport: expected.departure,
+            arrivalAirport: expected.arrival,
+            departureGate: inputs[0],
+            plannedArrivalGate: inputs[1],
+            actualArrivalGate: active.phase === "parked" || manualArrival ? inputs[2] : prior?.arrivalAirport === expected.arrival ? prior.actualArrivalGate : "",
+            revision: (prior?.revision ?? 0) + 1,
+            event: auditId,
+            updatedAt: serverTimestamp()
+          };
+          transaction.set(gates2, next);
+          transaction.set(doc(db, "liveFlightGates", expected.id, "audit", auditId), {
+            actor: operator.uid,
+            previous: prior,
+            next,
+            updatedAt: serverTimestamp()
+          });
+        });
+        message("Гейты сохранены", "Gate assignments saved", "Gate salvati");
+      } catch {
+        message(
+          "Не удалось сохранить гейты",
+          "Could not save gate assignments",
+          "Impossibile salvare i gate",
+          true
+        );
+      }
+    });
+    close?.addEventListener("click", async () => {
+      if (!user || flight?.status !== "uncertain") return;
+      const operator = user;
+      const expectedId = flight.id;
+      try {
+        await runTransaction(db, async (transaction) => {
+          const history2 = doc(db, "flightHistory", expectedId);
+          const [live2, privateRecord] = await Promise.all([
+            transaction.get(current2),
+            transaction.get(history2)
+          ]);
+          const publicData = live2.data();
+          if (operator !== user || publicData?.id !== expectedId || publicData.status !== "uncertain" || !privateRecord.exists())
+            throw new Error("Flight changed");
+          const update = {
+            status: "closed",
+            boardingClosed: true,
+            arrivalStationary: false,
+            updatedAt: serverTimestamp()
+          };
+          transaction.update(current2, update);
+          transaction.update(history2, update);
+          transaction.set(doc(db, "flightHistory", expectedId, "review", "closed"), {
+            actor: operator.uid,
+            updatedAt: serverTimestamp()
+          });
+        });
+        message(
+          "Полёт закрыт. Засчитать часы или нет, решите кнопкой «Завершить» в «Моих рейсах»",
+          "The flight is closed. Decide about the hours with “Complete” in “My flights”",
+          "Volo chiuso. Decidi se contare le ore con «Completa» in «I miei voli»"
+        );
+      } catch {
+        message(
+          "Не удалось закрыть полёт",
+          "Could not close the flight",
+          "Impossibile chiudere il volo",
+          true
+        );
+      }
+    });
+    collectorForm?.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      if (!user) return;
+      const operator = user;
+      const code = selector("#flight-pair-code");
+      try {
+        const token = await operator.getIdToken();
+        if (operator !== user) return;
+        const response = await fetch("http://127.0.0.1:4176/pair", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ code: code.value.trim().toLowerCase(), token }),
+          signal: AbortSignal.timeout(12e3)
+        });
+        if (!response.ok) throw new Error("Pairing rejected");
+        code.value = "";
+        message("Коннектор подключён", "Collector paired", "Connettore associato");
+      } catch {
+        message(
+          "Не удалось подключить коннектор",
+          "Could not pair the collector",
+          "Impossibile associare il connettore",
+          true
+        );
+      }
+    });
+    signIn.setFlights = (next) => {
+      if (!user) return;
+      flights = next;
+      chooseFlight();
+    };
+    signIn.refresh = () => {
+      if (user) chooseFlight();
+    };
+    return signIn;
+  }
+
+  // src/flight-lifecycle/store.js
+  var FIRESTORE_PROJECT = "denis-komarov---aviation";
+  var database = "projects/" + FIRESTORE_PROJECT + "/databases/(default)";
+  var documents = "https://firestore.googleapis.com/v1/" + database + "/documents";
+  function decode(fields) {
+    return Object.fromEntries(
+      Object.entries(fields ?? {}).map(([key, value]) => {
+        if (Object.hasOwn(value, "integerValue")) return [key, Number(value.integerValue)];
+        return [key, value.stringValue ?? value.booleanValue ?? value.timestampValue ?? null];
+      })
+    );
+  }
+  async function document2(path, { token, signal } = {}) {
+    const headers = token ? { Authorization: "Bearer " + token } : {};
+    const response = await fetch(documents + "/" + path, { signal, headers, cache: "no-store" });
+    if (response.status === 404) return null;
+    if (!response.ok) throw new Error("Firestore HTTP " + response.status);
+    const body = await response.json();
+    return { data: decode(body.fields), updateTime: body.updateTime };
+  }
+  async function readPublicFlight(signal) {
+    const current2 = await document2("liveFlight/current", { signal });
+    return current2?.data ?? null;
+  }
+
+  // src/booking/seat-art.js
+  var MARKS = {
+    front: "M2 8V2h3v4h4v2z",
+    quiet: "M7.6 6.7A3.9 3.9 0 1 1 4.6 1.2 3.2 3.2 0 0 0 7.6 6.7z",
+    last: "M1.5 5h6"
+  };
+  function seatMark(id) {
+    return `<path class="seat-mark seat-mark-${id}" d="${MARKS[id]}"/>`;
+  }
+  function drawSeat({ cabin, suite, close, console: consoleAtEnd, tall, along, across }) {
+    const part2 = (name, x0, x1, y0, y1, radius = 2) => {
+      const [x2, y2, w, h2] = tall ? [y0, x0, y1 - y0, x1 - x0] : [x0, y0, x1 - x0, y1 - y0];
+      return `<rect class="${name}" x="${x2.toFixed(1)}" y="${y2.toFixed(1)}" width="${Math.max(0, w).toFixed(1)}" height="${Math.max(0, h2).toFixed(1)}" rx="${radius}"/>`;
+    };
+    const chair = (x0, x1, y0, y1, arms) => (arms ? part2("seat-dark", x0 + 5, x1 - 3, y0, y0 + arms, arms / 2) + part2("seat-dark", x0 + 5, x1 - 3, y1 - arms, y1, arms / 2) : "") + part2("seat-body", x0, x1 - 2, y0 + (arms ? arms * 0.8 : 0), y1 - (arms ? arms * 0.8 : 0), 4) + part2("seat-dark", x1 - 6, x1, y0 + 0.8, y1 - 0.8, 2.8);
+    let middle = [along / 2 - 2.5, across / 2];
+    let art = "";
+    if (suite && cabin === "first") {
+      const bed = Math.max(9, Math.min(20, across - 32));
+      const start2 = close === "start";
+      const lane = (from, to) => start2 ? [from, to] : [across - to, across - from];
+      const back = along - 5;
+      art += part2("seat-shell", 1.4, along - 1.4, 1.4, across - 1.4, 7);
+      art += part2("seat-bed", 6, back, ...lane(across - 4.5 - bed, across - 4.5), 4);
+      art += part2("seat-pillow", back - 9, back - 2, ...lane(across - 2.5 - bed, across - 6.5), 2.5);
+      const chairWide = across - bed - 11;
+      art += part2("seat-table", 6, along * 0.32, ...lane(5, 4 + chairWide), 6);
+      art += chair(along * 0.42, back, ...lane(4.5, 4.5 + chairWide), 4);
+      const door = consoleAtEnd ? across - 1.4 : 1.4;
+      art += part2("seat-door", along * 0.36, along * 0.64, door - 1.6, door + 1.6, 1.6);
+      const [y0, y1] = lane(4.5, 4.5 + chairWide);
+      middle = [(along * 0.42 + back) / 2 - 2, (y0 + y1) / 2];
+    } else if (suite) {
+      const wide = Math.min(across * 0.6, 28);
+      const y0 = close === "start" ? 2.5 : across - 2.5 - wide;
+      const y1 = y0 + wide;
+      const table = close === "start" ? [y1 + 1.5, across - 3] : [3, y0 - 1.5];
+      const back = along - 3.4;
+      art += part2("seat-rest", 2, along * 0.27, y0 + 4, y1 - 4, 3);
+      art += part2("seat-table", along * 0.5, back, table[0], table[1], 3);
+      art += part2(
+        "seat-dark",
+        back - 1.5,
+        along - 0.6,
+        Math.min(y0, table[0]),
+        Math.max(y1, table[1]),
+        1.6
+      );
+      art += chair(along * 0.3, back, y0, y1, 3.4);
+      middle = [(along * 0.3 + back) / 2 - 2, (y0 + y1) / 2];
+    } else if (cabin === "business") {
+      art += part2("seat-rest", 2, along * 0.26, 5, across - 5, 2);
+      art += chair(along * 0.3, along - 2.5, 2, across - 2, 4.4);
+      middle = [along * 0.62 - 2, across / 2];
+    } else if (cabin === "comfort") {
+      art += chair(2, along - 2, 1.4, across - 1.4, 3.2);
+      art += part2("seat-head", along - 7, along - 3.4, across * 0.28, across * 0.72, 1.8);
+    } else art += chair(2, along - 2, 1.6, across - 1.6, 0);
+    const [width, height] = tall ? [across, along] : [along, across];
+    const [x, y] = tall ? [middle[1], middle[0]] : middle;
+    return {
+      svg: `<svg class="seat-art" viewBox="0 0 ${width.toFixed(1)} ${height.toFixed(1)}" aria-hidden="true">${art}</svg>`,
+      x,
+      y
+    };
+  }
+
+  // src/booking/aircraft-drawing.js
+  var AISLE = 27;
+  var LENGTH = {
+    wide: { first: 62, business: 35, comfort: 30, economy: 27 },
+    narrow: { business: 46, comfort: 31, economy: 28 }
+  };
+  var ROOM = 31;
+  var BAR = 84;
+  var GAP = 14;
+  var ROWS = ["front", "quiet", "last"];
+  var range = (value, low, high) => Math.min(high, Math.max(low, value));
+  function drawDeck(source, { tall, width, close = false, measureOnly = false }) {
+    const { plan: plan2, wing } = source;
+    const parts = plan2.filter(({ cabin: cabin2 }) => cabin2);
+    const wide = parts.some(({ letters }) => letters.split("/").length === 3);
+    const isSuite = (cabin2) => cabin2 === "first" || wide && cabin2 === "business";
+    const lanes = (wide ? [0, 1, 2] : [0, 1]).map(
+      (lane) => Math.max(
+        ...parts.map(
+          ({ cabin: cabin2, letters }) => letters.split("/")[lane].length * (isSuite(cabin2) ? 1.6 : 1)
+        )
+      )
+    );
+    const across = lanes.reduce((sum, seats2) => sum + seats2, 0);
+    const aisles = lanes.length - 1;
+    const aisle = tall && wide ? 24 : AISLE;
+    const seat = tall ? range((width - 44 - aisles * aisle) / across, 24, 32) : 26;
+    const cabin = across * seat + aisles * aisle;
+    const half = cabin / 2 + 12;
+    let nose = tall ? 118 : Math.max(88, half * 0.78);
+    let tail = wing ? tall ? 200 : Math.max(150, half * 1.12) : 84;
+    const sizes = LENGTH[wide ? "wide" : "narrow"];
+    const size = (item) => {
+      if (item.room) return item.room[1] === "bar" ? BAR : ROOM;
+      if (item.wall) return GAP;
+      return item.rows.length * sizes[item.cabin];
+    };
+    const cabins = plan2.reduce((sum, item) => sum + size(item), 0);
+    const stretch = tall || !wing ? 1 : range(
+      (width - (nose + tail) * (close ? 0.72 : 1) - 42) / cabins,
+      close ? 0.741 : 0.9,
+      1.35
+    );
+    if (!tall && wing) {
+      const ends = range((width - 42 - cabins * stretch) / (nose + tail), 0.64, 1);
+      nose *= ends;
+      tail *= ends;
+    }
+    const end = nose + cabins * stretch;
+    const length = end + tail;
+    const engines = source.engines === 4 ? [72, 176] : [wide ? 96 : 72];
+    let depth = cabin + 90;
+    if (tall) depth = width;
+    else if (wing) depth = 2 * (half + engines.at(-1) + (wide ? 66 : 74));
+    const sheet = [tall ? width : length + 40, tall ? length + 44 : depth].map(Math.round);
+    if (measureOnly) return { width: sheet[0], height: sheet[1] };
+    const point = (l2, a) => tall ? [width / 2 - a, l2 + 10] : [l2 + 8, depth / 2 + a];
+    const at = (l2, a) => point(l2, a).map((value) => value.toFixed(1)).join(" ");
+    const frame = (l0, l1, a0, a1) => {
+      const [x0, y0] = point(l0, a0);
+      const [x1, y1] = point(l1, a1);
+      return {
+        x: Math.min(x0, x1),
+        y: Math.min(y0, y1),
+        width: Math.abs(x1 - x0),
+        height: Math.abs(y1 - y0)
+      };
+    };
+    const box = (name, radius, ...place) => {
+      const { x, y, width: w, height: h2 } = frame(...place);
+      return `<rect class="${name}" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h2.toFixed(1)}" rx="${radius}"/>`;
+    };
+    let edge = cabin / 2;
+    const sides = lanes.map((seats2) => {
+      const lane = [edge, edge - seats2 * seat];
+      edge = lane[1] - aisle;
+      return lane;
+    });
+    const icon = (kind, l2, a) => {
+      const [x, y] = point(l2, a);
+      const path = kind === "bar" ? '<path class="aircraft-cup" d="M2.5 1.5h13L9 8.5zM9 8.5V15M5.5 15h7"/>' : kind === "galley" ? '<path class="aircraft-cup" d="M2 5h9v5a3 3 0 0 1-3 3H5a3 3 0 0 1-3-3zM11 6.3h1.6a2 2 0 0 1 0 4H11M5 .6v1.8M8 .6v1.8"/>' : '<circle cx="5" cy="2.6" r="2"/><path d="M2.4 5.6h5.2l.6 5H7V16H3v-5.4H1.8z"/><circle cx="13.4" cy="2.6" r="2"/><path d="M11.6 5.6h3.6l2 6h-2V16h-3.6v-4.4h-2z"/>';
+      return `<g class="aircraft-icon" transform="translate(${(x - 9).toFixed(1)} ${(y - 8).toFixed(1)})">${path}</g>`;
+    };
+    const seats = [];
+    let rooms = "";
+    let numbers = "";
+    let windows = "";
+    let signs = "";
+    const doors = [];
+    const cell2 = (kind, l0, l1, [a0, a1]) => box("aircraft-room", 4, l0 + 3, l1 - 3, a0, a1) + icon(kind, (l0 + l1) / 2, (a0 + a1) / 2);
+    const drawBar = (l0, l1) => {
+      const middle = (l0 + l1) / 2;
+      const r = (l1 - l0) * 0.3;
+      const reach2 = half * 0.42;
+      let bar = `<path class="aircraft-bar" d="M${at(middle - r, reach2)}L${at(middle, reach2)}C${at(middle + r * 1.3, reach2)} ${at(middle + r * 1.3, -reach2)} ${at(middle, -reach2)}L${at(middle - r, -reach2)}"/>`;
+      for (const side of [1, -1])
+        bar += box("aircraft-sofa", 5, l0 + 8, l1 - 8, side * (half - 10), side * (half - 24));
+      for (const [x, a] of [
+        [middle - r * 0.4, reach2 + 11],
+        [middle + r * 0.5, reach2 + 5],
+        [middle + r * 1.35, reach2 * 0.36],
+        [middle + r * 1.35, -reach2 * 0.36],
+        [middle + r * 0.5, -reach2 - 5],
+        [middle - r * 0.4, -reach2 - 11]
+      ]) {
+        const [cx, cy] = point(x, a);
+        bar += `<circle class="aircraft-stool" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="4"/>`;
+      }
+      return bar + icon("bar", middle - r * 0.2, 0);
+    };
+    let l = nose;
+    for (const item of plan2) {
+      const next = l + size(item) * stretch;
+      if (item.wall) {
+        const middle = (l + next) / 2;
+        rooms += box("aircraft-wall", 1, middle - 1, middle + 1, half - 4, 4 - half);
+      } else if (item.room) {
+        const [left, centre, right] = item.room;
+        const outer = item.door ? seat * 0.6 : 0;
+        const last = sides.at(-1);
+        if (left === "wc2") {
+          const middle = (sides[0][0] - outer + sides[0][1]) / 2;
+          rooms += cell2("wc", l, next, [sides[0][0] - outer, middle + 1.5]) + cell2("wc", l, next, [middle - 1.5, sides[0][1]]);
+        } else if (left) rooms += cell2(left, l, next, [sides[0][0] - outer, sides[0][1]]);
+        if (right) rooms += cell2(right, l, next, [last[0], last[1] + outer]);
+        if (centre === "bar") rooms += drawBar(l, next);
+        else if (centre && wide) {
+          const [a0, a1] = sides[1];
+          const middle = (a0 + a1) / 2;
+          if (centre === "wc2")
+            rooms += cell2("wc", l, next, [a0, middle + 1.5]) + cell2("wc", l, next, [middle - 1.5, a1]);
+          else rooms += cell2(centre, l, next, [a0, a1]);
+        }
+        if (item.door) doors.push([(l + next) / 2, 10]);
+      } else {
+        const pitch = (next - l) / item.rows.length;
+        const suite = isSuite(item.cabin);
+        const settle = (lane, count) => {
+          const [a0, a1] = sides[lane];
+          const own = Math.min((a0 - a1) / count, seat * (suite ? 1.9 : 1.32));
+          if (lane === 0) return [a0, own];
+          if (lane === sides.length - 1) return [a1 + own * count, own];
+          return [(a0 + a1) / 2 + own * count / 2, own];
+        };
+        const taken = (row) => sides.map((side, lane) => {
+          const count = row.blocks[lane].length || Math.max(...item.rows.map(({ blocks }) => blocks[lane].length));
+          if (!count) return side;
+          const [start2, own] = settle(lane, count);
+          return [start2, start2 - own * count];
+        });
+        item.rows.forEach((row, index) => {
+          const l0 = l + index * pitch;
+          const l1 = l0 + pitch;
+          if (row.exit && !wide) doors.push([l0 + pitch * 0.4, 7]);
+          row.blocks.forEach((block, lane) => {
+            const [a0, a1] = sides[lane];
+            if (row.wc[lane]) rooms += cell2("wc", l0 - 2, l1 + 2, [a0, a1]);
+            if (!block.length) return;
+            const [start2, own] = settle(lane, block.length);
+            block.forEach((data, column) => {
+              const place = frame(l0, l1, start2 - column * own, start2 - (column + 1) * own);
+              const centre = wide && lanes.length === 3 && lane === 1;
+              const windowAtA = centre ? column === 0 : lane === 0;
+              const byWindow = centre ? !data.attributes.includes("pair") : row.number % 2 === 1;
+              const towardA = windowAtA === byWindow;
+              const art = drawSeat({
+                cabin: item.cabin,
+                suite,
+                // The positive side is the end of the page on a wide page and its start on a phone.
+                close: towardA === tall ? "start" : "end",
+                console: (centre ? column === 0 : lane > 0) !== tall,
+                tall,
+                along: tall ? place.height : place.width,
+                across: tall ? place.width : place.height
+              });
+              seats.push({ seat: data, suite, art, ...place });
+            });
+          });
+          const edges = taken(row);
+          edges.slice(1).forEach(([facing], lane) => {
+            const [x, y] = point((l0 + l1) / 2, (edges[lane][1] + facing) / 2);
+            numbers += `<text x="${x.toFixed(1)}" y="${(y + 4).toFixed(1)}">${row.number}</text>`;
+          });
+          const special = ROWS.find(
+            (id) => row.blocks.flat().some(({ attributes }) => attributes.includes(id))
+          );
+          for (const side of [1, -1]) {
+            if (special) {
+              const [cx, cy] = point((l0 + l1) / 2, side * (half - 0.5));
+              signs += `<g transform="translate(${(cx - 6.6).toFixed(1)} ${(cy - 6.8).toFixed(1)}) scale(1.4)"><circle class="seat-badge" cx="4.7" cy="4.8" r="5"/>${seatMark(special)}</g>`;
+              continue;
+            }
+            windows += box(
+              "aircraft-window",
+              1.4,
+              (l0 + l1) / 2 - 3,
+              (l0 + l1) / 2 + 3,
+              side * (half - 2.6),
+              side * (half - 5.4)
+            );
+          }
+        });
+      }
+      l = next;
+    }
+    const front = 8;
+    const from = nose + 8;
+    const reach = from - front;
+    const hull = `M${at(front, 0)}C${at(front, half * 0.34)} ${at(front + reach * 0.42, half)} ${at(from, half)}L${at(end - 8, half)}C${at(end + tail * 0.34, half)} ${at(length - 40, half * 0.3)} ${at(length - 7, 8)}Q${at(length - 2, 0)} ${at(length - 7, -8)}C${at(length - 40, -half * 0.3)} ${at(end + tail * 0.34, -half)} ${at(end - 8, -half)}L${at(from, -half)}C${at(front + reach * 0.42, -half)} ${at(front, -half * 0.34)} ${at(front, 0)}Z`;
+    const shape2 = (fill, points) => `<path class="aircraft-wing" fill="${fill}" d="M${points.map(([x, a]) => at(x, a)).join("L")}Z"/>`;
+    let wings = "";
+    let fin = "";
+    if (wing) {
+      const root2 = length * 0.345;
+      const chord = length * 0.225;
+      const tip = half + (tall ? 420 : 340);
+      const span = tip - half;
+      const kink = half + span * 0.36;
+      const lead = (a) => root2 + (a - half) * 0.62;
+      const trail = (a) => a < kink ? root2 + chord + (a - half) * 0.04 : root2 + chord + (kink - half) * 0.04 + (a - kink) * 0.42;
+      const r = wide ? 31 : 24;
+      for (const side of [1, -1]) {
+        const line2 = (edgeAt, from2, to) => `<path class="aircraft-line" d="M${at(edgeAt(half + from2), side * (half + from2))}L${at(edgeAt(half + to), side * (half + to))}"/>`;
+        const metal2 = `url(#aircraft-metal-${side > 0 ? "a" : "k"})`;
+        const mounts = engines.map((from2) => {
+          const a = half + from2;
+          const e = lead(a) - r * 1.95;
+          return { e, p: (x, y) => at(e + x * r, side * a + r * y) };
+        });
+        for (const { p } of mounts)
+          wings += `<path class="aircraft-core" d="M${p(2.6, -0.62)}L${p(3.9, -0.3)}Q${p(4.05, 0)} ${p(3.9, 0.3)}L${p(2.6, 0.62)}Z"/><path class="aircraft-engine" fill="url(#aircraft-nacelle)" d="M${p(0.16, -0.86)}C${p(0.9, -1.08)} ${p(2, -1.06)} ${p(3, -0.72)}L${p(3, 0.72)}C${p(2, 1.06)} ${p(0.9, 1.08)} ${p(0.16, 0.86)}Z"/><path class="aircraft-lip" d="M${p(0.16, -0.86)}Q${p(-0.1, 0)} ${p(0.16, 0.86)}L${p(0.42, 0.95)}Q${p(0.16, 0)} ${p(0.42, -0.95)}Z"/><path class="aircraft-line" d="M${p(1.5, -1.05)}Q${p(1.3, 0)} ${p(1.5, 1.05)}"/>`;
+        wings += shape2(metal2, [
+          [lead(half) - 16, side * (half - 6)],
+          [lead(half + 26), side * (half + 26)],
+          [lead(tip), side * tip],
+          [trail(tip), side * tip],
+          [trail(kink), side * kink],
+          [trail(half) + 10, side * (half - 6)]
+        ]);
+        for (const { p } of mounts)
+          wings += `<path class="aircraft-pylon" d="M${p(1.1, 0)}Q${p(1.6, -0.1)} ${p(2, -0.1)}L${p(2.7, 0)}L${p(2, 0.1)}Q${p(1.6, 0.1)} ${p(1.1, 0)}Z"/>`;
+        wings += line2((a) => lead(a) + 11, 30, span);
+        wings += line2((a) => trail(a) - chord * 0.17, 4, span * 0.36);
+        wings += line2((a) => trail(a) - chord * 0.15, span * 0.36, span * 0.78);
+        for (const share of [0.12, 0.3, 0.5, 0.66]) {
+          const a = half + span * share;
+          wings += `<path class="aircraft-flap" d="M${at(trail(a) - chord * 0.14, side * a)}L${at(trail(a) + 8, side * a)}"/>`;
+        }
+        const base = end + tail * 0.34;
+        const deep = tail * 0.4;
+        const inner = half * 0.3;
+        const reachOut = half + (wide ? 92 : 78);
+        const edge2 = (a) => base + (a - inner) * 0.46;
+        const outer = edge2(reachOut) + deep * 0.42;
+        wings += `<path class="aircraft-wing" fill="${metal2}" d="M${at(base, side * inner)}L${at(edge2(reachOut - 8), side * (reachOut - 8))}Q${at(edge2(reachOut), side * reachOut)} ${at(edge2(reachOut) + 9, side * reachOut)}L${at(outer, side * reachOut)}L${at(base + deep * 1.12, side * inner)}Z"/>`;
+        wings += `<path class="aircraft-line" d="M${at(outer - deep * 0.14, side * reachOut)}L${at(base + deep * 0.8, side * inner)}"/>`;
+      }
+      const blade = end + tail * 0.22;
+      const last = length + 2;
+      fin = `<path class="aircraft-fin" d="M${at(blade, 0)}Q${at(blade + tail * 0.3, 4.5)} ${at(blade + tail * 0.45, 4.5)}L${at(last, 1.4)}L${at(last, -1.4)}L${at(blade + tail * 0.45, -4.5)}Q${at(blade + tail * 0.3, -4.5)} ${at(blade, 0)}Z"/>`;
+    }
+    let exits = "";
+    for (const [middle, reach2] of doors)
+      for (const side of [1, -1]) {
+        exits += box(
+          "aircraft-door",
+          2,
+          middle - reach2,
+          middle + reach2,
+          side * (half + 2.5),
+          side * (half - 2.5)
+        );
+        exits += `<path class="aircraft-arrow" d="M${at(middle - 5, side * (half + 8))}L${at(middle, side * (half + 14))}L${at(middle + 5, side * (half + 8))}"/>`;
+      }
+    const c = front + reach * 0.3;
+    const deepPane = reach * 0.14;
+    const band = (share) => {
+      const a = half * share;
+      const bend = reach * 0.62 * share * share * 1.5;
+      return [c + bend, a];
+    };
+    let cockpit = "";
+    for (const side of [1, -1])
+      for (const [near, far] of [
+        [0.015, 0.2],
+        [0.225, 0.385],
+        [0.41, 0.53]
+      ]) {
+        const [x0, a0] = band(near);
+        const [x1, a1] = band(far);
+        const thin = far > 0.5 ? 0.55 : 1;
+        cockpit += `<path class="aircraft-cockpit" d="M${at(x0, side * a0)}L${at(x1, side * a1)}L${at(x1 + deepPane * thin, side * a1 * 0.93)}L${at(x0 + deepPane, side * a0 * 0.95)}Z"/>`;
+      }
+    cockpit += `<path class="aircraft-line" d="M${at(front + reach * 0.13, half * 0.33)}Q${at(front + reach * 0.2, 0)} ${at(front + reach * 0.13, -half * 0.33)}"/>`;
+    const lit = (id, stops, back) => `<linearGradient id="${id}" ${tall ? `x1="${back ? 1 : 0}" x2="${back ? 0 : 1}"` : `x2="0" y1="${back ? 1 : 0}" y2="${back ? 0 : 1}"`}>${stops.map(([offset, name]) => `<stop offset="${offset}" class="${name}"/>`).join("")}</linearGradient>`;
+    const metal = [
+      [0, "aircraft-shade"],
+      [0.25, "aircraft-light"],
+      [1, "aircraft-shade"]
+    ];
+    const nacelle = [
+      [0, "aircraft-shade"],
+      [0.4, "aircraft-top"],
+      [1, "aircraft-shade"]
+    ];
+    const paint = [
+      [0, "aircraft-side"],
+      [0.22, "aircraft-top"],
+      [0.78, "aircraft-top"],
+      [1, "aircraft-side"]
+    ];
+    const svg = `<svg class="aircraft-drawing" viewBox="0 0 ${sheet.join(" ")}" width="${sheet[0]}" height="${sheet[1]}" aria-hidden="true"><defs>` + lit("aircraft-paint", paint) + lit("aircraft-metal-a", metal, tall) + lit("aircraft-metal-k", metal, !tall) + lit("aircraft-nacelle", nacelle) + `</defs><g class="aircraft-shell">${wings}<path class="aircraft-hull" fill="url(#aircraft-paint)" d="${hull}"/></g>${cockpit}${fin}${windows}${signs}${exits}${rooms}<g class="aircraft-numbers">${numbers}</g></svg>`;
+    return { svg, seats, width: sheet[0], height: sheet[1] };
+  }
+
+  // src/data/airport-cities.js
+  var airportCities = {
+    UMMS: ["Минск", "Minsk"],
+    UMGG: ["Гомель", "Gomel"],
+    UMBB: ["Брест", "Brest"],
+    UUWW: ["Москва", "Moscow"],
+    UUBW: ["Москва", "Moscow"],
+    ULLI: ["Санкт-Петербург", "Saint Petersburg"],
+    URSS: ["Сочи", "Sochi"],
+    UMKK: ["Калининград", "Kaliningrad"],
+    UWKD: ["Казань", "Kazan"],
+    USSS: ["Екатеринбург", "Yekaterinburg"],
+    UNNT: ["Новосибирск", "Novosibirsk"],
+    UHWW: ["Владивосток", "Vladivostok"],
+    UGTB: ["Тбилиси", "Tbilisi"],
+    UDYZ: ["Ереван", "Yerevan"],
+    UBBB: ["Баку", "Baku"],
+    UAAA: ["Алматы", "Almaty"],
+    UACC: ["Астана", "Astana"],
+    UTTT: ["Ташкент", "Tashkent"],
+    EVRA: ["Рига", "Riga"],
+    EYVI: ["Вильнюс", "Vilnius"],
+    EETN: ["Таллин", "Tallinn"],
+    EFHK: ["Хельсинки", "Helsinki"],
+    ESSA: ["Стокгольм", "Stockholm"],
+    ENGM: ["Осло", "Oslo"],
+    EKCH: ["Копенгаген", "Copenhagen"],
+    EPWA: ["Варшава", "Warsaw"],
+    LKPR: ["Прага", "Prague"],
+    LOWW: ["Вена", "Vienna"],
+    LHBP: ["Будапешт", "Budapest"],
+    LROP: ["Бухарест", "Bucharest"],
+    LBSF: ["София", "Sofia"],
+    LYBE: ["Белград", "Belgrade"],
+    LGAV: ["Афины", "Athens"],
+    LTFM: ["Стамбул", "Istanbul"],
+    LTFJ: ["Стамбул", "Istanbul"],
+    LTAI: ["Анталья", "Antalya"],
+    LIMC: ["Милан", "Milan"],
+    LIMF: ["Турин", "Turin"],
+    LIPZ: ["Венеция", "Venice"],
+    LIRN: ["Неаполь", "Naples"],
+    LIRF: ["Рим", "Rome"],
+    LFPG: ["Париж", "Paris"],
+    LFPO: ["Париж", "Paris"],
+    LFMN: ["Ницца", "Nice"],
+    LEMD: ["Мадрид", "Madrid"],
+    LEBL: ["Барселона", "Barcelona"],
+    LPPT: ["Лиссабон", "Lisbon"],
+    EDDF: ["Франкфурт", "Frankfurt"],
+    EDDM: ["Мюнхен", "Munich"],
+    EDDB: ["Берлин", "Berlin"],
+    EHAM: ["Амстердам", "Amsterdam"],
+    EBBR: ["Брюссель", "Brussels"],
+    LSZH: ["Цюрих", "Zurich"],
+    LSGG: ["Женева", "Geneva"],
+    EGLL: ["Лондон", "London"],
+    EGKK: ["Лондон", "London"],
+    EIDW: ["Дублин", "Dublin"],
+    OMDB: ["Дубай", "Dubai"],
+    OTHH: ["Доха", "Doha"],
+    LLBG: ["Тель-Авив", "Tel Aviv"],
+    HECA: ["Каир", "Cairo"],
+    VTBS: ["Бангкок", "Bangkok"],
+    WSSS: ["Сингапур", "Singapore"],
+    VHHH: ["Гонконг", "Hong Kong"],
+    ZBAA: ["Пекин", "Beijing"],
+    RKSI: ["Сеул", "Seoul"],
+    RJTT: ["Токио", "Tokyo"],
+    RJAA: ["Токио", "Tokyo"],
+    KJFK: ["Нью-Йорк", "New York"],
+    KLAX: ["Лос-Анджелес", "Los Angeles"],
+    KMIA: ["Майами", "Miami"],
+    KORD: ["Чикаго", "Chicago"],
+    KSFO: ["Сан-Франциско", "San Francisco"],
+    CYYZ: ["Торонто", "Toronto"]
+  };
 
   // src/data/airport-labels.js
   var italianCities = {
@@ -5454,38 +5553,6 @@
   }
   var nearestSold = (flights) => flights.filter(({ status: status2, tickets }) => status2 === "published" && tickets).toSorted((a, b) => a.departsAt - b.departsAt)[0];
 
-  // src/live-flight/state.js
-  var MINUTE = 6e4;
-  var HOUR = 60 * MINUTE;
-  var PLANNED_PAST = 2 * HOUR;
-  var PLANNED_AHEAD = 24 * HOUR;
-  var airportCoordinates = new Map(airports.map((airport) => [airport[0], airport.slice(6, 8)]));
-  var radians = Math.PI / 180;
-  function milesBetween(coordinates, data) {
-    if (!coordinates || data.latitude === null || data.longitude === null) return Infinity;
-    const [latitude, longitude] = coordinates;
-    const a = Math.sin((latitude - data.latitude) * radians / 2) ** 2 + Math.cos(latitude * radians) * Math.cos(data.latitude * radians) * Math.sin((longitude - data.longitude) * radians / 2) ** 2;
-    return 3440.065 * 2 * Math.asin(Math.sqrt(Math.min(1, a)));
-  }
-
-  // src/flight-lifecycle/phase.js
-  var PHASES = [
-    "unknown",
-    "gate",
-    "pushback",
-    "taxiOut",
-    "takeoff",
-    "climb",
-    "cruise",
-    "descent",
-    "approach",
-    "landing",
-    "taxiIn",
-    "parked"
-  ];
-  var DISPLAY_PUSHBACK_AFTER = 30 * 6e4;
-  var PLAN_KEPT = 6 * 60 * 6e4;
-
   // src/replay/track.js
   var GAP2 = 180;
   var AIRBORNE = ["takeoff", "climb", "cruise", "descent", "approach"];
@@ -6892,9 +6959,9 @@
       },
       completion: {
         title: "Завершение рейса",
-        rows: ["Начало движения", "Билетов"],
+        rows: ["Начало рейса", "Билетов"],
         moment: "Время прилёта, UTC",
-        end: "Связь с VATSIM потеряна, посадку сайт не видел. Укажите время прилёта, и часы за этот рейс получат все пассажиры. Без времени рейс завершится без часов. Изменить это потом нельзя.",
+        end: "Рейс будет завершён, часы начислятся автоматически. Если фактическое начало неизвестно, используется плановое время. Если время прилёта не указано, используется текущее время. Изменить это потом нельзя.",
         sure: "Завершить рейс"
       },
       removal: {
@@ -6951,9 +7018,9 @@
       },
       completion: {
         title: "Completion of the flight",
-        rows: ["First movement", "Tickets"],
+        rows: ["Flight start", "Tickets"],
         moment: "Arrival time, UTC",
-        end: "The connection to VATSIM was lost and the site has not seen the landing. Enter the arrival time and all passengers get the hours of this flight. Without a time the flight is completed without hours. This cannot be changed later.",
+        end: "The flight will be completed and hours credited automatically. If the actual start is unknown, the scheduled departure is used. If no arrival time is entered, the current time is used. This cannot be changed later.",
         sure: "Complete the flight"
       },
       removal: {
@@ -7010,9 +7077,9 @@
       },
       completion: {
         title: "Completamento del volo",
-        rows: ["Primo movimento", "Biglietti"],
+        rows: ["Inizio del volo", "Biglietti"],
         moment: "Orario di arrivo, UTC",
-        end: "Il collegamento con VATSIM è caduto e il sito non ha visto l’atterraggio. Indica l’orario di arrivo e tutti i passeggeri riceveranno le ore di questo volo. Senza orario il volo si chiude senza ore. Dopo non si può cambiare.",
+        end: "Il volo sarà completato e le ore saranno accreditate automaticamente. Se l’inizio effettivo è ignoto, si usa la partenza prevista. Se non indichi l’arrivo, si usa l’ora corrente. Dopo non si può cambiare.",
         sure: "Completa il volo"
       },
       removal: {
@@ -7030,14 +7097,14 @@
     }
   };
   var actionsOf = {
-    draft: ["edit", "publish", "prepare", "onward", "remove"],
-    scheduled: ["edit", "publish", "prepare", "onward", "cancel", "remove"],
-    published: ["edit", "prepare", "onward", "withdraw", "cancel"],
+    draft: ["edit", "publish", "prepare", "onward", "complete", "remove"],
+    scheduled: ["edit", "publish", "prepare", "onward", "complete", "cancel", "remove"],
+    published: ["edit", "prepare", "onward", "withdraw", "complete", "cancel"],
     departed: ["onward", "complete", "cancel"],
     completed: ["remove"],
     cancelled: ["remove"]
   };
-  var allowed = (flight) => (name) => !(flight.tickets && name === "withdraw") && !(flight.flying && ["complete", "cancel"].includes(name));
+  var allowed = (flight) => (name) => !(flight.tickets && name === "withdraw") && !(flight.flying && name === "cancel");
   var finished = ({ status: status2 }) => ["completed", "cancelled"].includes(status2);
   var stamp = (time2) => new Date(time2).toISOString();
   var when = (time2) => new Intl.DateTimeFormat(language(), {
@@ -7147,10 +7214,10 @@
         back: text7[language()].back,
         ...name === "completion" ? {
           facts: [
-            [rows[0], when(departedAt)],
+            [rows[0], when(departedAt || departsAt)],
             [rows[1], tickets]
           ],
-          moment: { label: moment2, min: departedAt + MINUTE3, max: Date.now() }
+          moment: { label: moment2, min: (departedAt || departsAt) + MINUTE3, max: Date.now() }
         } : {}
       });
     }
@@ -7216,7 +7283,7 @@
       },
       complete: async (flight) => {
         const answer = await warn("completion", flight);
-        const landed = answer.time ? { blockOnAt: answer.time } : {};
+        const landed = answer?.time ? { blockOnAt: answer.time } : {};
         return answer && run("end", { id: flight.id, status: "completed", ...landed }, "saved");
       },
       remove: async (flight) => await warn("removal", flight) && run("remove", { id: flight.id }, "saved")
@@ -7952,6 +8019,7 @@
   }
   function setPlanned(flights) {
     planned = flights;
+    gates?.setFlights(flights);
     offerNearest();
   }
   function watch(id) {
@@ -8369,7 +8437,13 @@
       const waiting = fs.query(fs.collection(db, "flightRequests"), fs.where("status", "==", "new"));
       return (await fs.getCountFromServer(waiting)).data().count;
     };
-    gates = createFlightAdmin(find("gates"), db, fs, Boolean);
+    gates = createFlightAdmin(
+      find("gates"),
+      db,
+      fs,
+      Boolean,
+      (input) => api("/admin/schedule", { action: "gates", ...input })
+    );
     login.addEventListener("click", () => {
       const provider = new sdk.GoogleAuthProvider();
       provider.setCustomParameters({ prompt: "select_account" });
@@ -8379,6 +8453,7 @@
   }
   var refresh = () => {
     if (!owner || document.hidden) return;
+    gates?.refresh();
     if (may("passengers")) loadAboard(generation);
     if (may("checklist")) checklist.refresh();
     if (may("schedule")) refreshSchedule(generation);

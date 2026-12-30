@@ -124,15 +124,24 @@ const { bookingWorld } = require('./helpers/booking-world.cjs');
     assert.equal((await w.tickets('anna')).length, 2, 'replaced once');
   }
 
-  // 06: a flight that VATSIM sees is neither cancelled nor completed; it lands and credits.
+  // 06: an active flight cannot be cancelled, but the owner may complete it; the feed cannot credit twice.
   {
     const { w, id } = await inTheAir([['anna', '12A']]);
     assert.equal((await w.call('/admin/schedule', 'owner')).data.flights[0].flying, true);
-    for (const status of ['cancelled', 'completed'])
-      await refused(w.admin('end', { id, status, confirmed: 1 }), 'flying');
+    await refused(w.admin('end', { id, status: 'cancelled', confirmed: 1 }), 'flying');
+    const off = w.live().blockOffAt;
+    const end = w.now;
+    assert.equal((await w.admin('end', { id, status: 'completed' })).status, 200);
+    assert.equal(w.live().status, 'completed');
+    assert.equal(w.live().boardingClosed, true);
+    await refused(w.admin('end', { id, status: 'completed' }), 'closed');
     await land(w);
     assert.equal(w.scheduled(id).status, 'completed');
-    assert.equal((await w.call('/account', 'anna')).data.journeys.length, 1);
+    assert.equal(w.live().id, id);
+    assert.deepEqual(
+      (await w.call('/account', 'anna')).data.journeys.map(({ durationMs }) => durationMs),
+      [end - off],
+    );
   }
 
   // 07: 40 minutes without VATSIM. One flight, and the hours come by themselves.
@@ -153,7 +162,7 @@ const { bookingWorld } = require('./helpers/booking-world.cjs');
     assert.ok(journeys[0].durationMs > 40 * 60_000, 'with the time of the silence');
   }
 
-  // 08: the landing was not seen. The owner decides: with the arrival time, or without hours.
+  // 08: the landing was not seen. Use the specified arrival time or the server time.
   for (const counted of [true, false]) {
     const { w, id } = await inTheAir([['anna', '12A']]);
     w.offline();
@@ -169,8 +178,9 @@ const { bookingWorld } = require('./helpers/booking-world.cjs');
     for (const blockOnAt of [departedAt, w.now + 60_000, 'soon', null])
       await refused(w.admin('end', { ...end, blockOnAt }), 'arrival');
     const blockOnAt = departedAt + 75 * 60_000;
+    const expected = (counted ? blockOnAt : w.now) - departedAt;
     assert.equal((await w.admin('end', { ...end, ...(counted ? { blockOnAt } : {}) })).status, 200);
-    if (counted) {
+    {
       await refused(w.admin('remove', { id }), 'crediting');
       await w.minute(2);
       assert.equal((await w.admin('remove', { id })).status, 200);
@@ -178,7 +188,7 @@ const { bookingWorld } = require('./helpers/booking-world.cjs');
     const { journeys } = (await w.call('/account', 'anna')).data;
     assert.deepEqual(
       journeys.map(({ durationMs }) => durationMs),
-      counted ? [75 * 60_000] : [],
+      [expected],
     );
   }
 

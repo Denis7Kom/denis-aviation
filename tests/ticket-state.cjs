@@ -89,17 +89,19 @@ const { bookingWorld } = require('./helpers/booking-world.cjs');
     const done = await says(w, 'credited', /^В SkyClub добавлено \d+ ч \d+ мин\.$/, false);
     assert.equal(done.course, undefined);
   }
-  // The landing was not seen and the owner completes the flight without its time.
+  // The landing was not seen and the owner completes the flight using server time.
   {
     const { w, id } = await inTheAir();
     w.offline();
     await w.minute(20);
     assert.equal((await w.admin('end', { id, status: 'completed' })).status, 200);
-    await says(w, 'uncredited', /не начислены/, false);
+    await says(w, 'landed', /Начисляем часы/, false);
+    await w.minute(2);
+    await says(w, 'credited', /В SkyClub добавлено/, false);
     // The flight has left the planner: the ticket still knows it.
     w.rows.set('flightSchedule/current', { ...w.rows.get('flightSchedule/current'), flights: [] });
     w.now += 13 * 3600_000;
-    await says(w, 'uncredited', /./, false);
+    await says(w, 'credited', /./, false);
   }
   // Another aircraft, then the cancellation.
   {

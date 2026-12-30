@@ -32,6 +32,10 @@ Telegram alerts about new requests work: the owner confirmed the delivery on 21 
 
 The planner recognises the flight by its route and by the departure within 3 hours of the plan, then marks it «В полёте» and, after the arrival, «Завершён». A flight that has not departed 3 hours after the planned time becomes «Отменён». «Отменить рейс» does it at once; a published flight then stays in «Расписание» marked «Отменён» until its planned departure. Cancelling, completing and deleting need a second press.
 
+The existing «Завершить» confirmation is available for a non-terminal flight, even while VATSIM sees it. The hours use the recorded start or the scheduled departure if unavailable, and the entered UTC arrival or server time if left empty. A time before departure, in the future, or over 24 hours after departure is refused. The existing credit queue processes passengers once; cancellation is unchanged.
+
+«Гейты» follows the current active or valid filed flight, otherwise the nearest future scheduled/published flight. Planned gate edits are saved against that flight with an audit record, without replacing the live flight. The actual arrival gate still needs the existing arrival evidence.
+
 ## Passenger workflow (4.45.2)
 
 1. Open Flights, view the published timetable and choose an eligible flight; the reservation block shows the available cabin.

@@ -1,4 +1,6 @@
-export function createFlightAdmin(shell, db, firestore, isAdmin) {
+import { gateTarget } from './src/flight-lifecycle/gate-target.js';
+
+export function createFlightAdmin(shell, db, firestore, isAdmin, savePlanned) {
   const { doc, onSnapshot, runTransaction, serverTimestamp } = firestore;
   const selector = (id) => shell.querySelector(id);
   const gateForm = selector('#flight-gate-form');
@@ -12,6 +14,9 @@ export function createFlightAdmin(shell, db, firestore, isAdmin) {
   const current = doc(db, 'liveFlight', 'current');
   let user = null;
   let flight = null;
+  let live = null;
+  let flights = [];
+  let scheduled = false;
   let unsubscribeFlight = null;
   let unsubscribeGates = null;
   let displayedId = null;
@@ -21,15 +26,26 @@ export function createFlightAdmin(shell, db, firestore, isAdmin) {
     status.textContent = { ru, en, it }[document.documentElement.lang] || en;
   }
 
+  function chooseFlight() {
+    const target = gateTarget(live, flights, Date.now());
+    scheduled = target.scheduled;
+    showFlight(target.flight);
+  }
+
   function showFlight(next) {
     const nextId = next?.id ?? null;
-    const targetChanged = nextId !== displayedId || next?.arrival !== flight?.arrival;
+    const targetChanged =
+      nextId !== displayedId ||
+      next?.arrival !== flight?.arrival ||
+      next?.departure !== flight?.departure;
     flight = next;
     displayedId = nextId;
-    target.textContent = next ? next.callsign + ' · ' + next.departure + ' → ' + next.arrival : '';
+    target.textContent = next
+      ? [next.callsign, next.departure + ' → ' + next.arrival].filter(Boolean).join(' · ')
+      : '';
     gateForm.hidden = !next || next.status === 'closed';
-    actual.disabled = next?.phase !== 'parked' && !next?.arrivalStationary;
-    if (close) close.hidden = next?.status !== 'uncertain';
+    actual.disabled = scheduled || (next?.phase !== 'parked' && !next?.arrivalStationary);
+    if (close) close.hidden = scheduled || next?.status !== 'uncertain';
     if (!targetChanged) return;
     if (unsubscribeGates) unsubscribeGates();
     unsubscribeGates = null;
@@ -57,6 +73,9 @@ export function createFlightAdmin(shell, db, firestore, isAdmin) {
   function signIn(next) {
     if (unsubscribeFlight) unsubscribeFlight();
     unsubscribeFlight = null;
+    live = null;
+    flights = [];
+    scheduled = false;
     showFlight(null);
     status.textContent = '';
     user = isAdmin(next) ? next : null;
@@ -65,7 +84,10 @@ export function createFlightAdmin(shell, db, firestore, isAdmin) {
       unsubscribeFlight = onSnapshot(
         current,
         (snapshot) => {
-          if (user === next) showFlight(snapshot.data());
+          if (user === next) {
+            live = snapshot.data();
+            chooseFlight();
+          }
         },
         () =>
           message(
@@ -92,6 +114,28 @@ export function createFlightAdmin(shell, db, firestore, isAdmin) {
         'Usa A–Z, cifre, spazi o trattini.',
         true,
       );
+      return;
+    }
+    if (scheduled) {
+      try {
+        await savePlanned({
+          id: expected.id,
+          departure: expected.departure,
+          arrival: expected.arrival,
+          departureGate: inputs[0],
+          plannedArrivalGate: inputs[1],
+        });
+        if (operator === user && displayedId === expected.id)
+          message('Гейты сохранены', 'Gate assignments saved', 'Gate salvati');
+      } catch {
+        if (operator === user && displayedId === expected.id)
+          message(
+            'Не удалось сохранить гейты',
+            'Could not save gate assignments',
+            'Impossibile salvare i gate',
+            true,
+          );
+      }
       return;
     }
     const gates = doc(db, 'liveFlightGates', expected.id);
@@ -239,5 +283,13 @@ export function createFlightAdmin(shell, db, firestore, isAdmin) {
     }
   });
 
+  signIn.setFlights = (next) => {
+    if (!user) return;
+    flights = next;
+    chooseFlight();
+  };
+  signIn.refresh = () => {
+    if (user) chooseFlight();
+  };
   return signIn;
 }

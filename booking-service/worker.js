@@ -19,6 +19,7 @@ import {
   publicSchedule,
   removeFlight,
   saveFlight,
+  savePlannedGates,
   settleSchedule,
   ownFlights,
 } from './schedule.js';
@@ -684,6 +685,11 @@ export function bookingApi({
       if (pathname === '/admin/schedule') {
         if (request.method === 'GET') return response(await ownSchedule(store, now()));
         const input = await body(request);
+        if (input?.action === 'gates') {
+          if (!owner) throw new BookingError('auth', 403);
+          flightId(input.id);
+          return response(await savePlannedGates(store, uid, input, now()));
+        }
         const run = { save: saveFlight, end: endFlight, remove: removeFlight };
         if (!Object.hasOwn(run, input?.action)) throw new BookingError('invalid', 400);
         const result = await run[input.action](store, uid, input, now(), { filed });
