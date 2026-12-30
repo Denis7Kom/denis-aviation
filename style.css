@@ -1064,11 +1064,12 @@ body > header {
 .scan-line:after {
   content: '';
   position: absolute;
-  top: -10%;
-  height: 60px;
-  width: 100%;
-  background: linear-gradient(transparent, rgb(var(--blue-79c) / 0.024));
-  border-bottom: 1px solid rgb(var(--blue-79c) / 0.082);
+  inset: -10% 0 auto;
+  height: 120%;
+  /* The strip moves by a transform: moving it by its place would lay the hangar out in every frame. */
+  background:
+    linear-gradient(transparent, rgb(var(--blue-79c) / 0.024)) 0 0 / 100% 60px no-repeat,
+    linear-gradient(rgb(var(--blue-79c) / 0.082) 0 0) 0 60px / 100% 1px no-repeat;
   animation: scan 7s linear infinite;
 }
 .hangar-bottom {
@@ -1486,7 +1487,7 @@ footer {
 }
 @keyframes scan {
   to {
-    top: 110%;
+    transform: translateY(100%);
   }
 }
 @media (max-width: 1200px) {

@@ -660,7 +660,7 @@ import {
       const r = el.getBoundingClientRect();
       s.w = r.width;
       s.h = r.height;
-      s.d = Math.min(devicePixelRatio || 1, 1.75);
+      s.d = Math.min(devicePixelRatio || 1, window.DKAviation.light ? 1.25 : 1.75);
       el.width = Math.max(1, Math.round(s.w * s.d));
       el.height = Math.max(1, Math.round(s.h * s.d));
       if (ready) draw();
@@ -668,6 +668,7 @@ import {
     size();
     if ('ResizeObserver' in window) new ResizeObserver(size).observe(el);
     else addEventListener('resize', size);
+    document.addEventListener('aviation:light', size);
     if ('IntersectionObserver' in window)
       new IntersectionObserver(
         (es) => {
@@ -1261,7 +1262,7 @@ import {
     });
   // The page turns the aircraft while the hangar scrolls by (DA-FR-235).
   document.addEventListener('aviation:turn', ({ detail: degrees }) => {
-    if (!model || dragging || detail !== 'all') return;
+    if (!model || dragging || detail !== 'all' || window.DKAviation.light) return;
     angle = ((angle + degrees * D + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
     $('#rotation').value = Math.round(angle / D);
     requestPlaneDraw();
@@ -2306,6 +2307,10 @@ import {
   // The way of the globe to a chosen airport, at the full rate of the screen.
   const gliding = () => motion && targetLon !== null;
   let glided = 0;
+  // In the light view the drawings wait while the page moves under a finger (DA-FR-395).
+  let scrolledAt = -Infinity;
+  addEventListener('scroll', () => (scrolledAt = performance.now()), { passive: true });
+  const resting = (now) => window.DKAviation.light && now - scrolledAt < 160;
   function glide(t) {
     const dt = Math.min(t - glided, 70);
     glided = t;
@@ -2325,7 +2330,8 @@ import {
     if (!last) last = t;
     const frameDt = t - last,
       dt = Math.min(frameDt, 70);
-    if (dt >= 30) {
+    if (resting(t)) last = t;
+    else if (dt >= (window.DKAviation.light ? 60 : 30)) {
       last = t;
       phase += dt;
       if (hasGame) updateFlightDeck(dt);
