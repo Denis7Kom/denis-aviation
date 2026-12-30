@@ -14,6 +14,7 @@ import { ticketView } from '../booking/ticket-view.js';
 import { scrollBox } from '../scroll-box.ts';
 import { createReplay } from '../replay/player.js';
 import { formerTicket, nearestTicket, seenReplacements, ticketGroups } from './tickets.js';
+import { ticketState } from './ticket-state.js';
 
 const root = document.querySelector('.passenger-account');
 const status = root.querySelector('[data-account-status]');
@@ -55,15 +56,10 @@ const copy = {
     toSchedule: 'К расписанию',
     openPass: 'Открыть талон',
     seat: 'Место',
-    booked: 'оформлен',
-    ticketActive: 'Подтверждён',
-    ticketFlown: 'Рейс завершён',
     pending: 'Ожидает подтверждения',
     credited: 'Подтверждён',
     reversed: 'Начисление отменено',
     cancelled: 'Отменён',
-    released: 'Допущен к вылету',
-    replaced: 'Замена борта',
     flights: 'Завершённые рейсы',
     hours: 'Часы полёта',
     distance: 'Расстояние, км',
@@ -91,15 +87,10 @@ const copy = {
     toSchedule: 'To the schedule',
     openPass: 'Open the pass',
     seat: 'Seat',
-    booked: 'booked',
-    ticketActive: 'Confirmed',
-    ticketFlown: 'Flight completed',
     pending: 'Awaiting verification',
     credited: 'Verified',
     reversed: 'Credit reversed',
     cancelled: 'Cancelled',
-    released: 'Released for departure',
-    replaced: 'New aircraft',
     flights: 'Completed flights',
     hours: 'Flight hours',
     distance: 'Distance, km',
@@ -127,15 +118,10 @@ const copy = {
     toSchedule: 'All’orario',
     openPass: 'Apri la carta',
     seat: 'Posto',
-    booked: 'emesso',
-    ticketActive: 'Confermato',
-    ticketFlown: 'Volo completato',
     pending: 'In attesa di verifica',
     credited: 'Verificato',
     reversed: 'Accredito annullato',
     cancelled: 'Annullato',
-    released: 'Autorizzato alla partenza',
-    replaced: 'Cambio aereo',
     flights: 'Voli completati',
     hours: 'Ore di volo',
     distance: 'Distanza, km',
@@ -180,6 +166,16 @@ const node = (tag, value = '') => {
   const element = document.createElement(tag);
   element.textContent = value;
   return element;
+};
+const sign = (d) => {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('aria-hidden', 'true');
+  const path = document.createElementNS(ns, 'path');
+  path.setAttribute('d', d);
+  svg.append(path);
+  return svg;
 };
 const hours = (milliseconds) =>
   new Intl.NumberFormat(language(), { maximumFractionDigits: 1 }).format(milliseconds / 3600_000);
@@ -381,51 +377,33 @@ function render(data) {
   }
   // Coming flights first, and a replaced ticket right above the one issued instead (DA-FR-195).
   const groups = ticketGroups(data.tickets, data.journeys, Date.now());
-  const day = new Intl.DateTimeFormat(language(), { day: 'numeric', month: 'short' });
   for (const ticket of groups.flat()) {
     const journey = data.journeys.find((item) => item.reference === ticket.reference);
     const route = `${ticket.departure} → ${ticket.arrival}`;
     const item = node('li');
     const line = node('div');
-    line.append(
-      node('strong', route),
-      node(
-        'span',
-        ticket.departsAt
-          ? `${departureTime(ticket.departsAt)} · ${t('seat')} ${ticket.seat}`
-          : `${t('seat')} ${ticket.seat} · ${t('booked')} ${day.format(ticket.confirmedAt)}`,
-      ),
-    );
+    const next = data.tickets.find(({ replaces }) => replaces === ticket.reference);
+    const state = ticketState(ticket, { journey, next, language: language() });
+    line.append(node('strong', route), node('span', state.facts));
     // The passenger flies on from another own ticket (DA-FR-219).
     if (ticket.transfer) {
       const { airport, minutes } = ticket.transfer;
       const time = flightTime(minutes * 60_000, language());
       line.append(node('small', `${t('transfer')}: ${placeName(airport, language())}, ${time}`));
     }
-    const state = ticket.status === 'cancelled' ? 'cancelled' : (journey?.status ?? 'pending');
-    const chip = node(
-      'span',
-      t(
-        state === 'pending' && (ticket.replaces || ticket.airframeChange)
-          ? 'replaced'
-          : ({ pending: 'ticketActive', credited: 'ticketFlown' }[state] ?? state),
-      ),
-    );
-    chip.className = 'chip';
-    chip.dataset.tone = { pending: 'good', cancelled: 'bad' }[state] ?? '';
+    const chip = node('span');
+    chip.className = 'chip ticket-chip';
+    chip.dataset.tone = state.tone;
+    chip.append(sign(state.sign), state.label);
+    const meaning = node('p', state.line);
+    meaning.className = 'ticket-line';
     if (ticket.replacedBy) item.dataset.replaced = '';
     const open = node('button', t('openTicket'));
     open.type = 'button';
     open.className = 'button';
     open.setAttribute('aria-label', `${t('openTicket')}: ${route}, ${ticket.seat}`);
     open.dataset.ticketReference = ticket.reference;
-    // The fact of the release; who has signed it stands on the ticket itself (DA-FR-325).
-    if (ticket.released && state === 'pending') {
-      const mark = node('small', t('released'));
-      mark.className = 'released';
-      line.append(mark);
-    }
-    item.append(line, chip);
+    item.append(line, chip, meaning);
     if (journey?.replay) {
       const again = node('button', replayWords[language()].replay);
       again.type = 'button';
@@ -540,6 +518,7 @@ async function refresh() {
   setStatus('loading');
   await api('/account/reconcile', {});
   const data = await api('/account');
+  readAt = Date.now();
   if (data.consentVersion !== POLICY_VERSION)
     await api('/account/consent', { version: POLICY_VERSION }).catch(() => {});
   if (id !== generation) return;
@@ -566,6 +545,22 @@ async function refresh() {
   channels.refresh();
   setStatus('');
 }
+
+// The installed site stays open for hours: when it comes back to the screen, the states of the
+// tickets are read again (DA-FR-371).
+let readAt = 0;
+window.addEventListener('focus', async () => {
+  if (!lastData || Date.now() - readAt < 60_000) return;
+  readAt = Date.now();
+  const id = generation;
+  const data = await api('/account').catch(() => null);
+  if (!data || id !== generation) return;
+  const list = root.querySelector('[data-account-tickets]');
+  const pressed = list.contains(document.activeElement) && document.activeElement;
+  render(data);
+  if (pressed?.dataset.ticketReference)
+    list.querySelector(`[data-ticket-reference="${pressed.dataset.ticketReference}"]`)?.focus();
+});
 
 async function start() {
   const config = await fetch('../booking-config.json', { cache: 'no-store' }).then((response) =>

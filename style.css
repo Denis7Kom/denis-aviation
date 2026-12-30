@@ -8181,6 +8181,39 @@ body[data-page='resources'] .resources-page {
   color: rgb(var(--slate-5));
   font-weight: 700;
 }
+/* The state of a ticket and what comes next (DA-FR-370, 371, #457). */
+[data-account-tickets] li {
+  flex-wrap: wrap;
+}
+.ticket-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid currentcolor;
+  font-weight: 700;
+}
+.ticket-chip,
+.ticket-chip[data-tone] {
+  background: none;
+}
+.ticket-chip svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.cabinet-rows .ticket-line {
+  flex: 1 1 100%;
+  order: 1;
+  margin: 0;
+  padding-top: 12px;
+  border-top: 1px solid rgb(var(--slate-19));
+  color: var(--ink);
+}
 #tickets .cabinet-more {
   margin-top: 10px;
 }
@@ -8356,6 +8389,9 @@ body[data-page='resources'] .resources-page {
   .cabinet-rows .row-chips {
     flex: 1;
     justify-content: flex-start;
+  }
+  .cabinet-rows .ticket-line {
+    order: 0;
   }
 }
 
