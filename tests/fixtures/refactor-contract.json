@@ -27,14 +27,9 @@
     "e95024cbee39bddc8e0eb0381dc239d5451a2e18fc7911602a342184b496def0",
     "ffae6ebc5aaca7be066dae7edf2239f9c9c6e0e520a3c9cb8da94611868ef704"
   ],
-  "static": {
-    "index.html": "c256aba682c44fba2c4a0529b59cadf5c2b4ab4eed9af45aea5bbdb1515a58f5"
-  },
+  "static": { "index.html": "6edc0b5818ef2980d66437384efca2a9a514aadf597f6e1bde48496a571af66b" },
   "renderer": "4663c6a262174f5f6ca6e629ea12a23ff5573d71dd1e973d0ed695ac86e5339f",
   "stylesheet": "d868a814c8afc5886782b0e59afe1f85217b236d7dd489e3c33c33132bd5eda8",
   "gallery": "7f2d15df5b9d5d2fd4a54c0cbd617807f02cce1d242c5f98b824ce2f154acacd",
-  "reviewedChange": {
-    "date": "2026-12-28",
-    "scope": ""
-  }
+  "reviewedChange": { "date": "2026-12-28", "scope": "" }
 }
