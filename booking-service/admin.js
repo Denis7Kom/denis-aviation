@@ -10,8 +10,10 @@ export async function manifest(store, currentPath = 'liveFlight/current', id = '
   const flight = id && id !== current?.id ? flights.find((item) => item.id === id) : current;
   if (!flight || typeof flight.id !== 'string' || !uuid.test(flight.id))
     return { flight: null, rows: [] };
+  // A departure recognised by its route has an id of its own; the tickets keep the planned one.
+  const ids = [flight.id, flights.find((item) => item.flight === flight.id)?.id];
   const bookings = (await store.listDocuments('reservationBookings')).filter(
-    (booking) => booking.flight === flight.id && !booking.cancelled,
+    (booking) => ids.includes(booking.flight) && !booking.cancelled,
   );
   const rows = [];
   for (const booking of bookings) {

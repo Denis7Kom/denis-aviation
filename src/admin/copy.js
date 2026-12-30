@@ -70,6 +70,8 @@ export const copy = {
     fleetIdentity: 'Номер и тип самолёта изменить нельзя, можно только поставить или убрать дефис.',
     fleetFull: 'В авиапарке 100 самолётов. Удалите лишний.',
     fleetPlanned: 'Самолёт в полёте или назначен на будущий рейс. Сначала уберите его с рейса.',
+    fleetFlown:
+      'Пока форма была открыта, самолёт выполнил рейс, и его налёт изменился. Закройте форму и откройте её снова.',
     fleetGone: 'Этого самолёта уже нет. Обновите страницу.',
     routeHours: 'Время в воздухе: от 0 до 20 часов, первое меньше второго, например 2 и 4,5.',
     routeNone: 'Подходящих аэропортов нет. Измените время или условия.',
@@ -182,6 +184,8 @@ export const copy = {
     fleetIdentity: 'The registration and the type never change; only the hyphen can.',
     fleetFull: 'There are 100 aircraft in the fleet. Delete one first.',
     fleetPlanned: 'The aircraft is flying or has a coming flight. Take it off the flight first.',
+    fleetFlown:
+      'The aircraft completed a flight while the form was open, and its hours changed. Close the form and open it again.',
     fleetGone: 'This aircraft no longer exists. Reload the page.',
     routeHours:
       'Time in the air: 0 to 20 hours, the first less than the second, such as 2 and 4.5.',
@@ -295,6 +299,8 @@ export const copy = {
     fleetIdentity: 'Registrazione e tipo non cambiano; si può cambiare solo il trattino.',
     fleetFull: 'Nella flotta ci sono 100 aerei. Prima eliminane uno.',
     fleetPlanned: 'L’aereo è in volo o ha un volo futuro. Prima toglilo dal volo.',
+    fleetFlown:
+      'Con il modulo aperto l’aereo ha completato un volo e le ore sono cambiate. Chiudi il modulo e riaprilo.',
     fleetGone: 'Questo aereo non esiste più. Ricarica la pagina.',
     routeHours: 'Tempo in volo: da 0 a 20 ore, il primo minore del secondo, per esempio 2 e 4,5.',
     routeNone: 'Nessun aeroporto adatto. Cambia il tempo o le condizioni.',

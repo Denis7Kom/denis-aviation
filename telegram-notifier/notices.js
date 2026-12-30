@@ -77,13 +77,12 @@ export async function ensureNoticeTable(db) {
   ready.add(db);
 }
 
+export const known = async (db, id) =>
+  Boolean(await db.prepare('SELECT 1 AS sent FROM sent_notices WHERE id = ?').bind(id).first());
+
 // Queues the notice and its mark in one transaction, so a repeated run adds nothing.
 export async function once(db, id, statements, now = Date.now()) {
-  const known = await db
-    .prepare('SELECT 1 AS sent FROM sent_notices WHERE id = ?')
-    .bind(id)
-    .first();
-  if (known) return false;
+  if (await known(db, id)) return false;
   await db.batch([
     db.prepare('INSERT INTO sent_notices (id, at) VALUES (?, ?)').bind(id, now),
     ...statements,

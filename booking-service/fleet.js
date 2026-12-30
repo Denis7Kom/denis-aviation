@@ -38,14 +38,35 @@ function landed(aircraft, flight, open) {
     item.id === open.id
       ? {
           ...item,
-          location: flight.arrival,
+          // The landing of an earlier flight, entered later, does not move the aircraft back.
+          location: flight.blockOnAt < item.lastFlightAt ? item.location : flight.arrival,
           flights: item.flights + 1,
           durationMs: item.durationMs + durationMs,
-          lastFlightAt: flight.blockOnAt,
-          log: [entry, ...item.log].slice(0, LOG),
+          lastFlightAt: Math.max(flight.blockOnAt, item.lastFlightAt),
+          log: [entry, ...item.log].toSorted((a, b) => b.departedAt - a.departedAt).slice(0, LOG),
         }
       : item,
   );
+}
+
+// Flights that another one followed before their landing was known.
+const lostOf = (fleet) => (Array.isArray(fleet?.lost) ? fleet.lost : []);
+
+// The owner has ended a flight: with its landing, which counts for the aircraft, or without one,
+// which only frees it (DA-FR-201, 394).
+export async function endOpen(tx, id, now, completed = null) {
+  const [fleet] = await tx.get(FLEET_PATH);
+  const open = [fleet?.open, ...lostOf(fleet)].find((item) => item?.flight === id);
+  if (!open) return [];
+  return [
+    tx.update(FLEET_PATH, {
+      ...fleet,
+      aircraft: completed ? landed(aircraftOf(fleet), completed, open) : aircraftOf(fleet),
+      open: fleet.open?.flight === id ? null : (fleet.open ?? null),
+      lost: lostOf(fleet).filter(({ flight }) => flight !== id),
+      updatedAt: now,
+    }),
+  ];
 }
 
 // The next state of the fleet, or the same object when nothing is known to have changed.
@@ -77,8 +98,11 @@ function step(fleet, live, followed, airframe, now) {
     },
     createdAt: now,
   };
+  // The flight before may still get its landing from the owner.
+  const left = next.open && next.open.flight !== live.id ? [next.open] : [];
   return {
     ...next,
+    lost: [...left, ...next.lost].slice(0, LOG),
     aircraft: known ? next.aircraft : [...next.aircraft, added],
     open: { flight: live.id, id, departure, arrival },
   };
@@ -108,7 +132,7 @@ export async function settleFleet({ store, source, now }) {
     !flight || flight === live?.id ? live : await store.get('flightHistory/' + flight);
   const run = (fleet) =>
     step(
-      { aircraft: aircraftOf(fleet), open: fleet?.open ?? null },
+      { aircraft: aircraftOf(fleet), open: fleet?.open ?? null, lost: lostOf(fleet) },
       live,
       fleet?.open?.flight === followed?.id ? followed : null,
       airframe,
@@ -181,7 +205,7 @@ async function change(store, owner, now, action, run) {
   return store.transaction(async (tx) => {
     const [fleet, schedule] = await tx.get(FLEET_PATH, SCHEDULE_PATH);
     const { aircraft, target } = run(aircraftOf(fleet), schedule, fleet?.open);
-    const data = { aircraft, open: fleet?.open ?? null, updatedAt: now };
+    const data = { ...fleet, aircraft, open: fleet?.open ?? null, updatedAt: now };
     return {
       result: publicFleet(data),
       writes: [
@@ -199,6 +223,9 @@ export async function saveAircraft(store, owner, input, now) {
   return change(store, owner, now, 'fleet-save', (aircraft, schedule) => {
     const previous = aircraft.find((item) => item.id === id);
     if (input.id ? input.id !== id || !previous : previous) refuse(input.id ? 'identity' : 'known');
+    // A flight counted since the form was opened would be lost (DA-FR-394).
+    if (previous && input.seen !== undefined && input.seen !== previous.lastFlightAt)
+      refuse('flown');
     if (!previous && aircraft.length >= LIMIT) refuse('full');
     if (value.stored && coming(schedule, id)) refuse('planned');
     const item = {

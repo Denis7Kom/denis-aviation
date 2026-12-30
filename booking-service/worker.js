@@ -1,5 +1,5 @@
 import { resolveCabinLayout } from '../src/data/cabin-layouts.js';
-import { phasePermitsBooking } from '../src/flight-lifecycle/phase.js';
+import { TELEMETRY_MAX_AGE, phasePermitsBooking } from '../src/flight-lifecycle/phase.js';
 import { estimatedMinutes, quoteFare, supportsRoute } from './fare.js';
 import { dailyHours } from './pilot-hours.js';
 import { currentTicket, departureOf, openForBooking, scheduledItinerary } from './prebooking.js';
@@ -120,6 +120,14 @@ async function liveOffer(live, own, now, filedMinutes) {
   return { itinerary: { ...itinerary, ...planned }, minutes, open: phasePermitsBooking, of: live };
 }
 
+// A plan that waits, or an aircraft whose connection was lost at the stand: the schedule sells the
+// flight on as before the plan (DA-FR-188, 392).
+const standing = (live, now) =>
+  live?.status === 'planned' ||
+  (['active', 'uncertain'].includes(live?.status) &&
+    !live.blockOffAt &&
+    now - live.telemetryTime > TELEMETRY_MAX_AGE);
+
 const scheduledOffer = (flight) => ({
   itinerary: scheduledItinerary(flight),
   minutes: estimatedMinutes(flight.departure, flight.arrival),
@@ -154,7 +162,7 @@ async function offer(id, live, flights, now, filedMinutes, ready = new Set()) {
     // A withdrawn plan gives the flight back to the schedule; a moved aircraft or a filed type
     // without a cabin does not.
     const filed = error.message === 'unsupported' && (await filedMinutes(live).catch(() => 0));
-    const waiting = live?.status === 'planned' && !filed && openForBooking(own, now) ? own : null;
+    const waiting = standing(live, now) && !filed && openForBooking(own, now) ? own : null;
     const next = id
       ? waiting
       : flights
@@ -173,7 +181,8 @@ function choice({ itinerary }, live, flights, now, ready) {
     .filter((flight) => flight.id !== id && !ready.has(flight.id))
     .filter((flight) =>
       flight.id === live?.id
-        ? flight.status === 'published' && phasePermitsBooking(live, now)
+        ? flight.status === 'published' &&
+          (phasePermitsBooking(live, now) || (standing(live, now) && openForBooking(flight, now)))
         : openForBooking(flight, now),
     )
     .map((flight) => ({

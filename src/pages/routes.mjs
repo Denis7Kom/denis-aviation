@@ -44,7 +44,7 @@ export const routes = {
     path: 'admin/',
     label: ['Админ-панель', 'Admin panel', 'Pannello admin'],
     description: 'Owner-only administrator panel: tickets and manifest of the current flight.',
-    scripts: ['earth-data.js?v=67', 'admin-page.js?v=473'],
+    scripts: ['earth-data.js?v=67', 'admin-page.js?v=474'],
   },
   privacy: {
     path: 'privacy/',

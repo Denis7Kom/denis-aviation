@@ -131,8 +131,8 @@ export function stepPlan(flight, plan, now, allocateId) {
   if (!/^[A-Z0-9]{2,12}$/.test(plan.callsign) || !/^[A-Z0-9]{2,8}$/.test(plan.aircraft))
     return flight;
   const same = samePlan(flight, plan);
-  const kept = same && awaitsDeparture(flight, now);
-  if (kept && flight.departsAt === plan.departsAt) return flight;
+  const kept = same && (awaitsDeparture(flight, now) || waitsAtStand(flight, now));
+  if (kept && flight.status === 'planned' && flight.departsAt === plan.departsAt) return flight;
   // The plan of a flight that has already been flown can stay in the feed after the landing.
   if (same && !kept && flight.status !== 'planned' && plan.departsAt <= flight.telemetryTime)
     return flight;
@@ -164,6 +164,10 @@ function diversion(flight, arrival) {
   return planned === arrival ? {} : { divertedFrom: planned };
 }
 
+// A flight whose connection was lost at the stand goes on from there (DA-FR-392).
+const waitsAtStand = (flight, now) =>
+  flight?.status === 'uncertain' && !flight.blockOffAt && now - flight.telemetryTime <= SILENCE_MS;
+
 // Is the observed connection the flight already being followed?
 function continues(flight, observation) {
   const { data, time } = observation;
@@ -180,7 +184,11 @@ function continues(flight, observation) {
       ARRIVING.includes(flight.phase) &&
       data.speed > TAXI_MAX_KT &&
       distanceTo(data.departure, data) > NEAR_AIRPORT_NM;
-    return sameRoute && (silence <= RECONNECT_MS || (flying && silence <= SILENCE_MS));
+    const waiting =
+      waitsAtStand(flight, time) &&
+      flight.aircraft === data.aircraft &&
+      distanceTo(data.departure, data) <= NEAR_AIRPORT_NM;
+    return sameRoute && (silence <= RECONNECT_MS || waiting || (flying && silence <= SILENCE_MS));
   }
   // Before the aircraft moves, another plan is another flight: tickets are bound to the plan.
   const unmoved = !flight.blockOffAt;
@@ -276,9 +284,21 @@ async function recognised(tx, step, previous, flights, observation) {
   };
 }
 
+const REMEMBERED = 20;
+// The latest completed flights that were given to the queue, the newest first.
+export const queuedFlights = (credits) => credits?.known ?? [credits?.queued].filter(Boolean);
+
 // A flight is queued once, whoever completed it: this service, the collector or the owner by hand.
 const unqueued = (flight, credits) =>
-  flight?.status === 'completed' && ![credits?.flight, credits?.queued].includes(flight.id);
+  flight?.status === 'completed' && !queuedFlights(credits).includes(flight.id);
+
+// The queue with one more flight. While another flight is credited, the new one waits (DA-FR-391).
+export function enqueue(credits, id) {
+  const known = [id, ...queuedFlights(credits)].slice(0, REMEMBERED);
+  return credits?.flight
+    ? { ...credits, known, next: [...(credits.next ?? []), id] }
+    : { flight: id, queued: id, after: '', attempts: 0, known, next: [] };
+}
 
 const listed = (schedule) => (Array.isArray(schedule?.flights) ? schedule.flights : []);
 
@@ -334,16 +354,7 @@ export async function trackFlight({ store, feed, now, allocateId = () => crypto.
     const set = (path, exists, data) => (exists ? tx.update(path, data) : tx.create(path, data));
     // Queued in the same transaction, so a completed flight never misses its credits.
     const landed = [step.flight, flight].find((item) => unqueued(item, credits));
-    const queue = landed
-      ? [
-          set(CREDITS_PATH, credits, {
-            flight: landed.id,
-            queued: landed.id,
-            after: '',
-            attempts: 0,
-          }),
-        ]
-      : [];
+    const queue = landed ? [set(CREDITS_PATH, credits, enqueue(credits, landed.id))] : [];
     if (step.flight === flight) return { result: landed ? 'queued' : 'unchanged', writes: queue };
 
     const updatedAt = new Date(now);
