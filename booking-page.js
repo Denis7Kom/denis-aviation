@@ -3370,7 +3370,7 @@ ${table}
   }
 
   // src/data/policy-version.js
-  var POLICY_VERSION = "2.9";
+  var POLICY_VERSION = "2.10";
 
   // src/data/skyclub-points.js
   var POINTS_PER_HOUR = 100;
