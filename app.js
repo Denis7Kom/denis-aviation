@@ -1760,9 +1760,19 @@
       it: "Porte. Si aprono in piazzola: a sinistra salgono i passeggeri, a destra si caricano pasti e bagagli. Le uscite di emergenza sull’ala restano chiuse."
     },
     compare: {
-      ru: "Сравнение. Оба самолёта стоят в одном масштабе, рычаги двигают сразу оба. Размеры в таблице под моделью.",
-      en: "Comparison. Both aircraft stand in the same scale, and the controls move both. The figures are in the table under the model.",
-      it: "Confronto. I due aerei sono nella stessa scala e i comandi li muovono entrambi. Le misure sono nella tabella sotto il modello."
+      ru: "Сравнение. Оба самолёта стоят в одном масштабе, рычаги двигают сразу оба. Размеры показаны в таблице.",
+      en: "Comparison. Both aircraft stand in the same scale, and the controls move both. The figures are in the table.",
+      it: "Confronto. I due aerei sono nella stessa scala e i comandi li muovono entrambi. Le misure sono nella tabella."
+    },
+    view: {
+      ru: "Выберите сторону или деталь. Модель можно повернуть мышью или пальцем.",
+      en: "Choose a side or a detail. The model turns with the mouse or a finger.",
+      it: "Scegli un lato o un dettaglio. Il modello si ruota con il mouse o con un dito."
+    },
+    pick: {
+      ru: "Выберите второй самолёт: он встанет рядом в том же масштабе.",
+      en: "Choose a second aircraft: it will stand beside this one in the same scale.",
+      it: "Scegli un secondo aereo: apparirà accanto a questo nella stessa scala."
     },
     start: {
       ru: "Нажмите любой рычаг: модель покажет движение, а здесь появится, зачем он нужен.",
@@ -6065,7 +6075,7 @@
     );
     $("#compare-with")?.addEventListener("change", ({ target }) => {
       otherIndex = target.value === "" ? null : Number(target.value);
-      hangarHint(otherIndex === null ? "start" : "compare");
+      hangarHint(otherIndex === null ? "pick" : "compare");
       modelText();
       if (otherIndex !== null) otherFocus = [...modelTarget().otherFocus];
       if (!motion) snapModel();
@@ -6105,7 +6115,6 @@
         },
         zoom: (value) => {
           zoom = Math.max(0.8, Math.min(3, value));
-          $("#model-zoom").value = Math.round(zoom * 100);
           visualZoom = modelTarget().zoom * zoom;
           autoTurnResume = phase + 7e3;
           requestPlaneDraw();
@@ -7396,41 +7405,63 @@
         drawPlane();
       })
     );
-    $("#model-zoom")?.addEventListener("input", (e) => {
-      zoom = +e.target.value / 100;
-      if (!motion) snapModel();
-      drawPlane();
+    $$("[data-zoom]").forEach(
+      (b) => b.addEventListener("click", () => {
+        zoom = Math.max(0.8, Math.min(3, zoom * Number(b.dataset.zoom)));
+        autoTurnResume = phase + 7e3;
+        if (!motion) snapModel();
+        drawPlane();
+      })
+    );
+    const toolTabs = $$("[data-tools]");
+    function chooseTools(tab) {
+      toolTabs.forEach((t) => {
+        t.setAttribute("aria-selected", String(t === tab));
+        t.tabIndex = t === tab ? 0 : -1;
+        $("#tools-" + t.dataset.tools).hidden = t !== tab;
+      });
+      hangarHint(
+        { view: "view", systems: "start", compare: otherIndex === null ? "pick" : "compare" }[tab.dataset.tools]
+      );
+    }
+    toolTabs.forEach((tab, i) => {
+      tab.addEventListener("click", () => chooseTools(tab));
+      tab.addEventListener("keydown", ({ key }) => {
+        const step = { ArrowRight: 1, ArrowLeft: -1 }[key], next = { Home: 0, End: toolTabs.length - 1 }[key] ?? (step && i + step + toolTabs.length);
+        if (next === void 0) return;
+        const chosen = toolTabs[next % toolTabs.length];
+        chooseTools(chosen);
+        chosen.focus();
+      });
     });
     function articulationText() {
-      const en = lang !== "ru", gearMoving = Math.abs(gearPosition - (gearDown ? 1 : 0)) > 1e-3, doorsMoving = Math.abs(doorPosition - (doorsOpen ? 1 : 0)) > 1e-3, doorWords = {
-        ru: ["ДВЕРИ", "ЗАКРЫТЫ", "ОТКРЫТЫ", "ЗАКРЫВАЮТСЯ", "ОТКРЫВАЮТСЯ"],
-        en: ["DOORS", "CLOSED", "OPEN", "CLOSING", "OPENING"],
-        it: ["PORTE", "CHIUSE", "APERTE", "IN CHIUSURA", "IN APERTURA"]
+      const moving = (position, on) => Math.abs(position - (on ? 1 : 0)) > 1e-3, words2 = {
+        ru: {
+          gear: ["Шасси", "убраны", "выпущены", "уборка", "выпуск"],
+          doors: ["Двери", "закрыты", "открыты", "закрываются", "открываются"],
+          lights: ["Огни", "погашены", "горят"]
+        },
+        en: {
+          gear: ["Gear", "up", "down", "retracting", "extending"],
+          doors: ["Doors", "closed", "open", "closing", "opening"],
+          lights: ["Lights", "off", "on"]
+        },
+        it: {
+          gear: ["Carrello", "retratto", "esteso", "retrazione", "estensione"],
+          doors: ["Porte", "chiuse", "aperte", "in chiusura", "in apertura"],
+          lights: ["Luci", "spente", "accese"]
+        }
       }[lang];
-      for (const [id, on, moving, label, state] of [
-        [
-          "gear-toggle",
-          gearDown,
-          gearMoving,
-          en ? lang === "it" ? "CARRELLO" : "GEAR" : "ШАССИ",
-          gearMoving ? gearDown ? en ? lang === "it" ? "ESTENSIONE" : "EXTENDING" : "ВЫПУСК" : en ? lang === "it" ? "RETRAZIONE" : "RETRACTING" : "УБОРКА" : gearDown ? en ? lang === "it" ? "ESTESO" : "DOWN" : "ВЫПУЩЕНЫ" : en ? lang === "it" ? "RETRATTO" : "UP" : "УБРАНЫ"
-        ],
-        [
-          "doors-toggle",
-          doorsOpen,
-          doorsMoving,
-          doorWords[0],
-          doorWords[1 + (doorsOpen ? 1 : 0) + (doorsMoving ? 2 : 0)]
-        ]
+      for (const [id, on, busy] of [
+        ["gear", gearDown, moving(gearPosition, gearDown)],
+        ["doors", doorsOpen, moving(doorPosition, doorsOpen)],
+        ["lights", lightsOn, false]
       ]) {
-        const b = $("#" + id);
+        const b = $("#" + id + "-toggle"), output = b.querySelector("output"), state = words2[id][1 + (on ? 1 : 0) + (busy ? 2 : 0)];
         b.setAttribute("aria-pressed", String(on));
-        b.querySelector(".control-name").textContent = label;
-        const output = b.querySelector("output");
+        b.querySelector(".control-name").textContent = words2[id][0];
         if (output.textContent !== state) output.textContent = state;
       }
-      $("#lights-toggle").setAttribute("aria-pressed", String(lightsOn));
-      $("#lights-toggle .control-name").textContent = en ? lang === "it" ? "LUCI" : "LIGHTS" : "ОГНИ";
     }
     $("#gear-toggle")?.addEventListener("click", () => {
       gearDown = !gearDown;
@@ -7446,7 +7477,7 @@
       articulationText();
       drawPlane();
     });
-    let hintOf = "start";
+    let hintOf = "view";
     function hangarHint(control = hintOf) {
       hintOf = control;
       const line2 = $("#control-hint");
@@ -7460,42 +7491,53 @@
         E190: ["0", "1", "2", "3", "4", "5", "FULL"],
         CRJ7: ["0", "1", "8", "20", "30", "45"]
       }[fleet[aircraftIndex].code] || ["0", "1", "2", "3", "FULL"];
-      const group = $("#flaps-choices");
-      group.replaceChildren(
-        ...settings.map((name, i) => {
-          const button = document.createElement("button");
-          button.type = "button";
-          button.dataset.flap = String(i / (settings.length - 1));
-          button.textContent = name;
-          button.setAttribute("aria-pressed", String(i === 0));
-          return button;
-        })
-      );
       flapTarget = 0;
+      levers.flaps.show(settings);
     }
-    $("#flaps-choices")?.addEventListener("click", (event) => {
-      const button = event.target.closest("button[data-flap]");
-      if (!button) return;
-      flapTarget = Number(button.dataset.flap);
-      hangarHint("flaps");
-      $$("#flaps-choices button").forEach(
-        (item) => item.setAttribute("aria-pressed", String(item === button))
-      );
-      if (!motion) snapModel();
-      drawPlane();
-    });
-    $("#speedbrake-choices")?.addEventListener("click", (event) => {
-      const button = event.target.closest("button[data-speedbrake]");
-      if (!button) return;
-      speedbrakeTarget = Number(button.dataset.speedbrake);
-      hangarHint("speedbrake");
-      $$("#speedbrake-choices button").forEach(
-        (item) => item.setAttribute("aria-pressed", String(item === button))
-      );
-      if (!motion) snapModel();
-      drawPlane();
-    });
-    if (hasFleet) configureFlaps();
+    function lever(id, move) {
+      const input = $(`#${id}-lever`), steps = $(`#${id}-steps`);
+      let names = [];
+      function set(step) {
+        input.value = String(step);
+        input.setAttribute("aria-valuetext", names[step]);
+        $(`#${id}-output`).textContent = names[step];
+      }
+      function moved(step) {
+        set(step);
+        move(step / (names.length - 1));
+        hangarHint(id);
+        if (!motion) snapModel();
+        drawPlane();
+      }
+      input.addEventListener("input", () => moved(Number(input.value)));
+      steps.addEventListener("click", ({ target }) => {
+        const step = [...steps.children].indexOf(target);
+        if (step >= 0) moved(step);
+      });
+      return {
+        show(settings) {
+          names = settings;
+          input.max = String(names.length - 1);
+          steps.replaceChildren(
+            ...names.map((name, i) => {
+              const mark = document.createElement("span");
+              mark.textContent = name;
+              mark.style.setProperty("--at", String(i / (names.length - 1)));
+              return mark;
+            })
+          );
+          set(0);
+        }
+      };
+    }
+    const levers = hasFleet ? {
+      flaps: lever("flaps", (value) => flapTarget = value),
+      speedbrake: lever("speedbrake", (value) => speedbrakeTarget = value)
+    } : null;
+    if (hasFleet) {
+      configureFlaps();
+      levers.speedbrake.show(["0", "50%", "100%"]);
+    }
     $("#lights-toggle")?.addEventListener("click", () => {
       lightsOn = !lightsOn;
       hangarHint("lights");

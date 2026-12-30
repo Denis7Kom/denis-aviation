@@ -2417,37 +2417,10 @@ body > header {
   margin-bottom: -95px;
   background: rgb(var(--slate-2));
 }
-.hangar-tools {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 20px;
-  border: 1px solid var(--line);
-  border-top: 0;
-  padding: 18px 24px;
-  background: rgb(var(--slate-5b));
-}
-.hangar-tools label {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  font: max(10px, var(--text-min, 0px)) var(--mono);
-  color: var(--muted);
-}
 input[type='range'] {
   accent-color: var(--blue);
   min-height: 30px;
   cursor: pointer;
-}
-.hangar-tools .button {
-  min-height: 32px;
-  padding: 8px 15px;
-  font: max(10px, var(--text-min, 0px)) var(--mono);
-}
-.hangar-tools button[aria-pressed='true'] {
-  color: var(--lime);
-  border-color: rgb(var(--lime-94) / 0.314);
 }
 .fleet-log {
   display: grid;
@@ -2890,18 +2863,6 @@ canvas {
   .route-telemetry {
     margin: 25px 0;
   }
-  .hangar-tools {
-    padding: 16px;
-    gap: 15px;
-  }
-  .hangar-tools .mode-group {
-    width: 100%;
-    display: flex;
-    justify-content: space-between;
-  }
-  .hangar-tools label {
-    font-size: max(10px, var(--text-min, 0px));
-  }
   .fleet-log {
     grid-template-columns: 1fr;
     padding: 22px;
@@ -3152,48 +3113,6 @@ canvas {
   }
 }
 
-.aircraft-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.aircraft-actions .button {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  background: rgb(var(--slate-11));
-  color: rgb(var(--slate-85));
-  border: 1px solid rgb(var(--blue-40) / 0.5);
-  border-radius: 4px;
-  cursor: pointer;
-}
-.aircraft-actions .button:hover {
-  background: rgb(var(--slate-19));
-  border-color: rgb(var(--blue-79c));
-}
-.aircraft-actions output {
-  font: max(10px, var(--text-min, 0px)) var(--mono);
-  color: rgb(var(--slate-68));
-  min-width: 2ch;
-}
-.aircraft-actions button[aria-pressed='true'] output {
-  color: var(--lime);
-}
-.aircraft-actions .button:focus-visible {
-  outline: 2px solid rgb(var(--blue-79c));
-  outline-offset: 3px;
-}
-@media (max-width: 650px) {
-  .aircraft-actions {
-    width: 100%;
-  }
-  .aircraft-actions .button {
-    flex: 1;
-    justify-content: center;
-    min-height: 42px;
-  }
-}
-
 .airframe-signature {
   margin: 0;
   padding: 15px 24px;
@@ -3261,47 +3180,6 @@ canvas {
 
 /* Phone controls: readable airport labels and comfortable touch targets. */
 @media (max-width: 650px) {
-  .hangar-tools .mode-group {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 6px;
-  }
-  .hangar-tools .mode-group button {
-    min-height: 44px;
-    font-size: max(10px, var(--text-min, 0px));
-    padding: 10px 8px;
-    white-space: normal;
-  }
-  .hangar-tools .fixed-views {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  .aircraft-actions {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
-  }
-  .aircraft-actions .button {
-    min-width: 0;
-    min-height: 46px;
-    padding: 10px 8px;
-    font-size: max(10px, var(--text-min, 0px));
-    gap: 7px;
-    flex-wrap: wrap;
-  }
-  .aircraft-actions output {
-    font-size: max(10px, var(--text-min, 0px));
-  }
-  .hangar-tools > label {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    width: 100%;
-    font-size: max(10px, var(--text-min, 0px));
-  }
-  .hangar-tools input[type='range'] {
-    width: 100%;
-    min-width: 0;
-    min-height: 44px;
-  }
   .hangar-bottom {
     flex-direction: column;
     align-items: stretch;
@@ -5161,94 +5039,6 @@ body.motion-off .radar-switch:after {
   .fleet-select .fleet-btn {
     padding-top: 13px;
     padding-bottom: 13px;
-  }
-}
-
-/* The list looks like the buttons beside it; its frame and type come from their common rule. */
-.aircraft-actions .aircraft-select {
-  position: relative;
-  display: grid;
-  align-content: start;
-  justify-items: start;
-  gap: 10px;
-  min-width: 170px;
-}
-.aircraft-actions .aircraft-select select {
-  appearance: none;
-  width: 100%;
-  cursor: pointer;
-}
-.aircraft-select option {
-  background: rgb(var(--slate-11));
-  color: rgb(var(--slate-95));
-}
-.aircraft-select::after {
-  position: absolute;
-  right: 18px;
-  bottom: 20px;
-  width: 7px;
-  height: 7px;
-  border: solid rgb(var(--slate-79));
-  border-width: 0 1.7px 1.7px 0;
-  rotate: 45deg;
-  pointer-events: none;
-  content: '';
-}
-.aircraft-actions .aircraft-select select:focus-visible {
-  outline: 2px solid rgb(var(--blue-79c));
-  outline-offset: 3px;
-}
-
-.aircraft-actions .surface-control {
-  display: grid;
-  gap: 7px;
-  flex: 1 1 260px;
-  min-width: 0;
-}
-.surface-label {
-  color: rgb(var(--slate-75));
-  font: max(10px, var(--text-min, 0px)) var(--mono);
-  letter-spacing: 0.08em;
-}
-.surface-choices {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
-}
-.hangar-tools .surface-choices button {
-  min-width: 38px;
-  min-height: 38px;
-  padding: 6px 8px;
-  border: 1px solid rgb(var(--blue-40) / 0.5);
-  border-radius: 4px;
-  background: rgb(var(--slate-11));
-  color: rgb(var(--slate-75));
-  font: max(10px, var(--text-min, 0px)) var(--mono);
-  cursor: pointer;
-}
-.hangar-tools .surface-choices button[aria-pressed='true'] {
-  background: rgb(var(--slate-24));
-  color: rgb(var(--slate-95));
-  border-color: rgb(var(--blue-79c));
-}
-.hangar-tools .surface-choices button:focus-visible {
-  outline: 2px solid rgb(var(--blue-79c));
-  outline-offset: 2px;
-}
-@media (max-width: 650px) {
-  .aircraft-actions .surface-control {
-    grid-column: 1 / -1;
-  }
-  .aircraft-actions .aircraft-select {
-    min-width: 0;
-  }
-  /* Two aircraft need the whole stage; the hint would lie on the lower one. */
-  body:has(#comparison:not([hidden])) .model-note {
-    display: none;
-  }
-  .hangar-tools .surface-choices button {
-    flex: 1 0 38px;
-    min-height: 44px;
   }
 }
 
@@ -8703,95 +8493,16 @@ body[data-page='resources'] .resources-page {
 .fleet-btn small {
   font-size: max(11px, var(--text-min, 0px));
 }
-.mode-group,
-.hangar-tools .mode-group {
+.mode-group {
   flex-wrap: wrap;
   gap: 10px;
 }
-.surface-choices {
-  gap: 8px;
-}
-.hangar-tools .mode-group button,
-.hangar-tools .surface-choices button,
-.hangar-tools .aircraft-select select,
-.hangar-tools .aircraft-actions .button {
-  min-height: 44px;
-  padding: 10px 16px;
-  border: 1px solid rgb(var(--blue-28));
-  border-radius: 12px;
-  background: transparent;
-  color: rgb(var(--slate-91));
-  font: 600 13px/1.2 var(--sans);
-  letter-spacing: 0;
-}
-.hangar-tools .surface-choices button {
-  min-width: 48px;
-  padding: 10px 12px;
-}
-.hangar-tools .aircraft-select select {
-  padding-right: 40px;
-}
-.hangar-tools .mode-group button:hover,
-.hangar-tools .surface-choices button:hover,
-.hangar-tools .aircraft-select select:hover,
-.hangar-tools .aircraft-actions .button:hover {
-  border-color: rgb(var(--blue-77));
-}
-.hangar-tools .mode-group button[aria-pressed='true'],
-.hangar-tools .surface-choices button[aria-pressed='true'],
-.hangar-tools .aircraft-select select:has(option:not([value='']):checked),
-.hangar-tools .aircraft-actions .button[aria-pressed='true'] {
-  border-color: rgb(var(--blue-77));
-  background: rgb(var(--blue-77) / 0.14);
-  color: rgb(var(--white));
-}
-.aircraft-actions output,
-.hangar-tools .aircraft-actions .button output {
-  font: 500 13px/1.2 var(--sans);
-}
-.hangar-tools {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(220px, 320px);
-  gap: 24px;
-  padding: 24px;
-}
-.hangar-tools .aircraft-actions {
-  grid-column: 1 / -1;
-  align-items: flex-end;
-  gap: 20px;
-}
-.aircraft-actions .surface-control {
-  flex: 0 1 auto;
-  gap: 10px;
-}
-.hangar-tools label,
-.hangar-tools > label,
-.rotate-control,
-.surface-label {
+.rotate-control {
   font: 13px/1.4 var(--sans);
   letter-spacing: 0;
 }
-.hangar-tools > label input {
-  flex: 1;
-  min-width: 0;
-}
 .atc-invitation {
   border-radius: 16px;
-}
-@media (max-width: 650px) {
-  .hangar-tools {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 20px;
-    padding: 18px 16px;
-  }
-  .hangar-tools .aircraft-actions {
-    display: grid;
-    gap: 16px 10px;
-  }
-  .hangar-tools .surface-choices {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(48px, 1fr));
-  }
 }
 .network-tabs {
   gap: 10px;
@@ -12182,6 +11893,274 @@ html:not(.navigation-ready) #search-open {
   }
 }
 
+/* The controls of the model: three groups, one at a time (DA-FR-400). */
+.hangar-tools {
+  display: grid;
+  gap: 18px;
+  padding: 20px 24px;
+  border: 1px solid var(--line);
+  border-top: 0;
+  background: rgb(var(--slate-5b));
+}
+.tool-tabs {
+  display: flex;
+  justify-self: start;
+  padding: 4px;
+  border-radius: 999px;
+  background: rgb(var(--slate-2));
+  box-shadow: inset 0 0 0 1px rgb(var(--blue-28));
+}
+.tool-tabs button {
+  min-height: 44px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: rgb(var(--slate-79));
+  font: 600 14px/1.2 var(--sans);
+  cursor: pointer;
+}
+.tool-tabs button:is(:hover, [aria-selected='true']) {
+  color: rgb(var(--white));
+}
+.tool-tabs button[aria-selected='true'] {
+  background: rgb(var(--blue-28));
+}
+.tool-panel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 32px;
+  min-height: 84px;
+}
+.tool-panel[hidden] {
+  display: none;
+}
+.tool-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.tool-row button,
+.aircraft-select select {
+  min-height: 44px;
+  padding: 10px 16px;
+  border: 1px solid rgb(var(--blue-28));
+  border-radius: 12px;
+  background: transparent;
+  color: rgb(var(--slate-91));
+  font: 600 14px/1.2 var(--sans);
+  cursor: pointer;
+}
+.tool-row button:hover,
+.aircraft-select select:hover {
+  border-color: rgb(var(--blue-77));
+}
+.tool-row button[aria-pressed='true'],
+.aircraft-select select:has(option:not([value='']):checked) {
+  border-color: rgb(var(--blue-77));
+  background: rgb(var(--blue-77) / 0.14);
+  color: rgb(var(--white));
+}
+:is(.tool-tabs, .tool-row, .stage-zoom) button:focus-visible,
+.aircraft-select select:focus-visible,
+.lever input:focus-visible {
+  outline: 2px solid rgb(var(--blue-79c));
+  outline-offset: 2px;
+}
+.hangar-tools .lever input:focus-visible {
+  border-radius: 8px;
+  outline-offset: 0;
+}
+.tool-switches button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+/* The state changes its length while the gear moves; the button keeps its place. */
+.tool-switches output {
+  min-width: 5.2em;
+  color: rgb(var(--slate-75));
+  font-weight: 500;
+  text-align: left;
+}
+.tool-switches [aria-pressed='true'] output {
+  color: rgb(var(--slate-91));
+}
+.lever {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  flex: 1 1 250px;
+  max-width: 420px;
+  color: rgb(var(--slate-79));
+  font: 14px/1.4 var(--sans);
+}
+.lever output {
+  color: rgb(var(--white));
+  font-weight: 700;
+}
+.lever input,
+.lever-steps {
+  grid-column: 1 / -1;
+}
+.lever input {
+  width: 100%;
+  min-width: 0;
+  min-height: 32px;
+  margin: 4px 0 0;
+}
+.lever-steps {
+  position: relative;
+  height: 28px;
+  margin: 0 8px;
+}
+.lever-steps span {
+  position: absolute;
+  left: calc(var(--at) * 100%);
+  min-width: 28px;
+  padding: 3px 0 7px;
+  translate: -50%;
+  text-align: center;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.lever-steps span:first-child {
+  min-width: 16px;
+}
+.lever-steps span:last-child {
+  left: auto;
+  right: -8px;
+  min-width: 16px;
+  translate: none;
+  text-align: right;
+}
+.aircraft-select {
+  position: relative;
+  display: grid;
+  gap: 8px;
+  min-width: 220px;
+  color: rgb(var(--slate-79));
+  font: 14px/1.4 var(--sans);
+}
+.aircraft-select select {
+  appearance: none;
+  width: 100%;
+  padding-right: 40px;
+}
+.aircraft-select option {
+  background: rgb(var(--slate-11));
+  color: rgb(var(--slate-95));
+}
+.aircraft-select::after {
+  position: absolute;
+  right: 18px;
+  bottom: 20px;
+  width: 7px;
+  height: 7px;
+  border: solid rgb(var(--slate-79));
+  border-width: 0 1.7px 1.7px 0;
+  rotate: 45deg;
+  pointer-events: none;
+  content: '';
+}
+.tool-panel .comparison {
+  flex: 1 1 420px;
+  width: auto;
+  border: 0;
+  background: none;
+}
+.stage-zoom {
+  position: absolute;
+  top: 50%;
+  right: 16px;
+  z-index: 1;
+  display: grid;
+  gap: 8px;
+  translate: 0 -50%;
+}
+.stage-zoom button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid rgb(var(--blue-28));
+  border-radius: 12px;
+  background: rgb(var(--slate-5) / 0.8);
+  color: rgb(var(--slate-91));
+  cursor: pointer;
+}
+.stage-zoom button:hover {
+  border-color: rgb(var(--blue-77));
+}
+.stage-zoom svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+.hangar-large .hangar-tools {
+  gap: 14px;
+  padding: 14px 24px 18px;
+  border-width: 1px 0 0;
+  border-radius: 0;
+}
+@media (max-width: 650px) {
+  .hangar-tools,
+  .hangar-large .hangar-tools {
+    padding: 14px 16px;
+  }
+  .tool-tabs {
+    justify-self: stretch;
+  }
+  .tool-tabs button {
+    flex: 1 1 auto;
+    padding: 0 6px;
+  }
+  .tool-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(132px, 1fr));
+    width: 100%;
+  }
+  .tool-row button {
+    padding: 10px 8px;
+  }
+  .tool-row button:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+  .lever,
+  .aircraft-select,
+  .tool-panel .comparison {
+    flex: 1 1 100%;
+    max-width: none;
+  }
+  .stage-zoom {
+    right: 8px;
+  }
+  /* Two aircraft need the whole stage; the hint would lie on the lower one. */
+  body:has(#comparison:not([hidden])) .model-note {
+    display: none;
+  }
+}
+@media (max-height: 560px) and (min-width: 560px) {
+  .hangar-large .hangar-tools {
+    padding-inline: 14px;
+    border-width: 0 0 0 1px;
+  }
+  .hangar-large .tool-tabs {
+    justify-self: stretch;
+  }
+  .hangar-large .tool-tabs button {
+    flex: 1 1 auto;
+    padding: 0 6px;
+    font-size: 13px;
+  }
+}
+
 /* What the pressed control does, the cabin and the next flights of the chosen aircraft (#407). */
 .hint-line {
   flex: 1 0 100%;
@@ -12561,18 +12540,6 @@ a.schedule-type,
 .hangar-large .model-wrap {
   min-height: 0;
 }
-.hangar-large .hangar-tools {
-  gap: 14px 24px;
-  margin: 0;
-  padding: 14px 24px 18px;
-  border-width: 1px 0 0;
-  border-radius: 0;
-}
-@media (min-width: 1100px) {
-  .hangar-large .hangar-tools {
-    grid-template-columns: auto auto minmax(160px, 1fr);
-  }
-}
 @media (max-width: 650px) {
   .hangar-top {
     flex-wrap: wrap;
@@ -12601,10 +12568,6 @@ a.schedule-type,
   }
   .hangar-large-tools {
     overflow-y: auto;
-  }
-  .hangar-large .hangar-tools {
-    grid-template-columns: minmax(0, 1fr);
-    border-width: 0 0 0 1px;
   }
 }
 

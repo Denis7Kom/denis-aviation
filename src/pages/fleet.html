@@ -155,6 +155,36 @@
             aria-label="Interactive stylized aircraft model"
           ></canvas>
           <div class="scan-line" aria-hidden="true"></div>
+          <div
+            class="stage-zoom"
+            role="group"
+            aria-label="Масштаб модели"
+            data-aria-ru="Масштаб модели"
+            data-aria-en="Aircraft zoom"
+            data-aria-it="Zoom del modello"
+          >
+            <button
+              type="button"
+              data-zoom="1.25"
+              aria-label="Приблизить"
+              data-aria-ru="Приблизить"
+              data-aria-en="Zoom in"
+              data-aria-it="Ingrandisci"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M5 12h14M12 5v14" />
+              </svg></button
+            ><button
+              type="button"
+              data-zoom="0.8"
+              aria-label="Отдалить"
+              data-aria-ru="Отдалить"
+              data-aria-en="Zoom out"
+              data-aria-it="Riduci"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /></svg>
+            </button>
+          </div>
           <span
             class="model-note"
             data-en="DRAG TO ROTATE / SCROLL OR PINCH TO ZOOM"
@@ -182,118 +212,166 @@
     </div>
     <div class="hangar-tools reveal">
       <div
-        class="mode-group"
-        role="group"
-        aria-label="Детали самолёта"
-        data-aria-ru="Детали самолёта"
-        data-aria-en="Aircraft details"
-        data-aria-it="Dettagli dell’aeromobile"
+        class="tool-tabs"
+        role="tablist"
+        aria-label="Управление моделью"
+        data-aria-ru="Управление моделью"
+        data-aria-en="Model controls"
+        data-aria-it="Comandi del modello"
       >
-        <button data-detail="all" aria-pressed="true">
-          <span data-en="OVERVIEW" data-it="PANORAMICA">ОБЩИЙ ВИД</span></button
-        ><button data-detail="cockpit" aria-pressed="false">
-          <span data-en="COCKPIT" data-it="CABINA">КАБИНА</span></button
-        ><button data-detail="wing" aria-pressed="false">
-          <span data-en="WING" data-it="ALA">КРЫЛО</span></button
-        ><button data-detail="engines" aria-pressed="false">
-          <span data-en="ENGINES" data-it="MOTORI">ДВИГАТЕЛИ</span></button
-        ><button data-detail="gear" aria-pressed="false">
-          <span data-en="LANDING GEAR" data-it="CARRELLO">ШАССИ</span>
+        <button
+          type="button"
+          role="tab"
+          id="tab-view"
+          data-tools="view"
+          aria-controls="tools-view"
+          aria-selected="true"
+          data-en="View"
+          data-it="Vista"
+        >
+          Вид</button
+        ><button
+          type="button"
+          role="tab"
+          id="tab-systems"
+          data-tools="systems"
+          aria-controls="tools-systems"
+          aria-selected="false"
+          tabindex="-1"
+          data-en="Controls"
+          data-it="Comandi"
+        >
+          Механика</button
+        ><button
+          type="button"
+          role="tab"
+          id="tab-compare"
+          data-tools="compare"
+          aria-controls="tools-compare"
+          aria-selected="false"
+          tabindex="-1"
+          data-en="Comparison"
+          data-it="Confronto"
+        >
+          Сравнение
         </button>
       </div>
-      <div
-        class="mode-group fixed-views"
-        role="group"
-        aria-label="Фиксированные виды"
-        data-aria-ru="Фиксированные виды"
-        data-aria-en="Fixed views"
-        data-aria-it="Viste fisse"
-      >
-        <button data-detail="side" aria-pressed="false">
-          <span data-en="SIDE" data-it="DI LATO">СБОКУ</span></button
-        ><button data-detail="top" aria-pressed="false">
-          <span data-en="TOP" data-it="DALL’ALTO">СВЕРХУ</span></button
-        ><button data-detail="front" aria-pressed="false">
-          <span data-en="FRONT" data-it="DI FRONTE">СПЕРЕДИ</span>
-        </button>
+      <div class="tool-panel" role="tabpanel" id="tools-view" aria-labelledby="tab-view">
+        <div
+          class="tool-row"
+          role="group"
+          aria-label="Самолёт целиком"
+          data-aria-ru="Самолёт целиком"
+          data-aria-en="Whole aircraft"
+          data-aria-it="Aereo intero"
+        >
+          <button data-detail="all" aria-pressed="true">
+            <span data-en="Overview" data-it="Panoramica">Общий</span></button
+          ><button data-detail="side" aria-pressed="false">
+            <span data-en="Side" data-it="Di lato">Сбоку</span></button
+          ><button data-detail="top" aria-pressed="false">
+            <span data-en="Top" data-it="Dall’alto">Сверху</span></button
+          ><button data-detail="front" aria-pressed="false">
+            <span data-en="Front" data-it="Di fronte">Спереди</span>
+          </button>
+        </div>
+        <div
+          class="tool-row"
+          role="group"
+          aria-label="Детали самолёта"
+          data-aria-ru="Детали самолёта"
+          data-aria-en="Aircraft details"
+          data-aria-it="Dettagli dell’aeromobile"
+        >
+          <button data-detail="cockpit" aria-pressed="false">
+            <span data-en="Cockpit" data-it="Cabina">Кабина</span></button
+          ><button data-detail="wing" aria-pressed="false">
+            <span data-en="Wing" data-it="Ala">Крыло</span></button
+          ><button data-detail="engines" aria-pressed="false">
+            <span data-en="Engines" data-it="Motori">Двигатели</span></button
+          ><button data-detail="gear" aria-pressed="false">
+            <span data-en="Landing gear" data-it="Carrello">Шасси</span>
+          </button>
+        </div>
       </div>
-      <label
-        ><span data-en="ZOOM" data-it="ZOOM">МАСШТАБ</span>
-        <input
-          id="model-zoom"
-          type="range"
-          min="80"
-          max="300"
-          value="100"
-          aria-label="Масштаб модели"
-          data-aria-ru="Масштаб модели"
-          data-aria-en="Aircraft zoom"
-          data-aria-it="Zoom del modello"
-      /></label>
       <div
-        class="aircraft-actions"
-        role="group"
-        aria-label="Механизация и огни"
-        data-aria-ru="Механизация и огни"
-        data-aria-en="Aircraft systems"
-        data-aria-it="Sistemi dell’aeromobile"
+        class="tool-panel"
+        role="tabpanel"
+        id="tools-systems"
+        aria-labelledby="tab-systems"
+        hidden
       >
-        <p class="hint-line" id="control-hint" role="status"></p>
-        <button id="gear-toggle" class="button" aria-pressed="false" aria-controls="aircraft">
-          <span class="control-name">ШАССИ</span><output>УБРАНЫ</output>
-        </button>
-        <button id="doors-toggle" class="button" aria-pressed="false" aria-controls="aircraft">
-          <span class="control-name">ДВЕРИ</span><output>ЗАКРЫТЫ</output>
-        </button>
-        <div class="surface-control">
-          <span class="surface-label" data-en="FLAPS" data-it="FLAP">ЗАКРЫЛКИ</span>
-          <div
-            id="flaps-choices"
-            class="surface-choices"
-            role="group"
-            aria-label="Положение закрылков"
-            data-aria-ru="Положение закрылков"
-            data-aria-en="Flap setting"
-            data-aria-it="Impostazione flap"
-          ></div>
+        <div
+          class="tool-row tool-switches"
+          role="group"
+          aria-label="Шасси, двери и огни"
+          data-aria-ru="Шасси, двери и огни"
+          data-aria-en="Gear, doors and lights"
+          data-aria-it="Carrello, porte e luci"
+        >
+          <button type="button" id="gear-toggle" aria-pressed="false" aria-controls="aircraft">
+            <span class="control-name">Шасси</span><output>убраны</output></button
+          ><button type="button" id="doors-toggle" aria-pressed="false" aria-controls="aircraft">
+            <span class="control-name">Двери</span><output>закрыты</output></button
+          ><button type="button" id="lights-toggle" aria-pressed="true" aria-controls="aircraft">
+            <span class="control-name">Огни</span><output>горят</output>
+          </button>
         </div>
-        <div class="surface-control">
-          <span class="surface-label" data-en="SPEEDBRAKES" data-it="AEROFRENI"
-            >ВОЗДУШНЫЕ ТОРМОЗА</span
-          >
-          <div
-            id="speedbrake-choices"
-            class="surface-choices"
-            role="group"
-            aria-label="Положение воздушных тормозов"
-            data-aria-ru="Положение воздушных тормозов"
-            data-aria-en="Speedbrake setting"
-            data-aria-it="Impostazione aerofreni"
-          >
-            <button type="button" data-speedbrake="0" aria-pressed="true">0</button
-            ><button type="button" data-speedbrake="0.5" aria-pressed="false">50%</button
-            ><button type="button" data-speedbrake="1" aria-pressed="false">FULL</button>
-          </div>
+        <div class="lever">
+          <label for="flaps-lever" data-en="Flaps" data-it="Flap">Закрылки</label
+          ><output id="flaps-output" for="flaps-lever">0</output
+          ><input
+            id="flaps-lever"
+            type="range"
+            min="0"
+            max="2"
+            step="1"
+            value="0"
+            aria-valuetext="0"
+            aria-controls="aircraft"
+          />
+          <div class="lever-steps" id="flaps-steps" aria-hidden="true"></div>
         </div>
-        <button id="lights-toggle" class="button" aria-pressed="true" aria-controls="aircraft">
-          <span class="control-name">ОГНИ</span>
-        </button>
+        <div class="lever">
+          <label for="speedbrake-lever" data-en="Speedbrakes" data-it="Aerofreni"
+            >Воздушные тормоза</label
+          ><output id="speedbrake-output" for="speedbrake-lever">0</output
+          ><input
+            id="speedbrake-lever"
+            type="range"
+            min="0"
+            max="2"
+            step="1"
+            value="0"
+            aria-valuetext="0"
+            aria-controls="aircraft"
+          />
+          <div class="lever-steps" id="speedbrake-steps" aria-hidden="true"></div>
+        </div>
+      </div>
+      <div
+        class="tool-panel"
+        role="tabpanel"
+        id="tools-compare"
+        aria-labelledby="tab-compare"
+        hidden
+      >
         <label class="aircraft-select"
-          ><span class="surface-label" data-en="COMPARE WITH" data-it="CONFRONTA CON"
-            >СРАВНИТЬ С</span
+          ><span data-en="Second aircraft" data-it="Secondo aereo">Второй самолёт</span
           ><select id="compare-with" aria-controls="aircraft comparison">
             <option value="">Не сравнивать</option>
           </select></label
         >
+        <table class="comparison" id="comparison" hidden>
+          <caption data-en="Comparison" data-it="Confronto">
+            Сравнение
+          </caption>
+          <thead></thead>
+          <tbody></tbody>
+        </table>
       </div>
+      <p class="hint-line" id="control-hint" role="status"></p>
     </div>
-    <table class="comparison" id="comparison" hidden>
-      <caption data-en="Comparison" data-it="Confronto">
-        Сравнение
-      </caption>
-      <thead></thead>
-      <tbody></tbody>
-    </table>
     <p class="airframe-signature" id="airframe-signature"></p>
     <figure class="aviation-photo fleet-photo fleet-photo-777">
       <img src="assets/gallery/moment-82.webp" alt="" loading="lazy" decoding="async" />
