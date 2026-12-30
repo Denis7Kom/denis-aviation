@@ -2981,6 +2981,18 @@ import {
     configureFlaps();
     levers.speedbrake.show(['0', '50%', '100%']);
   }
+  // A lever stays folded behind its button; opening one folds the other (DA-FR-401).
+  const leverButtons = $$('[data-lever]');
+  function openLever(button) {
+    const open = button.getAttribute('aria-expanded') !== 'true';
+    leverButtons.forEach((other) => {
+      const shown = other === button && open;
+      other.setAttribute('aria-expanded', String(shown));
+      $(`#${other.dataset.lever}-panel`).hidden = !shown;
+    });
+    if (open) hangarHint(button.dataset.lever);
+  }
+  leverButtons.forEach((button) => button.addEventListener('click', () => openLever(button)));
   $('#lights-toggle')?.addEventListener('click', () => {
     lightsOn = !lightsOn;
     hangarHint('lights');

@@ -304,22 +304,37 @@
         <div
           class="tool-row tool-switches"
           role="group"
-          aria-label="Шасси, двери и огни"
-          data-aria-ru="Шасси, двери и огни"
-          data-aria-en="Gear, doors and lights"
-          data-aria-it="Carrello, porte e luci"
+          aria-label="Механизмы самолёта"
+          data-aria-ru="Механизмы самолёта"
+          data-aria-en="Moving parts"
+          data-aria-it="Parti mobili"
         >
           <button type="button" id="gear-toggle" aria-pressed="false" aria-controls="aircraft">
             <span class="control-name">Шасси</span><output>убраны</output></button
           ><button type="button" id="doors-toggle" aria-pressed="false" aria-controls="aircraft">
             <span class="control-name">Двери</span><output>закрыты</output></button
           ><button type="button" id="lights-toggle" aria-pressed="true" aria-controls="aircraft">
-            <span class="control-name">Огни</span><output>горят</output>
+            <span class="control-name">Огни</span><output>горят</output></button
+          ><button
+            type="button"
+            data-lever="flaps"
+            aria-expanded="false"
+            aria-controls="flaps-panel"
+          >
+            <span data-en="Flaps" data-it="Flap">Закрылки</span>
+            <span class="lever-state" id="flaps-output">0</span></button
+          ><button
+            type="button"
+            data-lever="speedbrake"
+            aria-expanded="false"
+            aria-controls="speedbrake-panel"
+          >
+            <span data-en="Speedbrakes" data-it="Aerofreni">Воздушные тормоза</span>
+            <span class="lever-state" id="speedbrake-output">0</span>
           </button>
         </div>
-        <div class="lever">
+        <div class="lever" id="flaps-panel" hidden>
           <label for="flaps-lever" data-en="Flaps" data-it="Flap">Закрылки</label
-          ><output id="flaps-output" for="flaps-lever">0</output
           ><input
             id="flaps-lever"
             type="range"
@@ -332,10 +347,9 @@
           />
           <div class="lever-steps" id="flaps-steps" aria-hidden="true"></div>
         </div>
-        <div class="lever">
+        <div class="lever" id="speedbrake-panel" hidden>
           <label for="speedbrake-lever" data-en="Speedbrakes" data-it="Aerofreni"
             >Воздушные тормоза</label
-          ><output id="speedbrake-output" for="speedbrake-lever">0</output
           ><input
             id="speedbrake-lever"
             type="range"

@@ -20,6 +20,8 @@ for (const [i, name] of names.entries()) {
 for (const name of ['flaps', 'speedbrake']) {
   assert.match(page, new RegExp(`<label for="${name}-lever"`));
   assert.match(page, new RegExp(`id="${name}-lever"[^>]*type="range"`));
+  assert.match(page, new RegExp(`data-lever="${name}"\\s+aria-expanded="false"`));
+  assert.match(page, new RegExp(`<div class="lever" id="${name}-panel" hidden>`));
 }
 assert.equal(page.match(/data-zoom="/g).length, 2);
 
@@ -97,4 +99,24 @@ assert.deepEqual(moved, [0.4, 1], 'a press between the names moves nothing');
 assert.deepEqual(hints, ['flaps', 'flaps']);
 flaps.show(['0', '1', '2', '3', 'FULL']);
 assert.deepEqual([input.value, input.max, steps.children.length], ['0', '4', 5]);
+
+// A lever is folded behind its button and only one is open.
+const leverButtons = ['flaps', 'speedbrake'].map((name) => {
+  const button = Object.assign(node(), { dataset: { lever: name } });
+  button.getAttribute = (key) => button.attributes[key];
+  return button;
+});
+context.leverButtons = leverButtons;
+vm.runInContext(functionSource('openLever'), context);
+const folded = () => ['flaps', 'speedbrake'].map((name) => $(`#${name}-panel`).hidden);
+context.openLever(leverButtons[0]);
+assert.deepEqual(folded(), [false, true]);
+context.openLever(leverButtons[1]);
+assert.deepEqual(folded(), [true, false]);
+assert.deepEqual(
+  leverButtons.map((button) => button.attributes['aria-expanded']),
+  ['false', 'true'],
+);
+context.openLever(leverButtons[1]);
+assert.deepEqual(folded(), [true, true], 'a second press folds it');
 console.log('ok - hangar controls');
