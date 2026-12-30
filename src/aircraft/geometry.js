@@ -102,6 +102,7 @@ export function airframe(a) {
       CRJ7: {
         narrow: true,
         rear: true,
+        airstair: true,
         engine: 0.78,
         engineY: 0.42,
         engineScale: 0.6,
@@ -716,20 +717,10 @@ export function fuselageSection(a, z, theta = null, lift = 0) {
     function cheek(d, v) {
       let x = Math.sqrt(Math.max(0, 1 - v * v));
       if (b737 && v > 0 && d > 1.05 && d < 4.6) {
-        const section = [
-          [0, 1],
-          [0.35, 0.925],
-          [0.74, 0.64],
-          [0.94, 0.28],
-          [1, 0],
-        ];
-        let k = 1;
-        while (k < section.length - 1 && v > section[k][0]) k++;
-        const p = section[k - 1],
-          t = section[k],
-          f = (v - p[0]) / (t[0] - p[0]),
-          facet = p[1] + (t[1] - p[1]) * f;
-        x += (facet - x) * Math.min(1, (d - 1.05) / 0.55, (4.6 - d) / 1.0);
+        // The crown over the cockpit is flatter than a circle. The change is smooth in both
+        // directions, so that no edge shows in the paint (DA-FR-380).
+        const fade = Math.min(1, (d - 1.05) / 0.9, (4.6 - d) / 1.6);
+        x -= 0.36 * v ** 6 * Math.sqrt(1 - Math.min(1, v)) * fade * fade * (3 - 2 * fade);
       }
       if (b737 && v < -0.12) {
         // A narrower lower cargo lobe and a shallow floor-level waist give
@@ -759,28 +750,64 @@ export function fuselageSection(a, z, theta = null, lift = 0) {
             return [cheek(dd, vv) * s.radius, s.center + vv * s.radius * s.vertical, zz];
           }),
         );
-      const yy = q.center + v * q.radius * q.vertical;
+      // Inside a pane the skin is its flat seat. Around it the skin keeps the step of the nearest
+      // edge and loses it within REACH metres (DA-FR-380).
+      const REACH = 0.4,
+        yy = q.center + v * q.radius * q.vertical,
+        inside = xx;
+      let seat = null;
       for (const quad of spec.cockpitSeats)
         for (const ids of [
           [0, 1, 2],
           [0, 2, 3],
         ]) {
-          const [p, t, u] = ids.map((i) => quad[i]),
-            dy = t[1] - p[1],
-            dz = t[2] - p[2],
-            ey = u[1] - p[1],
-            ez = u[2] - p[2],
-            den = dy * ez - dz * ey;
+          const t = ids.map((i) => quad[i]);
+          if (
+            z < Math.min(t[0][2], t[1][2], t[2][2]) - REACH ||
+            z > Math.max(t[0][2], t[1][2], t[2][2]) + REACH ||
+            yy < Math.min(t[0][1], t[1][1], t[2][1]) - REACH ||
+            yy > Math.max(t[0][1], t[1][1], t[2][1]) + REACH
+          )
+            continue;
+          const [z0, y0] = [t[0][2], t[0][1]],
+            den = (t[1][1] - y0) * (t[2][2] - z0) - (t[1][2] - z0) * (t[2][1] - y0);
           if (Math.abs(den) < 1e-9) continue;
-          const b = ((yy - p[1]) * ez - (z - p[2]) * ey) / den,
-            c = (dy * (z - p[2]) - dz * (yy - p[1])) / den,
-            m = Math.min(1 - b - c, b, c);
-          if (m < -0.12) continue;
-          const target = p[0] + b * (t[0] - p[0]) + c * (u[0] - p[0]),
-            w = Math.min(1, 1 + m / 0.12),
-            blend = w * w * (3 - 2 * w);
-          if (target > 0) xx = Math.min(xx, xx + (target - xx) * blend);
+          const depth = (zz, y) => {
+            const b = ((y - y0) * (t[2][2] - z0) - (zz - z0) * (t[2][1] - y0)) / den,
+              c = ((t[1][1] - y0) * (zz - z0) - (t[1][2] - z0) * (y - y0)) / den;
+            return [b, c, t[0][0] + b * (t[1][0] - t[0][0]) + c * (t[2][0] - t[0][0])];
+          };
+          let [b, c, target] = depth(z, yy),
+            away = 0;
+          if (Math.min(1 - b - c, b, c) < 0) {
+            away = Infinity;
+            for (let i = 0; i < 3; i++) {
+              const e = t[i],
+                f = t[(i + 1) % 3],
+                dz = f[2] - e[2],
+                dy = f[1] - e[1],
+                k = Math.max(
+                  0,
+                  Math.min(1, ((z - e[2]) * dz + (yy - e[1]) * dy) / (dz * dz + dy * dy)),
+                ),
+                far = Math.hypot(z - e[2] - k * dz, yy - e[1] - k * dy);
+              if (far < away) {
+                away = far;
+                target = [e[2] + k * dz, e[1] + k * dy];
+              }
+            }
+            if (away >= REACH) continue;
+            const s = fuselageSection(a, target[0]),
+              vv = (target[1] - s.center) / (s.radius * s.vertical),
+              skin = cheek(target[0] + a.len / 2, Math.min(1, vv)) * s.radius;
+            // A share of the width and not a distance: near the crown the hull is narrow.
+            target = inside * Math.min(1, (depth(...target)[2] + 0.25) / (skin + 0.25));
+          }
+          if (away === 0) seat = Math.min(inside, target);
+          const w = 1 - away / REACH;
+          xx = Math.min(xx, inside + (target - inside) * w * w * (3 - 2 * w));
         }
+      xx = seat ?? xx;
     }
     return [(Math.sign(Math.cos(theta)) * xx * r) / q.radius, q.center + v * r * q.vertical, z];
   }
@@ -1135,7 +1162,8 @@ export function buildPlane(a, wireframe = false) {
         q = fuselageSection(a, z),
         v = Math.max(-0.999999, Math.min(0.999999, (p[1] - q.center) / (q.radius * q.vertical))),
         t = p[0] >= 0 ? Math.asin(v) : Math.PI - Math.asin(v),
-        e = 0.001;
+        // A wider step in the nose keeps the light even where the skin bends.
+        e = z + half < 4.8 ? 0.05 : 0.001;
       const l = surface(t - e, z),
         r = surface(t + e, z),
         b = surface(t, z - e),
@@ -1312,6 +1340,8 @@ export function buildPlane(a, wireframe = false) {
   for (let d = 0; d <= spec.noseLength; d += wireframe ? 0.7 : 0.32) stations.push(-half + d);
   for (let z = -half + spec.noseLength; z < half; z += wireframe ? 2.7 : 1.35) stations.push(z);
   if (b737) for (const d of [1.05, 1.4, 1.8, 2.2, 2.6, 3.2, 3.6, 4.6]) stations.push(-half + d);
+  const fineTo = b737 && !wireframe ? -half + 4.6 : -Infinity;
+  if (b737 && !wireframe) for (let d = 0.8; d < 4.6; d += 0.09) stations.push(-half + d);
   if (!wireframe && ['A339', 'A35K'].includes(a.code))
     for (let d = 0.9; d < (a.code === 'A339' ? 3.6 : 4.5); d += 0.1) stations.push(-half + d);
   for (const [from, to] of stripes)
@@ -1364,20 +1394,33 @@ export function buildPlane(a, wireframe = false) {
         }
       }
   } else {
-    for (let k = 1; k < stations.length; k++)
-      for (let j = 0; j < N; j++) {
-        const p = [
-          surface((j / N) * Math.PI * 2, stations[k - 1]),
-          surface((j / N) * Math.PI * 2, stations[k]),
-          surface(((j + 1) / N) * Math.PI * 2, stations[k]),
-          surface(((j + 1) / N) * Math.PI * 2, stations[k - 1]),
-        ];
+    // Four panels share a corner: a ring is calculated once and used on both of its sides.
+    const ringAt = (z, fine) => {
+      const count = N * fine,
+        points = Array.from({ length: count + 1 }, (_, j) => surface((j / count) * Math.PI * 2, z));
+      // The nose of the 737 has twice the panels; its last ring meets the coarser one without gaps.
+      if (fine === 2 && z >= fineTo - 1e-9)
+        for (let j = 1; j < count; j += 2)
+          points[j] = points[j - 1].map((v, i) => (v + points[j + 1][i]) / 2);
+      return { fine, points, normals: points.map(surfaceNormal) };
+    };
+    let ahead = null;
+    for (let k = 1; k < stations.length; k++) {
+      const fine = stations[k] <= fineTo + 1e-9 ? 2 : 1,
+        from = ahead?.fine === fine ? ahead : ringAt(stations[k - 1], fine),
+        to = ringAt(stations[k], fine);
+      ahead = to;
+      for (let j = 0; j < N * fine; j++) {
+        const corners = (key) => [from[key][j], to[key][j], to[key][j + 1], from[key][j + 1]],
+          p = corners('points').map((q) => [...q]);
         const d = (stations[k - 1] + stations[k]) / 2 + half,
           striped = stripes.some(([from, to]) => d > from && d < to);
-        add(p, striped ? GREEN : body, true, p.map(surfaceNormal));
+        add(p, striped ? GREEN : body, true, corners('normals'));
       }
+    }
   }
   const hull = faces.slice();
+  const doorways = [];
   if (airline === 'Lufthansa') {
     // A crane over the whole side, by photographs of D-AIFA and D-ABPU: two feathers ahead, the
     // body at the wing; the blue of the tail comes to a point between the figures.
@@ -3004,6 +3047,16 @@ export function buildPlane(a, wireframe = false) {
         cy = small && spec.narrow ? (spec.exitY ?? 0.85) : (spec.doorY ?? 0.53),
         glassY = small && spec.narrow ? cy + 0.17 : cy + 0.49,
         outline = rounded(z, cy, w, h, 0.16);
+      // The smaller exits stay shut: they are only for an emergency.
+      if (!small)
+        doorways.push({
+          outline,
+          sign,
+          at: skinPoint,
+          depth: 1.1,
+          move: spec.airstair && i === 0 && sign > 0 ? 'stairs' : 'slide',
+          reach: w + 0.2,
+        });
       skinStroke([...outline, outline[0]], outlineColor, 0.035, 0.052);
       skinPatch(rounded(z, glassY, 0.23, 0.33, 0.1, 3), [64, 83, 101], 0.071);
       skinPatch(rounded(z, glassY, 0.17, 0.26, 0.075, 3), [15, 39, 56], 0.085, 1);
@@ -3045,6 +3098,14 @@ export function buildPlane(a, wireframe = false) {
         const z = -half + d,
           c = spec.rear ? 0.5 : spec.narrow ? 0.66 : 1;
         const outline = rounded(z, -1.25 * c, 2.8 * c, 1.55 * c, 0.15);
+        doorways.push({
+          outline,
+          sign,
+          at: skinPoint,
+          depth: spec.narrow ? 1 : 1.6,
+          move: b737 ? 'inward' : 'upward',
+          cargo: true,
+        });
         skinStroke([...outline, outline[0]], outlineColor, 0.035, 0.055);
         skinPatch(rounded(z + 0.75 * c, -1.16 * c, 0.28, 0.12, 0.03), [71, 87, 105], 0.065);
       }
@@ -3673,6 +3734,147 @@ export function buildPlane(a, wireframe = false) {
     }
   }
 
+  // Doors (DA-FR-381): the skin inside the outline of a door, with its paint, letters and glass,
+  // becomes a leaf that moves. Behind it is a doorway, hidden as long as the leaf is shut.
+  const skin = new Set(hull);
+  for (const { outline, sign, at, depth, move, reach, cargo } of doorways) {
+    const zs = outline.map((q) => q[0]),
+      ys = outline.map((q) => q[1]),
+      [z0, z1, y0, y1] = [Math.min(...zs), Math.max(...zs), Math.min(...ys), Math.max(...ys)],
+      hinge = move === 'stairs' ? y0 : y1,
+      leaf = {
+        kind: 'door',
+        sign,
+        move,
+        reach,
+        pivot: [at(hinge, (z0 + z1) / 2, 0)[0], hinge],
+      };
+    if (!wireframe) {
+      const turn = Math.sign(
+          outline.reduce((sum, [z, y], i) => {
+            const [zz, yy] = outline[(i + 1) % outline.length];
+            return sum + z * yy - zz * y;
+          }, 0),
+        ),
+        leaves = new Map(),
+        kept = [];
+      for (const face of faces) {
+        const { p, normals, color, edge, material } = face;
+        if (
+          !(skin.has(face) || ['paint', 'decal'].includes(face.part?.kind)) ||
+          p[0][0] * sign < 0 ||
+          p.every((q) => q[2] < z0) ||
+          p.every((q) => q[2] > z1) ||
+          p.every((q) => q[1] < y0) ||
+          p.every((q) => q[1] > y1)
+        ) {
+          kept.push(face);
+          continue;
+        }
+        const piece = (ring, owner) => {
+          const next = {
+            p: ring.map((q) => q.slice(0, 3)),
+            color,
+            edge,
+            part: owner,
+            normals: normals && ring.map((q) => q.slice(3)),
+            material,
+          };
+          if (skin.has(face)) skin.add(next);
+          kept.push(next);
+        };
+        let ring = p.map((q, i) => [...q, ...(normals?.[i] ?? [])]);
+        const outside = [];
+        for (let i = 0; i < outline.length && ring.length > 2; i++) {
+          const [z, y] = outline[i],
+            [zz, yy] = outline[(i + 1) % outline.length],
+            side = (q) => turn * ((zz - z) * (q[1] - y) - (yy - y) * (q[2] - z)),
+            within = [],
+            beyond = [];
+          ring.forEach((q, k) => {
+            const w = ring[(k + 1) % ring.length],
+              from = side(q),
+              to = side(w);
+            (from >= 0 ? within : beyond).push(q);
+            if (from >= 0 !== to >= 0) {
+              const cut = q.map((v, m) => v + ((w[m] - v) * from) / (from - to));
+              within.push(cut);
+              beyond.push(cut);
+            }
+          });
+          if (beyond.length > 2) outside.push(beyond);
+          ring = within;
+        }
+        if (ring.length < 3) {
+          kept.push(face);
+          continue;
+        }
+        for (const rest of outside) piece(rest, face.part);
+        const marking = face.part?.marking;
+        if (!leaves.has(marking)) leaves.set(marking, { ...leaf, marking });
+        piece(ring, leaves.get(marking));
+      }
+      faces.length = 0;
+      for (const face of kept) faces.push(face);
+    }
+    // Long edges are divided, so that the rim and the lining follow the round hull.
+    const rim = outline.flatMap((q, i) => {
+        const w = outline[(i + 1) % outline.length],
+          steps = Math.ceil(Math.abs(w[1] - q[1]) / 0.3) || 1;
+        return Array.from({ length: steps }, (_, k) =>
+          q.map((v, m) => v + ((w[m] - v) * k) / steps),
+        );
+      }),
+      THICK = 0.12,
+      lining = cargo ? [150, 156, 160] : [214, 211, 203];
+    const around = (from, to, color) => {
+      for (let i = 0; i < rim.length; i++) {
+        const q = rim[i],
+          w = rim[(i + 1) % rim.length];
+        add([from(q), from(w), to(w), to(q)], color(q, w), false);
+      }
+    };
+    // Level strips over the whole outline.
+    const levels = [...new Set(rim.map((q) => q[1].toFixed(4)))].map(Number).sort((a, b) => a - b),
+      width = (y) => {
+        const cuts = outline.flatMap((q, i) => {
+          const w = outline[(i + 1) % outline.length];
+          if ((q[1] - y) * (w[1] - y) > 1e-9 || Math.abs(w[1] - q[1]) < 1e-9) return [];
+          return [q[0] + ((w[0] - q[0]) * (y - q[1])) / (w[1] - q[1])];
+        });
+        return cuts.length ? [Math.min(...cuts), Math.max(...cuts)] : [z0 + 0.16, z1 - 0.16];
+      };
+    const sheet = (point, color) => {
+      for (let i = 1; i < levels.length; i++) {
+        const [low, high] = [levels[i - 1], levels[i]],
+          [a0, a1] = width(low),
+          [b0, b1] = width(high);
+        if (high - low < 1e-3) continue;
+        add(
+          [point([a0, low]), point([a1, low]), point([b1, high]), point([b0, high])],
+          color(i),
+          false,
+        );
+      }
+    };
+    const outer = ([z, y]) => at(y, z, 0),
+      inner = ([z, y]) => at(y, z, -THICK);
+    part = leaf;
+    around(outer, inner, () => [168, 172, 174]);
+    if (!wireframe) {
+      sheet(inner, (i) => (move === 'stairs' && i % 2 ? [92, 98, 106] : lining));
+      part = null;
+      const far = Math.max(...rim.map((q) => Math.abs(outer(q)[0]))) - depth,
+        back = ([z, y]) => [sign * far, y, z];
+      around(outer, back, (q, w) => {
+        const flat = Math.abs(w[1] - q[1]) < 0.02 && q[1] < (y0 + y1) / 2;
+        return flat ? [92, 99, 108] : cargo ? [118, 124, 128] : [190, 186, 176];
+      });
+      sheet(back, () => (cargo ? [44, 49, 55] : [70, 76, 86]));
+    }
+    part = null;
+  }
+
   return faces;
 }
 
@@ -3699,7 +3901,13 @@ export function aircraftView(name, faces) {
       }
   // At zoom 1 the drawing shows at least 94 by 51 metres; the margin leaves room around it.
   const zoom = Math.min(80 / (high[across] - low[across]), 42 / (high[up] - low[up]));
-  return { angle, pitch, zoom, focus: low.map((v, i) => (v + high[i]) / 2) };
+  return {
+    angle,
+    pitch,
+    zoom,
+    focus: low.map((v, i) => (v + high[i]) / 2),
+    size: [high[across] - low[across], high[up] - low[up]],
+  };
 }
 
 /** Close views of one part. Focus and zoom come from the size of the aircraft (DA-FR-317). */
@@ -3741,4 +3949,35 @@ export function aircraftDetail(name, a) {
     default:
       return { angle: 26, pitch: 0.25, focus: [0, 0, 0], zoom: spec.narrow ? 1.45 : 1 };
   }
+}
+
+/**
+ * Two aircraft on one stage in the same scale (DA-FR-382). `sizes` holds the width and the height
+ * in metres that each of them needs in the chosen view. The stage is divided across or along,
+ * whichever shows them larger; a centre is given in shares of the stage.
+ */
+export function comparisonLayout({ width, height, sizes }) {
+  const across = Math.max(...sizes.map((q) => q[0])),
+    up = Math.max(...sizes.map((q) => q[1])),
+    scale = (columns, rows) =>
+      Math.min((width / columns) * (0.88 / across), (height / rows) * (0.76 / up)),
+    beside = scale(2, 1),
+    above = scale(1, 2);
+  return beside >= above
+    ? {
+        stacked: false,
+        scale: beside,
+        centres: [
+          [0.25, 0.5],
+          [0.75, 0.5],
+        ],
+      }
+    : {
+        stacked: true,
+        scale: above,
+        centres: [
+          [0.5, 0.27],
+          [0.5, 0.75],
+        ],
+      };
 }
