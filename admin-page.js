@@ -349,7 +349,7 @@
   var GAP = 14;
   var ROWS = ["front", "quiet", "last"];
   var range = (value, low, high) => Math.min(high, Math.max(low, value));
-  function drawDeck(source, { tall, width, close = false }) {
+  function drawDeck(source, { tall, width, close = false, measureOnly = false }) {
     const { plan: plan2, wing } = source;
     const parts = plan2.filter(({ cabin: cabin2 }) => cabin2);
     const wide = parts.some(({ letters }) => letters.split("/").length === 3);
@@ -392,6 +392,8 @@
     let depth = cabin + 90;
     if (tall) depth = width;
     else if (wing) depth = 2 * (half + engines.at(-1) + (wide ? 66 : 74));
+    const sheet = [tall ? width : length + 40, tall ? length + 44 : depth].map(Math.round);
+    if (measureOnly) return { width: sheet[0], height: sheet[1] };
     const point = (l2, a) => tall ? [width / 2 - a, l2 + 10] : [l2 + 8, depth / 2 + a];
     const at = (l2, a) => point(l2, a).map((value) => value.toFixed(1)).join(" ");
     const frame = (l0, l1, a0, a1) => {
@@ -647,7 +649,6 @@
       [0.78, "aircraft-top"],
       [1, "aircraft-side"]
     ];
-    const sheet = [tall ? width : length + 40, tall ? length + 44 : depth].map(Math.round);
     const svg = `<svg class="aircraft-drawing" viewBox="0 0 ${sheet.join(" ")}" width="${sheet[0]}" height="${sheet[1]}" aria-hidden="true"><defs>` + lit("aircraft-paint", paint) + lit("aircraft-metal-a", metal, tall) + lit("aircraft-metal-k", metal, !tall) + lit("aircraft-nacelle", nacelle) + `</defs><g class="aircraft-shell">${wings}<path class="aircraft-hull" fill="url(#aircraft-paint)" d="${hull}"/></g>${cockpit}${fin}${windows}${signs}${exits}${rooms}<g class="aircraft-numbers">${numbers}</g></svg>`;
     return { svg, seats, width: sheet[0], height: sheet[1] };
   }
@@ -2165,8 +2166,30 @@
     }
     return list;
   }
+  function createSeatMarker({ manifest = false, view = false } = {}) {
+    const previous = /* @__PURE__ */ new WeakMap();
+    return (button2, occupied, name, selected, takenLabel) => {
+      const old = previous.get(button2);
+      if (old && old.occupied === occupied && old.name === name && old.selected === selected && old.takenLabel === takenLabel)
+        return;
+      const shown = Boolean(name) && !manifest;
+      button2.disabled = occupied !== manifest && !shown;
+      button2.toggleAttribute("data-named", shown);
+      button2.toggleAttribute("data-initials", Boolean(name));
+      if (shown) button2.setAttribute("aria-disabled", "true");
+      else button2.removeAttribute("aria-disabled");
+      button2.lastElementChild.textContent = name ? initials(name) : button2.value.replace(/\d+/, "");
+      if (!view) button2.setAttribute("aria-pressed", String(selected));
+      button2.setAttribute(
+        "aria-label",
+        button2.dataset.about + (occupied ? ", " + (manifest ? name : takenLabel + (name ? ": " + name : "")) : "")
+      );
+      previous.set(button2, { occupied, name, selected, takenLabel });
+    };
+  }
   function createSeatMap(root2, choose, { manifest = false, view = false } = {}) {
     let buttons = [];
+    const markSeat = createSeatMarker({ manifest, view });
     let layout = null;
     let locale = "ru";
     let taken = /* @__PURE__ */ new Set();
@@ -2187,8 +2210,8 @@
       const source = caption ? decks[0] : decks.find((item) => item.deck === deck);
       drawnWidth = viewport.clientWidth;
       const page = drawnWidth || 1200;
-      const draw2 = (item, tall2) => drawDeck({ ...item, engines }, { tall: tall2, width: page, close: mouse.matches });
-      const tall = tallPage.matches || decks.some((item) => draw2(item, false).width > page);
+      const draw2 = (item, tall2, measureOnly = false) => drawDeck({ ...item, engines }, { tall: tall2, width: page, close: mouse.matches, measureOnly });
+      const tall = tallPage.matches || decks.some((item) => draw2(item, false, true).width > page);
       const { svg, seats, width, height } = draw2(source, tall);
       const aircraft = node("div", "aircraft");
       aircraft.dataset.view = tall ? "tall" : "wide";
@@ -2311,7 +2334,10 @@
       if (viewport?.clientWidth && viewport.clientWidth !== drawnWidth) redraw();
     }).observe(root2);
     function startAt(button2) {
-      for (const other of buttons) other.tabIndex = other === button2 ? 0 : -1;
+      for (const other of buttons) {
+        const index = other === button2 ? 0 : -1;
+        if (other.tabIndex !== index) other.tabIndex = index;
+      }
     }
     function showName(button2) {
       if (!bubble) return;
@@ -2330,26 +2356,19 @@
       if (manifest)
         for (const button2 of root2.querySelectorAll(".deck-switch button")) {
           const seats = deckSeats(layout.decks.find((item) => item.deck === button2.value));
-          button2.lastChild.textContent = labels[locale].occupied + ": " + seats.filter(({ id }) => taken.has(id)).length;
+          const count = labels[locale].occupied + ": " + seats.filter(({ id }) => taken.has(id)).length;
+          if (button2.lastChild.textContent !== count) button2.lastChild.textContent = count;
         }
       for (const button2 of buttons) {
         const occupied = taken.has(button2.value);
         const name = occupied ? taken.get(button2.value) : "";
-        const shown = Boolean(name) && !manifest;
-        button2.disabled = occupied !== manifest && !shown;
-        button2.toggleAttribute("data-named", shown);
-        button2.toggleAttribute("data-initials", Boolean(name));
-        if (shown) button2.setAttribute("aria-disabled", "true");
-        else button2.removeAttribute("aria-disabled");
-        button2.lastElementChild.textContent = name ? initials(name) : button2.value.replace(/\d+/, "");
-        if (!view) button2.setAttribute("aria-pressed", String(button2.value === chosen2));
-        button2.setAttribute(
-          "aria-label",
-          button2.dataset.about + (occupied ? ", " + (manifest ? name : labels[locale].taken + (name ? ": " + name : "")) : "")
-        );
+        markSeat(button2, occupied, name, !view && button2.value === chosen2, labels[locale].taken);
       }
       const key = root2.querySelector('.seat-swatch[data-kind="named"]')?.parentElement;
-      if (key) key.hidden = !Array.from(taken.values()).some(Boolean);
+      if (key) {
+        const hidden = !Array.from(taken.values()).some(Boolean);
+        if (key.hidden !== hidden) key.hidden = hidden;
+      }
       const free = buttons.filter((button2) => !button2.disabled && !button2.hasAttribute("data-named"));
       const start2 = free.find((button2) => button2.value === chosen2) ?? free[0];
       if (start2) startAt(start2);

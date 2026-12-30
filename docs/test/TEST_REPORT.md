@@ -151,3 +151,9 @@ Lighthouse, mobile, this branch after #416, local server with gzip, no video car
 | Requests | 100   | 1.5                        | 33           | 0            |
 
 Hangar and Routes draw in three dimensions, which the processor did here in place of a video card. One run differs from another by several points, in Hangar by up to 26. The layout shift of Home was up to 0.138 before the fix. A real phone was not measured.
+
+## Issue #495 — cabin drawing and seat refresh (2026-12-30)
+
+- TCS-BOOK-11/13/14: a dimension-only fit calculation agrees with the full drawing for 224 cases across twelve cabin templates, widths, orientations and pointer sizes. A separate local comparison with the previous main (a24ff8c) returned identical SVG, seat data and dimensions in all 224 cases.
+- Unchanged seat refresh has zero DOM writes in the instrumented seat-button test; changed selection, occupied/named/free states, manifest and hangar modes, and newly built buttons are covered. This is a mock of the DOM writes, not a browser timing.
+- Local Node 24.24 geometry-only measurement, width 1326 px, 60 iterations after warmup, median: A321 1.95 → 0.93 ms, A388 3.48 → 1.63 ms, B748 3.10 → 1.28 ms. No browser DOM construction, GPU, frame timing or real phone is measured here. No new claim about first-render latency in production.
