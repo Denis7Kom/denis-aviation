@@ -2,7 +2,7 @@
 
 Reference: DA-MAN · Version: 0.1.1 · Status: Draft
 
-This guide describes repository-supported behavior in version 3.11.1. Current deployment and exact UI text require browser verification. The future passenger system is not available merely because it appears in the specification.
+This guide describes repository-supported behavior in version 4.45.2. Current deployment and exact UI text require browser verification. Implemented passenger flows are described below; unreleased proposals and deployment acceptance remain separate.
 
 ## Visitors
 
@@ -32,9 +32,15 @@ Telegram alerts about new requests work: the owner confirmed the delivery on 21 
 
 The planner recognises the flight by its route and by the departure within 3 hours of the plan, then marks it «В полёте» and, after the arrival, «Завершён». A flight that has not departed 3 hours after the planned time becomes «Отменён». «Отменить рейс» does it at once; a published flight then stays in «Расписание» marked «Отменён» until its planned departure. Cancelling, completing and deleting need a second press.
 
-## Planned passenger workflow
+## Passenger workflow (4.45.2)
 
-After a separately approved implementation, passengers are expected to browse current or scheduled flights, select available class and seat from the automatic family configuration, review a fictional fare with full discount, obtain a ticket, and view their own journeys and loyalty data. Booking eligibility will be automatic through pushback subject to eligibility; no manual early closure. Only one seat per account per flight. Passenger identity is full name or nickname, with optional private email; confirmed ticket viewing is supported, self-service amendments/cancellation deferred. Administrators will view manifests and manage gate assignments. Future workflows are described in [product design](DPD.md); no passenger service or real payment is implied.
+1. Open Flights, view the published timetable and choose an eligible flight; the reservation block shows the available cabin.
+2. Select a free seat. Read seat facts, route and the fictional fare. Sign in with Google if needed, enter the passenger name and optional contact email, then issue the ticket. No real payment is made.
+3. Open the confirmed boarding pass; if the request times out, retry the same operation rather than creating another. The server rejects a duplicate account/flight reservation.
+4. Open Cabinet to retrieve the ticket, journeys and SkyClub statistics. Completion credits eligible journeys on the trusted service. Notification delivery depends on user preferences and provider availability.
+5. For a transfer itinerary, follow the next-flight action; only open flights can be reserved. Staff and administrator workflows remain authorized separately.
+
+Current menu: Flights, Hangar, Home, Routes, Simulation, search, language, Cabinet. The administrator uses the protected Admin page for the planner, manifest, gates, checklist, briefings, fleet, log, economy, vote, staff and passenger ranking controls. Access scope depends on the configured role; do not test privileged changes with a real passenger identity. For current deployment limits, see [CURRENT_BASELINE.md](CURRENT_BASELINE.md).
 
 ## Support and maintenance
 

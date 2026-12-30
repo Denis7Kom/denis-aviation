@@ -1,5 +1,7 @@
 # Repository and CI pipeline
 
+> **4.45.2 — current reference.** The code-check job runs npm run check (version, build equality, TS, formatting, all tests/*.cjs); documentation structure and trace completeness are included through tests/documentation.cjs. Existing Firestore and request-service jobs are unchanged. Deployment/version parity remains independent of CI; see [current baseline](CURRENT_BASELINE.md#operational-evidence).
+
 Reference: DA-PIPE · Version: 0.1.4 · Status: Review draft
 
 Reference implementation: repository baseline 3.11.1 / 60456ea5; current documentation branch checks recorded in [test report](test/TEST_REPORT.md). CI configuration was inspected in tracked workflows. GitHub reports main as protected, but the detailed branch-protection API returned 403 to this integration. Required owner review, deployment integration settings and live configuration have not been independently confirmed.

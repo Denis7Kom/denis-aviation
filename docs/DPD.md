@@ -1,5 +1,7 @@
 # Product design and interface specification
 
+> **4.45.2 — current reference.** Current navigation and actual page responsibilities are in [CURRENT_BASELINE.md](CURRENT_BASELINE.md#user-facing-implementation). The historical mockups and earlier navigation below are design records, not the released menu.
+
 Reference: DA-DPD · Version: 0.1.0 · Status: Draft
 
 Design scope describes the planned experience. It does not assert that these screens exist. [RAD](RAD.md) defines requirements; [SDD](SDD.md) defines architectural boundaries; [test strategy](TEST_STRATEGY.md) describes acceptance scenarios. Decisions on final route names, exact family seat layouts and visual assets remain open.

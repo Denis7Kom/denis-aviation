@@ -1,5 +1,7 @@
 # Roadmap and requirement traceability
 
+> **4.45.2 — current reference.** Current requirement-by-requirement evidence is in [IMPLEMENTATION_INVENTORY.md](IMPLEMENTATION_INVENTORY.md), including unknown or ambiguous statuses. The historical work packages below remain planning records rather than unqualified statements of current completion.
+
 Reference: DA-ROADMAP · Version: 0.1.1 · Status: Draft
 
 This is a planning document, not a claim that work has been implemented or tested. [RAD](RAD.md) distinguishes existing, partial and future requirements; [test strategy](TEST_STRATEGY.md) gives proposed scenarios. The work packages below are linked to open implementation issues where approved scope exists. Compare scope with existing work before opening any additional issue; do not create an issue for a feature already delivered.
@@ -199,3 +201,5 @@ Accessibility requirements DA-A11Y-01–10 and cases A11Y-01–10 extend DA-NFR-
 - Details of the aircraft in the hangar: DA-SC-235, 236 → DA-UC-90 → TCS-HANGAR-15 to 17, DA-FR-410 to 415; `src/aircraft/geometry.js`, `src/aircraft/livery-marks.js`, `aircraft-renderer.js`, `src/main.js`, `docs/FLEET.md`, `tests/aircraft-details.cjs`, `tests/aircraft-liveries.cjs`.
 
 - #488: DA-SC-231 → DA-UC-51, 19 → DA-FR-406, 189, 218 → TCS-OWNED-01 to 03. Code: src/booking/own-flights.js, src/booking/main.js, src/schedule/main.js, src/home/departures.js; automated: tests/own-flights.cjs. Real signed-in browser acceptance pending.
+
+- #499: TCS-GLASS-02, TCS-COLOUR-02 → tests/glass-hover.cjs; desktop and mobile Chromium fixture evidence; live acceptance pending.

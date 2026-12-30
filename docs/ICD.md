@@ -1,5 +1,7 @@
 # Interface control document
 
+> **4.45.2 — current reference.** Current implemented contracts: public GET /availability, /schedule, /fleet, /log, /pilot-hours, /vote and /leaderboard; token-authenticated /account, /tickets/{reference}, /quote, /reservations and admin endpoints. The exact method, validation, status and response shape are governed by [booking-service/worker.js](../booking-service/worker.js) and tests, not the old conceptual list below. See [public operational evidence](CURRENT_BASELINE.md#operational-evidence).
+
 Reference: DA-ICD · Version: 0.1.2 · Status: Draft  
 Baseline: 3.11.1 / 60456ea5. Future contracts are conceptual and are not implemented or approved API schemas.
 

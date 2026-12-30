@@ -1,5 +1,7 @@
 # Denis Aviation Flight Operations System (DA-FOS)
 
+> **4.45.2 — current reference.** The dated stage inventory below is preserved; the current release contains flight schedule, gates, tracking, log, checklist, briefing, fleet, economy and staff/member workflows. [Current baseline](CURRENT_BASELINE.md) records present code; stage-level operational acceptance still requires its own records.
+
 Reference: DA-FOS · Version: 0.2.12 · Status: Draft · Issues: #300, #307, #317, #319, #321, #323, #325, #327, #329, #331
 
 DA-FOS is the next large stage of Denis Aviation: one operating system of the airline that joins the personal flight planner, the schedule, pre-booking, the fleet, pre-flight preparation and pilot analytics. The existing Live Flight, the booking service and SkyClub become its components and are not rewritten. Requirement: DA-FR-182 in [RAD](RAD.md).
