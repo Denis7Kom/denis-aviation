@@ -242,6 +242,9 @@
         <button id="gear-toggle" class="button" aria-pressed="false" aria-controls="aircraft">
           <span class="control-name">ШАССИ</span><output>УБРАНЫ</output>
         </button>
+        <button id="doors-toggle" class="button" aria-pressed="false" aria-controls="aircraft">
+          <span class="control-name">ДВЕРИ</span><output>ЗАКРЫТЫ</output>
+        </button>
         <div class="surface-control">
           <span class="surface-label" data-en="FLAPS" data-it="FLAP">ЗАКРЫЛКИ</span>
           <div
@@ -275,8 +278,22 @@
         <button id="lights-toggle" class="button" aria-pressed="true" aria-controls="aircraft">
           <span class="control-name">ОГНИ</span>
         </button>
+        <label class="aircraft-select"
+          ><span class="surface-label" data-en="COMPARE WITH" data-it="CONFRONTA CON"
+            >СРАВНИТЬ С</span
+          ><select id="compare-with" aria-controls="aircraft comparison">
+            <option value="">Не сравнивать</option>
+          </select></label
+        >
       </div>
     </div>
+    <table class="comparison" id="comparison" hidden>
+      <caption data-en="Comparison" data-it="Confronto">
+        Сравнение
+      </caption>
+      <thead></thead>
+      <tbody></tbody>
+    </table>
     <p class="airframe-signature" id="airframe-signature"></p>
     <figure class="aviation-photo fleet-photo fleet-photo-777">
       <img src="assets/gallery/moment-82.webp" alt="" loading="lazy" decoding="async" />

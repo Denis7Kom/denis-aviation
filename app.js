@@ -948,8 +948,16 @@
     { code: "A332", name: "Airbus A330-200", len: 58.8, span: 60.3, r: 2.82, winglet: 1.4 },
     { code: "B738", name: "Boeing 737-800", len: 39.47, span: 35.8, r: 1.88, winglet: 2.4 },
     { code: "E190", name: "Embraer E190", len: 36.24, span: 28.72, r: 1.505, winglet: 1.9 },
-    // The published 32.3 m reach to the tips of the tailplane; the fuselage is about a metre shorter.
-    { code: "CRJ7", name: "Bombardier CRJ700ER", len: 31.2, span: 23.24, r: 1.345, winglet: 1.6 }
+    // `overall` is the published length to the tips of the tailplane; the fuselage is shorter.
+    {
+      code: "CRJ7",
+      name: "Bombardier CRJ700ER",
+      len: 31.2,
+      overall: 32.3,
+      span: 23.24,
+      r: 1.345,
+      winglet: 1.6
+    }
   ];
   var hangarIndex = (index) => fleet[index]?.next ?? (fleet[index] ? index : 0);
 
@@ -1746,6 +1754,16 @@
       en: "Lights. Red on the left wing and green on the right show others which way the aircraft flies. White flashes make it visible from afar.",
       it: "Luci. La rossa sull’ala sinistra e la verde sulla destra mostrano agli altri la direzione di volo. I lampi bianchi lo rendono visibile da lontano."
     },
+    doors: {
+      ru: "Двери. Их открывают на стоянке: слева входят пассажиры, справа грузят питание и багаж. Запасные выходы у крыла остаются закрытыми.",
+      en: "Doors. They open on the stand: passengers board on the left, catering and bags go in on the right. The emergency exits at the wing stay shut.",
+      it: "Porte. Si aprono in piazzola: a sinistra salgono i passeggeri, a destra si caricano pasti e bagagli. Le uscite di emergenza sull’ala restano chiuse."
+    },
+    compare: {
+      ru: "Сравнение. Оба самолёта стоят в одном масштабе, рычаги двигают сразу оба. Размеры в таблице под моделью.",
+      en: "Comparison. Both aircraft stand in the same scale, and the controls move both. The figures are in the table under the model.",
+      it: "Confronto. I due aerei sono nella stessa scala e i comandi li muovono entrambi. Le misure sono nella tabella sotto il modello."
+    },
     start: {
       ru: "Нажмите любой рычаг: модель покажет движение, а здесь появится, зачем он нужен.",
       en: "Press any control: the model shows the movement and this line says what it is for.",
@@ -2037,6 +2055,7 @@
         CRJ7: {
           narrow: true,
           rear: true,
+          airstair: true,
           engine: 0.78,
           engineY: 0.42,
           engineScale: 0.6,
@@ -2595,17 +2614,8 @@
       let cheek = function(d3, v2) {
         let x = Math.sqrt(Math.max(0, 1 - v2 * v2));
         if (b737 && v2 > 0 && d3 > 1.05 && d3 < 4.6) {
-          const section = [
-            [0, 1],
-            [0.35, 0.925],
-            [0.74, 0.64],
-            [0.94, 0.28],
-            [1, 0]
-          ];
-          let k = 1;
-          while (k < section.length - 1 && v2 > section[k][0]) k++;
-          const p = section[k - 1], t2 = section[k], f = (v2 - p[0]) / (t2[0] - p[0]), facet = p[1] + (t2[1] - p[1]) * f;
-          x += (facet - x) * Math.min(1, (d3 - 1.05) / 0.55, (4.6 - d3) / 1);
+          const fade = Math.min(1, (d3 - 1.05) / 0.9, (4.6 - d3) / 1.6);
+          x -= 0.36 * v2 ** 6 * Math.sqrt(1 - Math.min(1, v2)) * fade * fade * (3 - 2 * fade);
         }
         if (b737 && v2 < -0.12) {
           const axial = Math.max(0, Math.min(1, (d3 - 4.6) / 2, (a.len - 6.13 - d3) / 3)), t2 = Math.min(1, (-v2 - 0.12) / 0.88);
@@ -2628,19 +2638,44 @@
               return [cheek(dd, vv) * s2.radius, s2.center + vv * s2.radius * s2.vertical, zz];
             })
           );
-        const yy = q.center + v * q.radius * q.vertical;
+        const REACH = 0.4, yy = q.center + v * q.radius * q.vertical, inside = xx;
+        let seat = null;
         for (const quad of spec2.cockpitSeats)
           for (const ids of [
             [0, 1, 2],
             [0, 2, 3]
           ]) {
-            const [p, t2, u] = ids.map((i) => quad[i]), dy = t2[1] - p[1], dz = t2[2] - p[2], ey = u[1] - p[1], ez = u[2] - p[2], den = dy * ez - dz * ey;
+            const t2 = ids.map((i) => quad[i]);
+            if (z < Math.min(t2[0][2], t2[1][2], t2[2][2]) - REACH || z > Math.max(t2[0][2], t2[1][2], t2[2][2]) + REACH || yy < Math.min(t2[0][1], t2[1][1], t2[2][1]) - REACH || yy > Math.max(t2[0][1], t2[1][1], t2[2][1]) + REACH)
+              continue;
+            const [z0, y0] = [t2[0][2], t2[0][1]], den = (t2[1][1] - y0) * (t2[2][2] - z0) - (t2[1][2] - z0) * (t2[2][1] - y0);
             if (Math.abs(den) < 1e-9) continue;
-            const b = ((yy - p[1]) * ez - (z - p[2]) * ey) / den, c = (dy * (z - p[2]) - dz * (yy - p[1])) / den, m = Math.min(1 - b - c, b, c);
-            if (m < -0.12) continue;
-            const target = p[0] + b * (t2[0] - p[0]) + c * (u[0] - p[0]), w = Math.min(1, 1 + m / 0.12), blend = w * w * (3 - 2 * w);
-            if (target > 0) xx = Math.min(xx, xx + (target - xx) * blend);
+            const depth = (zz, y) => {
+              const b2 = ((y - y0) * (t2[2][2] - z0) - (zz - z0) * (t2[2][1] - y0)) / den, c2 = ((t2[1][1] - y0) * (zz - z0) - (t2[1][2] - z0) * (y - y0)) / den;
+              return [b2, c2, t2[0][0] + b2 * (t2[1][0] - t2[0][0]) + c2 * (t2[2][0] - t2[0][0])];
+            };
+            let [b, c, target] = depth(z, yy), away = 0;
+            if (Math.min(1 - b - c, b, c) < 0) {
+              away = Infinity;
+              for (let i = 0; i < 3; i++) {
+                const e = t2[i], f = t2[(i + 1) % 3], dz = f[2] - e[2], dy = f[1] - e[1], k = Math.max(
+                  0,
+                  Math.min(1, ((z - e[2]) * dz + (yy - e[1]) * dy) / (dz * dz + dy * dy))
+                ), far = Math.hypot(z - e[2] - k * dz, yy - e[1] - k * dy);
+                if (far < away) {
+                  away = far;
+                  target = [e[2] + k * dz, e[1] + k * dy];
+                }
+              }
+              if (away >= REACH) continue;
+              const s2 = fuselageSection(a, target[0]), vv = (target[1] - s2.center) / (s2.radius * s2.vertical), skin = cheek(target[0] + a.len / 2, Math.min(1, vv)) * s2.radius;
+              target = inside * Math.min(1, (depth(...target)[2] + 0.25) / (skin + 0.25));
+            }
+            if (away === 0) seat = Math.min(inside, target);
+            const w = 1 - away / REACH;
+            xx = Math.min(xx, inside + (target - inside) * w * w * (3 - 2 * w));
           }
+        xx = seat ?? xx;
       }
       return [Math.sign(Math.cos(theta)) * xx * r / q.radius, q.center + v * r * q.vertical, z];
     }
@@ -2889,7 +2924,7 @@
     }
     function surfaceNormal(p) {
       if (b737) {
-        const z2 = p[2], q = fuselageSection(a, z2), v = Math.max(-0.999999, Math.min(0.999999, (p[1] - q.center) / (q.radius * q.vertical))), t = p[0] >= 0 ? Math.asin(v) : Math.PI - Math.asin(v), e = 1e-3;
+        const z2 = p[2], q = fuselageSection(a, z2), v = Math.max(-0.999999, Math.min(0.999999, (p[1] - q.center) / (q.radius * q.vertical))), t = p[0] >= 0 ? Math.asin(v) : Math.PI - Math.asin(v), e = z2 + half < 4.8 ? 0.05 : 1e-3;
         const l = surface(t - e, z2), r2 = surface(t + e, z2), b = surface(t, z2 - e), f = surface(t, z2 + e), u = r2.map((v2, i) => v2 - l[i]), w = f.map((v2, i) => v2 - b[i]);
         const n = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]], len = Math.hypot(...n) || 1;
         return n.map((v2) => v2 / len);
@@ -3041,6 +3076,8 @@
     for (let d = 0; d <= spec.noseLength; d += wireframe ? 0.7 : 0.32) stations.push(-half + d);
     for (let z = -half + spec.noseLength; z < half; z += wireframe ? 2.7 : 1.35) stations.push(z);
     if (b737) for (const d of [1.05, 1.4, 1.8, 2.2, 2.6, 3.2, 3.6, 4.6]) stations.push(-half + d);
+    const fineTo = b737 && !wireframe ? -half + 4.6 : -Infinity;
+    if (b737 && !wireframe) for (let d = 0.8; d < 4.6; d += 0.09) stations.push(-half + d);
     if (!wireframe && ["A339", "A35K"].includes(a.code))
       for (let d = 0.9; d < (a.code === "A339" ? 3.6 : 4.5); d += 0.1) stations.push(-half + d);
     for (const [from, to] of stripes)
@@ -3083,19 +3120,26 @@
           }
         }
     } else {
-      for (let k = 1; k < stations.length; k++)
-        for (let j = 0; j < N; j++) {
-          const p = [
-            surface(j / N * Math.PI * 2, stations[k - 1]),
-            surface(j / N * Math.PI * 2, stations[k]),
-            surface((j + 1) / N * Math.PI * 2, stations[k]),
-            surface((j + 1) / N * Math.PI * 2, stations[k - 1])
-          ];
-          const d = (stations[k - 1] + stations[k]) / 2 + half, striped = stripes.some(([from, to]) => d > from && d < to);
-          add(p, striped ? GREEN : body, true, p.map(surfaceNormal));
+      const ringAt = (z, fine) => {
+        const count = N * fine, points = Array.from({ length: count + 1 }, (_, j) => surface(j / count * Math.PI * 2, z));
+        if (fine === 2 && z >= fineTo - 1e-9)
+          for (let j = 1; j < count; j += 2)
+            points[j] = points[j - 1].map((v, i) => (v + points[j + 1][i]) / 2);
+        return { fine, points, normals: points.map(surfaceNormal) };
+      };
+      let ahead = null;
+      for (let k = 1; k < stations.length; k++) {
+        const fine = stations[k] <= fineTo + 1e-9 ? 2 : 1, from = ahead?.fine === fine ? ahead : ringAt(stations[k - 1], fine), to = ringAt(stations[k], fine);
+        ahead = to;
+        for (let j = 0; j < N * fine; j++) {
+          const corners = (key) => [from[key][j], to[key][j], to[key][j + 1], from[key][j + 1]], p = corners("points").map((q) => [...q]);
+          const d = (stations[k - 1] + stations[k]) / 2 + half, striped = stripes.some(([from2, to2]) => d > from2 && d < to2);
+          add(p, striped ? GREEN : body, true, corners("normals"));
         }
+      }
     }
     const hull = faces.slice();
+    const doorways = [];
     if (airline === "Lufthansa") {
       const white = [242, 244, 246];
       for (const shape2 of [
@@ -4471,6 +4515,15 @@
       marking = "exit";
       for (const [i, d] of spec.doors.entries()) {
         const z2 = -half + d, small = Boolean(spec.exits?.includes(i)), w = small ? spec.narrow ? 0.75 : 0.92 : spec.narrow ? 0.86 : 1.06, h = small ? spec.narrow ? 0.92 : 1.65 : spec.narrow ? 1.8 : 1.96, cy = small && spec.narrow ? spec.exitY ?? 0.85 : spec.doorY ?? 0.53, glassY = small && spec.narrow ? cy + 0.17 : cy + 0.49, outline = rounded(z2, cy, w, h, 0.16);
+        if (!small)
+          doorways.push({
+            outline,
+            sign,
+            at: skinPoint,
+            depth: 1.1,
+            move: spec.airstair && i === 0 && sign > 0 ? "stairs" : "slide",
+            reach: w + 0.2
+          });
         skinStroke([...outline, outline[0]], outlineColor, 0.035, 0.052);
         skinPatch(rounded(z2, glassY, 0.23, 0.33, 0.1, 3), [64, 83, 101], 0.071);
         skinPatch(rounded(z2, glassY, 0.17, 0.26, 0.075, 3), [15, 39, 56], 0.085, 1);
@@ -4508,6 +4561,14 @@
         for (const d of spec.cargo || (spec.narrow ? b737 ? [8.4, 22.5] : [9.1, 32] : [spec.doors[1] - 4, a.len - 20])) {
           const z2 = -half + d, c = spec.rear ? 0.5 : spec.narrow ? 0.66 : 1;
           const outline = rounded(z2, -1.25 * c, 2.8 * c, 1.55 * c, 0.15);
+          doorways.push({
+            outline,
+            sign,
+            at: skinPoint,
+            depth: spec.narrow ? 1 : 1.6,
+            move: b737 ? "inward" : "upward",
+            cargo: true
+          });
           skinStroke([...outline, outline[0]], outlineColor, 0.035, 0.055);
           skinPatch(rounded(z2 + 0.75 * c, -1.16 * c, 0.28, 0.12, 0.03), [71, 87, 105], 0.065);
         }
@@ -5015,6 +5076,115 @@
         part = null;
       }
     }
+    const skin = new Set(hull);
+    for (const { outline, sign, at, depth, move, reach, cargo } of doorways) {
+      const zs = outline.map((q) => q[0]), ys = outline.map((q) => q[1]), [z0, z1, y0, y1] = [Math.min(...zs), Math.max(...zs), Math.min(...ys), Math.max(...ys)], hinge = move === "stairs" ? y0 : y1, leaf = {
+        kind: "door",
+        sign,
+        move,
+        reach,
+        pivot: [at(hinge, (z0 + z1) / 2, 0)[0], hinge]
+      };
+      if (!wireframe) {
+        const turn = Math.sign(
+          outline.reduce((sum, [z, y], i) => {
+            const [zz, yy] = outline[(i + 1) % outline.length];
+            return sum + z * yy - zz * y;
+          }, 0)
+        ), leaves = /* @__PURE__ */ new Map(), kept = [];
+        for (const face of faces) {
+          const { p, normals, color, edge, material } = face;
+          if (!(skin.has(face) || ["paint", "decal"].includes(face.part?.kind)) || p[0][0] * sign < 0 || p.every((q) => q[2] < z0) || p.every((q) => q[2] > z1) || p.every((q) => q[1] < y0) || p.every((q) => q[1] > y1)) {
+            kept.push(face);
+            continue;
+          }
+          const piece = (ring2, owner) => {
+            const next = {
+              p: ring2.map((q) => q.slice(0, 3)),
+              color,
+              edge,
+              part: owner,
+              normals: normals && ring2.map((q) => q.slice(3)),
+              material
+            };
+            if (skin.has(face)) skin.add(next);
+            kept.push(next);
+          };
+          let ring = p.map((q, i) => [...q, ...normals?.[i] ?? []]);
+          const outside = [];
+          for (let i = 0; i < outline.length && ring.length > 2; i++) {
+            const [z, y] = outline[i], [zz, yy] = outline[(i + 1) % outline.length], side = (q) => turn * ((zz - z) * (q[1] - y) - (yy - y) * (q[2] - z)), within = [], beyond = [];
+            ring.forEach((q, k) => {
+              const w = ring[(k + 1) % ring.length], from = side(q), to = side(w);
+              (from >= 0 ? within : beyond).push(q);
+              if (from >= 0 !== to >= 0) {
+                const cut = q.map((v, m) => v + (w[m] - v) * from / (from - to));
+                within.push(cut);
+                beyond.push(cut);
+              }
+            });
+            if (beyond.length > 2) outside.push(beyond);
+            ring = within;
+          }
+          if (ring.length < 3) {
+            kept.push(face);
+            continue;
+          }
+          for (const rest of outside) piece(rest, face.part);
+          const marking = face.part?.marking;
+          if (!leaves.has(marking)) leaves.set(marking, { ...leaf, marking });
+          piece(ring, leaves.get(marking));
+        }
+        faces.length = 0;
+        for (const face of kept) faces.push(face);
+      }
+      const rim = outline.flatMap((q, i) => {
+        const w = outline[(i + 1) % outline.length], steps = Math.ceil(Math.abs(w[1] - q[1]) / 0.3) || 1;
+        return Array.from(
+          { length: steps },
+          (_, k) => q.map((v, m) => v + (w[m] - v) * k / steps)
+        );
+      }), THICK = 0.12, lining = cargo ? [150, 156, 160] : [214, 211, 203];
+      const around = (from, to, color) => {
+        for (let i = 0; i < rim.length; i++) {
+          const q = rim[i], w = rim[(i + 1) % rim.length];
+          add([from(q), from(w), to(w), to(q)], color(q, w), false);
+        }
+      };
+      const levels = [...new Set(rim.map((q) => q[1].toFixed(4)))].map(Number).sort((a2, b) => a2 - b), width = (y) => {
+        const cuts = outline.flatMap((q, i) => {
+          const w = outline[(i + 1) % outline.length];
+          if ((q[1] - y) * (w[1] - y) > 1e-9 || Math.abs(w[1] - q[1]) < 1e-9) return [];
+          return [q[0] + (w[0] - q[0]) * (y - q[1]) / (w[1] - q[1])];
+        });
+        return cuts.length ? [Math.min(...cuts), Math.max(...cuts)] : [z0 + 0.16, z1 - 0.16];
+      };
+      const sheet = (point, color) => {
+        for (let i = 1; i < levels.length; i++) {
+          const [low, high] = [levels[i - 1], levels[i]], [a0, a1] = width(low), [b0, b1] = width(high);
+          if (high - low < 1e-3) continue;
+          add(
+            [point([a0, low]), point([a1, low]), point([b1, high]), point([b0, high])],
+            color(i),
+            false
+          );
+        }
+      };
+      const outer = ([z, y]) => at(y, z, 0), inner = ([z, y]) => at(y, z, -THICK);
+      part = leaf;
+      around(outer, inner, () => [168, 172, 174]);
+      if (!wireframe) {
+        sheet(inner, (i) => move === "stairs" && i % 2 ? [92, 98, 106] : lining);
+        part = null;
+        const far = Math.max(...rim.map((q) => Math.abs(outer(q)[0]))) - depth, back = ([z, y]) => [sign * far, y, z];
+        around(outer, back, (q, w) => {
+          const flat = Math.abs(w[1] - q[1]) < 0.02 && q[1] < (y0 + y1) / 2;
+          return flat ? [92, 99, 108] : cargo ? [118, 124, 128] : [190, 186, 176];
+        });
+        sheet(back, () => cargo ? [44, 49, 55] : [70, 76, 86]);
+      }
+      part = null;
+    }
     return faces;
   }
   function smoothStep(t) {
@@ -5036,7 +5206,13 @@
           high[i] = Math.max(high[i], point[i]);
         }
     const zoom = Math.min(80 / (high[across] - low[across]), 42 / (high[up] - low[up]));
-    return { angle: angle2, pitch, zoom, focus: low.map((v, i) => (v + high[i]) / 2) };
+    return {
+      angle: angle2,
+      pitch,
+      zoom,
+      focus: low.map((v, i) => (v + high[i]) / 2),
+      size: [high[across] - low[across], high[up] - low[up]]
+    };
   }
   function aircraftDetail(name, a) {
     const spec = airframe(a), { stations } = wingGeometry(a), tip = stations.at(-1);
@@ -5074,6 +5250,24 @@
         return { angle: 26, pitch: 0.25, focus: [0, 0, 0], zoom: spec.narrow ? 1.45 : 1 };
     }
   }
+  function comparisonLayout({ width, height, sizes }) {
+    const across = Math.max(...sizes.map((q) => q[0])), up = Math.max(...sizes.map((q) => q[1])), scale = (columns, rows) => Math.min(width / columns * (0.88 / across), height / rows * (0.76 / up)), beside = scale(2, 1), above = scale(1, 2);
+    return beside >= above ? {
+      stacked: false,
+      scale: beside,
+      centres: [
+        [0.25, 0.5],
+        [0.75, 0.5]
+      ]
+    } : {
+      stacked: true,
+      scale: above,
+      centres: [
+        [0.5, 0.27],
+        [0.5, 0.75]
+      ]
+    };
+  }
 
   // src/main.js
   (() => {
@@ -5093,7 +5287,7 @@
     const airportView = { latitude: 40.3, longitude: 37.4125 }, routeView = { latitude: 0, longitude: 0 };
     let flightIndex = 0, routeProgress = 0, routePlaying = false, routeInView = false, routeManualPause = false, routeArrivalHold = 0;
     let fanAngle = 0, fanSpeed = 0, systemsClock = 0, lightsOn = true;
-    let gearDown = false, gearPosition = 0, flapTarget = 0, flapPosition = 0, speedbrakeTarget = 0, speedbrakePosition = 0, autoTurnResume = 0, detail = "all", zoom = 1, visualZoom = 1, visualFocus = [0, 0, 0], visualAngle = 26 * D;
+    let gearDown = false, gearPosition = 0, flapTarget = 0, flapPosition = 0, speedbrakeTarget = 0, speedbrakePosition = 0, doorsOpen = false, doorPosition = 0, otherIndex = null, otherFocus = [0, 0, 0], autoTurnResume = 0, detail = "all", zoom = 1, visualZoom = 1, visualFocus = [0, 0, 0], visualAngle = 26 * D;
     let pitch = 0, targetPitch = 0, airspeed = 250, targetSpeed = 250, altitude = 12e3, heading = 280, verticalSpeed = 0;
     let simRate = 1, ownEast = 0, ownNorth = 0, trailClock = 0, radarRange = 5;
     const radarTraffic = [
@@ -5318,8 +5512,8 @@
       renderNetwork();
     }
     function modelText() {
-      const a = fleet[aircraftIndex];
-      $("#airframe-signature").textContent = lang === "it" ? {
+      const a = fleet[aircraftIndex], other = fleet[otherIndex];
+      const signature = (a2) => lang === "it" ? {
         B77W: "Estremità alari allungate · Grandi gondole GE90 · Carrelli principali a 6 ruote",
         A339: "Winglet raccordati · Trent 7000 · Carrelli principali a 4 ruote",
         A333: "Winglet angolati · Gondole sottili · Carrelli principali a 4 ruote",
@@ -5330,13 +5524,58 @@
         E190: "Quattro posti per fila · CF34-10E sotto l’ala · Winglet angolati",
         CRJ7: "Motori CF34-8C in coda · Impennaggio a T · Winglet",
         A321: "Fusoliera allungata · CFM56 · Quattro coppie di porte · Wingtip fence"
-      }[a.code] : airframe(a)[lang];
+      }[a2.code] : airframe(a2)[lang];
+      $("#airframe-signature").textContent = other ? [a, other].map((q) => shortName(q) + ": " + signature(q)).join("\n") : signature(a);
       $("#model-description").textContent = a.name + " · " + (lang !== "ru" ? lang === "it" ? "Aereo preferito" : "Favourite aircraft" : "Один из моих фаворитов");
       const number = $(`[data-aircraft="${aircraftIndex}"] > span`).textContent;
-      $("#model-index").textContent = a.code + " / " + number;
+      $("#model-index").textContent = a.code + " / " + (other ? other.code : number);
       $("#aircraft").setAttribute(
         "aria-label",
-        (lang !== "ru" ? lang === "it" ? "Modello stilizzato: " : "Stylized model: " : "Стилизованная модель: ") + a.name
+        (lang !== "ru" ? lang === "it" ? "Modello stilizzato: " : "Stylized model: " : "Стилизованная модель: ") + [a, ...other ? [other] : []].map((q) => q.name).join(" + ")
+      );
+      comparisonTable();
+    }
+    const shortName = ({ name }) => name.slice(name.indexOf(" ") + 1);
+    function metres(value) {
+      const digits = { minimumFractionDigits: 1, maximumFractionDigits: 1 };
+      return value.toLocaleString(lang, digits) + (lang === "ru" ? " м" : " m");
+    }
+    function comparisonTable() {
+      const select = $("#compare-with"), pair = [fleet[aircraftIndex], fleet[otherIndex]];
+      select.replaceChildren(
+        new Option({ ru: "Не сравнивать", en: "No comparison", it: "Nessun confronto" }[lang], ""),
+        ...$$("[data-aircraft]").map((b) => +b.dataset.aircraft).filter((index) => index !== aircraftIndex).map((index) => new Option(shortName(fleet[index]), String(index)))
+      );
+      select.value = otherIndex === null ? "" : String(otherIndex);
+      const sheet = $("#comparison");
+      sheet.hidden = otherIndex === null;
+      if (sheet.hidden) return;
+      const row = (tag, cells) => {
+        const line2 = document.createElement("tr");
+        line2.append(
+          ...cells.map((text, i) => {
+            const cell = document.createElement(tag === "th" || i === 0 ? "th" : "td");
+            if (cell.tagName === "TH") cell.scope = tag === "th" ? "col" : "row";
+            cell.textContent = text;
+            return cell;
+          })
+        );
+        return line2;
+      };
+      const words2 = {
+        ru: ["Размеры", "Разница", "Длина", "Размах крыла"],
+        en: ["Dimensions", "Difference", "Length", "Wingspan"],
+        it: ["Dimensioni", "Differenza", "Lunghezza", "Apertura alare"]
+      }[lang];
+      sheet.querySelector("thead").replaceChildren(row("th", [words2[0], ...pair.map(shortName), words2[1]]));
+      sheet.querySelector("tbody").replaceChildren(
+        ...[
+          [words2[2], pair.map((q) => q.overall ?? q.len)],
+          [words2[3], pair.map((q) => q.span)]
+        ].map(([title, values]) => {
+          const [one, two] = values.map((v) => Math.round(v * 10) / 10);
+          return row("td", [title, metres(one), metres(two), metres(Math.abs(one - two))]);
+        })
       );
     }
     let atcPanelAnimation = null, atcContentAnimation = null;
@@ -5514,6 +5753,19 @@
           p[2]
         ];
       }
+      if (part.kind === "door") {
+        const open = typeof doorPosition === "undefined" ? 0 : doorPosition;
+        if (part.move === "slide") {
+          const out = smoothStep(Math.min(1, open / 0.4)), along2 = smoothStep(Math.max(0, (open - 0.25) / 0.75));
+          return [p[0] + part.sign * 0.44 * out, p[1], p[2] - part.reach * along2];
+        }
+        const swing = { stairs: -140, upward: 105, inward: -78 }[part.move], t = part.sign * swing * smoothStep(open) * D, x = p[0] - part.pivot[0], y = p[1] - part.pivot[1];
+        return [
+          part.pivot[0] + x * Math.cos(t) - y * Math.sin(t),
+          part.pivot[1] + x * Math.sin(t) + y * Math.cos(t),
+          p[2]
+        ];
+      }
       if (part.kind === "noseGear") {
         const z = part.pivot[2], y = part.pivot[1], qy = p[1] - y, qz = p[2] - z, t = -(1 - g) * Math.PI * 0.49;
         return [
@@ -5546,9 +5798,9 @@
         lowerBeacon: pulse(380, 240, beaconTime)
       };
     }
-    function drawAircraftLights(c, project, ca, sa, pitch2, scale) {
+    function drawAircraftLights(c, project, ca, sa, pitch2, scale, a = fleet[aircraftIndex]) {
       if (!lightsOn) return;
-      const a = fleet[aircraftIndex], levels = motion ? aircraftLampLevels(systemsClock, a.code) : { strobe: 0, beacon: 0, lowerBeacon: 0 }, eye = [sa * Math.cos(pitch2), Math.sin(pitch2), -ca * Math.cos(pitch2)];
+      const levels = motion ? aircraftLampLevels(systemsClock, a.code) : { strobe: 0, beacon: 0, lowerBeacon: 0 }, eye = [sa * Math.cos(pitch2), Math.sin(pitch2), -ca * Math.cos(pitch2)];
       const lamps = aircraftLightLayout(a);
       for (const light of lamps) {
         if (wire && !["navigation", "strobe", "beacon", "lowerBeacon"].includes(light.group))
@@ -5600,6 +5852,7 @@
       }
     }
     const aircraftRenderer = window.createAircraftRenderer?.() || null, aircraftWireframe = window.createAircraftWireframe?.() || null;
+    let otherRenderer = null;
     const planeMeshes = /* @__PURE__ */ new Map();
     function getPlaneMesh(a, wireframe = false) {
       const key = a.code + (wireframe ? ":wire" : ":solid");
@@ -5632,8 +5885,8 @@
           point[2]
         ];
       }
-      function project(point) {
-        const p = bankPoint(point).map((v, i) => v - visualFocus[i]);
+      function projectAt(point, focus) {
+        const p = bankPoint(point).map((v, i) => v - focus[i]);
         const x = p[0] * ca + p[2] * sa, z = -p[0] * sa + p[2] * ca, depth = z * Math.cos(pitch2) - p[1] * Math.sin(pitch2), perspective = 155 / (155 + depth * visualPerspective);
         return [
           w / 2 + x * scale * perspective,
@@ -5708,59 +5961,89 @@
       c.ellipse(w / 2, h * 0.6, w * 0.43, h * 0.34, 0, 0, Math.PI * 2);
       c.stroke();
       c.setLineDash([]);
-      const renderer = wire ? aircraftWireframe : aircraftRenderer, mesh = wire ? getPlaneMesh(fleet[aircraftIndex], true) : faces;
-      const rendered = renderer?.draw(c, mesh, {
-        width: w,
-        height: h,
-        dpr: model.d,
-        angle: rot,
-        pitch: pitch2,
-        roll: bank2,
-        scale,
-        focus: visualFocus,
-        perspective: visualPerspective,
-        gear: gearPosition,
-        pose: [gearPosition, flapPosition, speedbrakePosition].join(),
-        transform: (p, part) => articulatedPoint(p, part, fleet[aircraftIndex])
+      if (otherIndex === null) {
+        drawAircraft(fleet[aircraftIndex], faces, visualFocus, aircraftRenderer);
+        return;
+      }
+      otherRenderer ??= window.createAircraftRenderer?.() || null;
+      const { centres } = modelTarget();
+      [
+        [fleet[aircraftIndex], faces, visualFocus, aircraftRenderer],
+        [fleet[otherIndex], getPlaneMesh(fleet[otherIndex]), otherFocus, otherRenderer]
+      ].forEach(([a, solid, focus, own], i) => {
+        const [x, y] = centres[i];
+        c.save();
+        c.translate((x - 0.5) * w, (y - 0.48) * h);
+        drawAircraft(a, solid, focus, own);
+        c.restore();
+        c.fillStyle = "#b9cbe0";
+        c.font = "600 13px " + getComputedStyle(document.body).fontFamily;
+        c.textAlign = "center";
+        c.fillText(
+          shortName(a) + " · " + metres(a.overall ?? a.len),
+          x * w,
+          i && y > 0.5 ? h * 0.54 : 24
+        );
+        c.textAlign = "left";
       });
-      model.el.dataset.renderer = rendered ? renderer.mode : "canvas";
-      if (!rendered) {
-        const sorted = faces.filter((f) => !["mainGear", "noseGear"].includes(f.part?.kind) || gearPosition > 5e-3).map((f) => {
-          const p = f.p.map((p2) => articulatedPoint(p2, f.part, fleet[aircraftIndex]));
-          return { ...f, p, q: p.map(project) };
+      function drawAircraft(a, faces2, focus, own) {
+        const project = (point) => projectAt(point, focus);
+        const renderer = wire ? aircraftWireframe : own, mesh = wire ? getPlaneMesh(a, true) : faces2;
+        const rendered = renderer?.draw(c, mesh, {
+          width: w,
+          height: h,
+          dpr: model.d,
+          angle: rot,
+          pitch: pitch2,
+          roll: bank2,
+          scale,
+          focus,
+          perspective: visualPerspective,
+          gear: gearPosition,
+          pose: [gearPosition, flapPosition, speedbrakePosition, doorPosition].join(),
+          transform: (p, part) => articulatedPoint(p, part, a)
         });
-        const glazing = sorted.filter(
-          (f) => ["glazing", "window", "decal"].includes(f.part?.kind) && f.part.normal[0] * (-sa * Math.cos(pitch2)) + f.part.normal[1] * -Math.sin(pitch2) + f.part.normal[2] * ca * Math.cos(pitch2) < 0
-        );
-        const opaque = sorted.filter((f) => !["glazing", "window", "decal"].includes(f.part?.kind));
-        opaque.sort(
-          (a, b) => b.q.reduce((s, p) => s + p[2], 0) / b.q.length - a.q.reduce((s, p) => s + p[2], 0) / a.q.length
-        );
-        for (const f of [...opaque, ...glazing]) {
-          path(c, f.q, true);
-          if (wire) {
-            c.fillStyle = "rgba(40,89,145,.025)";
-            c.strokeStyle = f.edge ? "#8fcfff90" : "#6ca8d630";
-            c.lineWidth = 0.65;
-            c.fill();
-            c.stroke();
-          } else {
-            const p = f.p, u = p[1].map((v2, i) => v2 - p[0][i]), v = p[2].map((v2, i) => v2 - p[0][i]), nx = u[1] * v[2] - u[2] * v[1], ny = u[2] * v[0] - u[0] * v[2], nz = u[0] * v[1] - u[1] * v[0], n = Math.hypot(nx, ny, nz) || 1, light = 0.68 + 0.32 * Math.abs((ny * 0.85 + nx * 0.25 + nz * 0.25) / n);
-            c.fillStyle = "rgb(" + f.color.map((x) => Math.round(x * light)).join(",") + ")";
-            c.fill();
-            if (f.edge) {
-              c.strokeStyle = c.fillStyle;
-              c.lineWidth = 0.35;
+        model.el.dataset.renderer = rendered ? renderer.mode : "canvas";
+        if (!rendered) {
+          const sorted = faces2.filter((f) => !["mainGear", "noseGear"].includes(f.part?.kind) || gearPosition > 5e-3).map((f) => {
+            const p = f.p.map((p2) => articulatedPoint(p2, f.part, a));
+            return { ...f, p, q: p.map(project) };
+          });
+          const glazing = sorted.filter(
+            (f) => ["glazing", "window", "decal"].includes(f.part?.kind) && f.part.normal[0] * (-sa * Math.cos(pitch2)) + f.part.normal[1] * -Math.sin(pitch2) + f.part.normal[2] * ca * Math.cos(pitch2) < 0
+          );
+          const opaque = sorted.filter((f) => !["glazing", "window", "decal"].includes(f.part?.kind));
+          opaque.sort(
+            (a2, b) => b.q.reduce((s, p) => s + p[2], 0) / b.q.length - a2.q.reduce((s, p) => s + p[2], 0) / a2.q.length
+          );
+          for (const f of [...opaque, ...glazing]) {
+            path(c, f.q, true);
+            if (wire) {
+              c.fillStyle = "rgba(40,89,145,.025)";
+              c.strokeStyle = f.edge ? "#8fcfff90" : "#6ca8d630";
+              c.lineWidth = 0.65;
+              c.fill();
               c.stroke();
+            } else {
+              const p = f.p, u = p[1].map((v2, i) => v2 - p[0][i]), v = p[2].map((v2, i) => v2 - p[0][i]), nx = u[1] * v[2] - u[2] * v[1], ny = u[2] * v[0] - u[0] * v[2], nz = u[0] * v[1] - u[1] * v[0], n = Math.hypot(nx, ny, nz) || 1, light = 0.68 + 0.32 * Math.abs((ny * 0.85 + nx * 0.25 + nz * 0.25) / n);
+              c.fillStyle = "rgb(" + f.color.map((x) => Math.round(x * light)).join(",") + ")";
+              c.fill();
+              if (f.edge) {
+                c.strokeStyle = c.fillStyle;
+                c.lineWidth = 0.35;
+                c.stroke();
+              }
             }
           }
         }
+        drawAircraftLights(c, project, ca, sa, pitch2, scale, a);
       }
-      drawAircraftLights(c, project, ca, sa, pitch2, scale);
     }
     $$("[data-aircraft]").forEach(
       (b) => b.addEventListener("click", () => {
+        const before = aircraftIndex;
         aircraftIndex = +b.dataset.aircraft;
+        if (otherIndex === aircraftIndex) otherIndex = before === aircraftIndex ? null : before;
         save("dk-aviation-aircraft", String(aircraftIndex));
         if (hangarOpen) faces = getPlaneMesh(fleet[aircraftIndex]);
         $$("[data-aircraft]").forEach((n) => n.setAttribute("aria-pressed", String(n === b)));
@@ -5780,6 +6063,14 @@
         drawPlane();
       })
     );
+    $("#compare-with")?.addEventListener("change", ({ target }) => {
+      otherIndex = target.value === "" ? null : Number(target.value);
+      hangarHint(otherIndex === null ? "start" : "compare");
+      modelText();
+      if (otherIndex !== null) otherFocus = [...modelTarget().otherFocus];
+      if (!motion) snapModel();
+      drawPlane();
+    });
     $$("[data-view]").forEach(
       (b) => b.addEventListener("click", () => {
         wire = b.dataset.view === "wire";
@@ -7006,11 +7297,10 @@
       }
     }
     const viewCache = /* @__PURE__ */ new Map();
-    function fixedView() {
+    function fixedView(a = fleet[aircraftIndex]) {
       if (!aircraftViews[detail]) return null;
-      const { code } = fleet[aircraftIndex], key = code + ":" + detail;
-      if (!viewCache.has(key))
-        viewCache.set(key, aircraftView(detail, getPlaneMesh(fleet[aircraftIndex])));
+      const key = a.code + ":" + detail;
+      if (!viewCache.has(key)) viewCache.set(key, aircraftView(detail, getPlaneMesh(a)));
       return viewCache.get(key);
     }
     function pressDetail() {
@@ -7030,6 +7320,7 @@
       return modelTarget().pitch;
     }
     function modelTarget() {
+      if (otherIndex !== null && model?.w && model.h) return comparisonTarget();
       const fixed = fixedView();
       if (fixed) return fixed;
       const target = aircraftDetail(detail, fleet[aircraftIndex]);
@@ -7037,14 +7328,35 @@
       const tall = 34 + 42 * Math.sin(target.pitch + viewPitch) ** 2, fit = Math.min(model.w / 94, model.h / tall) / Math.min(model.w / 94, model.h / 51);
       return { ...target, zoom: target.zoom * fit };
     }
+    function comparisonTarget() {
+      const pair = [fleet[aircraftIndex], fleet[otherIndex]], views = pair.map((a) => fixedView(a) ?? aircraftDetail(detail, a)), sizes = pair.map((a, i) => {
+        if (views[i].size) return views[i].size;
+        if (detail === "all") return [Math.max(a.len, a.span), 0.46 * Math.max(a.len, a.span)];
+        return [94 / views[i].zoom, 51 / views[i].zoom];
+      }), { stacked, scale, centres } = comparisonLayout({ width: model.w, height: model.h, sizes });
+      const focus = views.map((view, i) => {
+        if (!stacked || aircraftViews[detail]?.across !== 2) return view.focus;
+        const longest = Math.max(...sizes.map(([length]) => length));
+        return [view.focus[0], view.focus[1], view.focus[2] + (longest - sizes[i][0]) / 2];
+      });
+      return {
+        ...views[0],
+        zoom: scale / Math.min(model.w / 94, model.h / 51),
+        focus: focus[0],
+        otherFocus: focus[1],
+        centres
+      };
+    }
     function snapModel() {
       gearPosition = gearDown ? 1 : 0;
       flapPosition = flapTarget;
       speedbrakePosition = speedbrakeTarget;
+      doorPosition = doorsOpen ? 1 : 0;
       articulationText();
       const t = modelTarget();
       visualZoom = t.zoom * zoom;
       visualFocus = [...t.focus];
+      if (t.otherFocus) otherFocus = [...t.otherFocus];
       visualAngle = angle2;
       visualPitch = modelPitch();
       visualPerspective = fixedView() ? 0 : 1;
@@ -7058,6 +7370,7 @@
       gearPosition = approach(gearPosition, gearDown ? 1 : 0, dt / 3200);
       flapPosition = approach(flapPosition, flapTarget, dt / 2600);
       speedbrakePosition = approach(speedbrakePosition, speedbrakeTarget, dt / 1800);
+      doorPosition = approach(doorPosition, doorsOpen ? 1 : 0, dt / 2800);
       articulationText();
       if (!dragging && detail === "all" && phase >= autoTurnResume) {
         angle2 = (angle2 + dt * 32e-6 + Math.PI) % (Math.PI * 2) - Math.PI;
@@ -7066,6 +7379,7 @@
       const t = modelTarget(), s = Math.min(dt / 220, 1);
       visualZoom += (t.zoom * zoom - visualZoom) * s;
       visualFocus = visualFocus.map((v, i) => v + (t.focus[i] - v) * s);
+      if (t.otherFocus) otherFocus = otherFocus.map((v, i) => v + (t.otherFocus[i] - v) * s);
       visualPitch += (modelPitch() - visualPitch) * s;
       visualPerspective += ((fixedView() ? 0 : 1) - visualPerspective) * s;
       visualAngle += ((angle2 - visualAngle + Math.PI * 3) % (Math.PI * 2) - Math.PI) * s;
@@ -7088,7 +7402,11 @@
       drawPlane();
     });
     function articulationText() {
-      const en = lang !== "ru", gearMoving = Math.abs(gearPosition - (gearDown ? 1 : 0)) > 1e-3;
+      const en = lang !== "ru", gearMoving = Math.abs(gearPosition - (gearDown ? 1 : 0)) > 1e-3, doorsMoving = Math.abs(doorPosition - (doorsOpen ? 1 : 0)) > 1e-3, doorWords = {
+        ru: ["ДВЕРИ", "ЗАКРЫТЫ", "ОТКРЫТЫ", "ЗАКРЫВАЮТСЯ", "ОТКРЫВАЮТСЯ"],
+        en: ["DOORS", "CLOSED", "OPEN", "CLOSING", "OPENING"],
+        it: ["PORTE", "CHIUSE", "APERTE", "IN CHIUSURA", "IN APERTURA"]
+      }[lang];
       for (const [id, on, moving, label, state] of [
         [
           "gear-toggle",
@@ -7096,6 +7414,13 @@
           gearMoving,
           en ? lang === "it" ? "CARRELLO" : "GEAR" : "ШАССИ",
           gearMoving ? gearDown ? en ? lang === "it" ? "ESTENSIONE" : "EXTENDING" : "ВЫПУСК" : en ? lang === "it" ? "RETRAZIONE" : "RETRACTING" : "УБОРКА" : gearDown ? en ? lang === "it" ? "ESTESO" : "DOWN" : "ВЫПУЩЕНЫ" : en ? lang === "it" ? "RETRATTO" : "UP" : "УБРАНЫ"
+        ],
+        [
+          "doors-toggle",
+          doorsOpen,
+          doorsMoving,
+          doorWords[0],
+          doorWords[1 + (doorsOpen ? 1 : 0) + (doorsMoving ? 2 : 0)]
         ]
       ]) {
         const b = $("#" + id);
@@ -7110,6 +7435,13 @@
     $("#gear-toggle")?.addEventListener("click", () => {
       gearDown = !gearDown;
       hangarHint("gear");
+      if (!motion) snapModel();
+      articulationText();
+      drawPlane();
+    });
+    $("#doors-toggle")?.addEventListener("click", () => {
+      doorsOpen = !doorsOpen;
+      hangarHint("doors");
       if (!motion) snapModel();
       articulationText();
       drawPlane();

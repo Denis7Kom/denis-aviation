@@ -3203,6 +3203,50 @@ canvas {
   color: rgb(var(--blue-72));
   font: max(10px, var(--text-min, 0px))/1.8 var(--mono);
   letter-spacing: 0.02em;
+  white-space: pre-line;
+}
+/* Two aircraft in figures (DA-FR-382). */
+.comparison {
+  width: 100%;
+  border-collapse: collapse;
+  background: rgb(var(--slate-5b));
+  border: 1px solid var(--line);
+  border-top: 0;
+  font-variant-numeric: tabular-nums;
+}
+.comparison[hidden] {
+  display: none;
+}
+.comparison caption {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.comparison th,
+.comparison td {
+  padding: 12px 24px;
+  text-align: right;
+  color: rgb(var(--slate-95));
+  border-top: 1px solid var(--line);
+}
+.comparison thead th {
+  border-top: 0;
+}
+.comparison th:first-child {
+  text-align: left;
+}
+.comparison tbody th {
+  font-weight: 400;
+  color: rgb(var(--slate-75));
+}
+@media (max-width: 650px) {
+  .comparison th,
+  .comparison td {
+    padding: 12px 8px;
+    font-size: 13px;
+  }
 }
 .stats .stat:last-child small {
   max-width: 280px;
@@ -5121,24 +5165,25 @@ body.motion-off .radar-switch:after {
 }
 
 .aircraft-actions .aircraft-select {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  min-width: 132px;
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 7px;
+  min-width: 170px;
   color: rgb(var(--slate-75));
-  font-size: max(10px, var(--text-min, 0px));
   letter-spacing: 0.08em;
 }
 .aircraft-actions .aircraft-select select {
   width: 100%;
-  min-height: 42px;
+  min-height: 44px;
   padding: 0 12px;
   color: rgb(var(--slate-95));
   background: rgb(var(--slate-11));
-  border: 1px solid rgb(var(--slate-36));
+  border: 1px solid rgb(var(--blue-40) / 0.5);
   border-radius: 4px;
   font: inherit;
-  font-size: 12px;
+  font-size: 13px;
+  letter-spacing: 0;
 }
 .aircraft-actions .aircraft-select select:focus-visible {
   outline: 2px solid rgb(var(--blue-74));
@@ -5184,6 +5229,13 @@ body.motion-off .radar-switch:after {
 @media (max-width: 650px) {
   .aircraft-actions .surface-control {
     grid-column: 1 / -1;
+  }
+  .aircraft-actions .aircraft-select {
+    min-width: 0;
+  }
+  /* Two aircraft need the whole stage; the hint would lie on the lower one. */
+  body:has(#comparison:not([hidden])) .model-note {
+    display: none;
   }
   .hangar-tools .surface-choices button {
     flex: 1 0 38px;

@@ -12,8 +12,16 @@
     { code: "A332", name: "Airbus A330-200", len: 58.8, span: 60.3, r: 2.82, winglet: 1.4 },
     { code: "B738", name: "Boeing 737-800", len: 39.47, span: 35.8, r: 1.88, winglet: 2.4 },
     { code: "E190", name: "Embraer E190", len: 36.24, span: 28.72, r: 1.505, winglet: 1.9 },
-    // The published 32.3 m reach to the tips of the tailplane; the fuselage is about a metre shorter.
-    { code: "CRJ7", name: "Bombardier CRJ700ER", len: 31.2, span: 23.24, r: 1.345, winglet: 1.6 }
+    // `overall` is the published length to the tips of the tailplane; the fuselage is shorter.
+    {
+      code: "CRJ7",
+      name: "Bombardier CRJ700ER",
+      len: 31.2,
+      overall: 32.3,
+      span: 23.24,
+      r: 1.345,
+      winglet: 1.6
+    }
   ];
   var hangarIndex = (index) => fleet[index]?.next ?? (fleet[index] ? index : 0);
 
