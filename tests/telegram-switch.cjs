@@ -21,6 +21,7 @@ function open() {
   });
   const nodes = {
     '[data-channel-state]': element(),
+    '[data-channel-hint]': element(),
     button: element(),
     '[data-telegram-open]': element(),
   };
@@ -57,6 +58,7 @@ function open() {
     ...{ state, calls, row },
     link: nodes['[data-telegram-open]'],
     text: () => nodes['[data-channel-state]'].textContent,
+    hint: () => !nodes['[data-channel-hint]'].hidden,
     on: () => nodes.button.attributes['aria-checked'],
     refresh: async () => (row.refresh(), await settle()),
     press: async () => (nodes.button.listeners.click(), await settle()),
@@ -73,6 +75,7 @@ function open() {
   const page = open();
   await page.refresh();
   assert.deepEqual([page.on(), page.text(), page.link.hidden], ['false', '', true]);
+  assert.equal(page.hint(), true, 'the hint is for those who are not connected');
   assert.equal(page.state.timer, null, 'nothing is asked while nobody waits');
   await page.press();
   assert.deepEqual(page.calls.at(-1), [
@@ -92,13 +95,25 @@ function open() {
   page.state.linked = true;
   await page.tick();
   assert.deepEqual([page.on(), page.link.hidden], ['true', true]);
-  assert.match(page.text(), /Готово/);
+  assert.deepEqual([page.text(), page.hint()], ['Готово, Telegram подключён.', false]);
   assert.equal(page.state.timer, null);
   page.state.lang = 'it';
   page.row.draw();
-  assert.match(page.text(), /^Fatto/);
+  assert.equal(page.text(), 'Fatto, Telegram è collegato.');
+  page.state.lang = 'en';
+  page.row.draw();
+  assert.equal(page.text(), 'Done, Telegram is connected.');
   await page.press();
-  assert.deepEqual([page.on(), page.text()], ['false', '']);
+  assert.deepEqual([page.on(), page.text(), page.hint()], ['false', '', true]);
+
+  // The cabinet opened again says the same (#465).
+  const again = open();
+  again.state.linked = true;
+  await again.refresh();
+  assert.deepEqual(
+    [again.on(), again.text(), again.hint()],
+    ['true', 'Готово, Telegram подключён.', false],
+  );
 
   // The row works although the page has not asked for the state yet.
   const early = open();
