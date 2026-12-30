@@ -974,3 +974,11 @@ Revision 0.2.0 (BOOK-04 and BOOK-07 frames revised in 0.2.4, #89). The preceding
 | Action                 | Observe the transition and existing ticket snapshots; attempt new reservation with mismatched version                                            |
 | Oracle                 | The seats follow DA-FR-192, checked in detail by TCS-PRE-04; no two passengers hold one seat; a reservation with a mismatched version is refused |
 | Status                 | Decided by the owner on 2026-12-28; automated in `tests/prebooking.cjs`                                                                          |
+
+## Repeat ticket offer (#488)
+
+| Test         | Steps                                                                                                                 | Expected result / evidence                                                               |
+| ------------ | --------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| TCS-OWNED-01 | Signed-in passenger opens an owned flight, another flight, and a cancelled ticket.                                    | No seat offer for an owned flight; the ticket is accessible. Browser acceptance pending. |
+| TCS-OWNED-02 | Guest, two accounts, session change during a request, cancelled ticket, failed refresh, partial and complete journey. | Correct ownership and neutral action when unknown; automated tests/own-flights.cjs.      |
+| TCS-OWNED-03 | RU/EN/IT timetable and home board, purchase in another tab, offline and reconnect.                                    | Correct label and refresh; browser acceptance pending.                                   |

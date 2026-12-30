@@ -1,7 +1,8 @@
 import { resolveCabinLayout } from '../data/cabin-layouts.js';
 import { aircraftMark } from '../pages/fleet-links.js';
 import { airportCity } from '../live-flight/city.js';
-import { ownTickets, ticketForFlight, passengerName } from './recovery.js';
+import { ownTickets, passengerName } from './recovery.js';
+import { notifyTicketChange, listenTicketChanges } from './own-flights.js';
 import { formArc, formBars, formPlate } from './boarding-pass.js';
 import { createSeatMap, findSeat, seatFacts } from './seat-map.js';
 import {
@@ -34,7 +35,8 @@ const labels = {
     taken: 'Место уже занято',
     closed:
       'Регистрация закрыта. Она открывается, когда рейс запланирован, и закрывается, когда самолёт начинает движение.',
-    currentTicket: 'Открыть билет на этот рейс',
+    currentTicket: 'Посмотреть мой билет',
+    checkingTickets: 'Проверяем ваши билеты…',
     topPassengers: 'Топ пассажиров',
     topLead: 'Летайте с нами и зарабатывайте SkyClub Points.',
     topFree: 'Место свободно',
@@ -72,7 +74,8 @@ const labels = {
     taken: 'Seat already taken',
     closed:
       'Registration is closed. It opens when a flight is planned and closes when the aircraft starts moving.',
-    currentTicket: 'Open the ticket for this flight',
+    currentTicket: 'View my ticket',
+    checkingTickets: 'Checking your tickets…',
     topPassengers: 'Top passengers',
     topLead: 'Fly with us and earn SkyClub Points.',
     topFree: 'Place available',
@@ -111,7 +114,8 @@ const labels = {
     taken: 'Posto già occupato',
     closed:
       'Registrazione chiusa. Si apre quando il volo è pianificato e si chiude quando l’aereo inizia a muoversi.',
-    currentTicket: 'Apri il biglietto di questo volo',
+    currentTicket: 'Vedi il mio biglietto',
+    checkingTickets: 'Verifica dei tuoi biglietti…',
     topPassengers: 'Migliori passeggeri',
     topLead: 'Vola con noi e guadagna SkyClub Points.',
     topFree: 'Posto libero',
@@ -171,6 +175,7 @@ let blockMinutes = 0; // estimated, until the plan is filed
 let wanted = docked ? '' : (new URLSearchParams(location.search).get('flight') ?? '');
 const isFlight = (id) => /^[a-f0-9-]{36}$/.test(id);
 if (!isFlight(wanted)) wanted = '';
+let requested = wanted;
 // The flights of a journey with transfers, booked one after another (DA-FR-218).
 const journey = wanted
   ? [wanted, ...(new URLSearchParams(location.search).get('onward') ?? '').split(',')]
@@ -186,7 +191,8 @@ let ticket = null;
 let tickets = [];
 let journeys = [];
 let top = null;
-let recoverable = false;
+let ticketsReady = false;
+let ticketRead = 0;
 let savedName = '';
 
 const locale = () =>
@@ -260,7 +266,7 @@ function renderFlights() {
       button.type = 'button';
       button.dataset.flight = flight.id;
       button.disabled = busy || uncertain;
-      button.setAttribute('aria-pressed', String(flight.id === itinerary.id));
+      button.setAttribute('aria-pressed', String(flight.id === (currentOwn()?.id ?? itinerary.id)));
       button.append(
         node('span', flight.departsAt ? `${dayOf(flight)}, ${clockOf(flight)}` : flight.aircraft),
         node('strong', `${flight.departure} → ${flight.arrival}`),
@@ -291,13 +297,15 @@ function renderTicket() {
 }
 
 const ownTicket = (id) => tickets.find((item) => item.id === id && item.status !== 'cancelled');
+const currentOwn = () => account && (ownTicket(requested) || ownTicket(itinerary?.id));
 const knownFlight = (id) =>
   id === itinerary?.id ? itinerary : (flights.find((flight) => flight.id === id) ?? ownTicket(id));
 
 // The place in the journey above the scheme, and the next flight below an issued ticket.
 function renderJourney() {
   const text = copy();
-  const place = journey.length > 1 ? journey.indexOf(ticket?.id ?? itinerary?.id) : -1;
+  const place =
+    journey.length > 1 ? journey.indexOf(ticket?.id ?? currentOwn()?.id ?? itinerary?.id) : -1;
   const legs = journey.map(knownFlight);
   const known = place >= 0 && legs.every(Boolean);
   const names = known ? [legs[0].departure, ...legs.map((leg) => leg.arrival)] : [];
@@ -400,7 +408,7 @@ async function loadTop() {
 // The list of tickets is in the cabinet; here only the ticket for the offered flight (DA-SC-11).
 function renderTickets() {
   mine.hidden = !account;
-  const current = account && recoverable ? ticketForFlight(tickets, itinerary?.id) : null;
+  const current = !ticket && currentOwn();
   listNode.hidden = !current;
   listNode.replaceChildren();
   if (!current) return;
@@ -411,25 +419,52 @@ function renderTickets() {
 }
 
 async function loadTickets(id) {
+  const read = ++ticketRead;
+  const firstCheck = !ticketsReady;
+  const requester = account;
+  if (!requester) return;
   try {
-    const data = await api('/account');
+    const data = await api('/account', undefined, requester);
+    if (id !== generation || read !== ticketRead) return;
+    if (!Array.isArray(data?.tickets)) throw new Error('Invalid account response');
     // DA-FR-133: signing in accepts the policy; record the version once.
     if (data.consentVersion !== POLICY_VERSION)
-      await api('/account/consent', { version: POLICY_VERSION }).catch(() => {});
-    if (id !== generation) return;
+      await api('/account/consent', { version: POLICY_VERSION }, requester).catch(() => {});
+    if (id !== generation || read !== ticketRead) return;
+    ticketsReady = true;
     // The name of the last ticket is already in the form (DA-FR-176); a typed one stays.
     inputs.passenger.defaultValue = passengerName(data);
     savedName = data.nickname ?? '';
     tickets = ownTickets(data);
     journeys = Array.isArray(data.journeys) ? data.journeys : [];
+    if (ticket && !busy)
+      ticket = tickets.find((item) => item.reference === ticket.reference) ?? null;
   } catch {
-    if (id !== generation) return;
-    tickets = [];
-    journeys = [];
+    if (id !== generation || read !== ticketRead) return;
+    ticketsReady = false;
+    statusText('unavailable');
+    render();
+    return;
   }
   // A flight of the journey that already has a ticket gives way to the next one.
   const free = journey.find((flight) => !ownTicket(flight));
-  if (!ticket && !seat && free && journey.includes(wanted) && ownTicket(wanted)) openOther(free);
+  if (
+    firstCheck &&
+    !busy &&
+    !uncertain &&
+    !ticket &&
+    !seat &&
+    free &&
+    journey.includes(requested) &&
+    ownTicket(requested)
+  )
+    openOther(free);
+  if (currentOwn() && !busy && !uncertain) {
+    seat = null;
+    pending = null;
+    uncertain = false;
+    statusText('');
+  }
   render();
 }
 
@@ -464,22 +499,43 @@ function renderDraft() {
   consent.hidden = login.hidden;
   login.disabled = busy;
   next.hidden = !account;
-  next.disabled = busy;
-  next.textContent = busy ? text.issuing : uncertain ? text.retry : text.confirm;
+  next.disabled = busy || (!ticketsReady && !uncertain);
+  next.textContent = busy
+    ? text.issuing
+    : uncertain
+      ? text.retry
+      : !ticketsReady
+        ? text.checkingTickets
+        : text.confirm;
   for (const input of [inputs.passenger, inputs.email]) input.readOnly = busy || uncertain;
 }
 
 function render() {
   if (docked) docked.hidden = [undefined, 'none'].includes(docked.dataset.flight);
-  const open = Boolean(itinerary && !ticket);
-  const wait = waiting() ? copy()[shownMessage()] : '';
+  const owned = currentOwn();
+  const reserve = docked && document.querySelector('[data-live-reserve]');
+  if (reserve)
+    reserve.textContent =
+      owned || ticket
+        ? copy().currentTicket
+        : { ru: 'Открыть бронирование', en: 'Open reservation', it: 'Apri prenotazione' }[locale()];
+  const open = Boolean(itinerary && !ticket && !owned);
+  const heading = root.querySelector('[data-booking-heading]');
+  if (heading)
+    heading.textContent =
+      owned || ticket
+        ? { ru: 'Ваш билет', en: 'Your ticket', it: 'Il tuo biglietto' }[locale()]
+        : { ru: 'Бронирование рейса', en: 'Flight reservations', it: 'Prenotazione del volo' }[
+            locale()
+          ];
+  const wait = !owned && waiting() ? copy()[shownMessage()] : '';
   lead.hidden = !open && !wait;
   if (wait) scheme.wait(wait, locale());
   else scheme.show(open ? layout() : null, taken, seat?.id ?? '', locale(), itinerary?.id);
   renderFlights();
   form.hidden = !open || !seat;
   if (!form.hidden) renderDraft();
-  statusText(message);
+  statusText(owned && !busy ? '' : message);
   renderTicket();
   renderJourney();
   renderTickets();
@@ -499,7 +555,7 @@ async function readFare() {
 }
 
 function chooseSeat(value) {
-  if (busy || uncertain || seat?.id === value) return;
+  if (busy || uncertain || currentOwn() || seat?.id === value) return;
   const first = !seat;
   seat = findSeat(layout(), value);
   statusText('');
@@ -611,7 +667,8 @@ async function rememberName(name) {
 
 form.addEventListener('submit', async (event) => {
   event.preventDefault();
-  if (busy || !account || !itinerary || !seat) return;
+  if (busy || !account || !itinerary || !seat || currentOwn() || (!ticketsReady && !uncertain))
+    return;
   const name = inputs.passenger.value.trim();
   if (!name || !inputs.email.checkValidity()) {
     statusText('details');
@@ -638,11 +695,13 @@ form.addEventListener('submit', async (event) => {
     await tearTicket(form);
     if (id !== generation) return;
     ticket = receipt;
+    ++ticketRead;
+    tickets = [receipt, ...tickets.filter((item) => item.id !== receipt.id)];
+    notifyTicketChange();
     form.reset();
     seat = null;
     pending = null;
     uncertain = false;
-    recoverable = false;
     render();
     ticketNode.focus();
     showTicket.print(printPass);
@@ -658,7 +717,6 @@ form.addEventListener('submit', async (event) => {
     pending = null;
     statusText(displayMessage(error));
     if (['alreadyBooked', 'operation'].includes(error.message)) {
-      recoverable = true;
       loadTickets(id);
     }
     if (['taken', 'changed', 'closed', 'noPlan'].includes(error.message)) {
@@ -692,11 +750,11 @@ listNode.addEventListener('click', (event) => {
 
 async function openOther(id) {
   wanted = id;
+  requested = id;
   ticket = null;
   seat = null;
   pending = null;
   fare = null;
-  recoverable = false;
   if (!docked) {
     const rest = journey.slice(journey.indexOf(id) + 1).join(',');
     const onward = journey.includes(id) && rest ? '&onward=' + rest : '';
@@ -708,7 +766,7 @@ async function openOther(id) {
 
 flightsNode.addEventListener('click', (event) => {
   const id = event.target.closest('button')?.dataset.flight;
-  if (busy || uncertain || !id || (id === itinerary?.id && !ticket)) return;
+  if (busy || uncertain || !id || (id === (currentOwn()?.id ?? itinerary?.id) && !ticket)) return;
   openOther(id);
 });
 
@@ -753,11 +811,11 @@ async function followFlight() {
     itinerary = null;
     flights = [];
     wanted = '';
+    requested = '';
     ticket = null;
     pending = null;
     fare = null;
     uncertain = false;
-    recoverable = false;
     seat = null;
   }
   render();
@@ -816,8 +874,8 @@ async function start() {
     busy = false;
     ticket = null;
     tickets = [];
+    ticketsReady = false;
     journeys = [];
-    recoverable = false;
     pending = null;
     uncertain = false;
     // The chosen seat stays through the sign-in; the name belongs to the account before.
@@ -829,6 +887,13 @@ async function start() {
     if (user) loadTickets(id);
   });
 }
+
+const syncTickets = () => {
+  if (account && !busy && !uncertain && !document.hidden) loadTickets(generation);
+};
+listenTicketChanges(syncTickets);
+document.addEventListener('visibilitychange', syncTickets);
+globalThis.setInterval?.(syncTickets, 60_000);
 
 start().catch(() => {
   endpoint = null;
