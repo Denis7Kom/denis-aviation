@@ -1,3 +1,4 @@
+import { watchOwnFlights } from '../booking/own-flights.js';
 import { createSeatMap, seatLegend } from '../booking/seat-map.js';
 import { fleet } from '../data/aircraft.js';
 import { placeName } from '../data/airframe-words.js';
@@ -13,18 +14,24 @@ const copy = {
     none: 'На этом самолёте рейсов в расписании пока нет.',
     failed: 'Не удалось загрузить расписание. Попробуйте позже.',
     buy: 'Купить билет',
+    own: 'Посмотреть мой билет',
+    check: 'Проверить билет',
   },
   en: {
     seats: 'Seats in total',
     none: 'No flights on this aircraft in the schedule yet.',
     failed: 'Could not load the schedule. Try again later.',
     buy: 'Buy a ticket',
+    own: 'View my ticket',
+    check: 'Check ticket',
   },
   it: {
     seats: 'Posti in totale',
     none: 'Ancora nessun volo con questo aereo nell’orario.',
     failed: 'Impossibile caricare l’orario. Riprova più tardi.',
     buy: 'Compra il biglietto',
+    own: 'Vedi il mio biglietto',
+    check: 'Verifica biglietto',
   },
 };
 const root = document.querySelector('[data-aircraft-ties]');
@@ -32,6 +39,8 @@ const find = (name) => root.querySelector(`[data-ties-${name}]`);
 const scheme = find('scheme');
 const map = createSeatMap(find('map'), () => {}, { view: true });
 const picks = [...document.querySelectorAll('[data-aircraft]')];
+let near = false;
+const ownership = watchOwnFlights(renderFlights);
 let schedule; // undefined until the service answers, null when it does not
 
 const locale = () => {
@@ -61,10 +70,11 @@ function flightRow({ id, departsAt, departure, arrival, bookable }) {
   time.dateTime = new Date(departsAt).toISOString();
   const route = [departure, arrival].map((code) => placeName(code, locale())).join(' → ');
   const row = element('li', '', element('strong', '', route), time);
-  if (bookable) {
-    const buy = element('a', 'button primary', copy[locale()].buy);
+  const offer = ownership.offer([id]);
+  if (bookable || offer === 'own') {
+    const buy = element('a', 'button primary', copy[locale()][offer]);
     buy.href = `${document.body.dataset.siteRoot}flights/?flight=${encodeURIComponent(id)}#sim-reservations`;
-    buy.setAttribute('aria-label', `${copy[locale()].buy}: ${route}`);
+    buy.setAttribute('aria-label', `${copy[locale()][offer]}: ${route}`);
     row.append(buy);
   }
   return row;
@@ -107,11 +117,18 @@ function render() {
 scheme.addEventListener('toggle', renderCabin);
 for (const pick of picks) pick.addEventListener('click', render);
 document.addEventListener('aviation:language', render);
+const refreshOwnership = () => {
+  if (near && !document.hidden) ownership.refresh();
+};
+document.addEventListener('visibilitychange', refreshOwnership);
+setInterval(refreshOwnership, 60_000);
 render();
 new IntersectionObserver(
   async (entries, observer) => {
     if (!entries.some(({ isIntersecting }) => isIntersecting)) return;
     observer.disconnect();
+    near = true;
+    ownership.refresh();
     schedule = await fetchSchedule(AbortSignal.timeout(15_000)).catch(() => null);
     renderFlights();
   },

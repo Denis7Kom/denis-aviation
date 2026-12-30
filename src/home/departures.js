@@ -1,3 +1,4 @@
+import { watchOwnFlights } from '../booking/own-flights.js';
 import { placeName } from '../data/airframe-words.js';
 import { fetchSchedule } from '../live-flight/sources.js';
 import { upcoming } from './upcoming.js';
@@ -13,6 +14,9 @@ const copy = {
     planned: 'По расписанию',
     cancelled: 'Отменён',
     buy: 'Купить билет',
+    own: 'Посмотреть мой билет',
+    check: 'Проверить билет',
+    remaining: 'Получить оставшиеся билеты',
     released: 'Допущен к вылету',
   },
   en: {
@@ -22,6 +26,9 @@ const copy = {
     planned: 'On schedule',
     cancelled: 'Cancelled',
     buy: 'Buy a ticket',
+    own: 'View my ticket',
+    check: 'Check ticket',
+    remaining: 'Get remaining tickets',
     released: 'Released for departure',
   },
   it: {
@@ -31,6 +38,9 @@ const copy = {
     planned: 'In orario',
     cancelled: 'Cancellato',
     buy: 'Compra il biglietto',
+    own: 'Vedi il mio biglietto',
+    check: 'Verifica biglietto',
+    remaining: 'Ottieni i biglietti rimanenti',
     released: 'Autorizzato alla partenza',
   },
 };
@@ -39,6 +49,7 @@ const rows = root.querySelector('tbody');
 const note = root.querySelector('[data-departures-note]');
 let flights;
 let near = false;
+const ownership = watchOwnFlights(render);
 
 // Letters turn one after another; a screen reader gets the whole word.
 function flaps(text, start) {
@@ -86,12 +97,13 @@ function row(flight, locale, labels, index) {
     place.append(mark);
   }
   cell('board-type', aircraft);
-  if (bookable) {
+  const offer = ownership.offer([id]);
+  if (bookable || (offer === 'own' && status !== 'cancelled')) {
     const buy = document.createElement('a');
     buy.className = 'button primary';
     buy.href = `flights/?flight=${encodeURIComponent(id)}#sim-reservations`;
-    buy.textContent = labels.buy;
-    buy.setAttribute('aria-label', `${labels.buy}: ${departure} → ${arrival}`);
+    buy.textContent = labels[offer];
+    buy.setAttribute('aria-label', `${labels[offer]}: ${departure} → ${arrival}`);
     cell('board-state', buy);
   } else cell('board-state', status === 'cancelled' ? labels.cancelled : labels.planned);
   line.dataset.status = status;
@@ -103,7 +115,12 @@ function render() {
   const { lang } = document.documentElement;
   const labels = copy[lang] ?? copy.ru;
   const shown = flights ? upcoming(flights, Date.now()) : [];
-  const state = JSON.stringify([lang, !flights && String(flights), shown]);
+  const state = JSON.stringify([
+    lang,
+    !flights && String(flights),
+    shown,
+    shown.map(({ id }) => ownership.offer([id])),
+  ]);
   if (state === drawn) return;
   drawn = state;
   rows.replaceChildren(...shown.map((flight, index) => row(flight, lang, labels, index)));
@@ -115,6 +132,7 @@ function render() {
 
 async function load() {
   if (!near || document.hidden) return;
+  ownership.refresh();
   const fresh = await fetchSchedule(AbortSignal.timeout(15_000)).catch(() => null);
   flights = fresh ?? flights ?? null;
   render();
