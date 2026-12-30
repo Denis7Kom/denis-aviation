@@ -1,6 +1,6 @@
 // Lists come row by row and the figures of the log count up when they are reached (DA-FR-278).
 const GROUPS =
-  '.help-links, .atc-links, .route-charts, .flight-tiles, .airframes-list, .events-list, [data-account-tickets], .surface-choices, #network-list';
+  '.help-links, .atc-links, .route-charts, .flight-tiles, .airframes-list, .events-list, [data-account-tickets], #network-list';
 const ROWS = 9;
 
 const seen = (nodes: Iterable<Element>, reached: (node: HTMLElement) => void) => {
