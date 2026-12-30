@@ -5164,30 +5164,39 @@ body.motion-off .radar-switch:after {
   }
 }
 
+/* The list looks like the buttons beside it; its frame and type come from their common rule. */
 .aircraft-actions .aircraft-select {
+  position: relative;
   display: grid;
   align-content: start;
   justify-items: start;
-  gap: 7px;
+  gap: 10px;
   min-width: 170px;
-  color: rgb(var(--slate-75));
-  letter-spacing: 0.08em;
 }
 .aircraft-actions .aircraft-select select {
+  appearance: none;
   width: 100%;
-  min-height: 44px;
-  padding: 0 12px;
-  color: rgb(var(--slate-95));
+  cursor: pointer;
+}
+.aircraft-select option {
   background: rgb(var(--slate-11));
-  border: 1px solid rgb(var(--blue-40) / 0.5);
-  border-radius: 4px;
-  font: inherit;
-  font-size: 13px;
-  letter-spacing: 0;
+  color: rgb(var(--slate-95));
+}
+.aircraft-select::after {
+  position: absolute;
+  right: 18px;
+  bottom: 20px;
+  width: 7px;
+  height: 7px;
+  border: solid rgb(var(--slate-79));
+  border-width: 0 1.7px 1.7px 0;
+  rotate: 45deg;
+  pointer-events: none;
+  content: '';
 }
 .aircraft-actions .aircraft-select select:focus-visible {
-  outline: 2px solid rgb(var(--blue-74));
-  outline-offset: 2px;
+  outline: 2px solid rgb(var(--blue-79c));
+  outline-offset: 3px;
 }
 
 .aircraft-actions .surface-control {
@@ -8704,6 +8713,7 @@ body[data-page='resources'] .resources-page {
 }
 .hangar-tools .mode-group button,
 .hangar-tools .surface-choices button,
+.hangar-tools .aircraft-select select,
 .hangar-tools .aircraft-actions .button {
   min-height: 44px;
   padding: 10px 16px;
@@ -8718,13 +8728,18 @@ body[data-page='resources'] .resources-page {
   min-width: 48px;
   padding: 10px 12px;
 }
+.hangar-tools .aircraft-select select {
+  padding-right: 40px;
+}
 .hangar-tools .mode-group button:hover,
 .hangar-tools .surface-choices button:hover,
+.hangar-tools .aircraft-select select:hover,
 .hangar-tools .aircraft-actions .button:hover {
   border-color: rgb(var(--blue-77));
 }
 .hangar-tools .mode-group button[aria-pressed='true'],
 .hangar-tools .surface-choices button[aria-pressed='true'],
+.hangar-tools .aircraft-select select:has(option:not([value='']):checked),
 .hangar-tools .aircraft-actions .button[aria-pressed='true'] {
   border-color: rgb(var(--blue-77));
   background: rgb(var(--blue-77) / 0.14);
