@@ -8,7 +8,7 @@ export const routes = {
       'photo-slideshow.js?v=67',
       'home-sky.js?v=500',
       'live-flight.js?v=500',
-      'booking-page.js?v=500',
+      'booking-page.js?v=501',
       'home-radar.js?v=269',
       'home-board.js?v=500',
       'home-motion.js?v=500',
@@ -19,7 +19,7 @@ export const routes = {
     redirect: 'flights/#sim-reservations',
     label: ['Бронирование', 'Booking', 'Prenotazione'],
     description: 'Reserve a simulator flight seat and view your private ticket.',
-    scripts: ['booking-page.js?v=500'],
+    scripts: ['booking-page.js?v=501'],
   },
   // The address of messages sent before the four sections (DA-FR-254).
   tickets: {
@@ -38,7 +38,7 @@ export const routes = {
     path: 'account/',
     label: ['Кабинет', 'Cabinet', 'Area personale'],
     description: 'SkyClub tiers, private simulator tickets and completed journeys.',
-    scripts: ['earth-data.js?v=67', 'account-page.js?v=500'],
+    scripts: ['earth-data.js?v=67', 'account-page.js?v=501'],
   },
   admin: {
     path: 'admin/',

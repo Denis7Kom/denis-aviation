@@ -114,12 +114,27 @@ async function readGate(ticket) {
   return departureGate(ticket, gates, flight) || (ticket.gate ?? '');
 }
 
+// How the flight of a ticket has ended, or null (DA-FR-405): with the arrival when it is confirmed,
+// and whether its hours count. The hours may follow some minutes after the arrival.
+export function ticketFinish(ticket, journeys = []) {
+  if (ticket.status === 'cancelled') return null;
+  const journey = journeys.find(
+    (item) => item.reference === ticket.reference || item.flight === ticket.id,
+  );
+  if (journey) return { at: journey.blockOnAt, hours: journey.status === 'credited' };
+  const { state, at } = ticket.course ?? {};
+  if (state === 'landed') return { at, hours: true };
+  return state === 'uncredited' ? { hours: false } : null;
+}
+
 // The signed stamps of a ticket, each with the time it was put: a second release is a new stamp.
-const signedStamps = ({ reference, status, ...ticket }) =>
+const signedStamps = ({ reference, status, ...ticket }, finish) =>
   Object.entries({
     cancelled: status === 'cancelled' && (ticket.cancelledAt ?? 0),
     replaced: ticket.airframeChange?.at ?? (ticket.replaces ? (ticket.replacedAt ?? 0) : false),
     released: Boolean(ticket.released) && (ticket.releasedAt ?? 0),
+    // A flight ends once, also when its hours come or change later.
+    finished: Boolean(finish) && 0,
   })
     .filter(([, at]) => at !== false)
     .map(([kind, at]) => ({ kind, key: `${reference}:${kind}:${at}` }));
@@ -134,8 +149,8 @@ export function seenStamps(name = 'dk-seen-stamps') {
     // Without the storage a stamp is played again after a reload.
   }
   // Gives the kinds of the stamps that are new here and remembers them.
-  return function take(ticket) {
-    const fresh = signedStamps(ticket).filter(({ key }) => !seen.includes(key));
+  return function take(ticket, finish) {
+    const fresh = signedStamps(ticket, finish).filter(({ key }) => !seen.includes(key));
     if (!fresh.length) return [];
     seen = [...seen, ...fresh.map(({ key }) => key)].slice(-150);
     try {
@@ -179,12 +194,7 @@ export function ticketView(container) {
     }
     const facts = passFacts(ticket, language, {
       gate: gates.get(ticket.id),
-      arrived: journeys.some(
-        (item) =>
-          (item.flight === ticket.id || item.reference === ticket.reference) &&
-          item.status === 'credited' &&
-          !cancelled,
-      ),
+      finish: ticketFinish(ticket, journeys),
     });
     // The page redraws often; the same ticket must not play its entrance again.
     const before = former && passFacts(former, language, { gate: former.gate });
@@ -251,19 +261,19 @@ export function ticketView(container) {
   // Plays the issue of the ticket that is shown now (DA-FR-179).
   show.print = (play) => {
     signing?.abort();
-    takeStamps(shown[0]);
+    takeStamps(shown[0], ticketFinish(shown[0], shown[2]));
     movement = play(container.querySelector('.pass-card')).catch(() => {});
   };
   // Plays the replacement of the ticket that is shown now (DA-FR-196).
   show.replace = (play) => {
     const pair = container.querySelector('.pass-pair');
     if (!pair) return;
-    takeStamps(shown[0]);
+    takeStamps(shown[0], ticketFinish(shown[0], shown[2]));
     movement = play(pair).catch(() => {});
   };
   // Puts the signed stamps the passenger has not seen yet (DA-FR-326).
   show.sign = (play) => {
-    const kinds = shown ? takeStamps(shown[0]) : [];
+    const kinds = shown ? takeStamps(shown[0], ticketFinish(shown[0], shown[2])) : [];
     if (!kinds.length) return;
     signing?.abort();
     signing = new AbortController();

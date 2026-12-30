@@ -18,7 +18,8 @@ const labels = {
     to: 'КУДА',
     ticket: 'БИЛЕТ',
     confirmed: 'ПОДТВЕРЖДЁН',
-    arrived: 'ПРИБЫЛ',
+    finished: 'ЗАВЕРШЁН',
+    noHours: 'БЕЗ ЧАСОВ',
     cancelled: 'ОТМЕНЁН',
     replaced: 'ЗАМЕНА БОРТА',
     released: 'ВЫЛЕТ РАЗРЕШЁН',
@@ -50,7 +51,8 @@ const labels = {
     to: 'TO',
     ticket: 'TICKET',
     confirmed: 'CONFIRMED',
-    arrived: 'ARRIVED',
+    finished: 'COMPLETED',
+    noHours: 'NO HOURS',
     cancelled: 'CANCELLED',
     replaced: 'NEW AIRCRAFT',
     released: 'CLEARED TO DEPART',
@@ -82,7 +84,8 @@ const labels = {
     to: 'PER',
     ticket: 'BIGLIETTO',
     confirmed: 'CONFERMATO',
-    arrived: 'ARRIVATO',
+    finished: 'COMPLETATO',
+    noHours: 'SENZA ORE',
     cancelled: 'ANNULLATO',
     replaced: 'CAMBIO AEREO',
     released: 'PARTENZA AUTORIZZATA',
@@ -250,7 +253,7 @@ function aircraftChange({ airframeChange, replaces, replacedAircraft, replacedAt
   return replaces ? { from: replacedAircraft, to: aircraft, at: replacedAt } : null;
 }
 
-export function passFacts(ticket, language, { gate = '', arrived = false } = {}) {
+export function passFacts(ticket, language, { gate = '', finish = null } = {}) {
   const text = labels[language] ?? labels.ru;
   const locale = labels[language] ? language : 'ru';
   const money = new Intl.NumberFormat(locale, {
@@ -270,7 +273,6 @@ export function passFacts(ticket, language, { gate = '', arrived = false } = {})
     : '—';
   return {
     text,
-    arrived,
     cancelled:
       cancelled &&
       sign(
@@ -290,6 +292,14 @@ export function passFacts(ticket, language, { gate = '', arrived = false } = {})
           : `${ticket.departure} → ${ticket.arrival}`,
         ticket.releasedAt,
         ticket.releasedBy,
+      ),
+    finished:
+      Boolean(finish) &&
+      !cancelled &&
+      sign(
+        text.finished,
+        finish.hours ? `${ticket.departure} → ${ticket.arrival}` : text.noHours,
+        finish.at,
       ),
     departure: ticket.departure,
     arrival: ticket.arrival,
@@ -323,8 +333,8 @@ function caption(facts) {
       (key) => `${text[key]}: ${facts[key]}`,
     ),
     `${text.ticket} ${facts.number}`,
-    ...(facts.cancelled ? [] : [facts.arrived ? text.arrived : text.confirmed]),
-    ...[facts.cancelled, facts.replaced, !facts.cancelled && facts.released]
+    ...(facts.cancelled ? [] : [text.confirmed]),
+    ...[facts.cancelled, facts.replaced, !facts.cancelled && facts.released, facts.finished]
       .filter(Boolean)
       .map(({ word, detail, by, at }) => [word, detail, by, at].filter(Boolean).join(', ')),
   ].join('. ');
@@ -390,8 +400,7 @@ function stamps(facts, one, left, right) {
     );
   if (facts.released && !facts.cancelled)
     all.push((place, order) => signed(place, colors.green, 'released', order));
-  if (facts.arrived)
-    all.push((place, order) => print(place, colors.green, facts.arrival, text.arrived, order));
+  if (facts.finished) all.push((place, order) => signed(place, colors.ink, 'finished', order));
   if (all.length > 1) return all.at(-2)(left, 0) + all.at(-1)(right, 1);
   return first(one);
 }

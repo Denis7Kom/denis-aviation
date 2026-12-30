@@ -1355,7 +1355,8 @@
       to: "КУДА",
       ticket: "БИЛЕТ",
       confirmed: "ПОДТВЕРЖДЁН",
-      arrived: "ПРИБЫЛ",
+      finished: "ЗАВЕРШЁН",
+      noHours: "БЕЗ ЧАСОВ",
       cancelled: "ОТМЕНЁН",
       replaced: "ЗАМЕНА БОРТА",
       released: "ВЫЛЕТ РАЗРЕШЁН",
@@ -1387,7 +1388,8 @@
       to: "TO",
       ticket: "TICKET",
       confirmed: "CONFIRMED",
-      arrived: "ARRIVED",
+      finished: "COMPLETED",
+      noHours: "NO HOURS",
       cancelled: "CANCELLED",
       replaced: "NEW AIRCRAFT",
       released: "CLEARED TO DEPART",
@@ -1419,7 +1421,8 @@
       to: "PER",
       ticket: "BIGLIETTO",
       confirmed: "CONFERMATO",
-      arrived: "ARRIVATO",
+      finished: "COMPLETATO",
+      noHours: "SENZA ORE",
       cancelled: "ANNULLATO",
       replaced: "CAMBIO AEREO",
       released: "PARTENZA AUTORIZZATA",
@@ -1525,7 +1528,7 @@
     if (airframeChange) return airframeChange;
     return replaces ? { from: replacedAircraft, to: aircraft, at: replacedAt } : null;
   }
-  function passFacts(ticket2, language, { gate = "", arrived = false } = {}) {
+  function passFacts(ticket2, language, { gate = "", finish = null } = {}) {
     const text = labels[language] ?? labels.ru;
     const locale2 = labels[language] ? language : "ru";
     const money = new Intl.NumberFormat(locale2, {
@@ -1542,7 +1545,6 @@
     const date = day ? calendar(locale2, day, { day: "2-digit", month: "short", year: "numeric" }) : "—";
     return {
       text,
-      arrived,
       cancelled: cancelled && sign(
         text.cancelled,
         text.reasons[ticket2.cancelReason] ?? text.reasons.flight,
@@ -1554,6 +1556,11 @@
         ticket2.callsign ? `${ticket2.departure} · ${ticket2.callsign}` : `${ticket2.departure} → ${ticket2.arrival}`,
         ticket2.releasedAt,
         ticket2.releasedBy
+      ),
+      finished: Boolean(finish) && !cancelled && sign(
+        text.finished,
+        finish.hours ? `${ticket2.departure} → ${ticket2.arrival}` : text.noHours,
+        finish.at
       ),
       departure: ticket2.departure,
       arrival: ticket2.arrival,
@@ -1584,8 +1591,8 @@
         (key) => `${text[key]}: ${facts[key]}`
       ),
       `${text.ticket} ${facts.number}`,
-      ...facts.cancelled ? [] : [facts.arrived ? text.arrived : text.confirmed],
-      ...[facts.cancelled, facts.replaced, !facts.cancelled && facts.released].filter(Boolean).map(({ word, detail, by, at }) => [word, detail, by, at].filter(Boolean).join(", "))
+      ...facts.cancelled ? [] : [text.confirmed],
+      ...[facts.cancelled, facts.replaced, !facts.cancelled && facts.released, facts.finished].filter(Boolean).map(({ word, detail, by, at }) => [word, detail, by, at].filter(Boolean).join(", "))
     ].join(". ");
   }
   function route(facts, box) {
@@ -1624,8 +1631,7 @@
       );
     if (facts.released && !facts.cancelled)
       all.push((place2, order) => signed(place2, colors.green, "released", order));
-    if (facts.arrived)
-      all.push((place2, order) => print(place2, colors.green, facts.arrival, text.arrived, order));
+    if (facts.finished) all.push((place2, order) => signed(place2, colors.ink, "finished", order));
     if (all.length > 1) return all.at(-2)(left, 0) + all.at(-1)(right, 1);
     return first(one);
   }
@@ -3246,10 +3252,22 @@ ${table}
     ]);
     return departureGate(ticket2, gates, flight) || (ticket2.gate ?? "");
   }
-  var signedStamps = ({ reference: reference2, status: status2, ...ticket2 }) => Object.entries({
+  function ticketFinish(ticket2, journeys2 = []) {
+    if (ticket2.status === "cancelled") return null;
+    const journey2 = journeys2.find(
+      (item) => item.reference === ticket2.reference || item.flight === ticket2.id
+    );
+    if (journey2) return { at: journey2.blockOnAt, hours: journey2.status === "credited" };
+    const { state, at } = ticket2.course ?? {};
+    if (state === "landed") return { at, hours: true };
+    return state === "uncredited" ? { hours: false } : null;
+  }
+  var signedStamps = ({ reference: reference2, status: status2, ...ticket2 }, finish) => Object.entries({
     cancelled: status2 === "cancelled" && (ticket2.cancelledAt ?? 0),
     replaced: ticket2.airframeChange?.at ?? (ticket2.replaces ? ticket2.replacedAt ?? 0 : false),
-    released: Boolean(ticket2.released) && (ticket2.releasedAt ?? 0)
+    released: Boolean(ticket2.released) && (ticket2.releasedAt ?? 0),
+    // A flight ends once, also when its hours come or change later.
+    finished: Boolean(finish) && 0
   }).filter(([, at]) => at !== false).map(([kind, at]) => ({ kind, key: `${reference2}:${kind}:${at}` }));
   function seenStamps(name = "dk-seen-stamps") {
     let seen = [];
@@ -3258,8 +3276,8 @@ ${table}
       if (Array.isArray(saved)) seen = saved;
     } catch {
     }
-    return function take(ticket2) {
-      const fresh = signedStamps(ticket2).filter(({ key }) => !seen.includes(key));
+    return function take(ticket2, finish) {
+      const fresh = signedStamps(ticket2, finish).filter(({ key }) => !seen.includes(key));
       if (!fresh.length) return [];
       seen = [...seen, ...fresh.map(({ key }) => key)].slice(-150);
       try {
@@ -3298,9 +3316,7 @@ ${table}
       }
       const facts = passFacts(ticket2, language, {
         gate: gates.get(ticket2.id),
-        arrived: journeys2.some(
-          (item) => (item.flight === ticket2.id || item.reference === ticket2.reference) && item.status === "credited" && !cancelled
-        )
+        finish: ticketFinish(ticket2, journeys2)
       });
       const before = former && passFacts(former, language, { gate: former.gate });
       const state = JSON.stringify([ticket2.reference, language, facts, before]);
@@ -3353,19 +3369,19 @@ ${table}
     }
     show.print = (play) => {
       signing?.abort();
-      takeStamps(shown[0]);
+      takeStamps(shown[0], ticketFinish(shown[0], shown[2]));
       movement = play(container.querySelector(".pass-card")).catch(() => {
       });
     };
     show.replace = (play) => {
       const pair = container.querySelector(".pass-pair");
       if (!pair) return;
-      takeStamps(shown[0]);
+      takeStamps(shown[0], ticketFinish(shown[0], shown[2]));
       movement = play(pair).catch(() => {
       });
     };
     show.sign = (play) => {
-      const kinds = shown ? takeStamps(shown[0]) : [];
+      const kinds = shown ? takeStamps(shown[0], ticketFinish(shown[0], shown[2])) : [];
       if (!kinds.length) return;
       signing?.abort();
       signing = new AbortController();
