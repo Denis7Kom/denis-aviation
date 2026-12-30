@@ -11206,6 +11206,12 @@ html:not(.navigation-ready) #search-open {
     display: inline;
   }
 }
+@media (max-width: 359px) {
+  .nav-links a,
+  .nav-cabinet {
+    letter-spacing: -0.04em;
+  }
+}
 @media (max-width: 950px) {
   /* The element with the focus stops above the bottom menu (DA-FR-308). */
   html {
@@ -11219,8 +11225,9 @@ html:not(.navigation-ready) #search-open {
     inset: auto 0 0;
     z-index: 50;
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr)) minmax(min-content, 1fr);
-    gap: 2px;
+    /* Six places: a longer word takes more of the bar, so that the gaps between words are equal. */
+    grid-template-columns: repeat(6, auto);
+    gap: 1px;
     padding: 6px 6px calc(6px + env(safe-area-inset-bottom));
     border-top: 1px solid rgb(var(--blue-22));
     background: rgb(var(--slate-5b));
@@ -12382,7 +12389,7 @@ a.schedule-type,
   }
 }
 
-/* The bottom of a page (DA-FR-279): four small links after the author and the caption. */
+/* The bottom of a page (DA-FR-279): two small links after the author and the caption. */
 .footer-links {
   display: flex;
   flex-wrap: wrap;
