@@ -36,10 +36,11 @@ const assert = require('node:assert/strict');
       if (language !== 'ru') assert.ok(!shown.some((value) => /[а-яё]/i.test(value)));
       assert.ok(shown.some((value) => value.includes('2026')));
       assert.ok(shown.some((value) => value.endsWith('2A9F04CD')));
-      assert.ok(!shown.some((value) => ['ПРИБЫЛ', 'ARRIVED', 'ARRIVATO'].includes(value)));
+      assert.ok(!shown.some((value) => ['ЗАВЕРШЁН', 'COMPLETED', 'COMPLETATO'].includes(value)));
     }
   assert.ok(values(passSvg(passFacts(ticket, 'ru'))).includes('—'), 'unknown gate is a dash');
-  assert.ok(values(passSvg(passFacts(ticket, 'ru', { arrived: true }))).includes('ПРИБЫЛ'));
+  const finish = { at: Date.parse('2027-01-10T16:41:00Z'), hours: true };
+  assert.ok(values(passSvg(passFacts(ticket, 'ru', { finish }))).includes('ЗАВЕРШЁН'));
 
   // TCS-PASS-03: beige paper, the stub under the ticket, one shape for every bar.
   for (const layout of ['wide', 'tall']) {

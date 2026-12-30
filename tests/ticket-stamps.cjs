@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict');
 const { bookingWorld } = require('./helpers/booking-world.cjs');
 
-// TCS-STAMP-01 to 04: the signed stamps of a ticket (DA-FR-320 to 322, 326).
+// TCS-STAMP-01 to 05: the signed stamps of a ticket (DA-FR-320 to 322, 326, 405).
 (async () => {
   const world = await bookingWorld();
   const { passFacts, passSvg } = await import('../src/booking/boarding-pass.js');
@@ -121,8 +121,8 @@ const { bookingWorld } = require('./helpers/booking-world.cjs');
     const texts = values(draw(all));
     assert.ok(texts.indexOf('ЗАМЕНА БОРТА') < texts.indexOf('ВЫЛЕТ РАЗРЕШЁН'));
     assert.ok(!texts.includes('ПОДТВЕРЖДЁН'));
-    const flown = values(draw(all, 'ru', 'tall', { arrived: true }));
-    assert.ok(flown.includes('ПРИБЫЛ') && !flown.includes('ЗАМЕНА БОРТА'));
+    const flown = values(draw(all, 'ru', 'tall', { finish: { at: evening, hours: true } }));
+    assert.ok(flown.includes('ЗАВЕРШЁН') && !flown.includes('ЗАМЕНА БОРТА'));
     w.store.removePassenger = async () => {};
     await w.call('/data-removal', 'chief', { confirm: true });
     shows(await ticket(), 'ВЫЛЕТ РАЗРЕШЁН', 'Denis Aviation');
@@ -174,6 +174,41 @@ const { bookingWorld } = require('./helpers/booking-world.cjs');
         const mark = draw(value, 'ru', layout).split(`data-stamp="${kind}"`)[1];
         assert.match(mark, /class="pass-name">[^<]+<.*class="pass-time">[^<]+UTC</);
       }
+  }
+  // TCS-STAMP-05: the flight is finished.
+  {
+    const { seenStamps, ticketFinish } = await import('../src/booking/ticket-view.js');
+    const { ticket } = await checked();
+    const signed = await ticket();
+    const at = Date.parse('2027-01-10T16:41:00Z');
+    const during = ['flying', 'unseen'].map((state) => ({ ...signed, course: { state, at } }));
+    for (const value of [signed, ...during]) assert.equal(ticketFinish(value, []), null);
+    const landed = { ...signed, course: { state: 'landed', at } };
+    const journey = { reference: signed.reference, flight: 'x', status: 'credited', blockOnAt: at };
+    const ends = (value, journeys, language) =>
+      values(draw(value, language, 'wide', { finish: ticketFinish(value, journeys) }));
+    for (const [value, journeys] of [
+      [landed, []],
+      [signed, [journey]],
+    ]) {
+      const texts = ends(value, journeys);
+      for (const text of ['ЗАВЕРШЁН', 'LIRN → EGLL', 'Denis Aviation'])
+        assert.ok(texts.includes(text), text);
+      assert.ok(texts.some((text) => /^10 янв\.? 16:41 UTC$/.test(text)));
+      assert.ok(texts.indexOf('ВЫЛЕТ РАЗРЕШЁН') < texts.indexOf('ЗАВЕРШЁН'));
+    }
+    assert.ok(ends(landed, [], 'en').includes('COMPLETED'));
+    assert.ok(ends(landed, [], 'it').includes('COMPLETATO'));
+    // Without a confirmed arrival, or after the hours were taken back: no hours.
+    const lost = ends({ ...signed, course: { state: 'uncredited', at } }, []);
+    assert.ok(lost.includes('БЕЗ ЧАСОВ') && !lost.some((text) => text.includes('16:41')));
+    assert.ok(ends(signed, [{ ...journey, status: 'reversed' }]).includes('БЕЗ ЧАСОВ'));
+    assert.equal(ticketFinish({ ...landed, status: 'cancelled' }, [journey]), null);
+    // One movement, although the hours come after the arrival.
+    const take = seenStamps('finish');
+    assert.deepEqual(take(signed, null), ['released']);
+    assert.deepEqual(take(landed, ticketFinish(landed, [])), ['finished']);
+    assert.deepEqual(take(signed, ticketFinish(signed, [journey])), []);
   }
   // A long name and markup stay inside the stamp.
   const { ticket } = await checked();
