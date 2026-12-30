@@ -11226,7 +11226,11 @@ html:not(.navigation-ready) #search-open {
   .nav-links {
     position: absolute;
     left: 50%;
-    display: flex;
+    /* Four equal places about «Главная»: the panel is symmetrical in every language (#473). */
+    display: grid;
+    grid-template-columns: 1fr 1fr auto 1fr 1fr;
+    align-items: center;
+    width: max-content;
     gap: 4px;
     padding: 5px;
     border: 1px solid rgb(var(--blue-22));
@@ -11336,6 +11340,11 @@ html:not(.navigation-ready) #search-open {
 @media (min-width: 1201px) {
   .nav-links a[data-place='home'] > .nav-icon {
     display: block;
+  }
+}
+@media (min-width: 951px) and (max-width: 1240px) {
+  .nav-links a {
+    padding: 0 12px;
   }
 }
 @media (min-width: 951px) and (max-width: 1120px) {
