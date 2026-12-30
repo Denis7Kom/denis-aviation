@@ -27,7 +27,7 @@ const hub = home.slice(home.indexOf('id="live-flight"'), home.indexOf('id="site-
 assert.match(hub, /<section[^>]*id="booking-block"[^>]*\shidden/, 'no flight, no booking');
 assert.ok(hub.indexOf('id="booking-block"') < hub.indexOf('id="top-passengers"'));
 assert.doesNotMatch(hub, /Статус полёта|Летите вместе/);
-assert.match(hub, /Купите билет на наш рейс/);
+assert.match(hub, /Бронирование рейса/);
 assert.doesNotMatch(home, /Рейс прямо сейчас|data-flight-time/);
 const live = readFileSync('src/live-flight/main.js', 'utf8');
 assert.match(live, /Все борта на стоянке/);

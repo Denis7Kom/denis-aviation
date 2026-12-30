@@ -1,7 +1,7 @@
 // Increase the cache version when changing the pre-cached app shell. Photos are not in it: each one
 // is kept after it has been seen (DA-FR-297).
 const CACHE_PREFIX = 'denis-aviation-';
-const CACHE_NAME = `${CACHE_PREFIX}release-4.45.2`;
+const CACHE_NAME = `${CACHE_PREFIX}release-4.46.0`;
 const PUBLIC_ROUTES = [
   '',
   'flights/',
@@ -33,13 +33,13 @@ const SHELL = [
   './vendor/fonts/plex-mono-latin-400.woff2',
   './vendor/fonts/plex-mono-cyrillic-400.woff2',
   './style.css?v=live-505',
-  './style.css?v=booking-505',
+  './style.css?v=booking-506',
   './style.css?v=account-505',
   './home.css?v=505',
   './touch.css?v=505',
-  './glass.css?v=505',
-  './glass.js?v=505',
-  './home-board.js?v=505',
+  './glass.css?v=506',
+  './glass.js?v=506',
+  './home-board.js?v=506',
   './site-guide.css?v=24',
   './aviation-resources.css?v=505',
   './site-guide.js?v=505',
@@ -56,12 +56,12 @@ const SHELL = [
   './home-sky.js?v=505',
   './live-flight.js?v=505',
   './events-page.js?v=246',
-  './schedule-page.js?v=505',
+  './schedule-page.js?v=506',
   './vote-page.js?v=505',
-  './fleet-page.js?v=505',
+  './fleet-page.js?v=506',
   './flight-log-page.js?v=505',
   './home-radar.js?v=269',
-  './booking-page.js?v=502',
+  './booking-page.js?v=503',
   './account-page.js?v=502',
   './console-page.js?v=505',
   './requests.css?v=505',

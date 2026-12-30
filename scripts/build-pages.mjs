@@ -378,7 +378,7 @@ ${navigation(page, root)}
         page === 'account'
           ? 'style.css?v=account-505'
           : page === 'home' || page === 'flights'
-            ? 'style.css?v=booking-505'
+            ? 'style.css?v=booking-506'
             : 'style.css?v=live-505',
       );
     const parts = partsOf(page);
@@ -386,7 +386,7 @@ ${navigation(page, root)}
       pageHead = pageHead.replace(/<link[^>]*aviation-resources\.css[^>]*>/, '');
     if (page === 'home') pageHead += `<link rel="stylesheet" href="./home.css?v=505">`;
     if (page === 'admin') pageHead += `<link rel="stylesheet" href="${root}admin.css?v=505">`;
-    pageHead += `<link rel="stylesheet" href="${root}glass.css?v=505">`;
+    pageHead += `<link rel="stylesheet" href="${root}glass.css?v=506">`;
     if (page !== 'home') {
       const title = escape(route.label[1] + ' — Denis Aviation');
       pageHead = pageHead
@@ -406,7 +406,7 @@ ${navigation(page, root)}
       `<script ${module ? 'type="module"' : 'defer'} src="${root}${src}"></script>`;
     const assets = [
       'page-shell.js?v=505',
-      'glass.js?v=505',
+      'glass.js?v=506',
       'site-guide.js?v=505',
       ...parts.flatMap((part) => (routes[part] ?? pieces[part]).scripts ?? []),
       'pwa.js?v=67',

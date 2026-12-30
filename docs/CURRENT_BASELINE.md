@@ -39,7 +39,7 @@ The desktop menu is Flights, Hangar, Home, Routes, Simulation, with language, se
 
 ## Remaining verification
 
-PR #489 / issue #488: repeat-ticket offer is not in this base. #495: seat-map performance source fix is in main; authenticated browser timing remains open. Actual production Worker deployment versions require owner-console or signed deployment metadata. Hangar and Routes optimization is explicitly deferred. No live cloud configuration changes are authorized by this audit.
+The original 4.45.2 audit snapshot predates #489 and #500. Integrated code includes account-scoped repeat-ticket protection (#488), localized offers in three languages, no persistent local ownership index and a neutral action while ownership is unknown (tests/own-flights.cjs); #499 stabilizes desktop glass hover and restores the opaque blue paper-ticket action (tests/glass-hover.cjs). Authenticated live acceptance remains pending. #495: seat-map performance source fix is in main; authenticated browser timing remains open. Actual production Worker deployment versions require owner-console or signed deployment metadata. Hangar and Routes optimization is explicitly deferred. No live cloud configuration changes are authorized by this audit.
 
 ## Main workflows and trust boundaries
 

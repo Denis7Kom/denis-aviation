@@ -19,6 +19,8 @@ export function drop(bar: HTMLElement, { items, chosen, hover, drag }: Options):
   const all = () =>
     [...bar.querySelectorAll<HTMLElement>(items)].filter((item) => item.offsetWidth > 0);
   let place = 0;
+  let hovered: HTMLElement | null = null;
+  let focused: HTMLElement | null = null;
 
   // Places are counted inside the bar: a menu that is still growing is drawn smaller than it is.
   function spot(item: HTMLElement): [left: number, top: number] {
@@ -35,7 +37,7 @@ export function drop(bar: HTMLElement, { items, chosen, hover, drag }: Options):
     node.style.setProperty('--y', `${spot(item)[1]}px`);
     node.style.setProperty('--w', `${item.offsetWidth}px`);
     node.style.setProperty('--h', `${item.offsetHeight}px`);
-    if (far > 12 && 'ready' in node.dataset && window.DKAviation.motion) {
+    if (!hover && far > 12 && 'ready' in node.dataset && window.DKAviation.motion) {
       const stretch = Math.min(far / 600, 0.22);
       node.animate(
         { scale: ['1 1', `${1 + stretch} ${1 - stretch}`, '1 1'] },
@@ -55,19 +57,30 @@ export function drop(bar: HTMLElement, { items, chosen, hover, drag }: Options):
     // The first place is taken at once, without a flight from the corner.
     if (!('ready' in node.dataset)) requestAnimationFrame(() => (node.dataset.ready = ''));
   }
-  const rest = () => flow(chosen());
+  const rest = () =>
+    flow(hovered?.offsetWidth ? hovered : focused?.offsetWidth ? focused : chosen());
 
   if (hover) {
     bar.addEventListener('pointerover', (event) => {
       const item = (event.target as Element).closest<HTMLElement>(items);
-      if (event.pointerType === 'mouse' && item) flow(item);
+      if (event.pointerType !== 'mouse' || !item || item === hovered || !bar.contains(item)) return;
+      hovered = item;
+      rest();
     });
-    bar.addEventListener('pointerleave', rest);
+    bar.addEventListener('pointerleave', () => {
+      hovered = null;
+      rest();
+    });
     bar.addEventListener('focusin', (event) => {
-      const item = event.target as HTMLElement;
-      if (item.matches(`${items}:focus-visible`)) flow(item);
+      const item = (event.target as Element).closest<HTMLElement>(items);
+      focused = item?.matches(':focus-visible') ? item : null;
+      rest();
     });
-    bar.addEventListener('focusout', rest);
+    bar.addEventListener('focusout', (event) => {
+      const next = event.relatedTarget as HTMLElement | null;
+      focused = next && bar.contains(next) && next.matches(':focus-visible') ? next : null;
+      rest();
+    });
   }
   if (drag) lead();
   function lead(): void {

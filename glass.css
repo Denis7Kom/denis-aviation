@@ -326,6 +326,14 @@
       width 0.55s var(--spring),
       opacity 0.2s;
   }
+  /* Desktop hover follows the cursor without overshoot or a second stretch animation. */
+  html:not(.motion-off) #navigation .nav-links > .glass-drop[data-ready] {
+    transition:
+      transform 0.24s cubic-bezier(0.2, 0.8, 0.2, 1),
+      width 0.24s cubic-bezier(0.2, 0.8, 0.2, 1),
+      height 0.24s cubic-bezier(0.2, 0.8, 0.2, 1),
+      opacity 0.15s;
+  }
   html:not(.motion-off) .glass-drop[data-drag] {
     transition-duration: 0.12s;
     transition-timing-function: ease-out;

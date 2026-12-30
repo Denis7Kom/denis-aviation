@@ -1,3 +1,4 @@
+import { watchOwnFlights } from '../booking/own-flights.js';
 import { flightTime, placeName } from '../data/airframe-words.js';
 import { aircraftMark } from '../pages/fleet-links.js';
 import { fetchTimetable } from '../live-flight/sources.js';
@@ -11,6 +12,9 @@ const copy = {
     empty: 'Пока нет опубликованных рейсов.',
     cancelled: 'Отменён',
     buy: 'Купить билет',
+    own: 'Посмотреть мой билет',
+    check: 'Проверить билет',
+    remaining: 'Получить оставшиеся билеты',
     released: 'Допущен к вылету',
     buyAll: 'Купить билеты',
     transfer: 'пересадка',
@@ -22,6 +26,9 @@ const copy = {
     empty: 'No published flights yet.',
     cancelled: 'Cancelled',
     buy: 'Buy a ticket',
+    own: 'View my ticket',
+    check: 'Check ticket',
+    remaining: 'Get remaining tickets',
     released: 'Released for departure',
     buyAll: 'Buy tickets',
     transfer: 'transfer',
@@ -33,6 +40,9 @@ const copy = {
     empty: 'Ancora nessun volo pubblicato.',
     cancelled: 'Cancellato',
     buy: 'Compra il biglietto',
+    own: 'Vedi il mio biglietto',
+    check: 'Verifica biglietto',
+    remaining: 'Ottieni i biglietti rimanenti',
     released: 'Autorizzato alla partenza',
     buyAll: 'Compra i biglietti',
     transfer: 'scalo',
@@ -47,6 +57,7 @@ let flights = null;
 let journeys = [];
 let failed = false;
 let near = false;
+const ownership = watchOwnFlights(render);
 let loading = false;
 
 function element(tag, className, content) {
@@ -82,12 +93,13 @@ function flightRow(flight, locale, labels) {
   } else row.append(typeMark(flight, labels));
   // The mark of the supervisor, without the name (DA-FR-288).
   if (flight.released) route.append(element('small', 'released', labels.released));
-  if (bookable) {
+  const offer = ownership.offer([id]);
+  if (bookable || (offer === 'own' && status !== 'cancelled')) {
     // DA-FR-189: the block of tickets opens with this flight.
-    const buy = element('a', 'button primary schedule-buy', labels.buy);
+    const buy = element('a', 'button primary schedule-buy', labels[offer]);
     buy.href =
       document.body.dataset.siteRoot + `flights/?flight=${encodeURIComponent(id)}#sim-reservations`;
-    buy.setAttribute('aria-label', `${labels.buy}: ${route.textContent}`);
+    buy.setAttribute('aria-label', `${labels[offer]}: ${route.textContent}`);
     row.append(buy);
   }
   return row;
@@ -110,10 +122,12 @@ function journeyRow({ flights: ids, transfers }, locale, labels) {
     (minutes, index) => `${legs[index].arrival} ${flightTime(minutes * 60_000, locale)}`,
   );
   const about = element('span', 'schedule-type', `${labels.transfer}: ${waits.join(', ')}`);
-  const buy = element('a', 'button primary schedule-buy', labels.buyAll);
+  const offer = ownership.offer(ids);
+  const label = offer === 'buy' ? labels.buyAll : labels[offer];
+  const buy = element('a', 'button primary schedule-buy', label);
   const [flight, ...onward] = ids.map(encodeURIComponent);
   buy.href = `${document.body.dataset.siteRoot}flights/?flight=${flight}&onward=${onward.join(',')}#sim-reservations`;
-  buy.setAttribute('aria-label', `${labels.buyAll}: ${names}`);
+  buy.setAttribute('aria-label', `${label}: ${names}`);
   row.append(time, route, about, buy);
   return row;
 }
@@ -158,6 +172,7 @@ function render() {
 async function load() {
   if (!near || loading || document.hidden) return;
   loading = true;
+  ownership.refresh();
   const fresh = await fetchTimetable(AbortSignal.timeout(15_000)).catch(() => null);
   loading = false;
   failed = !fresh;
