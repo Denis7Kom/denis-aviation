@@ -348,3 +348,25 @@
     display: none;
   }
 }
+
+/* The light view of a device that does not keep its pace (DA-FR-395): solid panes, still scenery. */
+:root.light {
+  --glass-tint: rgb(var(--slate-9b));
+  --glass-dense: rgb(var(--slate-9b));
+  --glass-blur: none;
+  --glass-thick: none;
+  --glass-strip: none;
+  --glass-shade: linear-gradient(rgb(var(--slate-2) / 0.96) 70%, rgb(var(--slate-2) / 0));
+}
+.light :is(.nav-links, .hero .button) {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+.light :is(.hero-art img, .explore-photos img, .gallery-frame img) {
+  animation: none !important;
+  mask-image: none !important;
+}
+.light .flight-hub,
+.light .scan-line::after {
+  animation: none !important;
+}

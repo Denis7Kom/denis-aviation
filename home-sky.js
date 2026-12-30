@@ -20,7 +20,8 @@
   }
   function resize() {
     const { width, height } = el.getBoundingClientRect();
-    const ratio = Math.min(devicePixelRatio || 1, 1.75);
+    // The stars are points of one pixel: more pixels cost time and show nothing (DA-FR-396).
+    const ratio = 1;
     sky.w = width;
     sky.h = height;
     el.width = Math.max(1, Math.round(width * ratio));
@@ -29,7 +30,7 @@
     drawSky();
   }
   function update() {
-    if (visible && !document.hidden && window.DKAviation.motion) {
+    if (visible && !document.hidden && window.DKAviation.motion && !window.DKAviation.light) {
       if (!raf) raf = requestAnimationFrame(tick);
     } else {
       cancelAnimationFrame(raf);
@@ -57,6 +58,7 @@
     }).observe(el);
   }
   document.addEventListener('aviation:motion', update);
+  document.addEventListener('aviation:light', update);
   document.addEventListener('visibilitychange', update);
   update();
 })();
