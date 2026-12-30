@@ -8186,7 +8186,7 @@ body[data-page='resources'] .resources-page {
   color: rgb(var(--slate-5));
   font-weight: 700;
 }
-/* The state of a ticket and what comes next (DA-FR-360, 361, #457). */
+/* The state of a ticket and what comes next (DA-FR-370, 371, #457). */
 [data-account-tickets] li {
   flex-wrap: wrap;
 }

@@ -934,7 +934,7 @@
   }
 
   // src/data/policy-version.js
-  var POLICY_VERSION = "2.9";
+  var POLICY_VERSION = "2.10";
 
   // src/data/replay-words.js
   var replayWords = {
@@ -1203,6 +1203,114 @@
     };
   }
 
+  // src/account/telegram.js
+  var labels2 = {
+    ru: {
+      wait: "Нажмите «Открыть Telegram», затем Start в чате с ботом. Ссылка действует 15 минут.",
+      slow: "Нет связи с сервисом. Проверяем снова, страницу можно не обновлять.",
+      done: "Готово, Telegram подключён. Бот прислал вам сообщение.",
+      expired: "Ссылка больше не действует. Включите Telegram ещё раз.",
+      down: "Сервис уведомлений недоступен. Попробуйте позже."
+    },
+    en: {
+      wait: "Press “Open Telegram”, then Start in the chat with the bot. The link works for 15 minutes.",
+      slow: "No connection to the service. Checking again, there is no need to reload the page.",
+      done: "Done, Telegram is connected. The bot has sent you a message.",
+      expired: "The link no longer works. Turn Telegram on again.",
+      down: "The notification service is unavailable. Try again later."
+    },
+    it: {
+      wait: "Premi «Apri Telegram», poi Start nella chat con il bot. Il link vale 15 minuti.",
+      slow: "Nessuna connessione al servizio. Riproviamo, non serve ricaricare la pagina.",
+      done: "Fatto, Telegram è collegato. Il bot ti ha inviato un messaggio.",
+      expired: "Il link non è più valido. Attiva di nuovo Telegram.",
+      down: "Il servizio di notifica non è disponibile. Riprova più tardi."
+    }
+  };
+  var POLL_MS = 3e3;
+  function telegramChannel(node4, session) {
+    const line2 = node4.querySelector("[data-channel-state]");
+    const button2 = node4.querySelector("button");
+    const open = node4.querySelector("[data-telegram-open]");
+    let linked = false;
+    let label2 = "";
+    let expiresAt = 0;
+    let timer = 0;
+    let turn = 0;
+    let owner = null;
+    function draw2() {
+      line2.textContent = label2 && labels2[session.language()][label2];
+      line2.dataset.tone = ["down", "expired"].includes(label2) ? "error" : "";
+      button2.setAttribute("aria-checked", String(linked));
+      open.hidden = !expiresAt;
+    }
+    function show(next) {
+      label2 = next;
+      draw2();
+    }
+    const ask = (action) => notifier(session.user(), "/telegram/link", { action, language: session.language() });
+    function stopWaiting() {
+      clearTimeout(timer);
+      expiresAt = 0;
+    }
+    async function refresh2() {
+      clearTimeout(timer);
+      const id = ++turn;
+      const uid = session.user()?.uid;
+      if (!uid) return stopWaiting();
+      if (owner !== uid) stopWaiting();
+      owner = uid;
+      const waiting = Boolean(expiresAt);
+      try {
+        const answer = await ask("status");
+        if (id !== turn) return;
+        linked = answer.linked;
+        if (linked) stopWaiting();
+        const late = waiting && !linked && Date.now() > expiresAt;
+        if (late) stopWaiting();
+        show(late ? "expired" : waiting ? linked ? "done" : "wait" : "");
+      } catch {
+        if (id !== turn) return;
+        show(waiting ? "slow" : "down");
+      }
+      if (expiresAt) timer = setTimeout(refresh2, POLL_MS);
+    }
+    button2.addEventListener("click", async () => {
+      const id = ++turn;
+      clearTimeout(timer);
+      owner = session.user()?.uid;
+      if (expiresAt) {
+        stopWaiting();
+        show("");
+        return;
+      }
+      button2.disabled = true;
+      try {
+        if (linked) {
+          await ask("unlink");
+          if (id !== turn) return;
+          linked = false;
+          show("");
+        } else {
+          const answer = await ask("code");
+          if (id !== turn) return;
+          open.href = answer.url;
+          expiresAt = Date.now() + 15 * 60 * 1e3;
+          show("wait");
+          timer = setTimeout(refresh2, POLL_MS);
+        }
+      } catch {
+        if (id === turn) show("down");
+      } finally {
+        button2.disabled = false;
+      }
+    });
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden && expiresAt && session.user()) refresh2();
+    });
+    return { draw: draw2, refresh: refresh2 };
+  }
+
   // src/account/loading.js
   var SVG = "http://www.w3.org/2000/svg";
   var ARC = "M31.4 76.8A200 200 0 0 1 288.6 76.8";
@@ -1255,7 +1363,7 @@
   // src/account/requests.js
   var SDK2 = "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
   var WATCHED = 4;
-  var labels2 = {
+  var labels3 = {
     ru: {
       flight: "Совместный полёт",
       atc: "Сессия ATC",
@@ -1350,7 +1458,7 @@
       return button2;
     }
     function draw2() {
-      const text = labels2[language2()];
+      const text = labels3[language2()];
       const buttons = node("div", "", "row-buttons");
       if (code === "loading") return card.replaceChildren(waitingLines());
       if (code) {
@@ -1474,7 +1582,7 @@
   }
 
   // src/booking/boarding-pass.js
-  var labels3 = {
+  var labels4 = {
     ru: {
       title: "ПОСАДОЧНЫЙ ТАЛОН",
       pass: "Посадочный талон",
@@ -1661,8 +1769,8 @@
     return replaces ? { from: replacedAircraft, to: aircraft, at: replacedAt } : null;
   }
   function passFacts(ticket, language2, { gate = "", arrived = false } = {}) {
-    const text = labels3[language2] ?? labels3.ru;
-    const locale = labels3[language2] ? language2 : "ru";
+    const text = labels4[language2] ?? labels4.ru;
+    const locale = labels4[language2] ? language2 : "ru";
     const money = new Intl.NumberFormat(locale, {
       style: "currency",
       currency: "EUR",
@@ -2327,7 +2435,7 @@ ${table}
   }
 
   // src/booking/ticket-view.js
-  var labels4 = {
+  var labels5 = {
     ru: {
       heading: "Ваш билет",
       distance: "Расстояние",
@@ -2391,7 +2499,7 @@ ${table}
   }
   var place = ({ seat, cabin }) => `${seat} (${cabin})`;
   function fareRows(pricing, language2) {
-    const text = labels4[language2];
+    const text = labels5[language2];
     const money = new Intl.NumberFormat(language2, { style: "currency", currency: "EUR" });
     return [
       [
@@ -2477,7 +2585,7 @@ ${table}
       if (state === drawn) return;
       drawn = state;
       signing?.abort();
-      const text = labels4[language2];
+      const text = labels5[language2];
       const rows = node2("dl", "", "ticket-details");
       for (const [label2, value] of [
         ...fareRows(ticket, language2),
@@ -3010,7 +3118,7 @@ ${table}
   // src/account/tickets.js
   var comingFlight = (journeys, now) => {
     const flown = new Set(journeys.map(({ reference: reference2 }) => reference2));
-    return ({ departsAt, status: status2, reference: reference2, course }) => status2 !== "cancelled" && departsAt > now - DAY && !flown.has(reference2) && // The flight is over, although its hours are not here yet (DA-FR-360).
+    return ({ departsAt, status: status2, reference: reference2, course }) => status2 !== "cancelled" && departsAt > now - DAY && !flown.has(reference2) && // The flight is over, although its hours are not here yet (DA-FR-370).
     !["landed", "uncredited"].includes(course?.state);
   };
   var nearestTicket = (tickets, journeys, now) => tickets.filter(comingFlight(journeys, now)).sort((left, right) => left.departsAt - right.departsAt)[0] ?? null;
@@ -3292,8 +3400,6 @@ ${table}
       removed: "Билеты, контакты и прогресс удалены.",
       openTicket: "Открыть",
       transfer: "Пересадка",
-      tgWait: "Нажмите Start в Telegram. Подключение подтверждается в течение 5 минут.",
-      tgDown: "Сервис уведомлений недоступен. Попробуйте позже.",
       loading: "Готовим ваш кабинет",
       loadingDetail: "Билеты, часы и уровень SkyClub уже на подходе",
       auth: "Войдите через Google, чтобы открыть аккаунт.",
@@ -3325,8 +3431,6 @@ ${table}
       removed: "Tickets, contacts and progress deleted.",
       openTicket: "Open",
       transfer: "Transfer",
-      tgWait: "Press Start in Telegram. The connection is confirmed within 5 minutes.",
-      tgDown: "The notification service is unavailable. Try again later.",
       loading: "Getting your cabinet ready",
       loadingDetail: "Your tickets, hours and SkyClub tier are on approach",
       auth: "Sign in with Google to open your account.",
@@ -3358,8 +3462,6 @@ ${table}
       removed: "Biglietti, contatti e progressi eliminati.",
       openTicket: "Apri",
       transfer: "Scalo",
-      tgWait: "Premi Start in Telegram. Il collegamento viene confermato entro 5 minuti.",
-      tgDown: "Il servizio di notifica non è disponibile. Riprova più tardi.",
       loading: "Prepariamo la tua area personale",
       loadingDetail: "Biglietti, ore e livello SkyClub sono in avvicinamento",
       auth: "Accedi con Google per aprire il tuo account.",
@@ -3707,7 +3809,7 @@ ${table}
       removal.reset();
       removal.closest("details").open = false;
       render({ ...lastData, nickname: "", tickets: [], journeys: [], summary: emptySummary });
-      telegramRefresh();
+      telegram.refresh();
       channels.refresh();
       setDataStatus("removed");
     } catch (error) {
@@ -3721,52 +3823,9 @@ ${table}
     language: () => language(),
     context: () => ({ user, app: firebase, language: language() })
   });
-  var telegram = root.querySelector("[data-telegram]");
-  var telegramState = telegram.querySelector("[data-channel-state]");
-  var telegramSwitch = telegram.querySelector("button");
-  var telegramOpen = telegram.querySelector("[data-telegram-open]");
-  var telegramTimer = 0;
-  var telegramLinked = false;
-  var telegramLink = (action) => notifier(user, "/telegram/link", { action });
-  function telegramView(linked, waiting = false) {
-    telegramState.dataset.tone = "";
-    telegramState.textContent = waiting ? t("tgWait") : "";
-    telegramLinked = linked;
-    telegramSwitch.setAttribute("aria-checked", String(linked));
-    if (linked || !waiting) telegramOpen.hidden = true;
-  }
-  async function telegramRefresh() {
-    clearTimeout(telegramTimer);
-    try {
-      const { linked } = await telegramLink("status");
-      telegramView(linked, !telegramOpen.hidden && !linked);
-      if (!telegramOpen.hidden && !linked) telegramTimer = setTimeout(telegramRefresh, 8e3);
-    } catch {
-      telegramState.textContent = t("tgDown");
-      telegramState.dataset.tone = "error";
-    }
-  }
-  telegramSwitch.addEventListener("click", async () => {
-    clearTimeout(telegramTimer);
-    if (!telegramLinked && !telegramOpen.hidden) return telegramView(false);
-    telegramSwitch.disabled = true;
-    try {
-      if (telegramLinked) {
-        await telegramLink("unlink");
-        telegramView(false);
-      } else {
-        const { url } = await telegramLink("code");
-        telegramOpen.href = url;
-        telegramOpen.hidden = false;
-        telegramView(false, true);
-        telegramTimer = setTimeout(telegramRefresh, 8e3);
-      }
-    } catch {
-      telegramState.textContent = t("tgDown");
-      telegramState.dataset.tone = "error";
-    } finally {
-      telegramSwitch.disabled = false;
-    }
+  var telegram = telegramChannel(root.querySelector("[data-telegram]"), {
+    language: () => language(),
+    user: () => user
   });
   var requests = requestCard(root.querySelector("[data-newest-request]"), () => language());
   async function refresh() {
@@ -3793,7 +3852,7 @@ ${table}
     }
     render(data);
     openLinked();
-    telegramRefresh();
+    telegram.refresh();
     channels.refresh();
     setStatus("");
   }
@@ -3885,6 +3944,7 @@ ${table}
     if (lastData) {
       render(lastData);
       channels.draw();
+      telegram.draw();
     }
     if (status.dataset.code) setStatus(status.dataset.code);
     requests.draw();

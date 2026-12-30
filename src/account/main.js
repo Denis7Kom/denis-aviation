@@ -4,6 +4,7 @@ import { POLICY_VERSION } from '../data/policy-version.js';
 import { replayWords } from '../data/replay-words.js';
 import { skyclubPoints } from '../data/skyclub-points.js';
 import { notificationChannels } from './channels.js';
+import { telegramChannel } from './telegram.js';
 import { flightLoader, waitingLines } from './loading.js';
 import { notifier } from './notifier.js';
 import { requestCard } from './requests.js';
@@ -45,8 +46,6 @@ const copy = {
     removed: 'Билеты, контакты и прогресс удалены.',
     openTicket: 'Открыть',
     transfer: 'Пересадка',
-    tgWait: 'Нажмите Start в Telegram. Подключение подтверждается в течение 5 минут.',
-    tgDown: 'Сервис уведомлений недоступен. Попробуйте позже.',
     loading: 'Готовим ваш кабинет',
     loadingDetail: 'Билеты, часы и уровень SkyClub уже на подходе',
     auth: 'Войдите через Google, чтобы открыть аккаунт.',
@@ -78,8 +77,6 @@ const copy = {
     removed: 'Tickets, contacts and progress deleted.',
     openTicket: 'Open',
     transfer: 'Transfer',
-    tgWait: 'Press Start in Telegram. The connection is confirmed within 5 minutes.',
-    tgDown: 'The notification service is unavailable. Try again later.',
     loading: 'Getting your cabinet ready',
     loadingDetail: 'Your tickets, hours and SkyClub tier are on approach',
     auth: 'Sign in with Google to open your account.',
@@ -111,8 +108,6 @@ const copy = {
     removed: 'Biglietti, contatti e progressi eliminati.',
     openTicket: 'Apri',
     transfer: 'Scalo',
-    tgWait: 'Premi Start in Telegram. Il collegamento viene confermato entro 5 minuti.',
-    tgDown: 'Il servizio di notifica non è disponibile. Riprova più tardi.',
     loading: 'Prepariamo la tua area personale',
     loadingDetail: 'Biglietti, ore e livello SkyClub sono in avvicinamento',
     auth: 'Accedi con Google per aprire il tuo account.',
@@ -495,7 +490,7 @@ removal.addEventListener('submit', async (event) => {
     removal.reset();
     removal.closest('details').open = false;
     render({ ...lastData, nickname: '', tickets: [], journeys: [], summary: emptySummary });
-    telegramRefresh();
+    telegram.refresh();
     channels.refresh();
     setDataStatus('removed');
   } catch (error) {
@@ -511,54 +506,9 @@ const channels = notificationChannels(root, {
   context: () => ({ user, app: firebase, language: language() }),
 });
 
-// Telegram channel (DA-FR-135).
-const telegram = root.querySelector('[data-telegram]');
-const telegramState = telegram.querySelector('[data-channel-state]');
-const telegramSwitch = telegram.querySelector('button');
-const telegramOpen = telegram.querySelector('[data-telegram-open]');
-let telegramTimer = 0;
-let telegramLinked = false;
-const telegramLink = (action) => notifier(user, '/telegram/link', { action });
-function telegramView(linked, waiting = false) {
-  telegramState.dataset.tone = '';
-  telegramState.textContent = waiting ? t('tgWait') : '';
-  telegramLinked = linked;
-  telegramSwitch.setAttribute('aria-checked', String(linked));
-  if (linked || !waiting) telegramOpen.hidden = true;
-}
-async function telegramRefresh() {
-  clearTimeout(telegramTimer);
-  try {
-    const { linked } = await telegramLink('status');
-    telegramView(linked, !telegramOpen.hidden && !linked);
-    if (!telegramOpen.hidden && !linked) telegramTimer = setTimeout(telegramRefresh, 8000);
-  } catch {
-    telegramState.textContent = t('tgDown');
-    telegramState.dataset.tone = 'error';
-  }
-}
-// Switching on gives a link to the bot; a second press before «Start» takes the wish back.
-telegramSwitch.addEventListener('click', async () => {
-  clearTimeout(telegramTimer);
-  if (!telegramLinked && !telegramOpen.hidden) return telegramView(false);
-  telegramSwitch.disabled = true;
-  try {
-    if (telegramLinked) {
-      await telegramLink('unlink');
-      telegramView(false);
-    } else {
-      const { url } = await telegramLink('code');
-      telegramOpen.href = url;
-      telegramOpen.hidden = false;
-      telegramView(false, true);
-      telegramTimer = setTimeout(telegramRefresh, 8000);
-    }
-  } catch {
-    telegramState.textContent = t('tgDown');
-    telegramState.dataset.tone = 'error';
-  } finally {
-    telegramSwitch.disabled = false;
-  }
+const telegram = telegramChannel(root.querySelector('[data-telegram]'), {
+  language: () => language(),
+  user: () => user,
 });
 
 const requests = requestCard(root.querySelector('[data-newest-request]'), () => language());
@@ -591,13 +541,13 @@ async function refresh() {
   }
   render(data);
   openLinked();
-  telegramRefresh();
+  telegram.refresh();
   channels.refresh();
   setStatus('');
 }
 
 // The installed site stays open for hours: when it comes back to the screen, the states of the
-// tickets are read again (DA-FR-361).
+// tickets are read again (DA-FR-371).
 let readAt = 0;
 window.addEventListener('focus', async () => {
   if (!lastData || Date.now() - readAt < 60_000) return;
@@ -693,6 +643,7 @@ new MutationObserver(() => {
   if (lastData) {
     render(lastData);
     channels.draw();
+    telegram.draw();
   }
   if (status.dataset.code) setStatus(status.dataset.code);
   requests.draw();

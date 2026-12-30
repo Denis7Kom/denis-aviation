@@ -63,3 +63,15 @@ The cursor advances only after Telegram accepts each message. The D1 lease preve
 - A Google, Firestore or Telegram request error is a later-stage failure. Use the latest
   status code and configuration to diagnose it; a successful build alone does not
   establish that an authenticated read or a Telegram send worked.
+
+## Messages to the bot (#456)
+
+Telegram sends every message of the bot to `/telegram/update` of this Worker. The scheduled run
+checks this webhook and sets it when it is missing or has failed within ten minutes; no manual step
+is needed. The secret word of the webhook is a SHA-256 digest made from `TELEGRAM_BOT_TOKEN`, so
+there is no second secret, and a request without it gets 403.
+
+Rollback: an older version of this Worker reads the messages with `getUpdates`, which Telegram
+refuses with 409 while a webhook is set. After such a rollback the owner calls `deleteWebhook` of
+the Bot API once with the bot token (in private, never in an issue or a log). Notices are delivered in
+both cases; only connecting a chat and `/stop` wait for this step.
