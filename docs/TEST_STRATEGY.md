@@ -1,5 +1,7 @@
 # Test Case Specification (TCS) and acceptance scenarios
 
+> **4.45.2 — current reference.** The baseline 4.45.2 uses npm run check as the executable regression gate. The [implementation inventory](IMPLEMENTATION_INVENTORY.md) links tests directly to requirement identifiers where found; a test case listing or a source comment alone is not proof of acceptance.
+
 Reference: DA-TCS · Version: 0.3.14 · Status: Draft · Baseline: 3.11.1 / 60456ea5
 
 This document specifies tests; it is not a test execution report. All future scenarios are **not executed**. Existing implementation claims in [RAD](RAD.md) are based on code inspection, not proof of deployed behavior. Source and precedence for future requirements: [owner refinements](FUTURE_VATSIM_PASSENGER_EXPERIENCE.md). Record environment, commit, configuration, date, operator, result and sanitized evidence for every run. Do not record credentials, tokens or real passenger data.

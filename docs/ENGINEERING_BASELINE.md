@@ -1,5 +1,7 @@
 # Engineering documentation baseline
 
+> **4.45.2 — current reference.** The original 3.11.1 inventory below is historical. The [current 4.45.2 baseline](CURRENT_BASELINE.md) supersedes its as-is claims; the [requirement inventory](IMPLEMENTATION_INVENTORY.md) distinguishes code from acceptance.
+
 | Field     | Value                                             |
 | --------- | ------------------------------------------------- |
 | Reference | DA-DOC-001                                        |

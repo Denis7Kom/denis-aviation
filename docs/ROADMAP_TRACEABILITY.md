@@ -1,5 +1,7 @@
 # Roadmap and requirement traceability
 
+> **4.45.2 — current reference.** Current requirement-by-requirement evidence is in [IMPLEMENTATION_INVENTORY.md](IMPLEMENTATION_INVENTORY.md), including unknown or ambiguous statuses. The historical work packages below remain planning records rather than unqualified statements of current completion.
+
 Reference: DA-ROADMAP · Version: 0.1.1 · Status: Draft
 
 This is a planning document, not a claim that work has been implemented or tested. [RAD](RAD.md) distinguishes existing, partial and future requirements; [test strategy](TEST_STRATEGY.md) gives proposed scenarios. The work packages below are linked to open implementation issues where approved scope exists. Compare scope with existing work before opening any additional issue; do not create an issue for a feature already delivered.

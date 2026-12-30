@@ -1,5 +1,7 @@
 # Object Design Document (ODD)
 
+> **4.45.2 — current reference.** Current module boundaries and invariants: booking/main.js orchestrates UI, seat-map.js renders selection, recovery.js filters private ticket records; booking-service/worker.js authorizes and atomically reserves; account.js owns private journeys and ledger, tracker.js settles lifecycle; schedule.js owns published-flight state. See [current baseline](CURRENT_BASELINE.md). Older conceptual contracts below are design history.
+
 Reference: DA-ODD · Version: 0.2.0 · Date: 2026-12-20 · Status: Draft  
 Baseline: 3.11.1 / 60456ea5. The previous operations content is consolidated in [RELEASE](RELEASE.md). This document specifies object design, not operational deployment.
 

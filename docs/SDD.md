@@ -1,5 +1,7 @@
 # System Design Document (SDD)
 
+> **4.45.2 — current reference.** The following sections preserve the original architectural design. The [current architecture baseline](CURRENT_BASELINE.md#executable-architecture) records implemented multipage, trusted Worker, Firestore, lifecycle, account, notification and build components at 4.45.2. Proposed entities are not authoritative schemas; see DATA_MODEL.md.
+
 | Field     | Value                                               |
 | --------- | --------------------------------------------------- |
 | Reference | DA-SDD                                              |

@@ -1,5 +1,7 @@
 # Data model and ownership
 
+> **4.45.2 — current reference.** Current physical paths used in the code: reservationFlights/{id}/seats/{seat}, reservationUsers/{uid}/tickets/{reference}, reservationUsers/{uid}/journeys/{flight}, reservationUsers/{uid}/ledger/{flight-revision}, reservationContacts, liveFlight/current, flightSchedule/current, flightHistory/{id}, flightBriefings/{id}, fleet/current, staff/current, virtualEconomy/current, flightTracker/current and flightTracker/credits. See [prebooking](../booking-service/prebooking.js), [account](../booking-service/account.js), [schedule](../booking-service/schedule.js), [tracker](../booking-service/tracker.js), [Firestore adapter](../booking-service/firestore.js) and [rules](../firestore.rules). These are repository paths, not a live database listing. Earlier TO-BE domain entities below remain conceptual.
+
 Reference: DA-DATA · Version: 0.1.1 · Status: Draft  
 AS-IS baseline: 3.11.1 / 60456ea5. TO-BE is a conceptual proposal, not a deployed schema.
 
