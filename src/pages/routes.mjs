@@ -38,7 +38,7 @@ export const routes = {
     path: 'account/',
     label: ['Кабинет', 'Cabinet', 'Area personale'],
     description: 'SkyClub tiers, private simulator tickets and completed journeys.',
-    scripts: ['earth-data.js?v=67', 'account-page.js?v=459'],
+    scripts: ['earth-data.js?v=67', 'account-page.js?v=465'],
   },
   admin: {
     path: 'admin/',
