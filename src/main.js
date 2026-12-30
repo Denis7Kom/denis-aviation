@@ -19,6 +19,7 @@ import { controlHint } from './data/hangar-words.js';
 import { bindModelGestures } from './aircraft/model-gestures.js';
 import { bindLargeModel } from './aircraft/large-model.js';
 import {
+  comparisonLayout,
   airframe,
   wingGeometry,
   fuselageSection,
@@ -82,6 +83,11 @@ import {
     flapPosition = 0,
     speedbrakeTarget = 0,
     speedbrakePosition = 0,
+    doorsOpen = false,
+    doorPosition = 0,
+    // The aircraft beside the chosen one, or null (DA-FR-382).
+    otherIndex = null,
+    otherFocus = [0, 0, 0],
     autoTurnResume = 0,
     detail = 'all',
     zoom = 1,
@@ -430,8 +436,9 @@ import {
     renderNetwork();
   }
   function modelText() {
-    const a = fleet[aircraftIndex];
-    $('#airframe-signature').textContent =
+    const a = fleet[aircraftIndex],
+      other = fleet[otherIndex];
+    const signature = (a) =>
       lang === 'it'
         ? {
             B77W: 'Estremità alari allungate · Grandi gondole GE90 · Carrelli principali a 6 ruote',
@@ -446,6 +453,9 @@ import {
             A321: 'Fusoliera allungata · CFM56 · Quattro coppie di porte · Wingtip fence',
           }[a.code]
         : airframe(a)[lang];
+    $('#airframe-signature').textContent = other
+      ? [a, other].map((q) => shortName(q) + ': ' + signature(q)).join('\n')
+      : signature(a);
     $('#model-description').textContent =
       a.name +
       ' · ' +
@@ -455,14 +465,65 @@ import {
           : 'Favourite aircraft'
         : 'Один из моих фаворитов');
     const number = $(`[data-aircraft="${aircraftIndex}"] > span`).textContent;
-    $('#model-index').textContent = a.code + ' / ' + number;
+    $('#model-index').textContent = a.code + ' / ' + (other ? other.code : number);
     $('#aircraft').setAttribute(
       'aria-label',
       (lang !== 'ru'
         ? lang === 'it'
           ? 'Modello stilizzato: '
           : 'Stylized model: '
-        : 'Стилизованная модель: ') + a.name,
+        : 'Стилизованная модель: ') + [a, ...(other ? [other] : [])].map((q) => q.name).join(' + '),
+    );
+    comparisonTable();
+  }
+  const shortName = ({ name }) => name.slice(name.indexOf(' ') + 1);
+  function metres(value) {
+    const digits = { minimumFractionDigits: 1, maximumFractionDigits: 1 };
+    return value.toLocaleString(lang, digits) + (lang === 'ru' ? ' м' : ' m');
+  }
+  /** Figures of the two aircraft beside each other, under the controls (DA-FR-382). */
+  function comparisonTable() {
+    const select = $('#compare-with'),
+      pair = [fleet[aircraftIndex], fleet[otherIndex]];
+    select.replaceChildren(
+      new Option({ ru: 'Не сравнивать', en: 'No comparison', it: 'Nessun confronto' }[lang], ''),
+      ...$$('[data-aircraft]')
+        .map((b) => +b.dataset.aircraft)
+        .filter((index) => index !== aircraftIndex)
+        .map((index) => new Option(shortName(fleet[index]), String(index))),
+    );
+    select.value = otherIndex === null ? '' : String(otherIndex);
+    const sheet = $('#comparison');
+    sheet.hidden = otherIndex === null;
+    if (sheet.hidden) return;
+    const row = (tag, cells) => {
+      const line = document.createElement('tr');
+      line.append(
+        ...cells.map((text, i) => {
+          const cell = document.createElement(tag === 'th' || i === 0 ? 'th' : 'td');
+          if (cell.tagName === 'TH') cell.scope = tag === 'th' ? 'col' : 'row';
+          cell.textContent = text;
+          return cell;
+        }),
+      );
+      return line;
+    };
+    const words = {
+      ru: ['Размеры', 'Разница', 'Длина', 'Размах крыла'],
+      en: ['Dimensions', 'Difference', 'Length', 'Wingspan'],
+      it: ['Dimensioni', 'Differenza', 'Lunghezza', 'Apertura alare'],
+    }[lang];
+    sheet
+      .querySelector('thead')
+      .replaceChildren(row('th', [words[0], ...pair.map(shortName), words[1]]));
+    sheet.querySelector('tbody').replaceChildren(
+      ...[
+        [words[2], pair.map((q) => q.overall ?? q.len)],
+        [words[3], pair.map((q) => q.span)],
+      ].map(([title, values]) => {
+        const [one, two] = values.map((v) => Math.round(v * 10) / 10);
+        return row('td', [title, metres(one), metres(two), metres(Math.abs(one - two))]);
+      }),
     );
   }
   let atcPanelAnimation = null,
@@ -676,6 +737,24 @@ import {
         p[2],
       ];
     }
+    if (part.kind === 'door') {
+      const open = typeof doorPosition === 'undefined' ? 0 : doorPosition;
+      if (part.move === 'slide') {
+        // Out of the frame first, then forward along the side (DA-FR-381).
+        const out = smoothStep(Math.min(1, open / 0.4)),
+          along = smoothStep(Math.max(0, (open - 0.25) / 0.75));
+        return [p[0] + part.sign * 0.44 * out, p[1], p[2] - part.reach * along];
+      }
+      const swing = { stairs: -140, upward: 105, inward: -78 }[part.move],
+        t = part.sign * swing * smoothStep(open) * D,
+        x = p[0] - part.pivot[0],
+        y = p[1] - part.pivot[1];
+      return [
+        part.pivot[0] + x * Math.cos(t) - y * Math.sin(t),
+        part.pivot[1] + x * Math.sin(t) + y * Math.cos(t),
+        p[2],
+      ];
+    }
     if (part.kind === 'noseGear') {
       const z = part.pivot[2],
         y = part.pivot[1],
@@ -777,10 +856,9 @@ import {
       lowerBeacon: pulse(380, 240, beaconTime),
     };
   }
-  function drawAircraftLights(c, project, ca, sa, pitch, scale) {
+  function drawAircraftLights(c, project, ca, sa, pitch, scale, a = fleet[aircraftIndex]) {
     if (!lightsOn) return;
-    const a = fleet[aircraftIndex],
-      levels = motion
+    const levels = motion
         ? aircraftLampLevels(systemsClock, a.code)
         : { strobe: 0, beacon: 0, lowerBeacon: 0 },
       eye = [sa * Math.cos(pitch), Math.sin(pitch), -ca * Math.cos(pitch)];
@@ -861,6 +939,8 @@ import {
   }
   const aircraftRenderer = window.createAircraftRenderer?.() || null,
     aircraftWireframe = window.createAircraftWireframe?.() || null;
+  // Each aircraft of a comparison keeps its own buffers; the second drawing starts with the first one.
+  let otherRenderer = null;
   const planeMeshes = new Map();
   function getPlaneMesh(a, wireframe = false) {
     const key = a.code + (wireframe ? ':wire' : ':solid');
@@ -903,8 +983,8 @@ import {
         point[2],
       ];
     }
-    function project(point) {
-      const p = bankPoint(point).map((v, i) => v - visualFocus[i]);
+    function projectAt(point, focus) {
+      const p = bankPoint(point).map((v, i) => v - focus[i]);
       const x = p[0] * ca + p[2] * sa,
         z = -p[0] * sa + p[2] * ca,
         depth = z * Math.cos(pitch) - p[1] * Math.sin(pitch),
@@ -996,78 +1076,110 @@ import {
     c.ellipse(w / 2, h * 0.6, w * 0.43, h * 0.34, 0, 0, Math.PI * 2);
     c.stroke();
     c.setLineDash([]);
-    const renderer = wire ? aircraftWireframe : aircraftRenderer,
-      mesh = wire ? getPlaneMesh(fleet[aircraftIndex], true) : faces;
-    const rendered = renderer?.draw(c, mesh, {
-      width: w,
-      height: h,
-      dpr: model.d,
-      angle: rot,
-      pitch,
-      roll: bank,
-      scale,
-      focus: visualFocus,
-      perspective: visualPerspective,
-      gear: gearPosition,
-      pose: [gearPosition, flapPosition, speedbrakePosition].join(),
-      transform: (p, part) => articulatedPoint(p, part, fleet[aircraftIndex]),
+    if (otherIndex === null) {
+      drawAircraft(fleet[aircraftIndex], faces, visualFocus, aircraftRenderer);
+      return;
+    }
+    otherRenderer ??= window.createAircraftRenderer?.() || null;
+    const { centres } = modelTarget();
+    [
+      [fleet[aircraftIndex], faces, visualFocus, aircraftRenderer],
+      [fleet[otherIndex], getPlaneMesh(fleet[otherIndex]), otherFocus, otherRenderer],
+    ].forEach(([a, solid, focus, own], i) => {
+      const [x, y] = centres[i];
+      c.save();
+      c.translate((x - 0.5) * w, (y - 0.48) * h);
+      drawAircraft(a, solid, focus, own);
+      c.restore();
+      c.fillStyle = '#b9cbe0';
+      c.font = '600 13px ' + getComputedStyle(document.body).fontFamily;
+      c.textAlign = 'center';
+      c.fillText(
+        shortName(a) + ' · ' + metres(a.overall ?? a.len),
+        x * w,
+        i && y > 0.5 ? h * 0.54 : 24,
+      );
+      c.textAlign = 'left';
     });
-    model.el.dataset.renderer = rendered ? renderer.mode : 'canvas';
-    if (!rendered) {
-      const sorted = faces
-        .filter((f) => !['mainGear', 'noseGear'].includes(f.part?.kind) || gearPosition > 0.005)
-        .map((f) => {
-          const p = f.p.map((p) => articulatedPoint(p, f.part, fleet[aircraftIndex]));
-          return { ...f, p, q: p.map(project) };
-        });
-      const glazing = sorted.filter(
-        (f) =>
-          ['glazing', 'window', 'decal'].includes(f.part?.kind) &&
-          f.part.normal[0] * (-sa * Math.cos(pitch)) +
-            f.part.normal[1] * -Math.sin(pitch) +
-            f.part.normal[2] * ca * Math.cos(pitch) <
-            0,
-      );
-      const opaque = sorted.filter((f) => !['glazing', 'window', 'decal'].includes(f.part?.kind));
-      opaque.sort(
-        (a, b) =>
-          b.q.reduce((s, p) => s + p[2], 0) / b.q.length -
-          a.q.reduce((s, p) => s + p[2], 0) / a.q.length,
-      );
-      for (const f of [...opaque, ...glazing]) {
-        path(c, f.q, true);
-        if (wire) {
-          c.fillStyle = 'rgba(40,89,145,.025)';
-          c.strokeStyle = f.edge ? '#8fcfff90' : '#6ca8d630';
-          c.lineWidth = 0.65;
-          c.fill();
-          c.stroke();
-        } else {
-          const p = f.p,
-            u = p[1].map((v, i) => v - p[0][i]),
-            v = p[2].map((v, i) => v - p[0][i]),
-            nx = u[1] * v[2] - u[2] * v[1],
-            ny = u[2] * v[0] - u[0] * v[2],
-            nz = u[0] * v[1] - u[1] * v[0],
-            n = Math.hypot(nx, ny, nz) || 1,
-            light = 0.68 + 0.32 * Math.abs((ny * 0.85 + nx * 0.25 + nz * 0.25) / n);
-          c.fillStyle = 'rgb(' + f.color.map((x) => Math.round(x * light)).join(',') + ')';
-          c.fill();
-          if (f.edge) {
-            c.strokeStyle = c.fillStyle;
-            c.lineWidth = 0.35;
+
+    function drawAircraft(a, faces, focus, own) {
+      const project = (point) => projectAt(point, focus);
+      const renderer = wire ? aircraftWireframe : own,
+        mesh = wire ? getPlaneMesh(a, true) : faces;
+      const rendered = renderer?.draw(c, mesh, {
+        width: w,
+        height: h,
+        dpr: model.d,
+        angle: rot,
+        pitch,
+        roll: bank,
+        scale,
+        focus,
+        perspective: visualPerspective,
+        gear: gearPosition,
+        pose: [gearPosition, flapPosition, speedbrakePosition, doorPosition].join(),
+        transform: (p, part) => articulatedPoint(p, part, a),
+      });
+      model.el.dataset.renderer = rendered ? renderer.mode : 'canvas';
+      if (!rendered) {
+        const sorted = faces
+          .filter((f) => !['mainGear', 'noseGear'].includes(f.part?.kind) || gearPosition > 0.005)
+          .map((f) => {
+            const p = f.p.map((p) => articulatedPoint(p, f.part, a));
+            return { ...f, p, q: p.map(project) };
+          });
+        const glazing = sorted.filter(
+          (f) =>
+            ['glazing', 'window', 'decal'].includes(f.part?.kind) &&
+            f.part.normal[0] * (-sa * Math.cos(pitch)) +
+              f.part.normal[1] * -Math.sin(pitch) +
+              f.part.normal[2] * ca * Math.cos(pitch) <
+              0,
+        );
+        const opaque = sorted.filter((f) => !['glazing', 'window', 'decal'].includes(f.part?.kind));
+        opaque.sort(
+          (a, b) =>
+            b.q.reduce((s, p) => s + p[2], 0) / b.q.length -
+            a.q.reduce((s, p) => s + p[2], 0) / a.q.length,
+        );
+        for (const f of [...opaque, ...glazing]) {
+          path(c, f.q, true);
+          if (wire) {
+            c.fillStyle = 'rgba(40,89,145,.025)';
+            c.strokeStyle = f.edge ? '#8fcfff90' : '#6ca8d630';
+            c.lineWidth = 0.65;
+            c.fill();
             c.stroke();
+          } else {
+            const p = f.p,
+              u = p[1].map((v, i) => v - p[0][i]),
+              v = p[2].map((v, i) => v - p[0][i]),
+              nx = u[1] * v[2] - u[2] * v[1],
+              ny = u[2] * v[0] - u[0] * v[2],
+              nz = u[0] * v[1] - u[1] * v[0],
+              n = Math.hypot(nx, ny, nz) || 1,
+              light = 0.68 + 0.32 * Math.abs((ny * 0.85 + nx * 0.25 + nz * 0.25) / n);
+            c.fillStyle = 'rgb(' + f.color.map((x) => Math.round(x * light)).join(',') + ')';
+            c.fill();
+            if (f.edge) {
+              c.strokeStyle = c.fillStyle;
+              c.lineWidth = 0.35;
+              c.stroke();
+            }
           }
         }
       }
-    }
 
-    drawAircraftLights(c, project, ca, sa, pitch, scale);
+      drawAircraftLights(c, project, ca, sa, pitch, scale, a);
+    }
   }
 
   $$('[data-aircraft]').forEach((b) =>
     b.addEventListener('click', () => {
+      const before = aircraftIndex;
       aircraftIndex = +b.dataset.aircraft;
+      // The aircraft that stood beside is chosen: the two change places.
+      if (otherIndex === aircraftIndex) otherIndex = before === aircraftIndex ? null : before;
       save('dk-aviation-aircraft', String(aircraftIndex));
       if (hangarOpen) faces = getPlaneMesh(fleet[aircraftIndex]);
       $$('[data-aircraft]').forEach((n) => n.setAttribute('aria-pressed', String(n === b)));
@@ -1087,6 +1199,14 @@ import {
       drawPlane();
     }),
   );
+  $('#compare-with')?.addEventListener('change', ({ target }) => {
+    otherIndex = target.value === '' ? null : Number(target.value);
+    hangarHint(otherIndex === null ? 'start' : 'compare');
+    modelText();
+    if (otherIndex !== null) otherFocus = [...modelTarget().otherFocus];
+    if (!motion) snapModel();
+    drawPlane();
+  });
   $$('[data-view]').forEach((b) =>
     b.addEventListener('click', () => {
       wire = b.dataset.view === 'wire';
@@ -2602,12 +2722,10 @@ import {
   }
   const viewCache = new Map();
   /** Side, top or front view of the chosen aircraft; null for the overview and the details. */
-  function fixedView() {
+  function fixedView(a = fleet[aircraftIndex]) {
     if (!aircraftViews[detail]) return null;
-    const { code } = fleet[aircraftIndex],
-      key = code + ':' + detail;
-    if (!viewCache.has(key))
-      viewCache.set(key, aircraftView(detail, getPlaneMesh(fleet[aircraftIndex])));
+    const key = a.code + ':' + detail;
+    if (!viewCache.has(key)) viewCache.set(key, aircraftView(detail, getPlaneMesh(a)));
     return viewCache.get(key);
   }
   function pressDetail() {
@@ -2627,6 +2745,7 @@ import {
     return modelTarget().pitch;
   }
   function modelTarget() {
+    if (otherIndex !== null && model?.w && model.h) return comparisonTarget();
     const fixed = fixedView();
     if (fixed) return fixed;
     const target = aircraftDetail(detail, fleet[aircraftIndex]);
@@ -2636,14 +2755,41 @@ import {
       fit = Math.min(model.w / 94, model.h / tall) / Math.min(model.w / 94, model.h / 51);
     return { ...target, zoom: target.zoom * fit };
   }
+  /** Both aircraft in one scale; each keeps the middle of its own view. */
+  function comparisonTarget() {
+    const pair = [fleet[aircraftIndex], fleet[otherIndex]],
+      views = pair.map((a) => fixedView(a) ?? aircraftDetail(detail, a)),
+      sizes = pair.map((a, i) => {
+        if (views[i].size) return views[i].size;
+        // The overview turns, so an aircraft needs its longest side in every direction.
+        if (detail === 'all') return [Math.max(a.len, a.span), 0.46 * Math.max(a.len, a.span)];
+        return [94 / views[i].zoom, 51 / views[i].zoom];
+      }),
+      { stacked, scale, centres } = comparisonLayout({ width: model.w, height: model.h, sizes });
+    const focus = views.map((view, i) => {
+      // One above the other the noses stand on one line, so that the difference is at the tail.
+      if (!stacked || aircraftViews[detail]?.across !== 2) return view.focus;
+      const longest = Math.max(...sizes.map(([length]) => length));
+      return [view.focus[0], view.focus[1], view.focus[2] + (longest - sizes[i][0]) / 2];
+    });
+    return {
+      ...views[0],
+      zoom: scale / Math.min(model.w / 94, model.h / 51),
+      focus: focus[0],
+      otherFocus: focus[1],
+      centres,
+    };
+  }
   function snapModel() {
     gearPosition = gearDown ? 1 : 0;
     flapPosition = flapTarget;
     speedbrakePosition = speedbrakeTarget;
+    doorPosition = doorsOpen ? 1 : 0;
     articulationText();
     const t = modelTarget();
     visualZoom = t.zoom * zoom;
     visualFocus = [...t.focus];
+    if (t.otherFocus) otherFocus = [...t.otherFocus];
     visualAngle = angle;
     visualPitch = modelPitch();
     visualPerspective = fixedView() ? 0 : 1;
@@ -2658,6 +2804,7 @@ import {
     gearPosition = approach(gearPosition, gearDown ? 1 : 0, dt / 3200);
     flapPosition = approach(flapPosition, flapTarget, dt / 2600);
     speedbrakePosition = approach(speedbrakePosition, speedbrakeTarget, dt / 1800);
+    doorPosition = approach(doorPosition, doorsOpen ? 1 : 0, dt / 2800);
     articulationText();
     if (!dragging && detail === 'all' && phase >= autoTurnResume) {
       angle = ((angle + dt * 0.000032 + Math.PI) % (Math.PI * 2)) - Math.PI;
@@ -2667,6 +2814,7 @@ import {
       s = Math.min(dt / 220, 1);
     visualZoom += (t.zoom * zoom - visualZoom) * s;
     visualFocus = visualFocus.map((v, i) => v + (t.focus[i] - v) * s);
+    if (t.otherFocus) otherFocus = otherFocus.map((v, i) => v + (t.otherFocus[i] - v) * s);
     visualPitch += (modelPitch() - visualPitch) * s;
     visualPerspective += ((fixedView() ? 0 : 1) - visualPerspective) * s;
     visualAngle += (((angle - visualAngle + Math.PI * 3) % (Math.PI * 2)) - Math.PI) * s;
@@ -2690,7 +2838,13 @@ import {
   });
   function articulationText() {
     const en = lang !== 'ru',
-      gearMoving = Math.abs(gearPosition - (gearDown ? 1 : 0)) > 0.001;
+      gearMoving = Math.abs(gearPosition - (gearDown ? 1 : 0)) > 0.001,
+      doorsMoving = Math.abs(doorPosition - (doorsOpen ? 1 : 0)) > 0.001,
+      doorWords = {
+        ru: ['ДВЕРИ', 'ЗАКРЫТЫ', 'ОТКРЫТЫ', 'ЗАКРЫВАЮТСЯ', 'ОТКРЫВАЮТСЯ'],
+        en: ['DOORS', 'CLOSED', 'OPEN', 'CLOSING', 'OPENING'],
+        it: ['PORTE', 'CHIUSE', 'APERTE', 'IN CHIUSURA', 'IN APERTURA'],
+      }[lang];
     for (const [id, on, moving, label, state] of [
       [
         'gear-toggle',
@@ -2721,6 +2875,13 @@ import {
                 : 'UP'
               : 'УБРАНЫ',
       ],
+      [
+        'doors-toggle',
+        doorsOpen,
+        doorsMoving,
+        doorWords[0],
+        doorWords[1 + (doorsOpen ? 1 : 0) + (doorsMoving ? 2 : 0)],
+      ],
     ]) {
       const b = $('#' + id);
       b.setAttribute('aria-pressed', String(on));
@@ -2738,6 +2899,13 @@ import {
   $('#gear-toggle')?.addEventListener('click', () => {
     gearDown = !gearDown;
     hangarHint('gear');
+    if (!motion) snapModel();
+    articulationText();
+    drawPlane();
+  });
+  $('#doors-toggle')?.addEventListener('click', () => {
+    doorsOpen = !doorsOpen;
+    hangarHint('doors');
     if (!motion) snapModel();
     articulationText();
     drawPlane();

@@ -1,4 +1,4 @@
-// Which flight «Кто на борту» shows when nobody has chosen one (DA-FR-253, 380).
+// Which flight «Кто на борту» shows when nobody has chosen one (DA-FR-253, 390).
 const LOST_FOR = 12 * 3600_000;
 
 // The live flight is 'on' until it ends; one that ended or was lost within 12 hours is 'past'; an

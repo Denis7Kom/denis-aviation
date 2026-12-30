@@ -164,7 +164,7 @@ function diversion(flight, arrival) {
   return planned === arrival ? {} : { divertedFrom: planned };
 }
 
-// A flight whose connection was lost at the stand goes on from there (DA-FR-382).
+// A flight whose connection was lost at the stand goes on from there (DA-FR-392).
 const waitsAtStand = (flight, now) =>
   flight?.status === 'uncertain' && !flight.blockOffAt && now - flight.telemetryTime <= SILENCE_MS;
 
@@ -292,7 +292,7 @@ export const queuedFlights = (credits) => credits?.known ?? [credits?.queued].fi
 const unqueued = (flight, credits) =>
   flight?.status === 'completed' && !queuedFlights(credits).includes(flight.id);
 
-// The queue with one more flight. While another flight is credited, the new one waits (DA-FR-381).
+// The queue with one more flight. While another flight is credited, the new one waits (DA-FR-391).
 export function enqueue(credits, id) {
   const known = [id, ...queuedFlights(credits)].slice(0, REMEMBERED);
   return credits?.flight

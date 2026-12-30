@@ -42,7 +42,7 @@ const nowButton = root.querySelector('[data-admin-now]');
 // A flight of the schedule opened in «Кто на борту»; empty means the current flight.
 let watched = '';
 // Without a current flight «Кто на борту» shows the nearest flight that has tickets, until the owner
-// chooses one (DA-FR-253, 380). `current` is unknown before the first answer.
+// chooses one (DA-FR-253, 390). `current` is unknown before the first answer.
 let current;
 let planned = [];
 let chosen = false;

@@ -121,7 +121,7 @@ async function liveOffer(live, own, now, filedMinutes) {
 }
 
 // A plan that waits, or an aircraft whose connection was lost at the stand: the schedule sells the
-// flight on as before the plan (DA-FR-188, 382).
+// flight on as before the plan (DA-FR-188, 392).
 const standing = (live, now) =>
   live?.status === 'planned' ||
   (['active', 'uncertain'].includes(live?.status) &&

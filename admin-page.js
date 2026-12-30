@@ -5149,7 +5149,7 @@
         render();
       },
       fail: () => note(status2, "partDown"),
-      // A landing changes the place and the hours; an open form stays as it is (DA-FR-384).
+      // A landing changes the place and the hours; an open form stays as it is (DA-FR-394).
       async refresh(read) {
         const { aircraft: loaded } = await read();
         const busy = !form.hidden || card.inert || card.contains(document.activeElement);

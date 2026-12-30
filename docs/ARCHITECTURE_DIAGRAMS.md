@@ -170,7 +170,7 @@ stateDiagram-v2
 
 ## A completed flight: hours, log and aircraft
 
-DA-FR-381, 384. A flight completes by itself or by «Завершить»; the order of the flights does not matter.
+DA-FR-391, 394. A flight completes by itself or by «Завершить»; the order of the flights does not matter.
 
 ```mermaid
 flowchart TD
@@ -185,7 +185,7 @@ flowchart TD
 
 ## «Кто на борту»: which flight is shown
 
-DA-FR-380.
+DA-FR-390.
 
 ```mermaid
 flowchart TD

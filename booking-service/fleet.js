@@ -53,7 +53,7 @@ function landed(aircraft, flight, open) {
 const lostOf = (fleet) => (Array.isArray(fleet?.lost) ? fleet.lost : []);
 
 // The owner has ended a flight: with its landing, which counts for the aircraft, or without one,
-// which only frees it (DA-FR-201, 384).
+// which only frees it (DA-FR-201, 394).
 export async function endOpen(tx, id, now, completed = null) {
   const [fleet] = await tx.get(FLEET_PATH);
   const open = [fleet?.open, ...lostOf(fleet)].find((item) => item?.flight === id);
@@ -223,7 +223,7 @@ export async function saveAircraft(store, owner, input, now) {
   return change(store, owner, now, 'fleet-save', (aircraft, schedule) => {
     const previous = aircraft.find((item) => item.id === id);
     if (input.id ? input.id !== id || !previous : previous) refuse(input.id ? 'identity' : 'known');
-    // A flight counted since the form was opened would be lost (DA-FR-384).
+    // A flight counted since the form was opened would be lost (DA-FR-394).
     if (previous && input.seen !== undefined && input.seen !== previous.lastFlightAt)
       refuse('flown');
     if (!previous && aircraft.length >= LIMIT) refuse('full');

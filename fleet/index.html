@@ -52,13 +52,13 @@
   as="font"
   type="font/woff2"
   crossorigin
-/><link rel="stylesheet" href="../style.css?v=live-461" /><link
+/><link rel="stylesheet" href="../style.css?v=live-472" /><link
   rel="stylesheet"
   href="../site-guide.css?v=23"
-/><link rel="stylesheet" href="../aviation-resources.css?v=461" /><link
+/><link rel="stylesheet" href="../aviation-resources.css?v=472" /><link
   rel="stylesheet"
-  href="../touch.css?v=461"
-/><link rel="stylesheet" href="../glass.css?v=461"></head>
+  href="../touch.css?v=472"
+/><link rel="stylesheet" href="../glass.css?v=472"></head>
 <body data-page="fleet" data-parts="fleet gallery" data-site-root="../" data-title-ru="Ангар — Denis Aviation" data-title-en="Hangar — Denis Aviation" data-title-it="Hangar — Denis Aviation">
 <div class="progress" aria-hidden="true"></div><a class="skip" href="#main" data-en="Skip to content" data-it="Vai al contenuto">К содержанию</a>
 <header><div class="wrap header-inner"><a class="brand" href="../" aria-label="Denis Komarov Virtual Aviation — на главную" data-aria-ru="Denis Komarov Virtual Aviation — на главную" data-aria-en="Denis Komarov Virtual Aviation home" data-aria-it="Denis Komarov Virtual Aviation, pagina iniziale"><img src="../favicon.svg" width="38" height="38" alt=""><div><strong>DENIS KOMAROV</strong> <small>VIRTUAL AVIATION</small></div></a>
@@ -325,6 +325,9 @@
         <button id="gear-toggle" class="button" aria-pressed="false" aria-controls="aircraft">
           <span class="control-name">ШАССИ</span><output>УБРАНЫ</output>
         </button>
+        <button id="doors-toggle" class="button" aria-pressed="false" aria-controls="aircraft">
+          <span class="control-name">ДВЕРИ</span><output>ЗАКРЫТЫ</output>
+        </button>
         <div class="surface-control">
           <span class="surface-label" data-en="FLAPS" data-it="FLAP">ЗАКРЫЛКИ</span>
           <div
@@ -358,8 +361,22 @@
         <button id="lights-toggle" class="button" aria-pressed="true" aria-controls="aircraft">
           <span class="control-name">ОГНИ</span>
         </button>
+        <label class="aircraft-select"
+          ><span class="surface-label" data-en="COMPARE WITH" data-it="CONFRONTA CON"
+            >СРАВНИТЬ С</span
+          ><select id="compare-with" aria-controls="aircraft comparison">
+            <option value="">Не сравнивать</option>
+          </select></label
+        >
       </div>
     </div>
+    <table class="comparison" id="comparison" hidden>
+      <caption data-en="Comparison" data-it="Confronto">
+        Сравнение
+      </caption>
+      <thead></thead>
+      <tbody></tbody>
+    </table>
     <p class="airframe-signature" id="airframe-signature"></p>
     <figure class="aviation-photo fleet-photo fleet-photo-777">
       <img src="../assets/gallery/moment-82.webp" srcset="../assets/small/moment-82.webp 960w, ../assets/gallery/moment-82.webp 1600w" sizes="(max-width: 640px) 320px, 100vw" alt="" loading="lazy" decoding="async" />
@@ -711,4 +728,4 @@
     </div>
   </div>
 </dialog>
-<script defer src="../page-shell.js?v=461"></script><script defer src="../glass.js?v=461"></script><script defer src="../site-guide.js?v=461"></script><script defer src="../aircraft-renderer.js?v=light-438"></script><script defer src="../app.js?v=461"></script><script defer src="../fleet-page.js?v=461"></script><script defer src="../flights-motion.js?v=461"></script><script defer src="../gallery-data.js?v=photos-43"></script><script defer src="../gallery-page.js?v=67"></script><script defer src="../pwa.js?v=67"></script><script type="module" src="../request-status.js?v=461"></script></body></html>
+<script defer src="../page-shell.js?v=472"></script><script defer src="../glass.js?v=472"></script><script defer src="../site-guide.js?v=472"></script><script defer src="../aircraft-renderer.js?v=doors-472"></script><script defer src="../app.js?v=472"></script><script defer src="../fleet-page.js?v=472"></script><script defer src="../flights-motion.js?v=472"></script><script defer src="../gallery-data.js?v=photos-43"></script><script defer src="../gallery-page.js?v=67"></script><script defer src="../pwa.js?v=67"></script><script type="module" src="../request-status.js?v=472"></script></body></html>

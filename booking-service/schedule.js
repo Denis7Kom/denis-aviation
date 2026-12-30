@@ -216,7 +216,7 @@ export async function saveFlight(
     const { flight, away } = assign(fleet, flights, bare, airframe);
     const saved = [...flights.filter((other) => other.id !== id), flight];
     const lost = lostConnection(flights, saved, id);
-    // The plan of SimBrief belongs to its route (DA-FR-206, 383).
+    // The plan of SimBrief belongs to its route (DA-FR-206, 393).
     const rerouted =
       previous && (previous.departure !== flight.departure || previous.arrival !== flight.arrival);
     const [oldPlan] = rerouted ? await tx.get(briefingPath(id)) : [];
