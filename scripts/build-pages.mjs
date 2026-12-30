@@ -274,6 +274,7 @@ export async function buildPages({ version, check = false }) {
       '<path d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z" />',
     ticket:
       '<path d="M3 8a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2a2 2 0 0 0 0 4v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a2 2 0 0 0 0-4zM14 6v12" />',
+    home: '<path d="M4 11.5 12 4.5l8 7M6 10v9.5h4.5V14h3v5.5H18V10" />',
     routes: '<path d="M9 4 3 6.5v13L9 17l6 2.5 6-2.5V4l-6 2.5zM9 4v13M15 6.5v13" />',
     game: '<circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="4.5" /><path d="M12 12l6-6" />',
     cabinet:
@@ -303,15 +304,17 @@ export async function buildPages({ version, check = false }) {
     </div></details>`;
   }
 
-  // One control, one place (DA-FR-302): the sections and «Кабинет». The logo is the way home.
+  // One control, one place (DA-FR-302): the sections and «Кабинет», «Главная» in the middle. The logo is
+  // the second way home, as on every site.
   function navigation(page, root) {
     const here = sectionOf(page);
     const current = (name) => (here === name ? ' aria-current="page"' : '');
     const section = (name, image = name) =>
-      `<a data-place="${name}" href="${root}${routes[name].path}"${current(name)}>${icon(image)}<span ${local(routes[name].label)}</span></a>`;
+      `<a data-place="${name}" href="${name === 'home' ? root : root + routes[name].path}"${current(name)}>${icon(image)}<span ${local(routes[name].label)}</span></a>`;
     return `<nav id="navigation" aria-label="Навигация" data-aria-ru="Навигация" data-aria-en="Navigation" data-aria-it="Navigazione">
     <div class="nav-links">${section('flights', 'ticket')}
     ${section('fleet')}
+    ${section('home')}
     ${section('destinations', 'routes')}
     ${section('game')}</div>
     ${profileMenu(root, current('cabinet'))}
@@ -371,17 +374,17 @@ ${navigation(page, root)}
       .replace(
         'style.css?v=cmel-links-96',
         page === 'account'
-          ? 'style.css?v=account-457'
+          ? 'style.css?v=account-461'
           : page === 'home' || page === 'flights'
-            ? 'style.css?v=booking-457'
-            : 'style.css?v=live-457',
+            ? 'style.css?v=booking-461'
+            : 'style.css?v=live-461',
       );
     const parts = partsOf(page);
     if (!resources[page])
       pageHead = pageHead.replace(/<link[^>]*aviation-resources\.css[^>]*>/, '');
-    if (page === 'home') pageHead += `<link rel="stylesheet" href="./home.css?v=456">`;
+    if (page === 'home') pageHead += `<link rel="stylesheet" href="./home.css?v=461">`;
     if (page === 'admin') pageHead += `<link rel="stylesheet" href="${root}admin.css?v=440">`;
-    pageHead += `<link rel="stylesheet" href="${root}glass.css?v=456">`;
+    pageHead += `<link rel="stylesheet" href="${root}glass.css?v=461">`;
     if (page !== 'home') {
       const title = escape(route.label[1] + ' — Denis Aviation');
       pageHead = pageHead
@@ -400,9 +403,9 @@ ${navigation(page, root)}
     const script = (src, module = false) =>
       `<script ${module ? 'type="module"' : 'defer'} src="${root}${src}"></script>`;
     const assets = [
-      'page-shell.js?v=456',
-      'glass.js?v=456',
-      'site-guide.js?v=456',
+      'page-shell.js?v=461',
+      'glass.js?v=461',
+      'site-guide.js?v=461',
       ...parts.flatMap((part) => (routes[part] ?? pieces[part]).scripts ?? []),
       'pwa.js?v=67',
     ].filter(
@@ -431,7 +434,7 @@ ${navigation(page, root)}
 ${siteHeader(page, root)}
 <main id="main" tabindex="-1">${heading}${main.trim().replaceAll('{{root}}', root)}</main>
 ${publicFooter}${guide.trim()}
-${assets.map((src) => script(src)).join('')}${script('request-status.js?v=457', true)}</body></html>
+${assets.map((src) => script(src)).join('')}${script('request-status.js?v=461', true)}</body></html>
 `,
     );
   }
