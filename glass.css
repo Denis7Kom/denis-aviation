@@ -85,7 +85,59 @@
   box-shadow: var(--glass-rim);
   content: '';
 }
-#navigation:has(.glass-drop[data-at]) :is(.nav-links a, .nav-cabinet)[aria-current='page'] {
+/* Until glass.js leads it, the drop of the menu takes the cell of the current section, so that a page
+   opens with its mark in place (#483). */
+#navigation .glass-drop:not([data-led]) {
+  inset: 0;
+  grid-area: 1 / var(--cell) / span 1 / span 1;
+  width: auto;
+  height: auto;
+  transform: none;
+}
+#navigation:has([aria-current='page']) .glass-drop:not([data-led]) {
+  opacity: 1;
+}
+#navigation:has([data-place='flights'][aria-current='page']) {
+  --cell: 1;
+}
+#navigation:has([data-place='fleet'][aria-current='page']) {
+  --cell: 2;
+}
+@media (min-width: 951px) {
+  #navigation > .glass-drop,
+  #navigation:not(:has(.nav-links [aria-current='page'])) .glass-drop:not([data-led]) {
+    display: none;
+  }
+  #navigation:has([data-place='home'][aria-current='page']) {
+    --cell: 3;
+  }
+  #navigation:has([data-place='home'][aria-current='page']) .glass-drop:not([data-led]) {
+    inset: -8px 6px;
+  }
+  #navigation:has([data-place='destinations'][aria-current='page']) {
+    --cell: 4;
+  }
+  #navigation:has([data-place='game'][aria-current='page']) {
+    --cell: 5;
+  }
+}
+@media (max-width: 950px) {
+  .nav-links > .glass-drop,
+  #navigation:has([data-place='home'][aria-current='page']) .glass-drop:not([data-led]) {
+    display: none;
+  }
+  #navigation:has([data-place='destinations'][aria-current='page']) {
+    --cell: 3;
+  }
+  #navigation:has([data-place='game'][aria-current='page']) {
+    --cell: 4;
+  }
+  #navigation:has(.nav-cabinet[aria-current='page']) {
+    --cell: 5;
+  }
+}
+#navigation:has(.glass-drop:is([data-at], :not([data-led])))
+  :is(.nav-links a, .nav-cabinet)[aria-current='page'] {
   background: none;
   box-shadow: none;
 }
@@ -324,8 +376,7 @@
     }
   }
   /* Between pages the drop flows from the old section to the new one. */
-  #navigation > .glass-drop[data-at],
-  .nav-links > .glass-drop[data-at] {
+  #navigation .glass-drop:is([data-at], :not([data-led])) {
     view-transition-name: menu-drop;
   }
   ::view-transition-group(menu-drop) {

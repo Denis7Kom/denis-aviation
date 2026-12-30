@@ -311,8 +311,10 @@ export async function buildPages({ version, check = false }) {
     const current = (name) => (here === name ? ' aria-current="page"' : '');
     const section = (name, image = name) =>
       `<a data-place="${name}" href="${name === 'home' ? root : root + routes[name].path}"${current(name)}>${icon(image)}<span ${local(routes[name].label)}</span></a>`;
+    // The mark is in the page from the first frame, so that it can flow between pages (#483).
+    const mark = '<span class="glass-drop" aria-hidden="true"></span>';
     return `<nav id="navigation" aria-label="Навигация" data-aria-ru="Навигация" data-aria-en="Navigation" data-aria-it="Navigazione">
-    <div class="nav-links">${section('flights', 'ticket')}
+    ${mark}<div class="nav-links">${mark}${section('flights', 'ticket')}
     ${section('fleet')}
     ${section('home')}
     ${section('destinations', 'routes')}
@@ -374,17 +376,17 @@ ${navigation(page, root)}
       .replace(
         'style.css?v=cmel-links-96',
         page === 'account'
-          ? 'style.css?v=account-500'
+          ? 'style.css?v=account-501'
           : page === 'home' || page === 'flights'
-            ? 'style.css?v=booking-500'
-            : 'style.css?v=live-500',
+            ? 'style.css?v=booking-501'
+            : 'style.css?v=live-501',
       );
     const parts = partsOf(page);
     if (!resources[page])
       pageHead = pageHead.replace(/<link[^>]*aviation-resources\.css[^>]*>/, '');
-    if (page === 'home') pageHead += `<link rel="stylesheet" href="./home.css?v=500">`;
-    if (page === 'admin') pageHead += `<link rel="stylesheet" href="${root}admin.css?v=500">`;
-    pageHead += `<link rel="stylesheet" href="${root}glass.css?v=500">`;
+    if (page === 'home') pageHead += `<link rel="stylesheet" href="./home.css?v=501">`;
+    if (page === 'admin') pageHead += `<link rel="stylesheet" href="${root}admin.css?v=501">`;
+    pageHead += `<link rel="stylesheet" href="${root}glass.css?v=501">`;
     if (page !== 'home') {
       const title = escape(route.label[1] + ' — Denis Aviation');
       pageHead = pageHead
@@ -403,9 +405,9 @@ ${navigation(page, root)}
     const script = (src, module = false) =>
       `<script ${module ? 'type="module"' : 'defer'} src="${root}${src}"></script>`;
     const assets = [
-      'page-shell.js?v=500',
-      'glass.js?v=500',
-      'site-guide.js?v=500',
+      'page-shell.js?v=501',
+      'glass.js?v=501',
+      'site-guide.js?v=501',
       ...parts.flatMap((part) => (routes[part] ?? pieces[part]).scripts ?? []),
       'pwa.js?v=67',
     ].filter(
@@ -434,7 +436,7 @@ ${navigation(page, root)}
 ${siteHeader(page, root)}
 <main id="main" tabindex="-1">${heading}${main.trim().replaceAll('{{root}}', root)}</main>
 ${publicFooter}${guide.trim()}
-${assets.map((src) => script(src)).join('')}${script('request-status.js?v=500', true)}</body></html>
+${assets.map((src) => script(src)).join('')}${script('request-status.js?v=501', true)}</body></html>
 `,
     );
   }
