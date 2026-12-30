@@ -3279,11 +3279,6 @@ canvas {
     min-width: 0;
     min-height: 44px;
   }
-  .hangar-top .mode-group button {
-    min-height: 40px;
-    padding: 10px;
-    font-size: max(10px, var(--text-min, 0px));
-  }
   .model-wrap {
     min-height: 280px;
   }
@@ -8655,7 +8650,6 @@ body[data-page='resources'] .resources-page {
 .surface-choices {
   gap: 8px;
 }
-.hangar-top .mode-group button,
 .hangar-tools .mode-group button,
 .hangar-tools .surface-choices button,
 .hangar-tools .aircraft-actions .button {
@@ -8672,13 +8666,11 @@ body[data-page='resources'] .resources-page {
   min-width: 48px;
   padding: 10px 12px;
 }
-.hangar-top .mode-group button:hover,
 .hangar-tools .mode-group button:hover,
 .hangar-tools .surface-choices button:hover,
 .hangar-tools .aircraft-actions .button:hover {
   border-color: rgb(var(--blue-77));
 }
-.hangar-top .mode-group button[aria-pressed='true'],
 .hangar-tools .mode-group button[aria-pressed='true'],
 .hangar-tools .surface-choices button[aria-pressed='true'],
 .hangar-tools .aircraft-actions .button[aria-pressed='true'] {
@@ -10891,8 +10883,22 @@ html:not(.navigation-ready) #search-open {
 .profile-menu [hidden] {
   display: none;
 }
+/* The tools of the owner and the staff stand out a little, signing out is a warning (DA-FR-323). */
+#navigation .profile-menu [data-profile-admin] {
+  background: rgb(var(--blue-77) / 0.12);
+  box-shadow: inset 0 0 0 1px rgb(var(--blue-77) / 0.3);
+  color: rgb(var(--blue-86));
+}
+#navigation .profile-menu [data-profile-admin]:hover {
+  background: rgb(var(--blue-77) / 0.22);
+}
 .profile-menu button {
-  color: rgb(var(--slate-79));
+  margin-top: 4px;
+  background: rgb(var(--red-64) / 0.12);
+  color: rgb(var(--red-70));
+}
+.profile-menu button:hover {
+  background: rgb(var(--red-64) / 0.24);
 }
 .profile-person {
   display: flex;
@@ -11189,6 +11195,39 @@ html:not(.navigation-ready) #search-open {
   #navigation .nav-links a[aria-current='page'] {
     box-shadow: inset 0 0 0 1px rgb(var(--blue-55));
   }
+  /* «Главная» is larger than its neighbours and yellow (#461). The pill is a pseudo-element, so that
+     the drop of the current section never takes its colour away. */
+  #navigation .nav-links a[data-place='home'] {
+    position: relative;
+    gap: 8px;
+    min-height: 56px;
+    margin: -8px 6px;
+    padding: 0 24px;
+    color: rgb(var(--slate-5));
+    font-size: 17px;
+    font-weight: 700;
+  }
+  .nav-links a[data-place='home']::before {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: linear-gradient(rgb(var(--amber-85)), rgb(var(--amber-74)));
+    box-shadow:
+      inset 0 1px 1px rgb(var(--white) / 0.7),
+      0 6px 20px -6px rgb(var(--amber-82) / 0.55);
+    transition: filter 0.15s;
+    content: '';
+  }
+  .nav-links a[data-place='home']:hover::before {
+    filter: brightness(1.08);
+  }
+  .nav-links a[data-place='home'][aria-current='page']::before {
+    box-shadow:
+      inset 0 1px 1px rgb(var(--white) / 0.7),
+      0 0 0 3px rgb(var(--slate-5)),
+      0 0 0 5px rgb(var(--amber-82));
+  }
   .header-inner > .controls {
     order: 1;
   }
@@ -11242,7 +11281,29 @@ html:not(.navigation-ready) #search-open {
     display: inline;
   }
 }
+@media (min-width: 1201px) {
+  .nav-links a[data-place='home'] > .nav-icon {
+    display: block;
+  }
+}
+@media (min-width: 951px) and (max-width: 1120px) {
+  .nav-links {
+    gap: 0;
+  }
+  .nav-links a {
+    padding: 0 6px;
+  }
+  #navigation .nav-links a[data-place='home'] {
+    margin-inline: 4px;
+    padding: 0 15px;
+    font-size: 16px;
+  }
+}
 @media (max-width: 950px) {
+  /* On a phone the logo leads home, the bar keeps five places (#461). */
+  .nav-links a[data-place='home'] {
+    display: none;
+  }
   /* The element with the focus stops above the bottom menu (DA-FR-308). */
   html {
     scroll-padding-bottom: calc(92px + env(safe-area-inset-bottom));
@@ -12313,10 +12374,67 @@ a.schedule-type,
     min-height: clamp(420px, 62svh, 640px);
   }
 }
-.hangar-top .mode-group {
+/* One small switch: the view of the model and the full screen (DA-FR-355). */
+.view-switch {
+  display: flex;
   margin-left: auto;
+  padding: 4px;
+  border-radius: 999px;
+  background: rgb(var(--slate-2));
+  box-shadow: inset 0 0 0 1px rgb(var(--blue-28));
 }
-.hangar-large-open,
+.view-modes {
+  position: relative;
+  display: flex;
+  isolation: isolate;
+}
+.view-switch button {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: rgb(var(--slate-79));
+  font: 600 14px/1.2 var(--sans);
+  transition: color 0.2s;
+}
+.view-switch button:is(:hover, [aria-pressed='true']) {
+  color: rgb(var(--white));
+}
+.view-modes button[aria-pressed='true'] {
+  background: rgb(var(--blue-28));
+}
+.view-modes:has(.glass-drop[data-at]) button[aria-pressed='true'] {
+  background: none;
+}
+.view-switch .hangar-large-open {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  margin-left: 9px;
+  padding: 0;
+}
+.hangar-large-open::before {
+  position: absolute;
+  left: -5px;
+  height: 20px;
+  border-left: 1px solid rgb(var(--blue-28));
+  content: '';
+}
+.hangar-large-open svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.view-switch button:focus-visible {
+  outline: 2px solid rgb(var(--blue-77));
+  outline-offset: 2px;
+}
 .hangar-large-head button {
   min-height: 44px;
   min-width: 44px;
@@ -12327,7 +12445,6 @@ a.schedule-type,
   color: rgb(var(--slate-91));
   font: 600 13px/1.2 var(--sans);
 }
-.hangar-large-open:hover,
 .hangar-large-head button:hover {
   border-color: rgb(var(--blue-77));
 }
@@ -12384,9 +12501,6 @@ a.schedule-type,
   .hangar-top {
     flex-wrap: wrap;
   }
-  .hangar-large-open {
-    width: 100%;
-  }
   .hangar-large-head {
     padding: 8px 16px;
   }
@@ -12418,7 +12532,7 @@ a.schedule-type,
   }
 }
 
-/* The bottom of a page (DA-FR-279): four small links after the author and the caption. */
+/* The bottom of a page (DA-FR-279): two small links after the author and the caption. */
 .footer-links {
   display: flex;
   flex-wrap: wrap;

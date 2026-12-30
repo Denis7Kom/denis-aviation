@@ -1573,6 +1573,16 @@
       attributeFilter: ["aria-selected"]
     });
   }
+  for (const modes of document.querySelectorAll(".view-modes")) {
+    const chosen = drop(modes, {
+      items: "button",
+      chosen: () => modes.querySelector('[aria-pressed="true"]')
+    });
+    new MutationObserver(chosen).observe(modes, {
+      subtree: true,
+      attributeFilter: ["aria-pressed"]
+    });
+  }
   softWheel();
   arrivals();
   var chromium = navigator.userAgentData?.brands.some(

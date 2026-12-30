@@ -52,6 +52,10 @@ const { readFileSync } = require('node:fs');
   }
   const page = readFileSync('fleet/index.html', 'utf8');
   assert.match(page, /id="hangar-large-open"[^>]*aria-haspopup="dialog"/);
+  // DA-FR-355: one switch holds the two views and the full screen, whose sign has a name.
+  const views = page.slice(page.indexOf('class="view-switch"'), page.indexOf('class="model-wrap"'));
+  assert.equal(views.match(/<button/g).length, 3, 'three controls in one switch');
+  assert.match(views, /id="hangar-large-open"[^>]*aria-label="Во весь экран"/);
   const dialog = page.match(/<dialog id="hangar-large"[\s\S]*?<\/dialog>/)[0];
   for (const place of ['prev', 'next', 'close', 'model', 'tools'])
     assert(dialog.includes(`data-large-${place}`), `the dialog has ${place}`);

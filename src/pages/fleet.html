@@ -111,30 +111,41 @@
           <span class="tiny" data-en="FAVOURITE AIRCRAFT" data-it="AEREO PREFERITO"
             >ИЗБРАННЫЙ ФЛОТ</span
           >
-          <div
-            class="mode-group"
-            role="group"
-            aria-label="Вид модели"
-            data-aria-ru="Вид модели"
-            data-aria-en="Model view"
-            data-aria-it="Vista del modello"
-          >
-            <button data-view="solid" aria-pressed="true" data-en="SOLID" data-it="SOLIDO">
-              ОБЪЁМ</button
-            ><button data-view="wire" aria-pressed="false" data-en="WIREFRAME" data-it="WIREFRAME">
-              КАРКАС
+          <div class="view-switch">
+            <div
+              class="view-modes"
+              role="group"
+              aria-label="Вид модели"
+              data-aria-ru="Вид модели"
+              data-aria-en="Model view"
+              data-aria-it="Vista del modello"
+            >
+              <button data-view="solid" aria-pressed="true" data-en="Solid" data-it="Solido">
+                Объём</button
+              ><button
+                data-view="wire"
+                aria-pressed="false"
+                data-en="Wireframe"
+                data-it="Wireframe"
+              >
+                Каркас
+              </button>
+            </div>
+            <button
+              type="button"
+              id="hangar-large-open"
+              class="hangar-large-open"
+              aria-haspopup="dialog"
+              aria-label="Во весь экран"
+              data-aria-ru="Во весь экран"
+              data-aria-en="Full screen"
+              data-aria-it="Schermo intero"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5" />
+              </svg>
             </button>
           </div>
-          <button
-            type="button"
-            id="hangar-large-open"
-            class="hangar-large-open"
-            aria-haspopup="dialog"
-            data-en="FULL SCREEN"
-            data-it="SCHERMO INTERO"
-          >
-            ВО ВЕСЬ ЭКРАН
-          </button>
         </div>
         <div class="model-wrap">
           <span id="model-index">B77W / 01</span
