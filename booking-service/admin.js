@@ -1,45 +1,117 @@
-import { beforeDeparture, listed, SCHEDULE_PATH } from './schedule.js';
+import { awaitsDeparture } from '../src/flight-lifecycle/phase.js';
+import { AWAITING, beforeDeparture, listed, SCHEDULE_PATH } from './schedule.js';
+import { SILENCE_MS } from './tracker.js';
 
 const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
+const valid = (flight) => typeof flight?.id === 'string' && uuid.test(flight.id);
 
-// Read-only manifest of the current flight, or of a flight of the schedule, for the owner.
-// Eligibility and seats are never changed here (DA-FR-130, DA-FR-194).
-export async function manifest(store, currentPath = 'liveFlight/current', id = '') {
-  const current = await store.get(currentPath);
-  const flights = listed(await store.get(SCHEDULE_PATH));
-  const flight = id && id !== current?.id ? flights.find((item) => item.id === id) : current;
-  if (!flight || typeof flight.id !== 'string' || !uuid.test(flight.id))
-    return { flight: null, rows: [] };
-  // A departure recognised by its route has an id of its own; the tickets keep the planned one.
-  const ids = [flight.id, flights.find((item) => item.flight === flight.id)?.id];
+async function manifestRows(store, byId) {
   const bookings = (await store.listDocuments('reservationBookings')).filter(
-    (booking) => ids.includes(booking.flight) && !booking.cancelled,
+    (booking) => byId.has(booking.flight) && !booking.cancelled,
   );
-  const rows = [];
-  for (const booking of bookings) {
-    const ticket = await store.get('reservationUsers/' + booking.uid + '/tickets/' + booking.id);
-    if (!ticket) continue;
-    rows.push({
-      reference: booking.id,
-      seat: ticket.seat,
-      cabin: ticket.cabin,
-      passenger: ticket.passenger,
-      confirmedAt: ticket.confirmedAt,
-    });
+  for (let start = 0; start < bookings.length; start += 100) {
+    const batch = bookings.slice(start, start + 100);
+    const paths = batch.map(({ uid, id }) => 'reservationUsers/' + uid + '/tickets/' + id);
+    const tickets = await (store.getAll
+      ? store.getAll(paths)
+      : Promise.all(paths.map((path) => store.get(path))));
+    for (const [index, ticket] of tickets.entries()) {
+      if (!ticket) continue;
+      const booking = batch[index];
+      byId.get(booking.flight).push({
+        reference: booking.id,
+        seat: ticket.seat,
+        cabin: ticket.cabin,
+        passenger: ticket.passenger,
+        confirmedAt: ticket.confirmedAt,
+      });
+    }
   }
+}
+
+function aircraftManifest(flight, rows, current, flights, departsAt = flight.departsAt ?? 0) {
   rows.sort((a, b) => String(a.seat).localeCompare(String(b.seat), 'en', { numeric: true }));
   return {
-    // While it is true a ticket can be cancelled (DA-FR-199).
     open: beforeDeparture(flight.id, current, flights),
     flight: {
-      departsAt: flight.departsAt ?? 0,
+      departsAt,
       callsign: flight.callsign,
       departure: flight.departure,
       arrival: flight.arrival,
       aircraft: flight.aircraft,
+      ...(flight.registration ? { registration: flight.registration } : {}),
     },
     rows,
   };
+}
+
+// Read-only manifest of the current flight, or of a flight of the schedule (DA-FR-130, 194).
+export async function manifest(store, currentPath = 'liveFlight/current', id = '') {
+  const [current, schedule] = await Promise.all([store.get(currentPath), store.get(SCHEDULE_PATH)]);
+  const flights = listed(schedule);
+  const flight = id && id !== current?.id ? flights.find((item) => item.id === id) : current;
+  if (!valid(flight)) return { flight: null, rows: [] };
+
+  // A departure recognised by its route has an id of its own; the tickets keep the planned one.
+  const rows = [];
+  const byId = new Map([[flight.id, rows]]);
+  const linked = flights.find((item) => item.flight === flight.id);
+  if (linked) byId.set(linked.id, rows);
+  await manifestRows(store, byId);
+  return aircraftManifest(flight, rows, current, flights);
+}
+
+// A flight lost after leaving its stand remains current during the reconnection window (DA-FR-390).
+export function isCurrentFlight(flight, now) {
+  return (
+    awaitsDeparture(flight, now) ||
+    flight?.status === 'active' ||
+    (flight?.status === 'uncertain' &&
+      Boolean(flight.blockOffAt) &&
+      !flight.blockOnAt &&
+      now - flight.telemetryTime <= SILENCE_MS)
+  );
+}
+
+export async function manifestOverview(store, currentPath, now) {
+  const [current, schedule] = await Promise.all([store.get(currentPath), store.get(SCHEDULE_PATH)]);
+  const flights = listed(schedule);
+  const live = valid(current) && isCurrentFlight(current, now) ? current : null;
+  const linked = valid(current)
+    ? flights.find((item) => item.id === current.id || item.flight === current.id)
+    : null;
+  const replaced = Boolean(live) || ['completed', 'cancelled'].includes(current?.status);
+  const upcoming = flights
+    .filter(
+      (flight) =>
+        valid(flight) &&
+        AWAITING.includes(flight.status) &&
+        flight.departsAt >= now &&
+        flight.id !== live?.id &&
+        !(replaced && flight.id === linked?.id),
+    )
+    .sort((a, b) => a.departsAt - b.departsAt);
+  const shown = live ? [live, ...upcoming] : upcoming;
+  if (!shown.length) return [];
+
+  const byId = new Map(shown.map(({ id }) => [id, []]));
+  if (live && linked) byId.set(linked.id, byId.get(live.id));
+  await manifestRows(store, byId);
+  return shown.map((flight) => {
+    const currentFlight = flight === live;
+    return {
+      id: flight.id,
+      current: currentFlight,
+      ...(currentFlight && linked ? { scheduleId: linked.id } : {}),
+      ...aircraftManifest(
+        flight,
+        byId.get(flight.id),
+        current,
+        flights,
+        flight.departsAt || (currentFlight ? linked?.departsAt : 0) || 0,
+      ),
+    };
+  });
 }
 
 const hiddenPath = (id) => 'topHidden/' + id;

@@ -2,6 +2,7 @@ const assert = require('node:assert/strict');
 
 (async () => {
   const { bookingApi } = await import('../booking-service/worker.js');
+  const now = Date.UTC(2027, 0, 5, 12);
   const flight = '11111111-1111-4111-8111-111111111111';
   const rows = new Map([
     [
@@ -20,21 +21,30 @@ const assert = require('node:assert/strict');
       { seat: '12C', cabin: 'economy', passenger: 'Bob B.', confirmedAt: 2 },
     ],
   ]);
+  let scans = 0;
+  let batches = 0;
   const store = {
     get: async (path) => rows.get(path) ?? null,
-    listDocuments: async (path) =>
-      [...rows]
+    getAll: async (paths) => {
+      batches++;
+      return paths.map((path) => rows.get(path) ?? null);
+    },
+    listDocuments: async (path) => {
+      if (path === 'reservationBookings') scans++;
+      return [...rows]
         .filter(([key]) => key.startsWith(path + '/'))
-        .map(([key, value]) => ({ id: key.slice(path.length + 1), ...value })),
+        .map(([key, value]) => ({ id: key.slice(path.length + 1), ...value }));
+    },
   };
   const api = bookingApi({
     connect: async () => store,
+    now: () => now,
     authenticate: async (token) =>
       token === 'none' ? null : { uid: token, owner: token === 'owner' },
   });
-  const call = async (token, method = 'GET') => {
+  const call = async (token, method = 'GET', query = '') => {
     const response = await api(
-      new Request('https://booking.example/admin/manifest', {
+      new Request('https://booking.example/admin/manifest' + query, {
         method,
         headers: {
           origin: 'https://denis7kom.github.io',
@@ -68,5 +78,73 @@ const assert = require('node:assert/strict');
   // No current flight: an empty manifest.
   rows.delete('liveFlight/current');
   assert.deepEqual((await call('owner')).data, { flight: null, rows: [] });
-  console.log('PASS: owner-only read-only manifest of the current flight');
+
+  const overview = '?view=upcoming';
+  assert.deepEqual((await call('owner', 'GET', overview)).data, { manifests: [] });
+
+  const base = { departure: 'LIRN', arrival: 'EGLL', aircraft: 'A321' };
+  const entry = (n, status, minutes) => ({
+    ...base,
+    id: n.toString().repeat(8) + '-1111-4111-8111-111111111111',
+    status,
+    departsAt: now + minutes * 60_000,
+  });
+  const upcoming = entry(2, 'published', 30);
+  const empty = entry(3, 'scheduled', 10);
+  const linked = { ...entry(4, 'published', 20), flight };
+  rows.set('flightSchedule/current', {
+    flights: [
+      upcoming,
+      linked,
+      empty,
+      entry(5, 'published', -1),
+      entry(6, 'draft', 10),
+      entry(7, 'cancelled', 10),
+      entry(8, 'completed', 10),
+      entry(9, 'departed', -10),
+    ],
+  });
+  rows.set('liveFlight/current', { ...base, id: flight, status: 'active', blockOffAt: now - 1 });
+  rows.get('reservationBookings/r3').flight = upcoming.id;
+  rows.set('reservationUsers/eve/tickets/r3', { seat: '2A', passenger: 'Eve', confirmedAt: 3 });
+  rows.get('reservationBookings/r1').flight = linked.id;
+  rows.set('reservationBookings/cancelled', { uid: 'eve', flight: empty.id, cancelled: true });
+  rows.set('reservationUsers/eve/tickets/cancelled', { seat: '3A', passenger: 'Cancelled' });
+
+  scans = batches = 0;
+  const result = await call('owner', 'GET', overview);
+  assert.equal(result.status, 200);
+  const manifests = result.data.manifests;
+  assert.deepEqual(
+    manifests.map(({ id }) => id),
+    [flight, empty.id, upcoming.id],
+  );
+  assert.deepEqual(
+    manifests.map(({ current }) => current),
+    [true, false, false],
+  );
+  assert.deepEqual(
+    manifests.map(({ open }) => open),
+    [false, true, true],
+  );
+  assert.equal(manifests[0].scheduleId, linked.id);
+  assert.equal(manifests[0].flight.departsAt, linked.departsAt);
+  assert.deepEqual(
+    manifests.map(({ rows }) => rows.map(({ passenger }) => passenger)),
+    [['Alice A.', 'Bob B.'], [], ['Eve']],
+  );
+  assert.equal(scans, 1, 'a single booking scan for the whole overview');
+  assert.equal(batches, 1, 'ticket documents are read together');
+
+  rows.get('liveFlight/current').status = 'completed';
+  const after = await call('owner', 'GET', overview);
+  assert.deepEqual(
+    after.data.manifests.map(({ id }) => id),
+    [empty.id, upcoming.id],
+  );
+  assert.equal((await call('alice', 'GET', overview)).status, 403);
+  assert.equal((await call(null, 'GET', overview)).status, 401);
+  console.log(
+    'PASS: protected manifest, all upcoming flights, current flight alias and passenger grouping',
+  );
 })();

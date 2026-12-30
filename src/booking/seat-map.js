@@ -458,7 +458,9 @@ export function createSeatMap(root, choose, { manifest = false, view = false } =
 
   function redraw() {
     if ((!layout && !caption) || !viewport?.isConnected) return;
-    const focused = document.activeElement?.closest?.('.seat')?.value;
+    const focused = viewport.contains(document.activeElement)
+      ? document.activeElement.closest('.seat')?.value
+      : '';
     drawAircraft();
     if (caption) return;
     mark();
@@ -466,9 +468,10 @@ export function createSeatMap(root, choose, { manifest = false, view = false } =
   }
   tallPage.addEventListener('change', redraw);
   // The scheme appears hidden first and the window can change its width.
-  new ResizeObserver(() => {
+  const observer = new ResizeObserver(() => {
     if (viewport?.clientWidth && viewport.clientWidth !== drawnWidth) redraw();
-  }).observe(root);
+  });
+  observer.observe(root);
 
   function startAt(button) {
     for (const other of buttons) {
@@ -570,6 +573,11 @@ export function createSeatMap(root, choose, { manifest = false, view = false } =
 
   let drawn = '';
   return {
+    destroy() {
+      observer.disconnect();
+      tallPage.removeEventListener('change', redraw);
+      folding?.cancel();
+    },
     // DA-FR-180: the silhouette of an aircraft with the message while the flight is read.
     wait(message, nextLocale) {
       if (caption === message) return;

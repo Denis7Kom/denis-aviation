@@ -10,6 +10,7 @@ import assert from 'node:assert/strict';
 const { outputFiles } = await build({
   stdin: {
     contents: `import { drop } from './src/glass/drop.ts';
+import { createAboard } from './src/admin/aboard.js';
 window.DKAviation = { motion: true };
 const bar = document.querySelector('.nav-links'), a = document.querySelector('#a'), b = document.querySelector('#b');
 const marker = bar.querySelector('.glass-drop');
@@ -17,7 +18,7 @@ const refresh = drop(bar, {items:'a',chosen:()=>a,hover:true});
 refresh();
 const check = (v, message) => { if (!v) throw new Error(message); };
 const color = node => getComputedStyle(node).backgroundColor;
-setTimeout(() => {
+setTimeout(async () => {
   try {
     const btn = document.querySelector('#ticket'), disabled = document.querySelector('#disabled');
     check(color(btn) === 'rgb(26, 85, 176)', 'ticket background');
@@ -37,6 +38,55 @@ setTimeout(() => {
       bar.dispatchEvent(new PointerEvent('pointerleave',{pointerType:'mouse'}));
       check(marker.style.getPropertyValue('--x') === a.offsetLeft + 'px', 'restore selection');
     }
+    const overview = document.querySelector('#admin-manifest');
+    let cancelled;
+    let finishCancellation;
+    const cancellation = new Promise(resolve => { finishCancellation = resolve; });
+    const aboard = createAboard(overview, async (reference) => {
+      cancelled = reference;
+      finishCancellation();
+      return 'ticketCancelled';
+    });
+    const now = Date.UTC(2027, 0, 5, 12);
+    const flight = (id, aircraft, rows, extra = {}) => ({
+      id, flight: { callsign: id, departure: 'LIRN', arrival: 'EGLL', aircraft, departsAt: now },
+      rows, ...extra
+    });
+    const row = (passenger) => ({ seat: '12A', cabin: 'economy', passenger, confirmedAt: now, reference: passenger });
+    const list = [
+      flight('DK1', 'A321', [row('Anna')], { current: true, scheduleId: 'schedule1' }),
+      flight('DK2', 'A321', []),
+      flight('DK3', 'A321', [row('Marco')], { open: true })
+    ];
+    aboard.show(list);
+    const [first, empty, third] = overview.querySelectorAll('.admin-manifest-flight');
+    const seat = card => card.querySelector('.seat[value="12A"]');
+    check(first && empty && third, 'three separate aircraft shown at once');
+    check(!seat(first).disabled && seat(empty).disabled && !seat(third).disabled, 'each cabin has its own occupied seats');
+    check(empty.querySelector('table').hidden, 'empty flight has a scheme and no passenger table');
+    check(first.querySelector('[data-admin-rows]').textContent.includes('Anna'), 'first passenger list');
+    check(third.querySelector('[data-admin-rows]').textContent.includes('Marco'), 'third passenger list');
+    check(!first.querySelector('[data-admin-rows] button') && third.querySelector('[data-admin-rows] button'), 'cancellation only when open');
+    check(aboard.focus('schedule1') && document.activeElement === first.querySelector('h3'), 'scheduled alias focuses the live aircraft');
+    seat(first).click();
+    check(first.querySelector('[data-admin-seat]').textContent.includes('Anna'), 'seat details on the correct aircraft');
+    check(!third.querySelector('[data-admin-seat]').textContent.includes('Anna'), 'seat selection is isolated');
+    third.querySelector('[data-admin-rows] button').click();
+    const dialog = document.querySelector('[data-plan-dialog]');
+    check(dialog.open && dialog.textContent.includes('Marco') && dialog.textContent.includes('DK3'), 'dialog names the correct flight and passenger');
+    dialog.close('sure');
+    await cancellation;
+    check(cancelled === 'Marco', 'only the selected ticket is cancelled');
+    aboard.show(list.slice(1));
+    check(!first.isConnected && seat(third).isConnected, 'finished aircraft removed, remaining cabin retained');
+    for (const [locale, heading] of [['en', 'Passenger'], ['it', 'Passeggero']]) {
+      document.documentElement.lang = locale;
+      aboard.render();
+      check(third.querySelectorAll('th')[1].textContent === heading, 'translated passenger table');
+    }
+    check(overview.scrollWidth <= overview.clientWidth + 1, 'no horizontal overflow of aircraft overview');
+    aboard.show([]);
+    check(overview.querySelector('[data-admin-manifest-note]').textContent === 'Nessun volo in programma.', 'translated empty state');
     document.body.dataset.result = 'pass';
   } catch (error) {
     document.body.dataset.result = 'fail';
@@ -49,10 +99,17 @@ setTimeout(() => {
   write: false,
   format: 'iife',
 });
-const styles = await Promise.all(['style.css', 'glass.css'].map((f) => readFile(f, 'utf8')));
+const styles = await Promise.all(
+  ['style.css', 'glass.css', 'admin.css'].map((f) => readFile(f, 'utf8')),
+);
+const admin = await readFile('src/pages/admin.html', 'utf8');
+const manifest = admin.match(/<article[^>]*id="admin-manifest">[\s\S]*?<\/article>/)[0];
+const dialog = admin.match(/<dialog[^>]*data-plan-dialog[\s\S]*?<\/dialog>/)[0];
 const html = `<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>${styles.join('\n')}</style><style>.nav-links{position:relative;display:flex;width:450px;isolation:isolate}.nav-links a{position:relative;width:120px;height:40px}.nav-links a:nth-of-type(2){width:160px}</style></head><body>
 <nav id="navigation"><div class="nav-links"><span class="glass-drop" aria-hidden="true"></span><a id="a" aria-current="page" href="#a">Рейсы</a><a id="b" href="#b"><span>Ангар</span></a></div></nav>
 <form class="air-ticket"><div class="air-ticket-stub"><button id="ticket" class="button" type="button">Получить билет</button><button id="disabled" class="button" type="button" disabled>Оформляем…</button></div></form>
+<div class="admin-panel"><div class="admin-cards">${manifest}</div></div>${dialog}
+<script>window.addEventListener('error', event => { document.body.dataset.error = event.message; });</script>
 <script src="/fixture.js"></script></body></html>`;
 const server = createServer((req, res) => {
   if (req.url === '/fixture.js') {
@@ -102,9 +159,8 @@ try {
           else resolve(out);
         });
       });
-      assert.match(
-        result,
-        /<body[^>]*data-result="pass"/,
+      assert.ok(
+        /<body[^>]*data-result="pass"/.test(result),
         `browser ${width}px: ${result.match(/<body[^>]*>/)?.[0]}`,
       );
       console.log(`PASS: real Chromium fixture, ${width}px`);

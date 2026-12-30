@@ -24,3 +24,12 @@ Return `booking-config.json` to a null API base in a new PR to disable new reser
 ## Enabled for the public site (2026-12-21)
 
 On 2026-12-21 the owner authorised deployment. The Worker `denis-aviation-booking` was deployed from `main` (version 4.1.0 code) with `wrangler deploy` from `booking-service/`; the existing secrets stayed in place. Unauthenticated checks after the deployment: `/availability` returns `409 closed` (no eligible flight), `/leaderboard` returns an empty list, `/flight-manual` returns `{}`, and `/account`, `/account/consent` and `/admin/manifest` return `401`. The public `apiBase` now points to the Worker, so the account page, booking, the Top 3 and the administrator panel can reach it. Rollback: set `apiBase` back to `null` in a new PR; existing tickets and collections stay.
+
+## Upcoming aircraft in the administrator's manifest
+
+`GET /admin/manifest?view=upcoming` returns the current VATSIM manifest when applicable and the
+upcoming scheduled and published manifests in departure order, including flights without tickets.
+The same route assignment is represented once when the live flight and the schedule use different IDs.
+The endpoint uses the existing `passengers` right; the `open` flag is false for staff. The existing
+current-flight and single-flight requests keep their response format. Deploy the Worker before serving
+the updated administrator page.

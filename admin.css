@@ -908,3 +908,33 @@ body:has(.admin-panel)::before {
     overflow: visible;
   }
 }
+
+/* «Кто на борту» (DA-FR-390) */
+.admin-manifests {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  width: 100%;
+  min-width: 0;
+}
+.admin-manifest-flight {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  min-width: 0;
+  padding: clamp(10px, 2vw, 18px);
+  border: 1px solid rgb(var(--plum-22));
+  border-radius: 14px;
+  scroll-margin-block-start: 8px;
+}
+.admin-manifest-flight .admin-title {
+  flex-wrap: wrap;
+  gap: 4px 12px;
+}
+.admin-manifest-flight h3,
+.admin-manifest-flight p {
+  margin: 0;
+}
+.admin-manifest-flight p:empty {
+  display: none;
+}
