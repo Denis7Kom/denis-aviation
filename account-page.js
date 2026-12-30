@@ -3010,7 +3010,7 @@ ${table}
   // src/account/tickets.js
   var comingFlight = (journeys, now) => {
     const flown = new Set(journeys.map(({ reference: reference2 }) => reference2));
-    return ({ departsAt, status: status2, reference: reference2, course }) => status2 !== "cancelled" && departsAt > now - DAY && !flown.has(reference2) && // The flight is over, although its hours are not here yet (DA-FR-350).
+    return ({ departsAt, status: status2, reference: reference2, course }) => status2 !== "cancelled" && departsAt > now - DAY && !flown.has(reference2) && // The flight is over, although its hours are not here yet (DA-FR-360).
     !["landed", "uncredited"].includes(course?.state);
   };
   var nearestTicket = (tickets, journeys, now) => tickets.filter(comingFlight(journeys, now)).sort((left, right) => left.departsAt - right.departsAt)[0] ?? null;

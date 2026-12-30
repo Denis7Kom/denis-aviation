@@ -141,7 +141,7 @@ One flight has one identifier in the planner, in VATSIM and on the ticket. A cha
 
 ## Ticket: states seen by the passenger
 
-DA-FR-350, 351 (#457). `booking-service/ticket-course.js` decides, `src/account/ticket-state.js` holds the words.
+DA-FR-360, 361 (#457). `booking-service/ticket-course.js` decides, `src/account/ticket-state.js` holds the words.
 
 ```mermaid
 stateDiagram-v2

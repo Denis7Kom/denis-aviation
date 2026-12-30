@@ -6,7 +6,7 @@ import {
   matchesAirport,
   routeLabel,
 } from './data/airport-labels.js';
-import { fleet } from './data/aircraft.js';
+import { fleet, hangarIndex } from './data/aircraft.js';
 import { flights } from './data/flights.js';
 import { runways } from './data/runways.js';
 import { turnable } from './globe/turn.ts';
@@ -439,6 +439,10 @@ import {
             A333: 'Winglet angolati · Gondole sottili · Carrelli principali a 4 ruote',
             A35K: 'Estremità alari curve · Maschera della cabina · Carrelli principali a 6 ruote',
             B737: 'Winglet · CFM56 · Carrello principale a 2 ruote',
+            A332: 'Cinque metri più corto dell’A330-300 · Deriva più alta · Winglet angolati',
+            B738: 'Fusoliera media · CFM56 · Winglet · Due uscite sull’ala per lato',
+            E190: 'Quattro posti per fila · CF34-10E sotto l’ala · Winglet angolati',
+            CRJ7: 'Motori CF34-8C in coda · Impennaggio a T · Winglet',
             A321: 'Fusoliera allungata · CFM56 · Quattro coppie di porte · Wingtip fence',
           }[a.code]
         : airframe(a)[lang];
@@ -450,7 +454,8 @@ import {
           ? 'Aereo preferito'
           : 'Favourite aircraft'
         : 'Один из моих фаворитов');
-    $('#model-index').textContent = a.code + ' / 0' + (aircraftIndex + 1);
+    const number = $(`[data-aircraft="${aircraftIndex}"] > span`).textContent;
+    $('#model-index').textContent = a.code + ' / ' + number;
     $('#aircraft').setAttribute(
       'aria-label',
       (lang !== 'ru'
@@ -2745,12 +2750,12 @@ import {
       line.textContent = controlHint(control, lang);
   }
   function configureFlaps() {
-    const settings =
-      fleet[aircraftIndex].code === 'B737'
-        ? ['0', '1', '2', '5', '10', '15', '25', '30', '40']
-        : fleet[aircraftIndex].code === 'B77W'
-          ? ['0', '1', '5', '15', '20', '25', '30']
-          : ['0', '1', '2', '3', 'FULL'];
+    const settings = {
+      B738: ['0', '1', '2', '5', '10', '15', '25', '30', '40'],
+      B77W: ['0', '1', '5', '15', '20', '25', '30'],
+      E190: ['0', '1', '2', '3', '4', '5', 'FULL'],
+      CRJ7: ['0', '1', '8', '20', '30', '45'],
+    }[fleet[aircraftIndex].code] || ['0', '1', '2', '3', 'FULL'];
     const group = $('#flaps-choices');
     group.replaceChildren(
       ...settings.map((name, i) => {
@@ -3196,9 +3201,9 @@ import {
   if (hasFleet) {
     const raw = params.get('aircraft');
     const aircraft = raw && /^\d+$/.test(raw) ? Number(raw) : savedAircraft();
-    const choice = $$('[data-aircraft]')[aircraft];
-    if (choice && aircraft !== 0) choice.click();
-    else if (choice) save('dk-aviation-aircraft', '0');
+    const index = hangarIndex(aircraft);
+    if (index !== 0) $(`[data-aircraft="${index}"]`).click();
+    else save('dk-aviation-aircraft', '0');
     const view = params.get('view') ?? read('dk-aviation-aircraft-view');
     if (view === 'wire') $('[data-view="wire"]').click();
     else if (view === 'solid') $('[data-view="solid"]').click();

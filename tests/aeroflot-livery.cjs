@@ -2,7 +2,7 @@ const assert = require('node:assert/strict');
 (async () => {
   const { buildPlane } = await import('../src/aircraft/geometry.js');
   const { fleet } = await import('../src/data/aircraft.js');
-  for (const code of ['A339', 'B77W']) {
+  for (const code of ['B77W']) {
     const aircraft = fleet.find((item) => item.code === code);
     const faces = buildPlane(aircraft);
     const stripe = faces.filter((face) => face.color.join(',') === '231,73,34');
@@ -35,12 +35,7 @@ const assert = require('node:assert/strict');
       `${code}: clean wireframe`,
     );
   }
-  const a330 = buildPlane(fleet.find((item) => item.code === 'A339'));
-  assert(
-    a330.some((face) => face.color.join(',') === '225,73,35'),
-    'A330 orange wingtip',
-  );
-  console.log('PASS: Aeroflot paint on both sides, engines and A330 wingtips');
+  console.log('PASS: Aeroflot paint on both sides, and engines');
 })().catch((error) => {
   console.error(error);
   process.exitCode = 1;

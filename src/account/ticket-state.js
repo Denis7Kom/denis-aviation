@@ -1,7 +1,7 @@
 import { flightTime } from '../data/airframe-words.js';
 
 // The state of a ticket in «Мои билеты»: a word with a sign and one line on what comes next
-// (DA-FR-350, 351).
+// (DA-FR-360, 361).
 const words = {
   ru: {
     seat: 'место',

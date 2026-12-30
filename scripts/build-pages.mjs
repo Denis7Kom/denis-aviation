@@ -379,9 +379,9 @@ ${navigation(page, root)}
     const parts = partsOf(page);
     if (!resources[page])
       pageHead = pageHead.replace(/<link[^>]*aviation-resources\.css[^>]*>/, '');
-    if (page === 'home') pageHead += `<link rel="stylesheet" href="./home.css?v=450">`;
+    if (page === 'home') pageHead += `<link rel="stylesheet" href="./home.css?v=456">`;
     if (page === 'admin') pageHead += `<link rel="stylesheet" href="${root}admin.css?v=440">`;
-    pageHead += `<link rel="stylesheet" href="${root}glass.css?v=450">`;
+    pageHead += `<link rel="stylesheet" href="${root}glass.css?v=456">`;
     if (page !== 'home') {
       const title = escape(route.label[1] + ' — Denis Aviation');
       pageHead = pageHead
@@ -400,9 +400,9 @@ ${navigation(page, root)}
     const script = (src, module = false) =>
       `<script ${module ? 'type="module"' : 'defer'} src="${root}${src}"></script>`;
     const assets = [
-      'page-shell.js?v=450',
-      'glass.js?v=450',
-      'site-guide.js?v=450',
+      'page-shell.js?v=456',
+      'glass.js?v=456',
+      'site-guide.js?v=456',
       ...parts.flatMap((part) => (routes[part] ?? pieces[part]).scripts ?? []),
       'pwa.js?v=67',
     ].filter(

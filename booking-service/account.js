@@ -97,7 +97,7 @@ export async function reconcileTicket(store, uid, reference) {
   return credited;
 }
 
-// The state of the flight at every valid ticket whose hours are not credited yet (DA-FR-350).
+// The state of the flight at every valid ticket whose hours are not credited yet (DA-FR-360).
 const withCourse = (store, tickets, journeys, flights, now) => {
   const counted = new Set(journeys.map(({ reference }) => reference));
   return Promise.all(

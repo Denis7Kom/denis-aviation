@@ -2,7 +2,7 @@ import { arrivesAt } from './connections.js';
 import { eligibleFlight } from './loyalty.js';
 import { RECONNECT_MS, SILENCE_MS } from './tracker.js';
 
-// What has happened to the flight of a ticket (DA-FR-350). `record` is the followed flight from
+// What has happened to the flight of a ticket (DA-FR-360). `record` is the followed flight from
 // `flightHistory`, `flight` the one of the planner. Nothing is returned before the departure, and
 // for a ticket whose hours are credited: the journey itself says it.
 export function ticketCourse(ticket, record, flight, now) {

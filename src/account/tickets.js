@@ -4,7 +4,7 @@ const comingFlight = (journeys, now) => {
     status !== 'cancelled' &&
     departsAt > now - DAY &&
     !flown.has(reference) &&
-    // The flight is over, although its hours are not here yet (DA-FR-350).
+    // The flight is over, although its hours are not here yet (DA-FR-360).
     !['landed', 'uncredited'].includes(course?.state);
 };
 

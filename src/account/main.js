@@ -597,7 +597,7 @@ async function refresh() {
 }
 
 // The installed site stays open for hours: when it comes back to the screen, the states of the
-// tickets are read again (DA-FR-351).
+// tickets are read again (DA-FR-361).
 let readAt = 0;
 window.addEventListener('focus', async () => {
   if (!lastData || Date.now() - readAt < 60_000) return;

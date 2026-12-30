@@ -1,7 +1,7 @@
 # Denis Komarov — Aviation
 
 Personal site of a VATSIM pilot: the live flight, simulator tickets with a seat scheme, a passenger
-club, the recorded flight log, six procedural aircraft, a flight game and flight requests.
+club, the recorded flight log, eight procedural aircraft, a flight game and flight requests.
 Tickets are a game: the price is fictional and nothing is paid.
 
 [Open the website](https://denis7kom.github.io/denis-aviation/)
@@ -14,7 +14,7 @@ Tickets are a game: the price is fictional and nothing is paid.
 - **Tickets.** The passenger chooses a seat on the scheme of the aircraft (twelve [cabins](docs/CABIN_LAYOUTS_DESIGN.md)) and gets a boarding pass, also as PDF and by email. The [booking service](docs/BOOKING_SERVICE.md) counts the fare and keeps each seat for one passenger.
 - **Cabinet and SkyClub.** Private tickets, journeys, hours, tiers and visited airports. The server credits only verified full-flight time; see [account design and recovery](docs/PASSENGER_ACCOUNT.md).
 - **Administrator page.** The owner sees the aircraft with its passengers, sets gates and the discount, answers requests and corrects flights.
-- **Aircraft renderer.** Six procedural aircraft drawn with WebGL, with a depth-buffered 2D canvas fallback when WebGL is off ([`aircraft-renderer.js`](aircraft-renderer.js)).
+- **Aircraft renderer.** Eight procedural aircraft drawn with WebGL, with a depth-buffered 2D canvas fallback when WebGL is off ([`aircraft-renderer.js`](aircraft-renderer.js)).
 - **Flight requests.** Firebase Authentication and Cloud Firestore. Access rules are tested in the Firestore emulator and in CI ([`firestore.rules`](firestore.rules), [verification](#verification)).
 - **Notifications.** A Cloudflare Worker sends new requests to the owner's Telegram; the owner confirmed the delivery on 21 December 2026 (issue #66, closed). Passengers choose Telegram, email or browser push. The browser push still waits for a check with a signed-in account (issues #48, #50 and #51) ([`telegram-notifier`](telegram-notifier/README.md)).
 - **Security review.** Findings, fixes and remaining deployment checks are written down ([`docs/security-review.md`](docs/security-review.md)).
