@@ -195,19 +195,32 @@ export async function creditNextTickets(store, limit = 3) {
     .filter(({ id, flight, cancelled }) => !cancelled && names.includes(flight) && id > queue.after)
     .sort((a, b) => (a.id < b.id ? -1 : 1));
   const batch = waiting.slice(0, limit);
-  let next = { flight: '', queued: queue.flight, after: '', attempts: 0 };
+  let next = { flight: '', after: '', attempts: 0 };
   try {
     for (const { id, uid } of batch) await reconcileTicket(store, uid, id);
     if (waiting.length > batch.length)
       next = { ...next, flight: queue.flight, after: batch.at(-1).id };
   } catch {
-    if (queue.attempts < 9) next = { ...queue, attempts: queue.attempts + 1 };
+    if (queue.attempts < 9)
+      next = { flight: queue.flight, after: queue.after, attempts: queue.attempts + 1 };
   }
   await store.transaction(async (tx) => {
     const [current] = await tx.get(CREDITS_PATH);
     // Another flight may have been completed meanwhile.
     const same = current?.flight === queue.flight && current.after === queue.after;
-    return { result: null, writes: same ? [tx.update(CREDITS_PATH, next)] : [] };
+    if (!same) return { result: null, writes: [] };
+    const [first, ...rest] = current.next ?? [];
+    const data = { ...current, ...next };
+    const done = !next.flight && first;
+    return {
+      result: null,
+      writes: [
+        tx.update(
+          CREDITS_PATH,
+          done ? { ...data, flight: first, queued: first, next: rest } : data,
+        ),
+      ],
+    };
   });
   return batch.length;
 }

@@ -2,8 +2,8 @@ import coordinates from './airport-coordinates.json' with { type: 'json' };
 import { resolveCabinLayout } from '../src/data/cabin-layouts.js';
 import { awaitsDeparture, phasePermitsBooking } from '../src/flight-lifecycle/phase.js';
 import { arrivesAt, journeys, lostConnection } from './connections.js';
-import { FLEET_PATH, assign } from './fleet.js';
-import { CREDITS_PATH, NETWORK_OBSERVER, RECONNECT_MS } from './tracker.js';
+import { FLEET_PATH, assign, endOpen } from './fleet.js';
+import { CREDITS_PATH, NETWORK_OBSERVER, RECONNECT_MS, enqueue } from './tracker.js';
 import {
   airframeChange,
   cancelSale,
@@ -216,6 +216,10 @@ export async function saveFlight(
     const { flight, away } = assign(fleet, flights, bare, airframe);
     const saved = [...flights.filter((other) => other.id !== id), flight];
     const lost = lostConnection(flights, saved, id);
+    // The plan of SimBrief belongs to its route (DA-FR-206, 393).
+    const rerouted =
+      previous && (previous.departure !== flight.departure || previous.arrival !== flight.arrival);
+    const [oldPlan] = rerouted ? await tx.get(briefingPath(id)) : [];
     return {
       flights: saved,
       action: 'schedule-save',
@@ -228,6 +232,7 @@ export async function saveFlight(
       writes: [
         ...(await changeSales(tx, previous, flight, input, now)),
         ...(parted ? await offSale(tx, live, now, crypto.randomUUID()) : []),
+        ...(oldPlan ? [tx.delete(briefingPath(id))] : []),
       ],
     };
   });
@@ -251,14 +256,13 @@ async function land(tx, flight, live, onAt, now) {
     telemetryTime: onAt,
     updatedAt: new Date(now),
   };
-  const queue = { flight: flight.flight, queued: flight.flight, after: '', attempts: 0 };
+  const queue = enqueue(credits, flight.flight);
+  const completed = { ...record, ...landed, collector: NETWORK_OBSERVER };
   return [
-    tx.update(historyPath(flight.flight), { ...record, ...landed, collector: NETWORK_OBSERVER }),
+    ...(await endOpen(tx, flight.flight, now, completed)),
+    tx.update(historyPath(flight.flight), completed),
     ...(live?.id === flight.flight ? [tx.update(CURRENT_PATH, { ...live, ...landed })] : []),
-    // While another flight is credited, these hours come when the passenger opens the cabinet.
-    ...(credits?.flight
-      ? []
-      : [credits ? tx.update(CREDITS_PATH, queue) : tx.create(CREDITS_PATH, queue)]),
+    credits ? tx.update(CREDITS_PATH, queue) : tx.create(CREDITS_PATH, queue),
   ];
 }
 
@@ -279,8 +283,10 @@ export async function endFlight(store, owner, input, now) {
       const sales = await readSales(tx, flight.id);
       if (sales.sold.length) confirm(input, { tickets: sales.sold.length });
       writes = cancelSales(tx, sales, flight, now);
-    } else if (input.blockOnAt !== undefined)
+    }
+    if (input.blockOnAt !== undefined && status === 'completed')
       writes = await land(tx, flight, live, input.blockOnAt, now);
+    else if (flight.flight) writes.push(...(await endOpen(tx, flight.flight, now)));
     return {
       writes,
       flights: flights.map((other) => (other === flight ? ended : other)),
@@ -306,7 +312,8 @@ export async function removeFlight(store, owner, input, now) {
       CREDITS_PATH,
     );
     // The hours find their flight through this record.
-    if (credits?.flight && credits.flight === flight.flight) refuse('crediting');
+    const crediting = [credits?.flight, ...(credits?.next ?? [])];
+    if (flight.flight && crediting.includes(flight.flight)) refuse('crediting');
     const live = tiedTo(flight.id, current);
     return {
       writes: [

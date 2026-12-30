@@ -2,7 +2,7 @@ import coordinates from './airport-coordinates.json' with { type: 'json' };
 import { FLEET_PATH, aircraftOf, airframeId } from './fleet.js';
 import { nauticalMiles, nightTime } from './night.js';
 import { SCHEDULE_PATH, ScheduleError, listed } from './schedule.js';
-import { CREDITS_PATH } from './tracker.js';
+import { CREDITS_PATH, queuedFlights } from './tracker.js';
 
 // The structured log of completed flights (DA-FR-209 to 212). It is one document; a small second
 // one remembers the last flight, so that a minute without a landing does not read the whole log.
@@ -43,10 +43,12 @@ function entry(flight, { flights, aircraft, bookings }) {
 // Once a minute after the tracker and the fleet. The first run takes all completed flights.
 export async function settleLog({ store, now }) {
   const [credits, state] = await Promise.all([store.get(CREDITS_PATH), store.get(STATE_PATH)]);
-  const last = credits?.queued ?? '';
-  if (state && (!last || state.flight === last)) return 'unchanged';
+  const known = queuedFlights(credits);
+  const seen = state?.known ?? [state?.flight].filter(Boolean);
+  const fresh = known.filter((id) => !seen.includes(id));
+  if (state && !fresh.length) return 'unchanged';
   const records = state
-    ? [{ ...(await store.get(HISTORY + '/' + last)), id: last }]
+    ? await Promise.all(fresh.map(async (id) => ({ ...(await store.get(HISTORY + '/' + id)), id })))
     : await store.listDocuments(HISTORY);
   const completed = records.filter(({ status }) => status === 'completed');
   const [schedule, fleet, bookings] = await Promise.all([
@@ -54,22 +56,22 @@ export async function settleLog({ store, now }) {
     store.get(FLEET_PATH),
     completed.length ? store.listDocuments('reservationBookings') : [],
   ]);
-  const known = { flights: listed(schedule), aircraft: aircraftOf(fleet), bookings };
-  const added = completed.map((flight) => entry(flight, known));
+  const facts = { flights: listed(schedule), aircraft: aircraftOf(fleet), bookings };
+  const added = completed.map((flight) => entry(flight, facts));
   return store.transaction(async (tx) => {
     const [log, current] = await tx.get(LOG_PATH, STATE_PATH);
     const flights = entriesOf(log);
-    const fresh = added.filter(({ id }) => !flights.some((item) => item.id === id));
+    const missing = added.filter(({ id }) => !flights.some((item) => item.id === id));
     const set = (path, exists, data) => (exists ? tx.update(path, data) : tx.create(path, data));
-    const writes = [set(STATE_PATH, current, { flight: last, updatedAt: now })];
-    if (fresh.length)
+    const writes = [set(STATE_PATH, current, { flight: known[0] ?? '', known, updatedAt: now })];
+    if (missing.length)
       writes.push(
         set(LOG_PATH, log, {
-          flights: [...fresh, ...flights].toSorted(byArrival).slice(0, LIMIT),
+          flights: [...missing, ...flights].toSorted(byArrival).slice(0, LIMIT),
           updatedAt: now,
         }),
       );
-    return { result: fresh.length, writes };
+    return { result: missing.length, writes };
   });
 }
 
