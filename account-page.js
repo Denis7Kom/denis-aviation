@@ -1583,6 +1583,27 @@
     return data?.nickname || ownTickets(data)[0]?.passenger || "";
   }
 
+  // src/booking/own-flights.js
+  var OWN_FLIGHTS_KEY = "dk-aviation-own-flights-v1";
+  var identifier = /^[\w-]{1,80}$/;
+  function rememberOwnFlights(tickets, storage = globalThis.localStorage) {
+    try {
+      const ids = [
+        ...new Set(
+          (Array.isArray(tickets) ? tickets : []).filter((item) => item && item.status !== "cancelled" && identifier.test(item.id)).map((item) => item.id)
+        )
+      ];
+      storage.setItem(OWN_FLIGHTS_KEY, JSON.stringify(ids));
+    } catch {
+    }
+  }
+  function forgetOwnFlights(storage = globalThis.localStorage) {
+    try {
+      storage.removeItem(OWN_FLIGHTS_KEY);
+    } catch {
+    }
+  }
+
   // src/booking/boarding-pass.js
   var labels4 = {
     ru: {
@@ -3672,6 +3693,7 @@ ${table}
   }
   function render(data) {
     lastData = data;
+    rememberOwnFlights(ownTickets(data));
     showPrivate(true);
     markCurrentTier(data.summary.tier);
     markNextTier(data.summary);
@@ -3923,6 +3945,7 @@ ${table}
       user = current;
       replay.close();
       lastData = null;
+      if (!current) forgetOwnFlights();
       showPrivate(false);
       for (const hint of guestHints) hint.hidden = Boolean(current);
       cabinetTop.hidden = !current;

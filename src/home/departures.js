@@ -1,6 +1,7 @@
 import { placeName } from '../data/airframe-words.js';
 import { fetchSchedule } from '../live-flight/sources.js';
 import { upcoming } from './upcoming.js';
+import { ownFlights, OWN_FLIGHTS_KEY } from '../booking/own-flights.js';
 
 // The board of the next departures on the home page (DA-FR-259). The data are those of
 // «Расписание»; the board is read when it comes near and then every minute.
@@ -13,6 +14,7 @@ const copy = {
     planned: 'По расписанию',
     cancelled: 'Отменён',
     buy: 'Купить билет',
+    view: 'Посмотреть мой билет',
     released: 'Допущен к вылету',
   },
   en: {
@@ -22,6 +24,7 @@ const copy = {
     planned: 'On schedule',
     cancelled: 'Cancelled',
     buy: 'Buy a ticket',
+    view: 'View my ticket',
     released: 'Released for departure',
   },
   it: {
@@ -31,6 +34,7 @@ const copy = {
     planned: 'In orario',
     cancelled: 'Cancellato',
     buy: 'Compra il biglietto',
+    view: 'Vedi il mio biglietto',
     released: 'Autorizzato alla partenza',
   },
 };
@@ -58,7 +62,7 @@ function flaps(text, start) {
   return [whole, cells];
 }
 
-function row(flight, locale, labels, index) {
+function row(flight, locale, labels, index, own) {
   const { id, departsAt, departure, arrival, aircraft, status, bookable, released } = flight;
   const line = document.createElement('tr');
   const moment = new Date(departsAt);
@@ -90,8 +94,10 @@ function row(flight, locale, labels, index) {
     const buy = document.createElement('a');
     buy.className = 'button primary';
     buy.href = `flights/?flight=${encodeURIComponent(id)}#sim-reservations`;
-    buy.textContent = labels.buy;
-    buy.setAttribute('aria-label', `${labels.buy}: ${departure} → ${arrival}`);
+    // DA-FR-406: a flight with the passenger's ticket is not offered again.
+    const label = own.has(id) ? labels.view : labels.buy;
+    buy.textContent = label;
+    buy.setAttribute('aria-label', `${label}: ${departure} → ${arrival}`);
     cell('board-state', buy);
   } else cell('board-state', status === 'cancelled' ? labels.cancelled : labels.planned);
   line.dataset.status = status;
@@ -103,10 +109,11 @@ function render() {
   const { lang } = document.documentElement;
   const labels = copy[lang] ?? copy.ru;
   const shown = flights ? upcoming(flights, Date.now()) : [];
-  const state = JSON.stringify([lang, !flights && String(flights), shown]);
+  const own = ownFlights();
+  const state = JSON.stringify([lang, !flights && String(flights), shown, [...own]]);
   if (state === drawn) return;
   drawn = state;
-  rows.replaceChildren(...shown.map((flight, index) => row(flight, lang, labels, index)));
+  rows.replaceChildren(...shown.map((flight, index) => row(flight, lang, labels, index, own)));
   root.querySelector('table').hidden = !shown.length;
   note.hidden = Boolean(shown.length);
   note.textContent =
@@ -121,6 +128,9 @@ async function load() {
 }
 
 document.addEventListener('aviation:language', render);
+addEventListener('storage', (event) => {
+  if (event.key === OWN_FLIGHTS_KEY || event.key === null) render();
+});
 document.addEventListener('visibilitychange', load);
 setInterval(load, REFRESH);
 render();

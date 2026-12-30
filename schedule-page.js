@@ -984,6 +984,18 @@
     return { flights: known, journeys: (journeys2 ?? []).filter(complete) };
   }
 
+  // src/booking/own-flights.js
+  var OWN_FLIGHTS_KEY = "dk-aviation-own-flights-v1";
+  var identifier = /^[\w-]{1,80}$/;
+  function ownFlights(storage = globalThis.localStorage) {
+    try {
+      const saved = JSON.parse(storage.getItem(OWN_FLIGHTS_KEY));
+      return new Set(Array.isArray(saved) ? saved.filter((id) => identifier.test(id)) : []);
+    } catch {
+      return /* @__PURE__ */ new Set();
+    }
+  }
+
   // src/schedule/main.js
   var REFRESH = 6e4;
   var DAY = 864e5;
@@ -994,6 +1006,7 @@
       empty: "Пока нет опубликованных рейсов.",
       cancelled: "Отменён",
       buy: "Купить билет",
+      view: "Посмотреть мой билет",
       released: "Допущен к вылету",
       buyAll: "Купить билеты",
       transfer: "пересадка",
@@ -1005,6 +1018,7 @@
       empty: "No published flights yet.",
       cancelled: "Cancelled",
       buy: "Buy a ticket",
+      view: "View my ticket",
       released: "Released for departure",
       buyAll: "Buy tickets",
       transfer: "transfer",
@@ -1016,6 +1030,7 @@
       empty: "Ancora nessun volo pubblicato.",
       cancelled: "Cancellato",
       buy: "Compra il biglietto",
+      view: "Vedi il mio biglietto",
       released: "Autorizzato alla partenza",
       buyAll: "Compra i biglietti",
       transfer: "scalo",
@@ -1061,9 +1076,10 @@
     } else row.append(typeMark(flight, labels));
     if (flight.released) route.append(element("small", "released", labels.released));
     if (bookable) {
-      const buy = element("a", "button primary schedule-buy", labels.buy);
+      const label = ownFlights().has(id) ? labels.view : labels.buy;
+      const buy = element("a", "button primary schedule-buy", label);
       buy.href = document.body.dataset.siteRoot + `flights/?flight=${encodeURIComponent(id)}#sim-reservations`;
-      buy.setAttribute("aria-label", `${labels.buy}: ${route.textContent}`);
+      buy.setAttribute("aria-label", `${label}: ${route.textContent}`);
       row.append(buy);
     }
     return row;
@@ -1084,10 +1100,12 @@
       (minutes, index) => `${legs[index].arrival} ${flightTime(minutes * 6e4, locale)}`
     );
     const about = element("span", "schedule-type", `${labels.transfer}: ${waits.join(", ")}`);
-    const buy = element("a", "button primary schedule-buy", labels.buyAll);
+    const own = ownFlights();
+    const label = ids.every((id) => own.has(id)) ? labels.view : labels.buyAll;
+    const buy = element("a", "button primary schedule-buy", label);
     const [flight, ...onward] = ids.map(encodeURIComponent);
     buy.href = `${document.body.dataset.siteRoot}flights/?flight=${flight}&onward=${onward.join(",")}#sim-reservations`;
-    buy.setAttribute("aria-label", `${labels.buyAll}: ${names}`);
+    buy.setAttribute("aria-label", `${label}: ${names}`);
     row.append(time, route, about, buy);
     return row;
   }
@@ -1134,6 +1152,9 @@
     if (fresh) root.removeAttribute("data-await-flights");
   }
   document.addEventListener("aviation:language", render);
+  addEventListener("storage", (event) => {
+    if (event.key === OWN_FLIGHTS_KEY || event.key === null) render();
+  });
   document.addEventListener("visibilitychange", load);
   setInterval(load, REFRESH);
   render();

@@ -946,6 +946,18 @@
   var ROWS = 5;
   var upcoming = (list, now) => list.filter(({ departsAt, status }) => departsAt > now && status !== "completed").sort((a, b) => a.departsAt - b.departsAt).slice(0, ROWS);
 
+  // src/booking/own-flights.js
+  var OWN_FLIGHTS_KEY = "dk-aviation-own-flights-v1";
+  var identifier = /^[\w-]{1,80}$/;
+  function ownFlights(storage = globalThis.localStorage) {
+    try {
+      const saved = JSON.parse(storage.getItem(OWN_FLIGHTS_KEY));
+      return new Set(Array.isArray(saved) ? saved.filter((id) => identifier.test(id)) : []);
+    } catch {
+      return /* @__PURE__ */ new Set();
+    }
+  }
+
   // src/home/departures.js
   var REFRESH = 6e4;
   var copy = {
@@ -956,6 +968,7 @@
       planned: "По расписанию",
       cancelled: "Отменён",
       buy: "Купить билет",
+      view: "Посмотреть мой билет",
       released: "Допущен к вылету"
     },
     en: {
@@ -965,6 +978,7 @@
       planned: "On schedule",
       cancelled: "Cancelled",
       buy: "Buy a ticket",
+      view: "View my ticket",
       released: "Released for departure"
     },
     it: {
@@ -974,6 +988,7 @@
       planned: "In orario",
       cancelled: "Cancellato",
       buy: "Compra il biglietto",
+      view: "Vedi il mio biglietto",
       released: "Autorizzato alla partenza"
     }
   };
@@ -998,7 +1013,7 @@
     );
     return [whole, cells];
   }
-  function row(flight, locale, labels, index) {
+  function row(flight, locale, labels, index, own) {
     const { id, departsAt, departure, arrival, aircraft, status, bookable, released } = flight;
     const line = document.createElement("tr");
     const moment = new Date(departsAt);
@@ -1030,8 +1045,9 @@
       const buy = document.createElement("a");
       buy.className = "button primary";
       buy.href = `flights/?flight=${encodeURIComponent(id)}#sim-reservations`;
-      buy.textContent = labels.buy;
-      buy.setAttribute("aria-label", `${labels.buy}: ${departure} → ${arrival}`);
+      const label = own.has(id) ? labels.view : labels.buy;
+      buy.textContent = label;
+      buy.setAttribute("aria-label", `${label}: ${departure} → ${arrival}`);
       cell("board-state", buy);
     } else cell("board-state", status === "cancelled" ? labels.cancelled : labels.planned);
     line.dataset.status = status;
@@ -1042,10 +1058,11 @@
     const { lang } = document.documentElement;
     const labels = copy[lang] ?? copy.ru;
     const shown = flights ? upcoming(flights, Date.now()) : [];
-    const state = JSON.stringify([lang, !flights && String(flights), shown]);
+    const own = ownFlights();
+    const state = JSON.stringify([lang, !flights && String(flights), shown, [...own]]);
     if (state === drawn) return;
     drawn = state;
-    rows.replaceChildren(...shown.map((flight, index) => row(flight, lang, labels, index)));
+    rows.replaceChildren(...shown.map((flight, index) => row(flight, lang, labels, index, own)));
     root.querySelector("table").hidden = !shown.length;
     note.hidden = Boolean(shown.length);
     note.textContent = flights === void 0 ? labels.loading : flights === null ? labels.failed : labels.empty;
@@ -1057,6 +1074,9 @@
     render();
   }
   document.addEventListener("aviation:language", render);
+  addEventListener("storage", (event) => {
+    if (event.key === OWN_FLIGHTS_KEY || event.key === null) render();
+  });
   document.addEventListener("visibilitychange", load);
   setInterval(load, REFRESH);
   render();

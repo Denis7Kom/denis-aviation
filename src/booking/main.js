@@ -2,6 +2,7 @@ import { resolveCabinLayout } from '../data/cabin-layouts.js';
 import { aircraftMark } from '../pages/fleet-links.js';
 import { airportCity } from '../live-flight/city.js';
 import { ownTickets, ticketForFlight, passengerName } from './recovery.js';
+import { rememberOwnFlights, forgetOwnFlights } from './own-flights.js';
 import { formArc, formBars, formPlate } from './boarding-pass.js';
 import { createSeatMap, findSeat, seatFacts } from './seat-map.js';
 import {
@@ -34,7 +35,7 @@ const labels = {
     taken: 'Место уже занято',
     closed:
       'Регистрация закрыта. Она открывается, когда рейс запланирован, и закрывается, когда самолёт начинает движение.',
-    currentTicket: 'Открыть билет на этот рейс',
+    currentTicket: 'Посмотреть мой билет',
     topPassengers: 'Топ пассажиров',
     topLead: 'Летайте с нами и зарабатывайте SkyClub Points.',
     topFree: 'Место свободно',
@@ -72,7 +73,7 @@ const labels = {
     taken: 'Seat already taken',
     closed:
       'Registration is closed. It opens when a flight is planned and closes when the aircraft starts moving.',
-    currentTicket: 'Open the ticket for this flight',
+    currentTicket: 'View my ticket',
     topPassengers: 'Top passengers',
     topLead: 'Fly with us and earn SkyClub Points.',
     topFree: 'Place available',
@@ -111,7 +112,7 @@ const labels = {
     taken: 'Posto già occupato',
     closed:
       'Registrazione chiusa. Si apre quando il volo è pianificato e si chiude quando l’aereo inizia a muoversi.',
-    currentTicket: 'Apri il biglietto di questo volo',
+    currentTicket: 'Vedi il mio biglietto',
     topPassengers: 'Migliori passeggeri',
     topLead: 'Vola con noi e guadagna SkyClub Points.',
     topFree: 'Posto libero',
@@ -186,7 +187,6 @@ let ticket = null;
 let tickets = [];
 let journeys = [];
 let top = null;
-let recoverable = false;
 let savedName = '';
 
 const locale = () =>
@@ -400,7 +400,7 @@ async function loadTop() {
 // The list of tickets is in the cabinet; here only the ticket for the offered flight (DA-SC-11).
 function renderTickets() {
   mine.hidden = !account;
-  const current = account && recoverable ? ticketForFlight(tickets, itinerary?.id) : null;
+  const current = account && !ticket ? ticketForFlight(tickets, itinerary?.id) : null;
   listNode.hidden = !current;
   listNode.replaceChildren();
   if (!current) return;
@@ -421,6 +421,7 @@ async function loadTickets(id) {
     inputs.passenger.defaultValue = passengerName(data);
     savedName = data.nickname ?? '';
     tickets = ownTickets(data);
+    rememberOwnFlights(tickets);
     journeys = Array.isArray(data.journeys) ? data.journeys : [];
   } catch {
     if (id !== generation) return;
@@ -471,7 +472,9 @@ function renderDraft() {
 
 function render() {
   if (docked) docked.hidden = [undefined, 'none'].includes(docked.dataset.flight);
-  const open = Boolean(itinerary && !ticket);
+  // DA-FR-406: a flight with the passenger's ticket is not offered again.
+  const owned = Boolean(account && itinerary && ownTicket(itinerary.id));
+  const open = Boolean(itinerary && !ticket && !owned);
   const wait = waiting() ? copy()[shownMessage()] : '';
   lead.hidden = !open && !wait;
   if (wait) scheme.wait(wait, locale());
@@ -642,7 +645,6 @@ form.addEventListener('submit', async (event) => {
     seat = null;
     pending = null;
     uncertain = false;
-    recoverable = false;
     render();
     ticketNode.focus();
     showTicket.print(printPass);
@@ -658,7 +660,6 @@ form.addEventListener('submit', async (event) => {
     pending = null;
     statusText(displayMessage(error));
     if (['alreadyBooked', 'operation'].includes(error.message)) {
-      recoverable = true;
       loadTickets(id);
     }
     if (['taken', 'changed', 'closed', 'noPlan'].includes(error.message)) {
@@ -696,7 +697,6 @@ async function openOther(id) {
   seat = null;
   pending = null;
   fare = null;
-  recoverable = false;
   if (!docked) {
     const rest = journey.slice(journey.indexOf(id) + 1).join(',');
     const onward = journey.includes(id) && rest ? '&onward=' + rest : '';
@@ -757,7 +757,6 @@ async function followFlight() {
     pending = null;
     fare = null;
     uncertain = false;
-    recoverable = false;
     seat = null;
   }
   render();
@@ -817,7 +816,6 @@ async function start() {
     ticket = null;
     tickets = [];
     journeys = [];
-    recoverable = false;
     pending = null;
     uncertain = false;
     // The chosen seat stays through the sign-in; the name belongs to the account before.
@@ -827,6 +825,7 @@ async function start() {
     readFare();
     render();
     if (user) loadTickets(id);
+    else forgetOwnFlights();
   });
 }
 

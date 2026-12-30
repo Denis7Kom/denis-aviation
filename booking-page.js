@@ -1338,6 +1338,27 @@
     return data?.nickname || ownTickets(data)[0]?.passenger || "";
   }
 
+  // src/booking/own-flights.js
+  var OWN_FLIGHTS_KEY = "dk-aviation-own-flights-v1";
+  var identifier = /^[\w-]{1,80}$/;
+  function rememberOwnFlights(tickets2, storage = globalThis.localStorage) {
+    try {
+      const ids = [
+        ...new Set(
+          (Array.isArray(tickets2) ? tickets2 : []).filter((item) => item && item.status !== "cancelled" && identifier.test(item.id)).map((item) => item.id)
+        )
+      ];
+      storage.setItem(OWN_FLIGHTS_KEY, JSON.stringify(ids));
+    } catch {
+    }
+  }
+  function forgetOwnFlights(storage = globalThis.localStorage) {
+    try {
+      storage.removeItem(OWN_FLIGHTS_KEY);
+    } catch {
+    }
+  }
+
   // src/booking/boarding-pass.js
   var labels = {
     ru: {
@@ -3419,7 +3440,7 @@ ${table}
       retry: "Проверить бронь повторно",
       taken: "Место уже занято",
       closed: "Регистрация закрыта. Она открывается, когда рейс запланирован, и закрывается, когда самолёт начинает движение.",
-      currentTicket: "Открыть билет на этот рейс",
+      currentTicket: "Посмотреть мой билет",
       topPassengers: "Топ пассажиров",
       topLead: "Летайте с нами и зарабатывайте SkyClub Points.",
       topFree: "Место свободно",
@@ -3456,7 +3477,7 @@ ${table}
       retry: "Check the same reservation",
       taken: "Seat already taken",
       closed: "Registration is closed. It opens when a flight is planned and closes when the aircraft starts moving.",
-      currentTicket: "Open the ticket for this flight",
+      currentTicket: "View my ticket",
       topPassengers: "Top passengers",
       topLead: "Fly with us and earn SkyClub Points.",
       topFree: "Place available",
@@ -3493,7 +3514,7 @@ ${table}
       retry: "Verifica la stessa prenotazione",
       taken: "Posto già occupato",
       closed: "Registrazione chiusa. Si apre quando il volo è pianificato e si chiude quando l’aereo inizia a muoversi.",
-      currentTicket: "Apri il biglietto di questo volo",
+      currentTicket: "Vedi il mio biglietto",
       topPassengers: "Migliori passeggeri",
       topLead: "Vola con noi e guadagna SkyClub Points.",
       topFree: "Posto libero",
@@ -3560,7 +3581,6 @@ ${table}
   var tickets = [];
   var journeys = [];
   var top = null;
-  var recoverable = false;
   var savedName = "";
   var locale = () => Object.hasOwn(labels4, document.documentElement.lang) ? document.documentElement.lang : "ru";
   var copy = () => labels4[locale()];
@@ -3730,7 +3750,7 @@ ${table}
   }
   function renderTickets() {
     mine.hidden = !account;
-    const current = account && recoverable ? ticketForFlight(tickets, itinerary?.id) : null;
+    const current = account && !ticket ? ticketForFlight(tickets, itinerary?.id) : null;
     listNode.hidden = !current;
     listNode.replaceChildren();
     if (!current) return;
@@ -3749,6 +3769,7 @@ ${table}
       inputs.passenger.defaultValue = passengerName(data);
       savedName = data.nickname ?? "";
       tickets = ownTickets(data);
+      rememberOwnFlights(tickets);
       journeys = Array.isArray(data.journeys) ? data.journeys : [];
     } catch {
       if (id !== generation) return;
@@ -3792,7 +3813,8 @@ ${table}
   }
   function render() {
     if (docked) docked.hidden = [void 0, "none"].includes(docked.dataset.flight);
-    const open = Boolean(itinerary && !ticket);
+    const owned = Boolean(account && itinerary && ownTicket(itinerary.id));
+    const open = Boolean(itinerary && !ticket && !owned);
     const wait = waiting() ? copy()[shownMessage()] : "";
     lead.hidden = !open && !wait;
     if (wait) scheme.wait(wait, locale());
@@ -3941,7 +3963,6 @@ ${table}
       seat = null;
       pending = null;
       uncertain = false;
-      recoverable = false;
       render();
       ticketNode.focus();
       showTicket.print(printPass);
@@ -3957,7 +3978,6 @@ ${table}
       pending = null;
       statusText(displayMessage(error));
       if (["alreadyBooked", "operation"].includes(error.message)) {
-        recoverable = true;
         loadTickets(id);
       }
       if (["taken", "changed", "closed", "noPlan"].includes(error.message)) {
@@ -3990,7 +4010,6 @@ ${table}
     seat = null;
     pending = null;
     fare = null;
-    recoverable = false;
     if (!docked) {
       const rest = journey.slice(journey.indexOf(id) + 1).join(",");
       const onward = journey.includes(id) && rest ? "&onward=" + rest : "";
@@ -4041,7 +4060,6 @@ ${table}
       pending = null;
       fare = null;
       uncertain = false;
-      recoverable = false;
       seat = null;
     }
     render();
@@ -4092,7 +4110,6 @@ ${table}
       ticket = null;
       tickets = [];
       journeys = [];
-      recoverable = false;
       pending = null;
       uncertain = false;
       inputs.passenger.defaultValue = "";
@@ -4101,6 +4118,7 @@ ${table}
       readFare();
       render();
       if (user) loadTickets(id);
+      else forgetOwnFlights();
     });
   }
   start().catch(() => {
