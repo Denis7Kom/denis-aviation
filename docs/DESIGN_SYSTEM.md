@@ -83,6 +83,8 @@ Body text is 15 px. No text is below 10 px (DA-FR-174), and `--text-min` raises 
 
 Glass (DA-FR-268 to 271) lies only on controls and windows; cards with data stay calm. `style.css` keeps opaque colours for a browser without blur and for visitors who ask for less transparency or more contrast.
 
+Buttons on the beige boarding-pass form keep their opaque paper-specific colours, including hover; secondary glass does not override them (#492, DA-A11Y-03).
+
 Movement explains a block and is never needed to read it. «Анимация» in «Настройки» and the system setting for reduced motion switch it off.
 
 ## Components
