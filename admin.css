@@ -13,7 +13,7 @@
   gap: 2px;
   min-width: 176px;
   padding: 12px 16px;
-  border: 1px solid rgb(var(--blue-22));
+  border: 1px solid rgb(var(--plum-22));
   border-radius: 14px;
   background: rgb(var(--slate-8));
   color: var(--ink);
@@ -23,7 +23,7 @@
 }
 .sheet-flights button[aria-pressed='true'] {
   border-color: rgb(var(--blue-77));
-  background: rgb(var(--blue-25));
+  background: rgb(var(--plum-25));
 }
 .sheet-flights span {
   color: rgb(var(--slate-79));
@@ -576,7 +576,7 @@
 }
 .staff-people button[aria-pressed='true'] {
   border-color: rgb(var(--blue-77));
-  background: rgb(var(--blue-25));
+  background: rgb(var(--plum-25));
 }
 .staff-people i {
   display: grid;
@@ -631,7 +631,7 @@
   gap: 4px;
   align-content: start;
   padding: 14px;
-  border: 1.5px solid rgb(var(--blue-22));
+  border: 1.5px solid rgb(var(--plum-22));
   border-radius: 16px;
   background: rgb(var(--slate-8));
   color: var(--ink);
@@ -641,7 +641,7 @@
 }
 .staff-roles button[aria-pressed='true'] {
   border-color: rgb(var(--blue-77));
-  background: rgb(var(--blue-25));
+  background: rgb(var(--plum-25));
 }
 .staff-rights li {
   display: flex;
@@ -652,7 +652,7 @@
   padding: 6px 0;
 }
 .staff-rights li:not(:last-child) {
-  border-bottom: 1px solid rgb(var(--blue-22));
+  border-bottom: 1px solid rgb(var(--plum-22));
 }
 .staff-rights :is(strong, small),
 .staff-list :is(strong, small) {
@@ -720,7 +720,7 @@
   justify-content: space-between;
   gap: 14px 24px;
   padding: 18px;
-  border: 1px solid rgb(var(--blue-22));
+  border: 1px solid rgb(var(--plum-22));
   border-radius: 16px;
   background: rgb(var(--slate-8));
 }
@@ -798,14 +798,14 @@
   }
 }
 
-/* An enroute chart in a night sky behind the page (DA-FR-293). It is dim, so that text keeps its
+/* An enroute chart in a dusk sky behind the page (DA-FR-293). It is dim, so that text keeps its
    contrast, and it stands still. */
 body:has(.admin-panel)::before {
   position: fixed;
   inset: 0;
   z-index: -1;
   background:
-    radial-gradient(70% 60% at 88% -8%, rgb(var(--blue-42) / 0.5), rgb(var(--blue-42) / 0)),
+    radial-gradient(70% 60% at 88% -8%, rgb(var(--violet-34) / 0.36), rgb(var(--violet-34) / 0)),
     radial-gradient(60% 50% at -6% 104%, rgb(var(--orange-36) / 0.36), rgb(var(--orange-36) / 0)),
     linear-gradient(90deg, rgb(var(--slate-8) / 0.9), rgb(var(--slate-8) / 0) 28%),
     url('assets/airway-chart.svg') 50% 0 / cover no-repeat,
