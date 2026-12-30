@@ -273,6 +273,36 @@ function drawKey(layout, locale, manifest, view) {
   return list;
 }
 
+// One marker per rendered map: a refresh with unchanged seats must not touch their DOM.
+export function createSeatMarker({ manifest = false, view = false } = {}) {
+  const previous = new WeakMap();
+  return (button, occupied, name, selected, takenLabel) => {
+    const old = previous.get(button);
+    if (
+      old &&
+      old.occupied === occupied &&
+      old.name === name &&
+      old.selected === selected &&
+      old.takenLabel === takenLabel
+    )
+      return;
+    const shown = Boolean(name) && !manifest;
+    button.disabled = occupied !== manifest && !shown;
+    button.toggleAttribute('data-named', shown);
+    button.toggleAttribute('data-initials', Boolean(name));
+    if (shown) button.setAttribute('aria-disabled', 'true');
+    else button.removeAttribute('aria-disabled');
+    button.lastElementChild.textContent = name ? initials(name) : button.value.replace(/\d+/, '');
+    if (!view) button.setAttribute('aria-pressed', String(selected));
+    button.setAttribute(
+      'aria-label',
+      button.dataset.about +
+        (occupied ? ', ' + (manifest ? name : takenLabel + (name ? ': ' + name : '')) : ''),
+    );
+    previous.set(button, { occupied, name, selected, takenLabel });
+  };
+}
+
 // Draws into `root`; `choose` gets the pressed seat. Returns the functions that change the scheme.
 // The manifest of the administrator (DA-FR-177) turns the choice around: `taken` is a map from the
 // seat to the passenger, a taken seat can be pressed and a free one cannot. In the booking the map
@@ -280,6 +310,7 @@ function drawKey(layout, locale, manifest, view) {
 // The hangar only shows the cabin (`view`): a pressed seat tells about itself (DA-FR-299).
 export function createSeatMap(root, choose, { manifest = false, view = false } = {}) {
   let buttons = [];
+  const markSeat = createSeatMarker({ manifest, view });
   let layout = null;
   let locale = 'ru';
   let taken = new Set();
@@ -302,11 +333,11 @@ export function createSeatMap(root, choose, { manifest = false, view = false } =
     const source = caption ? decks[0] : decks.find((item) => item.deck === deck);
     drawnWidth = viewport.clientWidth;
     const page = drawnWidth || 1200;
-    const draw = (item, tall) =>
-      drawDeck({ ...item, engines }, { tall, width: page, close: mouse.matches });
+    const draw = (item, tall, measureOnly = false) =>
+      drawDeck({ ...item, engines }, { tall, width: page, close: mouse.matches, measureOnly });
     // The whole aircraft is in sight: one that is longer than the page is wide stands nose up, both
     // decks alike (DA-FR-246).
-    const tall = tallPage.matches || decks.some((item) => draw(item, false).width > page);
+    const tall = tallPage.matches || decks.some((item) => draw(item, false, true).width > page);
     const { svg, seats, width, height } = draw(source, tall);
     const aircraft = node('div', 'aircraft');
     aircraft.dataset.view = tall ? 'tall' : 'wide';
@@ -440,7 +471,10 @@ export function createSeatMap(root, choose, { manifest = false, view = false } =
   }).observe(root);
 
   function startAt(button) {
-    for (const other of buttons) other.tabIndex = other === button ? 0 : -1;
+    for (const other of buttons) {
+      const index = other === button ? 0 : -1;
+      if (other.tabIndex !== index) other.tabIndex = index;
+    }
   }
 
   // The full name over the seat, inside the edges of the aircraft.
@@ -463,30 +497,20 @@ export function createSeatMap(root, choose, { manifest = false, view = false } =
     if (manifest)
       for (const button of root.querySelectorAll('.deck-switch button')) {
         const seats = deckSeats(layout.decks.find((item) => item.deck === button.value));
-        button.lastChild.textContent =
+        const count =
           labels[locale].occupied + ': ' + seats.filter(({ id }) => taken.has(id)).length;
+        if (button.lastChild.textContent !== count) button.lastChild.textContent = count;
       }
     for (const button of buttons) {
       const occupied = taken.has(button.value);
       const name = occupied ? taken.get(button.value) : '';
-      const shown = Boolean(name) && !manifest;
-      button.disabled = occupied !== manifest && !shown;
-      button.toggleAttribute('data-named', shown);
-      button.toggleAttribute('data-initials', Boolean(name));
-      if (shown) button.setAttribute('aria-disabled', 'true');
-      else button.removeAttribute('aria-disabled');
-      button.lastElementChild.textContent = name ? initials(name) : button.value.replace(/\d+/, '');
-      if (!view) button.setAttribute('aria-pressed', String(button.value === chosen));
-      button.setAttribute(
-        'aria-label',
-        button.dataset.about +
-          (occupied
-            ? ', ' + (manifest ? name : labels[locale].taken + (name ? ': ' + name : ''))
-            : ''),
-      );
+      markSeat(button, occupied, name, !view && button.value === chosen, labels[locale].taken);
     }
     const key = root.querySelector('.seat-swatch[data-kind="named"]')?.parentElement;
-    if (key) key.hidden = !Array.from(taken.values()).some(Boolean);
+    if (key) {
+      const hidden = !Array.from(taken.values()).some(Boolean);
+      if (key.hidden !== hidden) key.hidden = hidden;
+    }
     const free = buttons.filter((button) => !button.disabled && !button.hasAttribute('data-named'));
     const start = free.find((button) => button.value === chosen) ?? free[0];
     if (start) startAt(start);
