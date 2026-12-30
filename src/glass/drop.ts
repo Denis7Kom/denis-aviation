@@ -8,10 +8,14 @@ type Options = {
 };
 
 export function drop(bar: HTMLElement, { items, chosen, hover, drag }: Options): () => void {
-  const node = document.createElement('span');
-  node.className = 'glass-drop';
-  node.setAttribute('aria-hidden', 'true');
-  bar.prepend(node);
+  // The menu brings its drop in the page: CSS puts it under the current section until this script leads it.
+  const ready = bar.querySelector<HTMLElement>(':scope > .glass-drop');
+  const node = ready ?? document.createElement('span');
+  if (!ready) {
+    node.className = 'glass-drop';
+    node.setAttribute('aria-hidden', 'true');
+    bar.prepend(node);
+  }
   const all = () =>
     [...bar.querySelectorAll<HTMLElement>(items)].filter((item) => item.offsetWidth > 0);
   let place = 0;
@@ -41,6 +45,7 @@ export function drop(bar: HTMLElement, { items, chosen, hover, drag }: Options):
     place = left;
   }
   function flow(item: HTMLElement | null): void {
+    node.dataset.led = '';
     if (!item?.offsetWidth) {
       delete node.dataset.at;
       return;

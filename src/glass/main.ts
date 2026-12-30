@@ -6,19 +6,25 @@ import { lens } from './lens.ts';
 const root = document.documentElement;
 const nav = document.querySelector<HTMLElement>('#navigation')!;
 const links = nav.querySelector<HTMLElement>('.nav-links')!;
-const cabinet = nav.querySelector<HTMLElement>('.nav-cabinet')!;
 const current = () => links.querySelector<HTMLElement>('a[aria-current="page"]');
 
 // The drop: in the pill of the header, in the bottom menu of phones and tablets.
 const phone = matchMedia('(max-width: 950px)');
-drop(links, { items: 'a', chosen: () => (phone.matches ? null : current()), hover: true });
+const top = drop(links, {
+  items: 'a',
+  chosen: () => (phone.matches ? null : current()),
+  hover: true,
+});
 const bottom = drop(nav, {
   items: '.nav-links a, .nav-cabinet',
   chosen: () => (phone.matches ? nav.querySelector<HTMLElement>('[aria-current="page"]') : null),
   drag: true,
 });
 // The requests page belongs to «Рейсы» or to «Кабинет», by the link that led to it.
-new MutationObserver(bottom).observe(cabinet, { attributeFilter: ['aria-current'] });
+new MutationObserver(() => {
+  top();
+  bottom();
+}).observe(nav, { subtree: true, attributeFilter: ['aria-current'] });
 window.addEventListener('pageshow', bottom);
 
 // The switch of the controller block: its tabs are chosen by a press and by the arrow keys (DA-FR-277).
