@@ -45,9 +45,9 @@ const text = {
     },
     completion: {
       title: 'Завершение рейса',
-      rows: ['Начало движения', 'Билетов'],
+      rows: ['Начало рейса', 'Билетов'],
       moment: 'Время прилёта, UTC',
-      end: 'Связь с VATSIM потеряна, посадку сайт не видел. Укажите время прилёта, и часы за этот рейс получат все пассажиры. Без времени рейс завершится без часов. Изменить это потом нельзя.',
+      end: 'Рейс будет завершён, часы начислятся автоматически. Если фактическое начало неизвестно, используется плановое время. Если время прилёта не указано, используется текущее время. Изменить это потом нельзя.',
       sure: 'Завершить рейс',
     },
     removal: {
@@ -104,9 +104,9 @@ const text = {
     },
     completion: {
       title: 'Completion of the flight',
-      rows: ['First movement', 'Tickets'],
+      rows: ['Flight start', 'Tickets'],
       moment: 'Arrival time, UTC',
-      end: 'The connection to VATSIM was lost and the site has not seen the landing. Enter the arrival time and all passengers get the hours of this flight. Without a time the flight is completed without hours. This cannot be changed later.',
+      end: 'The flight will be completed and hours credited automatically. If the actual start is unknown, the scheduled departure is used. If no arrival time is entered, the current time is used. This cannot be changed later.',
       sure: 'Complete the flight',
     },
     removal: {
@@ -163,9 +163,9 @@ const text = {
     },
     completion: {
       title: 'Completamento del volo',
-      rows: ['Primo movimento', 'Biglietti'],
+      rows: ['Inizio del volo', 'Biglietti'],
       moment: 'Orario di arrivo, UTC',
-      end: 'Il collegamento con VATSIM è caduto e il sito non ha visto l’atterraggio. Indica l’orario di arrivo e tutti i passeggeri riceveranno le ore di questo volo. Senza orario il volo si chiude senza ore. Dopo non si può cambiare.',
+      end: 'Il volo sarà completato e le ore saranno accreditate automaticamente. Se l’inizio effettivo è ignoto, si usa la partenza prevista. Se non indichi l’arrivo, si usa l’ora corrente. Dopo non si può cambiare.',
       sure: 'Completa il volo',
     },
     removal: {
@@ -183,18 +183,17 @@ const text = {
   },
 };
 // What the owner may do with a flight in each state (DA-FR-336). A flight with tickets is not
-// withdrawn, only cancelled; one that VATSIM still sees ends by itself (DA-FR-332).
+// withdrawn; an observed flight cannot be cancelled, but can be completed (DA-FR-332).
 const actionsOf = {
-  draft: ['edit', 'publish', 'prepare', 'onward', 'remove'],
-  scheduled: ['edit', 'publish', 'prepare', 'onward', 'cancel', 'remove'],
-  published: ['edit', 'prepare', 'onward', 'withdraw', 'cancel'],
+  draft: ['edit', 'publish', 'prepare', 'onward', 'complete', 'remove'],
+  scheduled: ['edit', 'publish', 'prepare', 'onward', 'complete', 'cancel', 'remove'],
+  published: ['edit', 'prepare', 'onward', 'withdraw', 'complete', 'cancel'],
   departed: ['onward', 'complete', 'cancel'],
   completed: ['remove'],
   cancelled: ['remove'],
 };
 const allowed = (flight) => (name) =>
-  !(flight.tickets && name === 'withdraw') &&
-  !(flight.flying && ['complete', 'cancel'].includes(name));
+  !(flight.tickets && name === 'withdraw') && !(flight.flying && name === 'cancel');
 const finished = ({ status }) => ['completed', 'cancelled'].includes(status);
 const stamp = (time) => new Date(time).toISOString();
 const when = (time) =>
@@ -329,10 +328,10 @@ export function createSchedule(card, send, { showAboard, prepare, changed }) {
       ...(name === 'completion'
         ? {
             facts: [
-              [rows[0], when(departedAt)],
+              [rows[0], when(departedAt || departsAt)],
               [rows[1], tickets],
             ],
-            moment: { label: moment, min: departedAt + MINUTE, max: Date.now() },
+            moment: { label: moment, min: (departedAt || departsAt) + MINUTE, max: Date.now() },
           }
         : {}),
     });
@@ -410,7 +409,7 @@ export function createSchedule(card, send, { showAboard, prepare, changed }) {
     },
     complete: async (flight) => {
       const answer = await warn('completion', flight);
-      const landed = answer.time ? { blockOnAt: answer.time } : {};
+      const landed = answer?.time ? { blockOnAt: answer.time } : {};
       return answer && run('end', { id: flight.id, status: 'completed', ...landed }, 'saved');
     },
     remove: async (flight) =>

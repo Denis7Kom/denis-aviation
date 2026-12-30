@@ -197,7 +197,7 @@ const { memoryStore } = require('./helpers/memory-store.cjs');
   await save({ ...boston, status: 'published' });
   now = at('2026-12-28T11:00');
   assert.equal((await send('end', { id: kjfk.id, status: 'published' })).data.error, 'invalid');
-  assert.equal((await send('end', { id: kjfk.id, status: 'completed' })).data.error, 'closed');
+  assert.equal((await send('end', { id: kjfk.id, status: 'completed' })).data.error, 'arrival');
   assert.equal((await send('end', { id: kjfk.id, status: 'cancelled' })).status, 200);
   assert.deepEqual(
     (await visible()).map(({ status }) => status),

@@ -1,9 +1,10 @@
 import coordinates from './airport-coordinates.json' with { type: 'json' };
 import { resolveCabinLayout } from '../src/data/cabin-layouts.js';
 import { awaitsDeparture, phasePermitsBooking } from '../src/flight-lifecycle/phase.js';
+import { gateTarget } from '../src/flight-lifecycle/gate-target.js';
 import { arrivesAt, journeys, lostConnection } from './connections.js';
 import { FLEET_PATH, assign, endOpen } from './fleet.js';
-import { CREDITS_PATH, NETWORK_OBSERVER, RECONNECT_MS, enqueue } from './tracker.js';
+import { CREDITS_PATH, NETWORK_OBSERVER, RECONNECT_MS, enqueue, queuedFlights } from './tracker.js';
 import {
   airframeChange,
   cancelSale,
@@ -238,55 +239,157 @@ export async function saveFlight(
   });
 }
 
-// The landing that the owner names after a lost connection completes the record of the flight, and
-// the tickets are credited in the usual way (DA-FR-334).
+// Assign the gates of the next scheduled flight without replacing the live projection.
+// Only the owner may invoke this action; the server rechecks the target at commit time.
+export async function savePlannedGates(store, owner, input, now) {
+  const labels = [input.departureGate, input.plannedArrivalGate];
+  if (labels.some((label) => typeof label !== 'string' || !/^[A-Z0-9 -]{0,16}$/.test(label)))
+    refuse('invalid');
+  return store.transaction(async (tx) => {
+    const [schedule, live] = await tx.get(SCHEDULE_PATH, CURRENT_PATH);
+    const target = gateTarget(live, listed(schedule), now);
+    const flight = target.flight;
+    if (
+      !target.scheduled ||
+      flight?.id !== input.id ||
+      flight.departure !== input.departure ||
+      flight.arrival !== input.arrival
+    )
+      refuse('closed');
+    const path = 'liveFlightGates/' + flight.id;
+    const [prior] = await tx.get(path);
+    const event = crypto.randomUUID();
+    const updatedAt = new Date(now);
+    const next = {
+      departureAirport: flight.departure,
+      arrivalAirport: flight.arrival,
+      departureGate: labels[0],
+      plannedArrivalGate: labels[1],
+      actualArrivalGate:
+        prior?.arrivalAirport === flight.arrival ? (prior.actualArrivalGate ?? '') : '',
+      revision: (prior?.revision ?? 0) + 1,
+      event,
+      updatedAt,
+    };
+    return {
+      result: { saved: true },
+      writes: [
+        prior ? tx.update(path, next) : tx.create(path, next),
+        tx.create(path + '/audit/' + event, {
+          actor: owner,
+          previous: prior ?? null,
+          next,
+          updatedAt,
+        }),
+      ],
+    };
+  });
+}
+
+// Manual completion uses the existing history and credit queue; the schedule is committed with them.
 async function land(tx, flight, live, onAt, now) {
-  const off = flight.departedAt;
-  if (!Number.isSafeInteger(onAt) || onAt <= off || onAt > now || onAt > off + 24 * HOUR)
+  const id = flight.flight || flight.id;
+  const [record, credits] = await tx.get(historyPath(id), CREDITS_PATH);
+  const current = live?.id === id ? live : null;
+  const previous = record ?? current;
+  // A concurrent automatic landing has priority: never replace its time or credit it twice.
+  const already = previous?.status === 'completed';
+  const off = previous?.blockOffAt || flight.departedAt || flight.departsAt;
+  const end = already ? previous.blockOnAt : onAt;
+  if (
+    !already &&
+    (!Number.isSafeInteger(off) ||
+      off <= 0 ||
+      !Number.isSafeInteger(end) ||
+      end <= off ||
+      end > now ||
+      end > off + 24 * HOUR)
+  )
     refuse('arrival');
-  const [record, credits] = await tx.get(historyPath(flight.flight), CREDITS_PATH);
-  if (!record) refuse('notFound');
   const landed = {
     status: 'completed',
     phase: 'parked',
+    boardingClosed: true,
     arrivalStationary: true,
     timingReliable: true,
     blockOffAt: off,
-    blockOnAt: onAt,
-    telemetryTime: onAt,
+    blockOnAt: end,
+    telemetryTime: end,
     updatedAt: new Date(now),
   };
-  const queue = enqueue(credits, flight.flight);
-  const completed = { ...record, ...landed, collector: NETWORK_OBSERVER };
-  return [
-    ...(await endOpen(tx, flight.flight, now, completed)),
-    tx.update(historyPath(flight.flight), completed),
-    ...(live?.id === flight.flight ? [tx.update(CURRENT_PATH, { ...live, ...landed })] : []),
-    credits ? tx.update(CREDITS_PATH, queue) : tx.create(CREDITS_PATH, queue),
-  ];
+  const completed = already
+    ? previous
+    : {
+        id,
+        departure: flight.departure,
+        arrival: flight.arrival,
+        aircraft: flight.aircraft,
+        callsign: flight.callsign || '',
+        logon: 0,
+        autoDepartureGate: '',
+        autoArrivalGate: '',
+        ...previous,
+        ...landed,
+        collector: NETWORK_OBSERVER,
+        manualCompletion: {
+          start: previous?.blockOffAt || flight.departedAt ? 'actual' : 'planned',
+          at: now,
+        },
+      };
+  const queue = queuedFlights(credits).includes(id)
+    ? []
+    : [
+        credits
+          ? tx.update(CREDITS_PATH, enqueue(credits, id))
+          : tx.create(CREDITS_PATH, enqueue(credits, id)),
+      ];
+  return {
+    off,
+    id,
+    writes: [
+      ...(await endOpen(tx, id, now, completed)),
+      ...(!already || !record
+        ? [record ? tx.update(historyPath(id), completed) : tx.create(historyPath(id), completed)]
+        : []),
+      ...(!already && current ? [tx.update(CURRENT_PATH, { ...current, ...landed })] : []),
+      ...queue,
+    ],
+  };
 }
 
-// The owner ends a flight: «Отменить рейс», or «Завершить» when Live Flight has lost its end.
+// The owner ends a flight: cancellation retains the live-flight guard; completion is explicit.
 export async function endFlight(store, owner, input, now) {
   const { status } = input;
-  const from = { cancelled: [...AWAITING, 'departed'], completed: ['departed'] }[status];
+  const from = { cancelled: [...AWAITING, 'departed'], completed: [...EDITABLE, 'departed'] }[
+    status
+  ];
   if (!from) refuse('invalid');
   return change(store, owner, now, async (flights, tx) => {
     const flight = flights.find(({ id }) => id === input.id);
     if (!flight) refuse('notFound');
     if (!from.includes(flight.status)) refuse('closed');
     const [live] = await tx.get(CURRENT_PATH);
-    if (flying(flight, live, now)) refuse('flying');
-    const ended = { ...flight, status, wasPublic: flight.status === 'published' };
+    if (status === 'cancelled' && flying(flight, live, now)) refuse('flying');
+    let ended = { ...flight, status, wasPublic: flight.status === 'published' };
     let writes = [];
     if (status === 'cancelled') {
       const sales = await readSales(tx, flight.id);
       if (sales.sold.length) confirm(input, { tickets: sales.sold.length });
       writes = cancelSales(tx, sales, flight, now);
+      if (flight.flight) writes.push(...(await endOpen(tx, flight.flight, now)));
+    } else {
+      const linked =
+        !flight.flight && planOf(live, flights) === flight
+          ? { ...flight, flight: live.id, departedAt: live.blockOffAt }
+          : flight;
+      const {
+        id,
+        off,
+        writes: completion,
+      } = await land(tx, linked, live, input.blockOnAt === undefined ? now : input.blockOnAt, now);
+      ended = { ...ended, flight: id, departedAt: off };
+      writes = completion;
     }
-    if (input.blockOnAt !== undefined && status === 'completed')
-      writes = await land(tx, flight, live, input.blockOnAt, now);
-    else if (flight.flight) writes.push(...(await endOpen(tx, flight.flight, now)));
     return {
       writes,
       flights: flights.map((other) => (other === flight ? ended : other)),
@@ -380,7 +483,7 @@ export async function ownFlights(store, flights, now) {
   return (await withTickets(store, flights)).map((flight) => ({
     ...flight,
     arrivesAt: arrivesAt(flight),
-    // While it is true the flight ends by itself, and the page offers no way to end it.
+    // While it is true cancellation is unavailable; manual completion remains available.
     ...(flying(flight, live, now) ? { flying: true } : {}),
   }));
 }

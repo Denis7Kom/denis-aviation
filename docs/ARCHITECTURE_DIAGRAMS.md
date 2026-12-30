@@ -118,7 +118,12 @@ stateDiagram-v2
     Departed --> Completed: Прилёт, часы начислены
     Departed --> Lost: 10 минут без связи
     Lost --> Departed: Снова виден в воздухе, до 12 часов
-    Lost --> Completed: «Завершить», с часами или без
+    Lost --> Completed: «Завершить», часы
+    Draft --> Completed: «Завершить»
+    Scheduled --> Completed: «Завершить»
+    Published --> Completed: «Завершить»
+    Released --> Completed: «Завершить»
+    Departed --> Completed: «Завершить» вручную
     Lost --> Cancelled: «Отменить рейс»
     Scheduled --> Cancelled: «Отменить рейс» или 3 часа без вылета
     Published --> Cancelled: «Отменить рейс» или 3 часа без вылета
@@ -126,17 +131,17 @@ stateDiagram-v2
     Published --> Published: Связь потеряна у гейта, продажа и билеты остаются
 ```
 
-| Button               | Offered when                                     | Tickets                                    | Passengers are told    | Asked first              |
-| -------------------- | ------------------------------------------------ | ------------------------------------------ | ---------------------- | ------------------------ |
-| «Опубликовать»       | Draft, scheduled                                 | The sale opens                             | Those who asked for it | No                       |
-| «Снять с публикации» | Published without tickets                        | The sale closes                            | No                     | No                       |
-| «Изменить»: time     | Before the departure                             | Stay, new time                             | Yes                    | Window, if there are any |
-| «Изменить»: type     | Before the departure, not against the filed type | Replaced by new ones                       | Yes                    | Window, if there are any |
-| «Изменить»: route    | Before the departure, without tickets            | None                                       | No                     | No                       |
-| «Допущен»            | Before the departure, checklist complete         | The sale closes, green stamp               | No                     | The checklist itself     |
-| «Отменить рейс»      | Before the departure, or contact lost            | «Отменён»                                  | Yes                    | Window                   |
-| «Завершить»          | Contact lost                                     | Hours to the arrival time entered, or none | No                     | Window with the time     |
-| «Удалить»            | Draft, scheduled, completed, cancelled           | Not changed                                | No                     | Window                   |
+| Button               | Offered when                                     | Tickets                                 | Passengers are told    | Asked first              |
+| -------------------- | ------------------------------------------------ | --------------------------------------- | ---------------------- | ------------------------ |
+| «Опубликовать»       | Draft, scheduled                                 | The sale opens                          | Those who asked for it | No                       |
+| «Снять с публикации» | Published without tickets                        | The sale closes                         | No                     | No                       |
+| «Изменить»: time     | Before the departure                             | Stay, new time                          | Yes                    | Window, if there are any |
+| «Изменить»: type     | Before the departure, not against the filed type | Replaced by new ones                    | Yes                    | Window, if there are any |
+| «Изменить»: route    | Before the departure, without tickets            | None                                    | No                     | No                       |
+| «Допущен»            | Before the departure, checklist complete         | The sale closes, green stamp            | No                     | The checklist itself     |
+| «Отменить рейс»      | Before the departure, or contact lost            | «Отменён»                               | Yes                    | Window                   |
+| «Завершить»          | Any non-terminal flight                          | Hours to entered arrival or server time | No                     | Window with the time     |
+| «Удалить»            | Draft, scheduled, completed, cancelled           | Not changed                             | No                     | Window                   |
 
 One flight has one identifier in the planner, in VATSIM and on the ticket. A change that makes the filed plan another flight gives the plan a new identifier, so that the two never disagree (DA-FR-331).
 
@@ -156,7 +161,7 @@ stateDiagram-v2
   InFlight --> Arrived: standing at the arrival airport
   HoursChecked --> Arrived: owner enters the arrival time
   Arrived --> Completed: hours credited
-  HoursChecked --> CompletedWithoutHours: owner completes without a time
+  HoursChecked --> CompletedWithoutHours: automatic arrival without reliable timing
   HoursChecked --> CompletedWithoutHours: 12 hours, not in the planner
   Confirmed --> Cancelled: flight or ticket cancelled
   Released --> Cancelled: flight or ticket cancelled
@@ -175,12 +180,12 @@ DA-FR-391, 394. A flight completes by itself or by «Завершить»; the o
 ```mermaid
 flowchart TD
     A["Прилёт виден в VATSIM"] --> Q["Очередь завершённых рейсов"]
-    B["«Завершить» со временем прилёта"] --> Q
+    B["«Завершить»: указанное или текущее время"] --> Q
     Q -->|"по одному, каждый один раз"| H["Часы пассажирам"]
     Q --> L["Запись в журнале"]
     A --> P["Самолёт: место, рейсы, налёт"]
     B --> P
-    C["«Завершить» без времени или «Отменить рейс»"] --> F["Самолёт свободен, налёт прежний"]
+    C["«Отменить рейс»"] --> F["Самолёт свободен, налёт прежний"]
 ```
 
 ## «Кто на борту»: which flight is shown
