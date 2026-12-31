@@ -342,22 +342,12 @@ function caption(facts) {
 
 function route(facts, box) {
   const { left, right, base, size, city, arc, plane } = box;
+  const cityStyle = { color: colors.blue, font: MONO, size: 13, spacing: 2, width: city };
   return (
     write(left, base, facts.departure, { size, color: colors.ink, bold: true }) +
     write(right, base, facts.arrival, { size, color: colors.ink, bold: true, end: true }) +
-    write(left + 1, base + 26, facts.from.toUpperCase(), {
-      color: colors.blue,
-      spacing: 2,
-      width: city,
-    }) +
-    write(right, base + 26, facts.to, {
-      size: 16,
-      color: colors.blue,
-      font: SERIF,
-      italic: true,
-      end: true,
-      width: city,
-    }) +
+    write(left + 1, base + 26, facts.from.toUpperCase(), cityStyle) +
+    write(right, base + 26, facts.to.toUpperCase(), { ...cityStyle, end: true }) +
     `<path class="pass-arc" d="${arc}" fill="none" stroke="${colors.muted}" stroke-width="2" stroke-dasharray="4 7"/>` +
     `<g class="pass-fly" transform="translate(${plane})"><path class="pass-plane" d="${PLANE}" fill="${colors.blue}"/></g>`
   );

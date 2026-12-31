@@ -30,13 +30,13 @@
     "ffae6ebc5aaca7be066dae7edf2239f9c9c6e0e520a3c9cb8da94611868ef704"
   ],
   "static": {
-    "index.html": "a269829b742fa837f49e1b3a2b2ff724bf527037bf7bcea70db65559804490d9"
+    "index.html": "d18cb6e8b6bfa216bef9f7c4c5bfebcc18d92f68740b230f57a97a9c226216c6"
   },
   "renderer": "38165420c2fbe4d528c8cc7fbae25052aa62a150f1b1343b003b2bb79975c7e7",
-  "stylesheet": "c0d01f4b0650cbe83790cadd8022ea0ea0c69e224ce1d412213cfdea819ebf8d",
+  "stylesheet": "a9b1b8862080fe98a593b042e8db8d4887ccc1bf5db649d84791146909329d5c",
   "gallery": "7f2d15df5b9d5d2fd4a54c0cbd617807f02cce1d242c5f98b824ce2f154acacd",
   "reviewedChange": {
     "date": "2026-12-31",
-    "scope": "#488: single home ticket action and cache-busted bundle keys"
+    "scope": "#556: matching city typography and generated stylesheet/bundle keys"
   }
 }
