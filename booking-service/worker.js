@@ -11,6 +11,7 @@ import { rankTop, rankingDirtyWrite, refreshPublicEntry, retryDirtyRankings } fr
 import { readPilotHistory } from '../src/live-flight/pilot-history.js';
 import { firestore, readTogether } from './firestore.js';
 import { bookingBuild, capacityFailure, ProviderError, reportFailure } from './diagnostics.js';
+import { creditProgress } from './credit-progress.js';
 import { googleAccessToken, lookupIdentity } from './google.js';
 import {
   SCHEDULE_PATH,
@@ -596,6 +597,7 @@ export function bookingApi({
             pathname === '/account' ||
             pathname === '/account/cabin' ||
             pathname === '/admin/health' ||
+            pathname === '/admin/credit-status' ||
             pathname === '/admin/manifest' ||
             pathname === '/admin/settings' ||
             pathname === '/admin/schedule' ||
@@ -632,6 +634,11 @@ export function bookingApi({
           const diagnostic = reportFailure('health', error);
           return response({ ...bookingBuild, datastore: 'unavailable', diagnostic }, 503);
         }
+      }
+      if (pathname === '/admin/credit-status') {
+        if (!owner) throw new BookingError('auth', 403);
+        const id = flightId(wanted);
+        return response(await creditProgress(await connect(env), id, now()));
       }
       const store = await connect(env);
       if (pathname === '/account') {

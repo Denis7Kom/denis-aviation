@@ -65,6 +65,8 @@ const schedule = createSchedule(
   {
     showAboard: watch,
     canSeeAboard: () => may('passengers'),
+    canSeeCreditProgress: () => Boolean(owner && !rights),
+    readCreditProgress: (id) => api('/admin/credit-status?flight=' + encodeURIComponent(id)),
     prepare(id, button) {
       panel.go('briefing');
       return briefing.open(id, button);
