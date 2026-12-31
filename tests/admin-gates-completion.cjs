@@ -4,6 +4,7 @@ const { bookingWorld } = require('./helpers/booking-world.cjs');
 (async () => {
   const { gateTarget } = await import('../src/flight-lifecycle/gate-target.js');
   const { CREDITS_PATH } = await import('../booking-service/tracker.js');
+  const { manualArrivalWindow } = await import('../src/flight-lifecycle/manual-arrival.js');
   const world = await bookingWorld();
   const at = (value) => Date.parse(value + ':00Z');
   const w = world();
@@ -76,6 +77,23 @@ const { bookingWorld } = require('./helpers/booking-world.cjs');
   );
   assert.equal(w.rows.get(CREDITS_PATH).known.filter((id) => id === first.id).length, 1);
   assert.equal((await w.call('/availability?flight=' + first.id)).status, 409);
+
+  // A historical overnight flight takes its actual UTC arrival, even when completed another day.
+  const historical = world();
+  const past = await historical.publish({ time: '23:50' });
+  const off = at('2027-01-10T23:50');
+  historical.now = at('2027-01-13T10:00');
+  assert.deepEqual(manualArrivalWindow(off + 20_000, historical.now), {
+    min: at('2027-01-10T23:51'),
+    max: at('2027-01-11T23:50'),
+    required: true,
+  });
+  assert.equal(manualArrivalWindow(off, at('2027-01-11T00:06')).required, false);
+  const finish = { id: past.id, status: 'completed' };
+  assert.equal((await historical.admin('end', finish)).data.error, 'arrival');
+  const arrival = at('2027-01-11T02:05');
+  assert.equal((await historical.admin('end', { ...finish, blockOnAt: arrival })).status, 200);
+  assert.equal(historical.rows.get('flightHistory/' + past.id).blockOnAt, arrival);
 
   // The same path works for the draft and scheduled states without tickets.
   for (const status of ['draft', 'scheduled']) {

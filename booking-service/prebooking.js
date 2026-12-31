@@ -130,6 +130,23 @@ export function cancelSale(tx, { uid, ticket, seat }, now) {
   ];
 }
 
+// The planner and manifest count only active booking references with an existing valid ticket.
+export async function* readIndexedTickets(store, flightIds) {
+  const bookings = (await store.listDocuments('reservationBookings')).filter(
+    (booking) => flightIds.has(booking.flight) && !booking.cancelled,
+  );
+  for (let start = 0; start < bookings.length; start += 100) {
+    const batch = bookings.slice(start, start + 100);
+    const paths = batch.map(({ uid, id }) => ticketPath(uid, id));
+    const tickets = await (store.getAll
+      ? store.getAll(paths)
+      : Promise.all(paths.map((path) => store.get(path))));
+    for (const [index, ticket] of tickets.entries()) {
+      if (ticket && ticket.status !== 'cancelled') yield { booking: batch[index], ticket };
+    }
+  }
+}
+
 // The valid ticket behind a reference, with the seat that it holds.
 export async function readSale(tx, booking, reference) {
   const [ticket] = await tx.get(ticketPath(booking.uid, reference));

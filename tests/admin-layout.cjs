@@ -30,4 +30,10 @@ for (const page of ['account/index.html', 'requests.html'])
     page,
   );
 assert.ok(!html.includes('section-tabs'), 'no tab row');
+const styles = readFileSync('admin.css', 'utf8');
+assert.match(
+  styles,
+  /#admin-manifest \.aircraft-shell,\s*#admin-manifest \.seat \.seat-art\s*\{\s*filter: none;/,
+);
+assert.match(html, /admin\.css\?v=manifest-flat/);
 console.log('PASS: admin page order, one place for the tools of the owner');

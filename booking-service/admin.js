@@ -1,4 +1,5 @@
 import { awaitsDeparture } from '../src/flight-lifecycle/phase.js';
+import { readIndexedTickets } from './prebooking.js';
 import { AWAITING, beforeDeparture, listed, SCHEDULE_PATH } from './schedule.js';
 import { SILENCE_MS } from './tracker.js';
 
@@ -6,26 +7,14 @@ const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
 const valid = (flight) => typeof flight?.id === 'string' && uuid.test(flight.id);
 
 async function manifestRows(store, byId) {
-  const bookings = (await store.listDocuments('reservationBookings')).filter(
-    (booking) => byId.has(booking.flight) && !booking.cancelled,
-  );
-  for (let start = 0; start < bookings.length; start += 100) {
-    const batch = bookings.slice(start, start + 100);
-    const paths = batch.map(({ uid, id }) => 'reservationUsers/' + uid + '/tickets/' + id);
-    const tickets = await (store.getAll
-      ? store.getAll(paths)
-      : Promise.all(paths.map((path) => store.get(path))));
-    for (const [index, ticket] of tickets.entries()) {
-      if (!ticket) continue;
-      const booking = batch[index];
-      byId.get(booking.flight).push({
-        reference: booking.id,
-        seat: ticket.seat,
-        cabin: ticket.cabin,
-        passenger: ticket.passenger,
-        confirmedAt: ticket.confirmedAt,
-      });
-    }
+  for await (const { booking, ticket } of readIndexedTickets(store, byId)) {
+    byId.get(booking.flight).push({
+      reference: booking.id,
+      seat: ticket.seat,
+      cabin: ticket.cabin,
+      passenger: ticket.passenger,
+      confirmedAt: ticket.confirmedAt,
+    });
   }
 }
 

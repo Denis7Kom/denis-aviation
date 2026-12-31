@@ -1,5 +1,7 @@
 // Isolated real-browser fixture. No Firebase, production network, user data or external dependency.
 import { createServer } from 'node:http';
+import { once } from 'node:events';
+import { json } from 'node:stream/consumers';
 import { readFile, mkdtemp, rm } from 'node:fs/promises';
 import { spawn } from 'node:child_process';
 import { tmpdir } from 'node:os';
@@ -20,7 +22,9 @@ const refresh = drop(bar, {items:'a',chosen:()=>a,hover:true});
 refresh();
 const check = (v, message) => { if (!v) throw new Error(message); };
 const color = node => getComputedStyle(node).backgroundColor;
-setTimeout(async () => {
+const report = (result) => fetch('/result', { method:'POST', body:JSON.stringify(result) });
+window.addEventListener('error', event => { void report({error:event.message}); });
+requestAnimationFrame(async () => {
   try {
     const btn = document.querySelector('#ticket'), disabled = document.querySelector('#disabled');
     check(color(btn) === 'rgb(26, 85, 176)', 'ticket background');
@@ -40,6 +44,14 @@ setTimeout(async () => {
       bar.dispatchEvent(new PointerEvent('pointerleave',{pointerType:'mouse'}));
       check(marker.style.getPropertyValue('--x') === a.offsetLeft + 'px', 'restore selection');
     }
+    const layer = () => getComputedStyle(document.body, '::before');
+    const chart = layer().backgroundImage;
+    check(chart.includes('airway-chart.svg') && layer().position === 'fixed', 'admin chart background');
+    const shell = document.querySelector('.admin-panel');
+    shell.className = 'passenger-account';
+    check(layer().backgroundImage === chart && layer().position === 'fixed', 'Cabinet shares the chart');
+    check(getComputedStyle(document.documentElement, '::before').display === 'none', 'Cabinet has no clouds');
+    shell.className = 'admin-panel';
     const overview = document.querySelector('#admin-manifest');
     let cancelled;
     let finishCancellation;
@@ -111,12 +123,11 @@ setTimeout(async () => {
     check(!at('11A').disabled && !at('12A').hasAttribute('data-own'), 'another flight restores booking');
     at('11A').click();
     check(choice === '11A', 'the other flight has a normal seat selection');
-    document.body.dataset.result = 'pass';
+    await report({pass:true});
   } catch (error) {
-    document.body.dataset.result = 'fail';
-    document.body.dataset.error = error.message;
+    await report({error:error.message});
   }
-}, 350);`,
+});`,
     resolveDir: process.cwd(),
   },
   bundle: true,
@@ -133,9 +144,15 @@ const html = `<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta n
 <nav id="navigation"><div class="nav-links"><span class="glass-drop" aria-hidden="true"></span><a id="a" aria-current="page" href="#a">Рейсы</a><a id="b" href="#b"><span>Ангар</span></a></div></nav>
 <form class="air-ticket"><div class="air-ticket-stub"><button id="ticket" class="button" type="button">Получить билет</button><button id="disabled" class="button" type="button" disabled>Оформляем…</button></div></form>
 <div class="admin-panel"><div class="admin-cards">${manifest}</div></div>${dialog}<div id="passenger-cabin" class="booking-scheme"></div>
-<script>window.addEventListener('error', event => { document.body.dataset.error = event.message; });</script>
 <script src="/fixture.js"></script></body></html>`;
-const server = createServer((req, res) => {
+let report;
+const server = createServer(async (req, res) => {
+  if (req.url === '/result' && req.method === 'POST') {
+    const result = await json(req);
+    res.writeHead(204).end();
+    report?.(result);
+    return;
+  }
   if (req.url === '/fixture.js') {
     res.setHeader('content-type', 'text/javascript');
     return res.end(outputFiles[0].text);
@@ -153,40 +170,37 @@ try {
   for (const width of [1440, 390]) {
     const profile = await mkdtemp(join(tmpdir(), 'aviation-browser-'));
     try {
-      const result = await new Promise((resolve, reject) => {
-        const child = spawn(process.env.CHROME_BIN || 'google-chrome', [
-          '--headless',
-          '--disable-dev-shm-usage',
-          '--no-first-run',
-          '--disable-background-networking',
-          `--user-data-dir=${profile}`,
-          `--window-size=${width},900`,
-          '--virtual-time-budget=3000',
-          '--dump-dom',
-          url,
+      const child = spawn(process.env.CHROME_BIN || 'google-chrome', [
+        '--headless',
+        '--disable-dev-shm-usage',
+        '--no-first-run',
+        '--disable-background-networking',
+        '--user-data-dir=' + profile,
+        '--window-size=' + width + ',900',
+        url,
+      ]);
+      const closed = once(child, 'close');
+      let timer;
+      let err = '';
+      child.stderr.on('data', (data) => (err = (err + data).slice(-1200)));
+      child.stdout.resume();
+      try {
+        const result = await Promise.race([
+          new Promise((resolve) => (report = resolve)),
+          new Promise((_, reject) => {
+            timer = setTimeout(() => reject(new Error('Browser timeout')), 30000);
+          }),
+          closed.then(([code]) => {
+            throw new Error('Browser exit ' + code + ': ' + err);
+          }),
         ]);
-        let out = '',
-          err = '';
-        child.stdout.on('data', (data) => (out += data));
-        child.stderr.on('data', (data) => (err += data));
-        const timer = setTimeout(() => {
-          child.kill();
-          reject(new Error('Browser timeout'));
-        }, 30000);
-        child.on('error', (error) => {
-          clearTimeout(timer);
-          reject(error);
-        });
-        child.on('close', (code) => {
-          clearTimeout(timer);
-          if (code !== 0) reject(new Error('Chrome exit ' + code + ': ' + err.slice(-1200)));
-          else resolve(out);
-        });
-      });
-      assert.ok(
-        /<body[^>]*data-result="pass"/.test(result),
-        `browser ${width}px: ${result.match(/<body[^>]*>/)?.[0]}`,
-      );
+        assert.equal(result.pass, true, 'browser ' + width + 'px: ' + result.error);
+      } finally {
+        clearTimeout(timer);
+        report = undefined;
+        child.kill();
+        await closed.catch(() => {});
+      }
       console.log(`PASS: real Chromium fixture, ${width}px`);
     } finally {
       await rm(profile, { recursive: true, force: true });

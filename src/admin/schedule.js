@@ -1,5 +1,6 @@
 import { aircraftName, aircraftTypes } from '../data/aircraft-types.js';
 import { flightTime } from '../data/airframe-words.js';
+import { manualArrivalWindow } from '../flight-lifecycle/manual-arrival.js';
 import { confirm } from './confirm.js';
 import { language, note } from './copy.js';
 
@@ -47,7 +48,8 @@ const text = {
       title: 'Завершение рейса',
       rows: ['Начало рейса', 'Билетов'],
       moment: 'Время прилёта, UTC',
-      end: 'Рейс будет завершён, часы начислятся автоматически. Если фактическое начало неизвестно, используется плановое время. Если время прилёта не указано, используется текущее время. Изменить это потом нельзя.',
+      arrivalRange: (from, to) => 'Допустимый диапазон: ' + from + ' — ' + to + ' UTC.',
+      end: 'Рейс будет завершён, часы начислятся автоматически. Если фактическое начало неизвестно, используется плановое время. Для рейса, начавшегося более суток назад, укажите фактические дату и время прилёта. В остальных случаях пустое поле означает текущее время. Изменить это потом нельзя.',
       sure: 'Завершить рейс',
     },
     removal: {
@@ -106,7 +108,8 @@ const text = {
       title: 'Completion of the flight',
       rows: ['Flight start', 'Tickets'],
       moment: 'Arrival time, UTC',
-      end: 'The flight will be completed and hours credited automatically. If the actual start is unknown, the scheduled departure is used. If no arrival time is entered, the current time is used. This cannot be changed later.',
+      arrivalRange: (from, to) => 'Allowed range: ' + from + ' to ' + to + ' UTC.',
+      end: 'The flight will be completed and hours credited automatically. If the actual start is unknown, the scheduled departure is used. For a flight that started more than 24 hours ago, enter its actual arrival date and time. Otherwise a blank field uses the current time. This cannot be changed later.',
       sure: 'Complete the flight',
     },
     removal: {
@@ -165,7 +168,8 @@ const text = {
       title: 'Completamento del volo',
       rows: ['Inizio del volo', 'Biglietti'],
       moment: 'Orario di arrivo, UTC',
-      end: 'Il volo sarà completato e le ore saranno accreditate automaticamente. Se l’inizio effettivo è ignoto, si usa la partenza prevista. Se non indichi l’arrivo, si usa l’ora corrente. Dopo non si può cambiare.',
+      arrivalRange: (from, to) => 'Intervallo valido: da ' + from + ' a ' + to + ' UTC.',
+      end: 'Il volo sarà completato e le ore saranno accreditate automaticamente. Se l’inizio effettivo è ignoto, si usa la partenza prevista. Per un volo iniziato più di 24 ore fa, indica la data e l’ora effettive di arrivo. Negli altri casi, lasciando il campo vuoto si usa l’ora corrente. Dopo non si può cambiare.',
       sure: 'Completa il volo',
     },
     removal: {
@@ -320,18 +324,25 @@ export function createSchedule(card, send, { showAboard, canSeeAboard, prepare, 
   // What cannot be taken back is asked in a window that names the consequences (DA-FR-336).
   function warn(name, { departure, arrival, departsAt, departedAt, tickets = 0 }) {
     const { lead } = text[language()].end;
-    const { rows, moment, ...words } = text[language()][name];
+    const { rows, moment, arrivalRange, ...words } = text[language()][name];
+    const start = departedAt || departsAt;
+    const window = name === 'completion' ? manualArrivalWindow(start, Date.now()) : null;
     return confirm({
       ...words,
       lead: lead({ flight: `${departure} → ${arrival}, ${when(departsAt)}` }),
       back: text[language()].back,
-      ...(name === 'completion'
+      ...(window
         ? {
             facts: [
-              [rows[0], when(departedAt || departsAt)],
+              [rows[0], when(start)],
               [rows[1], tickets],
             ],
-            moment: { label: moment, min: (departedAt || departsAt) + MINUTE, max: Date.now() },
+            moment: {
+              ...window,
+              label: moment,
+              hint:
+                window.min <= window.max ? arrivalRange(when(window.min), when(window.max)) : '',
+            },
           }
         : {}),
     });

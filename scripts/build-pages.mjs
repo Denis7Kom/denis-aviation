@@ -375,8 +375,8 @@ ${navigation(page, root)}
       .trim()
       .replace(
         'style.css?v=cmel-links-96',
-        page === 'account'
-          ? 'style.css?v=account-505'
+        page === 'account' || page === 'admin'
+          ? 'style.css?v=account-chart'
           : page === 'home' || page === 'flights'
             ? 'style.css?v=booking-510'
             : 'style.css?v=live-505',
@@ -386,7 +386,7 @@ ${navigation(page, root)}
       pageHead = pageHead.replace(/<link[^>]*aviation-resources\.css[^>]*>/, '');
     if (page === 'home') pageHead += `<link rel="stylesheet" href="./home.css?v=505">`;
     if (page === 'admin')
-      pageHead += `<link rel="stylesheet" href="${root}admin.css?v=manifest-505">`;
+      pageHead += `<link rel="stylesheet" href="${root}admin.css?v=manifest-flat">`;
     pageHead += `<link rel="stylesheet" href="${root}glass.css?v=506">`;
     if (page !== 'home') {
       const title = escape(route.label[1] + ' — Denis Aviation');

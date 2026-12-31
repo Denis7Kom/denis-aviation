@@ -42,9 +42,9 @@ const assert = require('node:assert/strict');
     authenticate: async (token) =>
       token === 'none' ? null : { uid: token, owner: token === 'owner' },
   });
-  const call = async (token, method = 'GET', query = '') => {
+  const call = async (token, method = 'GET', query = '', path = '/admin/manifest') => {
     const response = await api(
-      new Request('https://booking.example/admin/manifest' + query, {
+      new Request('https://booking.example' + path + query, {
         method,
         headers: {
           origin: 'https://denis7kom.github.io',
@@ -111,6 +111,10 @@ const assert = require('node:assert/strict');
   rows.set('reservationBookings/cancelled', { uid: 'eve', flight: empty.id, cancelled: true });
   rows.set('reservationUsers/eve/tickets/cancelled', { seat: '3A', passenger: 'Cancelled' });
 
+  rows.set('reservationBookings/missing', { uid: 'eve', flight: upcoming.id });
+  rows.set('reservationBookings/outdated', { uid: 'eve', flight: upcoming.id });
+  rows.set('reservationUsers/eve/tickets/outdated', { seat: '4A', status: 'cancelled' });
+
   scans = batches = 0;
   const result = await call('owner', 'GET', overview);
   assert.equal(result.status, 200);
@@ -135,6 +139,14 @@ const assert = require('node:assert/strict');
   );
   assert.equal(scans, 1, 'a single booking scan for the whole overview');
   assert.equal(batches, 1, 'ticket documents are read together');
+
+  const schedule = await call('owner', 'GET', '', '/admin/schedule');
+  assert.equal(schedule.status, 200);
+  assert.equal(
+    schedule.data.flights.find(({ id }) => id === upcoming.id).tickets,
+    manifests.find(({ id }) => id === upcoming.id).rows.length,
+    'the planner and manifest exclude missing and cancelled tickets',
+  );
 
   rows.get('liveFlight/current').status = 'completed';
   const after = await call('owner', 'GET', overview);

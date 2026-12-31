@@ -112,7 +112,8 @@ export const copy = {
     schedulePublished: 'Рейс опубликован. Сначала снимите его с публикации или отмените.',
     scheduleCrediting:
       'Пассажирам начисляются часы за этот рейс. Удалите его через несколько минут.',
-    scheduleArrival: 'Проверьте время прилёта: UTC, после начала движения и не позже этой минуты.',
+    scheduleArrival:
+      'Укажите время прилёта в UTC, после начала движения, в пределах 24 часов и без будущих дат.',
   },
   en: {
     loading: 'Loading…',
@@ -227,7 +228,8 @@ export const copy = {
     scheduleFlying: 'VATSIM sees this flight. It ends by itself, and the hours come after arrival.',
     schedulePublished: 'The flight is published. Withdraw or cancel it first.',
     scheduleCrediting: 'The hours of this flight are being credited. Delete it in a few minutes.',
-    scheduleArrival: 'Check the arrival time: UTC, after the first movement and not in the future.',
+    scheduleArrival:
+      'Enter the arrival time in UTC, within 24 hours after the first movement and no later than now.',
   },
   it: {
     loading: 'Caricamento…',
@@ -350,7 +352,8 @@ export const copy = {
     scheduleFlying: 'VATSIM vede questo volo. Finirà da solo e le ore arriveranno dopo l’arrivo.',
     schedulePublished: 'Il volo è pubblicato. Prima ritiralo o cancellalo.',
     scheduleCrediting: 'Le ore di questo volo sono in accredito. Eliminalo tra qualche minuto.',
-    scheduleArrival: 'Controlla l’orario di arrivo: UTC, dopo il primo movimento e non nel futuro.',
+    scheduleArrival:
+      'Indica l’arrivo in UTC, entro 24 ore dal primo movimento e non oltre l’ora corrente.',
   },
 };
 export const language = () =>

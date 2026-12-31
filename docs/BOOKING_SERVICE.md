@@ -29,6 +29,7 @@ On 2026-12-21 the owner authorised deployment. The Worker `denis-aviation-bookin
 
 `GET /admin/manifest?view=upcoming` returns the current VATSIM manifest when applicable and the
 upcoming scheduled and published manifests in departure order, including flights without tickets.
+The planner and manifest both require an active booking reference and an existing, non-cancelled ticket.
 The same route assignment is represented once when the live flight and the schedule use different IDs.
 The endpoint uses the existing `passengers` right; the `open` flag is false for staff. The existing
 current-flight and single-flight requests keep their response format. Deploy the Worker before serving

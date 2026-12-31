@@ -798,26 +798,6 @@
   }
 }
 
-/* An enroute chart in a dusk sky behind the page (DA-FR-293). It is dim, so that text keeps its
-   contrast, and it stands still. */
-body:has(.admin-panel)::before {
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  background:
-    radial-gradient(70% 60% at 88% -8%, rgb(var(--violet-34) / 0.36), rgb(var(--violet-34) / 0)),
-    radial-gradient(60% 50% at -6% 104%, rgb(var(--orange-36) / 0.36), rgb(var(--orange-36) / 0)),
-    linear-gradient(90deg, rgb(var(--slate-8) / 0.9), rgb(var(--slate-8) / 0) 28%),
-    url('assets/airway-chart.svg') 50% 0 / cover no-repeat,
-    linear-gradient(170deg, rgb(var(--slate-9b)), rgb(var(--slate-5b)) 58%, rgb(var(--slate-4)));
-  content: '';
-}
-@media (forced-colors: active), (prefers-contrast: more) {
-  body:has(.admin-panel)::before {
-    display: none;
-  }
-}
-
 /* A section that cannot be used yet: a banner across its form (DA-FR-215). */
 .admin-off {
   display: grid;
@@ -910,6 +890,18 @@ body:has(.admin-panel)::before {
 }
 
 /* «Кто на борту» (DA-FR-390) */
+#admin-manifest .aircraft-drawing {
+  will-change: auto;
+}
+#admin-manifest .aircraft-shell,
+#admin-manifest .seat .seat-art {
+  filter: none;
+}
+#admin-manifest .seat:is([aria-pressed='true'], :not(:disabled):hover):not(:focus-visible) {
+  border-radius: 6px;
+  outline: 2px solid rgb(var(--blue-33));
+  outline-offset: -2px;
+}
 .admin-manifests {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
