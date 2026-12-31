@@ -214,3 +214,7 @@ The VATSIM event fixture checks same-day ranges, an end exactly at midnight, nex
 ## Issue #565 — city labels for LEMG and GMMX (2026-12-31)
 
 The airport lookup fixture checks RU/EN/IT names, shared place labels, vote rows and generated boarding-pass facts for Málaga (LEMG) and Marrakech (GMMX). Both already have coordinates; neither is added to the pilot's flown-airport log. The unknown-airport fallback is unchanged. Location indicators and served cities confirmed using [ENAIRE AIP LEMG](https://aip.enaire.es/AIP/contenido_AMDT/LE_Amdt_A_2026_11_AD_2_LEMG_en.html) and [ONDA GMMX](https://www.onda.ma/en/Liste-des-aeroports/Marrakech-M%C3%A9nara-Airport). No live vote or production data change.
+
+## Issue #568 — distinguish selected route actions (2026-12-31)
+
+The three selected logbook buttons retain their visible action, route index and pressed state. Each accessible name references its existing localized action and city-pair text, so language changes update both without a separate translation. The source and built-page regression verifies the local references are unique, within the intended flight and consistent with the three recorded routes in RU/EN/IT. No changes to route data, timing, layout or replay logic. This is markup evidence, not a manual screen-reader conformance result.
