@@ -41,12 +41,21 @@ export function firestore({ project, token, endpoint = 'https://firestore.google
   const name = 'projects/' + project + '/databases/(default)/documents';
   const base = endpoint + '/v1/' + name;
   async function request(path, body, method = body === undefined ? 'GET' : 'POST') {
-    const response = await fetch(base + path, {
-      method,
-      headers: { authorization: 'Bearer ' + token, 'content-type': 'application/json' },
-      body: body === undefined ? undefined : JSON.stringify(body),
-      signal: AbortSignal.timeout(6000),
-    });
+    let response;
+    try {
+      response = await fetch(base + path, {
+        method,
+        headers: { authorization: 'Bearer ' + token, 'content-type': 'application/json' },
+        body: body === undefined ? undefined : JSON.stringify(body),
+        signal: AbortSignal.timeout(6000),
+      });
+    } catch (error) {
+      // A transport failure is unavailable, not proof of capacity exhaustion.
+      throw new FirestoreError(
+        503,
+        error?.name === 'TimeoutError' ? 'DEADLINE_EXCEEDED' : 'UNAVAILABLE',
+      );
+    }
     if (method === 'GET' && response.status === 404) return null;
     if (!response.ok) {
       const problem = await response.json().catch(() => null);

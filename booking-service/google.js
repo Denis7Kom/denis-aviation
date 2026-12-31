@@ -1,3 +1,5 @@
+import { ProviderError } from './diagnostics.js';
+
 const tokenUrl = 'https://oauth2.googleapis.com/token';
 const keyCache = new WeakMap();
 
@@ -19,10 +21,14 @@ export async function lookupIdentity(token, env) {
       body: JSON.stringify({ idToken: token }),
       signal: AbortSignal.timeout(5000),
     },
-  );
+  ).catch(() => {
+    throw new ProviderError('identity');
+  });
   if (response.status === 400 || response.status === 401) return null;
-  if (!response.ok) throw new Error('Identity service unavailable');
-  const { users } = await response.json();
+  if (!response.ok) throw new ProviderError('identity', response.status);
+  const { users } = await response.json().catch(() => {
+    throw new ProviderError('identity');
+  });
   if (users?.length !== 1 || users[0].disabled) return null;
   const user = users[0];
   const uid = user.localId;
@@ -86,11 +92,15 @@ export async function googleAccessToken(env) {
       assertion: unsigned + '.' + base64url(new Uint8Array(bytes)),
     }),
     signal: AbortSignal.timeout(6000),
+  }).catch(() => {
+    throw new ProviderError('service-auth');
   });
-  if (!result.ok) throw new Error('Service authentication unavailable');
-  const data = await result.json();
+  if (!result.ok) throw new ProviderError('service-auth', result.status);
+  const data = await result.json().catch(() => {
+    throw new ProviderError('service-auth');
+  });
   if (typeof data.access_token !== 'string' || !Number.isFinite(data.expires_in))
-    throw new Error('Invalid service token');
+    throw new ProviderError('service-auth');
   cachedToken = {
     email: env.BOOKING_SERVICE_EMAIL,
     expiry: now + data.expires_in,

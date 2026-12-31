@@ -10,6 +10,7 @@ import { filedRoute, readFeed, vatsimPlan } from './vatsim.js';
 import { rankTop, rankingDirtyWrite, refreshPublicEntry, retryDirtyRankings } from './ranking.js';
 import { readPilotHistory } from '../src/live-flight/pilot-history.js';
 import { firestore, readTogether } from './firestore.js';
+import { bookingBuild, capacityFailure, ProviderError, reportFailure } from './diagnostics.js';
 import { googleAccessToken, lookupIdentity } from './google.js';
 import {
   SCHEDULE_PATH,
@@ -409,8 +410,13 @@ async function reserve(store, uid, input, now, filedMinutes) {
 
 async function connectFirestore(env) {
   if (!/^[a-z][a-z0-9-]{4,29}$/.test(env.FIREBASE_PROJECT ?? ''))
-    throw new Error('Missing booking project');
-  return firestore({ project: env.FIREBASE_PROJECT, token: await googleAccessToken(env) });
+    throw new ProviderError('configuration');
+  if (!env.BOOKING_SERVICE_EMAIL || !env.BOOKING_SERVICE_PRIVATE_KEY)
+    throw new ProviderError('configuration');
+  const token = await googleAccessToken(env).catch((error) => {
+    throw error instanceof ProviderError ? error : new ProviderError('service-auth');
+  });
+  return firestore({ project: env.FIREBASE_PROJECT, token });
 }
 
 export function bookingApi({
@@ -458,6 +464,7 @@ export function bookingApi({
     const { pathname, searchParams } = new URL(request.url);
     const wanted = searchParams.get('flight') ?? '';
     try {
+      if (request.method === 'GET' && pathname === '/version') return response(bookingBuild);
       if (request.method === 'GET' && pathname === '/availability') {
         if (wanted && !uuid.test(wanted)) throw new BookingError('invalid', 400);
         for (const [id, { at }] of availability) if (now() - at >= 3000) availability.delete(id);
@@ -588,6 +595,7 @@ export function bookingApi({
           (ticket ||
             pathname === '/account' ||
             pathname === '/account/cabin' ||
+            pathname === '/admin/health' ||
             pathname === '/admin/manifest' ||
             pathname === '/admin/settings' ||
             pathname === '/admin/schedule' ||
@@ -613,8 +621,19 @@ export function bookingApi({
       const identity = typeof authenticated === 'string' ? { uid: authenticated } : authenticated;
       const uid = identity?.uid;
       if (!uid || !/^[A-Za-z0-9_-]{1,128}$/.test(uid)) throw new BookingError('auth', 401);
-      const store = await connect(env);
       const owner = identity.owner === true;
+      if (pathname === '/admin/health') {
+        if (!owner) throw new BookingError('denied', 403);
+        try {
+          // A single read; the document may legitimately not exist. Never return its contents.
+          await (await connect(env)).get(currentPath);
+          return response({ ...bookingBuild, datastore: 'ok' });
+        } catch (error) {
+          const diagnostic = reportFailure('health', error);
+          return response({ ...bookingBuild, datastore: 'unavailable', diagnostic }, 503);
+        }
+      }
+      const store = await connect(env);
       if (pathname === '/account') {
         const [data, staff] = await Promise.all([
           accountData(store, uid, now()),
@@ -880,17 +899,23 @@ export function bookingApi({
       if (error instanceof ScheduleError)
         return response({ error: error.message, ...error.details }, 400);
       if (error instanceof BookingError) return response({ error: error.message }, error.status);
-      if (error.message === 'profileName') return response({ error: 'profileName' }, 409);
-      if (['invalid', 'details', 'removing'].includes(error.message))
+      if (error?.message === 'profileName') return response({ error: 'profileName' }, 409);
+      if (['invalid', 'details', 'removing'].includes(error?.message))
         return response({ error: error.message }, error.message === 'removing' ? 409 : 400);
-      if (error.message === 'notFound') return response({ error: 'notFound' }, 404);
+      if (error?.message === 'notFound') return response({ error: 'notFound' }, 404);
+      const diagnostic = reportFailure('api', error);
+      // Public callers see only a coarse capacity signal; no extra reads or provider internals.
+      if (capacityFailure(diagnostic)) {
+        headers['x-booking-failure'] = 'capacity';
+        if (origin) headers['access-control-expose-headers'] = 'X-Booking-Failure';
+      }
       return response({ error: 'unavailable' }, 503);
     }
   };
 }
 
 // Keep the evidence-dependent order, but do not let an external feed or a failed credit suppress
-// independent maintenance. Report stage names only, never provider errors or passenger data.
+// independent maintenance. Log allowlisted provider codes, never raw errors or passenger data.
 export async function runBookingMinute(
   store,
   now,
@@ -909,7 +934,8 @@ export async function runBookingMinute(
   async function attempt(stage, run) {
     try {
       return { ok: true, value: await run() };
-    } catch {
+    } catch (error) {
+      reportFailure(stage, error);
       failures.push(stage);
       return { ok: false };
     }
@@ -951,8 +977,20 @@ export async function runBookingMinute(
 export default {
   fetch: bookingApi(),
   async scheduled(event, env) {
-    const connected = await connectFirestore(env);
-    if (event.cron === PURGE_CRON) await connected.purgeContacts(Date.now());
-    else await runBookingMinute(readTogether(connected, MINUTE_PATHS), Date.now());
+    let connected;
+    try {
+      connected = await connectFirestore(env);
+    } catch (error) {
+      reportFailure('connect', error);
+      throw new Error('Booking scheduled failed: connect');
+    }
+    if (event.cron === PURGE_CRON) {
+      try {
+        await connected.purgeContacts(Date.now());
+      } catch (error) {
+        reportFailure('purge', error);
+        throw new Error('Booking scheduled failed: purge');
+      }
+    } else await runBookingMinute(readTogether(connected, MINUTE_PATHS), Date.now());
   },
 };
