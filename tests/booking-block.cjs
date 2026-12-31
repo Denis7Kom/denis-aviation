@@ -60,13 +60,15 @@ for (const [path, html] of [
   );
 }
 
-// The state stands over the route line and the weather is closed at first (#227).
+// The state stands over the route line and both weather panels are expanded by default.
 const card = home.slice(home.indexOf('data-flight-card'), home.indexOf('id="booking-block"'));
 assert.equal(count(card, '<details class="airport-weather"'), 2);
-assert.doesNotMatch(card, /<details[^>]*\sopen/);
+assert.equal((card.match(/<details class="airport-weather"[^>]*\sopen/g) || []).length, 2);
+assert.match(card, /<button[^>]*data-live-my-ticket[^>]*aria-controls="booking-block"/);
 assert.match(live, /routeNode\.hidden \? topNode : trackNode/);
 assert.match(live, /scheduled && !idleNode\.hidden \? idleNode : statusGroup/);
-assert.match(live, /ticketPlace\.append\(purchased\)/);
+assert.match(live, /ticketPlace\.append\(ticketControls\)/);
+assert.match(live, /!myTicket\.hidden/);
 assert.match(readFileSync('src/booking/main.js', 'utf8'), /зарабатывайте SkyClub Points/);
 
 console.log('PASS: booking block on the home page matches the booking page');

@@ -304,7 +304,6 @@ async function land(tx, flight, live, onAt, now) {
       off <= 0 ||
       !Number.isSafeInteger(end) ||
       end <= off ||
-      end > now ||
       end > off + MAX_MANUAL_FLIGHT_DURATION)
   )
     refuse('arrival');

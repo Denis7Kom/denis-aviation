@@ -7,8 +7,8 @@ export const routes = {
     scripts: [
       'photo-slideshow.js?v=67',
       'home-sky.js?v=505',
-      'live-flight.js?v=511',
-      'booking-page.js?v=511',
+      'live-flight.js?v=519',
+      'booking-page.js?v=519',
       'home-radar.js?v=269',
       'home-board.js?v=506',
       'home-motion.js?v=505',
@@ -19,7 +19,7 @@ export const routes = {
     redirect: 'flights/#sim-reservations',
     label: ['Бронирование', 'Booking', 'Prenotazione'],
     description: 'Reserve a simulator flight seat and view your private ticket.',
-    scripts: ['booking-page.js?v=511'],
+    scripts: ['booking-page.js?v=519'],
   },
   // The address of messages sent before the four sections (DA-FR-254).
   tickets: {
@@ -44,7 +44,7 @@ export const routes = {
     path: 'admin/',
     label: ['Админ-панель', 'Admin panel', 'Pannello admin'],
     description: 'Owner-only administrator panel: tickets and manifest of the current flight.',
-    scripts: ['earth-data.js?v=67', 'admin-page.js?v=arrival-estimate'],
+    scripts: ['earth-data.js?v=67', 'admin-page.js?v=manual-completion'],
   },
   privacy: {
     path: 'privacy/',
@@ -69,7 +69,7 @@ export const routes = {
     scripts: [
       'aircraft-renderer.js?v=doors-505',
       'app.js?v=505',
-      'fleet-page.js?v=506',
+      'fleet-page.js?v=519',
       'flights-motion.js?v=505',
     ],
   },

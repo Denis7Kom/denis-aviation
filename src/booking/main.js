@@ -11,6 +11,7 @@ import {
   printPass,
   scanTicket,
   signPass,
+  still,
   tearTicket,
   turnLetters,
 } from './ticket-motion.js';
@@ -35,7 +36,7 @@ const labels = {
     taken: 'Место уже занято',
     closed:
       'Регистрация закрыта. Она открывается, когда рейс запланирован, и закрывается, когда самолёт начинает движение.',
-    currentTicket: 'Билет и салон',
+    currentTicket: 'Мой билет',
     purchased: 'Билет куплен',
     cabinDown: 'Не удалось загрузить схему салона.',
     checkingTickets: 'Проверяем ваши билеты…',
@@ -76,7 +77,7 @@ const labels = {
     taken: 'Seat already taken',
     closed:
       'Registration is closed. It opens when a flight is planned and closes when the aircraft starts moving.',
-    currentTicket: 'Ticket and cabin',
+    currentTicket: 'My ticket',
     purchased: 'Ticket purchased',
     cabinDown: 'The cabin could not be loaded.',
     checkingTickets: 'Checking your tickets…',
@@ -118,7 +119,7 @@ const labels = {
     taken: 'Posto già occupato',
     closed:
       'Registrazione chiusa. Si apre quando il volo è pianificato e si chiude quando l’aereo inizia a muoversi.',
-    currentTicket: 'Biglietto e cabina',
+    currentTicket: 'Il mio biglietto',
     purchased: 'Biglietto acquistato',
     cabinDown: 'Impossibile caricare lo schema della cabina.',
     checkingTickets: 'Verifica dei tuoi biglietti…',
@@ -156,7 +157,7 @@ const mine = root.querySelector('[data-booking-mine]');
 // Only on the home page: the block under the flight status (DA-FR-153).
 const docked = document.querySelector('#booking-block');
 const reserve = docked && document.querySelector('[data-live-reserve]');
-const purchased = docked && document.querySelector('[data-live-ticket-owned]');
+const myTicket = docked && document.querySelector('[data-live-my-ticket]');
 const topNode = root.querySelector('[data-top-passengers]');
 const person = root.querySelector('[data-booking-person]');
 const lead = root.querySelector('[data-booking-lead]');
@@ -198,6 +199,8 @@ let ticket = null;
 let cabin = null;
 let cabinRead = null;
 let homeFlight = '';
+let openedTicket = '';
+let ticketReveal;
 let tickets = [];
 let journeys = [];
 let top = null;
@@ -423,9 +426,29 @@ async function loadTop() {
   render();
 }
 
+function expandTicket(from) {
+  if (!docked || docked.hidden || still()) return Promise.resolve();
+  ticketReveal?.cancel();
+  const to = docked.offsetHeight;
+  if (from === to) return Promise.resolve();
+  ticketReveal = docked.animate(
+    [
+      { height: from + 'px', overflow: 'clip' },
+      { height: to + 'px', overflow: 'clip' },
+    ],
+    { duration: 260, easing: 'cubic-bezier(.2,.8,.2,1)' },
+  );
+  return ticketReveal.finished.catch(() => {});
+}
+
 function loadCabin() {
   const owner = currentOwn();
-  if (!owner || !account || ticketFinish(owner, journeys)) {
+  if (
+    !owner ||
+    !account ||
+    (docked && openedTicket !== owner.reference) ||
+    ticketFinish(owner, journeys)
+  ) {
     cabinRead = null;
     cabin = null;
     return;
@@ -451,7 +474,9 @@ function loadCabin() {
     .finally(() => {
       if (cabinRead !== read) return;
       cabinRead = null;
+      const previousHeight = docked?.offsetHeight ?? 0;
       render();
+      expandTicket(previousHeight);
     });
   return read.pending;
 }
@@ -554,17 +579,26 @@ function render() {
   const owned = currentOwn();
   const activeTicket = owned ?? ticket;
   const frontTicket = docked && ownTicket(docked.dataset.flightId);
-  if (docked) docked.hidden = !frontTicket && [undefined, 'none'].includes(docked.dataset.flight);
-  if (reserve) {
-    purchased.hidden = !frontTicket;
-    reserve.hidden = !frontTicket && reserve.dataset.canBook !== 'true';
-    reserve.textContent = frontTicket
-      ? copy().currentTicket
-      : { ru: 'Открыть бронирование', en: 'Open reservation', it: 'Apri prenotazione' }[locale()];
+  const displayedTicket = activeTicket ?? frontTicket;
+  const showOwn = !docked || !displayedTicket || displayedTicket.reference === openedTicket;
+  if (docked) {
+    docked.dataset.ticketStatus = ticketsReady ? 'ready' : 'loading';
+    docked.hidden =
+      !showOwn || (!frontTicket && [undefined, 'none'].includes(docked.dataset.flight));
+    myTicket.hidden = !frontTicket || busy || uncertain;
+    myTicket.dataset.ownedFlight = frontTicket ? docked.dataset.flightId : '';
+    myTicket.setAttribute(
+      'aria-expanded',
+      String(Boolean(frontTicket && !docked.hidden && frontTicket.reference === openedTicket)),
+    );
+    myTicket.textContent = copy().currentTicket;
+    reserve.hidden = Boolean(frontTicket) || reserve.dataset.canBook !== 'true';
   }
   const open = Boolean(itinerary && !activeTicket && (!account || ticketsReady || uncertain));
   const passengerMap =
-    owned && !ticketFinish(owned, journeys) && cabin?.reference === owned.reference ? cabin : null;
+    showOwn && owned && !ticketFinish(owned, journeys) && cabin?.reference === owned.reference
+      ? cabin
+      : null;
   const heading = root.querySelector('[data-booking-heading]');
   if (heading)
     heading.textContent = activeTicket
@@ -590,8 +624,10 @@ function render() {
   if (!form.hidden) renderDraft();
   statusText(owned && !busy ? '' : message);
   if (passengerMap?.error && !busy) status.textContent = copy().cabinDown;
-  renderTicket(activeTicket);
-  renderJourney(activeTicket);
+  if (showOwn) {
+    renderTicket(activeTicket);
+    renderJourney(activeTicket);
+  }
   mine.hidden = !account;
   renderTop();
 }
@@ -766,8 +802,10 @@ form.addEventListener('submit', async (event) => {
     uncertain = false;
     loadCabin();
     render();
-    ticketNode.focus();
-    showTicket.print(printPass);
+    if (!docked) {
+      ticketNode.focus();
+      showTicket.print(printPass);
+    }
     await rememberName(name);
     if (id === generation) loadTickets(id);
   } catch (error) {
@@ -828,6 +866,28 @@ reserve?.addEventListener('click', () => {
   if (id && !busy && !uncertain && requested !== id) openOther(id);
 });
 
+myTicket?.addEventListener('click', () => {
+  const id = docked.dataset.flightId;
+  const owned = ownTicket(id);
+  if (!owned || busy || uncertain) return;
+  if (openedTicket === owned.reference && !docked.hidden) {
+    ticketReveal?.cancel();
+    openedTicket = '';
+    cabinRead = null;
+    render();
+    return;
+  }
+  if (requested !== id) openOther(id);
+  openedTicket = owned.reference;
+  render();
+  expandTicket(0).then(() => {
+    if (openedTicket !== owned.reference || docked.hidden) return;
+    loadCabin();
+    ticketNode.focus({ preventScroll: true });
+    docked.scrollIntoView({ block: 'nearest', behavior: still() ? 'auto' : 'smooth' });
+  });
+});
+
 flightsNode.addEventListener('click', (event) => {
   const id = event.target.closest('button')?.dataset.flight;
   const owned = currentOwn();
@@ -881,6 +941,7 @@ async function followFlight() {
     wanted = '';
     requested = '';
     homeFlight = '';
+    openedTicket = '';
     cabin = null;
     cabinRead = null;
     ticket = null;
@@ -948,6 +1009,7 @@ async function start() {
   sdk.onAuthStateChanged(auth, async (user) => {
     const id = ++generation;
     account = user;
+    openedTicket = '';
     busy = false;
     ticket = null;
     cabin = null;

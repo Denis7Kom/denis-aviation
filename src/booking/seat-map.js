@@ -167,9 +167,9 @@ export function seatLegend(layout, locale) {
 }
 
 // What the passenger reads on the ticket about the pressed seat.
-export function seatFacts(seat, locale) {
+export function seatFacts(seat, locale, withPrice = true) {
   const text = labels[locale];
-  const factor = fareFactor(seat);
+  const factor = withPrice ? fareFactor(seat) : 1;
   const places = ['window', 'aisle', 'standard'].filter((id) => seat.attributes.includes(id));
   return {
     cabin: text.names[seat.cabin],
@@ -384,15 +384,15 @@ export function createSeatMap(root, choose, { manifest = false, view = false } =
         width: w + 'px',
         height: h + 'px',
       });
-      const facts = seatFacts(seat, locale);
-      button.dataset.about = readOnly
-        ? text.seat + ' ' + seat.id
-        : [
-            text.seat + ' ' + seat.id,
-            facts.cabin,
-            facts.place,
-            ...(manifest ? [] : [facts.price]),
-          ].join(', ');
+      const facts = seatFacts(seat, locale, !manifest && !readOnly);
+      button.dataset.about = [
+        text.seat + ' ' + seat.id,
+        facts.cabin,
+        facts.place,
+        ...(!manifest && !readOnly ? [facts.price] : []),
+      ]
+        .filter(Boolean)
+        .join(', ');
       return button;
     });
     bubble = node('span', 'seat-name');
@@ -507,10 +507,13 @@ export function createSeatMap(root, choose, { manifest = false, view = false } =
       : readOnly && button?.hasAttribute('data-own')
         ? ownPlace[locale] + ' · ' + button.value
         : '';
-    const name = button ? about || taken.get(button.value) : '';
-    bubble.hidden = !name;
-    if (!name) return;
-    bubble.textContent = about || button.value + ', ' + name;
+    const name = button ? taken.get(button.value) : '';
+    const message =
+      about || (name ? (readOnly ? button.dataset.about : button.value) + ', ' + name : '');
+    if (bubble.hidden && !message) return;
+    bubble.hidden = !message;
+    if (!message) return;
+    if (bubble.textContent !== message) bubble.textContent = message;
     const half = bubble.offsetWidth / 2 + 6;
     const middle = button.offsetLeft + button.offsetWidth / 2;
     const above = button.offsetTop - bubble.offsetHeight - 6;
@@ -565,11 +568,12 @@ export function createSeatMap(root, choose, { manifest = false, view = false } =
     ['focusin', true],
     ['focusout', false],
   ])
-    root.addEventListener(event, ({ target, pointerType }) => {
+    root.addEventListener(event, ({ target, pointerType, relatedTarget }) => {
       // A finger has no hover: its press is the click above.
       if (pointerType === 'touch') return;
       const button = target.closest('.seat');
-      if (button) showName(shown ? button : null);
+      if (button && !button.contains(relatedTarget instanceof Node ? relatedTarget : null))
+        showName(shown ? button : null);
     });
 
   // Arrows go to the nearest seat on that side that is free or has a name, whichever way the aircraft lies.

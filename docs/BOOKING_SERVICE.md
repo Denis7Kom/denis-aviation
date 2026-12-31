@@ -35,6 +35,8 @@ The endpoint uses the existing `passengers` right; the `open` flag is false for 
 current-flight and single-flight requests keep their response format. Deploy the Worker before serving
 the updated administrator page.
 
+Manual completion closes a flight immediately, including when its recorded arrival is still in the future. Both scheduled and account-initiated reconciliation wait for that arrival before crediting hours. Deferred flights do not hold up credits for flights whose arrival time has passed.
+
 ## Purchased cabin
 
 `GET /account/cabin?flight=<ticket-flight-id>` checks the signed-in passenger's current flight lock,

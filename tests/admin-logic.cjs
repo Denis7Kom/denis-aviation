@@ -175,7 +175,7 @@ const { bookingWorld } = require('./helpers/booking-world.cjs');
       .flights[0];
     assert.deepEqual([status, flying], ['departed', undefined]);
     const end = { id, status: 'completed' };
-    for (const blockOnAt of [departedAt, w.now + 60_000, 'soon', null])
+    for (const blockOnAt of [departedAt, departedAt + 24 * 60 * 60_000 + 1, 'soon', null])
       await refused(w.admin('end', { ...end, blockOnAt }), 'arrival');
     const blockOnAt = departedAt + 75 * 60_000;
     const expected = (counted ? blockOnAt : w.now) - departedAt;
