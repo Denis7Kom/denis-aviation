@@ -3931,10 +3931,10 @@ ${table}
     inputs.shareCabin.disabled = busy || uncertain;
   }
   function render() {
-    if (docked) docked.hidden = [void 0, "none"].includes(docked.dataset.flight);
     const owned = currentOwn();
     const activeTicket = owned ?? ticket;
     const frontTicket = docked && ownTicket(docked.dataset.flightId);
+    if (docked) docked.hidden = !frontTicket && [void 0, "none"].includes(docked.dataset.flight);
     if (reserve) {
       purchased.hidden = !frontTicket;
       reserve.hidden = !frontTicket && reserve.dataset.canBook !== "true";
@@ -4211,7 +4211,7 @@ ${table}
       homeFlight = flightId;
       if (endpoint) return openOther(flightId);
     }
-    if (flight === "none" && !busy) {
+    if (flight === "none" && !flightId && !busy) {
       itinerary = null;
       flights = [];
       wanted = "";

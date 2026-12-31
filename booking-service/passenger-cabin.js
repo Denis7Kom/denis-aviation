@@ -1,5 +1,5 @@
 import { isCurrentFlight } from './admin.js';
-import { AWAITING } from './schedule.js';
+import { AWAITING, MATCH_WINDOW } from './schedule.js';
 import { SILENCE_MS } from './tracker.js';
 
 const terminal = (flight) => ['completed', 'cancelled'].includes(flight?.status);
@@ -32,7 +32,8 @@ export async function passengerCabin(store, uid, id, live, flights, now, saleNam
   const current = live?.id === observedId ? live : null;
   const record = current ?? (await store.get('flightHistory/' + observedId));
   if (terminal(planned) || terminal(record) || record?.blockOnAt) return null;
-  const awaiting = AWAITING.includes(planned?.status) && planned.departsAt >= now;
+  // The published flight can still be waiting at the gate after its sales cutoff.
+  const awaiting = AWAITING.includes(planned?.status) && now - planned.departsAt <= MATCH_WINDOW;
   const inFlight =
     isCurrentFlight(record, now) &&
     (record.status !== 'active' || now - record.telemetryTime <= SILENCE_MS);

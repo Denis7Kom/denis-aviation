@@ -194,6 +194,19 @@ const assert = require('node:assert/strict');
   assert.equal((await call(route, other)).status, 404, 'revoked ticket loses cabin access');
 
   const scheduledId = flight.id;
+  const livePath = 'liveFlight/current';
+  const schedulePath = 'flightSchedule/current';
+  documents.delete(livePath);
+  const delayed = {
+    ...available.data.itinerary,
+    status: 'published',
+    departsAt: now - 60_000,
+  };
+  documents.set(schedulePath, { flights: [delayed] });
+  assert.equal((await call(route, champion)).status, 200, 'late flight still waiting at the gate');
+  delayed.departsAt = now - 3 * 3600_000 - 1;
+  assert.equal((await call(route, champion)).status, 404, 'stale unused departure has expired');
+  documents.set(livePath, flight);
   const actualId = 'c0b12c34-6d78-4123-a4f6-fabc123defab';
   documents.set('flightSchedule/current', {
     flights: [{ id: scheduledId, flight: actualId, status: 'departed' }],
