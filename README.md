@@ -12,7 +12,7 @@ Tickets are a game: the price is fictional and nothing is paid.
 
 - **Live flight.** Home shows the current or the nearest planned VATSIM flight with its phase, arrival estimate, radio, controllers and airport weather. The booking service follows the flight from the public VATSIM feed. [Data sources and refresh](docs/LIVE_FLIGHT_SOURCE_REVIEW.md). An optional [collector for MSFS 2020](docs/FLIGHT_COLLECTOR.md) adds stands and exact block times.
 - **Tickets.** The passenger chooses a seat on the scheme of the aircraft (twelve [cabins](docs/CABIN_LAYOUTS_DESIGN.md)) and gets a boarding pass, also as PDF and by email. The [booking service](docs/BOOKING_SERVICE.md) counts the fare and keeps each seat for one passenger.
-- **Cabinet and SkyClub.** Private tickets, journeys, hours, tiers and visited airports. The server credits only verified full-flight time; see [account design and recovery](docs/PASSENGER_ACCOUNT.md).
+- **Cabinet and SkyClub.** Private tickets, journeys, hours, tiers and visited airports. The server credits eligible completed journeys once, from verified flight timing or an explicit owner completion; failed batches remain recoverable. See [account design and recovery](docs/PASSENGER_ACCOUNT.md).
 - **Administrator page.** The owner sees the aircraft with its passengers, sets gates and the discount, answers requests and corrects flights.
 - **Aircraft renderer.** Eight procedural aircraft drawn with WebGL, with a depth-buffered 2D canvas fallback when WebGL is off ([`aircraft-renderer.js`](aircraft-renderer.js)).
 - **Flight requests.** Firebase Authentication and Cloud Firestore. Access rules are tested in the Firestore emulator and in CI ([`firestore.rules`](firestore.rules), [verification](#verification)).
