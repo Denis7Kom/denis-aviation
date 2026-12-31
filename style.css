@@ -5602,6 +5602,29 @@ body[data-page='resources'] .resources-page {
   color: var(--muted);
   font-size: 13px;
 }
+.flight-status-group {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+}
+.flight-ticket-owned {
+  display: inline-flex;
+  gap: 6px;
+  padding: 5px 9px;
+  border: 1px solid rgb(var(--lime-41));
+  border-radius: 999px;
+  background: rgb(var(--lime-13));
+  color: rgb(var(--lime-84));
+  font-size: 13px;
+}
+.flight-ticket-owned[hidden] {
+  display: none;
+}
+.flight-option .flight-option-owned {
+  color: rgb(var(--lime-84));
+}
 [data-flight-status] {
   display: inline-flex;
   align-items: center;
@@ -6621,6 +6644,29 @@ body[data-page='resources'] .resources-page {
   --edge: rgb(var(--slate-29));
   --letter: rgb(var(--white));
 }
+[data-cabin-view] .seat[data-free],
+[data-cabin-view] .seat-swatch[data-kind='free'] {
+  --fill: rgb(var(--slate-95b));
+  --edge: rgb(var(--slate-77));
+  --letter: rgb(var(--slate-29));
+}
+[data-cabin-view] .seat[data-free] .seat-art {
+  display: block;
+}
+[data-cabin-view] .seat[data-free]::after {
+  content: none;
+}
+[data-cabin-view] .seat-mark {
+  display: none;
+}
+.booking-scheme .seat[data-own] {
+  --fill: rgb(var(--lime-84));
+  --edge: rgb(var(--lime-13));
+  --letter: rgb(var(--lime-13));
+}
+.seat[data-own] {
+  cursor: help;
+}
 .seat[data-named] {
   cursor: help;
 }
@@ -6804,6 +6850,19 @@ body[data-page='resources'] .resources-page {
   background: rgb(var(--sand-98));
   color: var(--ink-on-paper);
   font: 700 17px var(--code);
+}
+.air-ticket-person .cabin-sharing {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+.cabin-sharing input[type='checkbox'] {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  min-height: 0;
+  padding: 0;
 }
 .air-ticket-person small,
 .air-ticket [data-ranking-notice] {

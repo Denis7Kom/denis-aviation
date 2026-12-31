@@ -19,7 +19,11 @@ export function ownTickets(account) {
 // The passenger's ticket for the flight currently offered for booking, or null.
 export function ticketForFlight(tickets, flight) {
   if (typeof flight !== 'string' || !flight) return null;
-  return tickets.find((item) => item.id === flight) ?? null;
+  return (
+    tickets.find((item) => item.id === flight) ??
+    tickets.find((item) => item.liveFlightId === flight) ??
+    null
+  );
 }
 
 // The name for the next ticket and SkyClub: the remembered one, else the name on the newest ticket.

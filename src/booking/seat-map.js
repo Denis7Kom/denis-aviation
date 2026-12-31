@@ -227,24 +227,32 @@ export function initials(name) {
   return letters.slice(0, 2).join('').toUpperCase();
 }
 
-function drawKey(layout, locale, manifest, view) {
+const ownPlace = { ru: 'Ваше место', en: 'Your seat', it: 'Il tuo posto' };
+
+function drawKey(layout, locale, manifest, view, readOnly) {
   const text = labels[locale];
   const rooms = new Set(layout.decks.flatMap(({ plan }) => plan.flatMap(({ room }) => room ?? [])));
   const seats = seatsOf(layout);
   const list = node('ul', 'seat-key');
   for (const [kind, name] of [
-    ...(manifest
+    ...(readOnly
       ? [
-          ['aboard', text.occupied],
+          ['chosen', ownPlace[locale]],
+          ['named', text.occupied],
           ['free', text.free],
         ]
-      : view
-        ? []
-        : [
-            ['chosen', text.chosen],
-            ['taken', text.occupied],
-            ['named', text.pressToSee],
-          ]),
+      : manifest
+        ? [
+            ['aboard', text.occupied],
+            ['free', text.free],
+          ]
+        : view
+          ? []
+          : [
+              ['chosen', text.chosen],
+              ['taken', text.occupied],
+              ['named', text.pressToSee],
+            ]),
     ['exit', text.exit],
     ['wc', text.wc],
     ['galley', text.galley],
@@ -254,7 +262,7 @@ function drawKey(layout, locale, manifest, view) {
     item.append(swatch(kind), node('span', '', name));
     list.append(item);
   }
-  if (manifest) return list;
+  if (manifest || readOnly) return list;
   // The special rows of Economy with what they cost.
   for (const id of ['exit', 'front', 'quiet', 'last']) {
     const own = seats.filter(({ attributes }) => attributes.includes(id));
@@ -276,30 +284,37 @@ function drawKey(layout, locale, manifest, view) {
 // One marker per rendered map: a refresh with unchanged seats must not touch their DOM.
 export function createSeatMarker({ manifest = false, view = false } = {}) {
   const previous = new WeakMap();
-  return (button, occupied, name, selected, takenLabel) => {
+  return (button, occupied, name, selected, takenLabel, ownLabel = '') => {
     const old = previous.get(button);
     if (
       old &&
       old.occupied === occupied &&
       old.name === name &&
       old.selected === selected &&
-      old.takenLabel === takenLabel
+      old.takenLabel === takenLabel &&
+      old.ownLabel === ownLabel
     )
       return;
+    const readOnly = Boolean(ownLabel);
     const shown = Boolean(name) && !manifest;
-    button.disabled = occupied !== manifest && !shown;
+    button.disabled = readOnly ? !shown && !selected : occupied !== manifest && !shown;
+    if (readOnly) {
+      button.toggleAttribute('data-free', !occupied && !selected);
+      button.toggleAttribute('data-own', selected);
+    }
     button.toggleAttribute('data-named', shown);
     button.toggleAttribute('data-initials', Boolean(name));
-    if (shown) button.setAttribute('aria-disabled', 'true');
+    if (shown && !readOnly) button.setAttribute('aria-disabled', 'true');
     else button.removeAttribute('aria-disabled');
     button.lastElementChild.textContent = name ? initials(name) : button.value.replace(/\d+/, '');
-    if (!view) button.setAttribute('aria-pressed', String(selected));
+    if (!view && !readOnly) button.setAttribute('aria-pressed', String(selected));
     button.setAttribute(
       'aria-label',
       button.dataset.about +
+        (selected && readOnly ? ', ' + ownLabel : '') +
         (occupied ? ', ' + (manifest ? name : takenLabel + (name ? ': ' + name : '')) : ''),
     );
-    previous.set(button, { occupied, name, selected, takenLabel });
+    previous.set(button, { occupied, name, selected, takenLabel, ownLabel });
   };
 }
 
@@ -315,6 +330,7 @@ export function createSeatMap(root, choose, { manifest = false, view = false } =
   let locale = 'ru';
   let taken = new Set();
   let chosen = '';
+  let readOnly = false;
 
   let deck = '';
   let bubble = null;
@@ -353,7 +369,8 @@ export function createSeatMap(root, choose, { manifest = false, view = false } =
       button.type = 'button';
       button.value = seat.id;
       button.dataset.kind = seat.cabin;
-      const special = ['exit', 'front', 'quiet', 'last'].find((id) => seat.attributes.includes(id));
+      const special =
+        !readOnly && ['exit', 'front', 'quiet', 'last'].find((id) => seat.attributes.includes(id));
       if (special) button.dataset.row = special;
       button.innerHTML = art.svg;
       const letter = node('span', '', seat.id.replace(/\d+/, ''));
@@ -368,12 +385,14 @@ export function createSeatMap(root, choose, { manifest = false, view = false } =
         height: h + 'px',
       });
       const facts = seatFacts(seat, locale);
-      button.dataset.about = [
-        text.seat + ' ' + seat.id,
-        facts.cabin,
-        facts.place,
-        ...(manifest ? [] : [facts.price]),
-      ].join(', ');
+      button.dataset.about = readOnly
+        ? text.seat + ' ' + seat.id
+        : [
+            text.seat + ' ' + seat.id,
+            facts.cabin,
+            facts.place,
+            ...(manifest ? [] : [facts.price]),
+          ].join(', ');
       return button;
     });
     bubble = node('span', 'seat-name');
@@ -483,7 +502,11 @@ export function createSeatMap(root, choose, { manifest = false, view = false } =
   // The full name over the seat, inside the edges of the aircraft.
   function showName(button) {
     if (!bubble) return;
-    const about = view ? button?.dataset.about : '';
+    const about = view
+      ? button?.dataset.about
+      : readOnly && button?.hasAttribute('data-own')
+        ? ownPlace[locale] + ' · ' + button.value
+        : '';
     const name = button ? about || taken.get(button.value) : '';
     bubble.hidden = !name;
     if (!name) return;
@@ -507,22 +530,32 @@ export function createSeatMap(root, choose, { manifest = false, view = false } =
     for (const button of buttons) {
       const occupied = taken.has(button.value);
       const name = occupied ? taken.get(button.value) : '';
-      markSeat(button, occupied, name, !view && button.value === chosen, labels[locale].taken);
+      markSeat(
+        button,
+        occupied,
+        name,
+        !view && button.value === chosen,
+        labels[locale].taken,
+        readOnly ? ownPlace[locale] : '',
+      );
     }
     const key = root.querySelector('.seat-swatch[data-kind="named"]')?.parentElement;
-    if (key) {
+    if (key && !readOnly) {
       const hidden = !Array.from(taken.values()).some(Boolean);
       if (key.hidden !== hidden) key.hidden = hidden;
     }
-    const free = buttons.filter((button) => !button.disabled && !button.hasAttribute('data-named'));
-    const start = free.find((button) => button.value === chosen) ?? free[0];
+    const free = buttons.filter(
+      (button) => !button.disabled && (readOnly || !button.hasAttribute('data-named')),
+    );
+    const focused = readOnly && free.find((button) => button === document.activeElement);
+    const start = focused || free.find((button) => button.value === chosen) || free[0];
     if (start) startAt(start);
   }
 
   root.addEventListener('click', (event) => {
     const button = event.target.closest('.seat');
     if (!button || button.disabled) return showName(null);
-    if (button.hasAttribute('data-named')) return showName(button);
+    if (readOnly || button.hasAttribute('data-named')) return showName(button);
     showName(manifest || view ? button : null);
     choose(button.value);
   });
@@ -581,6 +614,8 @@ export function createSeatMap(root, choose, { manifest = false, view = false } =
     // DA-FR-180: the silhouette of an aircraft with the message while the flight is read.
     wait(message, nextLocale) {
       if (caption === message) return;
+      readOnly = false;
+      root.removeAttribute('data-cabin-view');
       caption = message;
       locale = nextLocale;
       drawn = '';
@@ -600,8 +635,12 @@ export function createSeatMap(root, choose, { manifest = false, view = false } =
       drawAircraft();
     },
     // Seats are drawn again only for another aircraft or language.
-    show(nextLayout, nextTaken, nextChosen, nextLocale, flight = '') {
-      const state = nextLayout ? nextLayout.family + nextLayout.engines + nextLocale : '';
+    show(nextLayout, nextTaken, nextChosen, nextLocale, flight = '', cabinView = false) {
+      const state = nextLayout
+        ? nextLayout.family + nextLayout.engines + nextLocale + cabinView
+        : '';
+      readOnly = cabinView;
+      root.toggleAttribute('data-cabin-view', readOnly);
       const moved = nextChosen && nextChosen !== chosen;
       layout = nextLayout;
       locale = nextLocale;
@@ -614,7 +653,10 @@ export function createSeatMap(root, choose, { manifest = false, view = false } =
         fold();
         return;
       }
-      if (layout) folding?.cancel();
+      if (layout && folding) {
+        folding.cancel();
+        folding = null;
+      }
       if (!folding) root.hidden = !layout;
       if (state !== drawn) {
         drawn = state;
@@ -624,14 +666,14 @@ export function createSeatMap(root, choose, { manifest = false, view = false } =
         viewport = node('div', 'aircraft-viewport');
         viewport.setAttribute('role', 'region');
         viewport.setAttribute('aria-label', labels[locale].scheme);
-        if (!manifest) root.append(drawLegend(layout, locale));
+        if (!manifest && !readOnly) root.append(drawLegend(layout, locale));
         if (layout.decks.length > 1) root.append(drawDecks());
-        root.append(viewport, drawKey(layout, locale, manifest, view));
+        root.append(viewport, drawKey(layout, locale, manifest, view, readOnly));
         // The administrator starts on the deck where somebody sits.
         const busy =
           manifest && layout.decks.find((item) => deckSeats(item).some(({ id }) => taken.has(id)));
         showDeck((own || busy || layout.decks[0]).deck);
-        if (!manifest && flight !== waved && !still()) wave();
+        if (!manifest && !readOnly && flight !== waved && !still()) wave();
         waved = flight;
       } else if (moved && own && own.deck !== deck) showDeck(own.deck);
       else mark();

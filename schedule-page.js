@@ -876,7 +876,13 @@
         const data = await read(current);
         if (id !== revision) return;
         if (!Array.isArray(data?.tickets)) throw new Error("Invalid account response");
-        publish(new Set(ownTickets(data).map((ticket) => ticket.id)));
+        publish(
+          new Set(
+            ownTickets(data).flatMap(
+              ({ id: id2, liveFlightId }) => liveFlightId ? [id2, liveFlightId] : [id2]
+            )
+          )
+        );
       } catch {
         if (id === revision) publish(null);
       }

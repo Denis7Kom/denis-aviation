@@ -2064,9 +2064,13 @@
     if (!bookingBlock) return;
     const last = bookingBlock.dataset.flight;
     const filed = Boolean(scheduled && (!scheduled.unfiled || scheduled.bookable));
-    const value = bookingState(observation.status, filed, !reserveLink.hidden, last);
-    if (!value || value === last) return;
+    const canBook = reserveLink.dataset.canBook === "true";
+    const value = bookingState(observation.status, filed, canBook, last);
+    const previous2 = bookingBlock.dataset.flightId ?? "";
+    const id = scheduled?.id || (observation.status === "live" ? flight?.id : "") || (observation.status === "stale" || observation.status === "unavailable" ? previous2 : "");
+    if (!value || value === last && id === previous2) return;
     bookingBlock.dataset.flight = value;
+    bookingBlock.dataset.flightId = id;
     document.dispatchEvent(new CustomEvent("aviation:flight"));
   }
   function renderCallsign(callsign, type) {
@@ -2181,7 +2185,8 @@
     const shownFlight = scheduled ?? (observation.status === "live" ? observation.data : null);
     renderCallsign(shownFlight?.callsign ?? "", shownFlight?.aircraft);
     const place = routeNode.hidden ? topNode : trackNode;
-    if (statusNode.parentElement !== place) place.prepend(statusNode);
+    const statusGroup = statusNode.parentElement;
+    if (statusGroup.parentElement !== place) place.prepend(statusGroup);
     if (!routeNode.hidden) {
       const { departure, arrival } = shownFlight;
       routeNode.querySelector("[data-route-from]").textContent = departure || "—";
@@ -2226,7 +2231,9 @@
     renderManual(labels);
     const phaseKnown = observation.status === "live" && flight && flight.callsign === observation.data.callsign && flight.logon === observation.data.logon && flight.status !== "uncertain" && flight.status !== "closed" && flight.phase !== "unknown" && (Date.now() - flight.telemetryTime <= TELEMETRY_MAX_AGE || stationaryArrival(flight, observation));
     const display = phaseKnown ? { phase: flight.phase, estimated: false } : estimated;
-    reserveLink.hidden = !phaseKnown || !phasePermitsBooking(flight, Date.now());
+    const canBook = phaseKnown && phasePermitsBooking(flight, Date.now());
+    reserveLink.dataset.canBook = String(Boolean(canBook));
+    reserveLink.hidden = !canBook && root.querySelector("[data-live-ticket-owned]").hidden;
     announceFlight();
     card.toggleAttribute("data-airborne", isAirborne(display?.phase));
     const phaseIndex = PHASES.indexOf(display?.phase);
