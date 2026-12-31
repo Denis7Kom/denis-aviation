@@ -42,10 +42,13 @@ function completed(ticket, flight, start, end, revision, source) {
   };
 }
 
-// A departure recognised by route and time only has its own id; the schedule remembers it.
+// The planner remembers the observed id until removal; the private reservation record keeps it
+// afterwards so an old ticket can still be reconciled or reviewed.
 async function flownAs(store, id) {
   const schedule = await store.get(SCHEDULE_PATH);
-  return schedule?.flights?.find((flight) => flight.id === id)?.flight || id;
+  const planned = schedule?.flights?.find((flight) => flight.id === id);
+  if (planned) return planned.flight || id;
+  return (await store.get('reservationFlights/' + id))?.completedFlight || id;
 }
 
 export async function reconcileTicket(store, uid, reference, now = Date.now()) {
@@ -104,7 +107,10 @@ const withCourse = (store, tickets, journeys, flights, now) => {
     tickets.map(async (ticket) => {
       if (ticket.status === 'cancelled' || counted.has(ticket.reference)) return ticket;
       const flight = ticket.scheduled ? flights.find(({ id }) => id === ticket.id) : null;
-      const record = await store.get('flightHistory/' + (flight?.flight || ticket.id));
+      const flown =
+        flight?.flight ||
+        (ticket.scheduled && !flight ? await flownAs(store, ticket.id) : ticket.id);
+      const record = await store.get('flightHistory/' + flown);
       const course = ticketCourse(ticket, record, flight, now);
       return course ? { ...ticket, course } : ticket;
     }),
@@ -196,12 +202,51 @@ export async function creditCompletedFlight(store, flown, scheduled, now) {
   }
 }
 
-// Credits the passengers of a completed flight without waiting for them to open the cabinet
-// (DA-FR-155). A few tickets per run keep one scheduled call small; a failed run is repeated,
-// and opening the cabinet stays the fallback after the last attempt.
+// A small minute batch retries without dropping an unfinished flight. After repeated failures
+// cool down, or rotate behind the other completed flights. Replaying a cursor is idempotent.
+const RETRY_DELAY = 5 * 60_000;
+const MAX_FAST_ATTEMPTS = 9;
+
+async function advanceCredits(store, queue, next, rotate = false) {
+  await store.transaction(async (tx) => {
+    const [current] = await tx.get(CREDITS_PATH);
+    // Another minute or manual completion may have changed the queue while we credited tickets.
+    const same =
+      current?.flight === queue.flight &&
+      current.after === queue.after &&
+      current.attempts === queue.attempts &&
+      current.retryAt === queue.retryAt;
+    if (!same) return { result: null, writes: [] };
+    const [first, ...rest] = current.next ?? [];
+    const data = { ...current, ...next };
+    if (first && (rotate || !next.flight)) {
+      return {
+        result: null,
+        writes: [
+          tx.update(CREDITS_PATH, {
+            ...data,
+            flight: first,
+            queued: first,
+            after: '',
+            attempts: 0,
+            retryAt: 0,
+            next: rotate ? [...rest, current.flight] : rest,
+          }),
+        ],
+      };
+    }
+    return { result: null, writes: [tx.update(CREDITS_PATH, data)] };
+  });
+}
+
+// DA-FR-155 and DA-FR-391: credit every eligible ticket, even without an account visit.
 export async function creditNextTickets(store, limit = 3, now = Date.now()) {
   const queue = await store.get(CREDITS_PATH);
   if (!queue?.flight) return 0;
+  if ((queue.retryAt ?? 0) > now) {
+    if (queue.next?.length) await advanceCredits(store, queue, {}, true);
+    return 0;
+  }
   const planned = (await store.get(SCHEDULE_PATH))?.flights ?? [];
   const names = [
     queue.flight,
@@ -211,33 +256,23 @@ export async function creditNextTickets(store, limit = 3, now = Date.now()) {
     .filter(({ id, flight, cancelled }) => !cancelled && names.includes(flight) && id > queue.after)
     .sort((a, b) => (a.id < b.id ? -1 : 1));
   const batch = waiting.slice(0, limit);
-  let next = { flight: '', after: '', attempts: 0 };
+  let next = { flight: '', after: '', attempts: 0, retryAt: 0 };
+  let rotate = false;
   try {
     for (const { id, uid } of batch) await reconcileTicket(store, uid, id, now);
     if (waiting.length > batch.length)
       next = { ...next, flight: queue.flight, after: batch.at(-1).id };
   } catch {
-    if (queue.attempts < 9)
-      next = { flight: queue.flight, after: queue.after, attempts: queue.attempts + 1 };
-  }
-  await store.transaction(async (tx) => {
-    const [current] = await tx.get(CREDITS_PATH);
-    // Another flight may have been completed meanwhile.
-    const same = current?.flight === queue.flight && current.after === queue.after;
-    if (!same) return { result: null, writes: [] };
-    const [first, ...rest] = current.next ?? [];
-    const data = { ...current, ...next };
-    const done = !next.flight && first;
-    return {
-      result: null,
-      writes: [
-        tx.update(
-          CREDITS_PATH,
-          done ? { ...data, flight: first, queued: first, next: rest } : data,
-        ),
-      ],
+    const attempts = Math.min((queue.attempts ?? 0) + 1, MAX_FAST_ATTEMPTS + 1);
+    rotate = attempts > MAX_FAST_ATTEMPTS;
+    next = {
+      flight: queue.flight,
+      after: queue.after,
+      attempts,
+      retryAt: rotate ? now + RETRY_DELAY : 0,
     };
-  });
+  }
+  await advanceCredits(store, queue, next, rotate);
   return batch.length;
 }
 

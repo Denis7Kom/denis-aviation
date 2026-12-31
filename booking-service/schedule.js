@@ -5,6 +5,7 @@ import { gateTarget } from '../src/flight-lifecycle/gate-target.js';
 import { MAX_MANUAL_FLIGHT_DURATION } from '../src/flight-lifecycle/manual-arrival.js';
 import { arrivesAt, journeys, lostConnection } from './connections.js';
 import { FLEET_PATH, assign, endOpen } from './fleet.js';
+import { eligibleFlight } from './loyalty.js';
 import { CREDITS_PATH, NETWORK_OBSERVER, RECONNECT_MS, enqueue, queuedFlights } from './tracker.js';
 import {
   airframeChange,
@@ -401,7 +402,7 @@ export async function endFlight(store, owner, input, now) {
 }
 
 export async function removeFlight(store, owner, input, now) {
-  return change(store, owner, now, async (flights, tx) => {
+  const result = await change(store, owner, now, async (flights, tx) => {
     const flight = flights.find(({ id }) => id === input.id);
     if (!flight) refuse('notFound');
     if (AWAITING.includes(flight.status)) {
@@ -415,12 +416,38 @@ export async function removeFlight(store, owner, input, now) {
       CURRENT_PATH,
       CREDITS_PATH,
     );
-    // The hours find their flight through this record.
+    const flown = flight.flight || flight.id;
     const crediting = [credits?.flight, ...(credits?.next ?? [])];
-    if (flight.flight && crediting.includes(flight.flight)) refuse('crediting');
+    if (crediting.includes(flown)) refuse('crediting');
+    const archive = [];
+    if (flight.status === 'completed') {
+      const [history] = await tx.get(historyPath(flown));
+      const { bound, sold } = await readSales(tx, flight.id);
+      const eligible = sold.filter(({ ticket }) => eligibleFlight(ticket, history, flown));
+      const journeys = eligible.length
+        ? await tx.get(...eligible.map(({ uid }) => `reservationUsers/${uid}/journeys/${flown}`))
+        : [];
+      if (journeys.some((journey) => !journey)) {
+        // A pre-upgrade queue may have discarded the job. Requeue it in this transaction instead
+        // of deleting the planner record. A reversed journey is an intentional owner decision.
+        const next = enqueue(credits, flown);
+        return {
+          flights,
+          action: 'schedule-credit-retry',
+          target: flight.id,
+          result: { crediting: true },
+          writes: [credits ? tx.update(CREDITS_PATH, next) : tx.create(CREDITS_PATH, next)],
+        };
+      }
+      if (bound && flown !== flight.id)
+        archive.push(
+          tx.update('reservationFlights/' + flight.id, { ...bound, completedFlight: flown }),
+        );
+    }
     const live = tiedTo(flight.id, current);
     return {
       writes: [
+        ...archive,
         ...(plan ? [tx.delete(briefingPath(flight.id))] : []),
         ...(live ? await offSale(tx, live, now) : []),
       ],
@@ -429,6 +456,8 @@ export async function removeFlight(store, owner, input, now) {
       target: input.id,
     };
   });
+  if (result.crediting) refuse('crediting');
+  return result;
 }
 
 // Until the aircraft leaves the stand the administrator may cancel a ticket (DA-FR-199).

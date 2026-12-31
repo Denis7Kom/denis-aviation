@@ -294,7 +294,10 @@ const unqueued = (flight, credits) =>
 
 // The queue with one more flight. While another flight is credited, the new one waits (DA-FR-391).
 export function enqueue(credits, id) {
-  const known = [id, ...queuedFlights(credits)].slice(0, REMEMBERED);
+  const known = [id, ...queuedFlights(credits).filter((flight) => flight !== id)].slice(
+    0,
+    REMEMBERED,
+  );
   return credits?.flight
     ? { ...credits, known, next: [...(credits.next ?? []), id] }
     : { flight: id, queued: id, after: '', attempts: 0, known, next: [] };
