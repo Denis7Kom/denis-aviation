@@ -39,7 +39,7 @@ The existing «Завершить» confirmation is available for a non-terminal
 ## Passenger workflow (4.45.2)
 
 1. Open Flights, view the published timetable and choose an eligible flight; the reservation block shows the available cabin.
-2. Select a free seat. Read seat facts, route and the fictional fare. Sign in with Google if needed, enter the passenger name and optional contact email, then issue the ticket. No real payment is made.
+2. Select a free seat. Read seat facts, route and the fictional fare. Sign in with Google if needed, choose your own SkyClub name on the first successful booking, or use the saved name on subsequent bookings; enter optional contact email, then issue the ticket. Change the name only in Cabinet → Settings; old issued tickets and accrued hours stay unchanged. No real payment is made.
 3. Open the confirmed boarding pass; if the request times out, retry the same operation rather than creating another. The server rejects a duplicate account/flight reservation.
 4. Open Cabinet to retrieve the ticket, journeys and SkyClub statistics. Completion credits eligible journeys on the trusted service. Notification delivery depends on user preferences and provider availability.
 5. For a transfer itinerary, follow the next-flight action; only open flights can be reserved. Staff and administrator workflows remain authorized separately.

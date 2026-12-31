@@ -1153,7 +1153,7 @@
       on: (await notifier(user2, "/topic/sale", { action: on ? "on" : "off" })).enabled
     })
   };
-  function row(node4, channel, session) {
+  function row(node4, channel2, session) {
     const state = node4.querySelector("[data-channel-state]");
     const button2 = node4.querySelector("button");
     const test = node4.querySelector("[data-channel-test]");
@@ -1180,14 +1180,14 @@
       current = result;
       draw2();
     }
-    button2.addEventListener("click", () => ask(() => channel.turn(session.context(), !current?.on)));
-    test?.addEventListener("click", () => ask(() => channel.test(session.context())));
+    button2.addEventListener("click", () => ask(() => channel2.turn(session.context(), !current?.on)));
+    test?.addEventListener("click", () => ask(() => channel2.test(session.context())));
     return {
       draw: draw2,
       refresh() {
         current = null;
         draw2();
-        return ask(() => channel.read(session.context()));
+        return ask(() => channel2.read(session.context()));
       }
     };
   }
@@ -1470,28 +1470,28 @@
         card.replaceChildren(line2, ...code === "empty" ? [buttons] : []);
         return;
       }
-      const request = items.slice(0, WATCHED).find(unread) ?? items[0];
-      if (!request) return card.replaceChildren();
+      const request2 = items.slice(0, WATCHED).find(unread) ?? items[0];
+      if (!request2) return card.replaceChildren();
       const chips = node("div", "", "row-chips");
-      const state = node("span", text[request.status] ?? request.status, "chip");
-      state.dataset.tone = tones[request.status] ?? "";
+      const state = node("span", text[request2.status] ?? request2.status, "chip");
+      state.dataset.tone = tones[request2.status] ?? "";
       chips.append(state);
-      if (unread(request)) {
+      if (unread(request2)) {
         const reply = node("span", text.reply, "chip");
         reply.dataset.tone = "reply";
         chips.append(reply);
       }
       buttons.append(
         link(
-          unread(request) ? text.answer : text.open,
-          `?request=${encodeURIComponent(request.id)}`,
+          unread(request2) ? text.answer : text.open,
+          `?request=${encodeURIComponent(request2.id)}`,
           true
         ),
         link(text.offer, "#new-request")
       );
       card.replaceChildren(
-        node("strong", request.route),
-        node("p", `${text[request.type] ?? text.flight} · ${requestTime(request, language2())}`),
+        node("strong", request2.route),
+        node("p", `${text[request2.type] ?? text.flight} · ${requestTime(request2, language2())}`),
         chips,
         buttons
       );
@@ -1581,6 +1581,36 @@
   }
   function passengerName(data) {
     return data?.nickname || ownTickets(data)[0]?.passenger || "";
+  }
+
+  // src/live-flight/state.js
+  var MINUTE = 6e4;
+  var HOUR = 60 * MINUTE;
+  var PLANNED_PAST = 2 * HOUR;
+  var PLANNED_AHEAD = 24 * HOUR;
+  var airportCoordinates = new Map(airports.map((airport) => [airport[0], airport.slice(6, 8)]));
+  var radians = Math.PI / 180;
+  function milesBetween(coordinates, data) {
+    if (!coordinates || data.latitude === null || data.longitude === null) return Infinity;
+    const [latitude, longitude] = coordinates;
+    const a = Math.sin((latitude - data.latitude) * radians / 2) ** 2 + Math.cos(latitude * radians) * Math.cos(data.latitude * radians) * Math.sin((longitude - data.longitude) * radians / 2) ** 2;
+    return 3440.065 * 2 * Math.asin(Math.sqrt(Math.min(1, a)));
+  }
+
+  // src/booking/own-flights.js
+  var event = "aviation:ticket-change";
+  function channel() {
+    try {
+      return new BroadcastChannel(event);
+    } catch {
+      return null;
+    }
+  }
+  function notifyTicketChange() {
+    document.dispatchEvent(new Event(event));
+    const bus = channel();
+    bus?.postMessage("refresh");
+    bus?.close();
   }
 
   // src/booking/boarding-pass.js
@@ -2690,20 +2720,6 @@ ${table}
     check();
   }
 
-  // src/live-flight/state.js
-  var MINUTE = 6e4;
-  var HOUR = 60 * MINUTE;
-  var PLANNED_PAST = 2 * HOUR;
-  var PLANNED_AHEAD = 24 * HOUR;
-  var airportCoordinates = new Map(airports.map((airport) => [airport[0], airport.slice(6, 8)]));
-  var radians = Math.PI / 180;
-  function milesBetween(coordinates, data) {
-    if (!coordinates || data.latitude === null || data.longitude === null) return Infinity;
-    const [latitude, longitude] = coordinates;
-    const a = Math.sin((latitude - data.latitude) * radians / 2) ** 2 + Math.cos(latitude * radians) * Math.cos(data.latitude * radians) * Math.sin((longitude - data.longitude) * radians / 2) ** 2;
-    return 3440.065 * 2 * Math.asin(Math.sqrt(Math.min(1, a)));
-  }
-
   // src/flight-lifecycle/phase.js
   var PHASES = [
     "unknown",
@@ -3046,7 +3062,7 @@ ${table}
         values.forEach((value, index) => value.textContent = texts[index]);
         slider.value = Math.round(current);
         slider.setAttribute("aria-valuetext", `${time} UTC, ${texts[1]}`);
-        const last = happened.findLastIndex((event) => event.seconds <= current);
+        const last = happened.findLastIndex((event2) => event2.seconds <= current);
         chips.forEach((chip, index) => {
           if (index === last) chip.setAttribute("aria-current", "step");
           else chip.removeAttribute("aria-current");
@@ -3403,6 +3419,13 @@ ${table}
   var opened = "";
   var removal = root.querySelector("[data-booking-removal]");
   var dataStatus = root.querySelector("[data-account-data-status]");
+  var nameForm = root.querySelector("[data-account-name-form]");
+  var nameInput = nameForm.elements.nickname;
+  var nameButton = nameForm.querySelector("button");
+  var nameStatus = root.querySelector("[data-account-name-status]");
+  var nameSaving = false;
+  var removingData = false;
+  var nameVersion = 0;
   var waits = [...root.querySelectorAll("[data-account-wait]")];
   var ticketsBox = root.querySelector("[data-tickets-box]");
   var cabinetTop = root.querySelector("[data-cabinet-top]");
@@ -3671,6 +3694,12 @@ ${table}
     }
   }
   function render(data) {
+    const previous = lastData?.nickname ?? "";
+    const name = data.nickname ?? "";
+    if (!nameSaving && (!lastData || nameInput.value === previous || nameInput.value === nameInput.defaultValue)) {
+      nameInput.defaultValue = name;
+      nameInput.value = name;
+    }
     lastData = data;
     showPrivate(true);
     markCurrentTier(data.summary.tier);
@@ -3773,8 +3802,8 @@ ${table}
     replacements.add(ticket);
     showTicket.replace(replacePass);
   }
-  function openTicket(event) {
-    const reference2 = event.target.closest("button")?.dataset.ticketReference;
+  function openTicket(event2) {
+    const reference2 = event2.target.closest("button")?.dataset.ticketReference;
     if (!reference2) return;
     opened = reference2;
     renderTicket();
@@ -3788,6 +3817,43 @@ ${table}
   }
   window.addEventListener("hashchange", openLinked);
   scrollBox(ticketsBox, root.querySelector("[data-account-tickets]"));
+  function setNameStatus(key) {
+    nameStatus.dataset.code = key;
+    nameStatus.textContent = key ? t(key) : "";
+    nameStatus.dataset.tone = ["", "saved"].includes(key) ? "" : "error";
+  }
+  nameForm.addEventListener("submit", async (event2) => {
+    event2.preventDefault();
+    if (!user || !lastData || nameSaving || removingData || !nameForm.reportValidity()) return;
+    const nickname = nameInput.value.trim();
+    if (!nickname) return setNameStatus("invalid");
+    const id = generation;
+    const requester = user;
+    nameSaving = true;
+    nameButton.disabled = true;
+    nameInput.readOnly = true;
+    syncRemoval();
+    setNameStatus("");
+    try {
+      const result = await api("/account/profile", { action: "rename", nickname }, requester);
+      if (id !== generation) return;
+      nameVersion++;
+      nameInput.defaultValue = result.nickname;
+      nameInput.value = result.nickname;
+      render({ ...lastData, nickname: result.nickname });
+      notifyTicketChange();
+      setNameStatus("saved");
+    } catch (error) {
+      if (id === generation) setNameStatus(error.message === "details" ? "invalid" : error.message);
+    } finally {
+      if (id === generation) {
+        nameSaving = false;
+        nameButton.disabled = false;
+        nameInput.readOnly = false;
+        syncRemoval();
+      }
+    }
+  });
   function setDataStatus(key) {
     dataStatus.dataset.code = key;
     dataStatus.textContent = key ? t(key) : "";
@@ -3795,7 +3861,7 @@ ${table}
   }
   var removalButton = removal.querySelector("button");
   var syncRemoval = () => {
-    removalButton.disabled = !removal.querySelector("input").checked;
+    removalButton.disabled = !removal.querySelector("input").checked || removingData || nameSaving;
   };
   var emptySummary = {
     completedFlights: 0,
@@ -3810,22 +3876,29 @@ ${table}
   };
   syncRemoval();
   removal.addEventListener("change", syncRemoval);
-  removal.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    if (!user || !lastData || !removal.reportValidity()) return;
+  removal.addEventListener("submit", async (event2) => {
+    event2.preventDefault();
+    if (!user || !lastData || removingData || nameSaving || !removal.reportValidity()) return;
     const id = generation;
+    removingData = true;
     removalButton.disabled = true;
+    nameButton.disabled = true;
+    nameInput.readOnly = true;
     try {
-      const [channel, data] = await Promise.allSettled([
+      const [channel2, data] = await Promise.allSettled([
         notifier(user, "/account/forget", {}),
         api("/data-removal", { confirm: true })
       ]);
       if (id !== generation) return;
       if (data.status === "rejected") throw data.reason;
-      if (channel.status === "rejected") throw channel.reason;
+      if (channel2.status === "rejected") throw channel2.reason;
       opened = "";
       removal.reset();
       removal.closest("details").open = false;
+      nameVersion++;
+      nameInput.defaultValue = "";
+      nameInput.value = "";
+      setNameStatus("");
       render({ ...lastData, nickname: "", tickets: [], journeys: [], summary: emptySummary });
       telegram.refresh();
       channels.refresh();
@@ -3833,7 +3906,12 @@ ${table}
     } catch (error) {
       if (id === generation) setDataStatus(error.message);
     } finally {
-      syncRemoval();
+      if (id === generation) {
+        removingData = false;
+        nameButton.disabled = false;
+        nameInput.readOnly = false;
+        syncRemoval();
+      }
     }
   });
   var firebase = null;
@@ -3876,11 +3954,12 @@ ${table}
   }
   var readAt = 0;
   window.addEventListener("focus", async () => {
-    if (!lastData || Date.now() - readAt < 6e4) return;
+    if (!lastData || nameSaving || Date.now() - readAt < 6e4) return;
     readAt = Date.now();
     const id = generation;
+    const version = nameVersion;
     const data = await api("/account").catch(() => null);
-    if (!data || id !== generation) return;
+    if (!data || id !== generation || version !== nameVersion || nameSaving) return;
     const list = root.querySelector("[data-account-tickets]");
     const pressed = list.contains(document.activeElement) && document.activeElement;
     render(data);
@@ -3923,6 +4002,14 @@ ${table}
       user = current;
       replay.close();
       lastData = null;
+      nameSaving = false;
+      removingData = false;
+      nameVersion++;
+      nameInput.defaultValue = "";
+      nameInput.value = "";
+      nameInput.readOnly = false;
+      nameButton.disabled = false;
+      setNameStatus("");
       showPrivate(false);
       for (const hint of guestHints) hint.hidden = Boolean(current);
       cabinetTop.hidden = !current;
@@ -3967,5 +4054,6 @@ ${table}
     if (status.dataset.code) setStatus(status.dataset.code);
     requests.draw();
     if (dataStatus.dataset.code) setDataStatus(dataStatus.dataset.code);
+    if (nameStatus.dataset.code) setNameStatus(nameStatus.dataset.code);
   }).observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
 })();

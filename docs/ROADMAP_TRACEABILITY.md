@@ -211,3 +211,5 @@ Accessibility requirements DA-A11Y-01–10 and cases A11Y-01–10 extend DA-NFR-
 - #527: DA-FR-155, 391 and DA-NFR-006, 011 → TCS-TRACK-04/08 and `tests/minute-resilience.cjs`: feed and task failure isolation, prerequisite guards, no expiry from missing evidence.
 
 - #530: DA-FR-115, 155 → TCS-LOYAL-06 and `tests/ranking-consistency.cjs`; Firestore booking transaction fixture covers the indexed dirty-marker retry.
+
+- #531: DA-FR-111, 176 → TCS-BOOK-17 and `tests/stable-skyclub-name.cjs`; explicit profile rename, stable account identity and retry of already issued tickets.

@@ -154,6 +154,26 @@
       </p>
       <p data-account-wait hidden></p>
       <div data-account-private hidden>
+        <section id="skyclub-name">
+          <h3 data-en="SkyClub name" data-it="Nome SkyClub">Имя SkyClub</h3>
+          <p
+            data-en="Used for future tickets and the public ranking. Existing tickets and points stay unchanged."
+            data-it="Usato per i futuri biglietti e la classifica pubblica. I biglietti emessi e i punti non cambiano."
+          >
+            Используется в будущих билетах и рейтинге. Выданные билеты и баллы не изменятся.
+          </p>
+          <form class="request-form" data-account-name-form>
+            <label
+              ><span data-en="Your name or nickname" data-it="Il tuo nome o soprannome"
+                >Ваше имя или ник</span
+              ><input name="nickname" autocomplete="nickname" maxlength="60" required
+            /></label>
+            <button type="submit" class="button primary" data-en="Save name" data-it="Salva nome">
+              Сохранить имя
+            </button>
+          </form>
+          <p data-account-name-status role="status" aria-live="polite"></p>
+        </section>
         <section id="notifications">
           <h3 data-en="Where to send notices" data-it="Dove inviare gli avvisi">
             Куда присылать уведомления

@@ -68,7 +68,10 @@ const { bookingWorld } = require('./helpers/booking-world.cjs');
   const flight = await w.publish();
   const bought = await w.buy('anna', flight.id, '12A');
   assert.equal(bought.status, 200);
-  assert.equal((await w.call('/account/profile', 'anna', { nickname: 'Anna' })).status, 200);
+  assert.equal(
+    (await w.call('/account/profile', 'anna', { action: 'rename', nickname: 'Anna' })).status,
+    200,
+  );
   const user = 'reservationUsers/anna';
   const ranked = 'publicPassengers/anna';
   const failRank = () => {
@@ -95,7 +98,10 @@ const { bookingWorld } = require('./helpers/booking-world.cjs');
   assert.equal(w.rows.get(ranked).durationMs, 150 * 60_000);
   assert.equal(w.rows.get(user).rankingDirty, false);
   failRank();
-  assert.equal((await w.call('/account/profile', 'anna', { nickname: 'New Anna' })).status, 200);
+  assert.equal(
+    (await w.call('/account/profile', 'anna', { action: 'rename', nickname: 'New Anna' })).status,
+    200,
+  );
   assert.equal(w.rows.get(user).rankingDirty, true);
   w.store.beforeCommit = null;
   await retryDirtyRankings(w.store, w.now);

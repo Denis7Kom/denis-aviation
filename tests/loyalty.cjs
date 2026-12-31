@@ -106,7 +106,10 @@ const assert = require('node:assert/strict');
   assert.equal(first.data.summary.countries, 2);
   assert.equal(first.data.tickets.length, 1);
   assert.equal(first.data.tickets[0].reference, aliceRef);
-  assert.equal((await call('/account/profile', 'alice', { nickname: 'Aviator' })).status, 200);
+  assert.equal(
+    (await call('/account/profile', 'alice', { action: 'rename', nickname: 'Aviator' })).status,
+    200,
+  );
   assert.equal((await call('/account', 'alice')).data.nickname, 'Aviator');
   assert.deepEqual(
     { ...rows.get('publicPassengers/alice') },

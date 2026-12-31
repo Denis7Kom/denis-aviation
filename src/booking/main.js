@@ -55,6 +55,7 @@ const labels = {
     invalid: 'Проверьте введённые данные.',
     seatError: 'Выберите доступное место.',
     details: 'Напишите имя или ник. Проверьте адрес почты, если указали его.',
+    profileName: 'Имя SkyClub изменилось. Проверьте обновлённое имя и повторите покупку.',
     operation: 'Эта попытка уже использована. Откройте подтверждённый билет.',
     loading: 'Проверяем рейс…',
     hangar: 'Самолёт и салон в ангаре',
@@ -96,6 +97,7 @@ const labels = {
     invalid: 'Check the details entered.',
     seatError: 'Choose an available seat.',
     details: 'Enter a name or a nickname. Check the email address if entered.',
+    profileName: 'Your SkyClub name has changed. Check the refreshed name and try again.',
     operation: 'This attempt has already been used. Open your confirmed ticket.',
     loading: 'Checking flight…',
     hangar: 'Aircraft and cabin in the hangar',
@@ -138,6 +140,7 @@ const labels = {
     invalid: 'Verifica i dati inseriti.',
     seatError: 'Scegli un posto disponibile.',
     details: 'Inserisci un nome o un soprannome. Verifica l’indirizzo email se inserito.',
+    profileName: 'Il nome SkyClub è cambiato. Controlla il nome aggiornato e riprova.',
     operation: 'Questo tentativo è già stato utilizzato. Apri il biglietto confermato.',
     loading: 'Verifica del volo…',
     hangar: 'Aereo e cabina nell’hangar',
@@ -493,9 +496,12 @@ async function loadTickets(id) {
       await api('/account/consent', { version: POLICY_VERSION }, requester).catch(() => {});
     if (id !== generation || read !== ticketRead) return;
     ticketsReady = true;
-    // The name of the last ticket is already in the form (DA-FR-176); a typed one stays.
-    inputs.passenger.defaultValue = passengerName(data);
+    // Existing members use their profile name. Preserve the exact pending request on a lost reply.
+    const previousName = savedName;
     savedName = data.nickname ?? '';
+    inputs.passenger.defaultValue = passengerName(data);
+    if (!busy && !uncertain && (savedName || previousName))
+      inputs.passenger.value = savedName || passengerName(data);
     tickets = ownTickets(data);
     journeys = Array.isArray(data.journeys) ? data.journeys : [];
     if (ticket && !busy)
@@ -569,7 +575,9 @@ function renderDraft() {
       : !ticketsReady
         ? text.checkingTickets
         : text.confirm;
-  for (const input of [inputs.passenger, inputs.email]) input.readOnly = busy || uncertain;
+  if (!busy && !uncertain && savedName) inputs.passenger.value = savedName;
+  inputs.passenger.readOnly = busy || uncertain || Boolean(savedName);
+  inputs.email.readOnly = busy || uncertain;
 }
 
 function render() {
@@ -753,13 +761,6 @@ function selectInput() {
   };
 }
 
-// The name on the ticket is the passenger's name in SkyClub too. The ticket is already issued, so
-// a failure here is silent and the next booking repeats it.
-async function rememberName(name) {
-  if (name === savedName) return;
-  await api('/account/profile', { nickname: name }).catch(() => {});
-}
-
 form.addEventListener('submit', async (event) => {
   event.preventDefault();
   if (busy || !account || !itinerary || !seat || currentOwn() || (!ticketsReady && !uncertain))
@@ -794,6 +795,8 @@ form.addEventListener('submit', async (event) => {
     ++ticketRead;
     tickets = [receipt, ...tickets.filter((item) => item.id !== receipt.id)];
     notifyTicketChange();
+    savedName = receipt.passenger;
+    inputs.passenger.defaultValue = savedName;
     form.reset();
     seat = null;
     pending = null;
@@ -804,7 +807,6 @@ form.addEventListener('submit', async (event) => {
       ticketNode.focus();
       showTicket.print(printPass);
     }
-    await rememberName(name);
     if (id === generation) loadTickets(id);
   } catch (error) {
     if (id !== generation) return;
@@ -815,7 +817,7 @@ form.addEventListener('submit', async (event) => {
     }
     pending = null;
     statusText(displayMessage(error));
-    if (['alreadyBooked', 'operation'].includes(error.message)) {
+    if (['alreadyBooked', 'operation', 'profileName'].includes(error.message)) {
       loadTickets(id);
     }
     if (['taken', 'changed', 'closed', 'noPlan'].includes(error.message)) {
