@@ -221,3 +221,5 @@ Accessibility requirements DA-A11Y-01–10 and cases A11Y-01–10 extend DA-NFR-
 - #541: DA-NFR-009–011 → `tests/booking-diagnostics.cjs`, `tests/credit-recovery.cjs`, `tests/minute-resilience.cjs`; independent Booking Worker version, authorized one-read health and sanitized diagnostics, with unchanged error and retry contracts.
 
 - #544: DA-FR-155, 334, 391 → `tests/admin-credit-progress.cjs` and `tests/admin-credit-status-ui.cjs`; actual aggregate credit status, retry queue, owner-only read and on-demand accessible status in the planner.
+
+- #552: DA-FR-107–115, DA-FR-160 → [SkyClub economy](SKYCLUB_ECONOMY.md), `tests/skyclub-economy.cjs`.

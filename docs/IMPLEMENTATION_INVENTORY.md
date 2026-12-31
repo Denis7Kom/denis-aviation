@@ -373,6 +373,7 @@ All tracked Markdown files in the audited tree are indexed below. Historical rec
 | `docs/SCRUM.md`                               | Current/reference; verify against current baseline |
 | `docs/SDD.md`                                 | Current/reference; verify against current baseline |
 | `docs/SECURITY_PRIVACY_RISKS.md`              | Current/reference; verify against current baseline |
+| `docs/SKYCLUB_ECONOMY.md`                     | SkyClub 2.0 reward and seat tariff contract        |
 | `docs/SECURITY_REVIEW_4_0.md`                 | Historical snapshot / proposal; preserve date      |
 | `docs/SOW.md`                                 | Current/reference; verify against current baseline |
 | `docs/TEAM_CONTRACT.md`                       | Current/reference; verify against current baseline |
