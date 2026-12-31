@@ -1,6 +1,7 @@
 import { isCurrentFlight } from './admin.js';
 import { AWAITING, MATCH_WINDOW } from './schedule.js';
 import { SILENCE_MS } from './tracker.js';
+import { initials } from '../src/data/passenger-initials.ts';
 
 const terminal = (flight) => ['completed', 'cancelled'].includes(flight?.status);
 
@@ -11,10 +12,15 @@ export function cabinSeats(seats, hidden, publicNames) {
     passengers: Object.fromEntries(
       seats
         .filter(
-          ({ name, uid, shareCabin }) =>
-            name && !hiddenIds.has(uid) && (publicNames || (uid && shareCabin === true)),
+          ({ name, uid, shareCabin, cabinInitials }) =>
+            name &&
+            !hiddenIds.has(uid) &&
+            (publicNames || (uid && (shareCabin === true || cabinInitials === true))),
         )
-        .map(({ id, name }) => [id, name]),
+        .map(({ id, name, cabinInitials }) => [
+          id,
+          !publicNames && cabinInitials === true ? initials(name) : name,
+        ]),
     ),
   };
 }

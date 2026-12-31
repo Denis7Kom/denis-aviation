@@ -276,6 +276,7 @@ export function replaceSales(tx, sales, flight, now, previous = flight) {
       name: ticket.passenger,
       reference,
       ...(ticket.shareCabin === true ? { shareCabin: true } : {}),
+      ...(ticket.cabinInitials === true ? { cabinInitials: true } : {}),
     });
   }
   // One write for one seat: it may pass from one passenger to another.

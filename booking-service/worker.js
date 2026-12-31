@@ -5,6 +5,7 @@ import { estimatedMinutes, quoteFare, supportsRoute } from './fare.js';
 import { dailyHours } from './pilot-hours.js';
 import { currentTicket, departureOf, openForBooking, scheduledItinerary } from './prebooking.js';
 import { CREDITS_PATH, trackFlight } from './tracker.js';
+import { POLICY_VERSION } from '../src/data/policy-version.js';
 import { filedRoute, readFeed, vatsimPlan } from './vatsim.js';
 import { rankTop } from './ranking.js';
 import { readPilotHistory } from '../src/live-flight/pilot-history.js';
@@ -67,6 +68,7 @@ import {
 import {
   accountData,
   acceptPolicy,
+  creditCompletedFlight,
   creditNextTickets,
   reconcileAccount,
   reviewJourney,
@@ -296,6 +298,7 @@ async function fingerprint(input, details) {
     details.display,
     details.email,
     ...(input.shareCabin === true ? [true] : []),
+    ...(typeof input.cabinPolicy === 'string' ? [input.cabinPolicy] : []),
   ];
   const digest = await crypto.subtle.digest(
     'SHA-256',
@@ -308,7 +311,12 @@ async function reserve(store, uid, input, now, filedMinutes) {
   if (typeof input.operation !== 'string' || !uuid.test(input.operation))
     throw new BookingError('invalid', 400);
   const details = passenger(input);
-  const sharing = input.shareCabin === true ? { shareCabin: true } : {};
+  const sharing =
+    input.cabinPolicy === POLICY_VERSION
+      ? { cabinInitials: true }
+      : input.shareCabin === true
+        ? { shareCabin: true }
+        : {};
   const hash = await fingerprint(input, details);
   const reference = crypto.randomUUID();
   const userPath = 'reservationUsers/' + uid;
@@ -723,6 +731,13 @@ export function bookingApi({
         const run = { save: saveFlight, end: endFlight, remove: removeFlight };
         if (!Object.hasOwn(run, input?.action)) throw new BookingError('invalid', 400);
         const result = await run[input.action](store, uid, input, now(), { filed });
+        if (input.action === 'end' && input.status === 'completed') {
+          const completed = result.flights.find(({ id }) => id === input.id);
+          if (completed?.flight)
+            await creditCompletedFlight(store, completed.flight, completed.id, now()).catch(
+              () => {},
+            );
+        }
         scheduleCache = null;
         availability.clear();
         return response({ ...result, flights: await ownFlights(store, result.flights, now()) });

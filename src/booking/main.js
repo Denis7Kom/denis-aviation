@@ -443,17 +443,14 @@ function expandTicket(from) {
 
 function loadCabin() {
   const owner = currentOwn();
-  if (
-    !owner ||
-    !account ||
-    (docked && openedTicket !== owner.reference) ||
-    ticketFinish(owner, journeys)
-  ) {
+  if (!owner || !account || ticketFinish(owner, journeys)) {
     cabinRead = null;
     cabin = null;
     return;
   }
   const { id, reference } = owner;
+  if (docked && openedTicket !== reference) return;
+  if (cabin?.reference === reference && Date.now() - cabin.fetchedAt < 15_000) return;
   if (cabinRead?.reference === reference) return cabinRead.pending;
   const read = { reference };
   cabinRead = read;
@@ -464,6 +461,7 @@ function loadCabin() {
       cabin = {
         reference,
         seat,
+        fetchedAt: Date.now(),
         taken: new Map(taken.map((place) => [place, passengers?.[place] ?? ''])),
       };
     })
@@ -572,7 +570,6 @@ function renderDraft() {
         ? text.checkingTickets
         : text.confirm;
   for (const input of [inputs.passenger, inputs.email]) input.readOnly = busy || uncertain;
-  inputs.shareCabin.disabled = busy || uncertain;
 }
 
 function render() {
@@ -596,9 +593,7 @@ function render() {
   }
   const open = Boolean(itinerary && !activeTicket && (!account || ticketsReady || uncertain));
   const passengerMap =
-    showOwn && owned && !ticketFinish(owned, journeys) && cabin?.reference === owned.reference
-      ? cabin
-      : null;
+    owned && !ticketFinish(owned, journeys) && cabin?.reference === owned.reference ? cabin : null;
   const heading = root.querySelector('[data-booking-heading]');
   if (heading)
     heading.textContent = activeTicket
@@ -608,22 +603,25 @@ function render() {
         ];
   const wait = !activeTicket && waiting() ? copy()[shownMessage()] : '';
   lead.hidden = !open && !wait;
-  if (wait) scheme.wait(wait, locale());
-  else if (passengerMap?.taken)
-    scheme.show(
-      resolveCabinLayout(owned.aircraft),
-      passengerMap.taken,
-      passengerMap.seat,
-      locale(),
-      owned.id,
-      true,
-    );
-  else scheme.show(open ? layout() : null, taken, seat?.id ?? '', locale(), itinerary?.id);
+  // Keep the existing drawing while this ticket is collapsed in the same session.
+  if (showOwn || !passengerMap?.taken) {
+    if (wait) scheme.wait(wait, locale());
+    else if (passengerMap?.taken)
+      scheme.show(
+        resolveCabinLayout(owned.aircraft),
+        passengerMap.taken,
+        passengerMap.seat,
+        locale(),
+        owned.id,
+        true,
+      );
+    else scheme.show(open ? layout() : null, taken, seat?.id ?? '', locale(), itinerary?.id);
+  }
   renderFlights();
   form.hidden = !open || !seat;
   if (!form.hidden) renderDraft();
   statusText(owned && !busy ? '' : message);
-  if (passengerMap?.error && !busy) status.textContent = copy().cabinDown;
+  if (showOwn && passengerMap?.error && !busy) status.textContent = copy().cabinDown;
   if (showOwn) {
     renderTicket(activeTicket);
     renderJourney(activeTicket);
@@ -778,7 +776,7 @@ form.addEventListener('submit', async (event) => {
     operation: crypto.randomUUID(),
     email: inputs.email.value.trim(),
     nickname: name,
-    ...(inputs.shareCabin.checked ? { shareCabin: true } : {}),
+    cabinPolicy: POLICY_VERSION,
   };
   const id = generation;
   busy = true;
@@ -842,7 +840,6 @@ form.addEventListener('submit', async (event) => {
 async function openOther(id) {
   wanted = id;
   requested = id;
-  inputs.shareCabin.checked = false;
   ticket = null;
   itinerary = null;
   cabin = null;
@@ -873,7 +870,6 @@ myTicket?.addEventListener('click', () => {
   if (openedTicket === owned.reference && !docked.hidden) {
     ticketReveal?.cancel();
     openedTicket = '';
-    cabinRead = null;
     render();
     return;
   }

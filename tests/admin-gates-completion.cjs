@@ -106,7 +106,7 @@ const { bookingWorld } = require('./helpers/booking-world.cjs');
   assert.equal((await historical.admin('end', { ...finish, blockOnAt: arrival })).status, 200);
   assert.equal(historical.rows.get('flightHistory/' + past.id).blockOnAt, arrival);
 
-  // Close a future flight now, but do not credit it or block a different completed flight.
+  // Close and credit a future flight now, using the recorded arrival to calculate hours.
   const advance = world();
   const futureFlight = await advance.publish();
   const earlier = await advance.publish({ date: '2027-01-09' });
@@ -116,13 +116,18 @@ const { bookingWorld } = require('./helpers/booking-world.cjs');
   const earlyEnd = { id: futureFlight.id, status: 'completed', blockOnAt: due };
   assert.equal((await advance.admin('end', earlyEnd)).status, 200);
   assert.equal(advance.scheduled(futureFlight.id).status, 'completed');
+  assert.ok(advance.now < due);
+  const credited = (await advance.call('/account', 'anna')).data.journeys;
+  assert.equal(credited.length, 1);
+  assert.equal(credited[0].blockOnAt, due);
+  assert.equal(credited[0].durationMs, 150 * 60_000);
   assert.equal((await advance.call('/account/reconcile', 'anna', {})).data.credits, 0);
   assert.equal((await advance.call('/availability?flight=' + futureFlight.id)).status, 409);
   advance.now = at('2027-01-09T16:00');
   assert.equal((await advance.admin('end', { id: earlier.id, status: 'completed' })).status, 200);
   await advance.minute(3);
   assert.equal((await advance.call('/account', 'marco')).data.journeys.length, 1);
-  assert.equal((await advance.call('/account', 'anna')).data.journeys.length, 0);
+  assert.equal((await advance.call('/account', 'anna')).data.journeys.length, 1);
   advance.now = due - 60_000;
   await advance.minute();
   assert.equal((await advance.call('/account', 'anna')).data.journeys[0].blockOnAt, due);

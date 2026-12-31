@@ -35,13 +35,12 @@ The endpoint uses the existing `passengers` right; the `open` flag is false for 
 current-flight and single-flight requests keep their response format. Deploy the Worker before serving
 the updated administrator page.
 
-Manual completion closes a flight immediately, including when its recorded arrival is still in the future. Both scheduled and account-initiated reconciliation wait for that arrival before crediting hours. Deferred flights do not hold up credits for flights whose arrival time has passed.
+Manual completion closes a flight and starts crediting immediately, including when its recorded arrival is still in the future. The recorded arrival determines the flight duration. The existing credit queue retries interrupted credits without duplicating them.
 
 ## Purchased cabin
 
 `GET /account/cabin?flight=<ticket-flight-id>` checks the signed-in passenger's current flight lock,
 ticket and occupied seat. It returns seat identifiers, the passenger's own seat and the names
-permitted for the scheme. After sales close, showing a name requires explicit consent stored on
-that ticket and seat. Both named and anonymous passengers are shown in occupied seats. Older tickets without that flag stay anonymous in the closed cabin.
+permitted for the scheme. After sales close, tickets bought under policy 2.12 show only initials. Earlier tickets keep their original sharing choice. Anonymous occupied seats stay visible.
 Cancelled and completed flights stop serving the scheme. Deploy the booking Worker before
 publishing the booking page that requests this route.

@@ -18,7 +18,7 @@ background: rgb(var(--slate-11) / 0.8);
 | white  | 1       |           | Highlights and rims of glass           |
 | black  | 1       |           | Shadows                                |
 | slate  | 69      | 2–96      | Backgrounds, surfaces, text, borders   |
-| blue   | 42      | 30–86     | Accent, buttons, links, active state   |
+| blue   | 41      | 30–86     | Accent, buttons, links, active state   |
 | violet | 15      | 5–86      | Dusk skies, tiers                      |
 | plum   | 6       | 13–28     | Fills of cards, tiles and chosen items |
 | rose   | 7       | 10–76     | Errors, livery                         |
@@ -29,7 +29,7 @@ background: rgb(var(--slate-11) / 0.8);
 | lime   | 7       | 13–94     | Emphasis, success, focus ring          |
 | green  | 14      | 14–89     | Confirmed, released                    |
 
-234 colours in all. The dark steps of slate and all of plum are a violet grey, so that cards belong to the dusk sky behind them. Most of the interface is slate, plum and blue; the rest are mostly drawings: skies, metals of the tiers, paper of the ticket, cabins.
+233 colours in all. The dark steps of slate and all of plum are a violet grey, so that cards belong to the dusk sky behind them. Most of the interface is slate, plum and blue; the rest are mostly drawings: skies, metals of the tiers, paper of the ticket, cabins.
 
 Roles are names for the colours that the whole page shares. Prefer a role when it says what you mean:
 

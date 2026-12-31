@@ -1469,6 +1469,13 @@
     return { svg, seats, width: sheet[0], height: sheet[1] };
   }
 
+  // src/data/passenger-initials.ts
+  function initials(name) {
+    const words = name.trim().split(/\s+/);
+    const letters = words[1] ? words.slice(0, 2).map((word) => Array.from(word)[0]) : Array.from(name);
+    return letters.slice(0, 2).join("").toUpperCase();
+  }
+
   // src/data/airport-cities.js
   var airportCities = {
     UMMS: ["Минск", "Minsk"],
@@ -2007,7 +2014,6 @@
       seat: "Место",
       taken: "занято",
       free: "Свободно",
-      pressToSee: "Занято, нажмите и увидите кто",
       exit: "Выход",
       ordinary: "обычная цена",
       against: "к обычной цене",
@@ -2045,7 +2051,6 @@
       seat: "Seat",
       taken: "taken",
       free: "Free",
-      pressToSee: "Taken, press to see who",
       exit: "Exit",
       ordinary: "ordinary price",
       against: "against the ordinary price",
@@ -2078,7 +2083,6 @@
       seat: "Posto",
       taken: "occupato",
       free: "Libero",
-      pressToSee: "Occupato, premi per vedere chi",
       exit: "Uscita",
       ordinary: "prezzo normale",
       against: "sul prezzo normale",
@@ -2195,11 +2199,6 @@
   var UNKNOWN = resolveCabinLayout("A320");
   var WAVE = 1e3;
   var FOLD = { duration: 380, easing: "ease-in-out" };
-  function initials(name) {
-    const words = name.trim().split(/\s+/);
-    const letters = words[1] ? words.slice(0, 2).map((word) => Array.from(word)[0]) : Array.from(name);
-    return letters.slice(0, 2).join("").toUpperCase();
-  }
   var ownPlace = { ru: "Ваше место", en: "Your seat", it: "Il tuo posto" };
   function drawKey(layout, locale, manifest, view, readOnly) {
     const text9 = labels[locale];
@@ -2217,7 +2216,7 @@
       ] : view ? [] : [
         ["chosen", text9.chosen],
         ["taken", text9.occupied],
-        ["named", text9.pressToSee]
+        ["named", text9.occupied]
       ],
       ["exit", text9.exit],
       ["wc", text9.wc],
@@ -2461,8 +2460,10 @@
       }
       const key = root2.querySelector('.seat-swatch[data-kind="named"]')?.parentElement;
       if (key && !readOnly) {
-        const hidden = !Array.from(taken.values()).some(Boolean);
-        if (key.hidden !== hidden) key.hidden = hidden;
+        const named = Array.from(taken.values()).some(Boolean);
+        if (key.hidden === named) key.hidden = !named;
+        const generic = root2.querySelector('.seat-swatch[data-kind="taken"]')?.parentElement;
+        if (generic && generic.hidden !== named) generic.hidden = named;
       }
       const free = buttons.filter(
         (button2) => !button2.disabled && (readOnly || !button2.hasAttribute("data-named"))
@@ -7042,7 +7043,7 @@
         moment: "Время прилёта, UTC",
         estimated: "Ориентировочный прилёт",
         arrivalRange: (from, to) => "Допустимый диапазон: " + from + " — " + to + ".",
-        end: "Рейс будет завершён сразу. Часы начислятся после указанного прилёта. Если фактическое начало неизвестно, используется плановое время. Если текущее время вне допустимого диапазона, укажите дату и время прилёта. Изменить это потом нельзя.",
+        end: "Рейс будет завершён сразу. Часы начислятся сразу по указанному времени прилёта. Если фактическое начало неизвестно, используется плановое время. Если текущее время вне допустимого диапазона, укажите дату и время прилёта. Изменить это потом нельзя.",
         sure: "Завершить рейс"
       },
       removal: {
@@ -7103,7 +7104,7 @@
         moment: "Arrival time, UTC",
         estimated: "Estimated arrival",
         arrivalRange: (from, to) => "Allowed range: " + from + " to " + to + ".",
-        end: "The flight will be completed immediately. Hours are credited after the specified arrival. If the actual start is unknown, the scheduled departure is used. If the current time is outside the allowed range, enter the arrival date and time. This cannot be changed later.",
+        end: "The flight will be completed immediately. Hours are credited immediately using the specified arrival. If the actual start is unknown, the scheduled departure is used. If the current time is outside the allowed range, enter the arrival date and time. This cannot be changed later.",
         sure: "Complete the flight"
       },
       removal: {
@@ -7164,7 +7165,7 @@
         moment: "Orario di arrivo, UTC",
         estimated: "Arrivo stimato",
         arrivalRange: (from, to) => "Intervallo valido: da " + from + " a " + to + ".",
-        end: "Il volo sarà completato subito. Le ore saranno accreditate dopo l’orario di arrivo indicato. Se l’inizio effettivo è ignoto, si usa la partenza prevista. Se l’ora corrente è fuori dall’intervallo consentito, indica la data e l’ora di arrivo. Dopo non si può cambiare.",
+        end: "Il volo sarà completato subito. Le ore saranno accreditate subito in base all’orario di arrivo indicato. Se l’inizio effettivo è ignoto, si usa la partenza prevista. Se l’ora corrente è fuori dall’intervallo consentito, indica la data e l’ora di arrivo. Dopo non si può cambiare.",
         sure: "Completa il volo"
       },
       removal: {

@@ -1,5 +1,8 @@
 import { drawDeck } from './aircraft-drawing.js';
 import { seatMark } from './seat-art.js';
+import { initials } from '../data/passenger-initials.ts';
+
+export { initials };
 import { still } from './ticket-motion.js';
 import { resolveCabinLayout } from '../data/cabin-layouts.js';
 import { fareFactor } from '../data/fare-factors.js';
@@ -11,7 +14,6 @@ const labels = {
     seat: 'Место',
     taken: 'занято',
     free: 'Свободно',
-    pressToSee: 'Занято, нажмите и увидите кто',
     exit: 'Выход',
     ordinary: 'обычная цена',
     against: 'к обычной цене',
@@ -49,7 +51,6 @@ const labels = {
     seat: 'Seat',
     taken: 'taken',
     free: 'Free',
-    pressToSee: 'Taken, press to see who',
     exit: 'Exit',
     ordinary: 'ordinary price',
     against: 'against the ordinary price',
@@ -82,7 +83,6 @@ const labels = {
     seat: 'Posto',
     taken: 'occupato',
     free: 'Libero',
-    pressToSee: 'Occupato, premi per vedere chi',
     exit: 'Uscita',
     ordinary: 'prezzo normale',
     against: 'sul prezzo normale',
@@ -218,15 +218,6 @@ const UNKNOWN = resolveCabinLayout('A320');
 const WAVE = 1000; // ms from the nose to the tail
 const FOLD = { duration: 380, easing: 'ease-in-out' };
 
-// Two letters fit on a seat: of the first two words or of the only one.
-export function initials(name) {
-  const words = name.trim().split(/\s+/);
-  const letters = words[1]
-    ? words.slice(0, 2).map((word) => Array.from(word)[0])
-    : Array.from(name);
-  return letters.slice(0, 2).join('').toUpperCase();
-}
-
 const ownPlace = { ru: 'Ваше место', en: 'Your seat', it: 'Il tuo posto' };
 
 function drawKey(layout, locale, manifest, view, readOnly) {
@@ -251,7 +242,7 @@ function drawKey(layout, locale, manifest, view, readOnly) {
           : [
               ['chosen', text.chosen],
               ['taken', text.occupied],
-              ['named', text.pressToSee],
+              ['named', text.occupied],
             ]),
     ['exit', text.exit],
     ['wc', text.wc],
@@ -544,8 +535,10 @@ export function createSeatMap(root, choose, { manifest = false, view = false } =
     }
     const key = root.querySelector('.seat-swatch[data-kind="named"]')?.parentElement;
     if (key && !readOnly) {
-      const hidden = !Array.from(taken.values()).some(Boolean);
-      if (key.hidden !== hidden) key.hidden = hidden;
+      const named = Array.from(taken.values()).some(Boolean);
+      if (key.hidden === named) key.hidden = !named;
+      const generic = root.querySelector('.seat-swatch[data-kind="taken"]')?.parentElement;
+      if (generic && generic.hidden !== named) generic.hidden = named;
     }
     const free = buttons.filter(
       (button) => !button.disabled && (readOnly || !button.hasAttribute('data-named')),

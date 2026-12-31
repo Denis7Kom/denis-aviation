@@ -144,6 +144,20 @@ const assert = require('node:assert/strict');
     ).data.error,
     'alreadyBooked',
   );
+  const { cabinSeats } = await import('../booking-service/passenger-cabin.js');
+  const projection = cabinSeats(
+    [
+      { id: '1A', uid: 'new', name: 'Test Passenger', cabinInitials: true },
+      { id: '1B', uid: 'legacy', name: 'Legacy Traveler' },
+      { id: '1C', uid: 'allowed', name: 'Legacy Opt In', shareCabin: true },
+      { id: '1D', uid: 'hidden', name: 'Hidden Traveler', cabinInitials: true },
+    ],
+    [{ id: 'hidden' }],
+    false,
+  );
+  assert.deepEqual(projection.taken, ['1A', '1B', '1C', '1D']);
+  assert.deepEqual(projection.passengers, { '1A': 'TP', '1C': 'Legacy Opt In' });
+
   const route = '/account/cabin?flight=' + flight.id;
   assert.equal((await call(route)).status, 401);
   assert.equal((await call(route, 'charlie')).status, 404);

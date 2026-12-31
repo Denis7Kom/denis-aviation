@@ -934,7 +934,7 @@
   }
 
   // src/data/policy-version.js
-  var POLICY_VERSION = "2.11";
+  var POLICY_VERSION = "2.12";
 
   // src/data/replay-words.js
   var replayWords = {

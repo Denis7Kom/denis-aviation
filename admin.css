@@ -810,15 +810,19 @@
 }
 .admin-panel .admin-off-banner {
   z-index: 1;
-  place-self: start stretch;
-  margin: 76px 0 0;
-  padding: 18px 16px;
-  border-block: 1px solid rgb(var(--amber-83));
-  background: rgb(var(--sand-12) / 0.95);
-  color: rgb(var(--amber-91b));
-  font-size: 22px;
-  font-weight: 700;
+  place-self: start center;
+  max-width: calc(100% - 32px);
+  margin: 96px 0 0;
+  padding: 8px 18px;
+  transform: rotate(-8deg);
+  border: 3px double rgb(var(--red-71));
+  border-radius: 4px;
+  background: var(--panel);
+  color: rgb(var(--red-71));
+  font: 700 20px/1.2 var(--mono);
+  letter-spacing: 0.06em;
   text-align: center;
+  text-transform: uppercase;
 }
 
 /* No scrollbar at the side panel and at the row of flights of the checklist (DA-FR-252). They still

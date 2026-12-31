@@ -1565,6 +1565,13 @@
     return { svg, seats, width: sheet[0], height: sheet[1] };
   }
 
+  // src/data/passenger-initials.ts
+  function initials(name) {
+    const words = name.trim().split(/\s+/);
+    const letters = words[1] ? words.slice(0, 2).map((word) => Array.from(word)[0]) : Array.from(name);
+    return letters.slice(0, 2).join("").toUpperCase();
+  }
+
   // src/booking/ticket-motion.js
   var still = () => matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.classList.contains("motion-off");
 
@@ -1971,7 +1978,6 @@
       seat: "Место",
       taken: "занято",
       free: "Свободно",
-      pressToSee: "Занято, нажмите и увидите кто",
       exit: "Выход",
       ordinary: "обычная цена",
       against: "к обычной цене",
@@ -2009,7 +2015,6 @@
       seat: "Seat",
       taken: "taken",
       free: "Free",
-      pressToSee: "Taken, press to see who",
       exit: "Exit",
       ordinary: "ordinary price",
       against: "against the ordinary price",
@@ -2042,7 +2047,6 @@
       seat: "Posto",
       taken: "occupato",
       free: "Libero",
-      pressToSee: "Occupato, premi per vedere chi",
       exit: "Uscita",
       ordinary: "prezzo normale",
       against: "sul prezzo normale",
@@ -2156,11 +2160,6 @@
   var UNKNOWN = resolveCabinLayout("A320");
   var WAVE = 1e3;
   var FOLD = { duration: 380, easing: "ease-in-out" };
-  function initials(name) {
-    const words = name.trim().split(/\s+/);
-    const letters = words[1] ? words.slice(0, 2).map((word) => Array.from(word)[0]) : Array.from(name);
-    return letters.slice(0, 2).join("").toUpperCase();
-  }
   var ownPlace = { ru: "Ваше место", en: "Your seat", it: "Il tuo posto" };
   function drawKey(layout, locale2, manifest, view, readOnly) {
     const text = labels[locale2];
@@ -2178,7 +2177,7 @@
       ] : view ? [] : [
         ["chosen", text.chosen],
         ["taken", text.occupied],
-        ["named", text.pressToSee]
+        ["named", text.occupied]
       ],
       ["exit", text.exit],
       ["wc", text.wc],
@@ -2422,8 +2421,10 @@
       }
       const key = root3.querySelector('.seat-swatch[data-kind="named"]')?.parentElement;
       if (key && !readOnly) {
-        const hidden = !Array.from(taken.values()).some(Boolean);
-        if (key.hidden !== hidden) key.hidden = hidden;
+        const named = Array.from(taken.values()).some(Boolean);
+        if (key.hidden === named) key.hidden = !named;
+        const generic = root3.querySelector('.seat-swatch[data-kind="taken"]')?.parentElement;
+        if (generic && generic.hidden !== named) generic.hidden = named;
       }
       const free = buttons.filter(
         (button) => !button.disabled && (readOnly || !button.hasAttribute("data-named"))
