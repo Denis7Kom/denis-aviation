@@ -869,29 +869,58 @@ export function bookingApi({
   };
 }
 
+// Keep the evidence-dependent order, but do not let an external feed or a failed credit suppress
+// independent maintenance. Report stage names only, never provider errors or passenger data.
+export async function runBookingMinute(
+  store,
+  now,
+  {
+    read = readFeed,
+    track = trackFlight,
+    schedule = settleSchedule,
+    credit = creditNextTickets,
+    fleet = settleFleet,
+    log = settleLog,
+    record = recordTrack,
+  } = {},
+) {
+  const failures = [];
+  async function attempt(stage, run) {
+    try {
+      return { ok: true, value: await run() };
+    } catch {
+      failures.push(stage);
+      return { ok: false };
+    }
+  }
+  const feed = await attempt('feed', read);
+  const source = feed.value;
+  const tracked = feed.ok
+    ? await attempt('track', () => track({ store, feed: () => source, now }))
+    : { ok: false };
+  const observed = tracked.ok && tracked.value !== 'skipped';
+  // With no new evidence, reconcile persisted arrivals but do not expire an unobserved departure.
+  const planned = await attempt('schedule', () =>
+    schedule({ store, now, observed, filed: observed ? filedRoute(source) : '' }),
+  );
+  // A failed planner reconciliation can leave the observed id unlinked to a valid planned ticket.
+  // Do not advance the credit cursor or the log before that prerequisite succeeds.
+  if (planned.ok) await attempt('credit', () => credit(store, 3, now));
+  // Existing fleet arrivals can still be settled from the archive, without assigning a new aircraft
+  // from uncertain observations or an uncommitted planner update.
+  const settled = await attempt('fleet', () =>
+    fleet({ store, source: observed && planned.ok ? source : null, now }),
+  );
+  if (planned.ok && settled.ok) await attempt('log', () => log({ store, now }));
+  if (observed) await attempt('record', () => record({ store, source, now }));
+  if (failures.length) throw new Error('Booking minute failed: ' + failures.join(', '));
+}
+
 export default {
   fetch: bookingApi(),
   async scheduled(event, env) {
     const connected = await connectFirestore(env);
     if (event.cron === PURGE_CRON) await connected.purgeContacts(Date.now());
-    else {
-      const store = readTogether(connected, MINUTE_PATHS);
-      const now = Date.now();
-      const source = await readFeed();
-      const tracked = await trackFlight({ store, feed: () => source, now });
-      try {
-        await settleSchedule({
-          store,
-          now,
-          observed: tracked !== 'skipped',
-          filed: filedRoute(source),
-        });
-      } finally {
-        await creditNextTickets(store, 3, now);
-        await settleFleet({ store, source, now });
-        await settleLog({ store, now });
-        await recordTrack({ store, source, now });
-      }
-    }
+    else await runBookingMinute(readTogether(connected, MINUTE_PATHS), Date.now());
   },
 };
