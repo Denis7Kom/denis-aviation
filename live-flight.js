@@ -1862,6 +1862,72 @@
     };
   }
 
+  // src/booking/home-action.js
+  var copy = {
+    ru: { buy: "Купить билет", own: "Мой билет", check: "Проверить билет" },
+    en: { buy: "Buy a ticket", own: "My ticket", check: "Check ticket" },
+    it: { buy: "Compra il biglietto", own: "Il mio biglietto", check: "Verifica biglietto" }
+  };
+  function homePlanKey(plan2) {
+    return plan2?.callsign && plan2.departure && plan2.arrival && plan2.aircraft && Number.isSafeInteger(plan2.departsAt) ? JSON.stringify([plan2.callsign, plan2.departure, plan2.arrival, plan2.aircraft, plan2.departsAt]) : "";
+  }
+  function homeTicketAction({
+    id,
+    canBook,
+    status,
+    owned,
+    pending,
+    fallback,
+    expanded,
+    locale,
+    siteRoot
+  }) {
+    if (pending) return { mode: "none" };
+    const labels = copy[locale] ?? copy.ru;
+    const local = status === "ready";
+    const fallbackAllowed = !status || status === "unavailable";
+    let mode = "none";
+    if (id && (local ? owned : fallbackAllowed && fallback === "own")) mode = "own";
+    else if (canBook)
+      mode = id && (local || fallbackAllowed && fallback === "buy") ? "buy" : "check";
+    else if (status === "error" && id) mode = "check";
+    if (mode === "none") return { mode };
+    const inline = local && mode !== "check" && Boolean(id);
+    const target = id ? "?flight=" + encodeURIComponent(id) : "";
+    return {
+      mode,
+      inline,
+      text: labels[mode],
+      href: inline ? "#booking-block" : siteRoot + "flights/" + target + "#sim-reservations",
+      expanded: inline && mode === "own" ? Boolean(expanded) : null
+    };
+  }
+  function renderHomeTicketAction(element, state) {
+    const action = homeTicketAction(state);
+    const hidden = action.mode === "none";
+    const inline = String(Boolean(action.inline));
+    if (element.hidden !== hidden) element.hidden = hidden;
+    if (element.dataset.action !== action.mode) element.dataset.action = action.mode;
+    if (element.dataset.inline !== inline) element.dataset.inline = inline;
+    if (action.mode === "none") {
+      element.removeAttribute("href");
+      element.removeAttribute("aria-controls");
+      element.removeAttribute("aria-expanded");
+      if (element.textContent) element.textContent = "";
+      return action;
+    }
+    if (element.getAttribute("href") !== action.href) element.setAttribute("href", action.href);
+    if (element.textContent !== action.text) element.textContent = action.text;
+    if (action.expanded !== null) {
+      element.setAttribute("aria-controls", "booking-block");
+      element.setAttribute("aria-expanded", String(action.expanded));
+    } else {
+      element.removeAttribute("aria-controls");
+      element.removeAttribute("aria-expanded");
+    }
+    return action;
+  }
+
   // src/live-flight/main.js
   var root = document.querySelector("#live-flight");
   var card = root.querySelector("[data-flight-card]");
@@ -1872,9 +1938,7 @@
   var fromCity = root.querySelector("[data-route-from-city]");
   var toCity = root.querySelector("[data-route-to-city]");
   var statusNode = root.querySelector("[data-flight-status]");
-  var purchased = root.querySelector("[data-live-ticket-owned]");
   var ticketControls = root.querySelector("[data-live-ticket-controls]");
-  var myTicket = root.querySelector("[data-live-my-ticket]");
   var bookingBlock = document.querySelector("#booking-block");
   var details = root.querySelector("[data-flight-details]");
   var radioNode = root.querySelector("[data-flight-radio]");
@@ -1898,7 +1962,7 @@
   var network = null;
   var published = { at: -Infinity, flights: null };
   var reserveLink = root.querySelector("[data-live-reserve]");
-  var copy = {
+  var copy2 = {
     ru: {
       remaining: "Осталось",
       checking: "Проверяем сеть VATSIM…",
@@ -2215,17 +2279,42 @@
   var ticketOwnership = watchOwnFlights(updatePurchased);
   var fallbackFlight = "";
   function updatePurchased() {
-    const id = bookingBlock?.dataset.flightId;
-    purchased.hidden = !myTicket.hidden || !id || myTicket.dataset.ownedFlight !== id && ticketOwnership.offer([id]) !== "own";
-    if (!id || id === fallbackFlight) return;
+    const data = bookingBlock.dataset;
+    const id = data.flightId || (data.planKey && data.planKey === data.resolvedPlan ? data.resolvedFlight : "") || "";
+    const fallback = !data.ticketStatus || data.ticketStatus === "unavailable";
+    const canBook = reserveLink.dataset.canBook === "true" || Boolean(
+      data.flight === "planned" && id && data.resolvedFlight === id && data.bookingAvailable === "true"
+    );
+    renderHomeTicketAction(reserveLink, {
+      id,
+      canBook,
+      status: data.ticketStatus,
+      owned: Boolean(id && data.ownedFlight === id),
+      pending: data.ticketBusy === "true",
+      fallback: id ? ticketOwnership.offer([id]) : "check",
+      expanded: data.ticketExpanded === "true",
+      locale: document.documentElement.lang,
+      siteRoot: document.body.dataset.siteRoot
+    });
+    if (!id || !fallback || id === fallbackFlight) return;
     fallbackFlight = id;
     setTimeout(() => {
-      if (bookingBlock.dataset.flightId === id && bookingBlock.dataset.ticketStatus !== "ready")
+      if ((!bookingBlock.dataset.ticketStatus || bookingBlock.dataset.ticketStatus === "unavailable") && (bookingBlock.dataset.flightId || bookingBlock.dataset.resolvedFlight) === id)
         ticketOwnership.refresh();
     }, 2e3);
   }
-  new MutationObserver(updatePurchased).observe(myTicket, {
-    attributeFilter: ["hidden", "data-owned-flight"]
+  new MutationObserver(updatePurchased).observe(bookingBlock, {
+    attributeFilter: [
+      "data-flight-id",
+      "data-plan-key",
+      "data-ticket-status",
+      "data-owned-flight",
+      "data-ticket-busy",
+      "data-ticket-expanded",
+      "data-resolved-flight",
+      "data-resolved-plan",
+      "data-booking-available"
+    ]
   });
   function announceFlight() {
     if (!bookingBlock) return;
@@ -2235,9 +2324,12 @@
     const value = bookingState(observation.status, filed, canBook, last);
     const previous2 = bookingBlock.dataset.flightId ?? "";
     const id = scheduled?.id || (observation.status === "live" ? flight?.id : "") || (observation.status === "stale" || observation.status === "unavailable" ? previous2 : "");
-    if (!value || value === last && id === previous2) return;
+    const key = scheduled && !scheduled.id ? homePlanKey(scheduled) : observation.status === "stale" || observation.status === "unavailable" ? bookingBlock.dataset.planKey || "" : "";
+    if (!value || value === last && id === previous2 && key === (bookingBlock.dataset.planKey ?? ""))
+      return;
     bookingBlock.dataset.flight = value;
     bookingBlock.dataset.flightId = id;
+    bookingBlock.dataset.planKey = key;
     document.dispatchEvent(new CustomEvent("aviation:flight"));
   }
   function renderCallsign(callsign, type) {
@@ -2327,8 +2419,8 @@
     }
   }
   function render() {
-    const locale = Object.hasOwn(copy, document.documentElement.lang) ? document.documentElement.lang : "ru";
-    const labels = copy[locale];
+    const locale = Object.hasOwn(copy2, document.documentElement.lang) ? document.documentElement.lang : "ru";
+    const labels = copy2[locale];
     const format = new Intl.NumberFormat(locale);
     const duration = (minutes) => format.format(Math.floor(minutes / 60)) + " " + labels.hour + " " + format.format(minutes % 60) + " " + labels.minute;
     const hours = recordedHours(pilotMinutes);
@@ -2400,11 +2492,8 @@
     renderManual(labels);
     const phaseKnown = observation.status === "live" && flight && flight.callsign === observation.data.callsign && flight.logon === observation.data.logon && flight.status !== "uncertain" && flight.status !== "closed" && flight.phase !== "unknown" && (Date.now() - flight.telemetryTime <= TELEMETRY_MAX_AGE || stationaryArrival(flight, observation));
     const display = phaseKnown ? { phase: flight.phase, estimated: false } : estimated;
-    const canBook = phaseKnown && phasePermitsBooking(flight, Date.now());
+    const canBook = Boolean(scheduled?.bookable) || phaseKnown && phasePermitsBooking(flight, Date.now());
     reserveLink.dataset.canBook = String(Boolean(canBook));
-    reserveLink.hidden = !canBook || Boolean(
-      myTicket.dataset.ownedFlight && myTicket.dataset.ownedFlight === bookingBlock.dataset.flightId
-    );
     announceFlight();
     updatePurchased();
     card.toggleAttribute("data-airborne", isAirborne(display?.phase));

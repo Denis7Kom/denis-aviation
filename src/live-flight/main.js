@@ -40,6 +40,7 @@ import { flightProgress, recordedHours } from './summary.js';
 import { airportAtis, airportControllers } from './stations.js';
 import { trackPlan, estimatedArrival, actualArrival, delayMinutes } from './eta.js';
 import { watchOwnFlights } from '../booking/own-flights.js';
+import { homePlanKey, renderHomeTicketAction } from '../booking/home-action.js';
 
 const root = document.querySelector('#live-flight');
 const card = root.querySelector('[data-flight-card]');
@@ -50,9 +51,7 @@ const tilesNode = root.querySelector('[data-flight-tiles]');
 const fromCity = root.querySelector('[data-route-from-city]');
 const toCity = root.querySelector('[data-route-to-city]');
 const statusNode = root.querySelector('[data-flight-status]');
-const purchased = root.querySelector('[data-live-ticket-owned]');
 const ticketControls = root.querySelector('[data-live-ticket-controls]');
-const myTicket = root.querySelector('[data-live-my-ticket]');
 const bookingBlock = document.querySelector('#booking-block');
 const details = root.querySelector('[data-flight-details]');
 const radioNode = root.querySelector('[data-flight-radio]');
@@ -433,24 +432,58 @@ function renderManual(labels) {
   }
 }
 
-// A separate ownership check can still show the status if the booking bundle never starts.
+// The booking bundle publishes its account-scoped result. Only use the independent watcher
+// as a fallback if that bundle did not start or could not initialize.
 const ticketOwnership = watchOwnFlights(updatePurchased);
 let fallbackFlight = '';
 function updatePurchased() {
-  const id = bookingBlock?.dataset.flightId;
-  purchased.hidden =
-    !myTicket.hidden ||
-    !id ||
-    (myTicket.dataset.ownedFlight !== id && ticketOwnership.offer([id]) !== 'own');
-  if (!id || id === fallbackFlight) return;
+  const data = bookingBlock.dataset;
+  const id =
+    data.flightId ||
+    (data.planKey && data.planKey === data.resolvedPlan ? data.resolvedFlight : '') ||
+    '';
+  const fallback = !data.ticketStatus || data.ticketStatus === 'unavailable';
+  const canBook =
+    reserveLink.dataset.canBook === 'true' ||
+    Boolean(
+      data.flight === 'planned' &&
+      id &&
+      data.resolvedFlight === id &&
+      data.bookingAvailable === 'true',
+    );
+  renderHomeTicketAction(reserveLink, {
+    id,
+    canBook,
+    status: data.ticketStatus,
+    owned: Boolean(id && data.ownedFlight === id),
+    pending: data.ticketBusy === 'true',
+    fallback: id ? ticketOwnership.offer([id]) : 'check',
+    expanded: data.ticketExpanded === 'true',
+    locale: document.documentElement.lang,
+    siteRoot: document.body.dataset.siteRoot,
+  });
+  if (!id || !fallback || id === fallbackFlight) return;
   fallbackFlight = id;
   setTimeout(() => {
-    if (bookingBlock.dataset.flightId === id && bookingBlock.dataset.ticketStatus !== 'ready')
+    if (
+      (!bookingBlock.dataset.ticketStatus || bookingBlock.dataset.ticketStatus === 'unavailable') &&
+      (bookingBlock.dataset.flightId || bookingBlock.dataset.resolvedFlight) === id
+    )
       ticketOwnership.refresh();
   }, 2000);
 }
-new MutationObserver(updatePurchased).observe(myTicket, {
-  attributeFilter: ['hidden', 'data-owned-flight'],
+new MutationObserver(updatePurchased).observe(bookingBlock, {
+  attributeFilter: [
+    'data-flight-id',
+    'data-plan-key',
+    'data-ticket-status',
+    'data-owned-flight',
+    'data-ticket-busy',
+    'data-ticket-expanded',
+    'data-resolved-flight',
+    'data-resolved-plan',
+    'data-booking-available',
+  ],
 });
 
 // The booking part under the status follows the flight (DA-FR-153).
@@ -466,9 +499,17 @@ function announceFlight() {
     scheduled?.id ||
     (observation.status === 'live' ? flight?.id : '') ||
     (observation.status === 'stale' || observation.status === 'unavailable' ? previous : '');
-  if (!value || (value === last && id === previous)) return;
+  const key =
+    scheduled && !scheduled.id
+      ? homePlanKey(scheduled)
+      : observation.status === 'stale' || observation.status === 'unavailable'
+        ? bookingBlock.dataset.planKey || ''
+        : '';
+  if (!value || (value === last && id === previous && key === (bookingBlock.dataset.planKey ?? '')))
+    return;
   bookingBlock.dataset.flight = value;
   bookingBlock.dataset.flightId = id;
+  bookingBlock.dataset.planKey = key;
   document.dispatchEvent(new CustomEvent('aviation:flight'));
 }
 
@@ -678,14 +719,9 @@ function render() {
     (Date.now() - flight.telemetryTime <= TELEMETRY_MAX_AGE ||
       stationaryArrival(flight, observation));
   const display = phaseKnown ? { phase: flight.phase, estimated: false } : estimated;
-  const canBook = phaseKnown && phasePermitsBooking(flight, Date.now());
+  const canBook =
+    Boolean(scheduled?.bookable) || (phaseKnown && phasePermitsBooking(flight, Date.now()));
   reserveLink.dataset.canBook = String(Boolean(canBook));
-  reserveLink.hidden =
-    !canBook ||
-    Boolean(
-      myTicket.dataset.ownedFlight &&
-      myTicket.dataset.ownedFlight === bookingBlock.dataset.flightId,
-    );
   announceFlight();
   updatePurchased();
   // The border of the card runs only while the aircraft is in the air (DA-FR-235).

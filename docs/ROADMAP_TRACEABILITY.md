@@ -223,3 +223,5 @@ Accessibility requirements DA-A11Y-01–10 and cases A11Y-01–10 extend DA-NFR-
 - #544: DA-FR-155, 334, 391 → `tests/admin-credit-progress.cjs` and `tests/admin-credit-status-ui.cjs`; actual aggregate credit status, retry queue, owner-only read and on-demand accessible status in the planner.
 
 - #550: DA-FR-178/406, DA-NFR-003/004 → TCS-OWNED-04; policy 2.13 on new tickets only, `tests/booking.cjs`, `tests/prebooking.cjs`, and the cabin fixture in `scripts/browser-smoke.mjs`.
+
+- #488 follow-up: DA-FR-189/218/406 → TCS-OWNED-01–04. The current-flight action has one renderer, matching prefiled plan identity and account-scoped ticket ownership; no new recurring reads. The same action opens an owned ticket on demand. `tests/own-flights.cjs`, `tests/booking-block.cjs`, `scripts/browser-smoke.mjs`.

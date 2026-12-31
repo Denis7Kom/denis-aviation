@@ -16,6 +16,7 @@ import { createAboard } from './src/admin/aboard.js';
 import { confirm } from './src/admin/confirm.js';
 import { manualArrivalWindow } from './src/flight-lifecycle/manual-arrival.js';
 import { createSeatMap } from './src/booking/seat-map.js';
+import { renderHomeTicketAction } from './src/booking/home-action.js';
 import { resolveCabinLayout } from './src/data/cabin-layouts.js';
 window.DKAviation = { motion: true };
 const bar = document.querySelector('.nav-links'), a = document.querySelector('#a'), b = document.querySelector('#b');
@@ -148,6 +149,19 @@ requestAnimationFrame(async () => {
     check(nextDeck.getAttribute('aria-pressed') === 'true', 'A380 deck switch in purchased cabin');
     check(getComputedStyle(cabin.querySelector('.aircraft-shell')).filter === 'none', 'A380 deck also has no shadow filter');
 
+    const actionRoot = document.querySelector('#home-action');
+    const control = actionRoot.querySelector('a');
+    const state = {id:'flight-a',canBook:true,status:'ready',owned:false,locale:'ru',siteRoot:'./'};
+    renderHomeTicketAction(control,state);
+    check(control.textContent === 'Купить билет' && control.getAttribute('href') === '#booking-block' && actionRoot.querySelectorAll('a,button').length === 1,'one purchase action');
+    renderHomeTicketAction(control,{...state,owned:true,canBook:false,expanded:true});
+    check(control.textContent === 'Мой билет' && control.getAttribute('aria-expanded') === 'true','same control after purchase');
+    renderHomeTicketAction(control,{...state,status:'loading',owned:true,fallback:'own'});
+    check(control.textContent === 'Проверить билет' && !control.hasAttribute('aria-expanded'),'session change removes stale ownership');
+    renderHomeTicketAction(control,{...state,status:'unavailable',fallback:'own',locale:'it'});
+    check(control.textContent === 'Il mio biglietto' && control.getAttribute('href').includes('flight=flight-a'),'fallback is a single direct ticket link');
+    renderHomeTicketAction(control,{...state,canBook:false});
+    check(control.hidden && !control.hasAttribute('href'),'closed flight with no ticket has no action');
     const off = Date.UTC(2026, 11, 31, 16);
     const estimate = Date.UTC(2026, 11, 31, 18);
     const future = manualArrivalWindow(off, Date.UTC(2026, 11, 31, 11, 6), estimate);
@@ -182,6 +196,7 @@ const html = `<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta n
 <nav id="navigation"><div class="nav-links"><span class="glass-drop" aria-hidden="true"></span><a id="a" aria-current="page" href="#a">Рейсы</a><a id="b" href="#b"><span>Ангар</span></a></div></nav>
 <form class="air-ticket"><div class="air-ticket-stub"><button id="ticket" class="button" type="button">Получить билет</button><button id="disabled" class="button" type="button" disabled>Оформляем…</button></div></form>
 <div class="admin-panel"><div class="admin-cards">${manifest}</div></div>${dialog}<div id="passenger-cabin" class="booking-scheme"></div>
+<div id="home-action"><a class="button primary" href="#booking-block" data-live-reserve hidden></a></div>
 <script src="/fixture.js"></script></body></html>`;
 let report;
 const server = createServer(async (req, res) => {
