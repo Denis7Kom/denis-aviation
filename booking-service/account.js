@@ -1,7 +1,7 @@
 import { POLICY_VERSION } from '../src/data/policy-version.js';
 import { accountSummary, eligibleFlight } from './loyalty.js';
 import { routeKm } from './fare.js';
-import { refreshPublicEntry } from './ranking.js';
+import { rankingDirtyWrite, refreshPublicEntry } from './ranking.js';
 import { recorded } from './flight-track.js';
 import { withTransfers } from './connections.js';
 import { currentTicket } from './prebooking.js';
@@ -15,8 +15,8 @@ function journeyPath(uid, flight) {
   return `reservationUsers/${uid}/journeys/${flight}`;
 }
 
-// The ranking entry is derived data: a failed refresh never fails the account action,
-// and the next credit, review or nickname change recomputes it.
+// Ranking is derived data: the same authoritative mutation marks it for a durable retry.
+// Try immediately without making the already-committed credit/profile action fail.
 const publish = (store, uid) => refreshPublicEntry(store, uid).catch(() => {});
 
 function ledgerPath(uid, flight, revision) {
@@ -81,6 +81,7 @@ export async function reconcileTicket(store, uid, reference, now = Date.now()) {
       result: true,
       writes: [
         tx.create(path, journey),
+        rankingDirtyWrite(tx, uid, owner),
         // The live record goes to the next flight, so the ticket keeps the callsign itself.
         ...(ownTicket.scheduled && !ownTicket.callsign
           ? [tx.update(ticketPath, { ...ownTicket, callsign: journey.callsign })]
@@ -295,6 +296,7 @@ export async function setNickname(store, uid, nickname) {
         profile
           ? tx.update(root + '/profile/current', { ...profile, nickname: normalized })
           : tx.create(root + '/profile/current', { nickname: normalized }),
+        rankingDirtyWrite(tx, uid, owner),
       ],
     };
   });
@@ -365,6 +367,7 @@ export async function reviewJourney(store, actor, input, now) {
       writes: [
         prior ? tx.update(path, next) : tx.create(path, next),
         tx.create(ledgerPath(uid, flown, revision), event),
+        rankingDirtyWrite(tx, uid, owner),
       ],
     };
   });

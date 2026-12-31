@@ -69,6 +69,7 @@ const assert = require('node:assert/strict');
       const task = queue.then(async () => {
         const tx = {
           get: async (...paths) => paths.map((path) => rows.get(path) ?? null),
+          list: (path) => store.listDocuments(path),
           create: (path, data) => ({ action: 'create', path, data }),
           update: (path, data) => ({ action: 'update', path, data }),
           delete: (path) => ({ action: 'delete', path }),

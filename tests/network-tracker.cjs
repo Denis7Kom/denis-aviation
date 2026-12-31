@@ -59,6 +59,12 @@ const { readFileSync } = require('node:fs');
       transaction: async (run) => {
         const { result, writes } = await run({
           get: async (...paths) => paths.map((path) => documents.get(path) ?? null),
+          list: async (path) =>
+            [...documents]
+              .filter(
+                ([key]) => key.startsWith(path + '/') && !key.slice(path.length + 1).includes('/'),
+              )
+              .map(([key, value]) => ({ id: key.slice(path.length + 1), ...value })),
           create: (path, data) => ({ path, data, exists: false }),
           update: (path, data) => ({ path, data, exists: true }),
         });

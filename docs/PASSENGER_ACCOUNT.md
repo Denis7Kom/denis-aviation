@@ -29,3 +29,7 @@ The booking page reuses `GET /account` to list the passenger's own tickets, so a
 ## Verification and release
 
 Run `npm ci`, `npm run check` and `npm run test:firestore-rules` in an environment with Bash and the pinned Firestore emulator JAR. The domain fixture covers tier boundaries, one credit, two-account isolation, reversal, correction and uncertain timing. The Firestore integration fixture covers the same credit transaction, repeat request and deletion. Browser acceptance must cover RU/EN/IT, keyboard navigation, 320 CSS px, account switch and offline shell with no private data. A real complete MSFS 2020/GSX flight and a dedicated passenger test account are still required before claiming live end-to-end verification or enabling the booking API on the public site.
+
+## Ranking maintenance (#530)
+
+Nickname updates, credits and owner reviews mark the private account for refresh in their own transaction. Public ranking is computed from a consistent profile and journey snapshot. The Worker tries immediately; if unavailable, the minute task checks an indexed batch of pending accounts every five minutes. It handles up to three each time and rotates failed attempts behind other pending accounts. Existing cache freshness may lag by up to one minute. Earned or reversed hours are never changed by a ranking refresh.

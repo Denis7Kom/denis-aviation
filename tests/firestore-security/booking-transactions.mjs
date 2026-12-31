@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { bookingApi } from '../../booking-service/worker.js';
 import { firestore } from '../../booking-service/firestore.js';
+import { retryDirtyRankings } from '../../booking-service/ranking.js';
 import { doc, setDoc } from 'firebase/firestore';
 import { announceChanges } from '../../telegram-notifier/change-notices.js';
 import d1 from '../helpers/memory-d1.cjs';
@@ -87,13 +88,29 @@ export async function assertBookingTransactions(environment, project, host) {
   assert.equal((await call('/account', uid)).data.summary.completedFlights, 1);
   assert.equal((await call('/account', ['bob', 'alice'][winner])).data.summary.completedFlights, 0);
   assert.equal((await call('/account/profile', uid, { nickname: 'Aviator' })).status, 200);
+  const store = firestore({ project, token: 'owner', endpoint: 'http://' + host });
+  const root = 'reservationUsers/' + uid;
+  const rankingPath = 'publicPassengers/' + uid;
+  assert.equal((await store.get(root)).rankingDirty, false);
+  // Model an interrupted derived refresh in the isolated emulator; the indexed retry must restore
+  // the existing journey without re-crediting it.
+  await store.transaction(async (tx) => {
+    const [owner, entry] = await tx.get(root, rankingPath);
+    assert.ok(entry);
+    return {
+      result: null,
+      writes: [tx.update(root, { ...owner, rankingDirty: true }), tx.delete(rankingPath)],
+    };
+  });
+  assert.equal(await retryDirtyRankings(store, now), 1);
+  assert.equal((await store.get(root)).rankingDirty, false);
+  assert.equal((await store.get(rankingPath)).durationMs, 3600000);
   const ranking = await call('/leaderboard');
   assert.deepEqual(ranking.data.passengers, [
     { nickname: 'Aviator', tier: 'Bronze', durationMs: 3600000 },
   ]);
   assert.equal((await call('/data-removal', uid, { confirm: true })).status, 200);
   assert.equal((await call('/tickets/' + receipt.reference, uid)).status, 404);
-  const store = firestore({ project, token: 'owner', endpoint: 'http://' + host });
   assert.equal(await store.get('reservationContacts/' + receipt.reference), null);
   assert.equal(await store.get('reservationBookings/' + receipt.reference), null);
   assert.deepEqual(await store.listDocuments('reservationUsers/' + uid + '/ledger'), []);

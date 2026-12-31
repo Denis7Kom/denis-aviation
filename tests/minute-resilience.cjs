@@ -35,6 +35,10 @@ const { bookingWorld } = require('./helpers/booking-world.cjs');
       calls.push('log');
       if (broken === 'log') throw fail('log');
     },
+    rank: async () => {
+      calls.push('ranking');
+      if (broken === 'ranking') throw fail('ranking');
+    },
     record: async () => {
       calls.push('record');
       if (broken === 'record') throw fail('record');
@@ -50,10 +54,27 @@ const { bookingWorld } = require('./helpers/booking-world.cjs');
     else await runBookingMinute({}, now, fixtures());
     assert.deepEqual(calls, expected, broken || 'normal ordering');
   }
-  await check(null, ['feed', 'track', 'schedule:true', 'credit', 'fleet:true', 'log', 'record']);
-  await check('feed', ['feed', 'schedule:false', 'credit', 'fleet:false', 'log']);
-  await check('track', ['feed', 'track', 'schedule:false', 'credit', 'fleet:false', 'log']);
-  await check('schedule', ['feed', 'track', 'schedule:true', 'fleet:false', 'record']);
+  await check(null, [
+    'feed',
+    'track',
+    'schedule:true',
+    'credit',
+    'fleet:true',
+    'log',
+    'record',
+    'ranking',
+  ]);
+  await check('feed', ['feed', 'schedule:false', 'credit', 'fleet:false', 'log', 'ranking']);
+  await check('track', [
+    'feed',
+    'track',
+    'schedule:false',
+    'credit',
+    'fleet:false',
+    'log',
+    'ranking',
+  ]);
+  await check('schedule', ['feed', 'track', 'schedule:true', 'fleet:false', 'record', 'ranking']);
   await check('credit', [
     'feed',
     'track',
@@ -62,9 +83,27 @@ const { bookingWorld } = require('./helpers/booking-world.cjs');
     'fleet:true',
     'log',
     'record',
+    'ranking',
   ]);
-  await check('fleet', ['feed', 'track', 'schedule:true', 'credit', 'fleet:true', 'record']);
-  await check('log', ['feed', 'track', 'schedule:true', 'credit', 'fleet:true', 'log', 'record']);
+  await check('fleet', [
+    'feed',
+    'track',
+    'schedule:true',
+    'credit',
+    'fleet:true',
+    'record',
+    'ranking',
+  ]);
+  await check('log', [
+    'feed',
+    'track',
+    'schedule:true',
+    'credit',
+    'fleet:true',
+    'log',
+    'record',
+    'ranking',
+  ]);
   await check('record', [
     'feed',
     'track',
@@ -73,6 +112,18 @@ const { bookingWorld } = require('./helpers/booking-world.cjs');
     'fleet:true',
     'log',
     'record',
+    'ranking',
+  ]);
+
+  await check('ranking', [
+    'feed',
+    'track',
+    'schedule:true',
+    'credit',
+    'fleet:true',
+    'log',
+    'record',
+    'ranking',
   ]);
 
   // Real booking-world operations: a queued manual credit succeeds without VATSIM, but an overdue

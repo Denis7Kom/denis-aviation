@@ -41,25 +41,68 @@ export function rankTop(entries, limit = TOP) {
     .map(({ nickname, tier, durationMs }) => ({ nickname, tier, durationMs }));
 }
 
-// Recompute one passenger's stored entry from their profile and credited journeys.
+// The authoritative account mutation marks its existing private account document in the same
+// transaction. A ranking failure must never roll back an earned journey.
+export function rankingDirtyWrite(tx, uid, owner) {
+  const root = `reservationUsers/${uid}`;
+  const data = { ...owner, rankingDirty: true, rankingAttemptAt: 0 };
+  return owner ? tx.update(root, data) : tx.create(root, data);
+}
+
+// Read both inputs and the derived output inside the same transaction. The dirty marker is
+// cleared only after that consistent snapshot is written. Never modify a removal lease.
 export async function refreshPublicEntry(store, uid) {
   const root = `reservationUsers/${uid}`;
   const path = `publicPassengers/${uid}`;
-  const owner = await store.get(root);
-  const [profile, journeys] = owner?.removing
-    ? [null, []]
-    : await Promise.all([
-        store.get(root + '/profile/current'),
-        store.listDocuments(root + '/journeys'),
-      ]);
-  const next = publicEntry(profile, journeys);
-  await store.transaction(async (tx) => {
-    const [current] = await tx.get(path);
-    if (!next) return { result: false, writes: current ? [tx.delete(path)] : [] };
+  return store.transaction(async (tx) => {
+    const [owner, profile, current] = await tx.get(root, root + '/profile/current', path);
+    const journeys = owner?.removing || !profile ? [] : await tx.list(root + '/journeys');
+    const next = publicEntry(owner?.removing ? null : profile, journeys);
     const same =
+      next &&
       current &&
       ['nickname', 'tier', 'durationMs', 'reachedAt'].every((key) => current[key] === next[key]);
-    if (same) return { result: false, writes: [] };
-    return { result: true, writes: [current ? tx.update(path, next) : tx.create(path, next)] };
+    const writes = [];
+    if (!next && current) writes.push(tx.delete(path));
+    else if (next && !same) writes.push(current ? tx.update(path, next) : tx.create(path, next));
+    if (owner?.rankingDirty && !owner.removing)
+      writes.push(tx.update(root, { ...owner, rankingDirty: false, rankingAttemptAt: 0 }));
+    return { result: Boolean(writes.length), writes };
   });
+}
+
+// An indexed, bounded retry (no scan of all accounts). A failing entry moves behind other pending
+// entries; retries are idempotent and unrelated account removals may proceed independently.
+export async function retryDirtyRankings(store, now, limit = 3) {
+  const pending = (await store.findDocuments('reservationUsers', 'rankingDirty', [true]))
+    .filter(({ removing }) => !removing)
+    .sort(
+      (a, b) => (a.rankingAttemptAt ?? 0) - (b.rankingAttemptAt ?? 0) || a.id.localeCompare(b.id),
+    )
+    .slice(0, limit);
+  let failures = 0;
+  for (const { id } of pending) {
+    try {
+      await refreshPublicEntry(store, id);
+    } catch {
+      failures++;
+      try {
+        const root = `reservationUsers/${id}`;
+        await store.transaction(async (tx) => {
+          const [owner] = await tx.get(root);
+          return {
+            result: null,
+            writes:
+              owner?.rankingDirty && !owner.removing
+                ? [tx.update(root, { ...owner, rankingAttemptAt: now })]
+                : [],
+          };
+        });
+      } catch {
+        /* the original dirty marker remains pending */
+      }
+    }
+  }
+  if (failures) throw new Error('Ranking refresh pending');
+  return pending.length;
 }
