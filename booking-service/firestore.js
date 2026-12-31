@@ -311,20 +311,30 @@ export function firestore({ project, token, endpoint = 'https://firestore.google
   };
 }
 
-// Reads the documents of one run with one request instead of one by one. After a transaction they
-// are read again. Whoever writes checks them once more inside its transaction.
+// Read the documents of one run in a single batch. After a transaction the remaining documents
+// are read again. The minute runner may retire paths no later stage needs; never widen a retired
+// group or reuse its values after a transaction. Whoever writes still checks them inside its transaction.
 export function readTogether(store, paths) {
+  let remaining = [...paths];
   let read = null;
   return {
     ...store,
+    remainingReads(needed) {
+      remaining = remaining.filter((path) => needed.includes(path));
+    },
     async get(path) {
-      const index = paths.indexOf(path);
-      if (index < 0) return store.get(path);
-      read ??= store.getAll(paths).catch((error) => {
-        read = null;
-        throw error;
-      });
-      return (await read)[index];
+      if (!remaining.includes(path)) return store.get(path);
+      // Keep the original batch's indices when the remaining group is narrowed mid-run.
+      if (!read) {
+        const batch = { paths: remaining, values: null };
+        batch.values = store.getAll(batch.paths).catch((error) => {
+          if (read === batch) read = null;
+          throw error;
+        });
+        read = batch;
+      }
+      const { paths, values } = read;
+      return (await values)[paths.indexOf(path)];
     },
     async transaction(run) {
       try {

@@ -56,3 +56,7 @@ The reservation transaction sets the profile name on the first successful own-ti
 ## Indexed booking reads (#535)
 
 The manifest, planner ticket counts, flight log and completion-credit jobs query the indexed booking `flight` field rather than listing the historical collection. A query covers at most 30 distinct flight IDs, with a document-name cursor and up to 100 results per page. Missing cancellation flags remain active. The minute credit job reads up to four active references per group (three to process and one lookahead), preserving ordering, retries and the continuation cursor. Manual completion still attempts every eligible reference. No new composite index or paid service is introduced. Actual Firestore consumption depends on matching pages, cancellation density and the number of aliases; measure usage separately after deployment.
+
+## Minute read budget (#538)
+
+The initial minute-task read still uses one batch for the five shared documents (DA-NFR-011). After a transaction the read cache is invalidated as before. Later stages narrow the next batch to the documents they can still use: when planning fails, only fleet, current flight and schedule are needed; without recording, the log does not need the current flight; the final track recording needs only the current flight. A narrowed batch keeps the original response indices valid, and an unexpected outside read remains direct. Failures are not cached. This avoids needless document reads without introducing extra normal-stage batch requests or stale pre-transaction values.
