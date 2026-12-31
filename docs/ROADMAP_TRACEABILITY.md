@@ -221,3 +221,5 @@ Accessibility requirements DA-A11Y-01–10 and cases A11Y-01–10 extend DA-NFR-
 - #541: DA-NFR-009–011 → `tests/booking-diagnostics.cjs`, `tests/credit-recovery.cjs`, `tests/minute-resilience.cjs`; independent Booking Worker version, authorized one-read health and sanitized diagnostics, with unchanged error and retry contracts.
 
 - #544: DA-FR-155, 334, 391 → `tests/admin-credit-progress.cjs` and `tests/admin-credit-status-ui.cjs`; actual aggregate credit status, retry queue, owner-only read and on-demand accessible status in the planner.
+
+- #550: DA-FR-178/406, DA-NFR-003/004 → TCS-OWNED-04; policy 2.13 on new tickets only, `tests/booking.cjs`, `tests/prebooking.cjs`, and the cabin fixture in `scripts/browser-smoke.mjs`.

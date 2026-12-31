@@ -16,7 +16,7 @@ import {
   turnLetters,
 } from './ticket-motion.js';
 import { ticketFinish, ticketView } from './ticket-view.js';
-import { POLICY_VERSION } from '../data/policy-version.js';
+import { CABIN_DETAIL_POLICY, POLICY_VERSION } from '../data/policy-version.js';
 import { skyclubPoints } from '../data/skyclub-points.js';
 
 const labels = {
@@ -777,7 +777,7 @@ form.addEventListener('submit', async (event) => {
     operation: crypto.randomUUID(),
     email: inputs.email.value.trim(),
     nickname: name,
-    cabinPolicy: POLICY_VERSION,
+    cabinPolicy: CABIN_DETAIL_POLICY,
   };
   const id = generation;
   busy = true;

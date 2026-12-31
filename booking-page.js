@@ -1339,7 +1339,8 @@
   }
 
   // src/data/policy-version.js
-  var POLICY_VERSION = "2.12";
+  var POLICY_VERSION = "2.13";
+  var CABIN_DETAIL_POLICY = "2.13";
 
   // src/live-flight/state.js
   var MINUTE = 6e4;
@@ -2850,6 +2851,7 @@ ${table}
     let readOnly = false;
     let deck = "";
     let bubble = null;
+    let shownSeat = null;
     let viewport = null;
     let drawnWidth = 0;
     let caption2 = "";
@@ -2896,15 +2898,15 @@ ${table}
           height: h + "px"
         });
         const facts = seatFacts(seat2, locale2, !manifest && !readOnly);
+        button.dataset.seatDetails = [text.seat + " " + seat2.id, facts.cabin, facts.place].filter(Boolean).join(", ");
         button.dataset.about = [
-          text.seat + " " + seat2.id,
-          facts.cabin,
-          facts.place,
+          button.dataset.seatDetails,
           ...!manifest && !readOnly ? [facts.price] : []
         ].filter(Boolean).join(", ");
         return button;
       });
       bubble = node("span", "seat-name");
+      shownSeat = null;
       bubble.hidden = true;
       bubble.setAttribute("aria-hidden", "true");
       aircraft.append(...buttons, bubble);
@@ -2996,13 +2998,13 @@ ${table}
     }
     function showName(button) {
       if (!bubble) return;
-      const about = view ? button?.dataset.about : readOnly && button?.hasAttribute("data-own") ? ownPlace[locale2] + " · " + button.value : "";
       const name = button ? taken2.get(button.value) : "";
-      const message2 = about || (name ? (readOnly ? button.dataset.about : button.value) + ", " + name : "");
-      if (bubble.hidden && !message2) return;
-      bubble.hidden = !message2;
+      const own = readOnly && button?.hasAttribute("data-own");
+      const message2 = view ? button?.dataset.about : own || name ? [own ? ownPlace[locale2] : "", button.dataset.seatDetails, name].filter(Boolean).join(" · ") : "";
+      shownSeat = message2 ? button : null;
+      if (bubble.hidden === Boolean(message2)) bubble.hidden = !message2;
+      if (bubble.textContent !== message2) bubble.textContent = message2 ?? "";
       if (!message2) return;
-      if (bubble.textContent !== message2) bubble.textContent = message2;
       const half = bubble.offsetWidth / 2 + 6;
       const middle = button.offsetLeft + button.offsetWidth / 2;
       const above = button.offsetTop - bubble.offsetHeight - 6;
@@ -3028,6 +3030,7 @@ ${table}
           readOnly ? ownPlace[locale2] : ""
         );
       }
+      if (shownSeat) showName(buttons.includes(shownSeat) ? shownSeat : null);
       const key = root2.querySelector('.seat-swatch[data-kind="named"]')?.parentElement;
       if (key && !readOnly) {
         const named = Array.from(taken2.values()).some(Boolean);
@@ -4133,7 +4136,7 @@ ${table}
       operation: crypto.randomUUID(),
       email: inputs.email.value.trim(),
       nickname: name,
-      cabinPolicy: POLICY_VERSION
+      cabinPolicy: CABIN_DETAIL_POLICY
     };
     const id = generation;
     busy = true;

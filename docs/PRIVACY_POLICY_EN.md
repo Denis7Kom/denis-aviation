@@ -1,6 +1,6 @@
 # Privacy and notification policy
 
-Version 2.12 · effective from publication · Denis Aviation website (https://denis7kom.github.io/denis-aviation/)
+Version 2.13 · effective from publication · Denis Aviation website (https://denis7kom.github.io/denis-aviation/)
 
 This is the English text of [the Russian policy](PRIVACY_POLICY.md) of the same version. The page `privacy/` shows Russian to Russian readers and English to readers of the English and Italian site. A change is made in both texts at once (DA-FR-134).
 
@@ -49,9 +49,9 @@ Every notification is sent to all the channels you have turned on. The message c
 
 ## 5. Public ranking and the name on your seat
 
-The nickname, tier and confirmed flight hours of the three best passengers are shown on the booking page. The name or nickname on your ticket is visible to every visitor on your seat in the cabin scheme while the flight is open for booking. If you do not want to show your real name, enter a nickname. The owner can hide a passenger: they leave the top three and their seat has no name. If you do not want to take part, delete your data (section 7).
+The nickname, tier and confirmed flight hours of the three best passengers are shown on the booking page. Initials are visible on your seat. While the flight is open for booking, every visitor may see the full ticket name or nickname, seat number and cabin class on hover, focus or tap. If you do not want to show your real name, choose a nickname in your SkyClub profile before purchase. The owner can hide a passenger: they leave the top three and their seat has no name. If you do not want to take part, delete your data (section 7).
 
-After booking closes, only passengers with a valid ticket for the same flight can see its cabin until the flight ends. For tickets bought under version 2.12, the seat shows only the initials of the name or nickname on the ticket. Earlier tickets keep the choice made at purchase: a name or nickname is shown only if the passenger separately agreed; otherwise the seat is shown as occupied without a name.
+After booking closes, only passengers with a valid ticket for the same flight can see its cabin until the flight ends. New tickets bought under version 2.13 show initials on the seat; the full ticket name or nickname, seat number and cabin class are available on hover, focus or tap. This rule is accepted when obtaining the new ticket and does not change tickets already issued: for version 2.12 only initials are available after sales close; for earlier tickets the name or nickname is shown only with the separately given consent, otherwise the occupied seat remains unnamed.
 
 ## 6. Who processes the data and where
 
