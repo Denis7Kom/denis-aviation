@@ -205,3 +205,5 @@ Accessibility requirements DA-A11Y-01–10 and cases A11Y-01–10 extend DA-NFR-
 - #510: DA-SC-231 → DA-FR-178, 406 → TCS-OWNED-04. Code: `booking-service/passenger-cabin.js`, `src/booking/main.js`, `src/booking/seat-map.js`, `src/live-flight/main.js`; policy 2.11.
 
 - #499: TCS-GLASS-02, TCS-COLOUR-02 → tests/glass-hover.cjs; desktop and mobile Chromium fixture evidence; live acceptance pending.
+
+- #525: DA-FR-155, 334, 391 → TCS-TRACK-04/08 and TCS-LOGIC-08/14; `tests/credit-recovery.cjs` adds long failure, retry fairness, deletion guard and archived identity coverage.

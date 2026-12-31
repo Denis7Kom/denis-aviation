@@ -35,7 +35,7 @@ The endpoint uses the existing `passengers` right; the `open` flag is false for 
 current-flight and single-flight requests keep their response format. Deploy the Worker before serving
 the updated administrator page.
 
-Manual completion closes a flight and starts crediting immediately, including when its recorded arrival is still in the future. The recorded arrival determines the flight duration. The existing credit queue retries interrupted credits without duplicating them.
+Manual completion closes a flight and starts crediting immediately, including when its recorded arrival is still in the future. The recorded arrival determines the flight duration. The existing credit queue retries interrupted credits without duplicating them. After ten failures it retains the unfinished flight, rotates behind other pending flights or waits five minutes before retrying. Removal checks eligible tickets against journeys and restores previously discarded jobs before deleting the planner record. A completed flight whose planned and observed IDs differ retains the observed ID in `reservationFlights/{plannedId}.completedFlight`; this private association preserves subsequent account reconciliation and owner review. No existing earned or reversed journey is rewritten.
 
 ## Purchased cabin
 

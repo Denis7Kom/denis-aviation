@@ -157,3 +157,8 @@ Hangar and Routes draw in three dimensions, which the processor did here in plac
 - TCS-BOOK-11/13/14: a dimension-only fit calculation agrees with the full drawing for 224 cases across twelve cabin templates, widths, orientations and pointer sizes. A separate local comparison with the previous main (a24ff8c) returned identical SVG, seat data and dimensions in all 224 cases.
 - Unchanged seat refresh has zero DOM writes in the instrumented seat-button test; changed selection, occupied/named/free states, manifest and hangar modes, and newly built buttons are covered. This is a mock of the DOM writes, not a browser timing.
 - Local Node 24.24 geometry-only measurement, width 1326 px, 60 iterations after warmup, median: A321 1.95 → 0.93 ms, A388 3.48 → 1.63 ms, B748 3.10 → 1.28 ms. No browser DOM construction, GPU, frame timing or real phone is measured here. No new claim about first-render latency in production.
+
+## Issue #525 — completed-flight credit recovery (2026-12-31)
+
+- Local synthetic booking-world regression initially reproduced a lost credit after ten failed attempts, then passed after preserving the pending job. Another completed flight progressed; after the store recovered there was one credit, removal preserved the observed id, and owner reversal remained possible. A pre-upgrade discarded job was restored on removal.
+- Targeted `tests/credit-recovery.cjs`, `tests/network-tracker.cjs`, `tests/admin-gates-completion.cjs`, `tests/lost-flights.cjs`, `tests/flight-schedule.cjs`, and `tests/booking.cjs` are exercised locally. No production data was modified; live Worker deployment and real-account acceptance remain separate.

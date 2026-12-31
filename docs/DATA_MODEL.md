@@ -66,3 +66,7 @@ Owner refinements (2026-12-20): resolve actual reported type to one of twelve fa
 ## Issue #71 additive implementation
 
 The [migration record](../firestore-migrations/2026-12-20-issue-71.md) defines the implemented paths. The collector adds `blockOffAt`, `blockOnAt` and `timingReliable` to both the public projection and private history. Existing records without these fields cannot earn automatic credit. The Worker creates private `reservationUsers/{uid}/journeys/{flightId}` and append-only `ledger/{flightId}-{revision}` records, a private nickname document, and `reservationBookings/{reference}` for owner review lookup. Firestore client rules deny direct access to every reservation collection; the authorized Worker enforces account ownership and owner-only review. Data removal deletes the private journey, ledger, profile and reference records with the ticket. Public ranking is not part of this implementation.
+
+## Issue #525 — completed-flight association and queue recovery
+
+`reservationFlights/{plannedId}.completedFlight` retains the observed history id when the completed planner entry is removed; it is written atomically with removal. `flightTracker/credits` retains pending flights and an optional numeric `retryAt` cooldown following repeated failures. Both use existing private collections; no browser rule or migration change is required. Previously removed planner entries whose association was never retained cannot be reconstructed automatically.
