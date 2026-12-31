@@ -222,3 +222,7 @@ The three selected logbook buttons retain their visible action, route index and 
 ## Issue #571 — ticket guide numbering (2026-12-31)
 
 The three ordered purchase steps keep their native list, headings, translated descriptions and numbered visual discs. The CSS counter now belongs to a decorative child with `aria-hidden="true"`, rather than the list item. Source and built-page tests verify all three hidden discs and retained RU/EN/IT text. The isolated browser fixture verifies the disc size, counter and intact step text. This does not claim a manual screen-reader test. No booking logic or policy changes.
+
+## Issue #574 — type catalog and interactive hangar count (2026-12-31)
+
+The catalog contains 20 distinct owner-provided captions, while the renderer stores ten persistent models of which two are replaced and eight are selectable. The home tile explicitly names the catalog and its link says eight 3D models; the hangar heading describes the eight 3D models in all three languages. The regression checks count consistency with the real source arrays and rendered buttons. No aircraft data, route history, renderer logic or geometry changes, and no claim that the 20 captions are independently verified flights.

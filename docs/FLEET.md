@@ -21,6 +21,8 @@ Source: [src/data/aircraft.js](../src/data/aircraft.js) at baseline 3.11.1 / 604
 
 Models 2 and 4 have left the choice in the hangar on 2026-12-29 and stay for the flight log; `next` names the model shown instead.
 
+The home page type catalog (DA-FR-261) lists 20 owner-provided aircraft-type captions from `src/data/hangar-types.js`. It is not a count of aircraft actually flown or of selectable 3D models. The interactive hangar (DA-FR-350) shows eight currently selectable 3D models: ten persistent renderer entries, minus the two replaced models above. The home link and hangar heading distinguish these counts in RU/EN/IT.
+
 Existing indices are persistent flight-log references: append new renderer models instead of reordering them. Preserve the existing geometry and renderer invariants in [architecture](architecture.md).
 
 ## References of the models

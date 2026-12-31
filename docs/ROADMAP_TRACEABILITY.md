@@ -237,3 +237,5 @@ Accessibility requirements DA-A11Y-01–10 and cases A11Y-01–10 extend DA-NFR-
 - #568: DA-FR-004, DA-A11Y-01/06/10 → A11Y-01/06/10, `tests/routes.cjs`; distinguish selected route action names using their existing localized city-pair text.
 
 - #571: DA-A11Y-01/06/10 → A11Y-01/06/10, `tests/site-guide.cjs`, `scripts/browser-smoke.mjs`; decorative purchase guide numbering is excluded from assistive technology, preserving the ordered list.
+
+- #574: DA-FR-261/350 → TCS-HOME-01, TCS-HANGAR-07; `tests/home-explore.cjs` distinguishes the type catalog from selectable 3D models and checks both source counts.
