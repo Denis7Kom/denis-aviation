@@ -3,6 +3,7 @@ import { flightTime } from '../data/airframe-words.js';
 import { manualArrivalWindow } from '../flight-lifecycle/manual-arrival.js';
 import { confirm } from './confirm.js';
 import { language, note } from './copy.js';
+import { creditStatusButton, creditStatusText } from './credit-status.js';
 
 const text = {
   ru: {
@@ -237,7 +238,18 @@ const element = (tag, className, content) => {
 };
 
 // «Мои рейсы»: the owner's flight planner (DA-UC-48, DA-UC-49).
-export function createSchedule(card, send, { showAboard, canSeeAboard, prepare, changed }) {
+export function createSchedule(
+  card,
+  send,
+  {
+    showAboard,
+    canSeeAboard,
+    prepare,
+    changed,
+    readCreditProgress,
+    canSeeCreditProgress = () => false,
+  },
+) {
   const find = (name) => card.querySelector('[data-schedule-' + name + ']');
   const [form, list, add, status, back] = ['form', 'list', 'add', 'status', 'back'].map(find);
   const field = form.elements;
@@ -245,6 +257,7 @@ export function createSchedule(card, send, { showAboard, canSeeAboard, prepare, 
   let editing = '';
   // Grows with every answer of the service, so that an older list never replaces a newer one.
   let version = 0;
+  const creditResults = new Map();
   field.aircraft.append(
     ...Object.entries(aircraftTypes).map(([code, name]) => new Option(name + ' · ' + code, code)),
   );
@@ -404,6 +417,30 @@ export function createSchedule(card, send, { showAboard, canSeeAboard, prepare, 
     field[empty ?? 'date'].focus({ preventScroll: true });
   }
 
+  // Credit checks are deliberately on demand, not part of the one-minute planner refresh.
+  function updateCreditRow(id) {
+    const row = [...list.children].find((item) => item.dataset.flight === id);
+    const target = row?.querySelector('[data-credit-progress]');
+    if (target) target.textContent = creditStatusText(creditResults.get(id), language());
+  }
+
+  async function checkCredit(flight) {
+    if (!canSeeCreditProgress() || !readCreditProgress || flight.status !== 'completed') return;
+    if (creditResults.get(flight.id)?.loading) return;
+    const entry = { loading: true };
+    creditResults.set(flight.id, entry);
+    updateCreditRow(flight.id);
+    try {
+      entry.data = await readCreditProgress(flight.id);
+    } catch {
+      entry.data = null;
+    } finally {
+      entry.loading = false;
+      if (creditResults.get(flight.id) === entry && canSeeCreditProgress())
+        updateCreditRow(flight.id);
+    }
+  }
+
   const act = {
     edit: open,
     onward({ arrival, aircraft, airframe, arrivesAt }) {
@@ -423,7 +460,11 @@ export function createSchedule(card, send, { showAboard, canSeeAboard, prepare, 
     complete: async (flight) => {
       const answer = await warn('completion', flight);
       const landed = answer?.time ? { blockOnAt: answer.time } : {};
-      return answer && run('end', { id: flight.id, status: 'completed', ...landed }, 'saved');
+      if (!answer) return false;
+      const saved = await run('end', { id: flight.id, status: 'completed', ...landed }, 'saved');
+      const completed = saved && flights.find(({ id }) => id === flight.id);
+      if (completed) void checkCredit(completed);
+      return saved;
     },
     remove: async (flight) =>
       (await warn('removal', flight)) && run('remove', { id: flight.id }, 'saved'),
@@ -438,14 +479,16 @@ export function createSchedule(card, send, { showAboard, canSeeAboard, prepare, 
   }
 
   function button(name, flight, labels) {
-    const node = element('button', 'button', labels[name]);
+    const label = name === 'credit' ? creditStatusButton(language()) : labels[name];
+    const node = element('button', 'button', label);
     node.type = 'button';
     node.dataset.action = name;
     const route = flight.departure + ' → ' + flight.arrival;
-    node.setAttribute('aria-label', labels[name] + ': ' + route);
+    node.setAttribute('aria-label', label + ': ' + route);
     node.addEventListener('click', async () => {
       if (name === 'aboard') return showAboard(flight.id);
       if (name === 'prepare') return prepare(flight.id, node);
+      if (name === 'credit') return checkCredit(flight);
       if ((await act[name](flight)) && !add.hidden) add.focus();
     });
     return node;
@@ -461,6 +504,9 @@ export function createSchedule(card, send, { showAboard, canSeeAboard, prepare, 
     });
     const coming = flights.filter((flight) => !finished(flight));
     const past = flights.filter(finished).reverse();
+    for (const id of creditResults.keys())
+      if (!past.some((flight) => flight.id === id && flight.status === 'completed'))
+        creditResults.delete(id);
     list.replaceChildren(
       ...[...coming, ...past].map((flight) => {
         const { departsAt, departure, arrival, aircraft, callsign, status: state } = flight;
@@ -471,12 +517,21 @@ export function createSchedule(card, send, { showAboard, canSeeAboard, prepare, 
         const before = flightBefore(flight, flights);
         const extra = [aircraftName(aircraft), flight.registration, callsign, flight.note];
         const buttons = element('div', 'admin-buttons', '');
+        const credit = state === 'completed' && canSeeCreditProgress();
         const names = [
+          ...(credit ? ['credit'] : []),
           ...actionsOf[state].filter(allowed(flight)),
           ...(flight.tickets && canSeeAboard() ? ['aboard'] : []),
         ];
         buttons.append(...names.map((name) => button(name, flight, labels)));
         const sold = flight.tickets ? `${labels.tickets}: ${flight.tickets}` : '';
+        const progress = credit
+          ? element('span', 'plan-type', creditStatusText(creditResults.get(flight.id), language()))
+          : null;
+        if (progress) {
+          progress.dataset.creditProgress = '';
+          progress.setAttribute('role', 'status');
+        }
         row.append(
           element('span', 'plan-time', when),
           element('span', 'plan-state', labels[state]),
@@ -495,6 +550,7 @@ export function createSchedule(card, send, { showAboard, canSeeAboard, prepare, 
               ]
             : []),
           ...(sold ? [element('strong', 'plan-tickets', sold)] : []),
+          ...(progress ? [progress] : []),
           buttons,
         );
         return row;
@@ -522,6 +578,7 @@ export function createSchedule(card, send, { showAboard, canSeeAboard, prepare, 
     render,
     plan,
     wait() {
+      creditResults.clear();
       flights = [];
       close();
       note(status, 'loading');
