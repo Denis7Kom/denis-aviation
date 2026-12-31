@@ -101,13 +101,26 @@ export function firestore({ project, token, endpoint = 'https://firestore.google
       } while (pageToken);
       return documents;
     },
-    // Documents of a collection whose field has one of the values, at most 200.
-    async findDocuments(collectionId, field, values) {
+    // Documents matching one of the values; optional deterministic document-name pagination.
+    async findDocuments(collectionId, field, values, page) {
       const rows = await request(':runQuery', {
         structuredQuery: {
           from: [{ collectionId }],
           where: { fieldFilter: { field: { fieldPath: field }, op: 'IN', value: value(values) } },
-          limit: 200,
+          limit: page?.limit ?? 200,
+          ...(page
+            ? {
+                orderBy: [{ field: { fieldPath: '__name__' }, direction: 'ASCENDING' }],
+                ...(page.after
+                  ? {
+                      startAt: {
+                        values: [{ referenceValue: name + '/' + collectionId + '/' + page.after }],
+                        before: false,
+                      },
+                    }
+                  : {}),
+              }
+            : {}),
         },
       });
       return rows

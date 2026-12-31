@@ -130,11 +130,35 @@ export function cancelSale(tx, { uid, ticket, seat }, now) {
   ];
 }
 
+// Flight is indexed; split IN queries at Firestore's 30-disjunction limit.
+// Missing cancelled flags are active (legacy bookings). A document-name cursor also works
+// if the preceding booking has been removed. Each group needs at most limit active rows.
+export async function readBookingRows(store, flightIds, { after = '', limit = Infinity } = {}) {
+  const ids = [...new Set(flightIds)].filter(Boolean);
+  const rows = [];
+  for (let start = 0; start < ids.length; start += 30) {
+    const group = ids.slice(start, start + 30);
+    let cursor = after;
+    let count = 0;
+    while (count < limit) {
+      const size = Math.min(100, limit - count);
+      const page = await store.findDocuments('reservationBookings', 'flight', group, {
+        after: cursor,
+        limit: size,
+      });
+      const active = page.filter(({ cancelled }) => !cancelled);
+      rows.push(...active);
+      count += active.length;
+      if (page.length < size) break;
+      cursor = page.at(-1).id;
+    }
+  }
+  return rows.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0)).slice(0, limit);
+}
+
 // The planner and manifest count only active booking references with an existing valid ticket.
 export async function* readIndexedTickets(store, flightIds) {
-  const bookings = (await store.listDocuments('reservationBookings')).filter(
-    (booking) => flightIds.has(booking.flight) && !booking.cancelled,
-  );
+  const bookings = await readBookingRows(store, flightIds.keys());
   for (let start = 0; start < bookings.length; start += 100) {
     const batch = bookings.slice(start, start + 100);
     const paths = batch.map(({ uid, id }) => ticketPath(uid, id));

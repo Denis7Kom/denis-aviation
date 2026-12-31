@@ -3,6 +3,7 @@ import { FLEET_PATH, aircraftOf, airframeId } from './fleet.js';
 import { nauticalMiles, nightTime } from './night.js';
 import { SCHEDULE_PATH, ScheduleError, listed } from './schedule.js';
 import { CREDITS_PATH, queuedFlights } from './tracker.js';
+import { readBookingRows } from './prebooking.js';
 
 // The structured log of completed flights (DA-FR-209 to 212). It is one document; a small second
 // one remembers the last flight, so that a minute without a landing does not read the whole log.
@@ -51,12 +52,14 @@ export async function settleLog({ store, now }) {
     ? await Promise.all(fresh.map(async (id) => ({ ...(await store.get(HISTORY + '/' + id)), id })))
     : await store.listDocuments(HISTORY);
   const completed = records.filter(({ status }) => status === 'completed');
-  const [schedule, fleet, bookings] = await Promise.all([
-    store.get(SCHEDULE_PATH),
-    store.get(FLEET_PATH),
-    completed.length ? store.listDocuments('reservationBookings') : [],
+  const [schedule, fleet] = await Promise.all([store.get(SCHEDULE_PATH), store.get(FLEET_PATH)]);
+  const flights = listed(schedule);
+  const ids = completed.flatMap(({ id }) => [
+    id,
+    flights.find((item) => item.id === id || item.flight === id)?.id,
   ]);
-  const facts = { flights: listed(schedule), aircraft: aircraftOf(fleet), bookings };
+  const bookings = await readBookingRows(store, ids);
+  const facts = { flights, aircraft: aircraftOf(fleet), bookings };
   const added = completed.map((flight) => entry(flight, facts));
   return store.transaction(async (tx) => {
     const [log, current] = await tx.get(LOG_PATH, STATE_PATH);

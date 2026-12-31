@@ -23,11 +23,21 @@ const assert = require('node:assert/strict');
   ]);
   let scans = 0;
   let batches = 0;
+  let queries = 0;
   const store = {
     get: async (path) => rows.get(path) ?? null,
     getAll: async (paths) => {
       batches++;
       return paths.map((path) => rows.get(path) ?? null);
+    },
+    findDocuments: async (path, field, values, { after = '', limit = 200 } = {}) => {
+      queries++;
+      return [...rows]
+        .filter(([key]) => key.startsWith(path + '/'))
+        .map(([key, value]) => ({ id: key.slice(path.length + 1), ...value }))
+        .filter((row) => values.includes(row[field]) && row.id > after)
+        .sort((a, b) => (a.id < b.id ? -1 : 1))
+        .slice(0, limit);
     },
     listDocuments: async (path) => {
       if (path === 'reservationBookings') scans++;
@@ -115,7 +125,7 @@ const assert = require('node:assert/strict');
   rows.set('reservationBookings/outdated', { uid: 'eve', flight: upcoming.id });
   rows.set('reservationUsers/eve/tickets/outdated', { seat: '4A', status: 'cancelled' });
 
-  scans = batches = 0;
+  scans = batches = queries = 0;
   const result = await call('owner', 'GET', overview);
   assert.equal(result.status, 200);
   const manifests = result.data.manifests;
@@ -137,7 +147,8 @@ const assert = require('node:assert/strict');
     manifests.map(({ rows }) => rows.map(({ passenger }) => passenger)),
     [['Alice A.', 'Bob B.'], [], ['Eve']],
   );
-  assert.equal(scans, 1, 'a single booking scan for the whole overview');
+  assert.equal(scans, 0, 'no scan of booking history');
+  assert.equal(queries, 1, 'a single indexed query for the whole overview');
   assert.equal(batches, 1, 'ticket documents are read together');
 
   const schedule = await call('owner', 'GET', '', '/admin/schedule');

@@ -52,3 +52,7 @@ The scheduler attempts the VATSIM feed and tracker, then reconciles the planner 
 ## Stable passenger identity (#531)
 
 The reservation transaction sets the profile name on the first successful own-ticket purchase, if missing. The chosen or existing name is used in the ticket snapshot and private seat record. A subsequent conflicting submitted name is refused with `409 profileName`; the client reloads the account. `POST /account/profile` with `{ action: "rename", nickname }` explicitly changes the public profile and future tickets. The former unflagged implicit request may only confirm an identical existing name. Previously issued ticket names, contacts and credits are not rewritten. Existing operation fingerprints remain valid for retries after renaming.
+
+## Indexed booking reads (#535)
+
+The manifest, planner ticket counts, flight log and completion-credit jobs query the indexed booking `flight` field rather than listing the historical collection. A query covers at most 30 distinct flight IDs, with a document-name cursor and up to 100 results per page. Missing cancellation flags remain active. The minute credit job reads up to four active references per group (three to process and one lookahead), preserving ordering, retries and the continuation cursor. Manual completion still attempts every eligible reference. No new composite index or paid service is introduced. Actual Firestore consumption depends on matching pages, cancellation density and the number of aliases; measure usage separately after deployment.

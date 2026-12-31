@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { bookingApi } from '../../booking-service/worker.js';
 import { firestore } from '../../booking-service/firestore.js';
 import { retryDirtyRankings } from '../../booking-service/ranking.js';
+import { readBookingRows } from '../../booking-service/prebooking.js';
 import { doc, setDoc } from 'firebase/firestore';
 import { announceChanges } from '../../telegram-notifier/change-notices.js';
 import d1 from '../helpers/memory-d1.cjs';
@@ -208,5 +209,35 @@ export async function assertBookingTransactions(environment, project, host) {
   assert.ok(
     (await call('/account', 'carla')).data.tickets.every(({ status }) => status === 'cancelled'),
   );
+  // REST IN query with document-name cursor, missing cancellation flags and more than 200 rows.
+  const aliases = Array.from({ length: 31 }, (_, index) => 'indexed-test-' + index);
+  const referenceAt = (index) => 'indexed-' + String(index).padStart(4, '0');
+  await store.transaction(async (tx) => ({
+    result: null,
+    writes: Array.from({ length: 280 }, (_, index) =>
+      tx.create('reservationBookings/' + referenceAt(index), {
+        uid: 'synthetic-query',
+        flight: aliases[index < 250 ? 0 : (index % 30) + 1],
+        ...(index < 10 ? { cancelled: true } : {}),
+      }),
+    ),
+  }));
+  const indexed = await readBookingRows(store, aliases);
+  assert.equal(indexed.length, 270);
+  assert.deepEqual(
+    indexed.map(({ id }) => id),
+    Array.from({ length: 270 }, (_, i) => referenceAt(i + 10)),
+  );
+  await store.transaction(async (tx) => ({
+    result: null,
+    writes: [tx.delete('reservationBookings/' + referenceAt(215))],
+  }));
+  assert.deepEqual(
+    (await readBookingRows(store, aliases, { after: referenceAt(215), limit: 4 })).map(
+      ({ id }) => id,
+    ),
+    [216, 217, 218, 219].map(referenceAt),
+  );
+  console.log('PASS: real Firestore indexed query, multi-page results and deleted cursor');
   console.log('PASS: real Firestore transaction race, retry, private ticket and data removal');
 }

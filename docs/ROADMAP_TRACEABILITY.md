@@ -213,3 +213,5 @@ Accessibility requirements DA-A11Y-01–10 and cases A11Y-01–10 extend DA-NFR-
 - #530: DA-FR-115, 155 → TCS-LOYAL-06 and `tests/ranking-consistency.cjs`; Firestore booking transaction fixture covers the indexed dirty-marker retry.
 
 - #531: DA-FR-111, 176 → TCS-BOOK-17 and `tests/stable-skyclub-name.cjs`; explicit profile rename, stable account identity and retry of already issued tickets.
+
+- #535: DA-FR-155, 188–195, 209–212, 391 → `tests/booking-index-queries.cjs`, `tests/admin-manifest.cjs`, `tests/network-tracker.cjs`, and the isolated Firestore transaction suite. Verify targeted indexed reads, pagination, cancellation semantics and unchanged credit and log behavior.

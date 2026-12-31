@@ -174,3 +174,7 @@ Local synthetic regression initially reproduced a stale projection during a conc
 ## Issue #531 — stable passenger name (2026-12-31)
 
 Local synthetic regression initially showed that the first reservation had no durable profile name. The new implementation gives one established name per account, rejects an implicit change, permits an explicit profile rename, preserves ticket snapshots and credited duration, and recovers a successful earlier booking after a rename. Racing first reservations with different names cannot establish two identities. The pinned real Firestore emulator suite passed including first booking profile establishment and refusal of implicit rename. Real-account production acceptance and deployment remain separate.
+
+## Issue #535 — indexed booking lookups (2026-12-31)
+
+The synthetic fixture contains 400 target booking references across 32 flight IDs and 1,000 unrelated booking references. The targeted query returns exactly the active target references (more than 200), never scans unrelated booking history, handles cancelled-only pages, duplicate flight IDs and a deleted cursor, and preserves three-reference credit batches and log passenger counts. Existing owner manifest and credit-recovery cases pass. The pinned real Firestore emulator passed a 280-record REST query fixture including 31 target IDs, more than 200 results, missing cancellation markers and a deleted cursor. Real production read counts and Worker deployment have not been verified.
