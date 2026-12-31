@@ -88,9 +88,9 @@ const { bookingWorld } = require('./helpers/booking-world.cjs');
   const flightsPage = readFileSync('flights/index.html', 'utf8');
   assert.match(accountPage, /data-account-name-form/);
   assert.match(accountPage, /name="nickname" autocomplete="nickname" maxlength="60" required/);
-  assert.match(accountPage, /account-page\.js\?v=531/);
+  assert.match(accountPage, /account-page\.js\?v=skyclub-2/);
   assert.match(flightsPage, /aria-describedby="booking-name-note"/);
-  assert.match(flightsPage, /booking-page\.js\?v=531/);
+  assert.match(flightsPage, /booking-page\.js\?v=skyclub-2/);
   assert.doesNotMatch(readFileSync('src/booking/main.js', 'utf8'), /rememberName/);
   console.log(
     'PASS: stable own-ticket identity, explicit rename, immutable issued tickets and safe replay',

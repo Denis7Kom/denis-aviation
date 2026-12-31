@@ -376,10 +376,10 @@ ${navigation(page, root)}
       .replace(
         'style.css?v=cmel-links-96',
         page === 'account' || page === 'admin'
-          ? 'style.css?v=cabin-account'
+          ? 'style.css?v=skyclub-account'
           : page === 'home' || page === 'flights'
-            ? 'style.css?v=cabin-booking'
-            : 'style.css?v=cabin-shared',
+            ? 'style.css?v=skyclub-booking'
+            : 'style.css?v=skyclub-shared',
       );
     const parts = partsOf(page);
     if (!resources[page])

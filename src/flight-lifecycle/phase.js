@@ -234,6 +234,9 @@ export function stepFlight(current, observation, sample, now, allocateId) {
   if (!matched && phase === 'unknown') return current;
   if (turnaround && phase !== 'gate') return current;
   const parked = phase === 'parked';
+  const airborneObservedAt =
+    (matched && current.airborneObservedAt) ||
+    (!sample.onGround && isAirborne(phase) ? sample.time : 0);
   const moving = phase === 'pushback' || phase === 'taxiOut';
   const blockOffAt = matched
     ? current.blockOffAt || (moving ? sample.time : 0)
@@ -277,6 +280,7 @@ export function stepFlight(current, observation, sample, now, allocateId) {
       airportDistance(data.arrival, sample) <= 4,
     ),
     blockOffAt,
+    ...(airborneObservedAt ? { airborneObservedAt } : {}),
     blockOnAt: parked ? sample.time : 0,
     timingReliable,
     ...(landingRate ? { landingRate } : {}),

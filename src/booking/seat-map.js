@@ -1,3 +1,4 @@
+import { skyclubSeatPrice } from '../data/skyclub-economy.js';
 import { drawDeck } from './aircraft-drawing.js';
 import { seatMark } from './seat-art.js';
 import { initials } from '../data/passenger-initials.ts';
@@ -198,15 +199,19 @@ function swatch(kind) {
   return element;
 }
 
-function drawLegend(layout, locale) {
+function drawLegend(layout, locale, minutes = 0, discount = 0) {
   const list = node('ul', 'seat-legend');
-  for (const { kind, name, about, price: cost } of seatLegend(layout, locale)) {
+  for (const [index, { kind, name, about, price: cost }] of seatLegend(layout, locale).entries()) {
+    const sold = minutes ? seatsOf({ sections: [layout.sections[index]] }) : [];
+    const amounts = sold.map((seat) => skyclubSeatPrice(seat, minutes, discount).sm);
+    const low = amounts.length ? Math.min(...amounts) : 0;
+    const high = amounts.length ? Math.max(...amounts) : 0;
     const item = node('li');
     item.append(
       swatch(kind),
       node('b', '', name),
-      node('strong', '', cost),
-      node('small', '', about),
+      node('strong', '', minutes ? (low === high ? low : low + '–' + high) + ' SM' : cost),
+      node('small', '', minutes ? about.split(',')[0] : about),
     );
     list.append(item);
   }
@@ -220,7 +225,7 @@ const FOLD = { duration: 380, easing: 'ease-in-out' };
 
 const ownPlace = { ru: 'Ваше место', en: 'Your seat', it: 'Il tuo posto' };
 
-function drawKey(layout, locale, manifest, view, readOnly) {
+function drawKey(layout, locale, manifest, view, readOnly, minutes = 0, discount = 0) {
   const text = labels[locale];
   const rooms = new Set(layout.decks.flatMap(({ plan }) => plan.flatMap(({ room }) => room ?? [])));
   const seats = seatsOf(layout);
@@ -266,7 +271,10 @@ function drawKey(layout, locale, manifest, view, readOnly) {
       badge.innerHTML = `<svg viewBox="0 0 9.4 9.6">${seatMark(id)}</svg>`;
     }
     const factor = Math.min(...own.map(fareFactor));
-    item.append(badge, node('span', '', text.marks[id] + ' ' + price([factor], locale)));
+    const amount = minutes
+      ? Math.min(...own.map((seat) => skyclubSeatPrice(seat, minutes, discount).sm)) + ' SM'
+      : price([factor], locale);
+    item.append(badge, node('span', '', text.marks[id] + ' ' + amount));
     list.append(item);
   }
   return list;
@@ -324,6 +332,8 @@ export function createSeatMap(root, choose, { manifest = false, view = false } =
   let readOnly = false;
 
   let deck = '';
+  let minutes = 0;
+  let discount = 0;
   let bubble = null;
   let viewport = null;
   let drawnWidth = 0;
@@ -380,7 +390,9 @@ export function createSeatMap(root, choose, { manifest = false, view = false } =
         text.seat + ' ' + seat.id,
         facts.cabin,
         facts.place,
-        ...(!manifest && !readOnly ? [facts.price] : []),
+        ...(!manifest && !readOnly
+          ? [minutes ? skyclubSeatPrice(seat, minutes, discount).sm + ' SM' : facts.price]
+          : []),
       ]
         .filter(Boolean)
         .join(', ');
@@ -632,11 +644,28 @@ export function createSeatMap(root, choose, { manifest = false, view = false } =
       drawAircraft();
     },
     // Seats are drawn again only for another aircraft or language.
-    show(nextLayout, nextTaken, nextChosen, nextLocale, flight = '', cabinView = false) {
+    show(
+      nextLayout,
+      nextTaken,
+      nextChosen,
+      nextLocale,
+      flight = '',
+      cabinView = false,
+      plannedMinutes = 0,
+      statusDiscount = 0,
+    ) {
       const state = nextLayout
-        ? nextLayout.family + nextLayout.engines + nextLocale + cabinView
+        ? nextLayout.family +
+          nextLayout.engines +
+          nextLocale +
+          cabinView +
+          plannedMinutes +
+          ':' +
+          statusDiscount
         : '';
       readOnly = cabinView;
+      minutes = plannedMinutes;
+      discount = statusDiscount;
       root.toggleAttribute('data-cabin-view', readOnly);
       const moved = nextChosen && nextChosen !== chosen;
       layout = nextLayout;
@@ -663,9 +692,9 @@ export function createSeatMap(root, choose, { manifest = false, view = false } =
         viewport = node('div', 'aircraft-viewport');
         viewport.setAttribute('role', 'region');
         viewport.setAttribute('aria-label', labels[locale].scheme);
-        if (!manifest && !readOnly) root.append(drawLegend(layout, locale));
+        if (!manifest && !readOnly) root.append(drawLegend(layout, locale, minutes, discount));
         if (layout.decks.length > 1) root.append(drawDecks());
-        root.append(viewport, drawKey(layout, locale, manifest, view, readOnly));
+        root.append(viewport, drawKey(layout, locale, manifest, view, readOnly, minutes, discount));
         // The administrator starts on the deck where somebody sits.
         const busy =
           manifest && layout.decks.find((item) => deckSeats(item).some(({ id }) => taken.has(id)));

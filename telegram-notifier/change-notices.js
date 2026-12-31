@@ -83,7 +83,7 @@ async function changeOf(token, booking, fetcher) {
     return { kind: 'time', detail: { ...about, ...now(ticket), aircraft: ticket.aircraft } };
   }
   const reason = ticket.cancelReason;
-  if (['flight', 'admin'].includes(reason)) {
+  if (['flight', 'admin', 'passenger'].includes(reason)) {
     const { seat, cabin } = ticket;
     return { kind: 'cancelled', detail: { ...about, callsign, seat, cabin, reason } };
   }

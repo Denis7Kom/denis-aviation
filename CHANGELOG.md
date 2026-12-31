@@ -2,6 +2,10 @@
 
 The complete list of changes of each version, with its pull requests, is in [GitHub Releases](https://github.com/Denis7Kom/denis-aviation/releases). This file tells in short what each published version brought. Versions are published automatically; a patch without a visible change is only in Releases.
 
+## Unreleased
+
+- SkyClub 2.0 adds XP, unlimited levels, SkyMiles that do not expire, an opt-in ranking with time and metric filters, and virtual seat purchases with a takeoff charge and pre-takeoff refund. The Worker flags control the rollout.
+
 ## 4.24.x — 2026-12-28
 
 - Fixed: the callsign and the status of the flight no longer cover the site header while the page scrolls (#303).

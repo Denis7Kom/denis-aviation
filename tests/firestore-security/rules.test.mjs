@@ -101,6 +101,19 @@ async function create(ref, data) {
 try {
   await assertBookingTransactions(environment, projectId, emulator);
   await environment.clearFirestore();
+  for (const [collection, id] of [
+    ['reservationUsers/alice/wallet', 'current'],
+    ['reservationUsers/alice/walletEvents', 'opening'],
+    ['reservationUsers/alice/holds', 'hold'],
+    ['skyclubPending', 'hold'],
+    ['bookingMaintenance', 'skyclubSettlement'],
+  ]) {
+    for (const db of [alice, bob, admin, guest]) {
+      await assertFails(getDoc(doc(db, collection, id)));
+      await assertFails(setDoc(doc(db, collection, id), { sm: 999 }));
+    }
+  }
+
   await assertLifecyclePolicies(admin, alice, guest);
   await environment.clearFirestore();
   await environment.withSecurityRulesDisabled(async (context) => {

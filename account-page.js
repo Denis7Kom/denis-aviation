@@ -1032,6 +1032,488 @@
     return Math.round(durationMs / 36e5 * POINTS_PER_HOUR);
   }
 
+  // src/data/skyclub-economy.js
+  var XP_PER_LEVEL = 300;
+  var skyclubStatuses = [
+    { status: "Explorer", firstLevel: 1, discountPercent: 0 },
+    { status: "Bronze", firstLevel: 4, discountPercent: 5 },
+    { status: "Silver", firstLevel: 7, discountPercent: 10 },
+    { status: "Gold", firstLevel: 11, discountPercent: 15 },
+    { status: "Platinum", firstLevel: 16, discountPercent: 20 },
+    { status: "Diamond", firstLevel: 22, discountPercent: 25 },
+    { status: "Legend", firstLevel: 30, discountPercent: 30 }
+  ];
+
+  // src/data/skyclub-words.js
+  var skyclubWords = {
+    ru: {
+      available: "Доступно",
+      reserved: "В резерве",
+      price: "Резерв при бронировании",
+      discount: "Скидка",
+      reserve: "Забронировать",
+      refund: "До вылета можно вернуть весь резерв.",
+      points: "SkyMiles и XP бессрочны. За завершённый рейс: 100 SM за час и 100 XP + 50 XP за час.",
+      period: "Период",
+      metric: "Показатель",
+      all: "За всё время",
+      month: "Текущий месяц",
+      year: "Текущий год",
+      hours: "Часы полёта",
+      flights: "Завершённые рейсы",
+      xp: "XP",
+      next: "до LVL",
+      join: "Показывать мои часы, рейсы и XP в публичном рейтинге",
+      cancel: "Отменить бронь",
+      confirmCancel: "Подтвердить отмену и вернуть резерв",
+      seat: "Выбрать другое место",
+      accept: "Принять предложенное место",
+      refunded: "Возвращено",
+      confirmSeat: "Подтвердить смену места",
+      difference: "Изменение резерва",
+      changed: "Цена изменилась. Проверьте обновлённую сумму.",
+      insufficient: "Недостаточно SkyMiles.",
+      failed: "Действие недоступно. Проверьте состояние рейса."
+    },
+    en: {
+      available: "Available",
+      reserved: "Reserved",
+      price: "Reserved at booking",
+      discount: "Discount",
+      reserve: "Reserve",
+      refund: "Cancel before takeoff to get the full reserve back.",
+      points: "SkyMiles and XP never expire. For a completed flight: 100 SM per hour and 100 XP + 50 XP per hour.",
+      period: "Period",
+      metric: "Metric",
+      all: "All time",
+      month: "This month",
+      year: "This year",
+      hours: "Flight hours",
+      flights: "Completed flights",
+      xp: "XP",
+      next: "to LVL",
+      join: "Show my hours, flights and XP in the public ranking",
+      cancel: "Cancel booking",
+      confirmCancel: "Confirm cancellation and release the reserve",
+      seat: "Choose another seat",
+      accept: "Accept the offered seat",
+      refunded: "Returned",
+      confirmSeat: "Confirm the seat change",
+      difference: "Change to reserve",
+      changed: "The price changed. Check the updated total.",
+      insufficient: "Not enough SkyMiles.",
+      failed: "Action unavailable. Check the flight status."
+    },
+    it: {
+      available: "Disponibili",
+      reserved: "In riserva",
+      price: "Riserva alla prenotazione",
+      discount: "Sconto",
+      reserve: "Prenota",
+      refund: "Annulla prima del decollo per recuperare tutta la riserva.",
+      points: "SkyMiles e XP non scadono. Per un volo completato: 100 SM all’ora e 100 XP + 50 XP all’ora.",
+      period: "Periodo",
+      metric: "Metrica",
+      all: "Da sempre",
+      month: "Questo mese",
+      year: "Quest’anno",
+      hours: "Ore di volo",
+      flights: "Voli completati",
+      xp: "XP",
+      next: "al LVL",
+      join: "Mostra le mie ore, i voli e gli XP nella classifica pubblica",
+      cancel: "Annulla la prenotazione",
+      confirmCancel: "Conferma l’annullamento e sblocca la riserva",
+      seat: "Scegli un altro posto",
+      accept: "Accetta il posto proposto",
+      refunded: "Restituiti",
+      confirmSeat: "Conferma il cambio di posto",
+      difference: "Variazione della riserva",
+      changed: "Il prezzo è cambiato. Controlla il totale.",
+      insufficient: "SkyMiles insufficienti.",
+      failed: "Azione non disponibile. Controlla lo stato del volo."
+    }
+  };
+
+  // src/data/cabin-layouts.js
+  var room = (left, centre, right, door) => ({ room: [left, centre, right], door: Boolean(door) });
+  var part = (cabin, from, to, letters, cut = {}) => ({ cabin, from, to, letters, cut });
+  var wall = { wall: true };
+  var layouts = [
+    {
+      family: "E190",
+      codes: "E170 E75S E75L E190 E195 E290 E295 BCS1 BCS3 CRJ1 CRJ2 CRJ7 CRJ9 CRJX C120 C140 C150 C152 C162 C170 C172 C72R C175 C177 C77R C180 C182 C82R C82S C82T C185 C195 C205 C206 T206 C207 C210 P210 T210 C240 COL3 COL4 C303 C310 C320 C335 C336 C337 P337 C340 C402 C404 C411 C414 C421 C425 C441 C208 F406 C02T C04T C06T C07T C10T C14T C21T C500 C501 C510 C525 C25A C25B C25C C25M C526 C550 C551 C55B C560 C56X C650 C680 C68A C700 C750",
+      exits: [11],
+      quiet: [6, 7],
+      decks: [
+        {
+          deck: "main",
+          plan: [
+            room("wc", null, "galley", true),
+            part("economy", 1, 25, "AC/DF"),
+            room("galley", null, "wc", true)
+          ]
+        }
+      ]
+    },
+    {
+      family: "B737",
+      codes: "B731 B732 B733 B734 B735 B736 B737 B37M",
+      exits: [10],
+      quiet: [6, 7],
+      decks: [
+        {
+          deck: "main",
+          plan: [
+            room("wc", null, "galley", true),
+            part("economy", 1, 21, "ABC/DEF"),
+            room("wc", null, "wc", true)
+          ]
+        }
+      ]
+    },
+    {
+      family: "B737-900",
+      // The Boeing 757 has the same fuselage in width.
+      codes: "B738 B739 B38M B39M B3XM B752 B753",
+      exits: [17, 18, 27],
+      quiet: [11, 12],
+      decks: [
+        {
+          deck: "main",
+          plan: [
+            room("wc", null, "galley", true),
+            part("economy", 1, 36, "ABC/DEF", { 27: "BC/DE", 36: "BC/DE" }),
+            room("wc", null, "wc", true)
+          ]
+        }
+      ]
+    },
+    {
+      family: "A320",
+      codes: "A318 A319 A320 A19N A20N",
+      exits: [12, 13],
+      quiet: [7, 8],
+      decks: [
+        {
+          deck: "main",
+          plan: [
+            room("wc", null, "galley", true),
+            part("economy", 1, 30, "ABC/DEF"),
+            room("wc", null, "wc", true)
+          ]
+        }
+      ]
+    },
+    {
+      family: "A321",
+      codes: "A321 A21N",
+      exits: [8, 21],
+      quiet: [13, 14],
+      decks: [
+        {
+          deck: "main",
+          plan: [
+            room("wc", null, "galley", true),
+            part("business", 1, 4, "AB/EF"),
+            wall,
+            part("economy", 6, 33, "ABC/DEF", { 8: "BC/DE", 21: "BC/DE" }),
+            room("wc2", null, "wc", true)
+          ]
+        }
+      ]
+    },
+    {
+      family: "A330",
+      codes: "A332 A333 A338 A339",
+      // The A340 has the fuselage of the A330 and two engines more.
+      fourEngined: "A342 A343 A345 A346",
+      exits: [42],
+      quiet: [35, 36, 49, 50],
+      decks: [
+        {
+          deck: "main",
+          plan: [
+            room("wc", "galley", null, true),
+            part("business", 1, 7, "A/DG/K"),
+            room("wc", "galley", null, true),
+            part("comfort", 20, 23, "AC/DEG/HK"),
+            wall,
+            part("economy", 30, 41, "AC/DEFG/HK"),
+            room("wc", "wc2", "wc", true),
+            part("economy", 42, 58, "AC/DEFG/HK", { 57: "/DEFG/", 58: "/DEFG/" }),
+            room("wc", "galley", "wc", true)
+          ]
+        }
+      ]
+    },
+    {
+      family: "A350",
+      codes: "A359 A35K",
+      exits: [40],
+      quiet: [49, 50],
+      decks: [
+        {
+          deck: "main",
+          plan: [
+            room("wc", "galley", null, true),
+            part("first", 1, 2, "A/DG/K"),
+            room(null, "galley", null),
+            part("business", 5, 12, "A/DG/K"),
+            room("wc", "galley", "wc", true),
+            part("business", 14, 16, "A/DG/K"),
+            wall,
+            part("comfort", 20, 23, "AC/DEFG/HK"),
+            wall,
+            part("economy", 30, 35, "ABC/DFG/HJK"),
+            room("wc", "wc2", "wc", true),
+            part("economy", 40, 60, "ABC/DFG/HJK", { 40: "ABC//HJK", 59: "/DFG/", 60: "/DFG/" }),
+            room("wc", "galley", "wc", true)
+          ]
+        }
+      ]
+    },
+    {
+      family: "B787",
+      codes: "B788 B789 B78X",
+      exits: [30],
+      quiet: [23, 24, 37, 38],
+      decks: [
+        {
+          deck: "main",
+          plan: [
+            room("wc", "galley", "wc", true),
+            part("first", 1, 2, "A/DG/K"),
+            room(null, "galley", null),
+            part("business", 3, 9, "A/DG/K"),
+            room(null, "galley", null, true),
+            part("comfort", 11, 14, "AC/DEG/HK"),
+            wall,
+            part("economy", 17, 29, "ABC/DFG/HJK"),
+            room("wc", "wc2", "wc", true),
+            part("economy", 30, 45, "ABC/DFG/HJK", { 30: "ABC//HJK", 45: "/DFG/" }),
+            room("wc", "galley", "wc", true)
+          ]
+        }
+      ]
+    },
+    {
+      family: "B777-200",
+      codes: "B772 B77L MD11",
+      exits: [32],
+      quiet: [25, 26, 38, 39],
+      decks: [
+        {
+          deck: "main",
+          plan: [
+            room("wc", "galley", "wc", true),
+            part("business", 1, 3, "A/DG/K"),
+            room("wc", "galley", "wc", true),
+            part("comfort", 10, 16, "AC/DEFG/HK"),
+            wall,
+            part("economy", 20, 31, "ABC/DEFG/HJK"),
+            room("wc", "wc", "wc", true),
+            part("economy", 32, 45, "ABC/DEFG/HJK", {
+              32: "ABC//HJK",
+              44: "AC/DEFG/HK",
+              45: "AC/DEFG/HK"
+            }),
+            room("wc", "wc", "wc", true),
+            room(null, "galley", null)
+          ]
+        }
+      ]
+    },
+    {
+      family: "B777-300",
+      codes: "B773 B77W",
+      exits: [30],
+      quiet: [37, 38],
+      decks: [
+        {
+          deck: "main",
+          plan: [
+            room("wc", "galley", "wc", true),
+            part("first", 1, 2, "A/DG/K"),
+            room(null, "galley", null),
+            part("business", 5, 6, "A/DG/K"),
+            room("wc", "galley", "wc", true),
+            part("business", 7, 16, "A/DG/K"),
+            room("wc", "galley", "wc", true),
+            part("comfort", 25, 27, "AC/DEFG/HK"),
+            room(null, "wc", null, true),
+            part("economy", 30, 46, "ABC/DEFG/HJK", {
+              30: "ABC//HJK",
+              44: "AC/DEFG/HK",
+              45: "AC/DEFG/HK",
+              46: "/DEFG/"
+            }),
+            room("wc", "wc", "wc", true)
+          ]
+        }
+      ]
+    },
+    {
+      family: "B747",
+      fourEngined: "B741 B742 B743 B744 B748 B74S",
+      exits: [36],
+      quiet: [31, 32, 41, 42],
+      decks: [
+        {
+          deck: "main",
+          plan: [
+            part("first", 1, 3, "A/DG/K", { 1: "A//K", 2: "A//K" }),
+            room("wc", null, "wc", true),
+            part("business", 4, 9, "AC/DG/HK"),
+            room("wc", "galley", "wc", true),
+            part("economy", 16, 20, "ABC/DEFG/HJK"),
+            wall,
+            part("comfort", 21, 21, "AC/DEFG/HK"),
+            room("wc", "galley", "wc", true),
+            part("comfort", 22, 25, "AC/DEFG/HK"),
+            wall,
+            part("economy", 27, 35, "ABC/DEFG/HJK", { 27: "/DEFG/" }),
+            room(null, "galley", null, true),
+            part("economy", 36, 49, "ABC/DEFG/HJK", {
+              44: "AC/DEFG/HK",
+              45: "AC/DEFG/HK",
+              46: "AC/DEFG/HK",
+              47: "AC/DEFG/HK",
+              48: "/DEFG/",
+              49: "/DEFG/"
+            }),
+            room("wc", "wc2", "wc", true)
+          ]
+        },
+        {
+          deck: "upper",
+          wing: false,
+          plan: [
+            room("wc", null, "wc", true),
+            part("business", 81, 87, "AC/HK"),
+            room("wc", null, "galley")
+          ]
+        }
+      ]
+    },
+    {
+      family: "A380",
+      fourEngined: "A388",
+      exits: [52, 67, 78],
+      quiet: [59, 60, 72, 73],
+      decks: [
+        {
+          deck: "main",
+          plan: [
+            room("wc", "galley", "wc", true),
+            part("comfort", 33, 40, "AC/DEFG/HK", { 33: "/DEFG/", 40: "/DEFG/" }),
+            room("wc", "galley", null, true),
+            part("economy", 52, 66, "ABC/DEFG/HJK", { 52: "ABC//HJK", 66: "/DEFG/HJK" }),
+            room("wc", "wc", "wc", true),
+            part("economy", 67, 77, "ABC/DEFG/HJK", { 67: "ABC//HJK" }),
+            room(null, "galley", null, true),
+            part("economy", 78, 88, "ABC/DEFG/HJK", { 86: "/DEFG/", 87: "/DEFG/", 88: "/DEFG/" }),
+            room("wc", "wc2", "wc", true)
+          ]
+        },
+        {
+          deck: "upper",
+          plan: [
+            room("wc", "galley", "wc", true),
+            part("first", 1, 4, "A/DG/K", { 1: "A//K" }),
+            room("wc", "galley", null),
+            part("business", 6, 15, "A/DG/K", { 6: "A//K" }),
+            room(null, "galley", null, true),
+            part("business", 16, 26, "A/DG/K", { 16: "A//K", 17: "A//K", 26: "A//K" }),
+            room(null, "bar", null),
+            room("wc", "wc2", "wc", true)
+          ]
+        }
+      ]
+    }
+  ];
+  function expandRow(number, cabin, letters, exit, quiet) {
+    const groups = letters.split("/");
+    const blocks = groups.map((group, block) => {
+      const seats = [...group.replaceAll("*", "")];
+      return seats.map((letter, column) => {
+        const lastBlock = block === groups.length - 1;
+        const lastColumn = column === seats.length - 1;
+        const window2 = block === 0 && column === 0 || lastBlock && lastColumn;
+        const aisle = block > 0 && column === 0 || !lastBlock && lastColumn;
+        const attributes = [];
+        if (window2) attributes.push("window");
+        if (aisle) attributes.push("aisle");
+        if (!window2 && !aisle) attributes.push("standard");
+        if (exit) attributes.push("exit");
+        if (exit || cabin === "comfort") attributes.push("extraLegroom");
+        if (quiet) attributes.push("quiet");
+        if (cabin === "business" && letters === "A/DG/K") {
+          if (window2 && number % 2) attributes.push("solo");
+          if (!window2 && number % 2 === 0) attributes.push("pair");
+        }
+        return { id: number + letter, cabin, attributes };
+      });
+    });
+    return { number, exit, blocks, wc: groups.map((group) => group === "*") };
+  }
+  function markEnds(rows, before, behind) {
+    rows.forEach(({ blocks, exit }, index) => {
+      blocks.forEach((block, lane) => {
+        if (!block.length) return;
+        const first = !index || !rows[index - 1].blocks[lane].length;
+        const last = index + 1 === rows.length || !rows[index + 1].blocks[lane].length;
+        for (const { attributes } of block) {
+          if (first && before && !exit) attributes.push("front");
+          if (last && behind) attributes.push("last");
+        }
+      });
+    });
+  }
+  function expandLayout({ family, exits, quiet, decks }) {
+    const sections = /* @__PURE__ */ new Map();
+    const drawn = decks.map(({ deck, wing = true, plan }) => ({
+      deck,
+      wing,
+      plan: plan.map((item, index) => {
+        if (!item.cabin) return item;
+        const { cabin, from, to, letters, cut } = item;
+        const rows = [];
+        for (let number = from; number <= to; number++) {
+          const own = Object.hasOwn(cut, number) ? cut[number] : letters;
+          if (own !== null)
+            rows.push(expandRow(number, cabin, own, exits.includes(number), quiet.includes(number)));
+        }
+        if (cabin === "economy")
+          markEnds(rows, plan[index - 1]?.room || plan[index - 1]?.wall, plan[index + 1]?.room);
+        if (!sections.has(cabin)) sections.set(cabin, []);
+        sections.get(cabin).push(...rows);
+        return { cabin, letters, rows };
+      })
+    }));
+    const order = ["first", "business", "comfort", "economy"].filter((cabin) => sections.has(cabin));
+    return {
+      family,
+      version: 5,
+      engines: 2,
+      // The service looks for a seat in the only section of its class.
+      sections: order.map((cabin) => ({ cabin, rows: sections.get(cabin) })),
+      decks: drawn
+    };
+  }
+  var cabinByCode = new Map(
+    layouts.flatMap((source) => {
+      const layout = expandLayout(source);
+      const { codes, fourEngined } = source;
+      const assign = (list, value) => (list?.split(" ") ?? []).map((code) => [code, value]);
+      return [...assign(codes, layout), ...assign(fourEngined, { ...layout, engines: 4 })];
+    })
+  );
+  function resolveCabinLayout(reportedAircraft) {
+    if (typeof reportedAircraft !== "string") return null;
+    return cabinByCode.get(reportedAircraft.trim().toUpperCase()) ?? null;
+  }
+
   // src/account/notifier.js
   var NOTIFIER = "https://denis-aviation.deniska7best.workers.dev";
   async function notifier(user2, path, data) {
@@ -1735,8 +2217,8 @@
     const wanted = width / (letters.length * ratio);
     if (wanted >= size) return { value: letters.join(""), size };
     if (wanted >= smallest) return { value: letters.join(""), size: Math.floor(wanted * 10) / 10 };
-    const room = Math.floor(width / (smallest * ratio)) - 1;
-    return { value: letters.slice(0, room).join("").trimEnd() + "…", size: smallest };
+    const room2 = Math.floor(width / (smallest * ratio)) - 1;
+    return { value: letters.slice(0, room2).join("").trimEnd() + "…", size: smallest };
   }
   function write(x, y, value, options = {}) {
     const { size = 13, color, font = MONO, width, end, middle, spacing, bold, italic } = options;
@@ -1852,7 +2334,7 @@
       shortDate: clock3 ? `${calendar(locale, day2, { day: "numeric", month: "short" })} ${clock3}` : date2,
       aircraft: ticket.aircraft,
       time: (ticket.estimated ? "≈ " : "") + duration(ticket.filedMinutes, text),
-      fare: money.format((ticket.totalCents ?? 0) / 100),
+      fare: ticket.skyclubPrice ? ticket.skyclubPrice.sm + " SM" : money.format((ticket.totalCents ?? 0) / 100),
       number: ticket.reference.slice(0, 8).toUpperCase()
     };
   }
@@ -2053,8 +2535,8 @@ endstream`]
     const encoder = new TextEncoder();
     const parts = [];
     let length = 0;
-    const add = (part) => {
-      const bytes = typeof part === "string" ? encoder.encode(part) : part;
+    const add = (part2) => {
+      const bytes = typeof part2 === "string" ? encoder.encode(part2) : part2;
       parts.push(bytes);
       length += bytes.length;
     };
@@ -2538,6 +3020,14 @@ ${table}
   var place = ({ seat, cabin }) => `${seat} (${cabin})`;
   function fareRows(pricing, language2) {
     const text = labels5[language2];
+    if (pricing.skyclubPrice) {
+      const price = pricing.skyclubPrice;
+      const words2 = skyclubWords[language2];
+      return [
+        [words2.discount, price.discountPercent + "%"],
+        [text.total, price.sm + " SM"]
+      ];
+    }
     const money = new Intl.NumberFormat(language2, { style: "currency", currency: "EUR" });
     return [
       [
@@ -2770,8 +3260,8 @@ ${table}
     const index = indexAt(track, seconds);
     const from = track[index];
     const to = track[index + 1] ?? from;
-    const part = to === from ? 0 : Math.max(0, seconds - from.seconds) / (to.seconds - from.seconds);
-    const between = (name) => from[name] + (to[name] - from[name]) * part;
+    const part2 = to === from ? 0 : Math.max(0, seconds - from.seconds) / (to.seconds - from.seconds);
+    const between = (name) => from[name] + (to[name] - from[name]) * part2;
     const values = ["latitude", "longitude", "altitude", "speed", "distance"];
     return {
       ...Object.fromEntries(values.map((name) => [name, between(name)])),
@@ -3226,6 +3716,7 @@ ${table}
         "Отменён",
         "Рейс отменён, билет больше не действует. Выберите другой рейс в «Расписании»."
       ],
+      passenger: ["Бронь отменена", "Вы отменили бронь."],
       admin: [
         "Отменён",
         "Билет отменён администрацией Denis Aviation. Если есть вопросы, отправьте заявку на сайте."
@@ -3275,6 +3766,7 @@ ${table}
         "Cancelled",
         "The flight is cancelled and the ticket is no longer valid. Choose another flight in “Flight schedule”."
       ],
+      passenger: ["Booking cancelled", "You cancelled this reservation."],
       admin: [
         "Cancelled",
         "The administration of Denis Aviation has cancelled this ticket. If you have questions, send a request on the website."
@@ -3324,6 +3816,7 @@ ${table}
         "Annullato",
         "Il volo è cancellato e il biglietto non è più valido. Scegli un altro volo in «Orario voli»."
       ],
+      passenger: ["Prenotazione annullata", "Hai annullato la prenotazione."],
       admin: [
         "Annullato",
         "L’amministrazione di Denis Aviation ha annullato il biglietto. Per domande invia una richiesta sul sito."
@@ -3358,6 +3851,7 @@ ${table}
     reversed: ["no", ""],
     flight: ["no", "bad"],
     admin: ["no", "bad"],
+    passenger: ["no", "bad"],
     seats: ["no", "bad"],
     replaced: ["swap", ""]
   };
@@ -3365,7 +3859,7 @@ ${table}
     if (journey) return journey.status === "credited" ? "credited" : "reversed";
     if (ticket.status === "cancelled") {
       if (next || ticket.cancelReason === "aircraft") return "replaced";
-      return ["admin", "seats"].includes(ticket.cancelReason) ? ticket.cancelReason : "flight";
+      return ["admin", "passenger", "seats"].includes(ticket.cancelReason) ? ticket.cancelReason : "flight";
     }
     if (ticket.course) return ticket.course.state;
     if (ticket.released) return "released";
@@ -3693,6 +4187,104 @@ ${table}
       else step.removeAttribute("aria-current");
     }
   }
+  var initialClub = /* @__PURE__ */ new WeakMap();
+  var awardAccount = "";
+  var seenAward = "";
+  function renderClub(wallet) {
+    const block = document.querySelector?.("#club");
+    if (!block) return;
+    const line2 = block.querySelector("[data-club-next]");
+    const note = block.querySelector(".club-note");
+    const steps = [...block.querySelectorAll(".club-podium li")];
+    if (!initialClub.has(block))
+      initialClub.set(block, {
+        note: note.textContent,
+        steps: steps.map((step) => [
+          step.querySelector("b").textContent,
+          step.querySelector("span").textContent
+        ])
+      });
+    const original = initialClub.get(block);
+    steps.forEach((step, index) => {
+      const title = step.querySelector("b");
+      const range = step.querySelector("span");
+      const status2 = skyclubStatuses[index];
+      const end = skyclubStatuses[index + 1]?.firstLevel;
+      title.textContent = wallet ? status2.status : original.steps[index][0];
+      range.textContent = wallet ? `LVL ${status2.firstLevel}${end ? "–" + (end - 1) : "+"} · ${status2.discountPercent}%` : original.steps[index][1];
+    });
+    note.textContent = wallet ? skyclubWords[language()].points : original.note;
+    if (wallet) {
+      line2.hidden = false;
+      line2.textContent = `${wallet.status} · LVL ${wallet.level} · ${skyclubWords[language()].discount} ${wallet.discountPercent}%`;
+    }
+  }
+  function renderWallet(wallet, ranked) {
+    const progress = root.querySelector("[data-account-progress]");
+    const member = progress.parentElement;
+    member.querySelector(".skyclub-account-controls")?.remove();
+    if (!wallet) return;
+    const words2 = skyclubWords[language()];
+    progress.textContent = `${wallet.levelXp} / ${XP_PER_LEVEL} XP ${words2.next} ${wallet.level + 1} · ${words2.discount} ${wallet.discountPercent}%`;
+    const bar = node3("progress");
+    bar.max = XP_PER_LEVEL;
+    bar.value = wallet.levelXp;
+    bar.setAttribute("aria-label", progress.textContent);
+    const controls = node3("div");
+    controls.className = "skyclub-account-controls";
+    const notice = node3("p");
+    notice.setAttribute("role", "status");
+    const toggle = node3("input");
+    toggle.type = "checkbox";
+    toggle.checked = ranked;
+    const label2 = node3("label");
+    label2.append(toggle, words2.join);
+    toggle.addEventListener("change", async () => {
+      const id = generation;
+      toggle.disabled = true;
+      try {
+        const result = await api("/account/skyclub-ranking", { enabled: toggle.checked });
+        if (id === generation && lastData) lastData.skyclubRanking = result.enabled;
+      } catch {
+        toggle.checked = !toggle.checked;
+        notice.textContent = words2.failed;
+      } finally {
+        toggle.disabled = false;
+      }
+    });
+    controls.append(bar, label2, notice);
+    member.append(controls);
+    if (awardAccount !== user.uid) {
+      awardAccount = user.uid;
+      try {
+        seenAward = sessionStorage.getItem("skyclub-award:" + user.uid) ?? "";
+      } catch {
+        seenAward = "";
+      }
+    }
+    const award = wallet.lastAward;
+    if (!award || award.id === seenAward) return;
+    seenAward = award.id;
+    try {
+      sessionStorage.setItem("skyclub-award:" + user.uid, award.id);
+    } catch {
+    }
+    notice.textContent = `+${award.sm} SM · +${award.xp} XP · LVL ${wallet.level}`;
+    if (!still()) {
+      notice.animate(
+        [
+          { opacity: 0, transform: "translateY(6px)" },
+          { opacity: 1, transform: "none" }
+        ],
+        350
+      );
+      const previous = Math.max(0, wallet.levelXp - award.xp);
+      bar.animate(
+        [{ clipPath: `inset(0 ${100 - previous / 3}% 0 0)` }, { clipPath: "inset(0)" }],
+        550
+      );
+    }
+  }
   function render(data) {
     const previous = lastData?.nickname ?? "";
     const name = data.nickname ?? "";
@@ -3702,20 +4294,29 @@ ${table}
     }
     lastData = data;
     showPrivate(true);
-    markCurrentTier(data.summary.tier);
     markNextTier(data.summary);
+    if (data.skyclub) renderClub(data.skyclub);
+    const tier = data.skyclub?.status ?? data.summary.tier;
+    markCurrentTier(tier);
     root.querySelector("[data-account-nickname]").textContent = passengerName(data) || "SkyClub";
-    root.querySelector("[data-account-tier]").textContent = data.summary.tier;
-    tierLine.textContent = `SkyClub ${data.summary.tier}`;
+    const shownTier = data.skyclub ? tier + " · LVL " + data.skyclub.level : tier;
+    root.querySelector("[data-account-tier]").textContent = shownTier;
+    tierLine.textContent = `SkyClub ${shownTier}`;
     renderNearest();
     root.querySelector("[data-account-progress]").textContent = data.summary.nextTier ? `${t("next")}: ${hours(Math.max(0, data.summary.nextTierAtMs - data.summary.durationMs))} ${t("hour")} · ${data.summary.nextTier}` : t("elite");
+    if (data.skyclub) renderWallet(data.skyclub, data.skyclubRanking);
     const statistics = root.querySelector("[data-account-statistics]");
     statistics.replaceChildren();
     for (const [title, value] of [
       [t("flights"), String(data.summary.completedFlights)],
-      [
-        "SkyClub Points",
-        new Intl.NumberFormat(language()).format(skyclubPoints(data.summary.durationMs))
+      ...data.skyclub ? [
+        [skyclubWords[language()].available, data.skyclub.availableSm + " SM"],
+        [skyclubWords[language()].reserved, data.skyclub.reservedSm + " SM"]
+      ] : [
+        [
+          "SkyClub Points",
+          new Intl.NumberFormat(language()).format(skyclubPoints(data.summary.durationMs))
+        ]
       ],
       [t("hours"), hours(data.summary.durationMs)],
       [t("distance"), new Intl.NumberFormat(language()).format(data.summary.distanceKm)],
@@ -3794,10 +4395,155 @@ ${table}
     }
     renderTicket();
   }
+  var ticketActions;
+  function renderSkyClubTicket(ticket) {
+    if (ticketActions) ticketActions.hidden = true;
+    if (!ticket?.skyclubPrice || ticket.status === "cancelled" || !ticket.skyclubCanChange) return;
+    if (!ticketActions) {
+      ticketActions = node3("section");
+      ticketActions.className = "skyclub-card";
+      ticketNode.after(ticketActions);
+    }
+    ticketActions.hidden = false;
+    const words2 = skyclubWords[language()];
+    const note = node3("p", words2.refund);
+    note.setAttribute("role", "status");
+    const button2 = (text, run, variant = "") => {
+      const element2 = node3("button", text);
+      element2.type = "button";
+      element2.className = "button " + variant;
+      element2.addEventListener("click", run);
+      return element2;
+    };
+    const id = generation;
+    const announce = (error) => {
+      if (id === generation)
+        note.textContent = error.message === "insufficientSm" ? words2.insufficient : error.message === "quoteChanged" ? words2.changed : words2.failed;
+    };
+    const busy = async (control, action) => {
+      control.disabled = true;
+      try {
+        await action();
+      } catch (error) {
+        announce(error);
+      } finally {
+        control.disabled = false;
+      }
+    };
+    const cancel = button2(
+      words2.cancel,
+      () => {
+        cancel.replaceWith(
+          button2(
+            words2.confirmCancel,
+            (event2) => busy(event2.currentTarget, async () => {
+              await api("/account/ticket/cancel", { reference: ticket.reference });
+              if (id !== generation) return;
+              notifyTicketChange();
+              await refresh();
+            }),
+            "danger"
+          )
+        );
+      },
+      "danger"
+    );
+    const edit = button2(
+      words2.seat,
+      (event2) => busy(event2.currentTarget, async () => {
+        const cabin = await api("/account/cabin?flight=" + encodeURIComponent(ticket.id));
+        if (id !== generation || opened !== ticket.reference) return;
+        const select = node3("select");
+        const label2 = node3("label", words2.seat);
+        const placeholder = node3("option", words2.seat);
+        placeholder.value = "";
+        select.append(placeholder);
+        const layout = resolveCabinLayout(ticket.aircraft);
+        const taken = new Set(cabin.taken);
+        for (const section of layout.sections) {
+          const group = node3("optgroup");
+          for (const seat of section.rows.flatMap(({ blocks }) => blocks.flat())) {
+            if (taken.has(seat.id)) continue;
+            const facts = seatFacts(seat, language(), false);
+            group.label = facts.cabin;
+            const option = node3("option", `${seat.id} · ${facts.place}`);
+            option.value = seat.id;
+            group.append(option);
+          }
+          if (group.children.length) select.append(group);
+        }
+        const confirmation = node3("div");
+        let revision = 0;
+        select.addEventListener("change", async () => {
+          const requested = ++revision;
+          confirmation.replaceChildren();
+          const seat = select.value;
+          if (!seat) return;
+          try {
+            const quote = await api("/account/ticket/seat", {
+              reference: ticket.reference,
+              seat,
+              action: "quote"
+            });
+            if (requested !== revision || id !== generation || opened !== ticket.reference) return;
+            const operation = crypto.randomUUID();
+            const confirm = button2(
+              words2.confirmSeat,
+              (event3) => busy(event3.currentTarget, async () => {
+                await api("/account/ticket/seat", {
+                  reference: ticket.reference,
+                  seat,
+                  action: "change",
+                  operation,
+                  skyclubQuote: quote.skyclubQuote
+                });
+                if (id !== generation) return;
+                notifyTicketChange();
+                await refresh();
+              }),
+              "primary"
+            );
+            confirmation.append(node3("p", `${words2.difference} ${quote.differenceSm} SM`), confirm);
+          } catch (error) {
+            if (requested === revision) announce(error);
+          }
+        });
+        label2.append(select);
+        edit.replaceWith(label2, confirmation);
+        select.focus();
+      })
+    );
+    ticketActions.replaceChildren(note, cancel, edit);
+    if (ticket.skyclubOffer) {
+      const operation = crypto.randomUUID();
+      const accept = button2(
+        words2.accept,
+        (event2) => busy(event2.currentTarget, async () => {
+          await api("/account/ticket/seat", {
+            reference: ticket.reference,
+            action: "accept",
+            operation
+          });
+          if (id !== generation) return;
+          notifyTicketChange();
+          await refresh();
+        }),
+        "primary"
+      );
+      ticketActions.prepend(
+        node3(
+          "p",
+          `${words2.seat} ${ticket.seat} · ${words2.refunded} ${ticket.skyclubOffer.refundedSm} SM`
+        ),
+        accept
+      );
+    }
+  }
   function renderTicket() {
     const ticket = lastData?.tickets.find((item) => item.reference === opened);
     const former = formerTicket(ticket, lastData?.tickets);
     showTicket(ticket ?? null, language(), lastData?.journeys, former);
+    renderSkyClubTicket(ticket);
     if (!former || !replacements.isNew(ticket)) return showTicket.sign(signPass);
     replacements.add(ticket);
     showTicket.replace(replacePass);
@@ -4014,6 +4760,12 @@ ${table}
       for (const hint of guestHints) hint.hidden = Boolean(current);
       cabinetTop.hidden = !current;
       tierLine.textContent = "";
+      if (ticketActions) ticketActions.hidden = true;
+      if (awardAccount) {
+        awardAccount = "";
+        renderClub(null);
+        root.querySelector(".skyclub-account-controls")?.remove();
+      }
       markCurrentTier(null);
       markNextTier(null);
       root.querySelector("[data-account-statistics]").replaceChildren();

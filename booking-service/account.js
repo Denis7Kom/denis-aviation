@@ -9,6 +9,16 @@ import { reportFailure } from './diagnostics.js';
 import { SCHEDULE_PATH } from './schedule.js';
 import { CREDITS_PATH } from './tracker.js';
 import { ticketCourse } from './ticket-course.js';
+import { captureSkyMiles, flownEvidence } from './skyclub-booking.js';
+import {
+  applyReward,
+  completedReward,
+  migrateWallet,
+  openingWallet,
+  readWallet,
+  walletPath,
+  walletSummary,
+} from './skyclub-wallet.js';
 
 const referencePattern = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
 
@@ -52,7 +62,7 @@ async function flownAs(store, id) {
   return (await store.get('reservationFlights/' + id))?.completedFlight || id;
 }
 
-export async function reconcileTicket(store, uid, reference, now = Date.now()) {
+export async function reconcileTicket(store, uid, reference, now = Date.now(), skyclub = false) {
   const ticketPath = `reservationUsers/${uid}/tickets/${reference}`;
   const ticket = await store.get(ticketPath);
   if (!ticket || ticket.status === 'cancelled') return false;
@@ -78,10 +88,21 @@ export async function reconcileTicket(store, uid, reference, now = Date.now()) {
       1,
       'collector',
     );
+    if (ownTicket.skyclubPrice) {
+      const [bound] = await tx.get('reservationFlights/' + ownTicket.id);
+      if (bound?.replacing) throw new Error('cabinChanging');
+    }
+    const capture = ownTicket.skyclubHold ? await captureSkyMiles(tx, uid, ownTicket, now) : null;
+    const wallet = await readWallet(tx, uid, skyclub);
+    const capturedWallet = capture?.wallet(uid);
+    if (capturedWallet) wallet.wallet = capturedWallet;
+    if (wallet) journey.reward = completedReward(journey, currentFlight, ownTicket);
     return {
       result: true,
       writes: [
         tx.create(path, journey),
+        ...(capture?.writes({ wallets: false }) ?? []),
+        ...(wallet ? applyReward(tx, uid, wallet, null, journey, flown + '-1', now) : []),
         rankingDirtyWrite(tx, uid, owner),
         // The live record goes to the next flight, so the ticket keeps the callsign itself.
         ...(ownTicket.scheduled && !ownTicket.callsign
@@ -114,17 +135,26 @@ const withCourse = (store, tickets, journeys, flights, now) => {
         (ticket.scheduled && !flight ? await flownAs(store, ticket.id) : ticket.id);
       const record = await store.get('flightHistory/' + flown);
       const course = ticketCourse(ticket, record, flight, now);
-      return course ? { ...ticket, course } : ticket;
+      const withState = course ? { ...ticket, course } : ticket;
+      if (!ticket.skyclubPrice) return withState;
+      return {
+        ...withState,
+        skyclubCanChange:
+          !flownEvidence(null, record) &&
+          !['uncertain', 'closed'].includes(record?.status) &&
+          !['completed', 'cancelled'].includes(flight?.status),
+      };
     }),
   );
 };
 
-export async function accountData(store, uid, now = Date.now()) {
+export async function accountData(store, uid, now = Date.now(), skyclub = false) {
   const root = `reservationUsers/${uid}`;
   if ((await store.get(root))?.removing) throw new Error('removing');
   const tickets = await store.listDocuments(root + '/tickets');
   const journeys = await store.listDocuments(root + '/journeys');
   const profile = await store.get(root + '/profile/current');
+  const wallet = skyclub ? ((await store.get(walletPath(uid))) ?? openingWallet(journeys)) : null;
   const replays = journeys.length ? await recorded(store) : new Set();
   const coming = tickets.some(({ scheduled, status }) => scheduled && status !== 'cancelled');
   const [live, schedule] = coming
@@ -145,11 +175,13 @@ export async function accountData(store, uid, now = Date.now()) {
   return {
     nickname: profile?.nickname ?? '',
     consentVersion: profile?.consent?.version ?? '',
+    ...(skyclub ? { skyclubRanking: profile?.skyclubRanking === true } : {}),
     tickets: withTransfers(known, flights).sort((a, b) => b.confirmedAt - a.confirmedAt),
     journeys: journeys
       .map((journey) => (replays.has(journey.flight) ? { ...journey, replay: true } : journey))
       .sort((a, b) => b.blockOnAt - a.blockOnAt),
     summary: accountSummary(journeys),
+    ...(wallet ? { skyclub: walletSummary(wallet) } : {}),
   };
 }
 
@@ -175,29 +207,32 @@ export async function acceptPolicy(store, uid, version, now) {
   });
 }
 
-export async function reconcileAccount(store, uid, now = Date.now()) {
+export async function reconcileAccount(store, uid, now = Date.now(), skyclub = false) {
   const root = `reservationUsers/${uid}`;
   if ((await store.get(root))?.removing) throw new Error('removing');
   const tickets = await store.listDocuments(root + '/tickets');
   const journeys = await store.listDocuments(root + '/journeys');
   const recorded = new Set(journeys.flatMap((item) => [item.flight, item.reference]));
+  if (skyclub) await migrateWallet(store, uid);
   let credits = 0;
   for (const ticket of tickets)
     if (
       !recorded.has(ticket.id) &&
       !recorded.has(ticket.reference) &&
-      (await reconcileTicket(store, uid, ticket.reference, now))
+      (await reconcileTicket(store, uid, ticket.reference, now, skyclub))
     )
       credits++;
   return { credits };
 }
 
 // Manual completion starts this flight immediately. The normal queue still retries failures.
-export async function creditCompletedFlight(store, flown, scheduled, now) {
+export async function creditCompletedFlight(store, flown, scheduled, now, skyclub = false) {
   const bookings = await readBookingRows(store, [flown, scheduled]);
   for (let start = 0; start < bookings.length; start += 4) {
     const results = await Promise.allSettled(
-      bookings.slice(start, start + 4).map(({ uid, id }) => reconcileTicket(store, uid, id, now)),
+      bookings
+        .slice(start, start + 4)
+        .map(({ uid, id }) => reconcileTicket(store, uid, id, now, skyclub)),
     );
     const failed = results.find(({ status }) => status === 'rejected');
     if (failed) reportFailure('credit-manual', failed.reason);
@@ -242,7 +277,7 @@ async function advanceCredits(store, queue, next, rotate = false) {
 }
 
 // DA-FR-155 and DA-FR-391: credit every eligible ticket, even without an account visit.
-export async function creditNextTickets(store, limit = 3, now = Date.now()) {
+export async function creditNextTickets(store, limit = 3, now = Date.now(), skyclub = false) {
   const queue = await store.get(CREDITS_PATH);
   if (!queue?.flight) return 0;
   if ((queue.retryAt ?? 0) > now) {
@@ -259,7 +294,7 @@ export async function creditNextTickets(store, limit = 3, now = Date.now()) {
   let next = { flight: '', after: '', attempts: 0, retryAt: 0 };
   let rotate = false;
   try {
-    for (const { id, uid } of batch) await reconcileTicket(store, uid, id, now);
+    for (const { id, uid } of batch) await reconcileTicket(store, uid, id, now, skyclub);
     if (waiting.length > batch.length)
       next = { ...next, flight: queue.flight, after: batch.at(-1).id };
   } catch (error) {
@@ -275,6 +310,38 @@ export async function creditNextTickets(store, limit = 3, now = Date.now()) {
   }
   await advanceCredits(store, queue, next, rotate);
   return batch.length;
+}
+
+export async function setSkyClubRanking(store, uid, enabled, now) {
+  if (typeof enabled !== 'boolean') throw new Error('invalid');
+  const root = 'reservationUsers/' + uid;
+  const path = root + '/profile/current';
+  await store.transaction(async (tx) => {
+    const [owner, profile, entry] = await tx.get(root, path, 'publicPassengers/' + uid);
+    if (owner?.removing) throw new Error('removing');
+    const data = { ...profile, skyclubRanking: enabled };
+    const cleanup =
+      !enabled && entry?.values
+        ? [
+            tx.update('publicPassengers/' + uid, {
+              nickname: entry.nickname,
+              tier: entry.tier,
+              durationMs: entry.durationMs,
+              reachedAt: entry.reachedAt,
+            }),
+          ]
+        : [];
+    return {
+      result: null,
+      writes: [
+        profile ? tx.update(path, data) : tx.create(path, data),
+        rankingDirtyWrite(tx, uid, owner),
+        ...cleanup,
+      ],
+    };
+  });
+  await refreshPublicEntry(store, uid, now);
+  return { enabled };
 }
 
 export async function setNickname(store, uid, nickname, explicit = false) {
@@ -306,7 +373,7 @@ export async function setNickname(store, uid, nickname, explicit = false) {
   return saved;
 }
 
-export async function reviewJourney(store, actor, input, now) {
+export async function reviewJourney(store, actor, input, now, skyclub = false) {
   if (!referencePattern.test(input.reference ?? '')) throw new Error('invalid');
   if (!['reverse', 'correct'].includes(input.action)) throw new Error('invalid');
   if (
@@ -354,6 +421,14 @@ export async function reviewJourney(store, actor, input, now) {
       input.action === 'correct'
         ? completed(ticket, flight, start, end, revision, 'owner-review')
         : { ...prior, status: 'reversed', revision };
+    const capture =
+      next.status === 'credited' && ticket.skyclubHold
+        ? await captureSkyMiles(tx, uid, ticket, now)
+        : null;
+    const wallet = await readWallet(tx, uid, skyclub);
+    const capturedWallet = capture?.wallet(uid);
+    if (capturedWallet) wallet.wallet = capturedWallet;
+    if (wallet && next.status === 'credited') next.reward = completedReward(next, flight, ticket);
     const event = {
       action: input.action,
       actor,
@@ -369,6 +444,8 @@ export async function reviewJourney(store, actor, input, now) {
       writes: [
         prior ? tx.update(path, next) : tx.create(path, next),
         tx.create(ledgerPath(uid, flown, revision), event),
+        ...(capture?.writes({ wallets: false }) ?? []),
+        ...(wallet ? applyReward(tx, uid, wallet, prior, next, `${flown}-${revision}`, now) : []),
         rankingDirtyWrite(tx, uid, owner),
       ],
     };

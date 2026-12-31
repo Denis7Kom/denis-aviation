@@ -373,6 +373,8 @@ All tracked Markdown files in the audited tree are indexed below. Historical rec
 | `docs/SCRUM.md`                               | Current/reference; verify against current baseline |
 | `docs/SDD.md`                                 | Current/reference; verify against current baseline |
 | `docs/SECURITY_PRIVACY_RISKS.md`              | Current/reference; verify against current baseline |
+| `docs/SKYCLUB_ECONOMY.md`                     | SkyClub 2.0 reward and seat tariff contract        |
+| `docs/SKYCLUB_2.md`                           | SkyClub 2.0 rollout and rollback                   |
 | `docs/SECURITY_REVIEW_4_0.md`                 | Historical snapshot / proposal; preserve date      |
 | `docs/SOW.md`                                 | Current/reference; verify against current baseline |
 | `docs/TEAM_CONTRACT.md`                       | Current/reference; verify against current baseline |
@@ -401,6 +403,7 @@ All tracked Markdown files in the audited tree are indexed below. Historical rec
 | `docs/test/TP.md`                             | Current/reference; verify against current baseline |
 | `firestore-migrations/2026-12-20-issue-71.md` | Historical snapshot / proposal; preserve date      |
 | `firestore-migrations/README.md`              | Repository / component reference                   |
+| `firestore-migrations/skyclub-2.md`           | SkyClub 2.0 migration runbook                      |
 | `functions/README.md`                         | Repository / component reference                   |
 | `scripts/README.md`                           | Repository / component reference                   |
 | `src/README.md`                               | Repository / component reference                   |

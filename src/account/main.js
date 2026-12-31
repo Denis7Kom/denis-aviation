@@ -3,6 +3,9 @@ import { flightTime, placeName } from '../data/airframe-words.js';
 import { POLICY_VERSION } from '../data/policy-version.js';
 import { replayWords } from '../data/replay-words.js';
 import { skyclubPoints } from '../data/skyclub-points.js';
+import { skyclubStatuses, XP_PER_LEVEL } from '../data/skyclub-economy.js';
+import { skyclubWords } from '../data/skyclub-words.js';
+import { resolveCabinLayout } from '../data/cabin-layouts.js';
 import { notificationChannels } from './channels.js';
 import { telegramChannel } from './telegram.js';
 import { flightLoader, waitingLines } from './loading.js';
@@ -10,7 +13,7 @@ import { notifier } from './notifier.js';
 import { requestCard } from './requests.js';
 import { passengerName } from '../booking/recovery.js';
 import { notifyTicketChange } from '../booking/own-flights.js';
-import { loadMotion, replacePass, signPass } from '../booking/ticket-motion.js';
+import { loadMotion, replacePass, signPass, still } from '../booking/ticket-motion.js';
 import { ticketView } from '../booking/ticket-view.js';
 import { scrollBox } from '../scroll-box.ts';
 import { createReplay } from '../replay/player.js';
@@ -328,6 +331,110 @@ function markCurrentTier(tier) {
   }
 }
 
+const initialClub = new WeakMap();
+let awardAccount = '';
+let seenAward = '';
+
+function renderClub(wallet) {
+  const block = document.querySelector?.('#club');
+  if (!block) return;
+  const line = block.querySelector('[data-club-next]');
+  const note = block.querySelector('.club-note');
+  const steps = [...block.querySelectorAll('.club-podium li')];
+  if (!initialClub.has(block))
+    initialClub.set(block, {
+      note: note.textContent,
+      steps: steps.map((step) => [
+        step.querySelector('b').textContent,
+        step.querySelector('span').textContent,
+      ]),
+    });
+  const original = initialClub.get(block);
+  steps.forEach((step, index) => {
+    const title = step.querySelector('b');
+    const range = step.querySelector('span');
+    const status = skyclubStatuses[index];
+    const end = skyclubStatuses[index + 1]?.firstLevel;
+    title.textContent = wallet ? status.status : original.steps[index][0];
+    range.textContent = wallet
+      ? `LVL ${status.firstLevel}${end ? '–' + (end - 1) : '+'} · ${status.discountPercent}%`
+      : original.steps[index][1];
+  });
+  note.textContent = wallet ? skyclubWords[language()].points : original.note;
+  if (wallet) {
+    line.hidden = false;
+    line.textContent = `${wallet.status} · LVL ${wallet.level} · ${skyclubWords[language()].discount} ${wallet.discountPercent}%`;
+  }
+}
+
+function renderWallet(wallet, ranked) {
+  const progress = root.querySelector('[data-account-progress]');
+  const member = progress.parentElement;
+  member.querySelector('.skyclub-account-controls')?.remove();
+  if (!wallet) return;
+  const words = skyclubWords[language()];
+  progress.textContent = `${wallet.levelXp} / ${XP_PER_LEVEL} XP ${words.next} ${wallet.level + 1} · ${words.discount} ${wallet.discountPercent}%`;
+  const bar = node('progress');
+  bar.max = XP_PER_LEVEL;
+  bar.value = wallet.levelXp;
+  bar.setAttribute('aria-label', progress.textContent);
+  const controls = node('div');
+  controls.className = 'skyclub-account-controls';
+  const notice = node('p');
+  notice.setAttribute('role', 'status');
+  const toggle = node('input');
+  toggle.type = 'checkbox';
+  toggle.checked = ranked;
+  const label = node('label');
+  label.append(toggle, words.join);
+  toggle.addEventListener('change', async () => {
+    const id = generation;
+    toggle.disabled = true;
+    try {
+      const result = await api('/account/skyclub-ranking', { enabled: toggle.checked });
+      if (id === generation && lastData) lastData.skyclubRanking = result.enabled;
+    } catch {
+      toggle.checked = !toggle.checked;
+      notice.textContent = words.failed;
+    } finally {
+      toggle.disabled = false;
+    }
+  });
+  controls.append(bar, label, notice);
+  member.append(controls);
+  if (awardAccount !== user.uid) {
+    awardAccount = user.uid;
+    try {
+      seenAward = sessionStorage.getItem('skyclub-award:' + user.uid) ?? '';
+    } catch {
+      seenAward = '';
+    }
+  }
+  const award = wallet.lastAward;
+  if (!award || award.id === seenAward) return;
+  seenAward = award.id;
+  try {
+    sessionStorage.setItem('skyclub-award:' + user.uid, award.id);
+  } catch {
+    // The in-memory marker still prevents replays until the next visit.
+  }
+  notice.textContent = `+${award.sm} SM · +${award.xp} XP · LVL ${wallet.level}`;
+  if (!still()) {
+    notice.animate(
+      [
+        { opacity: 0, transform: 'translateY(6px)' },
+        { opacity: 1, transform: 'none' },
+      ],
+      350,
+    );
+    const previous = Math.max(0, wallet.levelXp - award.xp);
+    bar.animate(
+      [{ clipPath: `inset(0 ${100 - previous / 3}% 0 0)` }, { clipPath: 'inset(0)' }],
+      550,
+    );
+  }
+}
+
 function render(data) {
   const previous = lastData?.nickname ?? '';
   const name = data.nickname ?? '';
@@ -340,23 +447,34 @@ function render(data) {
   }
   lastData = data;
   showPrivate(true);
-  markCurrentTier(data.summary.tier);
   markNextTier(data.summary);
+  if (data.skyclub) renderClub(data.skyclub);
+  const tier = data.skyclub?.status ?? data.summary.tier;
+  markCurrentTier(tier);
   root.querySelector('[data-account-nickname]').textContent = passengerName(data) || 'SkyClub';
-  root.querySelector('[data-account-tier]').textContent = data.summary.tier;
-  tierLine.textContent = `SkyClub ${data.summary.tier}`;
+  const shownTier = data.skyclub ? tier + ' · LVL ' + data.skyclub.level : tier;
+  root.querySelector('[data-account-tier]').textContent = shownTier;
+  tierLine.textContent = `SkyClub ${shownTier}`;
   renderNearest();
   root.querySelector('[data-account-progress]').textContent = data.summary.nextTier
     ? `${t('next')}: ${hours(Math.max(0, data.summary.nextTierAtMs - data.summary.durationMs))} ${t('hour')} · ${data.summary.nextTier}`
     : t('elite');
+  if (data.skyclub) renderWallet(data.skyclub, data.skyclubRanking);
   const statistics = root.querySelector('[data-account-statistics]');
   statistics.replaceChildren();
   for (const [title, value] of [
     [t('flights'), String(data.summary.completedFlights)],
-    [
-      'SkyClub Points',
-      new Intl.NumberFormat(language()).format(skyclubPoints(data.summary.durationMs)),
-    ],
+    ...(data.skyclub
+      ? [
+          [skyclubWords[language()].available, data.skyclub.availableSm + ' SM'],
+          [skyclubWords[language()].reserved, data.skyclub.reservedSm + ' SM'],
+        ]
+      : [
+          [
+            'SkyClub Points',
+            new Intl.NumberFormat(language()).format(skyclubPoints(data.summary.durationMs)),
+          ],
+        ]),
     [t('hours'), hours(data.summary.durationMs)],
     [t('distance'), new Intl.NumberFormat(language()).format(data.summary.distanceKm)],
     [t('airports'), String(data.summary.airports.length)],
@@ -437,10 +555,164 @@ function render(data) {
   renderTicket();
 }
 
+let ticketActions;
+
+function renderSkyClubTicket(ticket) {
+  if (ticketActions) ticketActions.hidden = true;
+  if (!ticket?.skyclubPrice || ticket.status === 'cancelled' || !ticket.skyclubCanChange) return;
+  if (!ticketActions) {
+    ticketActions = node('section');
+    ticketActions.className = 'skyclub-card';
+    ticketNode.after(ticketActions);
+  }
+  ticketActions.hidden = false;
+  const words = skyclubWords[language()];
+  const note = node('p', words.refund);
+  note.setAttribute('role', 'status');
+  const button = (text, run, variant = '') => {
+    const element = node('button', text);
+    element.type = 'button';
+    element.className = 'button ' + variant;
+    element.addEventListener('click', run);
+    return element;
+  };
+  const id = generation;
+  const announce = (error) => {
+    if (id === generation)
+      note.textContent =
+        error.message === 'insufficientSm'
+          ? words.insufficient
+          : error.message === 'quoteChanged'
+            ? words.changed
+            : words.failed;
+  };
+  const busy = async (control, action) => {
+    control.disabled = true;
+    try {
+      await action();
+    } catch (error) {
+      announce(error);
+    } finally {
+      control.disabled = false;
+    }
+  };
+  const cancel = button(
+    words.cancel,
+    () => {
+      cancel.replaceWith(
+        button(
+          words.confirmCancel,
+          (event) =>
+            busy(event.currentTarget, async () => {
+              await api('/account/ticket/cancel', { reference: ticket.reference });
+              if (id !== generation) return;
+              notifyTicketChange();
+              await refresh();
+            }),
+          'danger',
+        ),
+      );
+    },
+    'danger',
+  );
+  const edit = button(words.seat, (event) =>
+    busy(event.currentTarget, async () => {
+      const cabin = await api('/account/cabin?flight=' + encodeURIComponent(ticket.id));
+      if (id !== generation || opened !== ticket.reference) return;
+      const select = node('select');
+      const label = node('label', words.seat);
+      const placeholder = node('option', words.seat);
+      placeholder.value = '';
+      select.append(placeholder);
+      const layout = resolveCabinLayout(ticket.aircraft);
+      const taken = new Set(cabin.taken);
+      for (const section of layout.sections) {
+        const group = node('optgroup');
+        for (const seat of section.rows.flatMap(({ blocks }) => blocks.flat())) {
+          if (taken.has(seat.id)) continue;
+          const facts = seatFacts(seat, language(), false);
+          group.label = facts.cabin;
+          const option = node('option', `${seat.id} · ${facts.place}`);
+          option.value = seat.id;
+          group.append(option);
+        }
+        if (group.children.length) select.append(group);
+      }
+      const confirmation = node('div');
+      let revision = 0;
+      select.addEventListener('change', async () => {
+        const requested = ++revision;
+        confirmation.replaceChildren();
+        const seat = select.value;
+        if (!seat) return;
+        try {
+          const quote = await api('/account/ticket/seat', {
+            reference: ticket.reference,
+            seat,
+            action: 'quote',
+          });
+          if (requested !== revision || id !== generation || opened !== ticket.reference) return;
+          const operation = crypto.randomUUID();
+          const confirm = button(
+            words.confirmSeat,
+            (event) =>
+              busy(event.currentTarget, async () => {
+                await api('/account/ticket/seat', {
+                  reference: ticket.reference,
+                  seat,
+                  action: 'change',
+                  operation,
+                  skyclubQuote: quote.skyclubQuote,
+                });
+                if (id !== generation) return;
+                notifyTicketChange();
+                await refresh();
+              }),
+            'primary',
+          );
+          confirmation.append(node('p', `${words.difference} ${quote.differenceSm} SM`), confirm);
+        } catch (error) {
+          if (requested === revision) announce(error);
+        }
+      });
+      label.append(select);
+      edit.replaceWith(label, confirmation);
+      select.focus();
+    }),
+  );
+  ticketActions.replaceChildren(note, cancel, edit);
+  if (ticket.skyclubOffer) {
+    const operation = crypto.randomUUID();
+    const accept = button(
+      words.accept,
+      (event) =>
+        busy(event.currentTarget, async () => {
+          await api('/account/ticket/seat', {
+            reference: ticket.reference,
+            action: 'accept',
+            operation,
+          });
+          if (id !== generation) return;
+          notifyTicketChange();
+          await refresh();
+        }),
+      'primary',
+    );
+    ticketActions.prepend(
+      node(
+        'p',
+        `${words.seat} ${ticket.seat} · ${words.refunded} ${ticket.skyclubOffer.refundedSm} SM`,
+      ),
+      accept,
+    );
+  }
+}
+
 function renderTicket() {
   const ticket = lastData?.tickets.find((item) => item.reference === opened);
   const former = formerTicket(ticket, lastData?.tickets);
   showTicket(ticket ?? null, language(), lastData?.journeys, former);
+  renderSkyClubTicket(ticket);
   if (!former || !replacements.isNew(ticket)) return showTicket.sign(signPass);
   // Once per replacement on this device (DA-FR-196).
   replacements.add(ticket);
@@ -683,6 +955,12 @@ async function start() {
     for (const hint of guestHints) hint.hidden = Boolean(current);
     cabinetTop.hidden = !current;
     tierLine.textContent = '';
+    if (ticketActions) ticketActions.hidden = true;
+    if (awardAccount) {
+      awardAccount = '';
+      renderClub(null);
+      root.querySelector('.skyclub-account-controls')?.remove();
+    }
     markCurrentTier(null);
     markNextTier(null);
     root.querySelector('[data-account-statistics]').replaceChildren();

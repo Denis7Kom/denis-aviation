@@ -1,12 +1,17 @@
 import { resolveCabinLayout } from '../src/data/cabin-layouts.js';
 import { supportsRoute } from './fare.js';
+import { skyclubSeatPrice } from '../src/data/skyclub-economy.js';
+import { holdChanges } from './skyclub-booking.js';
 
 // Tickets of a published flight (DA-FR-188 to 195). The flight of the schedule and the live flight
 // are one record with one id, so a ticket stays where it was sold.
 const CLASSES = ['first', 'business', 'comfort', 'economy'];
 
 const flightPath = (id) => 'reservationFlights/' + id;
-const seatPath = (id, seat) => flightPath(id) + '/seats/' + seat;
+export const seatCollection = (id, generation) =>
+  flightPath(id) + '/seats' + (generation ? '-' + generation : '');
+const seatPath = (id, seat, generation) => seatCollection(id, generation) + '/' + seat;
+const replacementPath = (id) => 'skyclubCabinChanges/' + id;
 const ticketPath = (uid, reference) => `reservationUsers/${uid}/tickets/${reference}`;
 const lockPath = (uid, id) => `reservationUsers/${uid}/flights/${id}`;
 const bookingPath = (reference) => 'reservationBookings/' + reference;
@@ -74,7 +79,8 @@ const byPurchase = (a, b) =>
 export async function readSales(tx, id) {
   const [bound] = await tx.get(flightPath(id));
   if (!bound) return { id, bound: null, seats: [], sold: [] };
-  const seats = await tx.list(flightPath(id) + '/seats');
+  if (bound.replacing) throw new Error('cabinChanging');
+  const seats = await tx.list(seatCollection(id, bound.seatGeneration));
   const held = seats.filter(({ uid, reference }) => uid && reference);
   const documents = held.length
     ? await tx.get(
@@ -111,22 +117,54 @@ const cancelled = (tx, { uid, ticket }, flight, now, cancelReason, { moved, ...m
 ];
 
 // DA-FR-193: no valid ticket is left on a cancelled flight.
-export function cancelSales(tx, { id, seats, sold }, flight, now) {
+export async function cancelSales(
+  tx,
+  { id, bound, seats, sold },
+  flight,
+  now,
+  batch,
+  departed = false,
+) {
+  const paid = sold.some(({ ticket }) => ticket.skyclubHold);
+  if (paid && sold.length * 8 + seats.length > 420) {
+    const seatGeneration = crypto.randomUUID();
+    return [
+      tx.update(flightPath(id), { ...bound, replacing: seatGeneration }),
+      tx.create(replacementPath(id), {
+        kind: 'cancel',
+        departed,
+        pending: true,
+        entries: sold.map(({ uid, ticket }) => ({ uid, reference: ticket.reference })),
+        offset: 0,
+        flight: { id, departsAt: flight.departsAt },
+        layout: { seatGeneration },
+      }),
+    ];
+  }
+  const changes = batch ?? holdChanges(tx, now);
+  for (const { uid, ticket } of sold)
+    await changes.change(uid, ticket, departed ? 'captured' : 'released');
   return [
+    ...(batch ? [] : changes.writes()),
     ...sold.flatMap((sale) => [
       ...cancelled(tx, sale, flight, now, 'flight'),
       tx.delete(lockPath(sale.uid, id)),
     ]),
-    ...seats.map((seat) => tx.delete(seatPath(id, seat.id))),
+    ...seats.map((seat) => tx.delete(seatPath(id, seat.id, bound?.seatGeneration))),
   ];
 }
 
 // DA-FR-199: one ticket is cancelled, its seat is on sale again.
-export function cancelSale(tx, { uid, ticket, seat }, now) {
+export async function cancelSale(tx, { uid, ticket, seat }, now, reason = 'admin') {
+  const changes = holdChanges(tx, now);
+  await changes.change(uid, ticket, 'released');
   return [
-    ...cancelled(tx, { uid, ticket }, null, now, 'admin'),
+    ...changes.writes(),
+    ...cancelled(tx, { uid, ticket }, null, now, reason),
     tx.delete(lockPath(uid, ticket.id)),
-    ...(seat?.reference === ticket.reference ? [tx.delete(seatPath(ticket.id, ticket.seat))] : []),
+    ...(seat?.reference === ticket.reference
+      ? [tx.delete(seatPath(ticket.id, ticket.seat, ticket.seatGeneration))]
+      : []),
   ];
 }
 
@@ -175,7 +213,7 @@ export async function* readIndexedTickets(store, flightIds) {
 export async function readSale(tx, booking, reference) {
   const [ticket] = await tx.get(ticketPath(booking.uid, reference));
   if (!ticket || ticket.status === 'cancelled') return null;
-  const [seat] = await tx.get(seatPath(ticket.id, ticket.seat));
+  const [seat] = await tx.get(seatPath(ticket.id, ticket.seat, ticket.seatGeneration));
   return { uid: booking.uid, ticket, seat };
 }
 
@@ -216,8 +254,8 @@ export const markSales = (tx, { sold }, change) =>
   );
 
 // Another route or type without a valid ticket: the flight is sold from the beginning.
-export const forgetSales = (tx, { id, seats }) => [
-  ...seats.map((seat) => tx.delete(seatPath(id, seat.id))),
+export const forgetSales = (tx, { id, bound, seats }) => [
+  ...seats.map((seat) => tx.delete(seatPath(id, seat.id, bound?.seatGeneration))),
   tx.delete(flightPath(id)),
 ];
 
@@ -242,75 +280,179 @@ export function changeOf({ sold }, aircraft) {
   };
 }
 
-// DA-FR-195: every ticket for the former aircraft is cancelled and replaced in one transaction.
-export function replaceSales(tx, sales, flight, now, previous = flight) {
-  const { id, bound, seats } = sales;
-  // A new time comes in the same notice (DA-FR-198).
-  const moved = previous.departsAt === flight.departsAt ? 0 : previous.departsAt;
-  if (!bound) return [];
-  const { plan, kept } = changeOf(sales, flight.aircraft);
-  const { family, version } = resolveCabinLayout(flight.aircraft);
-  const writes = [
-    tx.update(flightPath(id), { ...bound, aircraft: flight.aircraft, family, version }),
-  ];
-  const taken = new Map();
-  for (const { uid, ticket: sale, seat, contact } of plan) {
-    // The change of the type is the last one now.
-    const { airframeChange: _, ...ticket } = sale;
-    if (!seat) {
-      writes.push(
+async function exchangeTicket(tx, changes, flight, nextLayout, item, now, moved) {
+  const { uid, ticket: sale, seat, contact } = item;
+  const { airframeChange: _, ...ticket } = sale;
+  if (!seat) {
+    await changes.change(uid, ticket, 'released');
+    return {
+      writes: [
         ...cancelled(tx, { uid, ticket }, flight, now, 'seats'),
-        tx.delete(lockPath(uid, id)),
-      );
-      continue;
-    }
-    const reference = crypto.randomUUID();
+        tx.delete(lockPath(uid, flight.id)),
+      ],
+    };
+  }
+  const reference = crypto.randomUUID();
+  let skyclubChange = {};
+  if (ticket.skyclubPrice) {
+    const prior = ticket.skyclubPrice;
+    const price = skyclubSeatPrice(seat, prior.plannedMinutes, prior.discountPercent);
+    const sm = Math.min(price.sm, prior.sm);
+    await changes.change(uid, ticket, 'held', sm, reference);
+    skyclubChange = {
+      skyclubPrice: { ...price, durationSource: prior.durationSource, sm },
+      skyclubOffer: { refundedSm: prior.sm - sm },
+    };
+  }
+  const writes = [
+    ...cancelled(tx, { uid, ticket }, flight, now, 'aircraft', { replacedBy: reference, moved }),
+    tx.create(ticketPath(uid, reference), {
+      ...ticket,
+      ...nextLayout,
+      reference,
+      seat: seat.id,
+      cabin: seat.cabin,
+      attributes: seat.attributes,
+      departsAt: flight.departsAt,
+      replaces: ticket.reference,
+      replacedSeat: ticket.seat,
+      replacedCabin: ticket.cabin,
+      replacedAircraft: ticket.aircraft,
+      replacedAt: now,
+      ...skyclubChange,
+    }),
+    tx.create(bookingPath(reference), { uid, flight: flight.id }),
+    tx.update(lockPath(uid, flight.id), { reference }),
+  ];
+  if (contact)
     writes.push(
-      ...cancelled(tx, { uid, ticket }, flight, now, 'aircraft', {
-        replacedBy: reference,
-        moved,
-      }),
-      tx.create(ticketPath(uid, reference), {
-        ...ticket,
-        reference,
-        aircraft: flight.aircraft,
-        family,
-        version,
-        seat: seat.id,
-        cabin: seat.cabin,
-        attributes: seat.attributes,
-        departsAt: flight.departsAt,
-        replaces: ticket.reference,
-        replacedSeat: ticket.seat,
-        replacedCabin: ticket.cabin,
-        replacedAircraft: ticket.aircraft,
-        replacedAt: now,
-      }),
-      tx.create(bookingPath(reference), { uid, flight: id }),
-      tx.update(lockPath(uid, id), { reference }),
+      tx.delete(contactPath(ticket.reference)),
+      tx.create(contactPath(reference), contact),
     );
-    if (contact)
-      writes.push(
-        tx.delete(contactPath(ticket.reference)),
-        tx.create(contactPath(reference), contact),
-      );
-    taken.set(seat.id, {
+  return {
+    writes,
+    holder: {
       seat: seat.id,
       uid,
       name: ticket.passenger,
       reference,
       ...(ticket.shareCabin === true ? { shareCabin: true } : {}),
       ...(ticket.cabinInitials === true ? { cabinInitials: true } : {}),
-    });
+    },
+  };
+}
+
+// A small replacement is a single transaction. A large cabin is frozen and a generation of new
+// seat locks is filled in bounded transactions without a seat being sold into either layout.
+export async function replaceSales(tx, sales, flight, now, previous = flight, batch) {
+  const { id, bound, seats } = sales;
+  if (!bound) return [];
+  const moved = previous.departsAt === flight.departsAt ? 0 : previous.departsAt;
+  const { plan, kept } = changeOf(sales, flight.aircraft);
+  const { family, version } = resolveCabinLayout(flight.aircraft);
+  const layout = { aircraft: flight.aircraft, family, version };
+  if (plan.some(({ ticket }) => ticket.skyclubPrice) && plan.length * 11 + seats.length > 420) {
+    const seatGeneration = crypto.randomUUID();
+    const entries = [
+      ...plan.map(({ uid, ticket, seat }) => ({ uid, reference: ticket.reference, seat })),
+      ...kept.map(({ uid, ticket }) => ({ uid, reference: ticket.reference, keep: true })),
+    ];
+    return [
+      tx.update(flightPath(id), { ...bound, replacing: seatGeneration }),
+      tx.create(replacementPath(id), {
+        pending: true,
+        entries,
+        offset: 0,
+        flight: { id, departsAt: flight.departsAt },
+        layout: { ...layout, seatGeneration },
+        moved,
+      }),
+    ];
   }
-  // One write for one seat: it may pass from one passenger to another.
+  const changes = batch ?? holdChanges(tx, now);
+  const writes = [tx.update(flightPath(id), { ...bound, ...layout })];
+  const taken = new Map();
+  for (const item of plan) {
+    const result = await exchangeTicket(tx, changes, flight, layout, item, now, moved);
+    writes.push(...result.writes);
+    if (result.holder) taken.set(result.holder.seat, result.holder);
+  }
   const staying = new Set(kept.map(({ ticket }) => ticket.seat));
   const before = new Set(seats.map((seat) => seat.id));
+  const path = (seat) => seatPath(id, seat, bound.seatGeneration);
   for (const [seat, holder] of taken)
-    writes.push((before.has(seat) ? tx.update : tx.create)(seatPath(id, seat), holder));
+    writes.push((before.has(seat) ? tx.update : tx.create)(path(seat), holder));
   for (const seat of before)
-    if (!taken.has(seat) && !staying.has(seat)) writes.push(tx.delete(seatPath(id, seat)));
-  return writes;
+    if (!taken.has(seat) && !staying.has(seat)) writes.push(tx.delete(path(seat)));
+  return [...writes, ...(batch ? [] : changes.writes())];
+}
+
+export async function settleCabinChanges(store, now, limit = 12) {
+  const pending = await store.findDocuments('skyclubCabinChanges', 'pending', [true], { limit: 3 });
+  for (const { id } of pending) {
+    await store.transaction(async (tx) => {
+      const jobPath = replacementPath(id);
+      const [job, flight] = await tx.get(jobPath, flightPath(id));
+      if (!job || flight?.replacing !== job.layout.seatGeneration)
+        return { result: null, writes: [] };
+      const entries = job.entries.slice(job.offset, job.offset + limit);
+      const changes = holdChanges(tx, now);
+      const writes = [];
+      for (const entry of entries) {
+        const { uid, reference, seat, keep } = entry;
+        const path = ticketPath(uid, reference);
+        const [ticket, contact, owner, lock] = await tx.get(
+          path,
+          contactPath(reference),
+          'reservationUsers/' + uid,
+          lockPath(uid, id),
+        );
+        if (!ticket || ticket.status === 'cancelled' || lock?.reference !== reference) continue;
+        if (owner?.removing) return { result: null, writes: [] };
+        const old = seatPath(id, ticket.seat, ticket.seatGeneration);
+        const [holder] = await tx.get(old);
+        if (holder?.reference !== reference) continue;
+        if (job.kind === 'cancel') {
+          await changes.change(uid, ticket, job.departed ? 'captured' : 'released');
+          writes.push(
+            ...cancelled(tx, { uid, ticket }, job.flight, now, 'flight'),
+            tx.delete(lockPath(uid, id)),
+          );
+        } else if (keep) {
+          writes.push(
+            tx.update(path, { ...ticket, seatGeneration: job.layout.seatGeneration }),
+            tx.create(seatPath(id, ticket.seat, job.layout.seatGeneration), holder),
+          );
+        } else {
+          const result = await exchangeTicket(
+            tx,
+            changes,
+            job.flight,
+            job.layout,
+            { uid, ticket, contact, seat },
+            now,
+            job.moved,
+          );
+          writes.push(...result.writes);
+          if (result.holder)
+            writes.push(tx.create(seatPath(id, seat.id, job.layout.seatGeneration), result.holder));
+        }
+        writes.push(tx.delete(old));
+      }
+      const offset = job.offset + entries.length;
+      const { replacing, ...bound } = flight;
+      return {
+        result: null,
+        writes: [
+          ...writes,
+          ...changes.writes(),
+          ...(offset < job.entries.length
+            ? [tx.update(jobPath, { ...job, offset })]
+            : [tx.update(flightPath(id), { ...bound, ...job.layout }), tx.delete(jobPath)]),
+        ],
+      };
+    });
+  }
 }
 
 // The time of a flight: the filed plan wins, unless the owner has changed the time after that plan

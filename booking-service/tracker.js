@@ -115,6 +115,7 @@ function begin(observation, id) {
     autoArrivalGate: '',
     arrivalStationary: false,
     blockOffAt: atGate ? 0 : time,
+    ...(AIRBORNE.includes(phase) ? { airborneObservedAt: time } : {}),
     blockOnAt: 0,
     // The start of a flight first seen while moving was missed.
     timingReliable: atGate,
@@ -227,6 +228,7 @@ export function stepNetwork(flight, state, observation, now, allocateId) {
     const stationarySince = stationary ? known.stationarySince || time : 0;
     const moved = !['gate', 'unknown'].includes(phase);
     const { divertedFrom, ...kept } = flight;
+    const airborneObservedAt = flight.airborneObservedAt || (AIRBORNE.includes(phase) ? time : 0);
     const next = {
       ...kept,
       ...diversion(flight, data.arrival),
@@ -240,6 +242,7 @@ export function stepNetwork(flight, state, observation, now, allocateId) {
       collector: NETWORK_OBSERVER,
       arrivalStationary: false,
       blockOffAt: flight.blockOffAt || (moved ? time : 0),
+      ...(airborneObservedAt ? { airborneObservedAt } : {}),
       timingReliable:
         flight.timingReliable === true &&
         (flight.collector === NETWORK_OBSERVER || !flight.blockOffAt) &&

@@ -111,7 +111,22 @@ export async function assertLifecyclePolicies(admin, alice, guest) {
   base.logon++;
   base.telemetryTime = Date.now();
   await assertSucceeds(publish(admin));
-  const taxiIn = { phase: 'taxiIn', boardingClosed: true, arrivalStationary: true };
+  const takeoff = {
+    phase: 'takeoff',
+    boardingClosed: true,
+    airborneObservedAt: base.telemetryTime,
+  };
+  await assertFails(publish(alice, takeoff));
+  await assertFails(publish(admin, { ...takeoff, phase: 'taxiOut' }));
+  await assertFails(publish(admin, { ...takeoff, airborneObservedAt: base.telemetryTime + 1 }));
+  await assertSucceeds(publish(admin, takeoff));
+  await assertFails(publish(admin, { phase: 'climb', boardingClosed: true }));
+  const taxiIn = {
+    phase: 'taxiIn',
+    boardingClosed: true,
+    arrivalStationary: true,
+    airborneObservedAt: takeoff.airborneObservedAt,
+  };
   for (const landingRate of [0, -184, 3001, '184', 18.4])
     await assertFails(publish(admin, { ...taxiIn, landingRate }));
   await assertFails(publish(admin, { landingRate: 184 }));

@@ -18,6 +18,7 @@ import {
 import { ticketFinish, ticketView } from './ticket-view.js';
 import { POLICY_VERSION } from '../data/policy-version.js';
 import { skyclubPoints } from '../data/skyclub-points.js';
+import { skyclubWords } from '../data/skyclub-words.js';
 
 const labels = {
   ru: {
@@ -47,6 +48,8 @@ const labels = {
     hoursUnit: 'ч',
     noPlan: 'Регистрация закрыта: в сети VATSIM нет плана этого рейса.',
     changed: 'Рейс или схема салона изменились.',
+    quoteChanged: skyclubWords.ru.changed,
+    insufficientSm: skyclubWords.ru.insufficient,
     unsupported: 'Для этого рейса бронирование недоступно.',
     unavailable: 'Сервис бронирования недоступен. Попробуйте ещё раз.',
     auth: 'Войдите, чтобы забронировать место или открыть свой билет.',
@@ -89,6 +92,8 @@ const labels = {
     hoursUnit: 'h',
     noPlan: 'Registration is closed: VATSIM has no flight plan for this flight.',
     changed: 'The flight or cabin layout has changed.',
+    quoteChanged: skyclubWords.en.changed,
+    insufficientSm: skyclubWords.en.insufficient,
     unsupported: 'Reservation is unavailable for this flight.',
     unavailable: 'The reservation service is unavailable. Try again.',
     auth: 'Sign in to reserve a seat or open your ticket.',
@@ -132,6 +137,8 @@ const labels = {
     hoursUnit: 'h',
     noPlan: 'Registrazione chiusa: su VATSIM non c’è il piano di questo volo.',
     changed: 'Il volo o la cabina sono cambiati.',
+    quoteChanged: skyclubWords.it.changed,
+    insufficientSm: skyclubWords.it.insufficient,
     unsupported: 'La prenotazione non è disponibile per questo volo.',
     unavailable: 'Il servizio di prenotazione non è disponibile. Riprova.',
     auth: 'Accedi per prenotare un posto o aprire il tuo biglietto.',
@@ -195,6 +202,12 @@ const journey = wanted
   : [];
 let taken = new Map(); // seat → name of the passenger, empty when it is not public
 let fare = null;
+let skyclubMinutes = 0;
+let topVersion = 0;
+let topPeriod = 'all';
+let topMetric = 'hours';
+let topCard = -1;
+let topRequest = 0;
 let discount = 100;
 let pending = null;
 let uncertain = false;
@@ -376,7 +389,7 @@ function wings(place) {
 // The podium is drawn again only when its content changes, so its light runs once.
 let drawnTop = '';
 function renderTop() {
-  const drawn = JSON.stringify([top, locale()]);
+  const drawn = JSON.stringify([top, locale(), topVersion, topPeriod, topMetric, topCard]);
   if (drawn === drawnTop) return;
   drawnTop = drawn;
   topNode.hidden = !top;
@@ -392,7 +405,29 @@ function renderTop() {
     const row = node('li');
     row.dataset.place = place;
     const holder = node('div', '', 'podium-holder');
-    if (item)
+    if (item && topVersion === 2) {
+      const current = topCard === place;
+      const name = node('button', item.nickname + ' · LVL ' + item.level, 'button text');
+      name.type = 'button';
+      name.setAttribute('aria-expanded', String(current));
+      name.addEventListener('click', () => {
+        topCard = current ? -1 : place;
+        renderTop();
+        [...topNode.querySelectorAll('.podium button')][place - 1]?.focus();
+      });
+      const value =
+        topMetric === 'hours'
+          ? item.durationMs / 3_600_000
+          : topMetric === 'xp'
+            ? item.xp
+            : item.completedFlights;
+      holder.append(
+        name,
+        node('span', item.tier),
+        node('strong', hours.format(value)),
+        node('small', skyclubWords[locale()][topMetric]),
+      );
+    } else if (item)
       holder.append(
         node('b', item.nickname),
         node('span', item.tier),
@@ -412,18 +447,61 @@ function renderTop() {
     row.append(wings(place), holder, block);
     rows.append(row);
   }
-  topNode.replaceChildren(
-    node('h3', text.topPassengers),
-    node('p', text.topLead, 'podium-lead'),
-    rows,
+  const heading = node('h3', text.topPassengers);
+  if (topVersion !== 2) {
+    topNode.replaceChildren(heading, node('p', text.topLead, 'podium-lead'), rows);
+    return;
+  }
+  const words = skyclubWords[locale()];
+  const filters = node('div', '', 'skyclub-filters');
+  const filter = (name, choices, selected, selectValue) => {
+    const label = node('label', words[name]);
+    const input = node('select');
+    input.name = name;
+    for (const id of choices) {
+      const option = node('option', words[id]);
+      option.value = id;
+      option.selected = id === selected;
+      input.append(option);
+    }
+    input.addEventListener('change', () => {
+      selectValue(input.value);
+      topCard = -1;
+      loadTop().then(() => topNode.querySelector(`select[name="${name}"]`)?.focus());
+    });
+    label.append(input);
+    return label;
+  };
+  filters.append(
+    filter('period', ['all', 'month', 'year'], topPeriod, (value) => (topPeriod = value)),
+    filter('metric', ['hours', 'flights', 'xp'], topMetric, (value) => (topMetric = value)),
   );
+  topNode.replaceChildren(heading, filters, rows);
+  const item = top[topCard - 1];
+  if (item) {
+    const card = node('article', '', 'now-card skyclub-card');
+    card.append(
+      node('h4', item.nickname + ' · LVL ' + item.level),
+      node(
+        'p',
+        `${item.tier} · ${words.hours} ${hours.format(item.durationMs / 3_600_000)} · ${words.flights} ${item.completedFlights}`,
+      ),
+    );
+    topNode.append(card);
+  }
 }
 
 async function loadTop() {
+  const request = ++topRequest;
   try {
-    const data = await api('/leaderboard', undefined, null);
+    const query =
+      topVersion === 2 ? '?' + new URLSearchParams({ period: topPeriod, metric: topMetric }) : '';
+    const data = await api('/leaderboard' + query, undefined, null);
+    if (request !== topRequest) return;
+    topVersion = data.version ?? 0;
     top = Array.isArray(data?.passengers) ? data.passengers : null;
   } catch {
+    if (request !== topRequest) return;
     top = null;
   }
   render();
@@ -555,13 +633,38 @@ function renderDraft() {
   if (type.innerHTML !== mark.outerHTML) type.replaceChildren(mark);
   field('place').textContent = facts.place;
   field('stub-cabin').textContent = facts.cabin;
-  field('fare').hidden = !fare;
-  field('fare').textContent = fare ? money.format(fare.fareCents / 100) : '';
-  field('total').textContent = fare
-    ? money.format(fare.totalCents / 100)
-    : discount === 100
-      ? '0 €'
-      : '—';
+  const price = fare?.skyclubPrice;
+  const milesNote = form.querySelector('[data-skyclub-booking-note]');
+  if (milesNote) {
+    const words = skyclubWords[locale()];
+    milesNote.hidden = !price;
+    milesNote.textContent = price
+      ? [
+          `${words.discount} ${price.discountPercent}%`,
+          `${words.available} ${fare.availableSm} SM`,
+          price.sm > 0 && price.sm > fare.availableSm ? words.insufficient : words.refund,
+        ].join(' · ')
+      : '';
+  }
+  const words = skyclubWords[locale()];
+  const priceLabel = field('total').parentElement.previousElementSibling;
+  if (priceLabel)
+    priceLabel.textContent = price ? words.price : (priceLabel.dataset[locale()] ?? 'К оплате');
+  field('fare').hidden = !fare || Boolean(price && price.baseSm === price.sm);
+  field('fare').textContent = price
+    ? price.baseSm + ' SM'
+    : fare
+      ? money.format(fare.fareCents / 100)
+      : '';
+  field('total').textContent = price
+    ? price.sm + ' SM'
+    : skyclubMinutes
+      ? '—'
+      : fare
+        ? money.format(fare.totalCents / 100)
+        : discount === 100
+          ? '0 €'
+          : '—';
   person.hidden = !account;
   login.hidden = Boolean(account);
   consent.hidden = login.hidden;
@@ -574,7 +677,11 @@ function renderDraft() {
       ? text.retry
       : !ticketsReady
         ? text.checkingTickets
-        : text.confirm;
+        : price
+          ? words.reserve + ' · ' + price.sm + ' SM'
+          : text.confirm;
+  if (skyclubMinutes && !uncertain && (!price || (price.sm > 0 && price.sm > fare.availableSm)))
+    next.disabled = true;
   if (!busy && !uncertain && savedName) inputs.passenger.value = savedName;
   inputs.passenger.readOnly = busy || uncertain || Boolean(savedName);
   inputs.email.readOnly = busy || uncertain;
@@ -623,7 +730,17 @@ function render() {
         owned.id,
         true,
       );
-    else scheme.show(open ? layout() : null, taken, seat?.id ?? '', locale(), itinerary?.id);
+    else
+      scheme.show(
+        open ? layout() : null,
+        taken,
+        seat?.id ?? '',
+        locale(),
+        itinerary?.id,
+        false,
+        skyclubMinutes,
+        fare?.skyclubPrice?.discountPercent ?? 0,
+      );
   }
   renderFlights();
   form.hidden = !open || !seat;
@@ -698,6 +815,7 @@ async function loadFlight() {
   itinerary = data.itinerary;
   flights = Array.isArray(data.flights) ? data.flights : [];
   blockMinutes = data.estimatedMinutes ?? 0;
+  skyclubMinutes = data.skyclubMinutes ?? 0;
   taken = new Map(data.taken.map((id) => [id, data.passengers?.[id] ?? '']));
   discount = data.discountPercent ?? 100;
   if (seat && taken.has(seat.id)) seat = null;
@@ -778,6 +896,7 @@ form.addEventListener('submit', async (event) => {
     email: inputs.email.value.trim(),
     nickname: name,
     cabinPolicy: POLICY_VERSION,
+    ...(fare?.skyclubQuote ? { skyclubQuote: fare.skyclubQuote } : {}),
   };
   const id = generation;
   busy = true;
@@ -809,6 +928,7 @@ form.addEventListener('submit', async (event) => {
     }
     if (id === generation) loadTickets(id);
   } catch (error) {
+    if (id === generation && error.message === 'quoteChanged') readFare();
     if (id !== generation) return;
     uncertain = !error.known;
     if (uncertain) {

@@ -1,4 +1,6 @@
 import { accountSummary } from './loyalty.js';
+import { openingWallet, walletPath } from './skyclub-wallet.js';
+import { skyclubProgress, skyclubReward } from '../src/data/skyclub-economy.js';
 
 const TOP = 3;
 
@@ -41,6 +43,88 @@ export function rankTop(entries, limit = TOP) {
     .map(({ nickname, tier, durationMs }) => ({ nickname, tier, durationMs }));
 }
 
+const periods = { all: 0, month: 7, year: 4 };
+const metrics = ['hours', 'flights', 'xp'];
+const scope = (period, iso) => (period === 'all' ? 'all' : iso.slice(0, periods[period]));
+const numberKey = (number) => String(number).padStart(16, '0');
+
+function metricTotals(journeys) {
+  return journeys.reduce(
+    (total, item) => ({
+      hours: total.hours + item.durationMs,
+      flights: total.flights + 1,
+      xp: total.xp + (item.reward?.xp ?? skyclubReward(item.durationMs).xp),
+      reachedAt: Math.max(total.reachedAt, item.blockOnAt ?? 0),
+    }),
+    { hours: 0, flights: 0, xp: 0, reachedAt: 0 },
+  );
+}
+
+function metricsOf(journeys, now) {
+  const credited = journeys.filter(({ status }) => status === 'credited');
+  const stamp = new Date(now).toISOString();
+  const values = {};
+  const rank = {};
+  for (const period of Object.keys(periods)) {
+    const prefix = scope(period, stamp);
+    const totals = metricTotals(
+      credited.filter(
+        (item) =>
+          period === 'all' || scope(period, new Date(item.blockOnAt).toISOString()) === prefix,
+      ),
+    );
+    values[period] = { ...totals, prefix };
+    if (!totals.flights) continue;
+    for (const metric of metrics)
+      rank[period + metric] =
+        prefix +
+        ':' +
+        numberKey(Number.MAX_SAFE_INTEGER - totals[metric]) +
+        ':' +
+        numberKey(totals.reachedAt);
+  }
+  return { values, ...rank };
+}
+
+export async function skyclubRanking(store, search, now) {
+  const period = search.get('period') ?? 'all';
+  const metric = search.get('metric') ?? 'hours';
+  if (!Object.hasOwn(periods, period) || !metrics.includes(metric)) throw new Error('invalid');
+  const prefix = scope(period, new Date(now).toISOString());
+  const entries = await store.rankedDocuments(period + metric, prefix + ':', 3);
+  const guards = entries.length
+    ? await store.getAll([
+        ...entries.map(({ id }) => 'topHidden/' + id),
+        ...entries.map(({ id }) => 'reservationUsers/' + id),
+      ])
+    : [];
+  return {
+    version: 2,
+    period,
+    metric,
+    passengers: entries.flatMap((entry, index) => {
+      if (
+        guards[index] ||
+        guards[index + entries.length]?.removing ||
+        !entry.values?.[period] ||
+        entry.values[period].prefix !== prefix
+      )
+        return [];
+      const totals = entry.values[period];
+      return [
+        {
+          nickname: entry.nickname,
+          tier: entry.status,
+          level: entry.level,
+          durationMs: totals.hours,
+          completedFlights: totals.flights,
+          ...(metric === 'xp' ? { xp: totals.xp } : {}),
+        },
+      ];
+    }),
+  };
+}
+
 // The authoritative account mutation marks its existing private account document in the same
 // transaction. A ranking failure must never roll back an earned journey.
 export function rankingDirtyWrite(tx, uid, owner) {
@@ -51,17 +135,21 @@ export function rankingDirtyWrite(tx, uid, owner) {
 
 // Read both inputs and the derived output inside the same transaction. The dirty marker is
 // cleared only after that consistent snapshot is written. Never modify a removal lease.
-export async function refreshPublicEntry(store, uid) {
+export async function refreshPublicEntry(store, uid, now = Date.now()) {
   const root = `reservationUsers/${uid}`;
   const path = `publicPassengers/${uid}`;
   return store.transaction(async (tx) => {
     const [owner, profile, current] = await tx.get(root, root + '/profile/current', path);
     const journeys = owner?.removing || !profile ? [] : await tx.list(root + '/journeys');
     const next = publicEntry(owner?.removing ? null : profile, journeys);
-    const same =
-      next &&
-      current &&
-      ['nickname', 'tier', 'durationMs', 'reachedAt'].every((key) => current[key] === next[key]);
+    if (next && profile.skyclubRanking === true) {
+      const [wallet, hidden] = await tx.get(walletPath(uid), 'topHidden/' + uid);
+      if (!hidden) {
+        const { level, status } = skyclubProgress((wallet ?? openingWallet(journeys)).xp);
+        Object.assign(next, { level, status, ...metricsOf(journeys, now) });
+      }
+    }
+    const same = next && current && JSON.stringify(current) === JSON.stringify(next);
     const writes = [];
     if (!next && current) writes.push(tx.delete(path));
     else if (next && !same) writes.push(current ? tx.update(path, next) : tx.create(path, next));
@@ -83,7 +171,7 @@ export async function retryDirtyRankings(store, now, limit = 3) {
   let failures = 0;
   for (const { id } of pending) {
     try {
-      await refreshPublicEntry(store, id);
+      await refreshPublicEntry(store, id, now);
     } catch {
       failures++;
       try {

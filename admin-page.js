@@ -1087,6 +1087,69 @@
     return signIn;
   }
 
+  // src/data/skyclub-economy.js
+  var MINUTES_PER_HOUR = 60;
+  var SKYCLUB_ECONOMY_VERSION = 2;
+  var skyclubStatuses = [
+    { status: "Explorer", firstLevel: 1, discountPercent: 0 },
+    { status: "Bronze", firstLevel: 4, discountPercent: 5 },
+    { status: "Silver", firstLevel: 7, discountPercent: 10 },
+    { status: "Gold", firstLevel: 11, discountPercent: 15 },
+    { status: "Platinum", firstLevel: 16, discountPercent: 20 },
+    { status: "Diamond", firstLevel: 22, discountPercent: 25 },
+    { status: "Legend", firstLevel: 30, discountPercent: 30 }
+  ];
+  var rates = {
+    economy: { flat: 0, hourly: 0 },
+    preferred: { flat: 20, hourly: 10 },
+    extraLegroom: { flat: 40, hourly: 20 },
+    exit: { flat: 60, hourly: 20 },
+    premiumEconomy: { flat: 150, hourly: 50 },
+    business: { flat: 250, hourly: 50 },
+    first: { flat: 500, hourly: 100 }
+  };
+  var cabins = {
+    economy: "economy",
+    comfort: "premiumEconomy",
+    business: "business",
+    first: "first"
+  };
+  var attributes = {
+    front: "preferred",
+    quiet: "preferred",
+    extraLegroom: "extraLegroom",
+    exit: "exit"
+  };
+  function skyclubSeatPrice(seat, plannedMinutes, discountPercent) {
+    if (!Number.isInteger(plannedMinutes) || plannedMinutes < 1 || plannedMinutes > 1440)
+      throw new RangeError("plannedMinutes");
+    if (!skyclubStatuses.some((status2) => status2.discountPercent === discountPercent))
+      throw new RangeError("discountPercent");
+    if (!Object.hasOwn(cabins, seat.cabin)) throw new RangeError("cabin");
+    const candidates = [
+      cabins[seat.cabin],
+      ...seat.attributes.filter((attribute) => Object.hasOwn(attributes, attribute)).map((attribute) => attributes[attribute])
+    ];
+    let tariff = "economy";
+    let numerator = 0;
+    for (const candidate of candidates) {
+      const { flat, hourly } = rates[candidate];
+      const value = flat * MINUTES_PER_HOUR + hourly * plannedMinutes;
+      if (value > numerator) {
+        tariff = candidate;
+        numerator = value;
+      }
+    }
+    return {
+      version: SKYCLUB_ECONOMY_VERSION,
+      tariff,
+      plannedMinutes,
+      discountPercent,
+      baseSm: numerator / MINUTES_PER_HOUR,
+      sm: Math.round(numerator * (100 - discountPercent) / (MINUTES_PER_HOUR * 100))
+    };
+  }
+
   // src/booking/seat-art.js
   var MARKS = {
     front: "M2 8V2h3v4h4v2z",
@@ -1191,18 +1254,18 @@
       if (item.wall) return GAP;
       return item.rows.length * sizes[item.cabin];
     };
-    const cabins = plan2.reduce((sum, item) => sum + size(item), 0);
+    const cabins2 = plan2.reduce((sum, item) => sum + size(item), 0);
     const stretch = tall || !wing ? 1 : range(
-      (width - (nose + tail) * (close ? 0.72 : 1) - 42) / cabins,
+      (width - (nose + tail) * (close ? 0.72 : 1) - 42) / cabins2,
       close ? 0.741 : 0.9,
       1.35
     );
     if (!tall && wing) {
-      const ends = range((width - 42 - cabins * stretch) / (nose + tail), 0.64, 1);
+      const ends = range((width - 42 - cabins2 * stretch) / (nose + tail), 0.64, 1);
       nose *= ends;
       tail *= ends;
     }
-    const end = nose + cabins * stretch;
+    const end = nose + cabins2 * stretch;
     const length = end + tail;
     const engines = source.engines === 4 ? [72, 176] : [wide ? 96 : 72];
     let depth = cabin + 90;
@@ -1338,7 +1401,7 @@
             numbers += `<text x="${x.toFixed(1)}" y="${(y + 4).toFixed(1)}">${row.number}</text>`;
           });
           const special = ROWS.find(
-            (id) => row.blocks.flat().some(({ attributes }) => attributes.includes(id))
+            (id) => row.blocks.flat().some(({ attributes: attributes2 }) => attributes2.includes(id))
           );
           for (const side of [1, -1]) {
             if (special) {
@@ -1917,18 +1980,18 @@
         const lastColumn = column === seats.length - 1;
         const window2 = block === 0 && column === 0 || lastBlock && lastColumn;
         const aisle = block > 0 && column === 0 || !lastBlock && lastColumn;
-        const attributes = [];
-        if (window2) attributes.push("window");
-        if (aisle) attributes.push("aisle");
-        if (!window2 && !aisle) attributes.push("standard");
-        if (exit) attributes.push("exit");
-        if (exit || cabin === "comfort") attributes.push("extraLegroom");
-        if (quiet) attributes.push("quiet");
+        const attributes2 = [];
+        if (window2) attributes2.push("window");
+        if (aisle) attributes2.push("aisle");
+        if (!window2 && !aisle) attributes2.push("standard");
+        if (exit) attributes2.push("exit");
+        if (exit || cabin === "comfort") attributes2.push("extraLegroom");
+        if (quiet) attributes2.push("quiet");
         if (cabin === "business" && letters === "A/DG/K") {
-          if (window2 && number % 2) attributes.push("solo");
-          if (!window2 && number % 2 === 0) attributes.push("pair");
+          if (window2 && number % 2) attributes2.push("solo");
+          if (!window2 && number % 2 === 0) attributes2.push("pair");
         }
-        return { id: number + letter, cabin, attributes };
+        return { id: number + letter, cabin, attributes: attributes2 };
       });
     });
     return { number, exit, blocks, wc: groups.map((group) => group === "*") };
@@ -1939,9 +2002,9 @@
         if (!block.length) return;
         const first = !index || !rows[index - 1].blocks[lane].length;
         const last = index + 1 === rows.length || !rows[index + 1].blocks[lane].length;
-        for (const { attributes } of block) {
-          if (first && before && !exit) attributes.push("front");
-          if (last && behind) attributes.push("last");
+        for (const { attributes: attributes2 } of block) {
+          if (first && before && !exit) attributes2.push("front");
+          if (last && behind) attributes2.push("last");
         }
       });
     });
@@ -2002,9 +2065,9 @@
     extraLegroom: 1.2
   };
   var lastRow = 0.9;
-  function fareFactor({ cabin, attributes }) {
-    const premium = Math.max(1, ...attributes.map((id) => seatFactors[id] ?? 1));
-    return classFactors[cabin] * premium * (attributes.includes("last") ? lastRow : 1);
+  function fareFactor({ cabin, attributes: attributes2 }) {
+    const premium = Math.max(1, ...attributes2.map((id) => seatFactors[id] ?? 1));
+    return classFactors[cabin] * premium * (attributes2.includes("last") ? lastRow : 1);
   }
 
   // src/booking/seat-map.js
@@ -2139,7 +2202,7 @@
       const count = seats.length + " " + (text10.seats[plural.select(seats.length)] ?? text10.seats.other);
       const dearer = (id, words) => {
         const own = seats.filter(
-          ({ attributes }) => attributes.includes(id) && !attributes.includes("last")
+          ({ attributes: attributes2 }) => attributes2.includes(id) && !attributes2.includes("last")
         );
         const factor = Math.min(...own.map(fareFactor));
         return own.length ? [words + " " + price([factor], locale)] : [];
@@ -2182,15 +2245,19 @@
     element9.setAttribute("aria-hidden", "true");
     return element9;
   }
-  function drawLegend(layout, locale) {
+  function drawLegend(layout, locale, minutes = 0, discount = 0) {
     const list = node("ul", "seat-legend");
-    for (const { kind, name, about, price: cost } of seatLegend(layout, locale)) {
+    for (const [index, { kind, name, about, price: cost }] of seatLegend(layout, locale).entries()) {
+      const sold = minutes ? seatsOf({ sections: [layout.sections[index]] }) : [];
+      const amounts = sold.map((seat) => skyclubSeatPrice(seat, minutes, discount).sm);
+      const low = amounts.length ? Math.min(...amounts) : 0;
+      const high = amounts.length ? Math.max(...amounts) : 0;
       const item = node("li");
       item.append(
         swatch(kind),
         node("b", "", name),
-        node("strong", "", cost),
-        node("small", "", about)
+        node("strong", "", minutes ? (low === high ? low : low + "–" + high) + " SM" : cost),
+        node("small", "", minutes ? about.split(",")[0] : about)
       );
       list.append(item);
     }
@@ -2200,7 +2267,7 @@
   var WAVE = 1e3;
   var FOLD = { duration: 380, easing: "ease-in-out" };
   var ownPlace = { ru: "Ваше место", en: "Your seat", it: "Il tuo posto" };
-  function drawKey(layout, locale, manifest, view, readOnly) {
+  function drawKey(layout, locale, manifest, view, readOnly, minutes = 0, discount = 0) {
     const text10 = labels[locale];
     const rooms = new Set(layout.decks.flatMap(({ plan: plan2 }) => plan2.flatMap(({ room: room2 }) => room2 ?? [])));
     const seats = seatsOf(layout);
@@ -2229,7 +2296,7 @@
     }
     if (manifest || readOnly) return list;
     for (const id of ["exit", "front", "quiet", "last"]) {
-      const own = seats.filter(({ attributes }) => attributes.includes(id));
+      const own = seats.filter(({ attributes: attributes2 }) => attributes2.includes(id));
       if (!own.length) continue;
       const item = node("li");
       let badge = swatch("exitSeat");
@@ -2239,7 +2306,8 @@
         badge.innerHTML = `<svg viewBox="0 0 9.4 9.6">${seatMark(id)}</svg>`;
       }
       const factor = Math.min(...own.map(fareFactor));
-      item.append(badge, node("span", "", text10.marks[id] + " " + price([factor], locale)));
+      const amount = minutes ? Math.min(...own.map((seat) => skyclubSeatPrice(seat, minutes, discount).sm)) + " SM" : price([factor], locale);
+      item.append(badge, node("span", "", text10.marks[id] + " " + amount));
       list.append(item);
     }
     return list;
@@ -2279,6 +2347,8 @@
     let chosen = "";
     let readOnly = false;
     let deck = "";
+    let minutes = 0;
+    let discount = 0;
     let bubble = null;
     let viewport = null;
     let drawnWidth = 0;
@@ -2330,7 +2400,7 @@
           text10.seat + " " + seat.id,
           facts.cabin,
           facts.place,
-          ...!manifest && !readOnly ? [facts.price] : []
+          ...!manifest && !readOnly ? [minutes ? skyclubSeatPrice(seat, minutes, discount).sm + " SM" : facts.price] : []
         ].filter(Boolean).join(", ");
         return button2;
       });
@@ -2387,8 +2457,8 @@
         const button2 = node("button", "", text10[item.deck]);
         button2.type = "button";
         button2.value = item.deck;
-        const cabins = new Set(item.plan.flatMap(({ cabin }) => cabin ?? []));
-        button2.append(node("small", "", Array.from(cabins, (cabin) => text10.names[cabin]).join(", ")));
+        const cabins2 = new Set(item.plan.flatMap(({ cabin }) => cabin ?? []));
+        button2.append(node("small", "", Array.from(cabins2, (cabin) => text10.names[cabin]).join(", ")));
         group.append(button2);
       }
       group.addEventListener("click", (event) => {
@@ -2551,9 +2621,11 @@
         drawAircraft();
       },
       // Seats are drawn again only for another aircraft or language.
-      show(nextLayout, nextTaken, nextChosen, nextLocale, flight = "", cabinView = false) {
-        const state = nextLayout ? nextLayout.family + nextLayout.engines + nextLocale + cabinView : "";
+      show(nextLayout, nextTaken, nextChosen, nextLocale, flight = "", cabinView = false, plannedMinutes = 0, statusDiscount = 0) {
+        const state = nextLayout ? nextLayout.family + nextLayout.engines + nextLocale + cabinView + plannedMinutes + ":" + statusDiscount : "";
         readOnly = cabinView;
+        minutes = plannedMinutes;
+        discount = statusDiscount;
         root2.toggleAttribute("data-cabin-view", readOnly);
         const moved = nextChosen && nextChosen !== chosen;
         layout = nextLayout;
@@ -2580,9 +2652,9 @@
           viewport = node("div", "aircraft-viewport");
           viewport.setAttribute("role", "region");
           viewport.setAttribute("aria-label", labels[locale].scheme);
-          if (!manifest && !readOnly) root2.append(drawLegend(layout, locale));
+          if (!manifest && !readOnly) root2.append(drawLegend(layout, locale, minutes, discount));
           if (layout.decks.length > 1) root2.append(drawDecks());
-          root2.append(viewport, drawKey(layout, locale, manifest, view, readOnly));
+          root2.append(viewport, drawKey(layout, locale, manifest, view, readOnly, minutes, discount));
           const busy = manifest && layout.decks.find((item) => deckSeats(item).some(({ id }) => taken.has(id)));
           showDeck((own || busy || layout.decks[0]).deck);
           if (!manifest && !readOnly && flight !== waved && !still()) wave();
@@ -4241,9 +4313,9 @@
   var pick = ([ru, en, it], lang) => ({ ru, en, it })[lang];
 
   // src/admin/dom.ts
-  function h(tag, attributes = {}, ...content) {
+  function h(tag, attributes2 = {}, ...content) {
     const node2 = document.createElement(tag);
-    for (const [name, value] of Object.entries(attributes))
+    for (const [name, value] of Object.entries(attributes2))
       if (value !== false) node2.setAttribute(name, value === true ? "" : value);
     node2.append(...content);
     return node2;
@@ -4257,9 +4329,9 @@
   var WINGS = "M172 250 22 366q-6 5-6 14v24l156-56zM228 250l150 116q6 5 6 14v24l-156-56zM182 484l-58 44v18l64-16zM218 484l58 44v18l-64-16z";
   var TANKS = ["M170 262 28 372v22l142-52z", "M230 262 372 372v22l-142-52z"];
   var DOORS = "M172 104v14M228 104v14M172 456v14M228 456v14";
-  function shape(name, attributes) {
+  function shape(name, attributes2) {
     const node2 = document.createElementNS(SVG, name);
-    for (const [key, value] of Object.entries(attributes)) node2.setAttribute(key, String(value));
+    for (const [key, value] of Object.entries(attributes2)) node2.setAttribute(key, String(value));
     return node2;
   }
   function createPlane(aircraft, sold) {
@@ -5688,9 +5760,9 @@
   // src/replay/map.js
   var NS = "http://www.w3.org/2000/svg";
   var PLANE = "M0-13 2.3-8V-3L13 4V6.5L2.3 3.5 1.7 9 5 11.5V13L0 11.8-5 13V11.5L-1.7 9-2.3 3.5-13 6.5V4L-2.3-3V-8Z";
-  function draw(parent, name, attributes = {}) {
+  function draw(parent, name, attributes2 = {}) {
     const node2 = document.createElementNS(NS, name);
-    for (const [key, value] of Object.entries(attributes)) node2.setAttribute(key, value);
+    for (const [key, value] of Object.entries(attributes2)) node2.setAttribute(key, value);
     parent.append(node2);
     return node2;
   }

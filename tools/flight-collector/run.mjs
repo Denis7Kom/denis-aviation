@@ -217,6 +217,7 @@ async function tick() {
       next.autoArrivalGate !== old?.autoArrivalGate ||
       next.arrivalStationary !== old?.arrivalStationary ||
       next.phase !== old?.phase ||
+      next.airborneObservedAt !== old?.airborneObservedAt ||
       next.status !== old?.status ||
       next.logon !== old?.logon ||
       next.arrival !== old?.arrival ||

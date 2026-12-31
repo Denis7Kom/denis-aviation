@@ -1,3 +1,4 @@
+import { seatCollection } from './prebooking.js';
 import { MAX, POINTS, review } from '../src/data/checklist.js';
 import { readiness } from './briefing.js';
 import { FLEET_PATH, aircraftOf } from './fleet.js';
@@ -20,7 +21,13 @@ const refuse = (code, details) => {
   throw new ScheduleError(code, details);
 };
 export const sheetsOf = (saved) => (Array.isArray(saved?.sheets) ? saved.sheets : []);
-const seatsPath = (id) => 'reservationFlights/' + id + '/seats';
+async function cabinSeats(store, id, transaction = false) {
+  const path = 'reservationFlights/' + id;
+  const bound = transaction ? (await store.get(path))[0] : await store.get(path);
+  const collection = seatCollection(id, bound?.seatGeneration);
+  const seats = transaction ? await store.list(collection) : await store.listDocuments(collection);
+  return { replacing: Boolean(bound?.replacing), seats };
+}
 
 // What a release is signed for. When any of it changes, the release is no longer valid.
 const signedFor = (flight, seats, plan) => ({
@@ -101,7 +108,7 @@ export async function readChecklist(store, id, now) {
     briefingPath(id),
   ]);
   const flight = find(schedule, live, id);
-  const seats = await store.listDocuments(seatsPath(id));
+  const { seats } = await cabinSeats(store, id);
   const sheet = sheetsOf(saved).find((item) => item.id === id);
   return document({ flight, plan, fleet, live, seats, sheet, now });
 }
@@ -159,7 +166,8 @@ export async function fillChecklist(store, by, input, now) {
       briefingPath(id),
     );
     const flight = find(schedule, live, id);
-    const seats = await tx.list(seatsPath(id));
+    const { seats, replacing } = await cabinSeats(tx, id, true);
+    if (replacing && action === 'release') refuse('closed');
     const previous = sheetsOf(saved).find((item) => item.id === id);
     const facts = { flight, plan, fleet, live, seats, now };
     const before = document({ ...facts, sheet: previous });
@@ -212,7 +220,8 @@ export async function releasedFlight(tx, flight) {
   const signed = sheetsOf(saved).find(({ id }) => id === flight.id)?.signed;
   if (!signed || signed.void) return false;
   const [plan] = await tx.get(briefingPath(flight.id));
-  const seats = await tx.list(seatsPath(flight.id));
+  const { seats, replacing } = await cabinSeats(tx, flight.id, true);
+  if (replacing) return false;
   return !changed(signed, signedFor(flight, seats, plan)).length;
 }
 
@@ -230,8 +239,9 @@ export async function released(store) {
       if (![...AWAITING, 'departed'].includes(flight?.status)) return null;
       const [plan, seats] = await Promise.all([
         store.get(briefingPath(sheet.id)),
-        store.listDocuments(seatsPath(sheet.id)),
+        cabinSeats(store, sheet.id).then(({ seats, replacing }) => (replacing ? null : seats)),
       ]);
+      if (!seats) return null;
       const { at, name } = sheet.signed;
       return changed(sheet.signed, signedFor(flight, seats, plan)).length
         ? null

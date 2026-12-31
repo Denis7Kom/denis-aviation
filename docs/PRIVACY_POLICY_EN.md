@@ -49,6 +49,11 @@ Every notification is sent to all the channels you have turned on. The message c
 
 ## 5. Public ranking and the name on your seat
 
+SkyClub 2.0 ranking includes only passengers who opt in from their account. The nickname,
+LVL, status, flight hours and completed-flight count may appear in the top three and on a
+passenger card. The XP filter shows earned XP. SkyMiles balances and reserves are private
+to the account holder. You can opt out of the 2.0 ranking from your account.
+
 The nickname, tier and confirmed flight hours of the three best passengers are shown on the booking page. The name or nickname on your ticket is visible to every visitor on your seat in the cabin scheme while the flight is open for booking. If you do not want to show your real name, enter a nickname. The owner can hide a passenger: they leave the top three and their seat has no name. If you do not want to take part, delete your data (section 7).
 
 After booking closes, only passengers with a valid ticket for the same flight can see its cabin until the flight ends. For tickets bought under version 2.12, the seat shows only the initials of the name or nickname on the ticket. Earlier tickets keep the choice made at purchase: a name or nickname is shown only if the passenger separately agreed; otherwise the seat is shown as occupied without a name.

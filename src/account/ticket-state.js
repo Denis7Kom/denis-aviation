@@ -36,6 +36,7 @@ const words = {
       'Отменён',
       'Рейс отменён, билет больше не действует. Выберите другой рейс в «Расписании».',
     ],
+    passenger: ['Бронь отменена', 'Вы отменили бронь.'],
     admin: [
       'Отменён',
       'Билет отменён администрацией Denis Aviation. Если есть вопросы, отправьте заявку на сайте.',
@@ -87,6 +88,7 @@ const words = {
       'Cancelled',
       'The flight is cancelled and the ticket is no longer valid. Choose another flight in “Flight schedule”.',
     ],
+    passenger: ['Booking cancelled', 'You cancelled this reservation.'],
     admin: [
       'Cancelled',
       'The administration of Denis Aviation has cancelled this ticket. If you have questions, send a request on the website.',
@@ -138,6 +140,7 @@ const words = {
       'Annullato',
       'Il volo è cancellato e il biglietto non è più valido. Scegli un altro volo in «Orario voli».',
     ],
+    passenger: ['Prenotazione annullata', 'Hai annullato la prenotazione.'],
     admin: [
       'Annullato',
       'L’amministrazione di Denis Aviation ha annullato il biglietto. Per domande invia una richiesta sul sito.',
@@ -174,6 +177,7 @@ const looks = {
   reversed: ['no', ''],
   flight: ['no', 'bad'],
   admin: ['no', 'bad'],
+  passenger: ['no', 'bad'],
   seats: ['no', 'bad'],
   replaced: ['swap', ''],
 };
@@ -182,7 +186,9 @@ function stateOf(ticket, journey, next) {
   if (journey) return journey.status === 'credited' ? 'credited' : 'reversed';
   if (ticket.status === 'cancelled') {
     if (next || ticket.cancelReason === 'aircraft') return 'replaced';
-    return ['admin', 'seats'].includes(ticket.cancelReason) ? ticket.cancelReason : 'flight';
+    return ['admin', 'passenger', 'seats'].includes(ticket.cancelReason)
+      ? ticket.cancelReason
+      : 'flight';
   }
   if (ticket.course) return ticket.course.state;
   if (ticket.released) return 'released';

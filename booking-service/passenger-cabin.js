@@ -1,3 +1,4 @@
+import { seatCollection } from './prebooking.js';
 import { isCurrentFlight } from './admin.js';
 import { AWAITING, MATCH_WINDOW } from './schedule.js';
 import { SILENCE_MS } from './tracker.js';
@@ -50,12 +51,13 @@ export async function passengerCabin(store, uid, id, live, flights, now, saleNam
     Promise.all(
       ids.map(async (flightId) => {
         const path = 'reservationFlights/' + flightId;
+        const bound = await store.get(path);
+        if (bound?.replacing) return [];
         if (flightId !== id) {
-          const bound = await store.get(path);
           if (!bound || bound.family !== ticket.family || bound.version !== ticket.version)
             return [];
         }
-        return store.listDocuments(path + '/seats');
+        return store.listDocuments(seatCollection(flightId, bound?.seatGeneration));
       }),
     ),
     store.listDocuments('topHidden'),
