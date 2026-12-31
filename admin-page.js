@@ -2280,6 +2280,7 @@
     let readOnly = false;
     let deck = "";
     let bubble = null;
+    let shownSeat = null;
     let viewport = null;
     let drawnWidth = 0;
     let caption = "";
@@ -2326,15 +2327,15 @@
           height: h2 + "px"
         });
         const facts = seatFacts(seat, locale, !manifest && !readOnly);
+        button2.dataset.seatDetails = [text10.seat + " " + seat.id, facts.cabin, facts.place].filter(Boolean).join(", ");
         button2.dataset.about = [
-          text10.seat + " " + seat.id,
-          facts.cabin,
-          facts.place,
+          button2.dataset.seatDetails,
           ...!manifest && !readOnly ? [facts.price] : []
         ].filter(Boolean).join(", ");
         return button2;
       });
       bubble = node("span", "seat-name");
+      shownSeat = null;
       bubble.hidden = true;
       bubble.setAttribute("aria-hidden", "true");
       aircraft.append(...buttons, bubble);
@@ -2426,13 +2427,13 @@
     }
     function showName(button2) {
       if (!bubble) return;
-      const about = view ? button2?.dataset.about : readOnly && button2?.hasAttribute("data-own") ? ownPlace[locale] + " · " + button2.value : "";
       const name = button2 ? taken.get(button2.value) : "";
-      const message = about || (name ? (readOnly ? button2.dataset.about : button2.value) + ", " + name : "");
-      if (bubble.hidden && !message) return;
-      bubble.hidden = !message;
+      const own = readOnly && button2?.hasAttribute("data-own");
+      const message = view ? button2?.dataset.about : own || name ? [own ? ownPlace[locale] : "", button2.dataset.seatDetails, name].filter(Boolean).join(" · ") : "";
+      shownSeat = message ? button2 : null;
+      if (bubble.hidden === Boolean(message)) bubble.hidden = !message;
+      if (bubble.textContent !== message) bubble.textContent = message ?? "";
       if (!message) return;
-      if (bubble.textContent !== message) bubble.textContent = message;
       const half = bubble.offsetWidth / 2 + 6;
       const middle = button2.offsetLeft + button2.offsetWidth / 2;
       const above = button2.offsetTop - bubble.offsetHeight - 6;
@@ -2458,6 +2459,7 @@
           readOnly ? ownPlace[locale] : ""
         );
       }
+      if (shownSeat) showName(buttons.includes(shownSeat) ? shownSeat : null);
       const key = root2.querySelector('.seat-swatch[data-kind="named"]')?.parentElement;
       if (key && !readOnly) {
         const named = Array.from(taken.values()).some(Boolean);

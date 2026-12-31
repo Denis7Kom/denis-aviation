@@ -88,9 +88,18 @@ const { bookingWorld } = require('./helpers/booking-world.cjs');
   const flightsPage = readFileSync('flights/index.html', 'utf8');
   assert.match(accountPage, /data-account-name-form/);
   assert.match(accountPage, /name="nickname" autocomplete="nickname" maxlength="60" required/);
-  assert.match(accountPage, /account-page\.js\?v=531/);
   assert.match(flightsPage, /aria-describedby="booking-name-note"/);
-  assert.match(flightsPage, /booking-page\.js\?v=531/);
+  // Later changes to these bundles must be allowed to advance their query keys.
+  // Keep the original identity-fix minimum and check that PWA and page use the same key.
+  const worker = readFileSync('sw.js', 'utf8');
+  for (const [page, bundle] of [
+    [accountPage, 'account-page.js'],
+    [flightsPage, 'booking-page.js'],
+  ]) {
+    const key = page.match(new RegExp(bundle.replace('.', '\\.') + '\\?v=(\\d+)'));
+    assert(key && Number(key[1]) >= 531, bundle + ': obsolete cache key');
+    assert(worker.includes("'./" + key[0] + "'"), bundle + ': page and PWA keys disagree');
+  }
   assert.doesNotMatch(readFileSync('src/booking/main.js', 'utf8'), /rememberName/);
   console.log(
     'PASS: stable own-ticket identity, explicit rename, immutable issued tickets and safe replay',
