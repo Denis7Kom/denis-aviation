@@ -11586,7 +11586,7 @@ html:not(.navigation-ready) #search-open {
   padding-left: 56px;
   counter-increment: help;
 }
-.help-ticket li::before {
+.help-ticket li > .help-step-number {
   position: absolute;
   top: 0;
   left: 0;
@@ -11598,6 +11598,10 @@ html:not(.navigation-ready) #search-open {
   background: rgb(var(--plum-25));
   color: rgb(var(--blue-86));
   font-weight: 700;
+  font-size: inherit;
+  line-height: inherit;
+}
+.help-ticket li > .help-step-number::before {
   content: counter(help);
 }
 .help-ticket li:not(:last-child)::after {

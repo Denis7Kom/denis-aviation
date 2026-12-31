@@ -30,6 +30,16 @@ const report = (result) => fetch('/result', { method:'POST', body:JSON.stringify
 window.addEventListener('error', event => { void report({error:event.message}); });
 requestAnimationFrame(async () => {
   try {
+    const steps = [...document.querySelectorAll('.help-ticket ol li')];
+    check(steps.length === 3, 'three ordered ticket help steps');
+    for (const step of steps) {
+      const disc = step.querySelector('.help-step-number');
+      check(disc?.getAttribute('aria-hidden') === 'true', 'the decorative disc is hidden from assistive technology');
+      check(getComputedStyle(disc).width === '38px' && getComputedStyle(disc).height === '38px', 'number disc size');
+      check(getComputedStyle(disc, '::before').content === 'counter(help)', 'the visual counter survives');
+      check(getComputedStyle(step, '::before').content === 'none', 'no second counter on the list item');
+      check(step.querySelector('b').textContent.trim().length > 0, 'step text survives');
+    }
     const btn = document.querySelector('#ticket'), disabled = document.querySelector('#disabled');
     check(color(btn) === 'rgb(26, 85, 176)', 'ticket background');
     check(getComputedStyle(btn).color === 'rgb(255, 255, 255)', 'ticket foreground');
@@ -215,13 +225,14 @@ const styles = await Promise.all(
 const admin = await readFile('src/pages/admin.html', 'utf8');
 const manifest = admin.match(/<article[^>]*id="admin-manifest">[\s\S]*?<\/article>/)[0];
 const dialog = admin.match(/<dialog[^>]*data-plan-dialog[\s\S]*?<\/dialog>/)[0];
+const ticketHelp = await readFile('src/pages/ticket-help.html', 'utf8');
 const html = `<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>${styles.join('\n')}</style><style>.nav-links{position:relative;display:flex;width:450px;isolation:isolate}.nav-links a{position:relative;width:120px;height:40px}.nav-links a:nth-of-type(2){width:160px}</style></head><body>
 <nav id="navigation"><div class="nav-links"><span class="glass-drop" aria-hidden="true"></span><a id="a" aria-current="page" href="#a">Рейсы</a><a id="b" href="#b"><span>Ангар</span></a></div></nav>
 <form class="air-ticket"><div class="air-ticket-stub"><button id="ticket" class="button" type="button">Получить билет</button><button id="disabled" class="button" type="button" disabled>Оформляем…</button></div></form>
 <div class="admin-panel"><div class="admin-cards">${manifest}</div></div>${dialog}<div id="passenger-cabin" class="booking-scheme"></div>
 <div id="home-action"><a class="button primary" href="#booking-block" data-live-reserve hidden></a></div>
 <div id="ticket-type"><div class="air-ticket"><div class="air-ticket-route"><div><b>EGLL</b><span>Лондон</span></div><div></div><div><b>UUEE</b><span>Москва</span></div></div></div></div>
-<script src="/fixture.js"></script></body></html>`;
+${ticketHelp}<script src="/fixture.js"></script></body></html>`;
 let report;
 const server = createServer(async (req, res) => {
   if (req.url === '/result' && req.method === 'POST') {

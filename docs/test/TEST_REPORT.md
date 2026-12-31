@@ -218,3 +218,7 @@ The airport lookup fixture checks RU/EN/IT names, shared place labels, vote rows
 ## Issue #568 — distinguish selected route actions (2026-12-31)
 
 The three selected logbook buttons retain their visible action, route index and pressed state. Each accessible name references its existing localized action and city-pair text, so language changes update both without a separate translation. The source and built-page regression verifies the local references are unique, within the intended flight and consistent with the three recorded routes in RU/EN/IT. No changes to route data, timing, layout or replay logic. This is markup evidence, not a manual screen-reader conformance result.
+
+## Issue #571 — ticket guide numbering (2026-12-31)
+
+The three ordered purchase steps keep their native list, headings, translated descriptions and numbered visual discs. The CSS counter now belongs to a decorative child with `aria-hidden="true"`, rather than the list item. Source and built-page tests verify all three hidden discs and retained RU/EN/IT text. The isolated browser fixture verifies the disc size, counter and intact step text. This does not claim a manual screen-reader test. No booking logic or policy changes.
