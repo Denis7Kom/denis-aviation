@@ -202,3 +202,7 @@ The ownership fixture covers guest and account transitions, cancelled tickets, s
 ## Issue #556 — matching boarding-pass city typography (2026-12-31)
 
 The booking form uses one uppercase, upright monospace style for both cities. The issued wide/tall SVG and PDF source share equal city rendering options, preserving the existing right alignment and text fitting. The boarding-pass fixture checks London/Moscow in all three languages and both screen layouts plus the PDF-sized outlined SVG. The isolated browser fixture compares computed preview font properties and issued SVG text, then exercises the actual SVG-to-JPEG-to-PDF download with synthetic data. Existing PDF, ticket, reference and PWA cache checks remain. No production data change or live authenticated acceptance.
+
+## Issue #559 — destination vote display shares (2026-12-31)
+
+The vote fixture checks the shared projection with no votes, 1/1/1, 1/1/4, six equal shares, zeros, near ties and large safe integer counts, and 500 deterministic distributions across two to six destinations and RU/EN/IT. Nonzero valid counts allocate exactly 100 settled percentage points, each a floor or ceiling of its exact share. Equal remainders use the original order; winners are based only on the unmodified counts. No voting service, actual account votes or cloud changes.
