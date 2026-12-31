@@ -34,7 +34,7 @@ const SHELL = [
   './vendor/fonts/plex-mono-cyrillic-400.woff2',
   './style.css?v=live-505',
   './style.css?v=booking-506',
-  './style.css?v=account-505',
+  './style.css?v=account-chart',
   './home.css?v=505',
   './touch.css?v=505',
   './glass.css?v=506',
@@ -75,6 +75,7 @@ const SHELL = [
 
   './assets/apron-at-sunset.webp',
   './assets/podium-sky.webp',
+  './assets/airway-chart.svg',
   './assets/wave-far.svg',
   './assets/wave-near.svg',
   './assets/icons/icon-192.png',

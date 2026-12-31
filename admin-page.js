@@ -3302,6 +3302,8 @@
     const input = field.querySelector("input");
     field.hidden = !moment2;
     input.disabled = !moment2;
+    input.required = Boolean(moment2?.required);
+    part2("moment-hint").textContent = moment2?.hint ?? "";
     input.value = "";
     if (moment2) {
       field.querySelector("span").textContent = moment2.label;
@@ -3423,7 +3425,7 @@
       scheduleFlying: "VATSIM видит этот полёт. Он завершится сам, часы начислятся после прилёта.",
       schedulePublished: "Рейс опубликован. Сначала снимите его с публикации или отмените.",
       scheduleCrediting: "Пассажирам начисляются часы за этот рейс. Удалите его через несколько минут.",
-      scheduleArrival: "Проверьте время прилёта: UTC, после начала движения и не позже этой минуты."
+      scheduleArrival: "Укажите время прилёта в UTC, после начала движения, в пределах 24 часов и без будущих дат."
     },
     en: {
       loading: "Loading…",
@@ -3524,7 +3526,7 @@
       scheduleFlying: "VATSIM sees this flight. It ends by itself, and the hours come after arrival.",
       schedulePublished: "The flight is published. Withdraw or cancel it first.",
       scheduleCrediting: "The hours of this flight are being credited. Delete it in a few minutes.",
-      scheduleArrival: "Check the arrival time: UTC, after the first movement and not in the future."
+      scheduleArrival: "Enter the arrival time in UTC, within 24 hours after the first movement and no later than now."
     },
     it: {
       loading: "Caricamento…",
@@ -3632,7 +3634,7 @@
       scheduleFlying: "VATSIM vede questo volo. Finirà da solo e le ore arriveranno dopo l’arrivo.",
       schedulePublished: "Il volo è pubblicato. Prima ritiralo o cancellalo.",
       scheduleCrediting: "Le ore di questo volo sono in accredito. Eliminalo tra qualche minuto.",
-      scheduleArrival: "Controlla l’orario di arrivo: UTC, dopo il primo movimento e non nel futuro."
+      scheduleArrival: "Indica l’arrivo in UTC, entro 24 ore dal primo movimento e non oltre l’ora corrente."
     }
   };
   var language = () => copy[document.documentElement.lang] ? document.documentElement.lang : "ru";
@@ -6946,6 +6948,18 @@
     };
   }
 
+  // src/flight-lifecycle/manual-arrival.js
+  var MINUTE3 = 6e4;
+  var MAX_MANUAL_FLIGHT_DURATION = 24 * 60 * MINUTE3;
+  function manualArrivalWindow(off, now2) {
+    const latest = off + MAX_MANUAL_FLIGHT_DURATION;
+    return {
+      min: (Math.floor(off / MINUTE3) + 1) * MINUTE3,
+      max: Math.floor(Math.min(now2, latest) / MINUTE3) * MINUTE3,
+      required: now2 > latest
+    };
+  }
+
   // src/admin/schedule.js
   var text7 = {
     ru: {
@@ -6991,7 +7005,8 @@
         title: "Завершение рейса",
         rows: ["Начало рейса", "Билетов"],
         moment: "Время прилёта, UTC",
-        end: "Рейс будет завершён, часы начислятся автоматически. Если фактическое начало неизвестно, используется плановое время. Если время прилёта не указано, используется текущее время. Изменить это потом нельзя.",
+        arrivalRange: (from, to) => "Допустимый диапазон: " + from + " — " + to + " UTC.",
+        end: "Рейс будет завершён, часы начислятся автоматически. Если фактическое начало неизвестно, используется плановое время. Для рейса, начавшегося более суток назад, укажите фактические дату и время прилёта. В остальных случаях пустое поле означает текущее время. Изменить это потом нельзя.",
         sure: "Завершить рейс"
       },
       removal: {
@@ -7050,7 +7065,8 @@
         title: "Completion of the flight",
         rows: ["Flight start", "Tickets"],
         moment: "Arrival time, UTC",
-        end: "The flight will be completed and hours credited automatically. If the actual start is unknown, the scheduled departure is used. If no arrival time is entered, the current time is used. This cannot be changed later.",
+        arrivalRange: (from, to) => "Allowed range: " + from + " to " + to + " UTC.",
+        end: "The flight will be completed and hours credited automatically. If the actual start is unknown, the scheduled departure is used. For a flight that started more than 24 hours ago, enter its actual arrival date and time. Otherwise a blank field uses the current time. This cannot be changed later.",
         sure: "Complete the flight"
       },
       removal: {
@@ -7109,7 +7125,8 @@
         title: "Completamento del volo",
         rows: ["Inizio del volo", "Biglietti"],
         moment: "Orario di arrivo, UTC",
-        end: "Il volo sarà completato e le ore saranno accreditate automaticamente. Se l’inizio effettivo è ignoto, si usa la partenza prevista. Se non indichi l’arrivo, si usa l’ora corrente. Dopo non si può cambiare.",
+        arrivalRange: (from, to) => "Intervallo valido: da " + from + " a " + to + " UTC.",
+        end: "Il volo sarà completato e le ore saranno accreditate automaticamente. Se l’inizio effettivo è ignoto, si usa la partenza prevista. Per un volo iniziato più di 24 ore fa, indica la data e l’ora effettive di arrivo. Negli altri casi, lasciando il campo vuoto si usa l’ora corrente. Dopo non si può cambiare.",
         sure: "Completa il volo"
       },
       removal: {
@@ -7143,12 +7160,12 @@
     hourCycle: "h23",
     timeZone: "UTC"
   }).format(time2) + " UTC";
-  var MINUTE3 = 6e4;
-  var TURNAROUND = 60 * MINUTE3;
-  var STEP = 5 * MINUTE3;
+  var MINUTE4 = 6e4;
+  var TURNAROUND = 60 * MINUTE4;
+  var STEP = 5 * MINUTE4;
   function flightBefore(flight, flights) {
     const [last] = flights.filter(
-      (other) => other.id !== flight.id && other.status !== "cancelled" && other.arrival === flight.departure && other.arrivesAt <= flight.departsAt && flight.departsAt - other.arrivesAt <= 24 * 60 * MINUTE3
+      (other) => other.id !== flight.id && other.status !== "cancelled" && other.arrival === flight.departure && other.arrivesAt <= flight.departsAt && flight.departsAt - other.arrivesAt <= 24 * 60 * MINUTE4
     ).toSorted((a, b) => b.arrivesAt - a.arrivesAt);
     return last;
   }
@@ -7237,17 +7254,23 @@
     }
     function warn(name, { departure, arrival, departsAt, departedAt, tickets = 0 }) {
       const { lead } = text7[language()].end;
-      const { rows, moment: moment2, ...words } = text7[language()][name];
+      const { rows, moment: moment2, arrivalRange, ...words } = text7[language()][name];
+      const start2 = departedAt || departsAt;
+      const window2 = name === "completion" ? manualArrivalWindow(start2, Date.now()) : null;
       return confirm({
         ...words,
         lead: lead({ flight: `${departure} → ${arrival}, ${when(departsAt)}` }),
         back: text7[language()].back,
-        ...name === "completion" ? {
+        ...window2 ? {
           facts: [
-            [rows[0], when(departedAt || departsAt)],
+            [rows[0], when(start2)],
             [rows[1], tickets]
           ],
-          moment: { label: moment2, min: (departedAt || departsAt) + MINUTE3, max: Date.now() }
+          moment: {
+            ...window2,
+            label: moment2,
+            hint: window2.min <= window2.max ? arrivalRange(when(window2.min), when(window2.max)) : ""
+          }
         } : {}
       });
     }

@@ -30,6 +30,8 @@ export function confirm({ title, lead = '', facts = [], end, sure, back, moment 
   const input = field.querySelector('input');
   field.hidden = !moment;
   input.disabled = !moment;
+  input.required = Boolean(moment?.required);
+  part('moment-hint').textContent = moment?.hint ?? '';
   input.value = '';
   if (moment) {
     field.querySelector('span').textContent = moment.label;

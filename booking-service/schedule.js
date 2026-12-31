@@ -2,6 +2,7 @@ import coordinates from './airport-coordinates.json' with { type: 'json' };
 import { resolveCabinLayout } from '../src/data/cabin-layouts.js';
 import { awaitsDeparture, phasePermitsBooking } from '../src/flight-lifecycle/phase.js';
 import { gateTarget } from '../src/flight-lifecycle/gate-target.js';
+import { MAX_MANUAL_FLIGHT_DURATION } from '../src/flight-lifecycle/manual-arrival.js';
 import { arrivesAt, journeys, lostConnection } from './connections.js';
 import { FLEET_PATH, assign, endOpen } from './fleet.js';
 import { CREDITS_PATH, NETWORK_OBSERVER, RECONNECT_MS, enqueue, queuedFlights } from './tracker.js';
@@ -15,6 +16,7 @@ import {
   markSales,
   moveSales,
   openForBooking,
+  readIndexedTickets,
   readSale,
   readSales,
   replaceSales,
@@ -303,7 +305,7 @@ async function land(tx, flight, live, onAt, now) {
       !Number.isSafeInteger(end) ||
       end <= off ||
       end > now ||
-      end > off + 24 * HOUR)
+      end > off + MAX_MANUAL_FLIGHT_DURATION)
   )
     refuse('arrival');
   const landed = {
@@ -472,16 +474,23 @@ export async function cancelTicket(store, owner, input, now) {
 export async function withTickets(store, flights) {
   if (!flights.some(({ status }) => [...AWAITING, 'departed'].includes(status))) return flights;
   const sold = new Map();
-  for (const { flight, cancelled } of await store.listDocuments('reservationBookings'))
-    if (!cancelled) sold.set(flight, (sold.get(flight) ?? 0) + 1);
+  const flightIds = new Set(flights.map(({ id }) => id));
+  for await (const { booking } of readIndexedTickets(store, flightIds)) {
+    const { flight } = booking;
+    sold.set(flight, (sold.get(flight) ?? 0) + 1);
+  }
   return flights.map((flight) => ({ ...flight, tickets: sold.get(flight.id) ?? 0 }));
 }
 
 // The planner also shows when a flight arrives and where the next one goes on (DA-FR-216).
 export async function ownFlights(store, flights, now) {
   const live = await store.get(CURRENT_PATH);
+  const linked = live?.blockOffAt ? planOf(live, flights) : null;
   return (await withTickets(store, flights)).map((flight) => ({
     ...flight,
+    ...(live?.blockOffAt && (live.id === (flight.flight || flight.id) || flight.id === linked?.id)
+      ? { departedAt: live.blockOffAt }
+      : {}),
     arrivesAt: arrivesAt(flight),
     // While it is true cancellation is unavailable; manual completion remains available.
     ...(flying(flight, live, now) ? { flying: true } : {}),

@@ -389,6 +389,26 @@ body::before {
     display: none;
   }
 }
+/* An enroute chart in a dusk sky behind the page (DA-FR-293). It is dim, so that text keeps its
+   contrast, and it stands still. */
+body:has(.admin-panel, .passenger-account)::before {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(70% 60% at 88% -8%, rgb(var(--violet-34) / 0.36), rgb(var(--violet-34) / 0)),
+    radial-gradient(60% 50% at -6% 104%, rgb(var(--orange-36) / 0.36), rgb(var(--orange-36) / 0)),
+    linear-gradient(90deg, rgb(var(--slate-8) / 0.9), rgb(var(--slate-8) / 0) 28%),
+    url('assets/airway-chart.svg') 50% 0 / cover no-repeat,
+    linear-gradient(170deg, rgb(var(--slate-9b)), rgb(var(--slate-5b)) 58%, rgb(var(--slate-4)));
+  content: '';
+}
+@media (forced-colors: active), (prefers-contrast: more) {
+  body:has(.admin-panel, .passenger-account)::before {
+    display: none;
+  }
+}
+
 /* Slow waves of cloud over the sky (DA-FR-398). Each is a picture on a layer of its own that only
    slides by one tile, so nothing is painted while it moves. They come after three seconds: by then
    page-shell.js knows a weak device and gives it the class `light`, which has no waves. They stand
@@ -430,8 +450,8 @@ body::before {
       bottom: calc(92px + env(safe-area-inset-bottom) + min(0px, (100vh - 800px) * 0.6));
     }
   }
-  html:has(.admin-panel)::before,
-  html:has(.admin-panel)::after {
+  html:has(.admin-panel, .passenger-account)::before,
+  html:has(.admin-panel, .passenger-account)::after {
     display: none !important;
   }
 }
