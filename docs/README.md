@@ -1,6 +1,6 @@
 # Denis Aviation engineering documentation
 
-> **4.45.2 — current reference.** Current release audit: [CURRENT_BASELINE.md](CURRENT_BASELINE.md) and [IMPLEMENTATION_INVENTORY.md](IMPLEMENTATION_INVENTORY.md). These separate implementation, code references, test records and observed deployment. Earlier chapters remain historical proposals where explicitly dated.
+> **4.45.2 baseline with 4.49.0 supplement.** Repository audit: [CURRENT_BASELINE.md](CURRENT_BASELINE.md) and [IMPLEMENTATION_INVENTORY.md](IMPLEMENTATION_INVENTORY.md). These separate implementation, code references, test records and observed deployment. Earlier chapters remain historical proposals where explicitly dated.
 
 Status: kept with the code; the reverse-engineered baseline is version 3.11.1 at `60456ea5`, each document names its later revisions
 
