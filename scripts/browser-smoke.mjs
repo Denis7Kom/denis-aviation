@@ -122,8 +122,10 @@ requestAnimationFrame(async () => {
     check(getComputedStyle(at('12B').querySelector('.seat-art')).display !== 'none', 'anonymous passenger has a visible chair');
     check(getComputedStyle(cabin.querySelector('.aircraft-shell')).filter === 'none', 'purchased cabin hull has no shadow filter');
     check(!cabin.querySelector('.seat-legend, [data-row]'), 'passenger view omits purchase hints');
+    at('12C').dispatchEvent(new PointerEvent('pointerover', { bubbles:true, pointerType:'mouse' }));
+    check(cabin.querySelector('.seat-name').textContent.includes('Marco') && cabin.querySelector('.seat-name').textContent.includes('12C'), 'hover shows permitted passenger and seat details');
     at('12C').click();
-    check(cabin.querySelector('.seat-name').textContent.includes('Marco') && choice === null, 'press shows the name without selecting');
+    check(choice === null, 'press never selects a purchased-cabin seat');
     at('12C').focus();
     check(document.activeElement === at('12C'), 'named seat can be focused');
     map.wait('Checking the flight', 'en');
@@ -145,12 +147,8 @@ requestAnimationFrame(async () => {
     const prompt = { title:'Complete the flight', sure:'Complete', back:'Back', end:'Flight timing' };
     const arrivalInput = dialog.querySelector('[data-plan-moment] input');
     const submit = dialog.querySelector('[data-plan-sure]');
-    const unavailable = confirm({...prompt, blocked:future.min > future.max});
-    check(arrivalInput.disabled && submit.disabled && getComputedStyle(submit).display === 'none', 'future flight has no impossible date input or confirm action');
-    dialog.close('sure');
-    check(await unavailable === false, 'future flight cannot be confirmed');
-    const available = manualArrivalWindow(off, Date.UTC(2026, 11, 31, 20), estimate);
-    const answer = confirm({...prompt, moment:{...available, label:'UTC'}});
+    const answer = confirm({...prompt, moment:{...future, label:'UTC'}});
+    check(arrivalInput.required && arrivalInput.checkValidity(), 'early completion accepts the future arrival estimate');
     check(arrivalInput.value === '2026-12-31T18:00' && !submit.disabled, 'the UTC estimate is filled in for editing');
     arrivalInput.value = '2026-12-31T17:55';
     check(arrivalInput.checkValidity(), 'a different valid arrival can be entered');

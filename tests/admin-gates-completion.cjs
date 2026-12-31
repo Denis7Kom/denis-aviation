@@ -51,7 +51,7 @@ const { bookingWorld } = require('./helpers/booking-world.cjs');
   assert.equal(w.rows.get(path + '/audit/' + gates.event).actor, 'owner');
   assert.equal(w.rows.get(path + '/audit/' + gates.event).previous.departureGate, 'A12');
 
-  // A future flight cannot produce negative hours.
+  // Without an explicit arrival a future flight cannot produce negative hours.
   assert.equal((await w.admin('end', { id: first.id, status: 'completed' })).data.error, 'arrival');
   assert.equal(w.rows.has('flightHistory/' + first.id), false);
   assert.equal(w.scheduled(first.id).status, 'published');
@@ -95,16 +95,38 @@ const { bookingWorld } = require('./helpers/booking-world.cjs');
     at('2026-12-31T11:06'),
     at('2026-12-31T18:00'),
   );
-  assert.ok(future.min > future.max);
-  assert.equal(future.suggested, null);
+  assert.equal(future.required, true);
+  assert.equal(future.suggested, at('2026-12-31T18:00'));
   const suggested = at('2027-01-11T02:10');
   assert.equal(manualArrivalWindow(off, historical.now, suggested).suggested, suggested);
-  assert.equal(manualArrivalWindow(off, at('2027-01-11T00:06'), suggested).suggested, null);
+  assert.equal(manualArrivalWindow(off, at('2027-01-11T00:06'), suggested).suggested, suggested);
   const finish = { id: past.id, status: 'completed' };
   assert.equal((await historical.admin('end', finish)).data.error, 'arrival');
   const arrival = at('2027-01-11T02:05');
   assert.equal((await historical.admin('end', { ...finish, blockOnAt: arrival })).status, 200);
   assert.equal(historical.rows.get('flightHistory/' + past.id).blockOnAt, arrival);
+
+  // Close a future flight now, but do not credit it or block a different completed flight.
+  const advance = world();
+  const futureFlight = await advance.publish();
+  const earlier = await advance.publish({ date: '2027-01-09' });
+  await advance.buy('anna', futureFlight.id, '12A');
+  await advance.buy('marco', earlier.id, '12A');
+  const due = at('2027-01-10T16:30');
+  const earlyEnd = { id: futureFlight.id, status: 'completed', blockOnAt: due };
+  assert.equal((await advance.admin('end', earlyEnd)).status, 200);
+  assert.equal(advance.scheduled(futureFlight.id).status, 'completed');
+  assert.equal((await advance.call('/account/reconcile', 'anna', {})).data.credits, 0);
+  assert.equal((await advance.call('/availability?flight=' + futureFlight.id)).status, 409);
+  advance.now = at('2027-01-09T16:00');
+  assert.equal((await advance.admin('end', { id: earlier.id, status: 'completed' })).status, 200);
+  await advance.minute(3);
+  assert.equal((await advance.call('/account', 'marco')).data.journeys.length, 1);
+  assert.equal((await advance.call('/account', 'anna')).data.journeys.length, 0);
+  advance.now = due - 60_000;
+  await advance.minute();
+  assert.equal((await advance.call('/account', 'anna')).data.journeys[0].blockOnAt, due);
+  assert.equal((await advance.call('/account/reconcile', 'anna', {})).data.credits, 0);
 
   // The same path works for the draft and scheduled states without tickets.
   for (const status of ['draft', 'scheduled']) {

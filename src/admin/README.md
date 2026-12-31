@@ -13,7 +13,7 @@ The manifest uses a flat aircraft silhouette and seat outlines to avoid blurred 
 
 The Cabinet and Admin share the fixed enroute chart background in style.css. The chart is hidden in forced colors and high contrast.
 
-Manual flight completion shows the permitted arrival range in UTC. A valid estimated arrival is prefilled and can be edited. A flight with no valid arrival minute yet shows when completion becomes available. For flights that started more than 24 hours ago, confirm or correct the historical arrival date and time.
+Manual flight completion shows the permitted arrival range in UTC. A valid estimated arrival is prefilled and can be edited, including an arrival in the future. Manual completion closes the flight immediately. Passenger hours are credited only once the recorded arrival time is reached.
 
 Tests: `tests/admin-manifest.cjs`, `tests/admin-layout.cjs`, `tests/account-review-form.cjs`, `tests/flight-admin.cjs`.
 

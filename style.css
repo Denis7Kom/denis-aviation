@@ -5633,11 +5633,20 @@ body[data-page='resources'] .resources-page {
   display: inline-flex;
   gap: 6px;
   align-items: baseline;
-  color: var(--muted);
+  color: rgb(var(--lime-84));
   font-size: 13px;
   white-space: nowrap;
 }
-.flight-idle > .flight-ticket-owned {
+.flight-ticket-controls {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+.flight-ticket-controls:not(:has(> :not([hidden]))),
+.flight-ticket-controls > [hidden] {
+  display: none;
+}
+.flight-idle > .flight-ticket-controls {
   justify-self: end;
 }
 .flight-ticket-owned[hidden] {
@@ -6144,7 +6153,7 @@ body[data-page='resources'] .resources-page {
   .flight-idle {
     grid-template-columns: auto minmax(0, 1fr);
   }
-  .flight-idle > .flight-ticket-owned {
+  .flight-idle > .flight-ticket-controls {
     grid-column: 2;
     justify-self: start;
   }
@@ -9775,7 +9784,6 @@ form:not([hidden]) ~ .admin-no-gates {
   color: var(--ink);
   font-size: 15px;
 }
-.plan-dialog [data-plan-sure][hidden],
 .plan-dialog label[hidden] {
   display: none;
 }

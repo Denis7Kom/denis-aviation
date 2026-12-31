@@ -150,7 +150,7 @@ exports.bookingWorld = async () => {
         const tracked = await trackFlight({ store, now: w.now, feed: async () => source() });
         const observed = tracked !== 'skipped';
         await settleSchedule({ store, now: w.now, observed, filed: filedRoute(source()) });
-        await creditNextTickets(store);
+        await creditNextTickets(store, 3, w.now);
         await settleFleet({ store, source: source(), now: w.now });
         await settleLog({ store, now: w.now });
         await recordTrack({ store, source: source(), now: w.now });

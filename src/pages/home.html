@@ -115,10 +115,22 @@
           </div>
           <div class="flight-status-group">
             <span data-flight-status data-state="unavailable" role="status">Данные недоступны</span>
-            <span class="flight-ticket-owned" data-live-ticket-owned role="status" hidden>
-              <span aria-hidden="true">✓</span>
-              <span data-en="Ticket purchased" data-it="Biglietto acquistato">Билет куплен</span>
-            </span>
+            <div class="flight-ticket-controls" data-live-ticket-controls>
+              <span class="flight-ticket-owned" data-live-ticket-owned role="status" hidden>
+                <span aria-hidden="true">✓</span>
+                <span data-en="Ticket purchased" data-it="Biglietto acquistato">Билет куплен</span>
+              </span>
+              <button
+                type="button"
+                class="button primary"
+                data-live-my-ticket
+                aria-controls="booking-block"
+                aria-expanded="false"
+                hidden
+              >
+                Мой билет
+              </button>
+            </div>
           </div>
         </header>
         <div class="flight-idle" data-flight-idle>
@@ -183,7 +195,7 @@
                 <p></p>
               </details>
             </div>
-            <details class="airport-weather" data-weather="from" hidden>
+            <details class="airport-weather" data-weather="from" open hidden>
               <summary>
                 <span data-weather-icon></span
                 ><span
@@ -203,7 +215,7 @@
                 <p></p>
               </details>
             </div>
-            <details class="airport-weather" data-weather="to" hidden>
+            <details class="airport-weather" data-weather="to" open hidden>
               <summary>
                 <span data-weather-icon></span
                 ><span

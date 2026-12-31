@@ -39,6 +39,7 @@ import pilotHours from './pilot-hours.json';
 import { flightProgress, recordedHours } from './summary.js';
 import { airportAtis, airportControllers } from './stations.js';
 import { trackPlan, estimatedArrival, actualArrival, delayMinutes } from './eta.js';
+import { watchOwnFlights } from '../booking/own-flights.js';
 
 const root = document.querySelector('#live-flight');
 const card = root.querySelector('[data-flight-card]');
@@ -50,6 +51,8 @@ const fromCity = root.querySelector('[data-route-from-city]');
 const toCity = root.querySelector('[data-route-to-city]');
 const statusNode = root.querySelector('[data-flight-status]');
 const purchased = root.querySelector('[data-live-ticket-owned]');
+const ticketControls = root.querySelector('[data-live-ticket-controls]');
+const myTicket = root.querySelector('[data-live-my-ticket]');
 const bookingBlock = document.querySelector('#booking-block');
 const details = root.querySelector('[data-flight-details]');
 const radioNode = root.querySelector('[data-flight-radio]');
@@ -430,6 +433,26 @@ function renderManual(labels) {
   }
 }
 
+// A separate ownership check can still show the status if the booking bundle never starts.
+const ticketOwnership = watchOwnFlights(updatePurchased);
+let fallbackFlight = '';
+function updatePurchased() {
+  const id = bookingBlock?.dataset.flightId;
+  purchased.hidden =
+    !myTicket.hidden ||
+    !id ||
+    (myTicket.dataset.ownedFlight !== id && ticketOwnership.offer([id]) !== 'own');
+  if (!id || id === fallbackFlight) return;
+  fallbackFlight = id;
+  setTimeout(() => {
+    if (bookingBlock.dataset.flightId === id && bookingBlock.dataset.ticketStatus !== 'ready')
+      ticketOwnership.refresh();
+  }, 2000);
+}
+new MutationObserver(updatePurchased).observe(myTicket, {
+  attributeFilter: ['hidden', 'data-owned-flight'],
+});
+
 // The booking part under the status follows the flight (DA-FR-153).
 function announceFlight() {
   if (!bookingBlock) return;
@@ -593,7 +616,7 @@ function render() {
   const statusGroup = statusNode.parentElement;
   if (statusGroup.parentElement !== place) place.prepend(statusGroup);
   const ticketPlace = scheduled && !idleNode.hidden ? idleNode : statusGroup;
-  if (purchased.parentElement !== ticketPlace) ticketPlace.append(purchased);
+  if (ticketControls.parentElement !== ticketPlace) ticketPlace.append(ticketControls);
   if (!routeNode.hidden) {
     const { departure, arrival } = shownFlight;
     routeNode.querySelector('[data-route-from]').textContent = departure || '—';
@@ -657,8 +680,14 @@ function render() {
   const display = phaseKnown ? { phase: flight.phase, estimated: false } : estimated;
   const canBook = phaseKnown && phasePermitsBooking(flight, Date.now());
   reserveLink.dataset.canBook = String(Boolean(canBook));
-  reserveLink.hidden = !canBook && purchased.hidden;
+  reserveLink.hidden =
+    !canBook ||
+    Boolean(
+      myTicket.dataset.ownedFlight &&
+      myTicket.dataset.ownedFlight === bookingBlock.dataset.flightId,
+    );
   announceFlight();
+  updatePurchased();
   // The border of the card runs only while the aircraft is in the air (DA-FR-235).
   card.toggleAttribute('data-airborne', isAirborne(display?.phase));
   const phaseIndex = PHASES.indexOf(display?.phase);

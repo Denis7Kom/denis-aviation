@@ -2152,9 +2152,9 @@
       };
     });
   }
-  function seatFacts(seat, locale) {
+  function seatFacts(seat, locale, withPrice = true) {
     const text9 = labels[locale];
-    const factor = fareFactor(seat);
+    const factor = withPrice ? fareFactor(seat) : 1;
     const places = ["window", "aisle", "standard"].filter((id) => seat.attributes.includes(id));
     return {
       cabin: text9.names[seat.cabin],
@@ -2326,13 +2326,13 @@
           width: w + "px",
           height: h2 + "px"
         });
-        const facts = seatFacts(seat, locale);
-        button2.dataset.about = readOnly ? text9.seat + " " + seat.id : [
+        const facts = seatFacts(seat, locale, !manifest && !readOnly);
+        button2.dataset.about = [
           text9.seat + " " + seat.id,
           facts.cabin,
           facts.place,
-          ...manifest ? [] : [facts.price]
-        ].join(", ");
+          ...!manifest && !readOnly ? [facts.price] : []
+        ].filter(Boolean).join(", ");
         return button2;
       });
       bubble = node("span", "seat-name");
@@ -2428,10 +2428,12 @@
     function showName(button2) {
       if (!bubble) return;
       const about = view ? button2?.dataset.about : readOnly && button2?.hasAttribute("data-own") ? ownPlace[locale] + " · " + button2.value : "";
-      const name = button2 ? about || taken.get(button2.value) : "";
-      bubble.hidden = !name;
-      if (!name) return;
-      bubble.textContent = about || button2.value + ", " + name;
+      const name = button2 ? taken.get(button2.value) : "";
+      const message = about || (name ? (readOnly ? button2.dataset.about : button2.value) + ", " + name : "");
+      if (bubble.hidden && !message) return;
+      bubble.hidden = !message;
+      if (!message) return;
+      if (bubble.textContent !== message) bubble.textContent = message;
       const half = bubble.offsetWidth / 2 + 6;
       const middle = button2.offsetLeft + button2.offsetWidth / 2;
       const above = button2.offsetTop - bubble.offsetHeight - 6;
@@ -2482,10 +2484,11 @@
       ["focusin", true],
       ["focusout", false]
     ])
-      root2.addEventListener(event, ({ target, pointerType }) => {
+      root2.addEventListener(event, ({ target, pointerType, relatedTarget }) => {
         if (pointerType === "touch") return;
         const button2 = target.closest(".seat");
-        if (button2) showName(shown ? button2 : null);
+        if (button2 && !button2.contains(relatedTarget instanceof Node ? relatedTarget : null))
+          showName(shown ? button2 : null);
       });
     root2.addEventListener("keydown", (event) => {
       const side = {
@@ -3311,22 +3314,10 @@
   dialog.querySelector("form").addEventListener("submit", (event) => {
     if (performance.now() - opened < SETTLE_MS) event.preventDefault();
   });
-  function confirm({
-    title,
-    lead = "",
-    facts = [],
-    end,
-    sure,
-    back,
-    moment: moment2,
-    blocked = false
-  }) {
+  function confirm({ title, lead = "", facts = [], end, sure, back, moment: moment2 }) {
     const part2 = (name) => dialog.querySelector("[data-plan-" + name + "]");
     const texts = { title, lead, end, sure, back };
     for (const [name, value] of Object.entries(texts)) part2(name).textContent = value;
-    const submit = part2("sure");
-    submit.hidden = blocked;
-    submit.disabled = blocked;
     part2("facts").replaceChildren(
       ...facts.map(([label, value]) => {
         const row = document.createElement("div");
@@ -3356,7 +3347,7 @@
     enter(dialog);
     return new Promise((resolve) => {
       const answer = () => {
-        const agreed = !blocked && dialog.returnValue === "sure";
+        const agreed = dialog.returnValue === "sure";
         if (!agreed || !moment2) return resolve(agreed);
         resolve({ time: input.value ? Date.parse(input.value.slice(0, 16) + ":00Z") : 0 });
       };
@@ -3465,7 +3456,7 @@
       scheduleFlying: "VATSIM видит этот полёт. Он завершится сам, часы начислятся после прилёта.",
       schedulePublished: "Рейс опубликован. Сначала снимите его с публикации или отмените.",
       scheduleCrediting: "Пассажирам начисляются часы за этот рейс. Удалите его через несколько минут.",
-      scheduleArrival: "Укажите время прилёта в UTC, после начала движения, в пределах 24 часов и без будущих дат."
+      scheduleArrival: "Укажите время прилёта в UTC, после начала движения, в пределах 24 часов."
     },
     en: {
       loading: "Loading…",
@@ -3566,7 +3557,7 @@
       scheduleFlying: "VATSIM sees this flight. It ends by itself, and the hours come after arrival.",
       schedulePublished: "The flight is published. Withdraw or cancel it first.",
       scheduleCrediting: "The hours of this flight are being credited. Delete it in a few minutes.",
-      scheduleArrival: "Enter the arrival time in UTC, within 24 hours after the first movement and no later than now."
+      scheduleArrival: "Enter the arrival time in UTC, within 24 hours after the first movement."
     },
     it: {
       loading: "Caricamento…",
@@ -3674,7 +3665,7 @@
       scheduleFlying: "VATSIM vede questo volo. Finirà da solo e le ore arriveranno dopo l’arrivo.",
       schedulePublished: "Il volo è pubblicato. Prima ritiralo o cancellalo.",
       scheduleCrediting: "Le ore di questo volo sono in accredito. Eliminalo tra qualche minuto.",
-      scheduleArrival: "Indica l’arrivo in UTC, entro 24 ore dal primo movimento e non oltre l’ora corrente."
+      scheduleArrival: "Indica l’arrivo in UTC, entro 24 ore dal primo movimento."
     }
   };
   var language = () => copy[document.documentElement.lang] ? document.documentElement.lang : "ru";
@@ -6994,12 +6985,12 @@
   function manualArrivalWindow(off, now2, estimate) {
     const latest = off + MAX_MANUAL_FLIGHT_DURATION;
     const min = (Math.floor(off / MINUTE3) + 1) * MINUTE3;
-    const max = Math.floor(Math.min(now2, latest) / MINUTE3) * MINUTE3;
+    const max = Math.floor(latest / MINUTE3) * MINUTE3;
     const minute = Math.floor(estimate / MINUTE3) * MINUTE3;
     return {
       min,
       max,
-      required: now2 > latest,
+      required: now2 <= off || now2 > latest,
       suggested: minute >= min && minute <= max ? minute : null
     };
   }
@@ -7050,9 +7041,8 @@
         rows: ["Начало рейса", "Билетов"],
         moment: "Время прилёта, UTC",
         estimated: "Ориентировочный прилёт",
-        tooEarly: (min, now2) => "Время прилёта пока нельзя указать. Самое раннее время завершения: " + min + " UTC. Сейчас " + now2 + " UTC.",
-        arrivalRange: (from, to) => "Допустимый диапазон: " + from + " — " + to + " UTC.",
-        end: "Рейс будет завершён, часы начислятся автоматически. Если фактическое начало неизвестно, используется плановое время. Для рейса, начавшегося более суток назад, укажите фактические дату и время прилёта. В остальных случаях пустое поле означает текущее время. Изменить это потом нельзя.",
+        arrivalRange: (from, to) => "Допустимый диапазон: " + from + " — " + to + ".",
+        end: "Рейс будет завершён сразу. Часы начислятся после указанного прилёта. Если фактическое начало неизвестно, используется плановое время. Если текущее время вне допустимого диапазона, укажите дату и время прилёта. Изменить это потом нельзя.",
         sure: "Завершить рейс"
       },
       removal: {
@@ -7112,9 +7102,8 @@
         rows: ["Flight start", "Tickets"],
         moment: "Arrival time, UTC",
         estimated: "Estimated arrival",
-        tooEarly: (min, now2) => "The earliest arrival you can enter is " + min + " UTC. The current time is " + now2 + " UTC.",
-        arrivalRange: (from, to) => "Allowed range: " + from + " to " + to + " UTC.",
-        end: "The flight will be completed and hours credited automatically. If the actual start is unknown, the scheduled departure is used. For a flight that started more than 24 hours ago, enter its actual arrival date and time. Otherwise a blank field uses the current time. This cannot be changed later.",
+        arrivalRange: (from, to) => "Allowed range: " + from + " to " + to + ".",
+        end: "The flight will be completed immediately. Hours are credited after the specified arrival. If the actual start is unknown, the scheduled departure is used. If the current time is outside the allowed range, enter the arrival date and time. This cannot be changed later.",
         sure: "Complete the flight"
       },
       removal: {
@@ -7174,9 +7163,8 @@
         rows: ["Inizio del volo", "Biglietti"],
         moment: "Orario di arrivo, UTC",
         estimated: "Arrivo stimato",
-        tooEarly: (min, now2) => "Puoi indicare un arrivo a partire da " + min + " UTC. Adesso sono le " + now2 + " UTC.",
-        arrivalRange: (from, to) => "Intervallo valido: da " + from + " a " + to + " UTC.",
-        end: "Il volo sarà completato e le ore saranno accreditate automaticamente. Se l’inizio effettivo è ignoto, si usa la partenza prevista. Per un volo iniziato più di 24 ore fa, indica la data e l’ora effettive di arrivo. Negli altri casi, lasciando il campo vuoto si usa l’ora corrente. Dopo non si può cambiare.",
+        arrivalRange: (from, to) => "Intervallo valido: da " + from + " a " + to + ".",
+        end: "Il volo sarà completato subito. Le ore saranno accreditate dopo l’orario di arrivo indicato. Se l’inizio effettivo è ignoto, si usa la partenza prevista. Se l’ora corrente è fuori dall’intervallo consentito, indica la data e l’ora di arrivo. Dopo non si può cambiare.",
         sure: "Completa il volo"
       },
       removal: {
@@ -7304,7 +7292,7 @@
     }
     function warn(name, { departure, arrival, departsAt, departedAt, arrivesAt, tickets = 0 }) {
       const labels2 = text7[language()];
-      const { rows, moment: moment2, arrivalRange, estimated, tooEarly, ...words } = labels2[name];
+      const { rows, moment: moment2, arrivalRange, estimated, ...words } = labels2[name];
       const prompt = {
         ...words,
         lead: labels2.end.lead({ flight: `${departure} → ${arrival}, ${when(departsAt)}` }),
@@ -7315,17 +7303,14 @@
       const estimate = arrivesAt + (start2 - departsAt);
       const now2 = Date.now();
       const window2 = manualArrivalWindow(start2, now2, estimate);
-      const blocked = window2.min > window2.max;
       return confirm({
         ...prompt,
         facts: [
           [rows[0], when(start2)],
-          ...Number.isFinite(estimate) ? [[estimated, when(estimate) + " UTC"]] : [],
+          ...Number.isFinite(estimate) ? [[estimated, when(estimate)]] : [],
           [rows[1], tickets]
         ],
-        blocked,
-        end: blocked ? tooEarly(when(window2.min), when(now2)) : prompt.end,
-        moment: blocked ? void 0 : { ...window2, label: moment2, hint: arrivalRange(when(window2.min), when(window2.max)) }
+        moment: { ...window2, label: moment2, hint: arrivalRange(when(window2.min), when(window2.max)) }
       });
     }
     async function run(action, input, done2) {

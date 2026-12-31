@@ -674,7 +674,8 @@ export function bookingApi({
         }
         return response(result);
       }
-      if (pathname === '/account/reconcile') return response(await reconcileAccount(store, uid));
+      if (pathname === '/account/reconcile')
+        return response(await reconcileAccount(store, uid, now()));
       if (pathname === '/account/consent') {
         const input = await body(request);
         return response(await acceptPolicy(store, uid, input.version, now()));
@@ -871,7 +872,7 @@ export default {
           filed: filedRoute(source),
         });
       } finally {
-        await creditNextTickets(store);
+        await creditNextTickets(store, 3, now);
         await settleFleet({ store, source, now });
         await settleLog({ store, now });
         await recordTrack({ store, source, now });

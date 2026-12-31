@@ -2113,9 +2113,9 @@
       };
     });
   }
-  function seatFacts(seat, locale2) {
+  function seatFacts(seat, locale2, withPrice = true) {
     const text = labels[locale2];
-    const factor = fareFactor(seat);
+    const factor = withPrice ? fareFactor(seat) : 1;
     const places = ["window", "aisle", "standard"].filter((id) => seat.attributes.includes(id));
     return {
       cabin: text.names[seat.cabin],
@@ -2287,13 +2287,13 @@
           width: w + "px",
           height: h + "px"
         });
-        const facts = seatFacts(seat, locale2);
-        button.dataset.about = readOnly ? text.seat + " " + seat.id : [
+        const facts = seatFacts(seat, locale2, !manifest && !readOnly);
+        button.dataset.about = [
           text.seat + " " + seat.id,
           facts.cabin,
           facts.place,
-          ...manifest ? [] : [facts.price]
-        ].join(", ");
+          ...!manifest && !readOnly ? [facts.price] : []
+        ].filter(Boolean).join(", ");
         return button;
       });
       bubble = node("span", "seat-name");
@@ -2389,10 +2389,12 @@
     function showName(button) {
       if (!bubble) return;
       const about = view ? button?.dataset.about : readOnly && button?.hasAttribute("data-own") ? ownPlace[locale2] + " · " + button.value : "";
-      const name = button ? about || taken.get(button.value) : "";
-      bubble.hidden = !name;
-      if (!name) return;
-      bubble.textContent = about || button.value + ", " + name;
+      const name = button ? taken.get(button.value) : "";
+      const message = about || (name ? (readOnly ? button.dataset.about : button.value) + ", " + name : "");
+      if (bubble.hidden && !message) return;
+      bubble.hidden = !message;
+      if (!message) return;
+      if (bubble.textContent !== message) bubble.textContent = message;
       const half = bubble.offsetWidth / 2 + 6;
       const middle = button.offsetLeft + button.offsetWidth / 2;
       const above = button.offsetTop - bubble.offsetHeight - 6;
@@ -2443,10 +2445,11 @@
       ["focusin", true],
       ["focusout", false]
     ])
-      root3.addEventListener(event2, ({ target, pointerType }) => {
+      root3.addEventListener(event2, ({ target, pointerType, relatedTarget }) => {
         if (pointerType === "touch") return;
         const button = target.closest(".seat");
-        if (button) showName(shown ? button : null);
+        if (button && !button.contains(relatedTarget instanceof Node ? relatedTarget : null))
+          showName(shown ? button : null);
       });
     root3.addEventListener("keydown", (event2) => {
       const side = {

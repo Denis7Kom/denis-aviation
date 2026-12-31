@@ -53,7 +53,7 @@
   as="font"
   type="font/woff2"
   crossorigin
-/><link rel="stylesheet" href="./style.css?v=passenger-cabin" /><link
+/><link rel="stylesheet" href="./style.css?v=my-ticket" /><link
   rel="stylesheet"
   href="./site-guide.css?v=24"
 /><link
@@ -199,10 +199,22 @@
           </div>
           <div class="flight-status-group">
             <span data-flight-status data-state="unavailable" role="status">Данные недоступны</span>
-            <span class="flight-ticket-owned" data-live-ticket-owned role="status" hidden>
-              <span aria-hidden="true">✓</span>
-              <span data-en="Ticket purchased" data-it="Biglietto acquistato">Билет куплен</span>
-            </span>
+            <div class="flight-ticket-controls" data-live-ticket-controls>
+              <span class="flight-ticket-owned" data-live-ticket-owned role="status" hidden>
+                <span aria-hidden="true">✓</span>
+                <span data-en="Ticket purchased" data-it="Biglietto acquistato">Билет куплен</span>
+              </span>
+              <button
+                type="button"
+                class="button primary"
+                data-live-my-ticket
+                aria-controls="booking-block"
+                aria-expanded="false"
+                hidden
+              >
+                Мой билет
+              </button>
+            </div>
           </div>
         </header>
         <div class="flight-idle" data-flight-idle>
@@ -267,7 +279,7 @@
                 <p></p>
               </details>
             </div>
-            <details class="airport-weather" data-weather="from" hidden>
+            <details class="airport-weather" data-weather="from" open hidden>
               <summary>
                 <span data-weather-icon></span
                 ><span
@@ -287,7 +299,7 @@
                 <p></p>
               </details>
             </div>
-            <details class="airport-weather" data-weather="to" hidden>
+            <details class="airport-weather" data-weather="to" open hidden>
               <summary>
                 <span data-weather-icon></span
                 ><span
@@ -1296,4 +1308,4 @@
     </div>
   </div>
 </dialog>
-<script defer src="./page-shell.js?v=505"></script><script defer src="./glass.js?v=506"></script><script defer src="./site-guide.js?v=505"></script><script defer src="./photo-slideshow.js?v=67"></script><script defer src="./home-sky.js?v=505"></script><script defer src="./live-flight.js?v=511"></script><script defer src="./booking-page.js?v=511"></script><script defer src="./home-radar.js?v=269"></script><script defer src="./home-board.js?v=506"></script><script defer src="./home-motion.js?v=505"></script><script defer src="./console-page.js?v=505"></script><script defer src="./pwa.js?v=67"></script><script type="module" src="./request-status.js?v=505"></script></body></html>
+<script defer src="./page-shell.js?v=505"></script><script defer src="./glass.js?v=506"></script><script defer src="./site-guide.js?v=505"></script><script defer src="./photo-slideshow.js?v=67"></script><script defer src="./home-sky.js?v=505"></script><script defer src="./live-flight.js?v=519"></script><script defer src="./booking-page.js?v=519"></script><script defer src="./home-radar.js?v=269"></script><script defer src="./home-board.js?v=506"></script><script defer src="./home-motion.js?v=505"></script><script defer src="./console-page.js?v=505"></script><script defer src="./pwa.js?v=67"></script><script type="module" src="./request-status.js?v=505"></script></body></html>

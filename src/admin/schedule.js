@@ -49,14 +49,8 @@ const text = {
       rows: ['Начало рейса', 'Билетов'],
       moment: 'Время прилёта, UTC',
       estimated: 'Ориентировочный прилёт',
-      tooEarly: (min, now) =>
-        'Время прилёта пока нельзя указать. Самое раннее время завершения: ' +
-        min +
-        ' UTC. Сейчас ' +
-        now +
-        ' UTC.',
-      arrivalRange: (from, to) => 'Допустимый диапазон: ' + from + ' — ' + to + ' UTC.',
-      end: 'Рейс будет завершён, часы начислятся автоматически. Если фактическое начало неизвестно, используется плановое время. Для рейса, начавшегося более суток назад, укажите фактические дату и время прилёта. В остальных случаях пустое поле означает текущее время. Изменить это потом нельзя.',
+      arrivalRange: (from, to) => 'Допустимый диапазон: ' + from + ' — ' + to + '.',
+      end: 'Рейс будет завершён сразу. Часы начислятся после указанного прилёта. Если фактическое начало неизвестно, используется плановое время. Если текущее время вне допустимого диапазона, укажите дату и время прилёта. Изменить это потом нельзя.',
       sure: 'Завершить рейс',
     },
     removal: {
@@ -116,14 +110,8 @@ const text = {
       rows: ['Flight start', 'Tickets'],
       moment: 'Arrival time, UTC',
       estimated: 'Estimated arrival',
-      tooEarly: (min, now) =>
-        'The earliest arrival you can enter is ' +
-        min +
-        ' UTC. The current time is ' +
-        now +
-        ' UTC.',
-      arrivalRange: (from, to) => 'Allowed range: ' + from + ' to ' + to + ' UTC.',
-      end: 'The flight will be completed and hours credited automatically. If the actual start is unknown, the scheduled departure is used. For a flight that started more than 24 hours ago, enter its actual arrival date and time. Otherwise a blank field uses the current time. This cannot be changed later.',
+      arrivalRange: (from, to) => 'Allowed range: ' + from + ' to ' + to + '.',
+      end: 'The flight will be completed immediately. Hours are credited after the specified arrival. If the actual start is unknown, the scheduled departure is used. If the current time is outside the allowed range, enter the arrival date and time. This cannot be changed later.',
       sure: 'Complete the flight',
     },
     removal: {
@@ -183,10 +171,8 @@ const text = {
       rows: ['Inizio del volo', 'Biglietti'],
       moment: 'Orario di arrivo, UTC',
       estimated: 'Arrivo stimato',
-      tooEarly: (min, now) =>
-        'Puoi indicare un arrivo a partire da ' + min + ' UTC. Adesso sono le ' + now + ' UTC.',
-      arrivalRange: (from, to) => 'Intervallo valido: da ' + from + ' a ' + to + ' UTC.',
-      end: 'Il volo sarà completato e le ore saranno accreditate automaticamente. Se l’inizio effettivo è ignoto, si usa la partenza prevista. Per un volo iniziato più di 24 ore fa, indica la data e l’ora effettive di arrivo. Negli altri casi, lasciando il campo vuoto si usa l’ora corrente. Dopo non si può cambiare.',
+      arrivalRange: (from, to) => 'Intervallo valido: da ' + from + ' a ' + to + '.',
+      end: 'Il volo sarà completato subito. Le ore saranno accreditate dopo l’orario di arrivo indicato. Se l’inizio effettivo è ignoto, si usa la partenza prevista. Se l’ora corrente è fuori dall’intervallo consentito, indica la data e l’ora di arrivo. Dopo non si può cambiare.',
       sure: 'Completa il volo',
     },
     removal: {
@@ -341,7 +327,7 @@ export function createSchedule(card, send, { showAboard, canSeeAboard, prepare, 
   // What cannot be taken back is asked in a window that names the consequences (DA-FR-336).
   function warn(name, { departure, arrival, departsAt, departedAt, arrivesAt, tickets = 0 }) {
     const labels = text[language()];
-    const { rows, moment, arrivalRange, estimated, tooEarly, ...words } = labels[name];
+    const { rows, moment, arrivalRange, estimated, ...words } = labels[name];
     const prompt = {
       ...words,
       lead: labels.end.lead({ flight: `${departure} → ${arrival}, ${when(departsAt)}` }),
@@ -353,19 +339,14 @@ export function createSchedule(card, send, { showAboard, canSeeAboard, prepare, 
     const estimate = arrivesAt + (start - departsAt);
     const now = Date.now();
     const window = manualArrivalWindow(start, now, estimate);
-    const blocked = window.min > window.max;
     return confirm({
       ...prompt,
       facts: [
         [rows[0], when(start)],
-        ...(Number.isFinite(estimate) ? [[estimated, when(estimate) + ' UTC']] : []),
+        ...(Number.isFinite(estimate) ? [[estimated, when(estimate)]] : []),
         [rows[1], tickets],
       ],
-      blocked,
-      end: blocked ? tooEarly(when(window.min), when(now)) : prompt.end,
-      moment: blocked
-        ? undefined
-        : { ...window, label: moment, hint: arrivalRange(when(window.min), when(window.max)) },
+      moment: { ...window, label: moment, hint: arrivalRange(when(window.min), when(window.max)) },
     });
   }
 
