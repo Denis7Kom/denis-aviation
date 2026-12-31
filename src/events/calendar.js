@@ -31,9 +31,51 @@ export function upcomingEvents(payload, now) {
     .sort((a, b) => a.start - b.start || a.end - b.end);
 }
 
+const DAY = 86_400_000;
+const dayOf = (time) => Math.floor(time / DAY) * DAY;
+const timeWords = {
+  ru: { until: 'до', next: '+1 день' },
+  en: { until: 'until', next: '+1 day' },
+  it: { until: 'fino al', untilTime: 'fino alle', next: '+1 giorno' },
+};
+
+// The date column is the start day for future events and today for events already running.
+// Express the end relative to that displayed UTC day, not the viewer's time zone.
+export function eventTime({ start, end }, now, language) {
+  const locale = Object.hasOwn(timeWords, language) ? language : 'ru';
+  const words = timeWords[locale];
+  const hour = new Intl.DateTimeFormat(locale, {
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+    timeZone: 'UTC',
+  });
+  const startDay = dayOf(start);
+  const endDay = dayOf(end);
+  const shownDay = dayOf(Math.max(start, now));
+  const datedEnd = () => {
+    const yearChanged = new Date(end).getUTCFullYear() !== new Date(shownDay).getUTCFullYear();
+    const date = new Intl.DateTimeFormat(locale, {
+      day: 'numeric',
+      month: 'short',
+      ...(yearChanged ? { year: 'numeric' } : {}),
+      timeZone: 'UTC',
+    });
+    return `${date.format(end)}, ${hour.format(end)}`;
+  };
+  const long = end - start >= DAY;
+  if (startDay < shownDay || (long && start <= now))
+    return endDay === shownDay
+      ? `${words.untilTime ?? words.until} ${hour.format(end)}`
+      : `${words.until} ${datedEnd()}`;
+  if (startDay === endDay) return `${hour.format(start)}–${hour.format(end)}`;
+  if (!long && endDay === startDay + DAY)
+    return `${hour.format(start)}–${hour.format(end)} (${words.next})`;
+  return `${hour.format(start)}–${datedEnd()}`;
+}
+
 // Days in UTC. An event that has already started stands under today.
 export function eventDays(events, now) {
-  const dayOf = (time) => Math.floor(time / 86_400_000) * 86_400_000;
   const days = new Map();
   for (const event of events) {
     const day = dayOf(Math.max(event.start, now));

@@ -206,3 +206,7 @@ The booking form uses one uppercase, upright monospace style for both cities. Th
 ## Issue #559 — destination vote display shares (2026-12-31)
 
 The vote fixture checks the shared projection with no votes, 1/1/1, 1/1/4, six equal shares, zeros, near ties and large safe integer counts, and 500 deterministic distributions across two to six destinations and RU/EN/IT. Nonzero valid counts allocate exactly 100 settled percentage points, each a floor or ceiling of its exact share. Equal remainders use the original order; winners are based only on the unmodified counts. No voting service, actual account votes or cloud changes.
+
+## Issue #562 — event times across UTC midnight (2026-12-31)
+
+The VATSIM event fixture checks same-day ranges, an end exactly at midnight, next-day markers, ongoing overnight events grouped under today, explicit multi-day ends over New Year, and conversion of source UTC offsets. The time formatter runs in Russian, English and Italian without any additional feed reads or changes to event IDs, links or actual timestamps. Existing sorting/filtering tests remain. No production service changes.
