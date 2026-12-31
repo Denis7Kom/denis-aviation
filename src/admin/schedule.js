@@ -50,7 +50,7 @@ const text = {
       moment: 'Время прилёта, UTC',
       estimated: 'Ориентировочный прилёт',
       arrivalRange: (from, to) => 'Допустимый диапазон: ' + from + ' — ' + to + '.',
-      end: 'Рейс будет завершён сразу. Часы начислятся после указанного прилёта. Если фактическое начало неизвестно, используется плановое время. Если текущее время вне допустимого диапазона, укажите дату и время прилёта. Изменить это потом нельзя.',
+      end: 'Рейс будет завершён сразу. Часы начислятся сразу по указанному времени прилёта. Если фактическое начало неизвестно, используется плановое время. Если текущее время вне допустимого диапазона, укажите дату и время прилёта. Изменить это потом нельзя.',
       sure: 'Завершить рейс',
     },
     removal: {
@@ -111,7 +111,7 @@ const text = {
       moment: 'Arrival time, UTC',
       estimated: 'Estimated arrival',
       arrivalRange: (from, to) => 'Allowed range: ' + from + ' to ' + to + '.',
-      end: 'The flight will be completed immediately. Hours are credited after the specified arrival. If the actual start is unknown, the scheduled departure is used. If the current time is outside the allowed range, enter the arrival date and time. This cannot be changed later.',
+      end: 'The flight will be completed immediately. Hours are credited immediately using the specified arrival. If the actual start is unknown, the scheduled departure is used. If the current time is outside the allowed range, enter the arrival date and time. This cannot be changed later.',
       sure: 'Complete the flight',
     },
     removal: {
@@ -172,7 +172,7 @@ const text = {
       moment: 'Orario di arrivo, UTC',
       estimated: 'Arrivo stimato',
       arrivalRange: (from, to) => 'Intervallo valido: da ' + from + ' a ' + to + '.',
-      end: 'Il volo sarà completato subito. Le ore saranno accreditate dopo l’orario di arrivo indicato. Se l’inizio effettivo è ignoto, si usa la partenza prevista. Se l’ora corrente è fuori dall’intervallo consentito, indica la data e l’ora di arrivo. Dopo non si può cambiare.',
+      end: 'Il volo sarà completato subito. Le ore saranno accreditate subito in base all’orario di arrivo indicato. Se l’inizio effettivo è ignoto, si usa la partenza prevista. Se l’ora corrente è fuori dall’intervallo consentito, indica la data e l’ora di arrivo. Dopo non si può cambiare.',
       sure: 'Completa il volo',
     },
     removal: {

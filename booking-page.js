@@ -1339,7 +1339,7 @@
   }
 
   // src/data/policy-version.js
-  var POLICY_VERSION = "2.11";
+  var POLICY_VERSION = "2.12";
 
   // src/live-flight/state.js
   var MINUTE = 6e4;
@@ -2266,6 +2266,13 @@ ${table}
     return { svg, seats, width: sheet[0], height: sheet[1] };
   }
 
+  // src/data/passenger-initials.ts
+  function initials(name) {
+    const words = name.trim().split(/\s+/);
+    const letters = words[1] ? words.slice(0, 2).map((word) => Array.from(word)[0]) : Array.from(name);
+    return letters.slice(0, 2).join("").toUpperCase();
+  }
+
   // src/booking/ticket-motion.js
   var TIMING = {
     drop: 0.6,
@@ -2577,7 +2584,6 @@ ${table}
       seat: "Место",
       taken: "занято",
       free: "Свободно",
-      pressToSee: "Занято, нажмите и увидите кто",
       exit: "Выход",
       ordinary: "обычная цена",
       against: "к обычной цене",
@@ -2615,7 +2621,6 @@ ${table}
       seat: "Seat",
       taken: "taken",
       free: "Free",
-      pressToSee: "Taken, press to see who",
       exit: "Exit",
       ordinary: "ordinary price",
       against: "against the ordinary price",
@@ -2648,7 +2653,6 @@ ${table}
       seat: "Posto",
       taken: "occupato",
       free: "Libero",
-      pressToSee: "Occupato, premi per vedere chi",
       exit: "Uscita",
       ordinary: "prezzo normale",
       against: "sul prezzo normale",
@@ -2765,11 +2769,6 @@ ${table}
   var UNKNOWN = resolveCabinLayout("A320");
   var WAVE = 1e3;
   var FOLD = { duration: 380, easing: "ease-in-out" };
-  function initials(name) {
-    const words = name.trim().split(/\s+/);
-    const letters = words[1] ? words.slice(0, 2).map((word) => Array.from(word)[0]) : Array.from(name);
-    return letters.slice(0, 2).join("").toUpperCase();
-  }
   var ownPlace = { ru: "Ваше место", en: "Your seat", it: "Il tuo posto" };
   function drawKey(layout2, locale2, manifest, view, readOnly) {
     const text = labels2[locale2];
@@ -2787,7 +2786,7 @@ ${table}
       ] : view ? [] : [
         ["chosen", text.chosen],
         ["taken", text.occupied],
-        ["named", text.pressToSee]
+        ["named", text.occupied]
       ],
       ["exit", text.exit],
       ["wc", text.wc],
@@ -3031,8 +3030,10 @@ ${table}
       }
       const key = root2.querySelector('.seat-swatch[data-kind="named"]')?.parentElement;
       if (key && !readOnly) {
-        const hidden = !Array.from(taken2.values()).some(Boolean);
-        if (key.hidden !== hidden) key.hidden = hidden;
+        const named = Array.from(taken2.values()).some(Boolean);
+        if (key.hidden === named) key.hidden = !named;
+        const generic = root2.querySelector('.seat-swatch[data-kind="taken"]')?.parentElement;
+        if (generic && generic.hidden !== named) generic.hidden = named;
       }
       const free = buttons.filter(
         (button) => !button.disabled && (readOnly || !button.hasAttribute("data-named"))
@@ -3852,12 +3853,14 @@ ${table}
   }
   function loadCabin() {
     const owner = currentOwn();
-    if (!owner || !account || docked && openedTicket !== owner.reference || ticketFinish(owner, journeys)) {
+    if (!owner || !account || ticketFinish(owner, journeys)) {
       cabinRead = null;
       cabin = null;
       return;
     }
     const { id, reference: reference2 } = owner;
+    if (docked && openedTicket !== reference2) return;
+    if (cabin?.reference === reference2 && Date.now() - cabin.fetchedAt < 15e3) return;
     if (cabinRead?.reference === reference2) return cabinRead.pending;
     const read = { reference: reference2 };
     cabinRead = read;
@@ -3867,6 +3870,7 @@ ${table}
       cabin = {
         reference: reference2,
         seat: seat2,
+        fetchedAt: Date.now(),
         taken: new Map(taken2.map((place2) => [place2, passengers?.[place2] ?? ""]))
       };
     }).catch((error) => {
@@ -3950,7 +3954,6 @@ ${table}
     next.disabled = busy || !ticketsReady && !uncertain;
     next.textContent = busy ? text.issuing : uncertain ? text.retry : !ticketsReady ? text.checkingTickets : text.confirm;
     for (const input of [inputs.passenger, inputs.email]) input.readOnly = busy || uncertain;
-    inputs.shareCabin.disabled = busy || uncertain;
   }
   function render() {
     const owned = currentOwn();
@@ -3971,28 +3974,30 @@ ${table}
       reserve.hidden = Boolean(frontTicket) || reserve.dataset.canBook !== "true";
     }
     const open = Boolean(itinerary && !activeTicket && (!account || ticketsReady || uncertain));
-    const passengerMap = showOwn && owned && !ticketFinish(owned, journeys) && cabin?.reference === owned.reference ? cabin : null;
+    const passengerMap = owned && !ticketFinish(owned, journeys) && cabin?.reference === owned.reference ? cabin : null;
     const heading = root.querySelector("[data-booking-heading]");
     if (heading)
       heading.textContent = activeTicket ? { ru: "Ваш билет", en: "Your ticket", it: "Il tuo biglietto" }[locale()] : { ru: "Бронирование рейса", en: "Flight reservations", it: "Prenotazione del volo" }[locale()];
     const wait = !activeTicket && waiting() ? copy()[shownMessage()] : "";
     lead.hidden = !open && !wait;
-    if (wait) scheme.wait(wait, locale());
-    else if (passengerMap?.taken)
-      scheme.show(
-        resolveCabinLayout(owned.aircraft),
-        passengerMap.taken,
-        passengerMap.seat,
-        locale(),
-        owned.id,
-        true
-      );
-    else scheme.show(open ? layout() : null, taken, seat?.id ?? "", locale(), itinerary?.id);
+    if (showOwn || !passengerMap?.taken) {
+      if (wait) scheme.wait(wait, locale());
+      else if (passengerMap?.taken)
+        scheme.show(
+          resolveCabinLayout(owned.aircraft),
+          passengerMap.taken,
+          passengerMap.seat,
+          locale(),
+          owned.id,
+          true
+        );
+      else scheme.show(open ? layout() : null, taken, seat?.id ?? "", locale(), itinerary?.id);
+    }
     renderFlights();
     form.hidden = !open || !seat;
     if (!form.hidden) renderDraft();
     statusText(owned && !busy ? "" : message);
-    if (passengerMap?.error && !busy) status.textContent = copy().cabinDown;
+    if (showOwn && passengerMap?.error && !busy) status.textContent = copy().cabinDown;
     if (showOwn) {
       renderTicket(activeTicket);
       renderJourney(activeTicket);
@@ -4125,7 +4130,7 @@ ${table}
       operation: crypto.randomUUID(),
       email: inputs.email.value.trim(),
       nickname: name,
-      ...inputs.shareCabin.checked ? { shareCabin: true } : {}
+      cabinPolicy: POLICY_VERSION
     };
     const id = generation;
     busy = true;
@@ -4185,7 +4190,6 @@ ${table}
   async function openOther(id) {
     wanted = id;
     requested = id;
-    inputs.shareCabin.checked = false;
     ticket = null;
     itinerary = null;
     cabin = null;
@@ -4214,7 +4218,6 @@ ${table}
     if (openedTicket === owned.reference && !docked.hidden) {
       ticketReveal?.cancel();
       openedTicket = "";
-      cabinRead = null;
       render();
       return;
     }

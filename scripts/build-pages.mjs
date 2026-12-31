@@ -376,17 +376,17 @@ ${navigation(page, root)}
       .replace(
         'style.css?v=cmel-links-96',
         page === 'account' || page === 'admin'
-          ? 'style.css?v=account-chart'
+          ? 'style.css?v=cabin-account'
           : page === 'home' || page === 'flights'
-            ? 'style.css?v=my-ticket'
-            : 'style.css?v=live-505',
+            ? 'style.css?v=cabin-booking'
+            : 'style.css?v=cabin-shared',
       );
     const parts = partsOf(page);
     if (!resources[page])
       pageHead = pageHead.replace(/<link[^>]*aviation-resources\.css[^>]*>/, '');
     if (page === 'home') pageHead += `<link rel="stylesheet" href="./home.css?v=505">`;
     if (page === 'admin')
-      pageHead += `<link rel="stylesheet" href="${root}admin.css?v=manifest-flat">`;
+      pageHead += `<link rel="stylesheet" href="${root}admin.css?v=route-stamp">`;
     pageHead += `<link rel="stylesheet" href="${root}glass.css?v=506">`;
     if (page !== 'home') {
       const title = escape(route.label[1] + ' — Denis Aviation');

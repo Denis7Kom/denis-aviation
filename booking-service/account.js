@@ -48,8 +48,6 @@ async function flownAs(store, id) {
   return schedule?.flights?.find((flight) => flight.id === id)?.flight || id;
 }
 
-const arrivalPending = (flight, now) => Boolean(flight?.manualCompletion) && flight.blockOnAt > now;
-
 export async function reconcileTicket(store, uid, reference, now = Date.now()) {
   const ticketPath = `reservationUsers/${uid}/tickets/${reference}`;
   const ticket = await store.get(ticketPath);
@@ -57,7 +55,7 @@ export async function reconcileTicket(store, uid, reference, now = Date.now()) {
   const flown = ticket.scheduled ? await flownAs(store, ticket.id) : ticket.id;
   const flightPath = `flightHistory/${flown}`;
   const flight = await store.get(flightPath);
-  if (!eligibleFlight(ticket, flight, flown) || arrivalPending(flight, now)) return false;
+  if (!eligibleFlight(ticket, flight, flown)) return false;
   const path = journeyPath(uid, flown);
   const credited = await store.transaction(async (tx) => {
     const [existing, ownTicket, currentFlight, owner] = await tx.get(
@@ -66,12 +64,7 @@ export async function reconcileTicket(store, uid, reference, now = Date.now()) {
       flightPath,
       `reservationUsers/${uid}`,
     );
-    if (
-      existing ||
-      owner?.removing ||
-      !eligibleFlight(ownTicket, currentFlight, flown) ||
-      arrivalPending(currentFlight, now)
-    )
+    if (existing || owner?.removing || !eligibleFlight(ownTicket, currentFlight, flown))
       return { result: false, writes: [] };
     const journey = completed(
       ownTicket,
@@ -191,40 +184,24 @@ export async function reconcileAccount(store, uid, now = Date.now()) {
   return { credits };
 }
 
+// Manual completion starts this flight immediately. The normal queue still retries failures.
+export async function creditCompletedFlight(store, flown, scheduled, now) {
+  const bookings = (await store.listDocuments('reservationBookings')).filter(
+    ({ flight, cancelled }) => !cancelled && (flight === flown || flight === scheduled),
+  );
+  for (let start = 0; start < bookings.length; start += 4) {
+    await Promise.allSettled(
+      bookings.slice(start, start + 4).map(({ uid, id }) => reconcileTicket(store, uid, id, now)),
+    );
+  }
+}
+
 // Credits the passengers of a completed flight without waiting for them to open the cabinet
 // (DA-FR-155). A few tickets per run keep one scheduled call small; a failed run is repeated,
 // and opening the cabinet stays the fallback after the last attempt.
 export async function creditNextTickets(store, limit = 3, now = Date.now()) {
   const queue = await store.get(CREDITS_PATH);
   if (!queue?.flight) return 0;
-  const flight = await store.get('flightHistory/' + queue.flight);
-  if (arrivalPending(flight, now)) {
-    if (queue.next?.length)
-      await store.transaction(async (tx) => {
-        const [current] = await tx.get(CREDITS_PATH);
-        if (
-          current?.flight !== queue.flight ||
-          current.after !== queue.after ||
-          !current.next?.length
-        )
-          return { result: null, writes: [] };
-        const [first, ...rest] = current.next;
-        return {
-          result: null,
-          writes: [
-            tx.update(CREDITS_PATH, {
-              ...current,
-              flight: first,
-              queued: first,
-              after: '',
-              attempts: 0,
-              next: [...rest, current.flight],
-            }),
-          ],
-        };
-      });
-    return 0;
-  }
   const planned = (await store.get(SCHEDULE_PATH))?.flights ?? [];
   const names = [
     queue.flight,
@@ -319,10 +296,7 @@ export async function reviewJourney(store, actor, input, now) {
       throw new Error('notFound');
     if (input.action === 'correct' && ticket.status === 'cancelled') throw new Error('invalid');
     if (input.action === 'reverse' && prior?.status !== 'credited') throw new Error('invalid');
-    if (
-      input.action === 'correct' &&
-      (flight?.status !== 'completed' || flight.phase !== 'parked' || arrivalPending(flight, now))
-    )
+    if (input.action === 'correct' && (flight?.status !== 'completed' || flight.phase !== 'parked'))
       throw new Error('invalid');
     const start = input.blockOffAt;
     const end = input.blockOnAt;

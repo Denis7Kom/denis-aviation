@@ -6395,7 +6395,7 @@ body[data-page='resources'] .resources-page {
   will-change: transform;
 }
 .aircraft-shell {
-  filter: drop-shadow(0 8px 14px rgb(var(--black) / 0.467));
+  filter: none;
 }
 .aircraft-hull {
   stroke: rgb(var(--slate-83));
@@ -6640,14 +6640,13 @@ body[data-page='resources'] .resources-page {
 .aircraft-stool {
   fill: rgb(var(--amber-69));
 }
-.seat:not(:disabled):hover .seat-art {
-  filter: drop-shadow(0 0 2px rgb(var(--blue-59))) drop-shadow(0 0 1px rgb(var(--blue-59)));
-}
 .seat[aria-pressed='true'] {
   z-index: 1;
 }
-.seat[aria-pressed='true'] .seat-art {
-  filter: drop-shadow(0 0 5px rgb(var(--blue-70)));
+.seat:is(:not(:disabled):hover, [aria-pressed='true']):not(:focus-visible) {
+  border-radius: 6px;
+  outline: 2px solid rgb(var(--blue-33));
+  outline-offset: -2px;
 }
 .seat:disabled {
   color: transparent;

@@ -35,5 +35,5 @@ assert.match(
   styles,
   /#admin-manifest \.aircraft-shell,\s*#admin-manifest \.seat \.seat-art\s*\{\s*filter: none;/,
 );
-assert.match(html, /admin\.css\?v=manifest-flat/);
+assert.match(html, /admin\.css\?v=route-stamp/);
 console.log('PASS: admin page order, one place for the tools of the owner');
