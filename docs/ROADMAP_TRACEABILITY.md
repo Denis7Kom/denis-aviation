@@ -215,3 +215,5 @@ Accessibility requirements DA-A11Y-01–10 and cases A11Y-01–10 extend DA-NFR-
 - #531: DA-FR-111, 176 → TCS-BOOK-17 and `tests/stable-skyclub-name.cjs`; explicit profile rename, stable account identity and retry of already issued tickets.
 
 - #535: DA-FR-155, 188–195, 209–212, 391 → `tests/booking-index-queries.cjs`, `tests/admin-manifest.cjs`, `tests/network-tracker.cjs`, and the isolated Firestore transaction suite. Verify targeted indexed reads, pagination, cancellation semantics and unchanged credit and log behavior.
+
+- #538: DA-NFR-011 → TCS-TRACK-09, `tests/minute-read-budget.cjs`, `tests/network-tracker.cjs` and `tests/minute-resilience.cjs`; measure document counts and batch requests under synthetic stage dependencies.

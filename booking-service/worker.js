@@ -927,13 +927,22 @@ export async function runBookingMinute(
   // A failed planner reconciliation can leave the observed id unlinked to a valid planned ticket.
   // Do not advance the credit cursor or the log before that prerequisite succeeds.
   if (planned.ok) await attempt('credit', () => credit(store, 3, now));
+  else store.remainingReads?.([FLEET_PATH, currentPath, SCHEDULE_PATH]);
   // Existing fleet arrivals can still be settled from the archive, without assigning a new aircraft
   // from uncertain observations or an uncommitted planner update.
   const settled = await attempt('fleet', () =>
     fleet({ store, source: observed && planned.ok ? source : null, now }),
   );
-  if (planned.ok && settled.ok) await attempt('log', () => log({ store, now }));
-  if (observed) await attempt('record', () => record({ store, source, now }));
+  if (planned.ok && settled.ok) {
+    // The log may need the schedule and fleet on a new arrival; only recording needs liveFlight.
+    if (!observed) store.remainingReads?.([CREDITS_PATH, STATE_PATH, SCHEDULE_PATH, FLEET_PATH]);
+    await attempt('log', () => log({ store, now }));
+  }
+  if (observed) {
+    // If a log or fleet transaction invalidated the cache, recording reads just the live flight.
+    store.remainingReads?.([currentPath]);
+    await attempt('record', () => record({ store, source, now }));
+  }
   // One indexed retry query every five minutes; normal ranking updates still happen immediately.
   if (Math.floor(now / 60_000) % 5 === 0) await attempt('ranking', () => rank(store, now));
   if (failures.length) throw new Error('Booking minute failed: ' + failures.join(', '));
