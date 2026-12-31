@@ -227,3 +227,5 @@ Accessibility requirements DA-A11Y-01–10 and cases A11Y-01–10 extend DA-NFR-
 - #488 follow-up: DA-FR-189/218/406 → TCS-OWNED-01–04. The current-flight action has one renderer, matching prefiled plan identity and account-scoped ticket ownership; no new recurring reads. The same action opens an owned ticket on demand. `tests/own-flights.cjs`, `tests/booking-block.cjs`, `scripts/browser-smoke.mjs`.
 
 - #556: DA-FR-146/159 → TCS-PASS-01/02/03/06; matching uppercase monospace city labels on preview, issued wide/tall SVG and PDF source; `tests/boarding-pass.cjs`, `scripts/browser-smoke.mjs`, `tests/pwa.cjs`.
+
+- #559: DA-FR-220/221 → TCS-VOT-03/04; integer largest-remainder display shares shared by public/admin projections, with exact recorded counts and winner logic unchanged; `tests/vote.cjs`.

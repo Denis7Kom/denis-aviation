@@ -44,7 +44,7 @@ export const routes = {
     path: 'admin/',
     label: ['Админ-панель', 'Admin panel', 'Pannello admin'],
     description: 'Owner-only administrator panel: tickets and manifest of the current flight.',
-    scripts: ['earth-data.js?v=67', 'admin-page.js?v=550'],
+    scripts: ['earth-data.js?v=67', 'admin-page.js?v=559'],
   },
   privacy: {
     path: 'privacy/',
@@ -59,7 +59,7 @@ export const routes = {
       'Flight schedule, tickets, the vote for the next destination, VATSIM events and joint flights.',
     // One long page (#162): the parts below are joined in this order after the page itself.
     parts: ['booking', 'ticket-help', 'events', 'together'],
-    scripts: ['schedule-page.js?v=554', 'vote-page.js?v=550', 'flights-motion.js?v=505'],
+    scripts: ['schedule-page.js?v=554', 'vote-page.js?v=559', 'flights-motion.js?v=505'],
   },
   fleet: {
     path: 'fleet/',
