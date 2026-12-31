@@ -95,7 +95,7 @@ const { bookingWorld } = require('./helpers/booking-world.cjs');
     w.offline();
     await w.minute(20);
     assert.equal((await w.admin('end', { id, status: 'completed' })).status, 200);
-    await says(w, 'landed', /Начисляем часы/, false);
+    await says(w, 'credited', /В SkyClub добавлено/, false);
     await w.minute(2);
     await says(w, 'credited', /В SkyClub добавлено/, false);
     // The flight has left the planner: the ticket still knows it.
