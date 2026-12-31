@@ -202,5 +202,6 @@ Accessibility requirements DA-A11Y-01–10 and cases A11Y-01–10 extend DA-NFR-
 - Details of the aircraft in the hangar: DA-SC-235, 236 → DA-UC-90 → TCS-HANGAR-15 to 17, DA-FR-410 to 415; `src/aircraft/geometry.js`, `src/aircraft/livery-marks.js`, `aircraft-renderer.js`, `src/main.js`, `docs/FLEET.md`, `tests/aircraft-details.cjs`, `tests/aircraft-liveries.cjs`.
 
 - #488: DA-SC-231 → DA-UC-51, 19 → DA-FR-406, 189, 218 → TCS-OWNED-01 to 03. Code: src/booking/own-flights.js, src/booking/main.js, src/schedule/main.js, src/home/departures.js; automated: tests/own-flights.cjs. Real signed-in browser acceptance pending.
+- #510: DA-SC-231 → DA-FR-178, 406 → TCS-OWNED-04. Code: `booking-service/passenger-cabin.js`, `src/booking/main.js`, `src/booking/seat-map.js`, `src/live-flight/main.js`; policy 2.11.
 
 - #499: TCS-GLASS-02, TCS-COLOUR-02 → tests/glass-hover.cjs; desktop and mobile Chromium fixture evidence; live acceptance pending.

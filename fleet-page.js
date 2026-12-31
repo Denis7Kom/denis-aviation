@@ -1126,7 +1126,13 @@
         const data = await read(current);
         if (id !== revision) return;
         if (!Array.isArray(data?.tickets)) throw new Error("Invalid account response");
-        publish(new Set(ownTickets(data).map((ticket) => ticket.id)));
+        publish(
+          new Set(
+            ownTickets(data).flatMap(
+              ({ id: id2, liveFlightId }) => liveFlightId ? [id2, liveFlightId] : [id2]
+            )
+          )
+        );
       } catch {
         if (id === revision) publish(null);
       }
@@ -2155,13 +2161,18 @@
     const letters = words[1] ? words.slice(0, 2).map((word) => Array.from(word)[0]) : Array.from(name);
     return letters.slice(0, 2).join("").toUpperCase();
   }
-  function drawKey(layout, locale2, manifest, view) {
+  var ownPlace = { ru: "Ваше место", en: "Your seat", it: "Il tuo posto" };
+  function drawKey(layout, locale2, manifest, view, readOnly) {
     const text = labels[locale2];
     const rooms = new Set(layout.decks.flatMap(({ plan }) => plan.flatMap(({ room: room2 }) => room2 ?? [])));
     const seats = seatsOf(layout);
     const list2 = node("ul", "seat-key");
     for (const [kind, name] of [
-      ...manifest ? [
+      ...readOnly ? [
+        ["chosen", ownPlace[locale2]],
+        ["named", text.occupied],
+        ["free", text.free]
+      ] : manifest ? [
         ["aboard", text.occupied],
         ["free", text.free]
       ] : view ? [] : [
@@ -2178,7 +2189,7 @@
       item.append(swatch(kind), node("span", "", name));
       list2.append(item);
     }
-    if (manifest) return list2;
+    if (manifest || readOnly) return list2;
     for (const id of ["exit", "front", "quiet", "last"]) {
       const own = seats.filter(({ attributes }) => attributes.includes(id));
       if (!own.length) continue;
@@ -2197,23 +2208,28 @@
   }
   function createSeatMarker({ manifest = false, view = false } = {}) {
     const previous = /* @__PURE__ */ new WeakMap();
-    return (button, occupied, name, selected, takenLabel) => {
+    return (button, occupied, name, selected, takenLabel, ownLabel = "") => {
       const old = previous.get(button);
-      if (old && old.occupied === occupied && old.name === name && old.selected === selected && old.takenLabel === takenLabel)
+      if (old && old.occupied === occupied && old.name === name && old.selected === selected && old.takenLabel === takenLabel && old.ownLabel === ownLabel)
         return;
+      const readOnly = Boolean(ownLabel);
       const shown = Boolean(name) && !manifest;
-      button.disabled = occupied !== manifest && !shown;
+      button.disabled = readOnly ? !shown && !selected : occupied !== manifest && !shown;
+      if (readOnly) {
+        button.toggleAttribute("data-free", !occupied && !selected);
+        button.toggleAttribute("data-own", selected);
+      }
       button.toggleAttribute("data-named", shown);
       button.toggleAttribute("data-initials", Boolean(name));
-      if (shown) button.setAttribute("aria-disabled", "true");
+      if (shown && !readOnly) button.setAttribute("aria-disabled", "true");
       else button.removeAttribute("aria-disabled");
       button.lastElementChild.textContent = name ? initials(name) : button.value.replace(/\d+/, "");
-      if (!view) button.setAttribute("aria-pressed", String(selected));
+      if (!view && !readOnly) button.setAttribute("aria-pressed", String(selected));
       button.setAttribute(
         "aria-label",
-        button.dataset.about + (occupied ? ", " + (manifest ? name : takenLabel + (name ? ": " + name : "")) : "")
+        button.dataset.about + (selected && readOnly ? ", " + ownLabel : "") + (occupied ? ", " + (manifest ? name : takenLabel + (name ? ": " + name : "")) : "")
       );
-      previous.set(button, { occupied, name, selected, takenLabel });
+      previous.set(button, { occupied, name, selected, takenLabel, ownLabel });
     };
   }
   function createSeatMap(root3, choose, { manifest = false, view = false } = {}) {
@@ -2223,6 +2239,7 @@
     let locale2 = "ru";
     let taken = /* @__PURE__ */ new Set();
     let chosen2 = "";
+    let readOnly = false;
     let deck = "";
     let bubble = null;
     let viewport = null;
@@ -2256,7 +2273,7 @@
         button.type = "button";
         button.value = seat.id;
         button.dataset.kind = seat.cabin;
-        const special = ["exit", "front", "quiet", "last"].find((id) => seat.attributes.includes(id));
+        const special = !readOnly && ["exit", "front", "quiet", "last"].find((id) => seat.attributes.includes(id));
         if (special) button.dataset.row = special;
         button.innerHTML = art.svg;
         const letter = node("span", "", seat.id.replace(/\d+/, ""));
@@ -2271,7 +2288,7 @@
           height: h + "px"
         });
         const facts = seatFacts(seat, locale2);
-        button.dataset.about = [
+        button.dataset.about = readOnly ? text.seat + " " + seat.id : [
           text.seat + " " + seat.id,
           facts.cabin,
           facts.place,
@@ -2371,7 +2388,7 @@
     }
     function showName(button) {
       if (!bubble) return;
-      const about = view ? button?.dataset.about : "";
+      const about = view ? button?.dataset.about : readOnly && button?.hasAttribute("data-own") ? ownPlace[locale2] + " · " + button.value : "";
       const name = button ? about || taken.get(button.value) : "";
       bubble.hidden = !name;
       if (!name) return;
@@ -2392,21 +2409,31 @@
       for (const button of buttons) {
         const occupied = taken.has(button.value);
         const name = occupied ? taken.get(button.value) : "";
-        markSeat(button, occupied, name, !view && button.value === chosen2, labels[locale2].taken);
+        markSeat(
+          button,
+          occupied,
+          name,
+          !view && button.value === chosen2,
+          labels[locale2].taken,
+          readOnly ? ownPlace[locale2] : ""
+        );
       }
       const key = root3.querySelector('.seat-swatch[data-kind="named"]')?.parentElement;
-      if (key) {
+      if (key && !readOnly) {
         const hidden = !Array.from(taken.values()).some(Boolean);
         if (key.hidden !== hidden) key.hidden = hidden;
       }
-      const free = buttons.filter((button) => !button.disabled && !button.hasAttribute("data-named"));
-      const start = free.find((button) => button.value === chosen2) ?? free[0];
+      const free = buttons.filter(
+        (button) => !button.disabled && (readOnly || !button.hasAttribute("data-named"))
+      );
+      const focused = readOnly && free.find((button) => button === document.activeElement);
+      const start = focused || free.find((button) => button.value === chosen2) || free[0];
       if (start) startAt(start);
     }
     root3.addEventListener("click", (event2) => {
       const button = event2.target.closest(".seat");
       if (!button || button.disabled) return showName(null);
-      if (button.hasAttribute("data-named")) return showName(button);
+      if (readOnly || button.hasAttribute("data-named")) return showName(button);
       showName(manifest || view ? button : null);
       choose(button.value);
     });
@@ -2461,6 +2488,8 @@
       // DA-FR-180: the silhouette of an aircraft with the message while the flight is read.
       wait(message, nextLocale) {
         if (caption === message) return;
+        readOnly = false;
+        root3.removeAttribute("data-cabin-view");
         caption = message;
         locale2 = nextLocale;
         drawn = "";
@@ -2479,8 +2508,10 @@
         drawAircraft();
       },
       // Seats are drawn again only for another aircraft or language.
-      show(nextLayout, nextTaken, nextChosen, nextLocale, flight = "") {
-        const state = nextLayout ? nextLayout.family + nextLayout.engines + nextLocale : "";
+      show(nextLayout, nextTaken, nextChosen, nextLocale, flight = "", cabinView = false) {
+        const state = nextLayout ? nextLayout.family + nextLayout.engines + nextLocale + cabinView : "";
+        readOnly = cabinView;
+        root3.toggleAttribute("data-cabin-view", readOnly);
         const moved = nextChosen && nextChosen !== chosen2;
         layout = nextLayout;
         locale2 = nextLocale;
@@ -2493,7 +2524,10 @@
           fold();
           return;
         }
-        if (layout) folding?.cancel();
+        if (layout && folding) {
+          folding.cancel();
+          folding = null;
+        }
         if (!folding) root3.hidden = !layout;
         if (state !== drawn) {
           drawn = state;
@@ -2503,12 +2537,12 @@
           viewport = node("div", "aircraft-viewport");
           viewport.setAttribute("role", "region");
           viewport.setAttribute("aria-label", labels[locale2].scheme);
-          if (!manifest) root3.append(drawLegend(layout, locale2));
+          if (!manifest && !readOnly) root3.append(drawLegend(layout, locale2));
           if (layout.decks.length > 1) root3.append(drawDecks());
-          root3.append(viewport, drawKey(layout, locale2, manifest, view));
+          root3.append(viewport, drawKey(layout, locale2, manifest, view, readOnly));
           const busy = manifest && layout.decks.find((item) => deckSeats(item).some(({ id }) => taken.has(id)));
           showDeck((own || busy || layout.decks[0]).deck);
-          if (!manifest && flight !== waved && !still()) wave();
+          if (!manifest && !readOnly && flight !== waved && !still()) wave();
           waved = flight;
         } else if (moved && own && own.deck !== deck) showDeck(own.deck);
         else mark();

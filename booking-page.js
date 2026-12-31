@@ -32,7 +32,7 @@
 
   // src/data/cabin-layouts.js
   var room = (left, centre, right, door) => ({ room: [left, centre, right], door: Boolean(door) });
-  var part = (cabin, from, to, letters, cut = {}) => ({ cabin, from, to, letters, cut });
+  var part = (cabin2, from, to, letters, cut = {}) => ({ cabin: cabin2, from, to, letters, cut });
   var wall = { wall: true };
   var layouts = [
     {
@@ -327,7 +327,7 @@
       ]
     }
   ];
-  function expandRow(number, cabin, letters, exit, quiet) {
+  function expandRow(number, cabin2, letters, exit, quiet) {
     const groups = letters.split("/");
     const blocks = groups.map((group, block) => {
       const seats = [...group.replaceAll("*", "")];
@@ -341,13 +341,13 @@
         if (aisle) attributes.push("aisle");
         if (!window2 && !aisle) attributes.push("standard");
         if (exit) attributes.push("exit");
-        if (exit || cabin === "comfort") attributes.push("extraLegroom");
+        if (exit || cabin2 === "comfort") attributes.push("extraLegroom");
         if (quiet) attributes.push("quiet");
-        if (cabin === "business" && letters === "A/DG/K") {
+        if (cabin2 === "business" && letters === "A/DG/K") {
           if (window2 && number % 2) attributes.push("solo");
           if (!window2 && number % 2 === 0) attributes.push("pair");
         }
-        return { id: number + letter, cabin, attributes };
+        return { id: number + letter, cabin: cabin2, attributes };
       });
     });
     return { number, exit, blocks, wc: groups.map((group) => group === "*") };
@@ -372,27 +372,27 @@
       wing,
       plan: plan.map((item, index) => {
         if (!item.cabin) return item;
-        const { cabin, from, to, letters, cut } = item;
+        const { cabin: cabin2, from, to, letters, cut } = item;
         const rows = [];
         for (let number = from; number <= to; number++) {
           const own = Object.hasOwn(cut, number) ? cut[number] : letters;
           if (own !== null)
-            rows.push(expandRow(number, cabin, own, exits.includes(number), quiet.includes(number)));
+            rows.push(expandRow(number, cabin2, own, exits.includes(number), quiet.includes(number)));
         }
-        if (cabin === "economy")
+        if (cabin2 === "economy")
           markEnds(rows, plan[index - 1]?.room || plan[index - 1]?.wall, plan[index + 1]?.room);
-        if (!sections.has(cabin)) sections.set(cabin, []);
-        sections.get(cabin).push(...rows);
-        return { cabin, letters, rows };
+        if (!sections.has(cabin2)) sections.set(cabin2, []);
+        sections.get(cabin2).push(...rows);
+        return { cabin: cabin2, letters, rows };
       })
     }));
-    const order = ["first", "business", "comfort", "economy"].filter((cabin) => sections.has(cabin));
+    const order = ["first", "business", "comfort", "economy"].filter((cabin2) => sections.has(cabin2));
     return {
       family,
       version: 5,
       engines: 2,
       // The service looks for a seat in the only section of its class.
-      sections: order.map((cabin) => ({ cabin, rows: sections.get(cabin) })),
+      sections: order.map((cabin2) => ({ cabin: cabin2, rows: sections.get(cabin2) })),
       decks: drawn
     };
   }
@@ -1330,12 +1330,16 @@
       (item) => item && typeof item.reference === "string" && reference.test(item.reference) && typeof item.seat === "string" && item.status !== "cancelled"
     ).sort((a, b) => (Number(b.confirmedAt) || 0) - (Number(a.confirmedAt) || 0));
   }
+  function ticketForFlight(tickets2, flight) {
+    if (typeof flight !== "string" || !flight) return null;
+    return tickets2.find((item) => item.id === flight) ?? tickets2.find((item) => item.liveFlightId === flight) ?? null;
+  }
   function passengerName(data) {
     return data?.nickname || ownTickets(data)[0]?.passenger || "";
   }
 
   // src/data/policy-version.js
-  var POLICY_VERSION = "2.10";
+  var POLICY_VERSION = "2.11";
 
   // src/live-flight/state.js
   var MINUTE = 6e4;
@@ -1889,7 +1893,7 @@ ${table}
   function seatMark(id) {
     return `<path class="seat-mark seat-mark-${id}" d="${MARKS[id]}"/>`;
   }
-  function drawSeat({ cabin, suite, close, console: consoleAtEnd, tall: tall2, along, across }) {
+  function drawSeat({ cabin: cabin2, suite, close, console: consoleAtEnd, tall: tall2, along, across }) {
     const part2 = (name, x0, x1, y0, y1, radius = 2) => {
       const [x2, y2, w, h] = tall2 ? [y0, x0, y1 - y0, x1 - x0] : [x0, y0, x1 - x0, y1 - y0];
       return `<rect class="${name}" x="${x2.toFixed(1)}" y="${y2.toFixed(1)}" width="${Math.max(0, w).toFixed(1)}" height="${Math.max(0, h).toFixed(1)}" rx="${radius}"/>`;
@@ -1897,7 +1901,7 @@ ${table}
     const chair = (x0, x1, y0, y1, arms) => (arms ? part2("seat-dark", x0 + 5, x1 - 3, y0, y0 + arms, arms / 2) + part2("seat-dark", x0 + 5, x1 - 3, y1 - arms, y1, arms / 2) : "") + part2("seat-body", x0, x1 - 2, y0 + (arms ? arms * 0.8 : 0), y1 - (arms ? arms * 0.8 : 0), 4) + part2("seat-dark", x1 - 6, x1, y0 + 0.8, y1 - 0.8, 2.8);
     let middle = [along / 2 - 2.5, across / 2];
     let art = "";
-    if (suite && cabin === "first") {
+    if (suite && cabin2 === "first") {
       const bed = Math.max(9, Math.min(20, across - 32));
       const start2 = close === "start";
       const lane = (from, to) => start2 ? [from, to] : [across - to, across - from];
@@ -1930,11 +1934,11 @@ ${table}
       );
       art += chair(along * 0.3, back, y0, y1, 3.4);
       middle = [(along * 0.3 + back) / 2 - 2, (y0 + y1) / 2];
-    } else if (cabin === "business") {
+    } else if (cabin2 === "business") {
       art += part2("seat-rest", 2, along * 0.26, 5, across - 5, 2);
       art += chair(along * 0.3, along - 2.5, 2, across - 2, 4.4);
       middle = [along * 0.62 - 2, across / 2];
-    } else if (cabin === "comfort") {
+    } else if (cabin2 === "comfort") {
       art += chair(2, along - 2, 1.4, across - 1.4, 3.2);
       art += part2("seat-head", along - 7, along - 3.4, across * 0.28, across * 0.72, 1.8);
     } else art += chair(2, along - 2, 1.6, across - 1.6, 0);
@@ -1960,13 +1964,13 @@ ${table}
   var range = (value, low, high) => Math.min(high, Math.max(low, value));
   function drawDeck(source, { tall: tall2, width, close = false, measureOnly = false }) {
     const { plan, wing } = source;
-    const parts = plan.filter(({ cabin: cabin2 }) => cabin2);
+    const parts = plan.filter(({ cabin: cabin3 }) => cabin3);
     const wide2 = parts.some(({ letters }) => letters.split("/").length === 3);
-    const isSuite = (cabin2) => cabin2 === "first" || wide2 && cabin2 === "business";
+    const isSuite = (cabin3) => cabin3 === "first" || wide2 && cabin3 === "business";
     const lanes = (wide2 ? [0, 1, 2] : [0, 1]).map(
       (lane) => Math.max(
         ...parts.map(
-          ({ cabin: cabin2, letters }) => letters.split("/")[lane].length * (isSuite(cabin2) ? 1.6 : 1)
+          ({ cabin: cabin3, letters }) => letters.split("/")[lane].length * (isSuite(cabin3) ? 1.6 : 1)
         )
       )
     );
@@ -1974,8 +1978,8 @@ ${table}
     const aisles = lanes.length - 1;
     const aisle = tall2 && wide2 ? 24 : AISLE;
     const seat2 = tall2 ? range((width - 44 - aisles * aisle) / across, 24, 32) : 26;
-    const cabin = across * seat2 + aisles * aisle;
-    const half = cabin / 2 + 12;
+    const cabin2 = across * seat2 + aisles * aisle;
+    const half = cabin2 / 2 + 12;
     let nose = tall2 ? 118 : Math.max(88, half * 0.78);
     let tail = wing ? tall2 ? 200 : Math.max(150, half * 1.12) : 84;
     const sizes = LENGTH[wide2 ? "wide" : "narrow"];
@@ -1998,7 +2002,7 @@ ${table}
     const end = nose + cabins * stretch;
     const length = end + tail;
     const engines = source.engines === 4 ? [72, 176] : [wide2 ? 96 : 72];
-    let depth = cabin + 90;
+    let depth = cabin2 + 90;
     if (tall2) depth = width;
     else if (wing) depth = 2 * (half + engines.at(-1) + (wide2 ? 66 : 74));
     const sheet = [tall2 ? width : length + 40, tall2 ? length + 44 : depth].map(Math.round);
@@ -2019,7 +2023,7 @@ ${table}
       const { x, y, width: w, height: h } = frame(...place2);
       return `<rect class="${name}" x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="${radius}"/>`;
     };
-    let edge = cabin / 2;
+    let edge = cabin2 / 2;
     const sides = lanes.map((seats2) => {
       const lane = [edge, edge - seats2 * seat2];
       edge = lane[1] - aisle;
@@ -2561,9 +2565,9 @@ ${table}
     extraLegroom: 1.2
   };
   var lastRow = 0.9;
-  function fareFactor({ cabin, attributes }) {
+  function fareFactor({ cabin: cabin2, attributes }) {
     const premium = Math.max(1, ...attributes.map((id) => seatFactors[id] ?? 1));
-    return classFactors[cabin] * premium * (attributes.includes("last") ? lastRow : 1);
+    return classFactors[cabin2] * premium * (attributes.includes("last") ? lastRow : 1);
   }
 
   // src/booking/seat-map.js
@@ -2766,13 +2770,18 @@ ${table}
     const letters = words[1] ? words.slice(0, 2).map((word) => Array.from(word)[0]) : Array.from(name);
     return letters.slice(0, 2).join("").toUpperCase();
   }
-  function drawKey(layout2, locale2, manifest, view) {
+  var ownPlace = { ru: "Ваше место", en: "Your seat", it: "Il tuo posto" };
+  function drawKey(layout2, locale2, manifest, view, readOnly) {
     const text = labels2[locale2];
     const rooms = new Set(layout2.decks.flatMap(({ plan }) => plan.flatMap(({ room: room2 }) => room2 ?? [])));
     const seats = seatsOf(layout2);
     const list = node("ul", "seat-key");
     for (const [kind, name] of [
-      ...manifest ? [
+      ...readOnly ? [
+        ["chosen", ownPlace[locale2]],
+        ["named", text.occupied],
+        ["free", text.free]
+      ] : manifest ? [
         ["aboard", text.occupied],
         ["free", text.free]
       ] : view ? [] : [
@@ -2789,7 +2798,7 @@ ${table}
       item.append(swatch(kind), node("span", "", name));
       list.append(item);
     }
-    if (manifest) return list;
+    if (manifest || readOnly) return list;
     for (const id of ["exit", "front", "quiet", "last"]) {
       const own = seats.filter(({ attributes }) => attributes.includes(id));
       if (!own.length) continue;
@@ -2808,23 +2817,28 @@ ${table}
   }
   function createSeatMarker({ manifest = false, view = false } = {}) {
     const previous = /* @__PURE__ */ new WeakMap();
-    return (button, occupied, name, selected, takenLabel) => {
+    return (button, occupied, name, selected, takenLabel, ownLabel = "") => {
       const old = previous.get(button);
-      if (old && old.occupied === occupied && old.name === name && old.selected === selected && old.takenLabel === takenLabel)
+      if (old && old.occupied === occupied && old.name === name && old.selected === selected && old.takenLabel === takenLabel && old.ownLabel === ownLabel)
         return;
+      const readOnly = Boolean(ownLabel);
       const shown = Boolean(name) && !manifest;
-      button.disabled = occupied !== manifest && !shown;
+      button.disabled = readOnly ? !shown && !selected : occupied !== manifest && !shown;
+      if (readOnly) {
+        button.toggleAttribute("data-free", !occupied && !selected);
+        button.toggleAttribute("data-own", selected);
+      }
       button.toggleAttribute("data-named", shown);
       button.toggleAttribute("data-initials", Boolean(name));
-      if (shown) button.setAttribute("aria-disabled", "true");
+      if (shown && !readOnly) button.setAttribute("aria-disabled", "true");
       else button.removeAttribute("aria-disabled");
       button.lastElementChild.textContent = name ? initials(name) : button.value.replace(/\d+/, "");
-      if (!view) button.setAttribute("aria-pressed", String(selected));
+      if (!view && !readOnly) button.setAttribute("aria-pressed", String(selected));
       button.setAttribute(
         "aria-label",
-        button.dataset.about + (occupied ? ", " + (manifest ? name : takenLabel + (name ? ": " + name : "")) : "")
+        button.dataset.about + (selected && readOnly ? ", " + ownLabel : "") + (occupied ? ", " + (manifest ? name : takenLabel + (name ? ": " + name : "")) : "")
       );
-      previous.set(button, { occupied, name, selected, takenLabel });
+      previous.set(button, { occupied, name, selected, takenLabel, ownLabel });
     };
   }
   function createSeatMap(root2, choose, { manifest = false, view = false } = {}) {
@@ -2834,6 +2848,7 @@ ${table}
     let locale2 = "ru";
     let taken2 = /* @__PURE__ */ new Set();
     let chosen = "";
+    let readOnly = false;
     let deck = "";
     let bubble = null;
     let viewport = null;
@@ -2867,7 +2882,7 @@ ${table}
         button.type = "button";
         button.value = seat2.id;
         button.dataset.kind = seat2.cabin;
-        const special = ["exit", "front", "quiet", "last"].find((id) => seat2.attributes.includes(id));
+        const special = !readOnly && ["exit", "front", "quiet", "last"].find((id) => seat2.attributes.includes(id));
         if (special) button.dataset.row = special;
         button.innerHTML = art.svg;
         const letter = node("span", "", seat2.id.replace(/\d+/, ""));
@@ -2882,7 +2897,7 @@ ${table}
           height: h + "px"
         });
         const facts = seatFacts(seat2, locale2);
-        button.dataset.about = [
+        button.dataset.about = readOnly ? text.seat + " " + seat2.id : [
           text.seat + " " + seat2.id,
           facts.cabin,
           facts.place,
@@ -2943,8 +2958,8 @@ ${table}
         const button = node("button", "", text[item.deck]);
         button.type = "button";
         button.value = item.deck;
-        const cabins = new Set(item.plan.flatMap(({ cabin }) => cabin ?? []));
-        button.append(node("small", "", Array.from(cabins, (cabin) => text.names[cabin]).join(", ")));
+        const cabins = new Set(item.plan.flatMap(({ cabin: cabin2 }) => cabin2 ?? []));
+        button.append(node("small", "", Array.from(cabins, (cabin2) => text.names[cabin2]).join(", ")));
         group.append(button);
       }
       group.addEventListener("click", (event2) => {
@@ -2982,7 +2997,7 @@ ${table}
     }
     function showName(button) {
       if (!bubble) return;
-      const about = view ? button?.dataset.about : "";
+      const about = view ? button?.dataset.about : readOnly && button?.hasAttribute("data-own") ? ownPlace[locale2] + " · " + button.value : "";
       const name = button ? about || taken2.get(button.value) : "";
       bubble.hidden = !name;
       if (!name) return;
@@ -3003,21 +3018,31 @@ ${table}
       for (const button of buttons) {
         const occupied = taken2.has(button.value);
         const name = occupied ? taken2.get(button.value) : "";
-        markSeat(button, occupied, name, !view && button.value === chosen, labels2[locale2].taken);
+        markSeat(
+          button,
+          occupied,
+          name,
+          !view && button.value === chosen,
+          labels2[locale2].taken,
+          readOnly ? ownPlace[locale2] : ""
+        );
       }
       const key = root2.querySelector('.seat-swatch[data-kind="named"]')?.parentElement;
-      if (key) {
+      if (key && !readOnly) {
         const hidden = !Array.from(taken2.values()).some(Boolean);
         if (key.hidden !== hidden) key.hidden = hidden;
       }
-      const free = buttons.filter((button) => !button.disabled && !button.hasAttribute("data-named"));
-      const start2 = free.find((button) => button.value === chosen) ?? free[0];
+      const free = buttons.filter(
+        (button) => !button.disabled && (readOnly || !button.hasAttribute("data-named"))
+      );
+      const focused = readOnly && free.find((button) => button === document.activeElement);
+      const start2 = focused || free.find((button) => button.value === chosen) || free[0];
       if (start2) startAt(start2);
     }
     root2.addEventListener("click", (event2) => {
       const button = event2.target.closest(".seat");
       if (!button || button.disabled) return showName(null);
-      if (button.hasAttribute("data-named")) return showName(button);
+      if (readOnly || button.hasAttribute("data-named")) return showName(button);
       showName(manifest || view ? button : null);
       choose(button.value);
     });
@@ -3072,6 +3097,8 @@ ${table}
       // DA-FR-180: the silhouette of an aircraft with the message while the flight is read.
       wait(message2, nextLocale) {
         if (caption2 === message2) return;
+        readOnly = false;
+        root2.removeAttribute("data-cabin-view");
         caption2 = message2;
         locale2 = nextLocale;
         drawn = "";
@@ -3090,8 +3117,10 @@ ${table}
         drawAircraft();
       },
       // Seats are drawn again only for another aircraft or language.
-      show(nextLayout, nextTaken, nextChosen, nextLocale, flight = "") {
-        const state = nextLayout ? nextLayout.family + nextLayout.engines + nextLocale : "";
+      show(nextLayout, nextTaken, nextChosen, nextLocale, flight = "", cabinView = false) {
+        const state = nextLayout ? nextLayout.family + nextLayout.engines + nextLocale + cabinView : "";
+        readOnly = cabinView;
+        root2.toggleAttribute("data-cabin-view", readOnly);
         const moved = nextChosen && nextChosen !== chosen;
         layout2 = nextLayout;
         locale2 = nextLocale;
@@ -3104,7 +3133,10 @@ ${table}
           fold();
           return;
         }
-        if (layout2) folding?.cancel();
+        if (layout2 && folding) {
+          folding.cancel();
+          folding = null;
+        }
         if (!folding) root2.hidden = !layout2;
         if (state !== drawn) {
           drawn = state;
@@ -3114,12 +3146,12 @@ ${table}
           viewport = node("div", "aircraft-viewport");
           viewport.setAttribute("role", "region");
           viewport.setAttribute("aria-label", labels2[locale2].scheme);
-          if (!manifest) root2.append(drawLegend(layout2, locale2));
+          if (!manifest && !readOnly) root2.append(drawLegend(layout2, locale2));
           if (layout2.decks.length > 1) root2.append(drawDecks());
-          root2.append(viewport, drawKey(layout2, locale2, manifest, view));
+          root2.append(viewport, drawKey(layout2, locale2, manifest, view, readOnly));
           const busy2 = manifest && layout2.decks.find((item) => deckSeats(item).some(({ id }) => taken2.has(id)));
           showDeck((own || busy2 || layout2.decks[0]).deck);
-          if (!manifest && flight !== waved && !still()) wave();
+          if (!manifest && !readOnly && flight !== waved && !still()) wave();
           waved = flight;
         } else if (moved && own && own.deck !== deck) showDeck(own.deck);
         else mark();
@@ -3278,7 +3310,7 @@ ${table}
     element.textContent = text;
     return element;
   }
-  var place = ({ seat: seat2, cabin }) => `${seat2} (${cabin})`;
+  var place = ({ seat: seat2, cabin: cabin2 }) => `${seat2} (${cabin2})`;
   function fareRows(pricing, language) {
     const text = labels3[language];
     const money = new Intl.NumberFormat(language, { style: "currency", currency: "EUR" });
@@ -3469,7 +3501,9 @@ ${table}
       retry: "Проверить бронь повторно",
       taken: "Место уже занято",
       closed: "Регистрация закрыта. Она открывается, когда рейс запланирован, и закрывается, когда самолёт начинает движение.",
-      currentTicket: "Посмотреть мой билет",
+      currentTicket: "Билет и салон",
+      purchased: "Билет куплен",
+      cabinDown: "Не удалось загрузить схему салона.",
       checkingTickets: "Проверяем ваши билеты…",
       topPassengers: "Топ пассажиров",
       topLead: "Летайте с нами и зарабатывайте SkyClub Points.",
@@ -3507,7 +3541,9 @@ ${table}
       retry: "Check the same reservation",
       taken: "Seat already taken",
       closed: "Registration is closed. It opens when a flight is planned and closes when the aircraft starts moving.",
-      currentTicket: "View my ticket",
+      currentTicket: "Ticket and cabin",
+      purchased: "Ticket purchased",
+      cabinDown: "The cabin could not be loaded.",
       checkingTickets: "Checking your tickets…",
       topPassengers: "Top passengers",
       topLead: "Fly with us and earn SkyClub Points.",
@@ -3545,7 +3581,9 @@ ${table}
       retry: "Verifica la stessa prenotazione",
       taken: "Posto già occupato",
       closed: "Registrazione chiusa. Si apre quando il volo è pianificato e si chiude quando l’aereo inizia a muoversi.",
-      currentTicket: "Vedi il mio biglietto",
+      currentTicket: "Biglietto e cabina",
+      purchased: "Biglietto acquistato",
+      cabinDown: "Impossibile caricare lo schema della cabina.",
       checkingTickets: "Verifica dei tuoi biglietti…",
       topPassengers: "Migliori passeggeri",
       topLead: "Vola con noi e guadagna SkyClub Points.",
@@ -3576,9 +3614,10 @@ ${table}
   var form = root.querySelector("[data-booking-form]");
   var ticketNode = root.querySelector("[data-booking-ticket]");
   var showTicket = ticketView(ticketNode);
-  var listNode = root.querySelector("[data-booking-tickets]");
   var mine = root.querySelector("[data-booking-mine]");
   var docked = document.querySelector("#booking-block");
+  var reserve = docked && document.querySelector("[data-live-reserve]");
+  var purchased = docked && document.querySelector("[data-live-ticket-owned]");
   var topNode = root.querySelector("[data-top-passengers]");
   var person = root.querySelector("[data-booking-person]");
   var lead = root.querySelector("[data-booking-lead]");
@@ -3611,6 +3650,9 @@ ${table}
   var pending = null;
   var uncertain = false;
   var ticket = null;
+  var cabin = null;
+  var cabinRead = null;
+  var homeFlight = "";
   var tickets = [];
   var journeys = [];
   var top = null;
@@ -3661,26 +3703,30 @@ ${table}
   var dayOf = ({ departsAt }) => departsAt ? utc(departsAt, { day: "numeric", month: "short" }) : "—";
   var clockOf = ({ departsAt }) => new Date(departsAt).toISOString().slice(11, 16) + " UTC";
   function renderFlights() {
-    const several = flights.length > 1 && Boolean(itinerary);
+    const owned = currentOwn();
+    const options = flights.some(({ id }) => id === (requested || owned?.id)) || !owned ? flights : [owned, ...flights];
+    const several = options.length > 1 && Boolean(itinerary || owned);
+    const selected = owned ? requested || owned.id : itinerary?.id;
     flightsNode.hidden = !several;
     flightsNode.setAttribute("aria-label", copy().choose);
     const focused = flightsNode.contains(globalThis.document.activeElement);
     flightsNode.replaceChildren(
-      ...(several ? flights : []).map((flight) => {
+      ...(several ? options : []).map((flight) => {
         const button = node3("button", "", "flight-option");
         button.type = "button";
         button.dataset.flight = flight.id;
         button.disabled = busy || uncertain;
-        button.setAttribute("aria-pressed", String(flight.id === (currentOwn()?.id ?? itinerary.id)));
+        button.setAttribute("aria-pressed", String(flight.id === selected));
         button.append(
           node3("span", flight.departsAt ? `${dayOf(flight)}, ${clockOf(flight)}` : flight.aircraft),
-          node3("strong", `${flight.departure} → ${flight.arrival}`)
+          node3("strong", `${flight.departure} → ${flight.arrival}`),
+          ...ownTicket(flight.id) ? [node3("span", "✓ " + copy().purchased, "flight-option-owned")] : []
         );
         return button;
       })
     );
     if (focused) flightsNode.querySelector('[aria-pressed="true"]')?.focus();
-    aboutNode.hidden = !itinerary?.departsAt || Boolean(ticket);
+    aboutNode.hidden = !itinerary?.departsAt || Boolean(owned || ticket);
     if (aboutNode.hidden) return;
     const text = copy();
     const minutes = blockMinutes % 60;
@@ -3695,22 +3741,22 @@ ${table}
       ...blockMinutes ? [`${text.estimated} ${time.filter(Boolean).join(" ")}`] : []
     ].join(" · ");
   }
-  function renderTicket() {
-    showTicket(ticket, locale(), journeys);
+  function renderTicket(activeTicket) {
+    showTicket(activeTicket, locale(), journeys);
     showTicket.sign(signPass);
   }
-  var ownTicket = (id) => tickets.find((item) => item.id === id && item.status !== "cancelled");
+  var ownTicket = (id) => ticketForFlight(tickets, id);
   var currentOwn = () => account && (ownTicket(requested) || ownTicket(itinerary?.id));
   var knownFlight = (id) => id === itinerary?.id ? itinerary : flights.find((flight) => flight.id === id) ?? ownTicket(id);
-  function renderJourney() {
+  function renderJourney(activeTicket) {
     const text = copy();
-    const place2 = journey.length > 1 ? journey.indexOf(ticket?.id ?? currentOwn()?.id ?? itinerary?.id) : -1;
+    const place2 = journey.length > 1 ? journey.indexOf(activeTicket?.id ?? itinerary?.id) : -1;
     const legs = journey.map(knownFlight);
     const known = place2 >= 0 && legs.every(Boolean);
     const names = known ? [legs[0].departure, ...legs.map((leg) => leg.arrival)] : [];
     journeyNode.hidden = place2 < 0;
     journeyNode.textContent = place2 < 0 ? "" : [text.leg(place2 + 1, journey.length), names.join(" → ")].filter(Boolean).join(": ");
-    const id = ticket && place2 >= 0 ? journey[place2 + 1] : "";
+    const id = activeTicket && place2 >= 0 ? journey[place2 + 1] : "";
     onwardNode.hidden = !id;
     if (!id) return onwardNode.replaceChildren();
     const flight = knownFlight(id);
@@ -3784,16 +3830,34 @@ ${table}
     }
     render();
   }
-  function renderTickets() {
-    mine.hidden = !account;
-    const current = !ticket && currentOwn();
-    listNode.hidden = !current;
-    listNode.replaceChildren();
-    if (!current) return;
-    const button = node3("button", copy().currentTicket, "button primary");
-    button.type = "button";
-    button.dataset.ticketReference = current.reference;
-    listNode.append(button);
+  function loadCabin() {
+    const owner = currentOwn();
+    if (!owner || !account || ticketFinish(owner, journeys)) {
+      cabinRead = null;
+      cabin = null;
+      return;
+    }
+    const { id, reference: reference2 } = owner;
+    if (cabinRead?.reference === reference2) return cabinRead.pending;
+    const read = { reference: reference2 };
+    cabinRead = read;
+    read.pending = api("/account/cabin?flight=" + encodeURIComponent(id)).then(({ taken: taken2, passengers, seat: seat2 }) => {
+      if (cabinRead !== read || currentOwn()?.reference !== reference2) return;
+      if (!Array.isArray(taken2) || seat2 !== currentOwn()?.seat) throw new Error("unavailable");
+      cabin = {
+        reference: reference2,
+        seat: seat2,
+        taken: new Map(taken2.map((place2) => [place2, passengers?.[place2] ?? ""]))
+      };
+    }).catch((error) => {
+      if (cabinRead !== read || currentOwn()?.reference !== reference2) return;
+      cabin = { reference: reference2, error: error.message !== "notFound" };
+    }).finally(() => {
+      if (cabinRead !== read) return;
+      cabinRead = null;
+      render();
+    });
+    return read.pending;
   }
   async function loadTickets(id) {
     const read = ++ticketRead;
@@ -3831,6 +3895,7 @@ ${table}
       uncertain = false;
       statusText("");
     }
+    loadCabin();
     render();
   }
   function renderDraft() {
@@ -3863,28 +3928,44 @@ ${table}
     next.disabled = busy || !ticketsReady && !uncertain;
     next.textContent = busy ? text.issuing : uncertain ? text.retry : !ticketsReady ? text.checkingTickets : text.confirm;
     for (const input of [inputs.passenger, inputs.email]) input.readOnly = busy || uncertain;
+    inputs.shareCabin.disabled = busy || uncertain;
   }
   function render() {
-    if (docked) docked.hidden = [void 0, "none"].includes(docked.dataset.flight);
     const owned = currentOwn();
-    const reserve = docked && document.querySelector("[data-live-reserve]");
-    if (reserve)
-      reserve.textContent = owned || ticket ? copy().currentTicket : { ru: "Открыть бронирование", en: "Open reservation", it: "Apri prenotazione" }[locale()];
-    const open = Boolean(itinerary && !ticket && !owned);
+    const activeTicket = owned ?? ticket;
+    const frontTicket = docked && ownTicket(docked.dataset.flightId);
+    if (docked) docked.hidden = !frontTicket && [void 0, "none"].includes(docked.dataset.flight);
+    if (reserve) {
+      purchased.hidden = !frontTicket;
+      reserve.hidden = !frontTicket && reserve.dataset.canBook !== "true";
+      reserve.textContent = frontTicket ? copy().currentTicket : { ru: "Открыть бронирование", en: "Open reservation", it: "Apri prenotazione" }[locale()];
+    }
+    const open = Boolean(itinerary && !activeTicket && (!account || ticketsReady || uncertain));
+    const passengerMap = owned && !ticketFinish(owned, journeys) && cabin?.reference === owned.reference ? cabin : null;
     const heading = root.querySelector("[data-booking-heading]");
     if (heading)
-      heading.textContent = owned || ticket ? { ru: "Ваш билет", en: "Your ticket", it: "Il tuo biglietto" }[locale()] : { ru: "Бронирование рейса", en: "Flight reservations", it: "Prenotazione del volo" }[locale()];
-    const wait = !owned && waiting() ? copy()[shownMessage()] : "";
+      heading.textContent = activeTicket ? { ru: "Ваш билет", en: "Your ticket", it: "Il tuo biglietto" }[locale()] : { ru: "Бронирование рейса", en: "Flight reservations", it: "Prenotazione del volo" }[locale()];
+    const wait = !activeTicket && waiting() ? copy()[shownMessage()] : "";
     lead.hidden = !open && !wait;
     if (wait) scheme.wait(wait, locale());
+    else if (passengerMap?.taken)
+      scheme.show(
+        resolveCabinLayout(owned.aircraft),
+        passengerMap.taken,
+        passengerMap.seat,
+        locale(),
+        owned.id,
+        true
+      );
     else scheme.show(open ? layout() : null, taken, seat?.id ?? "", locale(), itinerary?.id);
     renderFlights();
     form.hidden = !open || !seat;
     if (!form.hidden) renderDraft();
     statusText(owned && !busy ? "" : message);
-    renderTicket();
-    renderJourney();
-    renderTickets();
+    if (passengerMap?.error && !busy) status.textContent = copy().cabinDown;
+    renderTicket(activeTicket);
+    renderJourney(activeTicket);
+    mine.hidden = !account;
     renderTop();
   }
   var quotes = 0;
@@ -3928,8 +4009,10 @@ ${table}
     return result;
   }
   async function loadFlight() {
+    const intended = requested;
     const id = wanted || itinerary?.id;
     const data = await api("/availability" + (id ? "?flight=" + id : ""), void 0, null);
+    if (requested !== intended) return;
     const resolved = resolveCabinLayout(data.itinerary?.aircraft);
     if (!resolved || resolved.family !== data.itinerary.family || resolved.version !== data.itinerary.version)
       throw new Error("unsupported");
@@ -3943,6 +4026,10 @@ ${table}
   }
   async function loadAnother(error) {
     if (error.message !== "closed" || !(wanted || itinerary)) throw error;
+    if (currentOwn() || docked && requested === homeFlight) {
+      itinerary = null;
+      throw error;
+    }
     const last = itinerary;
     wanted = "";
     itinerary = null;
@@ -3965,6 +4052,7 @@ ${table}
       }
     ).finally(() => {
       opening = null;
+      loadCabin();
       render();
       waitForPlan();
     });
@@ -4004,7 +4092,8 @@ ${table}
       ...selectInput(),
       operation: crypto.randomUUID(),
       email: inputs.email.value.trim(),
-      nickname: name
+      nickname: name,
+      ...inputs.shareCabin.checked ? { shareCabin: true } : {}
     };
     const id = generation;
     busy = true;
@@ -4026,6 +4115,7 @@ ${table}
       seat = null;
       pending = null;
       uncertain = false;
+      loadCabin();
       render();
       ticketNode.focus();
       showTicket.print(printPass);
@@ -4058,19 +4148,14 @@ ${table}
       }
     }
   });
-  listNode.addEventListener("click", (event2) => {
-    const reference2 = event2.target.closest("button")?.dataset.ticketReference;
-    const chosen = tickets.find((item) => item.reference === reference2);
-    if (busy || !chosen) return;
-    ticket = chosen;
-    statusText("");
-    render();
-    ticketNode.focus();
-  });
   async function openOther(id) {
     wanted = id;
     requested = id;
+    inputs.shareCabin.checked = false;
     ticket = null;
+    itinerary = null;
+    cabin = null;
+    cabinRead = null;
     seat = null;
     pending = null;
     fare = null;
@@ -4079,32 +4164,37 @@ ${table}
       const onward = journey.includes(id) && rest ? "&onward=" + rest : "";
       history.replaceState(null, "", "?flight=" + id + onward);
     }
+    loadCabin();
+    render();
     await opening;
-    await openFlight();
+    if (requested === id) await openFlight();
   }
+  reserve?.addEventListener("click", () => {
+    const id = docked.dataset.flightId;
+    if (id && !busy && !uncertain && requested !== id) openOther(id);
+  });
   flightsNode.addEventListener("click", (event2) => {
     const id = event2.target.closest("button")?.dataset.flight;
-    if (busy || uncertain || !id || id === (currentOwn()?.id ?? itinerary?.id) && !ticket) return;
+    const owned = currentOwn();
+    if (busy || uncertain || !id || id === (owned ? requested || owned.id : itinerary?.id)) return;
     openOther(id);
   });
   onwardNode.addEventListener("click", async (event2) => {
     const id = event2.target.closest("button")?.dataset.flight;
     if (busy || !id) return;
-    const own = ownTicket(id);
-    if (own) {
-      ticket = own;
-      render();
+    await openOther(id);
+    if (ownTicket(id)) {
       ticketNode.focus();
       return;
     }
-    await openOther(id);
     lead.scrollIntoView({ block: "start" });
     journeyNode.focus({ preventScroll: true });
   });
   document.addEventListener("aviation:language", render);
   var SEAT_REFRESH = 15e3;
   async function refreshSeats() {
-    if (mapNode.hidden || busy || uncertain || !itinerary || globalThis.document.hidden) return;
+    if (busy || uncertain || globalThis.document.hidden) return;
+    if (currentOwn() || mapNode.hidden || !itinerary) return;
     const chosen = seat?.id;
     const problem = await loadFlight().catch(loadAnother).catch((error) => error.message);
     if (problem === "gone") statusText("gone");
@@ -4116,11 +4206,19 @@ ${table}
   async function followFlight() {
     clearTimeout(planRetry);
     const flight = docked.dataset.flight;
-    if (flight === "none" && !busy) {
+    const flightId = docked.dataset.flightId;
+    if (!busy && flightId && flightId !== homeFlight) {
+      homeFlight = flightId;
+      if (endpoint) return openOther(flightId);
+    }
+    if (flight === "none" && !flightId && !busy) {
       itinerary = null;
       flights = [];
       wanted = "";
       requested = "";
+      homeFlight = "";
+      cabin = null;
+      cabinRead = null;
       ticket = null;
       pending = null;
       fare = null;
@@ -4128,7 +4226,13 @@ ${table}
       seat = null;
     }
     render();
-    if (flight && flight !== "none" && endpoint && !itinerary && !ticket && !busy) await openFlight();
+    if (flight && flight !== "none" && endpoint && !itinerary && !ticket && !busy) {
+      if (!requested && flightId) {
+        wanted = flightId;
+        requested = flightId;
+      }
+      await openFlight();
+    }
   }
   function waitForPlan() {
     clearTimeout(planRetry);
@@ -4173,6 +4277,8 @@ ${table}
       account = user;
       busy = false;
       ticket = null;
+      cabin = null;
+      cabinRead = null;
       tickets = [];
       ticketsReady = false;
       journeys = [];

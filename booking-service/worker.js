@@ -1,3 +1,4 @@
+import { cabinSeats, passengerCabin } from './passenger-cabin.js';
 import { resolveCabinLayout } from '../src/data/cabin-layouts.js';
 import { TELEMETRY_MAX_AGE, phasePermitsBooking } from '../src/flight-lifecycle/phase.js';
 import { estimatedMinutes, quoteFare, supportsRoute } from './fare.js';
@@ -294,6 +295,7 @@ async function fingerprint(input, details) {
     input.seat,
     details.display,
     details.email,
+    ...(input.shareCabin === true ? [true] : []),
   ];
   const digest = await crypto.subtle.digest(
     'SHA-256',
@@ -306,6 +308,7 @@ async function reserve(store, uid, input, now, filedMinutes) {
   if (typeof input.operation !== 'string' || !uuid.test(input.operation))
     throw new BookingError('invalid', 400);
   const details = passenger(input);
+  const sharing = input.shareCabin === true ? { shareCabin: true } : {};
   const hash = await fingerprint(input, details);
   const reference = crypto.randomUUID();
   const userPath = 'reservationUsers/' + uid;
@@ -357,6 +360,7 @@ async function reserve(store, uid, input, now, filedMinutes) {
       cabin: seat.cabin,
       attributes: seat.attributes,
       passenger: details.display,
+      ...sharing,
       ...(gate ? { gate } : {}),
       ...fare(sale, seat, settings),
       confirmedAt: now(),
@@ -366,7 +370,7 @@ async function reserve(store, uid, input, now, filedMinutes) {
       tx.create(operationPath, { hash, reference }),
       tx.create(accountLock, { reference }),
       // The name is public on the scheme (DA-FR-178), the uid never leaves the service.
-      tx.create(seatPath, { seat: seat.id, uid, name: details.display, reference }),
+      tx.create(seatPath, { seat: seat.id, uid, name: details.display, reference, ...sharing }),
       tx.create('reservationBookings/' + reference, { uid, flight: itinerary.id }),
     ];
     if (!bound) writes.push(tx.create(flightPath, itinerary));
@@ -453,12 +457,9 @@ export function bookingApi({
           store.listDocuments('topHidden'),
         ]);
         checkLayout(itinerary, bound);
-        const hiddenIds = new Set(hidden.map(({ id }) => id));
-        const named = seats.filter(({ name, uid }) => name && !hiddenIds.has(uid));
         const value = {
           itinerary,
-          taken: seats.map(({ id }) => id),
-          passengers: Object.fromEntries(named.map(({ id, name }) => [id, name])),
+          ...cabinSeats(seats, hidden, true),
           discountPercent: discountOf(settings),
           ...(sale.estimated ? { estimatedMinutes: sale.minutes } : {}),
           flights: choice(sale, live, flights, now(), ready),
@@ -564,6 +565,7 @@ export function bookingApi({
           request.method === 'GET' &&
           (ticket ||
             pathname === '/account' ||
+            pathname === '/account/cabin' ||
             pathname === '/admin/manifest' ||
             pathname === '/admin/settings' ||
             pathname === '/admin/schedule' ||
@@ -609,6 +611,26 @@ export function bookingApi({
             });
         }
         return response({ ...data, owner, staff: Boolean(memberOf(staff, uid)) });
+      }
+      if (pathname === '/account/cabin') {
+        if (!uuid.test(wanted)) throw new BookingError('invalid', 400);
+        const [live, schedule] = await Promise.all([
+          store.get(currentPath),
+          store.get(SCHEDULE_PATH),
+        ]);
+        const flights = listed(schedule);
+        const when = now();
+        const cabin = await passengerCabin(store, uid, wanted, live, flights, when, async (id) => {
+          try {
+            await offer(id, live, flights, when, filedMinutes, await released(store));
+            return true;
+          } catch (error) {
+            if (error instanceof BookingError) return false;
+            throw error;
+          }
+        });
+        if (!cabin) throw new BookingError('notFound', 404);
+        return response(cabin);
       }
       if (pathname === '/staff/invitation')
         return response(await answerInvitation(store, identity, await body(request), now()));

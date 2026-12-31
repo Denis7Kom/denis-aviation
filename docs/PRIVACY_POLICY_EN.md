@@ -1,6 +1,6 @@
 # Privacy and notification policy
 
-Version 2.10 · in force since 29 December 2026 · Denis Aviation website (https://denis7kom.github.io/denis-aviation/)
+Version 2.11 · effective from publication · Denis Aviation website (https://denis7kom.github.io/denis-aviation/)
 
 This is the English text of [the Russian policy](PRIVACY_POLICY.md) of the same version. The page `privacy/` shows Russian to Russian readers and English to readers of the English and Italian site. A change is made in both texts at once (DA-FR-134).
 
@@ -50,6 +50,8 @@ Every notification is sent to all the channels you have turned on. The message c
 ## 5. Public ranking and the name on your seat
 
 The nickname, tier and confirmed flight hours of the three best passengers are shown on the booking page. The name or nickname on your ticket is visible to every visitor on your seat in the cabin scheme while the flight is open for booking. If you do not want to show your real name, enter a nickname. The owner can hide a passenger: they leave the top three and their seat has no name. If you do not want to take part, delete your data (section 7).
+
+After booking closes, only passengers with a valid ticket for the same flight can see its cabin until the flight ends. Those passengers can see a name or nickname at a seat only if its holder separately agreed when buying that ticket. Without agreement the seat is shown as occupied without a name.
 
 ## 6. Who processes the data and where
 

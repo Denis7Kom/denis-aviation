@@ -125,7 +125,11 @@ export async function accountData(store, uid, now = Date.now()) {
   const flights = schedule?.flights ?? [];
   const known = await withCourse(
     store,
-    tickets.map((ticket) => currentTicket(ticket, live, flights)),
+    tickets.map((ticket) => {
+      const shown = currentTicket(ticket, live, flights);
+      const liveFlightId = ticket.scheduled && flights.find(({ id }) => id === ticket.id)?.flight;
+      return liveFlightId && liveFlightId !== ticket.id ? { ...shown, liveFlightId } : shown;
+    }),
     journeys,
     flights,
     now,

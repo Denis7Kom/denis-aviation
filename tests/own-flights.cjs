@@ -19,11 +19,14 @@ const assert = require('node:assert/strict');
   assert.equal(state.offer(['a']), 'buy');
   const first = state.setUser('anna');
   assert.equal(state.offer(['a']), 'check');
-  pending.shift().resolve({ tickets: [ticket('a'), ticket('b', 'cancelled')] });
+  pending
+    .shift()
+    .resolve({ tickets: [{ ...ticket('a'), liveFlightId: 'live-a' }, ticket('b', 'cancelled')] });
   await first;
   assert.equal(state.offer(['a']), 'own');
   assert.equal(state.offer(['b']), 'buy');
   assert.equal(state.offer(['a', 'b']), 'remaining');
+  assert.equal(state.offer(['live-a']), 'own');
   const old = state.refresh();
   const oldRead = pending.shift();
   const second = state.setUser('bob');

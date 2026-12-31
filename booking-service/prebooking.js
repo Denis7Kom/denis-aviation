@@ -253,7 +253,13 @@ export function replaceSales(tx, sales, flight, now, previous = flight) {
         tx.delete(contactPath(ticket.reference)),
         tx.create(contactPath(reference), contact),
       );
-    taken.set(seat.id, { seat: seat.id, uid, name: ticket.passenger, reference });
+    taken.set(seat.id, {
+      seat: seat.id,
+      uid,
+      name: ticket.passenger,
+      reference,
+      ...(ticket.shareCabin === true ? { shareCabin: true } : {}),
+    });
   }
   // One write for one seat: it may pass from one passenger to another.
   const staying = new Set(kept.map(({ ticket }) => ticket.seat));

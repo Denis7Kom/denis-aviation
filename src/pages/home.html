@@ -113,7 +113,13 @@
             </h2>
             <p class="flight-callsign" data-flight-callsign hidden></p>
           </div>
-          <span data-flight-status data-state="unavailable" role="status">Данные недоступны</span>
+          <div class="flight-status-group">
+            <span data-flight-status data-state="unavailable" role="status">Данные недоступны</span>
+            <span class="flight-ticket-owned" data-live-ticket-owned role="status" hidden>
+              <span aria-hidden="true">✓</span>
+              <span data-en="Ticket purchased" data-it="Biglietto acquistato">Билет куплен</span>
+            </span>
+          </div>
         </header>
         <div class="flight-idle" data-flight-idle>
           <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true">

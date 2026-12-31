@@ -144,6 +144,24 @@ const assert = require('node:assert/strict');
     ).data.error,
     'alreadyBooked',
   );
+  const route = '/account/cabin?flight=' + flight.id;
+  assert.equal((await call(route)).status, 401);
+  assert.equal((await call(route, 'charlie')).status, 404);
+  const opted = await call('/reservations', other, {
+    ...input,
+    operation: '510b6ce9-ae5d-4c8b-97a9-dfbca428d027',
+    seat: '25C',
+    nickname: 'Cabin opt-in',
+    shareCabin: true,
+  });
+  assert.equal(opted.status, 200);
+  assert.equal(opted.data.shareCabin, true);
+  assert.deepEqual((await call(route, champion)).data, {
+    taken: ['25A', '25C'],
+    passengers: { '25A': 'Test passenger', '25C': 'Cabin opt-in' },
+    seat: '25A',
+  });
+
   flight.phase = 'taxiOut';
   flight.boardingClosed = true;
   assert.equal(
@@ -160,6 +178,55 @@ const assert = require('node:assert/strict');
     ).data.error,
     'closed',
   );
+  // TCS-OWNED-04: non-buyers and guests cannot use the private cabin. Pre-existing seats
+  // have no consent for the closed flight and stay occupied without a name.
+  assert.deepEqual((await call(route, champion)).data, {
+    taken: ['25A', '25C'],
+    passengers: { '25C': 'Cabin opt-in' },
+    seat: '25A',
+  });
+  assert.equal((await call(route, 'charlie')).status, 404);
+  documents.set('topHidden/' + other, { id: other });
+  assert.deepEqual((await call(route, champion)).data.passengers, {});
+  documents.delete('topHidden/' + other);
+  const lock = 'reservationUsers/' + other + '/flights/' + flight.id;
+  documents.delete(lock);
+  assert.equal((await call(route, other)).status, 404, 'revoked ticket loses cabin access');
+
+  const scheduledId = flight.id;
+  const livePath = 'liveFlight/current';
+  const schedulePath = 'flightSchedule/current';
+  documents.delete(livePath);
+  const delayed = {
+    ...available.data.itinerary,
+    status: 'published',
+    departsAt: now - 60_000,
+  };
+  documents.set(schedulePath, { flights: [delayed] });
+  assert.equal((await call(route, champion)).status, 200, 'late flight still waiting at the gate');
+  delayed.departsAt = now - 3 * 3600_000 - 1;
+  assert.equal((await call(route, champion)).status, 404, 'stale unused departure has expired');
+  documents.set(livePath, flight);
+  const actualId = 'c0b12c34-6d78-4123-a4f6-fabc123defab';
+  documents.set('flightSchedule/current', {
+    flights: [{ id: scheduledId, flight: actualId, status: 'departed' }],
+  });
+  flight.id = actualId;
+  const actual = 'reservationFlights/' + actualId;
+  documents.set(actual, available.data.itinerary);
+  documents.set(actual + '/seats/25F', {
+    uid: 'actualPassenger',
+    name: 'Live passenger',
+    shareCabin: true,
+    reference: 'actual-booking',
+  });
+  assert.deepEqual((await call(route, champion)).data.passengers, {
+    '25C': 'Cabin opt-in',
+    '25F': 'Live passenger',
+  });
+  flight.status = 'completed';
+  assert.equal((await call(route, champion)).status, 404, 'arrival ends viewing access');
+
   assert.equal(quoteFare('UUEE', 'UUEE', { cabin: 'economy', attributes: [] }, 120), null);
   assert.equal(quoteFare('XXXX', 'LIRF', { cabin: 'economy', attributes: [] }, 120), null);
   console.log('PASS: booking concurrency, private ticket, retry, cutoff and fare');
