@@ -13,6 +13,8 @@ const { outputFiles } = await build({
   stdin: {
     contents: `import { drop } from './src/glass/drop.ts';
 import { createAboard } from './src/admin/aboard.js';
+import { createSeatMap } from './src/booking/seat-map.js';
+import { resolveCabinLayout } from './src/data/cabin-layouts.js';
 window.DKAviation = { motion: true };
 const bar = document.querySelector('.nav-links'), a = document.querySelector('#a'), b = document.querySelector('#b');
 const marker = bar.querySelector('.glass-drop');
@@ -99,6 +101,28 @@ requestAnimationFrame(async () => {
     check(overview.scrollWidth <= overview.clientWidth + 1, 'no horizontal overflow of aircraft overview');
     aboard.show([]);
     check(overview.querySelector('[data-admin-manifest-note]').textContent === 'Nessun volo in programma.', 'translated empty state');
+    const cabin = document.querySelector('#passenger-cabin');
+    const layout = resolveCabinLayout('A321');
+    let choice = null;
+    const map = createSeatMap(cabin, seat => { choice = seat; });
+    const booked = new Map([['12A', 'Anna'], ['12B', ''], ['12C', 'Marco']]);
+    map.show(layout, booked, '12A', 'ru', 'DK3', true);
+    const at = id => cabin.querySelector('.seat[value="' + id + '"]');
+    check(at('12A').hasAttribute('data-own'), 'passenger’s seat is highlighted');
+    check(at('12B').disabled && !at('12B').hasAttribute('data-free'), 'anonymous passenger is shown as occupied');
+    check(at('11A').disabled && at('11A').hasAttribute('data-free'), 'empty seat is visible but cannot be bought');
+    check(!cabin.querySelector('.seat-legend, [data-row]'), 'passenger view omits purchase hints');
+    at('12C').click();
+    check(cabin.querySelector('.seat-name').textContent.includes('Marco') && choice === null, 'press shows the name without selecting');
+    at('12C').focus();
+    check(document.activeElement === at('12C'), 'named seat can be focused');
+    map.wait('Checking the flight', 'en');
+    map.show(null, new Map(), '', 'en');
+    map.show(layout, booked, '', 'en', 'DK4');
+    check(cabin.querySelectorAll('.aircraft-viewport').length === 1, 'a new flight replaces the loading silhouette during its animation');
+    check(!at('11A').disabled && !at('12A').hasAttribute('data-own'), 'another flight restores booking');
+    at('11A').click();
+    check(choice === '11A', 'the other flight has a normal seat selection');
     await report({pass:true});
   } catch (error) {
     await report({error:error.message});
@@ -119,7 +143,7 @@ const dialog = admin.match(/<dialog[^>]*data-plan-dialog[\s\S]*?<\/dialog>/)[0];
 const html = `<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>${styles.join('\n')}</style><style>.nav-links{position:relative;display:flex;width:450px;isolation:isolate}.nav-links a{position:relative;width:120px;height:40px}.nav-links a:nth-of-type(2){width:160px}</style></head><body>
 <nav id="navigation"><div class="nav-links"><span class="glass-drop" aria-hidden="true"></span><a id="a" aria-current="page" href="#a">Рейсы</a><a id="b" href="#b"><span>Ангар</span></a></div></nav>
 <form class="air-ticket"><div class="air-ticket-stub"><button id="ticket" class="button" type="button">Получить билет</button><button id="disabled" class="button" type="button" disabled>Оформляем…</button></div></form>
-<div class="admin-panel"><div class="admin-cards">${manifest}</div></div>${dialog}
+<div class="admin-panel"><div class="admin-cards">${manifest}</div></div>${dialog}<div id="passenger-cabin" class="booking-scheme"></div>
 <script src="/fixture.js"></script></body></html>`;
 let report;
 const server = createServer(async (req, res) => {

@@ -28,7 +28,7 @@ export const SCHEDULE_PATH = 'flightSchedule/current';
 const CURRENT_PATH = 'liveFlight/current';
 const historyPath = (id) => 'flightHistory/' + id;
 const HOUR = 3600_000;
-const MATCH_WINDOW = 3 * HOUR;
+export const MATCH_WINDOW = 3 * HOUR;
 const FOLLOWED_FOR = 48 * HOUR;
 const AHEAD = 366 * 24 * HOUR;
 const LIMIT = 200;

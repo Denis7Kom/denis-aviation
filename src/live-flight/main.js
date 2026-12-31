@@ -435,9 +435,16 @@ function announceFlight() {
   const last = bookingBlock.dataset.flight;
   // A flight of the schedule sells tickets before its plan is filed (DA-FR-188).
   const filed = Boolean(scheduled && (!scheduled.unfiled || scheduled.bookable));
-  const value = bookingState(observation.status, filed, !reserveLink.hidden, last);
-  if (!value || value === last) return;
+  const canBook = reserveLink.dataset.canBook === 'true';
+  const value = bookingState(observation.status, filed, canBook, last);
+  const previous = bookingBlock.dataset.flightId ?? '';
+  const id =
+    scheduled?.id ||
+    (observation.status === 'live' ? flight?.id : '') ||
+    (observation.status === 'stale' || observation.status === 'unavailable' ? previous : '');
+  if (!value || (value === last && id === previous)) return;
   bookingBlock.dataset.flight = value;
+  bookingBlock.dataset.flightId = id;
   document.dispatchEvent(new CustomEvent('aviation:flight'));
 }
 
@@ -582,7 +589,8 @@ function render() {
   renderCallsign(shownFlight?.callsign ?? '', shownFlight?.aircraft);
   // Over the route line; without a route the state is all that the card has to say.
   const place = routeNode.hidden ? topNode : trackNode;
-  if (statusNode.parentElement !== place) place.prepend(statusNode);
+  const statusGroup = statusNode.parentElement;
+  if (statusGroup.parentElement !== place) place.prepend(statusGroup);
   if (!routeNode.hidden) {
     const { departure, arrival } = shownFlight;
     routeNode.querySelector('[data-route-from]').textContent = departure || '—';
@@ -644,7 +652,9 @@ function render() {
     (Date.now() - flight.telemetryTime <= TELEMETRY_MAX_AGE ||
       stationaryArrival(flight, observation));
   const display = phaseKnown ? { phase: flight.phase, estimated: false } : estimated;
-  reserveLink.hidden = !phaseKnown || !phasePermitsBooking(flight, Date.now());
+  const canBook = phaseKnown && phasePermitsBooking(flight, Date.now());
+  reserveLink.dataset.canBook = String(Boolean(canBook));
+  reserveLink.hidden = !canBook && root.querySelector('[data-live-ticket-owned]').hidden;
   announceFlight();
   // The border of the card runs only while the aircraft is in the air (DA-FR-235).
   card.toggleAttribute('data-airborne', isAirborne(display?.phase));

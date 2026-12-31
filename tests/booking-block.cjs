@@ -11,7 +11,7 @@ const hooks = [
   'data-booking-login',
   'data-booking-form',
   'data-booking-map',
-  'data-booking-tickets',
+  'data-booking-ticket class=',
   'data-top-passengers',
 ];
 
@@ -32,6 +32,16 @@ assert.doesNotMatch(home, /Рейс прямо сейчас|data-flight-time/);
 const live = readFileSync('src/live-flight/main.js', 'utf8');
 assert.match(live, /Все борта на стоянке/);
 assert.doesNotMatch(live, /Обновление VATSIM/);
+assert.ok(
+  home.includes('data-live-ticket-owned'),
+  'the live card has a purchased-ticket indicator',
+);
+for (const html of Object.values(pages)) {
+  assert.ok(
+    html.indexOf('data-booking-ticket class=') < html.indexOf('data-booking-map'),
+    'ticket above cabin',
+  );
+}
 assert.match(home, /href="#booking-block"\s+data-live-reserve/);
 assert.equal(count(pages.booking, 'id="live-flight"'), 0);
 
