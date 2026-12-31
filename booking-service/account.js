@@ -4,7 +4,7 @@ import { routeKm } from './fare.js';
 import { rankingDirtyWrite, refreshPublicEntry } from './ranking.js';
 import { recorded } from './flight-track.js';
 import { withTransfers } from './connections.js';
-import { currentTicket } from './prebooking.js';
+import { currentTicket, readBookingRows } from './prebooking.js';
 import { SCHEDULE_PATH } from './schedule.js';
 import { CREDITS_PATH } from './tracker.js';
 import { ticketCourse } from './ticket-course.js';
@@ -193,9 +193,7 @@ export async function reconcileAccount(store, uid, now = Date.now()) {
 
 // Manual completion starts this flight immediately. The normal queue still retries failures.
 export async function creditCompletedFlight(store, flown, scheduled, now) {
-  const bookings = (await store.listDocuments('reservationBookings')).filter(
-    ({ flight, cancelled }) => !cancelled && (flight === flown || flight === scheduled),
-  );
+  const bookings = await readBookingRows(store, [flown, scheduled]);
   for (let start = 0; start < bookings.length; start += 4) {
     await Promise.allSettled(
       bookings.slice(start, start + 4).map(({ uid, id }) => reconcileTicket(store, uid, id, now)),
@@ -253,9 +251,7 @@ export async function creditNextTickets(store, limit = 3, now = Date.now()) {
     queue.flight,
     ...planned.filter(({ flight }) => flight === queue.flight).map(({ id }) => id),
   ];
-  const waiting = (await store.listDocuments('reservationBookings'))
-    .filter(({ id, flight, cancelled }) => !cancelled && names.includes(flight) && id > queue.after)
-    .sort((a, b) => (a.id < b.id ? -1 : 1));
+  const waiting = await readBookingRows(store, names, { after: queue.after, limit: limit + 1 });
   const batch = waiting.slice(0, limit);
   let next = { flight: '', after: '', attempts: 0, retryAt: 0 };
   let rotate = false;

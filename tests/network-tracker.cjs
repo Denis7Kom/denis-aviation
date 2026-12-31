@@ -55,6 +55,15 @@ const { readFileSync } = require('node:fs');
             ([key]) => key.startsWith(path + '/') && !key.slice(path.length + 1).includes('/'),
           )
           .map(([key, value]) => ({ id: key.slice(path.length + 1), ...value })),
+      findDocuments: async (path, field, values, { after = '', limit = 200 } = {}) =>
+        [...documents]
+          .filter(
+            ([key]) => key.startsWith(path + '/') && !key.slice(path.length + 1).includes('/'),
+          )
+          .map(([key, value]) => ({ id: key.slice(path.length + 1), ...value }))
+          .filter((row) => values.includes(row[field]) && row.id > after)
+          .sort((a, b) => (a.id < b.id ? -1 : 1))
+          .slice(0, limit),
       purgeContacts: async (now) => purged.push(now),
       transaction: async (run) => {
         const { result, writes } = await run({

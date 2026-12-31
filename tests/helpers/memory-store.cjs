@@ -21,8 +21,10 @@ exports.memoryStore = (documents = {}) => {
     },
     getAll: async (paths) => paths.map(read),
     listDocuments: async (path) => list(path),
-    findDocuments: async (path, field, values) =>
-      list(path).filter((row) => values.includes(row[field])),
+    findDocuments: async (path, field, values, { after = '', limit = 200 } = {}) =>
+      list(path)
+        .filter((row) => values.includes(row[field]) && row.id > after)
+        .slice(0, limit),
     async transaction(run) {
       for (let attempt = 0; attempt < 3; attempt++) {
         const seen = new Map();
