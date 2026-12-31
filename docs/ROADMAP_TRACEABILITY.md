@@ -231,3 +231,5 @@ Accessibility requirements DA-A11Y-01–10 and cases A11Y-01–10 extend DA-NFR-
 - #559: DA-FR-220/221 → TCS-VOT-03/04; integer largest-remainder display shares shared by public/admin projections, with exact recorded counts and winner logic unchanged; `tests/vote.cjs`.
 
 - #562: DA-FR-173 → TCS-EVT-01; UTC event times disambiguate next-day and multi-day end, with ongoing events shown relative to today; `tests/vatsim-events.cjs`.
+
+- #565: DA-FR-106/146/173/189/221 → `tests/live-flight-summary.cjs`; shared supplementary city names for LEMG/GMMX, with the flown-airport list and unknown-airport fallback unchanged.

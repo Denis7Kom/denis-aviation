@@ -126,7 +126,22 @@ vm.runInNewContext(readFileSync('sw.js', 'utf8'), {
     const css = readFileSync(page, 'utf8').match(/href="(?:\.\.\/|\.\/)?(style\.css\?v=[^"]+)"/);
     assert(css && entries.has(resolve(css[1])), page + ': offline stylesheet key');
   }
-  for (const src of ['app.js?v=505', 'assets/apron-at-sunset.webp']) {
+  const app = readFileSync('fleet/index.html', 'utf8').match(
+    /src="(?:\.\.\/|\.\/)?(app\.js\?v=[^"]+)"/,
+  );
+  assert(app, 'fleet references the app bundle');
+  const appPath = './' + app[1];
+  for (const [loader, resource] of [
+    ['page-shell.js', 'palette'],
+    ['request-status.js', 'profile-ticket'],
+  ]) {
+    const key = readFileSync(loader, 'utf8').match(new RegExp(resource + '\\.js\\?v=\\d+'));
+    assert(
+      key && entries.has(resolve('./' + key[0])),
+      resource + ': lazy loader and precache keys agree',
+    );
+  }
+  for (const src of [app[1], 'assets/apron-at-sunset.webp']) {
     assert(entries.has(resolve(src)), `Missing offline resource ${src}`);
     assert(existsSync(src.split('?')[0]));
   }
@@ -160,7 +175,7 @@ vm.runInNewContext(readFileSync('sw.js', 'utf8'), {
   assert.equal((await handle(navigation)).body, 'network');
   const file = (path, destination) =>
     handle({ method: 'GET', mode: 'no-cors', url: resolve(path), destination });
-  assert.equal((await file('./app.js?v=505', 'script')).body, 'cached ./app.js?v=505');
+  assert.equal((await file(appPath, 'script')).body, 'cached ' + appPath);
   assert.equal((await file('./vendor/gsap/gsap.min.js', 'script')).body, 'network');
   assert.equal((await file('./assets/gallery/moment-23.webp', 'image')).body, 'network');
   offline = true;
@@ -179,7 +194,7 @@ vm.runInNewContext(readFileSync('sw.js', 'utf8'), {
       await handle({
         method: 'GET',
         mode: 'cors',
-        url: resolve('./app.js?v=505'),
+        url: resolve(appPath),
         destination: 'script',
       })
     ).ok,

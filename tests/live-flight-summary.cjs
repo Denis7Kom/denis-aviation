@@ -40,6 +40,57 @@ const assert = require('node:assert/strict');
   assert.equal(airportCity('UMMS', 'ru'), 'Минск', 'a large airport outside the log');
   assert.equal(airportCity('LIRN', 'it'), 'Napoli');
   assert.equal(airportCity('UMMS', 'it'), 'Minsk');
+  // DA-FR-106/146/173/189/221: two known airports outside the flown-airport log.
+  const { placeName } = await import('../src/data/airframe-words.js');
+  const { voteRows } = await import('../src/data/vote-words.js');
+  const { passFacts } = await import('../src/booking/boarding-pass.js');
+  const { airports } = await import('../src/data/airports.js');
+  assert(
+    !airports.some(([code]) => ['LEMG', 'GMMX'].includes(code)),
+    'do not invent flown airports',
+  );
+  for (const [language, malaga, marrakech] of [
+    ['ru', 'Малага', 'Марракеш'],
+    ['en', 'Málaga', 'Marrakech'],
+    ['it', 'Malaga', 'Marrakech'],
+  ]) {
+    assert.equal(airportCity('LEMG', language), malaga);
+    assert.equal(airportCity('GMMX', language), marrakech);
+    assert.equal(placeName('LEMG', language), malaga + ' (LEMG)');
+    assert.equal(placeName('GMMX', language), marrakech + ' (GMMX)');
+    assert.deepEqual(
+      voteRows(
+        {
+          options: [
+            { airport: 'LEMG', votes: 2 },
+            { airport: 'GMMX', votes: 1 },
+          ],
+          closed: false,
+        },
+        language,
+      ).map(({ place }) => place),
+      [malaga + ' (LEMG)', marrakech + ' (GMMX)'],
+    );
+    const pass = passFacts(
+      {
+        id: 'fixture',
+        reference: 'a1b2c3d4-0000-4000-8000-000000000001',
+        callsign: 'TEST',
+        aircraft: 'A321',
+        departure: 'LEMG',
+        arrival: 'GMMX',
+        seat: '12A',
+        cabin: 'economy',
+        passenger: 'Test Passenger',
+        filedMinutes: 120,
+        totalCents: 0,
+        confirmedAt: Date.UTC(2026, 11, 31),
+      },
+      language,
+    );
+    assert.deepEqual([pass.from, pass.to], [malaga, marrakech]);
+    assert.equal(placeName('ZZZZ', language), 'ZZZZ');
+  }
   assert.equal(airportCity('ZZZZ', 'ru'), '');
   // TCS-LIVE-07: airports outside the pilot's log come from the full list.
   const { distanceTo, knowsAirport, learnAirports } = await import('../src/live-flight/state.js');

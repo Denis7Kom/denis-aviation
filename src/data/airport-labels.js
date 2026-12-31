@@ -29,6 +29,7 @@ export const italianCities = {
   Venice: 'Venezia',
   Genoa: 'Genova',
   Barcelona: 'Barcellona',
+  Málaga: 'Malaga',
   Gibraltar: 'Gibilterra',
   'Mexico City': 'Città del Messico',
   Nice: 'Nizza',
