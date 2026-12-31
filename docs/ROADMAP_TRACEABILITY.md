@@ -209,3 +209,5 @@ Accessibility requirements DA-A11Y-01–10 and cases A11Y-01–10 extend DA-NFR-
 - #525: DA-FR-155, 334, 391 → TCS-TRACK-04/08 and TCS-LOGIC-08/14; `tests/credit-recovery.cjs` adds long failure, retry fairness, deletion guard and archived identity coverage.
 
 - #527: DA-FR-155, 391 and DA-NFR-006, 011 → TCS-TRACK-04/08 and `tests/minute-resilience.cjs`: feed and task failure isolation, prerequisite guards, no expiry from missing evidence.
+
+- #530: DA-FR-115, 155 → TCS-LOYAL-06 and `tests/ranking-consistency.cjs`; Firestore booking transaction fixture covers the indexed dirty-marker retry.

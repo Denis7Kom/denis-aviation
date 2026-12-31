@@ -70,3 +70,7 @@ The [migration record](../firestore-migrations/2026-12-20-issue-71.md) defines t
 ## Issue #525 — completed-flight association and queue recovery
 
 `reservationFlights/{plannedId}.completedFlight` retains the observed history id when the completed planner entry is removed; it is written atomically with removal. `flightTracker/credits` retains pending flights and an optional numeric `retryAt` cooldown following repeated failures. Both use existing private collections; no browser rule or migration change is required. Previously removed planner entries whose association was never retained cannot be reconstructed automatically.
+
+## Issue #530 — derived ranking refresh marker
+
+The private account root `reservationUsers/{uid}` carries `rankingDirty` and `rankingAttemptAt` for retryable public ranking refreshes. The authoritative mutation marks the root in the same transaction. The consistent projection and cleared marker commit together; removal retains its existing lease and deletes the private root. No public fields or access rules are changed.

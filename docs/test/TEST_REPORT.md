@@ -166,3 +166,7 @@ Hangar and Routes draw in three dimensions, which the processor did here in plac
 ## Issue #527 — independent minute jobs (2026-12-31)
 
 Local `tests/minute-resilience.cjs` passed: each stage failure preserves independent work and skips only evidence-dependent tasks. In a synthetic booking-world fixture, VATSIM failure still permits the queued credit and journal entry while an overdue published flight is not cancelled without observation. The error reports only stage names. CPU time and actual deployed Worker operation are not independently measured.
+
+## Issue #530 — consistent public ranking (2026-12-31)
+
+Local synthetic regression initially reproduced a stale projection during a concurrent account change, then passed with the consistent transaction. Failure injection after credit, profile update and owner review preserves authoritative data and a pending refresh; indexed retries restore the correct ranking. Existing account removal, ranking and ledger regressions passed. The pinned Firestore emulator suite passed, including the actual REST transaction and indexed dirty-marker retry. Production data and deployment are not touched.

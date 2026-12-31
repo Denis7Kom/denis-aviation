@@ -7,7 +7,7 @@ import { currentTicket, departureOf, openForBooking, scheduledItinerary } from '
 import { CREDITS_PATH, trackFlight } from './tracker.js';
 import { POLICY_VERSION } from '../src/data/policy-version.js';
 import { filedRoute, readFeed, vatsimPlan } from './vatsim.js';
-import { rankTop } from './ranking.js';
+import { rankTop, retryDirtyRankings } from './ranking.js';
 import { readPilotHistory } from '../src/live-flight/pilot-history.js';
 import { firestore, readTogether } from './firestore.js';
 import { googleAccessToken, lookupIdentity } from './google.js';
@@ -690,7 +690,9 @@ export function bookingApi({
       }
       if (pathname === '/account/profile') {
         const input = await body(request);
-        return response(await setNickname(store, uid, input.nickname));
+        const result = await setNickname(store, uid, input.nickname);
+        board = null;
+        return response(result);
       }
       if (pathname === '/admin/manifest') {
         if (searchParams.get('view') === 'upcoming') {
@@ -813,12 +815,15 @@ export function bookingApi({
       }
       if (pathname === '/admin/review') {
         const input = await body(request);
-        return response(await reviewJourney(store, uid, input, now()));
+        const result = await reviewJourney(store, uid, input, now());
+        board = null;
+        return response(result);
       }
       if (pathname === '/data-removal') {
         const input = await body(request);
         if (input.confirm !== true) throw new BookingError('invalid', 400);
         await store.removePassenger(uid);
+        board = null;
         await forgetMember(store, uid, now());
         return response({ removed: true });
       }
@@ -882,6 +887,7 @@ export async function runBookingMinute(
     fleet = settleFleet,
     log = settleLog,
     record = recordTrack,
+    rank = retryDirtyRankings,
   } = {},
 ) {
   const failures = [];
@@ -913,6 +919,8 @@ export async function runBookingMinute(
   );
   if (planned.ok && settled.ok) await attempt('log', () => log({ store, now }));
   if (observed) await attempt('record', () => record({ store, source, now }));
+  // One indexed retry query every five minutes; normal ranking updates still happen immediately.
+  if (Math.floor(now / 60_000) % 5 === 0) await attempt('ranking', () => rank(store, now));
   if (failures.length) throw new Error('Booking minute failed: ' + failures.join(', '));
 }
 
