@@ -32,9 +32,11 @@ assert.doesNotMatch(home, /Рейс прямо сейчас|data-flight-time/);
 const live = readFileSync('src/live-flight/main.js', 'utf8');
 assert.match(live, /Все борта на стоянке/);
 assert.doesNotMatch(live, /Обновление VATSIM/);
-assert.ok(
-  home.includes('data-live-ticket-owned'),
-  'the live card has a purchased-ticket indicator',
+assert.equal(count(home, 'data-live-reserve'), 1, 'one action for the current flight');
+assert.doesNotMatch(
+  home,
+  /data-live-ticket-owned|data-live-my-ticket/,
+  'no competing ticket badge or button',
 );
 for (const html of Object.values(pages)) {
   assert.ok(
@@ -64,11 +66,11 @@ for (const [path, html] of [
 const card = home.slice(home.indexOf('data-flight-card'), home.indexOf('id="booking-block"'));
 assert.equal(count(card, '<details class="airport-weather"'), 2);
 assert.equal((card.match(/<details class="airport-weather"[^>]*\sopen/g) || []).length, 2);
-assert.match(card, /<button[^>]*data-live-my-ticket[^>]*aria-controls="booking-block"/);
+assert.match(card, /<a[^>]*data-live-reserve[^>]*>/);
 assert.match(live, /routeNode\.hidden \? topNode : trackNode/);
 assert.match(live, /scheduled && !idleNode\.hidden \? idleNode : statusGroup/);
 assert.match(live, /ticketPlace\.append\(ticketControls\)/);
-assert.match(live, /!myTicket\.hidden/);
+assert.match(live, /renderHomeTicketAction\(reserveLink/);
 assert.match(readFileSync('src/booking/main.js', 'utf8'), /зарабатывайте SkyClub Points/);
 
 console.log('PASS: booking block on the home page matches the booking page');

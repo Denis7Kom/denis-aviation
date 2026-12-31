@@ -1105,7 +1105,7 @@
       planned: "По расписанию",
       cancelled: "Отменён",
       buy: "Купить билет",
-      own: "Посмотреть мой билет",
+      own: "Мой билет",
       check: "Проверить билет",
       remaining: "Получить оставшиеся билеты",
       released: "Допущен к вылету"
@@ -1117,7 +1117,7 @@
       planned: "On schedule",
       cancelled: "Cancelled",
       buy: "Buy a ticket",
-      own: "View my ticket",
+      own: "My ticket",
       check: "Check ticket",
       remaining: "Get remaining tickets",
       released: "Released for departure"
@@ -1129,7 +1129,7 @@
       planned: "In orario",
       cancelled: "Cancellato",
       buy: "Compra il biglietto",
-      own: "Vedi il mio biglietto",
+      own: "Il mio biglietto",
       check: "Verifica biglietto",
       remaining: "Ottieni i biglietti rimanenti",
       released: "Autorizzato alla partenza"

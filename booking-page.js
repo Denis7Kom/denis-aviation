@@ -1371,6 +1371,15 @@
     if (bus) bus.onmessage = refresh;
   }
 
+  // src/booking/home-action.js
+  function homePlanKey(plan) {
+    return plan?.callsign && plan.departure && plan.arrival && plan.aircraft && Number.isSafeInteger(plan.departsAt) ? JSON.stringify([plan.callsign, plan.departure, plan.arrival, plan.aircraft, plan.departsAt]) : "";
+  }
+  function homeFlightId(id, key, itinerary2) {
+    if (id) return id;
+    return key && key === homePlanKey(itinerary2) ? itinerary2?.id || "" : "";
+  }
+
   // src/booking/boarding-pass.js
   var labels = {
     ru: {
@@ -3627,7 +3636,6 @@ ${table}
   var mine = root.querySelector("[data-booking-mine]");
   var docked = document.querySelector("#booking-block");
   var reserve = docked && document.querySelector("[data-live-reserve]");
-  var myTicket = docked && document.querySelector("[data-live-my-ticket]");
   var topNode = root.querySelector("[data-top-passengers]");
   var person = root.querySelector("[data-booking-person]");
   var lead = root.querySelector("[data-booking-lead]");
@@ -3669,6 +3677,9 @@ ${table}
   var journeys = [];
   var top = null;
   var ticketsReady = false;
+  var authKnown = false;
+  var ticketReadFailed = false;
+  var startupFailed = false;
   var ticketRead = 0;
   var savedName = "";
   var locale = () => Object.hasOwn(labels4, document.documentElement.lang) ? document.documentElement.lang : "ru";
@@ -3905,6 +3916,7 @@ ${table}
         });
       if (id !== generation || read !== ticketRead) return;
       ticketsReady = true;
+      ticketReadFailed = false;
       const previousName = savedName;
       savedName = data.nickname ?? "";
       inputs.passenger.defaultValue = passengerName(data);
@@ -3917,6 +3929,7 @@ ${table}
     } catch {
       if (id !== generation || read !== ticketRead) return;
       ticketsReady = false;
+      ticketReadFailed = true;
       statusText("unavailable");
       render();
       return;
@@ -3969,20 +3982,23 @@ ${table}
   function render() {
     const owned = currentOwn();
     const activeTicket = owned ?? ticket;
-    const frontTicket = docked && ownTicket(docked.dataset.flightId);
+    const frontId = docked && (homeFlightId(docked.dataset.flightId, docked.dataset.planKey, itinerary) || homeFlightId(docked.dataset.flightId, docked.dataset.planKey, activeTicket));
+    const frontTicket = docked && ownTicket(frontId);
     const displayedTicket = activeTicket ?? frontTicket;
     const showOwn = !docked || !displayedTicket || displayedTicket.reference === openedTicket;
     if (docked) {
-      docked.dataset.ticketStatus = ticketsReady ? "ready" : "loading";
+      docked.dataset.ticketStatus = startupFailed ? "unavailable" : ticketReadFailed ? "error" : authKnown && (!account || ticketsReady) ? "ready" : "loading";
       docked.hidden = !showOwn || !frontTicket && [void 0, "none"].includes(docked.dataset.flight);
-      myTicket.hidden = !frontTicket || busy || uncertain;
-      myTicket.dataset.ownedFlight = frontTicket ? docked.dataset.flightId : "";
-      myTicket.setAttribute(
-        "aria-expanded",
-        String(Boolean(frontTicket && !docked.hidden && frontTicket.reference === openedTicket))
+      docked.dataset.resolvedFlight = frontId || "";
+      docked.dataset.resolvedPlan = docked.dataset.planKey || "";
+      docked.dataset.ownedFlight = frontTicket ? frontId : "";
+      docked.dataset.ticketBusy = String(busy || uncertain);
+      docked.dataset.ticketExpanded = String(
+        Boolean(frontTicket && !docked.hidden && frontTicket.reference === openedTicket)
       );
-      myTicket.textContent = copy().currentTicket;
-      reserve.hidden = Boolean(frontTicket) || reserve.dataset.canBook !== "true";
+      docked.dataset.bookingAvailable = String(
+        Boolean(frontId && itinerary?.id === frontId && !frontTicket)
+      );
     }
     const open = Boolean(itinerary && !activeTicket && (!account || ticketsReady || uncertain));
     const passengerMap = owned && !ticketFinish(owned, journeys) && cabin?.reference === owned.reference ? cabin : null;
@@ -4013,7 +4029,7 @@ ${table}
       renderTicket(activeTicket);
       renderJourney(activeTicket);
     }
-    mine.hidden = !account;
+    mine.hidden = !account || Boolean(activeTicket);
     renderTop();
   }
   var quotes = 0;
@@ -4058,9 +4074,10 @@ ${table}
   }
   async function loadFlight() {
     const intended = requested;
+    const plan = docked?.dataset.planKey;
     const id = wanted || itinerary?.id;
     const data = await api("/availability" + (id ? "?flight=" + id : ""), void 0, null);
-    if (requested !== intended) return;
+    if (requested !== intended || docked?.dataset.planKey !== plan) return;
     const resolved = resolveCabinLayout(data.itinerary?.aircraft);
     if (!resolved || resolved.family !== data.itinerary.family || resolved.version !== data.itinerary.version)
       throw new Error("unsupported");
@@ -4214,12 +4231,19 @@ ${table}
     await opening;
     if (requested === id) await openFlight();
   }
-  reserve?.addEventListener("click", () => {
-    const id = docked.dataset.flightId;
-    if (id && !busy && !uncertain && requested !== id) openOther(id);
-  });
-  myTicket?.addEventListener("click", () => {
-    const id = docked.dataset.flightId;
+  reserve?.addEventListener("click", (event2) => {
+    if (reserve.dataset.inline !== "true") return;
+    const id = docked.dataset.flightId || (docked.dataset.planKey === docked.dataset.resolvedPlan ? docked.dataset.resolvedFlight : "");
+    if (!id || busy || uncertain) {
+      event2.preventDefault();
+      return;
+    }
+    if (reserve.dataset.action === "buy") {
+      if (requested !== id && itinerary?.id !== id) openOther(id);
+      return;
+    }
+    if (reserve.dataset.action !== "own") return;
+    event2.preventDefault();
     const owned = ownTicket(id);
     if (!owned || busy || uncertain) return;
     if (openedTicket === owned.reference && !docked.hidden) {
@@ -4272,9 +4296,10 @@ ${table}
     clearTimeout(planRetry);
     const flight = docked.dataset.flight;
     const flightId = docked.dataset.flightId;
-    if (!busy && flightId && flightId !== homeFlight) {
-      homeFlight = flightId;
-      if (endpoint) return openOther(flightId);
+    const key = flightId || (docked.dataset.planKey ? "plan:" + docked.dataset.planKey : "");
+    if (!busy && !uncertain && key && key !== homeFlight) {
+      homeFlight = key;
+      if (endpoint) return openOther(flightId || "");
     }
     if (flight === "none" && !flightId && !busy) {
       itinerary = null;
@@ -4341,6 +4366,8 @@ ${table}
     sdk.onAuthStateChanged(auth, async (user) => {
       const id = ++generation;
       account = user;
+      authKnown = true;
+      ticketReadFailed = false;
       openedTicket = "";
       busy = false;
       ticket = null;
@@ -4366,6 +4393,7 @@ ${table}
   document.addEventListener("visibilitychange", syncTickets);
   globalThis.setInterval?.(syncTickets, 6e4);
   start().catch(() => {
+    startupFailed = true;
     endpoint = null;
     itinerary = null;
     statusText("unavailable");
