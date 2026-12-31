@@ -17,6 +17,7 @@ import { confirm } from './src/admin/confirm.js';
 import { manualArrivalWindow } from './src/flight-lifecycle/manual-arrival.js';
 import { createSeatMap } from './src/booking/seat-map.js';
 import { renderHomeTicketAction } from './src/booking/home-action.js';
+import { passFacts, passElement, downloadPass } from './src/booking/boarding-pass.js';
 import { resolveCabinLayout } from './src/data/cabin-layouts.js';
 window.DKAviation = { motion: true };
 const bar = document.querySelector('.nav-links'), a = document.querySelector('#a'), b = document.querySelector('#b');
@@ -162,6 +163,28 @@ requestAnimationFrame(async () => {
     check(control.textContent === 'Il mio biglietto' && control.getAttribute('href').includes('flight=flight-a'),'fallback is a single direct ticket link');
     renderHomeTicketAction(control,{...state,canBook:false});
     check(control.hidden && !control.hasAttribute('href'),'closed flight with no ticket has no action');
+    const cities = [...document.querySelectorAll('#ticket-type .air-ticket-route span')];
+    for (const property of ['fontFamily','fontSize','fontStyle','fontWeight','letterSpacing','textTransform'])
+      check(getComputedStyle(cities[0])[property] === getComputedStyle(cities[1])[property], 'both preview city labels share '+property);
+    check(getComputedStyle(cities[0]).fontStyle === 'normal' && getComputedStyle(cities[0]).textTransform === 'uppercase','both preview labels upright uppercase');
+    const facts = passFacts({id:'fixture',reference:'a1b2c3d4-0000-4000-8000-000000000001',callsign:'TEST',aircraft:'A321',departure:'EGLL',arrival:'UUEE',seat:'12A',cabin:'economy',passenger:'Test Passenger',filedMinutes:180,totalCents:0,confirmedAt:Date.UTC(2026,11,31)},'ru');
+    const card = passElement(facts);
+    document.querySelector('#ticket-type').append(card);
+    for (const svg of card.querySelectorAll('svg')) {
+      const text = [...svg.querySelectorAll('text')];
+      const from = text.find(t=>t.textContent === facts.from.toUpperCase());
+      const to = text.find(t=>t.textContent === facts.to.toUpperCase());
+      check(from && to && from.getAttribute('font-family')===to.getAttribute('font-family') && !from.hasAttribute('font-style') && !to.hasAttribute('font-style'),'issued ticket city typography');
+    }
+    let pdf, name;
+    const create = URL.createObjectURL, click = HTMLAnchorElement.prototype.click;
+    try {
+      URL.createObjectURL = blob => { pdf = blob; return create.call(URL,blob); };
+      HTMLAnchorElement.prototype.click = function() { name = this.download; };
+      await downloadPass(facts);
+      check(pdf?.type === 'application/pdf' && pdf.size > 1000 && name.endsWith('.pdf'),'actual SVG to PDF export');
+      check(new TextDecoder().decode((await pdf.arrayBuffer()).slice(0,8)).startsWith('%PDF-1.4'),'download is a PDF');
+    } finally { URL.createObjectURL = create; HTMLAnchorElement.prototype.click = click; }
     const off = Date.UTC(2026, 11, 31, 16);
     const estimate = Date.UTC(2026, 11, 31, 18);
     const future = manualArrivalWindow(off, Date.UTC(2026, 11, 31, 11, 6), estimate);
@@ -197,6 +220,7 @@ const html = `<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta n
 <form class="air-ticket"><div class="air-ticket-stub"><button id="ticket" class="button" type="button">Получить билет</button><button id="disabled" class="button" type="button" disabled>Оформляем…</button></div></form>
 <div class="admin-panel"><div class="admin-cards">${manifest}</div></div>${dialog}<div id="passenger-cabin" class="booking-scheme"></div>
 <div id="home-action"><a class="button primary" href="#booking-block" data-live-reserve hidden></a></div>
+<div id="ticket-type"><div class="air-ticket"><div class="air-ticket-route"><div><b>EGLL</b><span>Лондон</span></div><div></div><div><b>UUEE</b><span>Москва</span></div></div></div></div>
 <script src="/fixture.js"></script></body></html>`;
 let report;
 const server = createServer(async (req, res) => {

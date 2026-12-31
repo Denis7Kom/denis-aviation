@@ -38,6 +38,39 @@ const assert = require('node:assert/strict');
       assert.ok(shown.some((value) => value.endsWith('2A9F04CD')));
       assert.ok(!shown.some((value) => ['ЗАВЕРШЁН', 'COMPLETED', 'COMPLETATO'].includes(value)));
     }
+  // The two cities have identical typography in the preview, both issued layouts and the PDF source.
+  const attributes = (svg, value) => {
+    const found = [...svg.matchAll(/<text([^>]*)>([^<]*)<\/text>/g)].find(
+      ([, , text]) => text === value,
+    );
+    assert.ok(found, 'city not rendered: ' + value);
+    return Object.fromEntries(
+      [...found[1].matchAll(/([\w-]+)="([^"]*)"/g)].map(([, key, val]) => [key, val]),
+    );
+  };
+  for (const language of ['ru', 'en', 'it']) {
+    const facts = passFacts({ ...ticket, departure: 'EGLL', arrival: 'UUEE' }, language);
+    for (const options of [
+      { layout: 'wide' },
+      { layout: 'tall' },
+      { layout: 'wide', scale: 3, outline: true },
+    ]) {
+      const svg = passSvg(facts, options);
+      const cities = [facts.from, facts.to].map((value) => attributes(svg, value.toUpperCase()));
+      for (const key of [
+        'font-family',
+        'font-size',
+        'font-weight',
+        'font-style',
+        'letter-spacing',
+        'fill',
+      ])
+        assert.equal(cities[0][key], cities[1][key], language + ': ' + key);
+      assert.match(cities[0]['font-family'], /monospace/);
+      assert.equal(cities[0]['font-style'], undefined);
+      assert.equal(cities[1]['text-anchor'], 'end');
+    }
+  }
   assert.ok(values(passSvg(passFacts(ticket, 'ru'))).includes('—'), 'unknown gate is a dash');
   const finish = { at: Date.parse('2027-01-10T16:41:00Z'), hours: true };
   assert.ok(values(passSvg(passFacts(ticket, 'ru', { finish }))).includes('ЗАВЕРШЁН'));

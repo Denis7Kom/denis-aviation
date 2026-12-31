@@ -198,3 +198,7 @@ The booking and prebooking fixtures exercise policy 2.13 on a new ticket, cached
 ## Issue #488 — one flight ticket action (2026-12-31)
 
 The ownership fixture covers guest and account transitions, cancelled tickets, stale replies, failure/recovery, partial connections and observed-flight aliases. The current-card action independently checks the exact prefile identity before using an availability ID, renders one buy/my-ticket/check action, suppresses duplicate purchases during pending work, uses a neutral direct link if account ownership is not established, and keeps the existing ticket disclosure on demand. The browser fixture exercises the same actual anchor through purchase, owned, loading, fallback and closed states. No new polling or production data changes; authenticated live-site acceptance remains pending.
+
+## Issue #556 — matching boarding-pass city typography (2026-12-31)
+
+The booking form uses one uppercase, upright monospace style for both cities. The issued wide/tall SVG and PDF source share equal city rendering options, preserving the existing right alignment and text fitting. The boarding-pass fixture checks London/Moscow in all three languages and both screen layouts plus the PDF-sized outlined SVG. The isolated browser fixture compares computed preview font properties and issued SVG text, then exercises the actual SVG-to-JPEG-to-PDF download with synthetic data. Existing PDF, ticket, reference and PWA cache checks remain. No production data change or live authenticated acceptance.

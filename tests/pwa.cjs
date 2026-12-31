@@ -115,7 +115,18 @@ vm.runInNewContext(readFileSync('sw.js', 'utf8'), {
     !stored.some((url) => /assets\/gallery\/|admin-page/.test(url)),
     'Heavy files wait for their use',
   );
-  for (const src of ['style.css?v=cabin-shared', 'app.js?v=505', 'assets/apron-at-sunset.webp']) {
+  // Check generated page CSS keys rather than freezing a previous revision.
+  for (const page of [
+    'index.html',
+    'flights/index.html',
+    'account/index.html',
+    'admin/index.html',
+    'requests.html',
+  ]) {
+    const css = readFileSync(page, 'utf8').match(/href="(?:\.\.\/|\.\/)?(style\.css\?v=[^"]+)"/);
+    assert(css && entries.has(resolve(css[1])), page + ': offline stylesheet key');
+  }
+  for (const src of ['app.js?v=505', 'assets/apron-at-sunset.webp']) {
     assert(entries.has(resolve(src)), `Missing offline resource ${src}`);
     assert(existsSync(src.split('?')[0]));
   }
