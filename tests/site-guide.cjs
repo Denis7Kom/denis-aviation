@@ -23,4 +23,25 @@ for (const { path, target, ru, en, it } of stops) {
 assert.match(source, /const QUIET = \{ read: 90, closed: 14 \};/);
 const help = readFileSync('about/index.html', 'utf8');
 assert.match(help, /<button[^>]*data-guide-start[^>]*hidden/, 'hidden until the guide is ready');
+// A11Y-01/06/10: native ordered steps remain, only the numbered disc is decorative.
+for (const path of ['src/pages/ticket-help.html', 'flights/index.html']) {
+  const page = readFileSync(path, 'utf8');
+  const help = page.match(/<article class="help-ticket">([\s\S]*?)<\/article>/)?.[1];
+  assert(help, path);
+  const items = [...help.matchAll(/<li>([\s\S]*?)<\/li>/g)];
+  assert.equal(items.length, 3, path);
+  assert.match(help, /<ol>/);
+  for (const [, item] of items) {
+    assert.match(item, /<span class="help-step-number" aria-hidden="true"><\/span>/);
+    assert.match(item, /<b[^>]*data-en="[^"]+"[^>]*data-it="[^"]+"/);
+    assert.match(item, /<span[^>]*data-en="[^"]+"[^>]*data-it="[^"]+"/);
+    assert.equal((item.match(/aria-hidden="true"/g) || []).length, 1);
+  }
+}
+const css = readFileSync('style.css', 'utf8');
+assert.doesNotMatch(css, /\.help-ticket li::before\s*\{/);
+assert.match(
+  css,
+  /\.help-ticket li > \.help-step-number::before\s*\{[^}]*content: counter\(help\)/,
+);
 console.log('PASS: six stops of the guide over real blocks, a quiet time after reading');

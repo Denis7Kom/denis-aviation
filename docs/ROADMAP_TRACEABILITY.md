@@ -235,3 +235,5 @@ Accessibility requirements DA-A11Y-01–10 and cases A11Y-01–10 extend DA-NFR-
 - #565: DA-FR-106/146/173/189/221 → `tests/live-flight-summary.cjs`; shared supplementary city names for LEMG/GMMX, with the flown-airport list and unknown-airport fallback unchanged.
 
 - #568: DA-FR-004, DA-A11Y-01/06/10 → A11Y-01/06/10, `tests/routes.cjs`; distinguish selected route action names using their existing localized city-pair text.
+
+- #571: DA-A11Y-01/06/10 → A11Y-01/06/10, `tests/site-guide.cjs`, `scripts/browser-smoke.mjs`; decorative purchase guide numbering is excluded from assistive technology, preserving the ordered list.
