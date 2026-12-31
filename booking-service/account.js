@@ -5,6 +5,7 @@ import { rankingDirtyWrite, refreshPublicEntry } from './ranking.js';
 import { recorded } from './flight-track.js';
 import { withTransfers } from './connections.js';
 import { currentTicket, readBookingRows } from './prebooking.js';
+import { reportFailure } from './diagnostics.js';
 import { SCHEDULE_PATH } from './schedule.js';
 import { CREDITS_PATH } from './tracker.js';
 import { ticketCourse } from './ticket-course.js';
@@ -195,9 +196,11 @@ export async function reconcileAccount(store, uid, now = Date.now()) {
 export async function creditCompletedFlight(store, flown, scheduled, now) {
   const bookings = await readBookingRows(store, [flown, scheduled]);
   for (let start = 0; start < bookings.length; start += 4) {
-    await Promise.allSettled(
+    const results = await Promise.allSettled(
       bookings.slice(start, start + 4).map(({ uid, id }) => reconcileTicket(store, uid, id, now)),
     );
+    const failed = results.find(({ status }) => status === 'rejected');
+    if (failed) reportFailure('credit-manual', failed.reason);
   }
 }
 
@@ -259,7 +262,8 @@ export async function creditNextTickets(store, limit = 3, now = Date.now()) {
     for (const { id, uid } of batch) await reconcileTicket(store, uid, id, now);
     if (waiting.length > batch.length)
       next = { ...next, flight: queue.flight, after: batch.at(-1).id };
-  } catch {
+  } catch (error) {
+    reportFailure('credit-retry', error);
     const attempts = Math.min((queue.attempts ?? 0) + 1, MAX_FAST_ATTEMPTS + 1);
     rotate = attempts > MAX_FAST_ATTEMPTS;
     next = {
