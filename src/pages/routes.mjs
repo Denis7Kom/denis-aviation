@@ -115,7 +115,7 @@ export const routes = {
 // Parts without an address of their own: a fragment of src/pages and its scripts.
 export const parts = {
   logbook: { scripts: ['flight-log-page.js?v=505'] },
-  events: { scripts: ['events-page.js?v=246'] },
+  events: { scripts: ['events-page.js?v=562'] },
   together: { scripts: ['photo-slideshow.js?v=67', 'contact-page.js?v=67'] },
   // The pilot, the certificates and the projects at the end of the home page (DA-FR-255).
   pilot: { scripts: ['console-page.js?v=505'] },

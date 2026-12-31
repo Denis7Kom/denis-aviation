@@ -896,8 +896,44 @@
       airports: (Array.isArray(event?.airports) ? event.airports : []).map((airport) => airport?.icao).filter((code) => typeof code === "string" && /^[A-Z0-9]{4}$/.test(code))
     })).filter(({ name, link, start, end }) => name && link && start < end && end > now).sort((a, b) => a.start - b.start || a.end - b.end);
   }
+  var DAY = 864e5;
+  var dayOf = (time) => Math.floor(time / DAY) * DAY;
+  var timeWords = {
+    ru: { until: "до", next: "+1 день" },
+    en: { until: "until", next: "+1 day" },
+    it: { until: "fino al", untilTime: "fino alle", next: "+1 giorno" }
+  };
+  function eventTime({ start, end }, now, language) {
+    const locale = Object.hasOwn(timeWords, language) ? language : "ru";
+    const words = timeWords[locale];
+    const hour = new Intl.DateTimeFormat(locale, {
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+      timeZone: "UTC"
+    });
+    const startDay = dayOf(start);
+    const endDay = dayOf(end);
+    const shownDay = dayOf(Math.max(start, now));
+    const datedEnd = () => {
+      const yearChanged = new Date(end).getUTCFullYear() !== new Date(shownDay).getUTCFullYear();
+      const date = new Intl.DateTimeFormat(locale, {
+        day: "numeric",
+        month: "short",
+        ...yearChanged ? { year: "numeric" } : {},
+        timeZone: "UTC"
+      });
+      return `${date.format(end)}, ${hour.format(end)}`;
+    };
+    const long = end - start >= DAY;
+    if (startDay < shownDay || long && start <= now)
+      return endDay === shownDay ? `${words.untilTime ?? words.until} ${hour.format(end)}` : `${words.until} ${datedEnd()}`;
+    if (startDay === endDay) return `${hour.format(start)}–${hour.format(end)}`;
+    if (!long && endDay === startDay + DAY)
+      return `${hour.format(start)}–${hour.format(end)} (${words.next})`;
+    return `${hour.format(start)}–${datedEnd()}`;
+  }
   function eventDays(events2, now) {
-    const dayOf = (time) => Math.floor(time / 864e5) * 864e5;
     const days = /* @__PURE__ */ new Map();
     for (const event of events2) {
       const day = dayOf(Math.max(event.start, now));
@@ -917,7 +953,6 @@
       failed: "Календарь VATSIM сейчас не отвечает. Попробуйте позже.",
       empty: "Ближайших событий нет.",
       now: "Идёт сейчас",
-      until: "до",
       more: "Показать ещё",
       today: "Сегодня"
     },
@@ -926,7 +961,6 @@
       failed: "The VATSIM calendar does not answer now. Try again later.",
       empty: "No events are coming.",
       now: "On now",
-      until: "until",
       more: "Show more",
       today: "Today"
     },
@@ -935,7 +969,6 @@
       failed: "Il calendario VATSIM non risponde. Riprova più tardi.",
       empty: "Nessun evento in arrivo.",
       now: "In corso",
-      until: "fino al",
       more: "Mostra altri",
       today: "Oggi"
     }
@@ -957,19 +990,7 @@
   }
   function eventRow(event, now, locale, labels) {
     const row = element("li", "event");
-    const hour = new Intl.DateTimeFormat(locale, {
-      hour: "2-digit",
-      minute: "2-digit",
-      hourCycle: "h23",
-      timeZone: "UTC"
-    });
-    const date = new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", timeZone: "UTC" });
-    const long = event.end - event.start >= 864e5;
-    const time = element(
-      "span",
-      "event-time",
-      long ? `${labels.until} ${date.format(event.end)}, ${hour.format(event.end)}` : `${hour.format(event.start)}–${hour.format(event.end)}`
-    );
+    const time = element("span", "event-time", eventTime(event, now, locale));
     const link = element("a", "event-name", event.name);
     link.href = event.link;
     link.target = "_blank";

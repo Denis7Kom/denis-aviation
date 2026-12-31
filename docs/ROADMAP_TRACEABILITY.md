@@ -229,3 +229,5 @@ Accessibility requirements DA-A11Y-01–10 and cases A11Y-01–10 extend DA-NFR-
 - #556: DA-FR-146/159 → TCS-PASS-01/02/03/06; matching uppercase monospace city labels on preview, issued wide/tall SVG and PDF source; `tests/boarding-pass.cjs`, `scripts/browser-smoke.mjs`, `tests/pwa.cjs`.
 
 - #559: DA-FR-220/221 → TCS-VOT-03/04; integer largest-remainder display shares shared by public/admin projections, with exact recorded counts and winner logic unchanged; `tests/vote.cjs`.
+
+- #562: DA-FR-173 → TCS-EVT-01; UTC event times disambiguate next-day and multi-day end, with ongoing events shown relative to today; `tests/vatsim-events.cjs`.
