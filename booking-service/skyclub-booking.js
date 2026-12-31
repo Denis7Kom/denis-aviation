@@ -162,11 +162,29 @@ const cursorPath = 'bookingMaintenance/skyclubSettlement';
 // A bounded cursor persists between minute runs. Each debit is a transaction independent of the
 // size of the aircraft. Completion also captures the hold if this worker has not reached it yet.
 export async function settleSkyMiles(store, now, limit = 12) {
-  const cursor = await store.get(cursorPath);
-  const entries = await store.findDocuments('skyclubPending', 'pending', [true], {
-    after: cursor?.after ?? '',
-    limit,
-  });
+  const current = await store.get('liveFlight/current');
+  const recovery = Math.floor(now / 60_000) % 5 === 0;
+  let entries = [];
+  let cursor;
+  let scanning = false;
+  if (flownEvidence(current, null)) {
+    const schedule = await store.get('flightSchedule/current');
+    const ids = [
+      current.id,
+      ...(schedule?.flights ?? [])
+        .filter(({ flight }) => flight === current.id)
+        .map(({ id }) => id),
+    ];
+    entries = await store.findDocuments('skyclubPending', 'flight', [...new Set(ids)], { limit });
+  }
+  if (!entries.length && recovery) {
+    scanning = true;
+    cursor = await store.get(cursorPath);
+    entries = await store.findDocuments('skyclubPending', 'pending', [true], {
+      after: cursor?.after ?? '',
+      limit,
+    });
+  }
   let failed = false;
   for (const { id, uid } of entries) {
     try {
@@ -201,7 +219,7 @@ export async function settleSkyMiles(store, now, limit = 12) {
     }
   }
   const after = entries.length === limit ? entries.at(-1).id : '';
-  if (after !== (cursor?.after ?? ''))
+  if (scanning && after !== (cursor?.after ?? ''))
     await store.transaction(async (tx) => {
       const [current] = await tx.get(cursorPath);
       if ((current?.after ?? '') !== (cursor?.after ?? '')) return { result: null, writes: [] };
