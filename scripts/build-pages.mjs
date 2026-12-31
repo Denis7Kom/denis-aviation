@@ -406,7 +406,7 @@ ${navigation(page, root)}
     const script = (src, module = false) =>
       `<script ${module ? 'type="module"' : 'defer'} src="${root}${src}"></script>`;
     const assets = [
-      'page-shell.js?v=505',
+      'page-shell.js?v=565',
       'glass.js?v=506',
       'site-guide.js?v=505',
       ...parts.flatMap((part) => (routes[part] ?? pieces[part]).scripts ?? []),
@@ -437,7 +437,7 @@ ${navigation(page, root)}
 ${siteHeader(page, root)}
 <main id="main" tabindex="-1">${heading}${main.trim().replaceAll('{{root}}', root)}</main>
 ${publicFooter}${guide.trim()}
-${assets.map((src) => script(src)).join('')}${script('request-status.js?v=505', true)}</body></html>
+${assets.map((src) => script(src)).join('')}${script('request-status.js?v=565', true)}</body></html>
 `,
     );
   }

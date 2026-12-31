@@ -210,3 +210,7 @@ The vote fixture checks the shared projection with no votes, 1/1/1, 1/1/4, six e
 ## Issue #562 — event times across UTC midnight (2026-12-31)
 
 The VATSIM event fixture checks same-day ranges, an end exactly at midnight, next-day markers, ongoing overnight events grouped under today, explicit multi-day ends over New Year, and conversion of source UTC offsets. The time formatter runs in Russian, English and Italian without any additional feed reads or changes to event IDs, links or actual timestamps. Existing sorting/filtering tests remain. No production service changes.
+
+## Issue #565 — city labels for LEMG and GMMX (2026-12-31)
+
+The airport lookup fixture checks RU/EN/IT names, shared place labels, vote rows and generated boarding-pass facts for Málaga (LEMG) and Marrakech (GMMX). Both already have coordinates; neither is added to the pilot's flown-airport log. The unknown-airport fallback is unchanged. Location indicators and served cities confirmed using [ENAIRE AIP LEMG](https://aip.enaire.es/AIP/contenido_AMDT/LE_Amdt_A_2026_11_AD_2_LEMG_en.html) and [ONDA GMMX](https://www.onda.ma/en/Liste-des-aeroports/Marrakech-M%C3%A9nara-Airport). No live vote or production data change.
