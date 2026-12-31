@@ -3524,6 +3524,7 @@ ${table}
       invalid: "Проверьте введённые данные.",
       seatError: "Выберите доступное место.",
       details: "Напишите имя или ник. Проверьте адрес почты, если указали его.",
+      profileName: "Имя SkyClub изменилось. Проверьте обновлённое имя и повторите покупку.",
       operation: "Эта попытка уже использована. Откройте подтверждённый билет.",
       loading: "Проверяем рейс…",
       hangar: "Самолёт и салон в ангаре",
@@ -3564,6 +3565,7 @@ ${table}
       invalid: "Check the details entered.",
       seatError: "Choose an available seat.",
       details: "Enter a name or a nickname. Check the email address if entered.",
+      profileName: "Your SkyClub name has changed. Check the refreshed name and try again.",
       operation: "This attempt has already been used. Open your confirmed ticket.",
       loading: "Checking flight…",
       hangar: "Aircraft and cabin in the hangar",
@@ -3604,6 +3606,7 @@ ${table}
       invalid: "Verifica i dati inseriti.",
       seatError: "Scegli un posto disponibile.",
       details: "Inserisci un nome o un soprannome. Verifica l’indirizzo email se inserito.",
+      profileName: "Il nome SkyClub è cambiato. Controlla il nome aggiornato e riprova.",
       operation: "Questo tentativo è già stato utilizzato. Apri il biglietto confermato.",
       loading: "Verifica del volo…",
       hangar: "Aereo e cabina nell’hangar",
@@ -3899,8 +3902,11 @@ ${table}
         });
       if (id !== generation || read !== ticketRead) return;
       ticketsReady = true;
-      inputs.passenger.defaultValue = passengerName(data);
+      const previousName = savedName;
       savedName = data.nickname ?? "";
+      inputs.passenger.defaultValue = passengerName(data);
+      if (!busy && !uncertain && (savedName || previousName))
+        inputs.passenger.value = savedName || passengerName(data);
       tickets = ownTickets(data);
       journeys = Array.isArray(data.journeys) ? data.journeys : [];
       if (ticket && !busy)
@@ -3953,7 +3959,9 @@ ${table}
     next.hidden = !account;
     next.disabled = busy || !ticketsReady && !uncertain;
     next.textContent = busy ? text.issuing : uncertain ? text.retry : !ticketsReady ? text.checkingTickets : text.confirm;
-    for (const input of [inputs.passenger, inputs.email]) input.readOnly = busy || uncertain;
+    if (!busy && !uncertain && savedName) inputs.passenger.value = savedName;
+    inputs.passenger.readOnly = busy || uncertain || Boolean(savedName);
+    inputs.email.readOnly = busy || uncertain;
   }
   function render() {
     const owned = currentOwn();
@@ -4110,11 +4118,6 @@ ${table}
       seat: seat.id
     };
   }
-  async function rememberName(name) {
-    if (name === savedName) return;
-    await api("/account/profile", { nickname: name }).catch(() => {
-    });
-  }
   form.addEventListener("submit", async (event2) => {
     event2.preventDefault();
     if (busy || !account || !itinerary || !seat || currentOwn() || !ticketsReady && !uncertain)
@@ -4148,6 +4151,8 @@ ${table}
       ++ticketRead;
       tickets = [receipt, ...tickets.filter((item) => item.id !== receipt.id)];
       notifyTicketChange();
+      savedName = receipt.passenger;
+      inputs.passenger.defaultValue = savedName;
       form.reset();
       seat = null;
       pending = null;
@@ -4158,7 +4163,6 @@ ${table}
         ticketNode.focus();
         showTicket.print(printPass);
       }
-      await rememberName(name);
       if (id === generation) loadTickets(id);
     } catch (error) {
       if (id !== generation) return;
@@ -4169,7 +4173,7 @@ ${table}
       }
       pending = null;
       statusText(displayMessage(error));
-      if (["alreadyBooked", "operation"].includes(error.message)) {
+      if (["alreadyBooked", "operation", "profileName"].includes(error.message)) {
         loadTickets(id);
       }
       if (["taken", "changed", "closed", "noPlan"].includes(error.message)) {

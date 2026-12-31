@@ -33,3 +33,7 @@ Run `npm ci`, `npm run check` and `npm run test:firestore-rules` in an environme
 ## Ranking maintenance (#530)
 
 Nickname updates, credits and owner reviews mark the private account for refresh in their own transaction. Public ranking is computed from a consistent profile and journey snapshot. The Worker tries immediately; if unavailable, the minute task checks an indexed batch of pending accounts every five minutes. It handles up to three each time and rotates failed attempts behind other pending accounts. Existing cache freshness may lag by up to one minute. Earned or reversed hours are never changed by a ranking refresh.
+
+## Stable SkyClub name (#531)
+
+An account represents one passenger. The first successful purchase establishes the profile name if none has been chosen; later tickets use that name. Change it in Cabinet → Settings. The ranking and future tickets use the new name, while issued tickets retain their original passenger snapshot and existing points remain unchanged.

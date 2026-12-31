@@ -65,6 +65,12 @@ export async function assertBookingTransactions(environment, project, host) {
     ? { ...input, operation: '810b6ce9-ae5d-4c8b-97a9-dfbca428d027' }
     : input;
   assert.equal((await call('/reservations', uid, submitted)).data.reference, receipt.reference);
+  assert.equal((await call('/account', uid)).data.nickname, input.nickname);
+  assert.equal(
+    (await call('/account/profile', uid, { nickname: 'Implicit legacy change' })).status,
+    409,
+  );
+  assert.equal((await call('/account', uid)).data.nickname, input.nickname);
   assert.equal((await call('/tickets/' + receipt.reference, ['bob', 'alice'][winner])).status, 404);
   const completedAt = now + 3600000;
   await environment.withSecurityRulesDisabled(async (context) => {
@@ -87,7 +93,10 @@ export async function assertBookingTransactions(environment, project, host) {
   assert.equal((await call('/account/reconcile', uid, {})).data.credits, 0);
   assert.equal((await call('/account', uid)).data.summary.completedFlights, 1);
   assert.equal((await call('/account', ['bob', 'alice'][winner])).data.summary.completedFlights, 0);
-  assert.equal((await call('/account/profile', uid, { nickname: 'Aviator' })).status, 200);
+  assert.equal(
+    (await call('/account/profile', uid, { action: 'rename', nickname: 'Aviator' })).status,
+    200,
+  );
   const store = firestore({ project, token: 'owner', endpoint: 'http://' + host });
   const root = 'reservationUsers/' + uid;
   const rankingPath = 'publicPassengers/' + uid;

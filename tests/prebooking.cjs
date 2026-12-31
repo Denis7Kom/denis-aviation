@@ -74,7 +74,7 @@ const { bookingWorld } = require('./helpers/booking-world.cjs');
     ]);
     assert.deepEqual(race.map(({ status }) => status).sort(), [200, 409]);
     assert.equal((await w.buy('anna', flight.id, '15A')).data.error, 'alreadyBooked');
-    assert.equal((await w.buy('anna', other.id, '20A')).status, 200);
+    assert.equal((await w.buy('anna', other.id, '20A', { first: 'Anna' })).status, 200);
 
     const draft = await w.publish({ date: '2027-01-13', status: 'draft' });
     const quiet = await w.publish({ date: '2027-01-14', status: 'scheduled' });

@@ -277,7 +277,7 @@ export async function creditNextTickets(store, limit = 3, now = Date.now()) {
   return batch.length;
 }
 
-export async function setNickname(store, uid, nickname) {
+export async function setNickname(store, uid, nickname, explicit = false) {
   if (
     typeof nickname !== 'string' ||
     !nickname.trim() ||
@@ -290,6 +290,8 @@ export async function setNickname(store, uid, nickname) {
   const saved = await store.transaction(async (tx) => {
     const [owner, profile] = await tx.get(root, root + '/profile/current');
     if (owner?.removing) throw new Error('removing');
+    if (profile?.nickname === normalized) return { result: { nickname: normalized }, writes: [] };
+    if (!explicit) throw new Error('profileName');
     return {
       result: { nickname: normalized },
       writes: [

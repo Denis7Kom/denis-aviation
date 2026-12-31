@@ -7,7 +7,7 @@ import { currentTicket, departureOf, openForBooking, scheduledItinerary } from '
 import { CREDITS_PATH, trackFlight } from './tracker.js';
 import { POLICY_VERSION } from '../src/data/policy-version.js';
 import { filedRoute, readFeed, vatsimPlan } from './vatsim.js';
-import { rankTop, retryDirtyRankings } from './ranking.js';
+import { rankTop, rankingDirtyWrite, refreshPublicEntry, retryDirtyRankings } from './ranking.js';
 import { readPilotHistory } from '../src/live-flight/pilot-history.js';
 import { firestore, readTogether } from './firestore.js';
 import { googleAccessToken, lookupIdentity } from './google.js';
@@ -324,7 +324,7 @@ async function reserve(store, uid, input, now, filedMinutes) {
   const accountLock = userPath + '/flights/' + input.flight;
   if (!uuid.test(input.flight)) throw new BookingError('changed');
 
-  return store.transaction(async (tx) => {
+  const result = await store.transaction(async (tx) => {
     const [operation, live, removal, schedule] = await tx.get(
       operationPath,
       currentPath,
@@ -336,7 +336,7 @@ async function reserve(store, uid, input, now, filedMinutes) {
       if (operation.hash !== hash) throw new BookingError('operation');
       const [ticket] = await tx.get(userPath + '/tickets/' + operation.reference);
       if (!ticket) throw new BookingError('notFound', 404);
-      return { result: ticket, writes: [] };
+      return { result: { ticket, established: false }, writes: [] };
     }
 
     const flights = listed(schedule);
@@ -347,12 +347,13 @@ async function reserve(store, uid, input, now, filedMinutes) {
     const seat = selectedSeat(itinerary, input);
     const flightPath = 'reservationFlights/' + itinerary.id;
     const seatPath = flightPath + '/seats/' + seat.id;
-    const [bound, account, taken, gates, settings] = await tx.get(
+    const [bound, account, taken, gates, settings, profile] = await tx.get(
       flightPath,
       accountLock,
       seatPath,
       'liveFlightGates/' + itinerary.id,
       settingsPath,
+      userPath + '/profile/current',
     );
     // Printed on the ticket; the stand is unknown while nobody entered or observed it.
     const gate = departureGate(itinerary, gates, live);
@@ -360,6 +361,11 @@ async function reserve(store, uid, input, now, filedMinutes) {
     if (account) throw new BookingError('alreadyBooked');
     if (taken) throw new BookingError('taken');
     if (!sale.open(sale.of, now())) throw new BookingError('closed');
+    const saved =
+      typeof profile?.nickname === 'string' ? profile.nickname.trim().normalize('NFC') : '';
+    if (saved && saved !== details.display) throw new BookingError('profileName', 409);
+    if (!saved && details.display.length > 60) throw new BookingError('details', 400);
+    const name = saved || details.display;
 
     const ticket = {
       reference,
@@ -367,7 +373,7 @@ async function reserve(store, uid, input, now, filedMinutes) {
       seat: seat.id,
       cabin: seat.cabin,
       attributes: seat.attributes,
-      passenger: details.display,
+      passenger: name,
       ...sharing,
       ...(gate ? { gate } : {}),
       ...fare(sale, seat, settings),
@@ -378,9 +384,15 @@ async function reserve(store, uid, input, now, filedMinutes) {
       tx.create(operationPath, { hash, reference }),
       tx.create(accountLock, { reference }),
       // The name is public on the scheme (DA-FR-178), the uid never leaves the service.
-      tx.create(seatPath, { seat: seat.id, uid, name: details.display, reference, ...sharing }),
+      tx.create(seatPath, { seat: seat.id, uid, name, reference, ...sharing }),
       tx.create('reservationBookings/' + reference, { uid, flight: itinerary.id }),
     ];
+    if (!saved) {
+      const path = userPath + '/profile/current';
+      const value = { ...profile, nickname: name };
+      writes.push(profile ? tx.update(path, value) : tx.create(path, value));
+      writes.push(rankingDirtyWrite(tx, uid, removal));
+    }
     if (!bound) writes.push(tx.create(flightPath, itinerary));
     if (details.email)
       writes.push(
@@ -389,8 +401,10 @@ async function reserve(store, uid, input, now, filedMinutes) {
           expiresAt: ticket.confirmedAt + contactDays * 86400_000,
         }),
       );
-    return { result: ticket, writes };
+    return { result: { ticket, established: !saved }, writes };
   });
+  if (result.established) await refreshPublicEntry(store, uid).catch(() => {});
+  return result.ticket;
 }
 
 async function connectFirestore(env) {
@@ -690,7 +704,7 @@ export function bookingApi({
       }
       if (pathname === '/account/profile') {
         const input = await body(request);
-        const result = await setNickname(store, uid, input.nickname);
+        const result = await setNickname(store, uid, input.nickname, input.action === 'rename');
         board = null;
         return response(result);
       }
@@ -866,6 +880,7 @@ export function bookingApi({
       if (error instanceof ScheduleError)
         return response({ error: error.message, ...error.details }, 400);
       if (error instanceof BookingError) return response({ error: error.message }, error.status);
+      if (error.message === 'profileName') return response({ error: 'profileName' }, 409);
       if (['invalid', 'details', 'removing'].includes(error.message))
         return response({ error: error.message }, error.message === 'removing' ? 409 : 400);
       if (error.message === 'notFound') return response({ error: 'notFound' }, 404);

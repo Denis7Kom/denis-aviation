@@ -9,6 +9,7 @@ import { flightLoader, waitingLines } from './loading.js';
 import { notifier } from './notifier.js';
 import { requestCard } from './requests.js';
 import { passengerName } from '../booking/recovery.js';
+import { notifyTicketChange } from '../booking/own-flights.js';
 import { loadMotion, replacePass, signPass } from '../booking/ticket-motion.js';
 import { ticketView } from '../booking/ticket-view.js';
 import { scrollBox } from '../scroll-box.ts';
@@ -30,6 +31,13 @@ const showTicket = ticketView(ticketNode);
 let opened = '';
 const removal = root.querySelector('[data-booking-removal]');
 const dataStatus = root.querySelector('[data-account-data-status]');
+const nameForm = root.querySelector('[data-account-name-form]');
+const nameInput = nameForm.elements.nickname;
+const nameButton = nameForm.querySelector('button');
+const nameStatus = root.querySelector('[data-account-name-status]');
+let nameSaving = false;
+let removingData = false;
+let nameVersion = 0;
 const waits = [...root.querySelectorAll('[data-account-wait]')];
 const ticketsBox = root.querySelector('[data-tickets-box]');
 const cabinetTop = root.querySelector('[data-cabinet-top]');
@@ -321,6 +329,15 @@ function markCurrentTier(tier) {
 }
 
 function render(data) {
+  const previous = lastData?.nickname ?? '';
+  const name = data.nickname ?? '';
+  if (
+    !nameSaving &&
+    (!lastData || nameInput.value === previous || nameInput.value === nameInput.defaultValue)
+  ) {
+    nameInput.defaultValue = name;
+    nameInput.value = name;
+  }
   lastData = data;
   showPrivate(true);
   markCurrentTier(data.summary.tier);
@@ -449,6 +466,45 @@ window.addEventListener('hashchange', openLinked);
 
 scrollBox(ticketsBox, root.querySelector('[data-account-tickets]'));
 
+// A name change is a deliberate action in Settings, never a side effect of booking.
+function setNameStatus(key) {
+  nameStatus.dataset.code = key;
+  nameStatus.textContent = key ? t(key) : '';
+  nameStatus.dataset.tone = ['', 'saved'].includes(key) ? '' : 'error';
+}
+nameForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  if (!user || !lastData || nameSaving || removingData || !nameForm.reportValidity()) return;
+  const nickname = nameInput.value.trim();
+  if (!nickname) return setNameStatus('invalid');
+  const id = generation;
+  const requester = user;
+  nameSaving = true;
+  nameButton.disabled = true;
+  nameInput.readOnly = true;
+  syncRemoval();
+  setNameStatus('');
+  try {
+    const result = await api('/account/profile', { action: 'rename', nickname }, requester);
+    if (id !== generation) return;
+    nameVersion++;
+    nameInput.defaultValue = result.nickname;
+    nameInput.value = result.nickname;
+    render({ ...lastData, nickname: result.nickname });
+    notifyTicketChange();
+    setNameStatus('saved');
+  } catch (error) {
+    if (id === generation) setNameStatus(error.message === 'details' ? 'invalid' : error.message);
+  } finally {
+    if (id === generation) {
+      nameSaving = false;
+      nameButton.disabled = false;
+      nameInput.readOnly = false;
+      syncRemoval();
+    }
+  }
+});
+
 // Removal of the reservation data (DA-FR-154, #218, #272).
 function setDataStatus(key) {
   dataStatus.dataset.code = key;
@@ -457,7 +513,7 @@ function setDataStatus(key) {
 }
 const removalButton = removal.querySelector('button');
 const syncRemoval = () => {
-  removalButton.disabled = !removal.querySelector('input').checked;
+  removalButton.disabled = !removal.querySelector('input').checked || removingData || nameSaving;
 };
 const emptySummary = {
   completedFlights: 0,
@@ -474,9 +530,12 @@ syncRemoval();
 removal.addEventListener('change', syncRemoval);
 removal.addEventListener('submit', async (event) => {
   event.preventDefault();
-  if (!user || !lastData || !removal.reportValidity()) return;
+  if (!user || !lastData || removingData || nameSaving || !removal.reportValidity()) return;
   const id = generation;
+  removingData = true;
   removalButton.disabled = true;
+  nameButton.disabled = true;
+  nameInput.readOnly = true;
   try {
     // Addresses, chats and devices go too. If one half fails, the same button repeats both.
     const [channel, data] = await Promise.allSettled([
@@ -489,6 +548,10 @@ removal.addEventListener('submit', async (event) => {
     opened = '';
     removal.reset();
     removal.closest('details').open = false;
+    nameVersion++;
+    nameInput.defaultValue = '';
+    nameInput.value = '';
+    setNameStatus('');
     render({ ...lastData, nickname: '', tickets: [], journeys: [], summary: emptySummary });
     telegram.refresh();
     channels.refresh();
@@ -496,7 +559,12 @@ removal.addEventListener('submit', async (event) => {
   } catch (error) {
     if (id === generation) setDataStatus(error.message);
   } finally {
-    syncRemoval();
+    if (id === generation) {
+      removingData = false;
+      nameButton.disabled = false;
+      nameInput.readOnly = false;
+      syncRemoval();
+    }
   }
 });
 
@@ -550,11 +618,12 @@ async function refresh() {
 // tickets are read again (DA-FR-371).
 let readAt = 0;
 window.addEventListener('focus', async () => {
-  if (!lastData || Date.now() - readAt < 60_000) return;
+  if (!lastData || nameSaving || Date.now() - readAt < 60_000) return;
   readAt = Date.now();
   const id = generation;
+  const version = nameVersion;
   const data = await api('/account').catch(() => null);
-  if (!data || id !== generation) return;
+  if (!data || id !== generation || version !== nameVersion || nameSaving) return;
   const list = root.querySelector('[data-account-tickets]');
   const pressed = list.contains(document.activeElement) && document.activeElement;
   render(data);
@@ -601,6 +670,14 @@ async function start() {
     user = current;
     replay.close();
     lastData = null;
+    nameSaving = false;
+    removingData = false;
+    nameVersion++;
+    nameInput.defaultValue = '';
+    nameInput.value = '';
+    nameInput.readOnly = false;
+    nameButton.disabled = false;
+    setNameStatus('');
     showPrivate(false);
     // Signed in: no guest texts, even while the data loads or the service is down.
     for (const hint of guestHints) hint.hidden = Boolean(current);
@@ -648,4 +725,5 @@ new MutationObserver(() => {
   if (status.dataset.code) setStatus(status.dataset.code);
   requests.draw();
   if (dataStatus.dataset.code) setDataStatus(dataStatus.dataset.code);
+  if (nameStatus.dataset.code) setNameStatus(nameStatus.dataset.code);
 }).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
