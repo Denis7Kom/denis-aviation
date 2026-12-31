@@ -13,6 +13,8 @@ const { outputFiles } = await build({
   stdin: {
     contents: `import { drop } from './src/glass/drop.ts';
 import { createAboard } from './src/admin/aboard.js';
+import { confirm } from './src/admin/confirm.js';
+import { manualArrivalWindow } from './src/flight-lifecycle/manual-arrival.js';
 import { createSeatMap } from './src/booking/seat-map.js';
 import { resolveCabinLayout } from './src/data/cabin-layouts.js';
 window.DKAviation = { motion: true };
@@ -111,6 +113,14 @@ requestAnimationFrame(async () => {
     check(at('12A').hasAttribute('data-own'), 'passenger’s seat is highlighted');
     check(at('12B').disabled && !at('12B').hasAttribute('data-free'), 'anonymous passenger is shown as occupied');
     check(at('11A').disabled && at('11A').hasAttribute('data-free'), 'empty seat is visible but cannot be bought');
+    const fill = node => getComputedStyle(node).getPropertyValue('--fill');
+    const ownKey = cabin.querySelector('.seat-swatch[data-kind="own"]');
+    const occupiedKey = cabin.querySelector('.seat-swatch[data-kind="aboard"]');
+    check(fill(ownKey) === fill(at('12A')), 'own-seat legend matches its seat');
+    check(fill(occupiedKey) === fill(at('12B')) && fill(at('12B')) === fill(at('12C')), 'named and anonymous passengers share the occupied color');
+    check(fill(at('12B')) !== fill(at('11A')) && !at('12B').hasAttribute('data-initials'), 'anonymous passenger is visible without initials');
+    check(getComputedStyle(at('12B').querySelector('.seat-art')).display !== 'none', 'anonymous passenger has a visible chair');
+    check(getComputedStyle(cabin.querySelector('.aircraft-shell')).filter === 'none', 'purchased cabin hull has no shadow filter');
     check(!cabin.querySelector('.seat-legend, [data-row]'), 'passenger view omits purchase hints');
     at('12C').click();
     check(cabin.querySelector('.seat-name').textContent.includes('Marco') && choice === null, 'press shows the name without selecting');
@@ -123,6 +133,29 @@ requestAnimationFrame(async () => {
     check(!at('11A').disabled && !at('12A').hasAttribute('data-own'), 'another flight restores booking');
     at('11A').click();
     check(choice === '11A', 'the other flight has a normal seat selection');
+    map.show(resolveCabinLayout('A388'), booked, '12A', 'ru', 'DK5', true);
+    const nextDeck = cabin.querySelector('.deck-switch button[aria-pressed="false"]');
+    nextDeck.click();
+    check(nextDeck.getAttribute('aria-pressed') === 'true', 'A380 deck switch in purchased cabin');
+    check(getComputedStyle(cabin.querySelector('.aircraft-shell')).filter === 'none', 'A380 deck also has no shadow filter');
+
+    const off = Date.UTC(2026, 11, 31, 16);
+    const estimate = Date.UTC(2026, 11, 31, 18);
+    const future = manualArrivalWindow(off, Date.UTC(2026, 11, 31, 11, 6), estimate);
+    const prompt = { title:'Complete the flight', sure:'Complete', back:'Back', end:'Flight timing' };
+    const arrivalInput = dialog.querySelector('[data-plan-moment] input');
+    const submit = dialog.querySelector('[data-plan-sure]');
+    const unavailable = confirm({...prompt, blocked:future.min > future.max});
+    check(arrivalInput.disabled && submit.disabled && getComputedStyle(submit).display === 'none', 'future flight has no impossible date input or confirm action');
+    dialog.close('sure');
+    check(await unavailable === false, 'future flight cannot be confirmed');
+    const available = manualArrivalWindow(off, Date.UTC(2026, 11, 31, 20), estimate);
+    const answer = confirm({...prompt, moment:{...available, label:'UTC'}});
+    check(arrivalInput.value === '2026-12-31T18:00' && !submit.disabled, 'the UTC estimate is filled in for editing');
+    arrivalInput.value = '2026-12-31T17:55';
+    check(arrivalInput.checkValidity(), 'a different valid arrival can be entered');
+    dialog.close('sure');
+    check((await answer).time === Date.UTC(2026, 11, 31, 17, 55), 'the edited UTC value is sent');
     await report({pass:true});
   } catch (error) {
     await report({error:error.message});

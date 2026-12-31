@@ -2169,8 +2169,8 @@
     const list2 = node("ul", "seat-key");
     for (const [kind, name] of [
       ...readOnly ? [
-        ["chosen", ownPlace[locale2]],
-        ["named", text.occupied],
+        ["own", ownPlace[locale2]],
+        ["aboard", text.occupied],
         ["free", text.free]
       ] : manifest ? [
         ["aboard", text.occupied],

@@ -65,6 +65,8 @@ const card = home.slice(home.indexOf('data-flight-card'), home.indexOf('id="book
 assert.equal(count(card, '<details class="airport-weather"'), 2);
 assert.doesNotMatch(card, /<details[^>]*\sopen/);
 assert.match(live, /routeNode\.hidden \? topNode : trackNode/);
+assert.match(live, /scheduled && !idleNode\.hidden \? idleNode : statusGroup/);
+assert.match(live, /ticketPlace\.append\(purchased\)/);
 assert.match(readFileSync('src/booking/main.js', 'utf8'), /зарабатывайте SkyClub Points/);
 
 console.log('PASS: booking block on the home page matches the booking page');

@@ -40,6 +40,6 @@ the updated administrator page.
 `GET /account/cabin?flight=<ticket-flight-id>` checks the signed-in passenger's current flight lock,
 ticket and occupied seat. It returns seat identifiers, the passenger's own seat and the names
 permitted for the scheme. After sales close, showing a name requires explicit consent stored on
-that ticket and seat. Older tickets without that flag stay anonymous in the closed cabin.
+that ticket and seat. Both named and anonymous passengers are shown in occupied seats. Older tickets without that flag stay anonymous in the closed cabin.
 Cancelled and completed flights stop serving the scheme. Deploy the booking Worker before
 publishing the booking page that requests this route.

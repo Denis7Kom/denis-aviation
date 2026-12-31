@@ -1723,6 +1723,7 @@
   var fromCity = root.querySelector("[data-route-from-city]");
   var toCity = root.querySelector("[data-route-to-city]");
   var statusNode = root.querySelector("[data-flight-status]");
+  var purchased = root.querySelector("[data-live-ticket-owned]");
   var bookingBlock = document.querySelector("#booking-block");
   var details = root.querySelector("[data-flight-details]");
   var radioNode = root.querySelector("[data-flight-radio]");
@@ -2187,6 +2188,8 @@
     const place = routeNode.hidden ? topNode : trackNode;
     const statusGroup = statusNode.parentElement;
     if (statusGroup.parentElement !== place) place.prepend(statusGroup);
+    const ticketPlace = scheduled && !idleNode.hidden ? idleNode : statusGroup;
+    if (purchased.parentElement !== ticketPlace) ticketPlace.append(purchased);
     if (!routeNode.hidden) {
       const { departure, arrival } = shownFlight;
       routeNode.querySelector("[data-route-from]").textContent = departure || "—";
@@ -2233,7 +2236,7 @@
     const display = phaseKnown ? { phase: flight.phase, estimated: false } : estimated;
     const canBook = phaseKnown && phasePermitsBooking(flight, Date.now());
     reserveLink.dataset.canBook = String(Boolean(canBook));
-    reserveLink.hidden = !canBook && root.querySelector("[data-live-ticket-owned]").hidden;
+    reserveLink.hidden = !canBook && purchased.hidden;
     announceFlight();
     card.toggleAttribute("data-airborne", isAirborne(display?.phase));
     const phaseIndex = PHASES.indexOf(display?.phase);

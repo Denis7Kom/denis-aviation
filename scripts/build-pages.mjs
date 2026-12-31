@@ -378,7 +378,7 @@ ${navigation(page, root)}
         page === 'account' || page === 'admin'
           ? 'style.css?v=account-chart'
           : page === 'home' || page === 'flights'
-            ? 'style.css?v=booking-510'
+            ? 'style.css?v=passenger-cabin'
             : 'style.css?v=live-505',
       );
     const parts = partsOf(page);

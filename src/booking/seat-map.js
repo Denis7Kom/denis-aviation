@@ -237,8 +237,8 @@ function drawKey(layout, locale, manifest, view, readOnly) {
   for (const [kind, name] of [
     ...(readOnly
       ? [
-          ['chosen', ownPlace[locale]],
-          ['named', text.occupied],
+          ['own', ownPlace[locale]],
+          ['aboard', text.occupied],
           ['free', text.free],
         ]
       : manifest

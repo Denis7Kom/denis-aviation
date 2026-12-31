@@ -87,8 +87,19 @@ const { bookingWorld } = require('./helpers/booking-world.cjs');
     min: at('2027-01-10T23:51'),
     max: at('2027-01-11T23:50'),
     required: true,
+    suggested: null,
   });
   assert.equal(manualArrivalWindow(off, at('2027-01-11T00:06')).required, false);
+  const future = manualArrivalWindow(
+    at('2026-12-31T16:00'),
+    at('2026-12-31T11:06'),
+    at('2026-12-31T18:00'),
+  );
+  assert.ok(future.min > future.max);
+  assert.equal(future.suggested, null);
+  const suggested = at('2027-01-11T02:10');
+  assert.equal(manualArrivalWindow(off, historical.now, suggested).suggested, suggested);
+  assert.equal(manualArrivalWindow(off, at('2027-01-11T00:06'), suggested).suggested, null);
   const finish = { id: past.id, status: 'completed' };
   assert.equal((await historical.admin('end', finish)).data.error, 'arrival');
   const arrival = at('2027-01-11T02:05');

@@ -2208,8 +2208,8 @@
     const list = node("ul", "seat-key");
     for (const [kind, name] of [
       ...readOnly ? [
-        ["chosen", ownPlace[locale]],
-        ["named", text9.occupied],
+        ["own", ownPlace[locale]],
+        ["aboard", text9.occupied],
         ["free", text9.free]
       ] : manifest ? [
         ["aboard", text9.occupied],
@@ -3311,10 +3311,22 @@
   dialog.querySelector("form").addEventListener("submit", (event) => {
     if (performance.now() - opened < SETTLE_MS) event.preventDefault();
   });
-  function confirm({ title, lead = "", facts = [], end, sure, back, moment: moment2 }) {
+  function confirm({
+    title,
+    lead = "",
+    facts = [],
+    end,
+    sure,
+    back,
+    moment: moment2,
+    blocked = false
+  }) {
     const part2 = (name) => dialog.querySelector("[data-plan-" + name + "]");
     const texts = { title, lead, end, sure, back };
     for (const [name, value] of Object.entries(texts)) part2(name).textContent = value;
+    const submit = part2("sure");
+    submit.hidden = blocked;
+    submit.disabled = blocked;
     part2("facts").replaceChildren(
       ...facts.map(([label, value]) => {
         const row = document.createElement("div");
@@ -3332,11 +3344,11 @@
     input.disabled = !moment2;
     input.required = Boolean(moment2?.required);
     part2("moment-hint").textContent = moment2?.hint ?? "";
-    input.value = "";
+    const utcMinute = (time2) => new Date(time2).toISOString().slice(0, 16);
+    input.value = moment2?.suggested == null ? "" : utcMinute(moment2.suggested);
     if (moment2) {
       field.querySelector("span").textContent = moment2.label;
-      for (const edge of ["min", "max"])
-        input[edge] = new Date(moment2[edge]).toISOString().slice(0, 16);
+      for (const edge of ["min", "max"]) input[edge] = utcMinute(moment2[edge]);
     }
     dialog.returnValue = "";
     dialog.showModal();
@@ -3344,7 +3356,7 @@
     enter(dialog);
     return new Promise((resolve) => {
       const answer = () => {
-        const agreed = dialog.returnValue === "sure";
+        const agreed = !blocked && dialog.returnValue === "sure";
         if (!agreed || !moment2) return resolve(agreed);
         resolve({ time: input.value ? Date.parse(input.value.slice(0, 16) + ":00Z") : 0 });
       };
@@ -6979,12 +6991,16 @@
   // src/flight-lifecycle/manual-arrival.js
   var MINUTE3 = 6e4;
   var MAX_MANUAL_FLIGHT_DURATION = 24 * 60 * MINUTE3;
-  function manualArrivalWindow(off, now2) {
+  function manualArrivalWindow(off, now2, estimate) {
     const latest = off + MAX_MANUAL_FLIGHT_DURATION;
+    const min = (Math.floor(off / MINUTE3) + 1) * MINUTE3;
+    const max = Math.floor(Math.min(now2, latest) / MINUTE3) * MINUTE3;
+    const minute = Math.floor(estimate / MINUTE3) * MINUTE3;
     return {
-      min: (Math.floor(off / MINUTE3) + 1) * MINUTE3,
-      max: Math.floor(Math.min(now2, latest) / MINUTE3) * MINUTE3,
-      required: now2 > latest
+      min,
+      max,
+      required: now2 > latest,
+      suggested: minute >= min && minute <= max ? minute : null
     };
   }
 
@@ -7033,6 +7049,8 @@
         title: "Завершение рейса",
         rows: ["Начало рейса", "Билетов"],
         moment: "Время прилёта, UTC",
+        estimated: "Ориентировочный прилёт",
+        tooEarly: (min, now2) => "Время прилёта пока нельзя указать. Самое раннее время завершения: " + min + " UTC. Сейчас " + now2 + " UTC.",
         arrivalRange: (from, to) => "Допустимый диапазон: " + from + " — " + to + " UTC.",
         end: "Рейс будет завершён, часы начислятся автоматически. Если фактическое начало неизвестно, используется плановое время. Для рейса, начавшегося более суток назад, укажите фактические дату и время прилёта. В остальных случаях пустое поле означает текущее время. Изменить это потом нельзя.",
         sure: "Завершить рейс"
@@ -7093,6 +7111,8 @@
         title: "Completion of the flight",
         rows: ["Flight start", "Tickets"],
         moment: "Arrival time, UTC",
+        estimated: "Estimated arrival",
+        tooEarly: (min, now2) => "The earliest arrival you can enter is " + min + " UTC. The current time is " + now2 + " UTC.",
         arrivalRange: (from, to) => "Allowed range: " + from + " to " + to + " UTC.",
         end: "The flight will be completed and hours credited automatically. If the actual start is unknown, the scheduled departure is used. For a flight that started more than 24 hours ago, enter its actual arrival date and time. Otherwise a blank field uses the current time. This cannot be changed later.",
         sure: "Complete the flight"
@@ -7153,6 +7173,8 @@
         title: "Completamento del volo",
         rows: ["Inizio del volo", "Biglietti"],
         moment: "Orario di arrivo, UTC",
+        estimated: "Arrivo stimato",
+        tooEarly: (min, now2) => "Puoi indicare un arrivo a partire da " + min + " UTC. Adesso sono le " + now2 + " UTC.",
         arrivalRange: (from, to) => "Intervallo valido: da " + from + " a " + to + " UTC.",
         end: "Il volo sarà completato e le ore saranno accreditate automaticamente. Se l’inizio effettivo è ignoto, si usa la partenza prevista. Per un volo iniziato più di 24 ore fa, indica la data e l’ora effettive di arrivo. Negli altri casi, lasciando il campo vuoto si usa l’ora corrente. Dopo non si può cambiare.",
         sure: "Completa il volo"
@@ -7280,26 +7302,30 @@
         back: labels2.back
       });
     }
-    function warn(name, { departure, arrival, departsAt, departedAt, tickets = 0 }) {
-      const { lead } = text7[language()].end;
-      const { rows, moment: moment2, arrivalRange, ...words } = text7[language()][name];
-      const start2 = departedAt || departsAt;
-      const window2 = name === "completion" ? manualArrivalWindow(start2, Date.now()) : null;
-      return confirm({
+    function warn(name, { departure, arrival, departsAt, departedAt, arrivesAt, tickets = 0 }) {
+      const labels2 = text7[language()];
+      const { rows, moment: moment2, arrivalRange, estimated, tooEarly, ...words } = labels2[name];
+      const prompt = {
         ...words,
-        lead: lead({ flight: `${departure} → ${arrival}, ${when(departsAt)}` }),
-        back: text7[language()].back,
-        ...window2 ? {
-          facts: [
-            [rows[0], when(start2)],
-            [rows[1], tickets]
-          ],
-          moment: {
-            ...window2,
-            label: moment2,
-            hint: window2.min <= window2.max ? arrivalRange(when(window2.min), when(window2.max)) : ""
-          }
-        } : {}
+        lead: labels2.end.lead({ flight: `${departure} → ${arrival}, ${when(departsAt)}` }),
+        back: labels2.back
+      };
+      if (name !== "completion") return confirm(prompt);
+      const start2 = departedAt || departsAt;
+      const estimate = arrivesAt + (start2 - departsAt);
+      const now2 = Date.now();
+      const window2 = manualArrivalWindow(start2, now2, estimate);
+      const blocked = window2.min > window2.max;
+      return confirm({
+        ...prompt,
+        facts: [
+          [rows[0], when(start2)],
+          ...Number.isFinite(estimate) ? [[estimated, when(estimate) + " UTC"]] : [],
+          [rows[1], tickets]
+        ],
+        blocked,
+        end: blocked ? tooEarly(when(window2.min), when(now2)) : prompt.end,
+        moment: blocked ? void 0 : { ...window2, label: moment2, hint: arrivalRange(when(window2.min), when(window2.max)) }
       });
     }
     async function run(action, input, done2) {

@@ -11,10 +11,22 @@ dialog.querySelector('form').addEventListener('submit', (event) => {
 // An official window names what happens (DA-FR-192, 193, 198, 199, 336); true when it is confirmed.
 // «Вернуться» and Escape change nothing. With `moment` the window also asks for a time in UTC, which
 // may stay empty: then the answer is { time } or false.
-export function confirm({ title, lead = '', facts = [], end, sure, back, moment }) {
+export function confirm({
+  title,
+  lead = '',
+  facts = [],
+  end,
+  sure,
+  back,
+  moment,
+  blocked = false,
+}) {
   const part = (name) => dialog.querySelector('[data-plan-' + name + ']');
   const texts = { title, lead, end, sure, back };
   for (const [name, value] of Object.entries(texts)) part(name).textContent = value;
+  const submit = part('sure');
+  submit.hidden = blocked;
+  submit.disabled = blocked;
   part('facts').replaceChildren(
     ...facts.map(([label, value]) => {
       const row = document.createElement('div');
@@ -32,11 +44,11 @@ export function confirm({ title, lead = '', facts = [], end, sure, back, moment 
   input.disabled = !moment;
   input.required = Boolean(moment?.required);
   part('moment-hint').textContent = moment?.hint ?? '';
-  input.value = '';
+  const utcMinute = (time) => new Date(time).toISOString().slice(0, 16);
+  input.value = moment?.suggested == null ? '' : utcMinute(moment.suggested);
   if (moment) {
     field.querySelector('span').textContent = moment.label;
-    for (const edge of ['min', 'max'])
-      input[edge] = new Date(moment[edge]).toISOString().slice(0, 16);
+    for (const edge of ['min', 'max']) input[edge] = utcMinute(moment[edge]);
   }
   dialog.returnValue = '';
   dialog.showModal();
@@ -44,7 +56,7 @@ export function confirm({ title, lead = '', facts = [], end, sure, back, moment 
   enter(dialog);
   return new Promise((resolve) => {
     const answer = () => {
-      const agreed = dialog.returnValue === 'sure';
+      const agreed = !blocked && dialog.returnValue === 'sure';
       if (!agreed || !moment) return resolve(agreed);
       resolve({ time: input.value ? Date.parse(input.value.slice(0, 16) + ':00Z') : 0 });
     };
