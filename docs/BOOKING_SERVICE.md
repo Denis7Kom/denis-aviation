@@ -44,3 +44,7 @@ ticket and occupied seat. It returns seat identifiers, the passenger's own seat 
 permitted for the scheme. After sales close, tickets bought under policy 2.12 show only initials. Earlier tickets keep their original sharing choice. Anonymous occupied seats stay visible.
 Cancelled and completed flights stop serving the scheme. Deploy the booking Worker before
 publishing the booking page that requests this route.
+
+## Independent minute operations (#527)
+
+The scheduler attempts the VATSIM feed and tracker, then reconciles the planner from persisted evidence even if the feed fails (no expiry of an unobserved departure). Once the planner succeeds, credit processing runs independently of the feed. A failed credit does not suppress fleet settlement, the flight log or a valid track update. The flight log still waits for the planner and fleet so that route associations, passenger counts and aircraft registration are not frozen from incomplete data. Track recording requires a valid observation; fleet settlement may rely on a recorded arrival without assigning a new aircraft from uncertain evidence. The failed run reports only stage names; the next scheduled run retries. No claim is made about CPU consumption or live delivery from the synthetic tests.

@@ -162,3 +162,7 @@ Hangar and Routes draw in three dimensions, which the processor did here in plac
 
 - Local synthetic booking-world regression initially reproduced a lost credit after ten failed attempts, then passed after preserving the pending job. Another completed flight progressed; after the store recovered there was one credit, removal preserved the observed id, and owner reversal remained possible. A pre-upgrade discarded job was restored on removal.
 - Targeted `tests/credit-recovery.cjs`, `tests/network-tracker.cjs`, `tests/admin-gates-completion.cjs`, `tests/lost-flights.cjs`, `tests/flight-schedule.cjs`, and `tests/booking.cjs` are exercised locally. No production data was modified; live Worker deployment and real-account acceptance remain separate.
+
+## Issue #527 — independent minute jobs (2026-12-31)
+
+Local `tests/minute-resilience.cjs` passed: each stage failure preserves independent work and skips only evidence-dependent tasks. In a synthetic booking-world fixture, VATSIM failure still permits the queued credit and journal entry while an overdue published flight is not cancelled without observation. The error reports only stage names. CPU time and actual deployed Worker operation are not independently measured.
