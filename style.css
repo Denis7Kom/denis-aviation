@@ -5632,12 +5632,13 @@ body[data-page='resources'] .resources-page {
 .flight-ticket-owned {
   display: inline-flex;
   gap: 6px;
-  padding: 5px 9px;
-  border: 1px solid rgb(var(--lime-41));
-  border-radius: 999px;
-  background: rgb(var(--lime-13));
-  color: rgb(var(--lime-84));
+  align-items: baseline;
+  color: var(--muted);
   font-size: 13px;
+  white-space: nowrap;
+}
+.flight-idle > .flight-ticket-owned {
+  justify-self: end;
 }
 .flight-ticket-owned[hidden] {
   display: none;
@@ -6142,6 +6143,10 @@ body[data-page='resources'] .resources-page {
   }
   .flight-idle {
     grid-template-columns: auto minmax(0, 1fr);
+  }
+  .flight-idle > .flight-ticket-owned {
+    grid-column: 2;
+    justify-self: start;
   }
   .flight-idle .actions {
     grid-column: 1 / -1;
@@ -6670,16 +6675,29 @@ body[data-page='resources'] .resources-page {
   --edge: rgb(var(--slate-77));
   --letter: rgb(var(--slate-29));
 }
-[data-cabin-view] .seat[data-free] .seat-art {
+[data-cabin-view] .aircraft-drawing {
+  will-change: auto;
+}
+[data-cabin-view] .aircraft-shell,
+.booking-scheme[data-cabin-view] .seat .seat-art {
+  filter: none;
+}
+[data-cabin-view] .seat:not(:disabled):hover:not(:focus-visible) {
+  border-radius: 6px;
+  outline: 2px solid rgb(var(--blue-33));
+  outline-offset: -2px;
+}
+[data-cabin-view] .seat:disabled .seat-art {
   display: block;
 }
-[data-cabin-view] .seat[data-free]::after {
+[data-cabin-view] .seat:disabled::after {
   content: none;
 }
 [data-cabin-view] .seat-mark {
   display: none;
 }
-.booking-scheme .seat[data-own] {
+.booking-scheme .seat[data-own],
+.booking-scheme .seat-swatch[data-kind='own'] {
   --fill: rgb(var(--lime-84));
   --edge: rgb(var(--lime-13));
   --letter: rgb(var(--lime-13));
@@ -8988,9 +9006,11 @@ form:not([hidden]) ~ .admin-no-gates {
 #admin-manifest .seat:disabled::after {
   content: none;
 }
-.seat-swatch[data-kind='aboard'] {
+.seat-swatch[data-kind='aboard'],
+[data-cabin-view] .seat:not([data-free], [data-own]) {
   --fill: rgb(var(--blue-45));
   --edge: rgb(var(--blue-33));
+  --letter: rgb(var(--white));
 }
 .seat-swatch[data-kind='free'] {
   --fill: rgb(var(--slate-95b));
@@ -9755,6 +9775,7 @@ form:not([hidden]) ~ .admin-no-gates {
   color: var(--ink);
   font-size: 15px;
 }
+.plan-dialog [data-plan-sure][hidden],
 .plan-dialog label[hidden] {
   display: none;
 }

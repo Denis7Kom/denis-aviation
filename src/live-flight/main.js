@@ -49,6 +49,7 @@ const tilesNode = root.querySelector('[data-flight-tiles]');
 const fromCity = root.querySelector('[data-route-from-city]');
 const toCity = root.querySelector('[data-route-to-city]');
 const statusNode = root.querySelector('[data-flight-status]');
+const purchased = root.querySelector('[data-live-ticket-owned]');
 const bookingBlock = document.querySelector('#booking-block');
 const details = root.querySelector('[data-flight-details]');
 const radioNode = root.querySelector('[data-flight-radio]');
@@ -591,6 +592,8 @@ function render() {
   const place = routeNode.hidden ? topNode : trackNode;
   const statusGroup = statusNode.parentElement;
   if (statusGroup.parentElement !== place) place.prepend(statusGroup);
+  const ticketPlace = scheduled && !idleNode.hidden ? idleNode : statusGroup;
+  if (purchased.parentElement !== ticketPlace) ticketPlace.append(purchased);
   if (!routeNode.hidden) {
     const { departure, arrival } = shownFlight;
     routeNode.querySelector('[data-route-from]').textContent = departure || '—';
@@ -654,7 +657,7 @@ function render() {
   const display = phaseKnown ? { phase: flight.phase, estimated: false } : estimated;
   const canBook = phaseKnown && phasePermitsBooking(flight, Date.now());
   reserveLink.dataset.canBook = String(Boolean(canBook));
-  reserveLink.hidden = !canBook && root.querySelector('[data-live-ticket-owned]').hidden;
+  reserveLink.hidden = !canBook && purchased.hidden;
   announceFlight();
   // The border of the card runs only while the aircraft is in the air (DA-FR-235).
   card.toggleAttribute('data-airborne', isAirborne(display?.phase));
