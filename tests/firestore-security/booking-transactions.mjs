@@ -238,6 +238,102 @@ export async function assertBookingTransactions(environment, project, host) {
     ),
     [216, 217, 218, 219].map(referenceAt),
   );
+  const milesEnv = {
+    SKYCLUB_V2_ACCRUAL: 'true',
+    SKYCLUB_V2_UI: 'true',
+    SKYCLUB_V2_REDEMPTION: 'true',
+    SKYCLUB_V2_SETTLEMENT: 'true',
+  };
+  const milesUid = 'miles-fixture';
+  const milesRoot = 'reservationUsers/' + milesUid;
+  const milesFlight = { ...flight, id: '84bc91b7-4cd7-4d95-bc45-73032c0a3ce3' };
+  const { settleSkyMiles } = await import('../../booking-service/skyclub-booking.js');
+  const milesCall = async (path, data, uid = milesUid) => {
+    const response = await api(
+      new Request('https://booking.example' + path, {
+        method: data ? 'POST' : 'GET',
+        headers: { authorization: 'Bearer ' + uid, 'content-type': 'application/json' },
+        body: data ? JSON.stringify(data) : undefined,
+      }),
+      milesEnv,
+    );
+    return { status: response.status, data: await response.json() };
+  };
+  await store.transaction(async (tx) => ({
+    result: null,
+    writes: [
+      tx.update('liveFlight/current', milesFlight),
+      tx.create(milesRoot, {}),
+      tx.create(milesRoot + '/profile/current', { nickname: 'Miles fixture' }),
+      tx.create(milesRoot + '/journeys/old', {
+        status: 'credited',
+        durationMs: 3_600_000,
+        blockOnAt: now,
+        departure: 'UUEE',
+        arrival: 'LIRF',
+      }),
+      tx.create(milesRoot + '/wallet/current', {
+        sm: 999,
+        reservedSm: 0,
+        xp: 1000,
+        legacyDurationMs: 3_600_000,
+      }),
+    ],
+  }));
+  assert.equal((await milesCall('/account/skyclub-ranking', { enabled: true })).status, 200);
+  const rank = await milesCall('/leaderboard?period=month&metric=xp');
+  assert.equal(rank.status, 200, JSON.stringify(rank));
+  assert.deepEqual(rank.data.passengers, [
+    {
+      nickname: 'Miles fixture',
+      tier: 'Bronze',
+      level: 4,
+      completedFlights: 1,
+      durationMs: 3_600_000,
+      xp: 150,
+    },
+  ]);
+  assert.equal((await milesCall('/account/skyclub-ranking', { enabled: false })).status, 200);
+  assert.deepEqual((await milesCall('/leaderboard?period=month&metric=xp')).data.passengers, []);
+  const selection = {
+    ...input,
+    operation: crypto.randomUUID(),
+    flight: milesFlight.id,
+    nickname: 'Miles fixture',
+  };
+  const quote = await milesCall('/quote', selection);
+  assert.equal(quote.status, 200, JSON.stringify(quote));
+  const sale = await milesCall('/reservations', {
+    ...selection,
+    skyclubQuote: quote.data.skyclubQuote,
+  });
+  assert.equal(sale.status, 200, JSON.stringify(sale));
+  assert.equal(
+    (await store.get(milesRoot + '/wallet/current')).reservedSm,
+    quote.data.skyclubPrice.sm,
+  );
+  assert.equal(
+    (await milesCall('/tickets/' + sale.data.reference, null, 'other-passenger')).status,
+    404,
+  );
+  await store.transaction(async (tx) => ({
+    result: null,
+    writes: [
+      tx.update('liveFlight/current', {
+        ...milesFlight,
+        phase: 'takeoff',
+        airborneObservedAt: now,
+      }),
+    ],
+  }));
+  await settleSkyMiles(store, now);
+  await settleSkyMiles(store, now);
+  const wallet = await store.get(milesRoot + '/wallet/current');
+  assert.equal(wallet.reservedSm, 0);
+  assert.equal(wallet.sm, 999 - quote.data.skyclubPrice.sm);
+  console.log(
+    'PASS: real Firestore SkyClub ranking privacy, paid reservation and idempotent settlement',
+  );
   console.log('PASS: real Firestore indexed query, multi-page results and deleted cursor');
   console.log('PASS: real Firestore transaction race, retry, private ticket and data removal');
 }

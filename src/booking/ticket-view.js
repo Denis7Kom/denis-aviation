@@ -1,3 +1,4 @@
+import { skyclubWords } from '../data/skyclub-words.js';
 import { aircraftName } from '../data/aircraft-types.js';
 import { departureGate } from '../flight-lifecycle/gate.js';
 import { readPublicFlight, readPublicGates } from '../flight-lifecycle/store.js';
@@ -86,6 +87,14 @@ const place = ({ seat, cabin }) => `${seat} (${cabin})`;
 
 export function fareRows(pricing, language) {
   const text = labels[language];
+  if (pricing.skyclubPrice) {
+    const price = pricing.skyclubPrice;
+    const words = skyclubWords[language];
+    return [
+      [words.discount, price.discountPercent + '%'],
+      [text.total, price.sm + ' SM'],
+    ];
+  }
   const money = new Intl.NumberFormat(language, { style: 'currency', currency: 'EUR' });
   return [
     [

@@ -110,6 +110,34 @@ export function firestore({ project, token, endpoint = 'https://firestore.google
       } while (pageToken);
       return documents;
     },
+    async rankedDocuments(field, prefix, limit) {
+      const fieldRef = { fieldPath: field };
+      const rows = await request(':runQuery', {
+        structuredQuery: {
+          from: [{ collectionId: 'publicPassengers' }],
+          where: {
+            compositeFilter: {
+              op: 'AND',
+              filters: [
+                {
+                  fieldFilter: {
+                    field: fieldRef,
+                    op: 'GREATER_THAN_OR_EQUAL',
+                    value: value(prefix),
+                  },
+                },
+                { fieldFilter: { field: fieldRef, op: 'LESS_THAN', value: value(prefix + '~') } },
+              ],
+            },
+          },
+          orderBy: [{ field: fieldRef, direction: 'ASCENDING' }],
+          limit,
+        },
+      });
+      return rows.flatMap(({ document }) =>
+        document ? [{ id: document.name.split('/').at(-1), ...decode(document.fields) }] : [],
+      );
+    },
     // Documents matching one of the values; optional deterministic document-name pagination.
     async findDocuments(collectionId, field, values, page) {
       const rows = await request(':runQuery', {
@@ -278,6 +306,9 @@ export function firestore({ project, token, endpoint = 'https://firestore.google
         'flights',
         'journeys',
         'ledger',
+        'wallet',
+        'walletEvents',
+        'holds',
         'profile',
         'votes',
       ]) {
@@ -286,6 +317,12 @@ export function firestore({ project, token, endpoint = 'https://firestore.google
           const documents = result?.documents ?? [];
           if (!documents.length) break;
           const writes = documents.map((document) => ({ delete: document.name }));
+          if (collection === 'holds')
+            writes.push(
+              ...documents.map((document) => ({
+                delete: name + '/skyclubPending/' + document.name.split('/').at(-1),
+              })),
+            );
           if (collection === 'tickets') {
             writes.push(
               ...documents.map((document) => ({
@@ -300,7 +337,7 @@ export function firestore({ project, token, endpoint = 'https://firestore.google
                 // The seat of a cancelled ticket may belong to another passenger now.
                 .filter((ticket) => ticket.id && ticket.seat && ticket.status !== 'cancelled')
                 .map((ticket) => {
-                  const seat = `${name}/reservationFlights/${ticket.id}/seats/${ticket.seat}`;
+                  const seat = `${name}/reservationFlights/${ticket.id}/seats${ticket.seatGeneration ? '-' + ticket.seatGeneration : ''}/${ticket.seat}`;
                   return coming.has(ticket.id)
                     ? { delete: seat }
                     : {

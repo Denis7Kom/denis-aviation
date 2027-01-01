@@ -1,0 +1,16 @@
+# SkyClub 2.0
+
+Approved design for DA-FR-107–115, DA-FR-160 and DA-FR-192. The shared economy module defines the calculations for SkyClub 2.0. The existing virtual fare and hour tiers remain active until the versioned booking and account contracts are enabled.
+
+See the [economy contract](SKYCLUB_ECONOMY.md) for SkyMiles, XP, levels and tariffs.
+
+## Rollout
+
+- The default Worker configuration has all SkyClub 2.0 features off. Enable `SKYCLUB_V2_ACCRUAL` to initialize eligible accounts and record new awards. Enable `SKYCLUB_V2_UI` for Wallet, progress and the opt-in ranking. Enable `SKYCLUB_V2_SETTLEMENT` before `SKYCLUB_V2_REDEMPTION` so held miles can be captured from flight evidence. The flags accept the string `true`.
+- Deploy and test rules before the collector writes the optional immutable `airborneObservedAt` field. The collector and VATSIM tracker use observed airborne phases. Manual completion closes settlement without inventing a takeoff timestamp. Use the existing trusted Worker identity. Client access to wallets, pending holds and their cursors is denied.
+- Earned history and old tickets stay in place. A UID wallet opens with the exact displayed legacy points and the per-journey historical XP. Opening is transactional and can race loyalty credits without counting a journey twice. Use a split dataset in the emulator before running any migration against staging.
+- A newly issued ticket records the verified pricing basis. A stable hold ID survives aircraft replacement and the user may accept the new seat. Both the booking and the wallet share one transaction for each change. Large cabins are frozen while the minute task creates the new cabin generation in bounded transactions. The planner refuses release while a change is pending. The scheduled job commits each pricing change with its ticket.
+- The previous ranking projection and the wallet are separate. Only people who opt in to the new ranking appear with the new metrics. The ranking sorts via single-field indexes and returns only nickname, status, level and the applicable aggregates.
+- Roll back new costs by disabling `SKYCLUB_V2_REDEMPTION` first. Continue running settlement until pending holds reach zero. The same Worker can serve the legacy interface if `SKYCLUB_V2_UI` is disabled. Keep wallet facts and reconcile with operations and tickets. Never restore an old Worker that cannot recognize outstanding paid tickets.
+
+See the [migration runbook](../firestore-migrations/skyclub-2.md) for staging verification and rollback checks.

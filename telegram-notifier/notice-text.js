@@ -95,6 +95,8 @@ const texts = {
     adminTitle: (route) => `Отмена билета на рейс ${route}`,
     admin: ({ flight, time, seat }) =>
       `Уважаемый пассажир! Ваш билет на рейс ${flight}, ${time}, место ${seat}, отменён администрацией Denis Aviation. Если у вас есть вопросы, отправьте заявку на сайте.`,
+    passenger: ({ flight, time, seat }) =>
+      `Бронь на рейс ${flight}, ${time}, место ${seat}, отменена по вашему запросу.`,
     openCabinet: 'Открыть кабинет',
     saleTitle: 'Открыта продажа билетов',
     sale: (route, time, aircraft) =>
@@ -144,6 +146,8 @@ const texts = {
     adminTitle: (route) => `Ticket for flight ${route} cancelled`,
     admin: ({ flight, time, seat }) =>
       `Dear passenger, your ticket for flight ${flight}, ${time}, seat ${seat}, has been cancelled by the administration of Denis Aviation. If you have any questions, please send a request on the website.`,
+    passenger: ({ flight, time, seat }) =>
+      `Your booking for flight ${flight}, ${time}, seat ${seat}, was cancelled at your request.`,
     openCabinet: 'Open your cabinet',
     saleTitle: 'Tickets are on sale',
     sale: (route, time, aircraft) =>
@@ -199,6 +203,8 @@ const texts = {
     adminTitle: (route) => `Biglietto per il volo ${route} annullato`,
     admin: ({ flight, time, seat }) =>
       `Gentile passeggero, il biglietto per il volo ${flight}, ${time}, posto ${seat}, è stato annullato dall’amministrazione di Denis Aviation. Per qualsiasi domanda invia una richiesta sul sito.`,
+    passenger: ({ flight, time, seat }) =>
+      `La prenotazione del volo ${flight}, ${time}, posto ${seat}, è stata annullata su tua richiesta.`,
     openCabinet: 'Apri l’area personale',
     saleTitle: 'Biglietti in vendita',
     sale: (route, time, aircraft) =>
@@ -272,12 +278,16 @@ function changeContent(kind, change, lang) {
   const named = `${change.callsign ? change.callsign + ' ' : ''}${route}`;
   const cabinet = SITE + 'account/#tickets';
   if (kind === 'cancelled') {
-    const own = change.reason === 'admin';
+    const own = ['admin', 'passenger'].includes(change.reason);
     const seat = place(change.seat, change.cabin);
     return {
       ...look('cancelled'),
       title: (own ? text.adminTitle : text.flightTitle)(route),
-      body: (own ? text.admin : text.flight)({ flight: named, time: when(change.departsAt), seat }),
+      body: (own ? text[change.reason] : text.flight)({
+        flight: named,
+        time: when(change.departsAt),
+        seat,
+      }),
       action: own ? text.openCabinet : text.openSchedule,
       url: own ? cabinet : SITE + 'flights/#schedule',
     };

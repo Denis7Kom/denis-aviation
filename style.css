@@ -12805,3 +12805,50 @@ a.schedule-type,
 .contact-panel .contact-elsewhere {
   align-self: start;
 }
+
+.skyclub-filters,
+.skyclub-card,
+.skyclub-account-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin-block: 12px;
+}
+
+.skyclub-filters label,
+.skyclub-card label {
+  display: grid;
+  gap: 4px;
+}
+
+.skyclub-filters select,
+.skyclub-card select {
+  max-width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+  color: var(--ink);
+  font: inherit;
+}
+
+.skyclub-account-controls progress {
+  display: block;
+  width: min(100%, 360px);
+  accent-color: var(--blue);
+}
+
+.skyclub-account-controls label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+}
+
+.podium-holder button {
+  min-height: 44px;
+  padding: 4px;
+  color: inherit;
+}

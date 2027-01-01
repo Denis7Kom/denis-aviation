@@ -336,18 +336,18 @@
         const lastColumn = column === seats.length - 1;
         const window2 = block === 0 && column === 0 || lastBlock && lastColumn;
         const aisle = block > 0 && column === 0 || !lastBlock && lastColumn;
-        const attributes = [];
-        if (window2) attributes.push("window");
-        if (aisle) attributes.push("aisle");
-        if (!window2 && !aisle) attributes.push("standard");
-        if (exit) attributes.push("exit");
-        if (exit || cabin2 === "comfort") attributes.push("extraLegroom");
-        if (quiet) attributes.push("quiet");
+        const attributes2 = [];
+        if (window2) attributes2.push("window");
+        if (aisle) attributes2.push("aisle");
+        if (!window2 && !aisle) attributes2.push("standard");
+        if (exit) attributes2.push("exit");
+        if (exit || cabin2 === "comfort") attributes2.push("extraLegroom");
+        if (quiet) attributes2.push("quiet");
         if (cabin2 === "business" && letters === "A/DG/K") {
-          if (window2 && number % 2) attributes.push("solo");
-          if (!window2 && number % 2 === 0) attributes.push("pair");
+          if (window2 && number % 2) attributes2.push("solo");
+          if (!window2 && number % 2 === 0) attributes2.push("pair");
         }
-        return { id: number + letter, cabin: cabin2, attributes };
+        return { id: number + letter, cabin: cabin2, attributes: attributes2 };
       });
     });
     return { number, exit, blocks, wc: groups.map((group) => group === "*") };
@@ -358,9 +358,9 @@
         if (!block.length) return;
         const first = !index || !rows[index - 1].blocks[lane].length;
         const last = index + 1 === rows.length || !rows[index + 1].blocks[lane].length;
-        for (const { attributes } of block) {
-          if (first && before && !exit) attributes.push("front");
-          if (last && behind) attributes.push("last");
+        for (const { attributes: attributes2 } of block) {
+          if (first && before && !exit) attributes2.push("front");
+          if (last && behind) attributes2.push("last");
         }
       });
     });
@@ -1622,7 +1622,7 @@
       shortDate: clock ? `${calendar(locale2, day, { day: "numeric", month: "short" })} ${clock}` : date,
       aircraft: ticket2.aircraft,
       time: (ticket2.estimated ? "≈ " : "") + duration(ticket2.filedMinutes, text),
-      fare: money.format((ticket2.totalCents ?? 0) / 100),
+      fare: ticket2.skyclubPrice ? ticket2.skyclubPrice.sm + " SM" : money.format((ticket2.totalCents ?? 0) / 100),
       number: ticket2.reference.slice(0, 8).toUpperCase()
     };
   }
@@ -1887,6 +1887,69 @@ ${table}
     setTimeout(() => URL.revokeObjectURL(link.href), 6e4);
   }
 
+  // src/data/skyclub-economy.js
+  var MINUTES_PER_HOUR = 60;
+  var SKYCLUB_ECONOMY_VERSION = 2;
+  var skyclubStatuses = [
+    { status: "Explorer", firstLevel: 1, discountPercent: 0 },
+    { status: "Bronze", firstLevel: 4, discountPercent: 5 },
+    { status: "Silver", firstLevel: 7, discountPercent: 10 },
+    { status: "Gold", firstLevel: 11, discountPercent: 15 },
+    { status: "Platinum", firstLevel: 16, discountPercent: 20 },
+    { status: "Diamond", firstLevel: 22, discountPercent: 25 },
+    { status: "Legend", firstLevel: 30, discountPercent: 30 }
+  ];
+  var rates = {
+    economy: { flat: 0, hourly: 0 },
+    preferred: { flat: 20, hourly: 10 },
+    extraLegroom: { flat: 40, hourly: 20 },
+    exit: { flat: 60, hourly: 20 },
+    premiumEconomy: { flat: 150, hourly: 50 },
+    business: { flat: 250, hourly: 50 },
+    first: { flat: 500, hourly: 100 }
+  };
+  var cabins = {
+    economy: "economy",
+    comfort: "premiumEconomy",
+    business: "business",
+    first: "first"
+  };
+  var attributes = {
+    front: "preferred",
+    quiet: "preferred",
+    extraLegroom: "extraLegroom",
+    exit: "exit"
+  };
+  function skyclubSeatPrice(seat2, plannedMinutes, discountPercent) {
+    if (!Number.isInteger(plannedMinutes) || plannedMinutes < 1 || plannedMinutes > 1440)
+      throw new RangeError("plannedMinutes");
+    if (!skyclubStatuses.some((status2) => status2.discountPercent === discountPercent))
+      throw new RangeError("discountPercent");
+    if (!Object.hasOwn(cabins, seat2.cabin)) throw new RangeError("cabin");
+    const candidates = [
+      cabins[seat2.cabin],
+      ...seat2.attributes.filter((attribute) => Object.hasOwn(attributes, attribute)).map((attribute) => attributes[attribute])
+    ];
+    let tariff = "economy";
+    let numerator = 0;
+    for (const candidate of candidates) {
+      const { flat, hourly } = rates[candidate];
+      const value = flat * MINUTES_PER_HOUR + hourly * plannedMinutes;
+      if (value > numerator) {
+        tariff = candidate;
+        numerator = value;
+      }
+    }
+    return {
+      version: SKYCLUB_ECONOMY_VERSION,
+      tariff,
+      plannedMinutes,
+      discountPercent,
+      baseSm: numerator / MINUTES_PER_HOUR,
+      sm: Math.round(numerator * (100 - discountPercent) / (MINUTES_PER_HOUR * 100))
+    };
+  }
+
   // src/booking/seat-art.js
   var MARKS = {
     front: "M2 8V2h3v4h4v2z",
@@ -1991,18 +2054,18 @@ ${table}
       if (item.wall) return GAP;
       return item.rows.length * sizes[item.cabin];
     };
-    const cabins = plan.reduce((sum, item) => sum + size(item), 0);
+    const cabins2 = plan.reduce((sum, item) => sum + size(item), 0);
     const stretch = tall2 || !wing ? 1 : range(
-      (width - (nose + tail) * (close ? 0.72 : 1) - 42) / cabins,
+      (width - (nose + tail) * (close ? 0.72 : 1) - 42) / cabins2,
       close ? 0.741 : 0.9,
       1.35
     );
     if (!tall2 && wing) {
-      const ends = range((width - 42 - cabins * stretch) / (nose + tail), 0.64, 1);
+      const ends = range((width - 42 - cabins2 * stretch) / (nose + tail), 0.64, 1);
       nose *= ends;
       tail *= ends;
     }
-    const end = nose + cabins * stretch;
+    const end = nose + cabins2 * stretch;
     const length = end + tail;
     const engines = source.engines === 4 ? [72, 176] : [wide2 ? 96 : 72];
     let depth = cabin2 + 90;
@@ -2138,7 +2201,7 @@ ${table}
             numbers += `<text x="${x.toFixed(1)}" y="${(y + 4).toFixed(1)}">${row.number}</text>`;
           });
           const special = ROWS.find(
-            (id) => row.blocks.flat().some(({ attributes }) => attributes.includes(id))
+            (id) => row.blocks.flat().some(({ attributes: attributes2 }) => attributes2.includes(id))
           );
           for (const side of [1, -1]) {
             if (special) {
@@ -2575,9 +2638,9 @@ ${table}
     extraLegroom: 1.2
   };
   var lastRow = 0.9;
-  function fareFactor({ cabin: cabin2, attributes }) {
-    const premium = Math.max(1, ...attributes.map((id) => seatFactors[id] ?? 1));
-    return classFactors[cabin2] * premium * (attributes.includes("last") ? lastRow : 1);
+  function fareFactor({ cabin: cabin2, attributes: attributes2 }) {
+    const premium = Math.max(1, ...attributes2.map((id) => seatFactors[id] ?? 1));
+    return classFactors[cabin2] * premium * (attributes2.includes("last") ? lastRow : 1);
   }
 
   // src/booking/seat-map.js
@@ -2712,7 +2775,7 @@ ${table}
       const count2 = seats.length + " " + (text.seats[plural.select(seats.length)] ?? text.seats.other);
       const dearer = (id, words) => {
         const own = seats.filter(
-          ({ attributes }) => attributes.includes(id) && !attributes.includes("last")
+          ({ attributes: attributes2 }) => attributes2.includes(id) && !attributes2.includes("last")
         );
         const factor = Math.min(...own.map(fareFactor));
         return own.length ? [words + " " + price([factor], locale2)] : [];
@@ -2755,15 +2818,19 @@ ${table}
     element.setAttribute("aria-hidden", "true");
     return element;
   }
-  function drawLegend(layout2, locale2) {
+  function drawLegend(layout2, locale2, minutes = 0, discount2 = 0) {
     const list = node("ul", "seat-legend");
-    for (const { kind, name, about, price: cost } of seatLegend(layout2, locale2)) {
+    for (const [index, { kind, name, about, price: cost }] of seatLegend(layout2, locale2).entries()) {
+      const sold = minutes ? seatsOf({ sections: [layout2.sections[index]] }) : [];
+      const amounts = sold.map((seat2) => skyclubSeatPrice(seat2, minutes, discount2).sm);
+      const low = amounts.length ? Math.min(...amounts) : 0;
+      const high = amounts.length ? Math.max(...amounts) : 0;
       const item = node("li");
       item.append(
         swatch(kind),
         node("b", "", name),
-        node("strong", "", cost),
-        node("small", "", about)
+        node("strong", "", minutes ? (low === high ? low : low + "–" + high) + " SM" : cost),
+        node("small", "", minutes ? about.split(",")[0] : about)
       );
       list.append(item);
     }
@@ -2773,7 +2840,7 @@ ${table}
   var WAVE = 1e3;
   var FOLD = { duration: 380, easing: "ease-in-out" };
   var ownPlace = { ru: "Ваше место", en: "Your seat", it: "Il tuo posto" };
-  function drawKey(layout2, locale2, manifest, view, readOnly) {
+  function drawKey(layout2, locale2, manifest, view, readOnly, minutes = 0, discount2 = 0) {
     const text = labels2[locale2];
     const rooms = new Set(layout2.decks.flatMap(({ plan }) => plan.flatMap(({ room: room2 }) => room2 ?? [])));
     const seats = seatsOf(layout2);
@@ -2802,7 +2869,7 @@ ${table}
     }
     if (manifest || readOnly) return list;
     for (const id of ["exit", "front", "quiet", "last"]) {
-      const own = seats.filter(({ attributes }) => attributes.includes(id));
+      const own = seats.filter(({ attributes: attributes2 }) => attributes2.includes(id));
       if (!own.length) continue;
       const item = node("li");
       let badge = swatch("exitSeat");
@@ -2812,7 +2879,8 @@ ${table}
         badge.innerHTML = `<svg viewBox="0 0 9.4 9.6">${seatMark(id)}</svg>`;
       }
       const factor = Math.min(...own.map(fareFactor));
-      item.append(badge, node("span", "", text.marks[id] + " " + price([factor], locale2)));
+      const amount = minutes ? Math.min(...own.map((seat2) => skyclubSeatPrice(seat2, minutes, discount2).sm)) + " SM" : price([factor], locale2);
+      item.append(badge, node("span", "", text.marks[id] + " " + amount));
       list.append(item);
     }
     return list;
@@ -2852,6 +2920,8 @@ ${table}
     let chosen = "";
     let readOnly = false;
     let deck = "";
+    let minutes = 0;
+    let discount2 = 0;
     let bubble = null;
     let shownSeat = null;
     let viewport = null;
@@ -2903,7 +2973,7 @@ ${table}
         button.dataset.seatDetails = [text.seat + " " + seat2.id, facts.cabin, facts.place].filter(Boolean).join(", ");
         button.dataset.about = [
           button.dataset.seatDetails,
-          ...!manifest && !readOnly ? [facts.price] : []
+          ...!manifest && !readOnly ? [minutes ? skyclubSeatPrice(seat2, minutes, discount2).sm + " SM" : facts.price] : []
         ].filter(Boolean).join(", ");
         return button;
       });
@@ -2961,8 +3031,8 @@ ${table}
         const button = node("button", "", text[item.deck]);
         button.type = "button";
         button.value = item.deck;
-        const cabins = new Set(item.plan.flatMap(({ cabin: cabin2 }) => cabin2 ?? []));
-        button.append(node("small", "", Array.from(cabins, (cabin2) => text.names[cabin2]).join(", ")));
+        const cabins2 = new Set(item.plan.flatMap(({ cabin: cabin2 }) => cabin2 ?? []));
+        button.append(node("small", "", Array.from(cabins2, (cabin2) => text.names[cabin2]).join(", ")));
         group.append(button);
       }
       group.addEventListener("click", (event2) => {
@@ -3126,9 +3196,11 @@ ${table}
         drawAircraft();
       },
       // Seats are drawn again only for another aircraft or language.
-      show(nextLayout, nextTaken, nextChosen, nextLocale, flight = "", cabinView = false) {
-        const state = nextLayout ? nextLayout.family + nextLayout.engines + nextLocale + cabinView : "";
+      show(nextLayout, nextTaken, nextChosen, nextLocale, flight = "", cabinView = false, plannedMinutes = 0, statusDiscount = 0) {
+        const state = nextLayout ? nextLayout.family + nextLayout.engines + nextLocale + cabinView + plannedMinutes + ":" + statusDiscount : "";
         readOnly = cabinView;
+        minutes = plannedMinutes;
+        discount2 = statusDiscount;
         root2.toggleAttribute("data-cabin-view", readOnly);
         const moved = nextChosen && nextChosen !== chosen;
         layout2 = nextLayout;
@@ -3155,9 +3227,9 @@ ${table}
           viewport = node("div", "aircraft-viewport");
           viewport.setAttribute("role", "region");
           viewport.setAttribute("aria-label", labels2[locale2].scheme);
-          if (!manifest && !readOnly) root2.append(drawLegend(layout2, locale2));
+          if (!manifest && !readOnly) root2.append(drawLegend(layout2, locale2, minutes, discount2));
           if (layout2.decks.length > 1) root2.append(drawDecks());
-          root2.append(viewport, drawKey(layout2, locale2, manifest, view, readOnly));
+          root2.append(viewport, drawKey(layout2, locale2, manifest, view, readOnly, minutes, discount2));
           const busy2 = manifest && layout2.decks.find((item) => deckSeats(item).some(({ id }) => taken2.has(id)));
           showDeck((own || busy2 || layout2.decks[0]).deck);
           if (!manifest && !readOnly && flight !== waved && !still()) wave();
@@ -3167,6 +3239,97 @@ ${table}
       }
     };
   }
+
+  // src/data/skyclub-words.js
+  var skyclubWords = {
+    ru: {
+      available: "Доступно",
+      reserved: "В резерве",
+      price: "Резерв при бронировании",
+      discount: "Скидка",
+      reserve: "Забронировать",
+      refund: "До вылета можно вернуть весь резерв.",
+      points: "SkyMiles и XP бессрочны. За завершённый рейс: 100 SM за час и 100 XP + 50 XP за час.",
+      period: "Период",
+      metric: "Показатель",
+      all: "За всё время",
+      month: "Текущий месяц",
+      year: "Текущий год",
+      hours: "Часы полёта",
+      flights: "Завершённые рейсы",
+      xp: "XP",
+      next: "до LVL",
+      join: "Показывать мои часы, рейсы и XP в публичном рейтинге",
+      cancel: "Отменить бронь",
+      confirmCancel: "Подтвердить отмену и вернуть резерв",
+      seat: "Выбрать другое место",
+      accept: "Принять предложенное место",
+      refunded: "Возвращено",
+      confirmSeat: "Подтвердить смену места",
+      difference: "Изменение резерва",
+      changed: "Цена изменилась. Проверьте обновлённую сумму.",
+      insufficient: "Недостаточно SkyMiles.",
+      failed: "Действие недоступно. Проверьте состояние рейса."
+    },
+    en: {
+      available: "Available",
+      reserved: "Reserved",
+      price: "Reserved at booking",
+      discount: "Discount",
+      reserve: "Reserve",
+      refund: "Cancel before takeoff to get the full reserve back.",
+      points: "SkyMiles and XP never expire. For a completed flight: 100 SM per hour and 100 XP + 50 XP per hour.",
+      period: "Period",
+      metric: "Metric",
+      all: "All time",
+      month: "This month",
+      year: "This year",
+      hours: "Flight hours",
+      flights: "Completed flights",
+      xp: "XP",
+      next: "to LVL",
+      join: "Show my hours, flights and XP in the public ranking",
+      cancel: "Cancel booking",
+      confirmCancel: "Confirm cancellation and release the reserve",
+      seat: "Choose another seat",
+      accept: "Accept the offered seat",
+      refunded: "Returned",
+      confirmSeat: "Confirm the seat change",
+      difference: "Change to reserve",
+      changed: "The price changed. Check the updated total.",
+      insufficient: "Not enough SkyMiles.",
+      failed: "Action unavailable. Check the flight status."
+    },
+    it: {
+      available: "Disponibili",
+      reserved: "In riserva",
+      price: "Riserva alla prenotazione",
+      discount: "Sconto",
+      reserve: "Prenota",
+      refund: "Annulla prima del decollo per recuperare tutta la riserva.",
+      points: "SkyMiles e XP non scadono. Per un volo completato: 100 SM all’ora e 100 XP + 50 XP all’ora.",
+      period: "Periodo",
+      metric: "Metrica",
+      all: "Da sempre",
+      month: "Questo mese",
+      year: "Quest’anno",
+      hours: "Ore di volo",
+      flights: "Voli completati",
+      xp: "XP",
+      next: "al LVL",
+      join: "Mostra le mie ore, i voli e gli XP nella classifica pubblica",
+      cancel: "Annulla la prenotazione",
+      confirmCancel: "Conferma l’annullamento e sblocca la riserva",
+      seat: "Scegli un altro posto",
+      accept: "Accetta il posto proposto",
+      refunded: "Restituiti",
+      confirmSeat: "Conferma il cambio di posto",
+      difference: "Variazione della riserva",
+      changed: "Il prezzo è cambiato. Controlla il totale.",
+      insufficient: "SkyMiles insufficienti.",
+      failed: "Azione non disponibile. Controlla lo stato del volo."
+    }
+  };
 
   // src/data/aircraft-types.js
   var aircraftTypes = {
@@ -3322,6 +3485,14 @@ ${table}
   var place = ({ seat: seat2, cabin: cabin2 }) => `${seat2} (${cabin2})`;
   function fareRows(pricing, language) {
     const text = labels3[language];
+    if (pricing.skyclubPrice) {
+      const price2 = pricing.skyclubPrice;
+      const words = skyclubWords[language];
+      return [
+        [words.discount, price2.discountPercent + "%"],
+        [text.total, price2.sm + " SM"]
+      ];
+    }
     const money = new Intl.NumberFormat(language, { style: "currency", currency: "EUR" });
     return [
       [
@@ -3521,6 +3692,8 @@ ${table}
       hoursUnit: "ч",
       noPlan: "Регистрация закрыта: в сети VATSIM нет плана этого рейса.",
       changed: "Рейс или схема салона изменились.",
+      quoteChanged: skyclubWords.ru.changed,
+      insufficientSm: skyclubWords.ru.insufficient,
       unsupported: "Для этого рейса бронирование недоступно.",
       unavailable: "Сервис бронирования недоступен. Попробуйте ещё раз.",
       auth: "Войдите, чтобы забронировать место или открыть свой билет.",
@@ -3562,6 +3735,8 @@ ${table}
       hoursUnit: "h",
       noPlan: "Registration is closed: VATSIM has no flight plan for this flight.",
       changed: "The flight or cabin layout has changed.",
+      quoteChanged: skyclubWords.en.changed,
+      insufficientSm: skyclubWords.en.insufficient,
       unsupported: "Reservation is unavailable for this flight.",
       unavailable: "The reservation service is unavailable. Try again.",
       auth: "Sign in to reserve a seat or open your ticket.",
@@ -3603,6 +3778,8 @@ ${table}
       hoursUnit: "h",
       noPlan: "Registrazione chiusa: su VATSIM non c’è il piano di questo volo.",
       changed: "Il volo o la cabina sono cambiati.",
+      quoteChanged: skyclubWords.it.changed,
+      insufficientSm: skyclubWords.it.insufficient,
       unsupported: "La prenotazione non è disponibile per questo volo.",
       unavailable: "Il servizio di prenotazione non è disponibile. Riprova.",
       auth: "Accedi per prenotare un posto o aprire il tuo biglietto.",
@@ -3657,6 +3834,12 @@ ${table}
   var journey = wanted ? [wanted, ...(new URLSearchParams(location.search).get("onward") ?? "").split(",")].filter(isFlight).slice(0, 3) : [];
   var taken = /* @__PURE__ */ new Map();
   var fare = null;
+  var skyclubMinutes = 0;
+  var topVersion = 0;
+  var topPeriod = "all";
+  var topMetric = "hours";
+  var topCard = -1;
+  var topRequest = 0;
   var discount = 100;
   var pending = null;
   var uncertain = false;
@@ -3796,7 +3979,7 @@ ${table}
   }
   var drawnTop = "";
   function renderTop() {
-    const drawn = JSON.stringify([top, locale()]);
+    const drawn = JSON.stringify([top, locale(), topVersion, topPeriod, topMetric, topCard]);
     if (drawn === drawnTop) return;
     drawnTop = drawn;
     topNode.hidden = !top;
@@ -3808,18 +3991,35 @@ ${table}
     const hours = new Intl.NumberFormat(locale(), { maximumFractionDigits: 1 });
     const rows = node3("ol", "", "podium");
     for (let place2 = 1; place2 <= 3; place2++) {
-      const item = top[place2 - 1];
+      const item2 = top[place2 - 1];
       const row = node3("li");
       row.dataset.place = place2;
       const holder = node3("div", "", "podium-holder");
-      if (item)
+      if (item2 && topVersion === 2) {
+        const current = topCard === place2;
+        const name = node3("button", item2.nickname + " · LVL " + item2.level, "button text");
+        name.type = "button";
+        name.setAttribute("aria-expanded", String(current));
+        name.addEventListener("click", () => {
+          topCard = current ? -1 : place2;
+          renderTop();
+          [...topNode.querySelectorAll(".podium button")][place2 - 1]?.focus();
+        });
+        const value = topMetric === "hours" ? item2.durationMs / 36e5 : topMetric === "xp" ? item2.xp : item2.completedFlights;
         holder.append(
-          node3("b", item.nickname),
-          node3("span", item.tier),
-          node3("strong", hours.format(skyclubPoints(item.durationMs))),
+          name,
+          node3("span", item2.tier),
+          node3("strong", hours.format(value)),
+          node3("small", skyclubWords[locale()][topMetric])
+        );
+      } else if (item2)
+        holder.append(
+          node3("b", item2.nickname),
+          node3("span", item2.tier),
+          node3("strong", hours.format(skyclubPoints(item2.durationMs))),
           node3(
             "small",
-            "SkyClub Points · " + hours.format(item.durationMs / 36e5) + " " + text.hoursUnit
+            "SkyClub Points · " + hours.format(item2.durationMs / 36e5) + " " + text.hoursUnit
           )
         );
       else {
@@ -3831,17 +4031,59 @@ ${table}
       row.append(wings(place2), holder, block);
       rows.append(row);
     }
-    topNode.replaceChildren(
-      node3("h3", text.topPassengers),
-      node3("p", text.topLead, "podium-lead"),
-      rows
+    const heading = node3("h3", text.topPassengers);
+    if (topVersion !== 2) {
+      topNode.replaceChildren(heading, node3("p", text.topLead, "podium-lead"), rows);
+      return;
+    }
+    const words = skyclubWords[locale()];
+    const filters = node3("div", "", "skyclub-filters");
+    const filter = (name, choices, selected, selectValue) => {
+      const label = node3("label", words[name]);
+      const input = node3("select");
+      input.name = name;
+      for (const id of choices) {
+        const option = node3("option", words[id]);
+        option.value = id;
+        option.selected = id === selected;
+        input.append(option);
+      }
+      input.addEventListener("change", () => {
+        selectValue(input.value);
+        topCard = -1;
+        loadTop().then(() => topNode.querySelector(`select[name="${name}"]`)?.focus());
+      });
+      label.append(input);
+      return label;
+    };
+    filters.append(
+      filter("period", ["all", "month", "year"], topPeriod, (value) => topPeriod = value),
+      filter("metric", ["hours", "flights", "xp"], topMetric, (value) => topMetric = value)
     );
+    topNode.replaceChildren(heading, filters, rows);
+    const item = top[topCard - 1];
+    if (item) {
+      const card = node3("article", "", "now-card skyclub-card");
+      card.append(
+        node3("h4", item.nickname + " · LVL " + item.level),
+        node3(
+          "p",
+          `${item.tier} · ${words.hours} ${hours.format(item.durationMs / 36e5)} · ${words.flights} ${item.completedFlights}`
+        )
+      );
+      topNode.append(card);
+    }
   }
   async function loadTop() {
+    const request2 = ++topRequest;
     try {
-      const data = await api("/leaderboard", void 0, null);
+      const query = topVersion === 2 ? "?" + new URLSearchParams({ period: topPeriod, metric: topMetric }) : "";
+      const data = await api("/leaderboard" + query, void 0, null);
+      if (request2 !== topRequest) return;
+      topVersion = data.version ?? 0;
       top = Array.isArray(data?.passengers) ? data.passengers : null;
     } catch {
+      if (request2 !== topRequest) return;
       top = null;
     }
     render();
@@ -3958,16 +4200,33 @@ ${table}
     if (type.innerHTML !== mark.outerHTML) type.replaceChildren(mark);
     field2("place").textContent = facts.place;
     field2("stub-cabin").textContent = facts.cabin;
-    field2("fare").hidden = !fare;
-    field2("fare").textContent = fare ? money.format(fare.fareCents / 100) : "";
-    field2("total").textContent = fare ? money.format(fare.totalCents / 100) : discount === 100 ? "0 €" : "—";
+    const price2 = fare?.skyclubPrice;
+    const milesNote = form.querySelector("[data-skyclub-booking-note]");
+    if (milesNote) {
+      const words2 = skyclubWords[locale()];
+      milesNote.hidden = !price2;
+      milesNote.textContent = price2 ? [
+        `${words2.discount} ${price2.discountPercent}%`,
+        `${words2.available} ${fare.availableSm} SM`,
+        price2.sm > 0 && price2.sm > fare.availableSm ? words2.insufficient : words2.refund
+      ].join(" · ") : "";
+    }
+    const words = skyclubWords[locale()];
+    const priceLabel = field2("total").parentElement.previousElementSibling;
+    if (priceLabel)
+      priceLabel.textContent = price2 ? words.price : priceLabel.dataset[locale()] ?? "К оплате";
+    field2("fare").hidden = !fare || Boolean(price2 && price2.baseSm === price2.sm);
+    field2("fare").textContent = price2 ? price2.baseSm + " SM" : fare ? money.format(fare.fareCents / 100) : "";
+    field2("total").textContent = price2 ? price2.sm + " SM" : skyclubMinutes ? "—" : fare ? money.format(fare.totalCents / 100) : discount === 100 ? "0 €" : "—";
     person.hidden = !account;
     login.hidden = Boolean(account);
     consent.hidden = login.hidden;
     login.disabled = busy;
     next.hidden = !account;
     next.disabled = busy || !ticketsReady && !uncertain;
-    next.textContent = busy ? text.issuing : uncertain ? text.retry : !ticketsReady ? text.checkingTickets : text.confirm;
+    next.textContent = busy ? text.issuing : uncertain ? text.retry : !ticketsReady ? text.checkingTickets : price2 ? words.reserve + " · " + price2.sm + " SM" : text.confirm;
+    if (skyclubMinutes && !uncertain && (!price2 || price2.sm > 0 && price2.sm > fare.availableSm))
+      next.disabled = true;
     if (!busy && !uncertain && savedName) inputs.passenger.value = savedName;
     inputs.passenger.readOnly = busy || uncertain || Boolean(savedName);
     inputs.email.readOnly = busy || uncertain;
@@ -4011,7 +4270,17 @@ ${table}
           owned.id,
           true
         );
-      else scheme.show(open ? layout() : null, taken, seat?.id ?? "", locale(), itinerary?.id);
+      else
+        scheme.show(
+          open ? layout() : null,
+          taken,
+          seat?.id ?? "",
+          locale(),
+          itinerary?.id,
+          false,
+          skyclubMinutes,
+          fare?.skyclubPrice?.discountPercent ?? 0
+        );
     }
     renderFlights();
     form.hidden = !open || !seat;
@@ -4078,6 +4347,7 @@ ${table}
     itinerary = data.itinerary;
     flights = Array.isArray(data.flights) ? data.flights : [];
     blockMinutes = data.estimatedMinutes ?? 0;
+    skyclubMinutes = data.skyclubMinutes ?? 0;
     taken = new Map(data.taken.map((id2) => [id2, data.passengers?.[id2] ?? ""]));
     discount = data.discountPercent ?? 100;
     if (seat && taken.has(seat.id)) seat = null;
@@ -4146,7 +4416,8 @@ ${table}
       operation: crypto.randomUUID(),
       email: inputs.email.value.trim(),
       nickname: name,
-      cabinPolicy: CABIN_DETAIL_POLICY
+      cabinPolicy: CABIN_DETAIL_POLICY,
+      ...fare?.skyclubQuote ? { skyclubQuote: fare.skyclubQuote } : {}
     };
     const id = generation;
     busy = true;
@@ -4178,6 +4449,7 @@ ${table}
       }
       if (id === generation) loadTickets(id);
     } catch (error) {
+      if (id === generation && error.message === "quoteChanged") readFare();
       if (id !== generation) return;
       uncertain = !error.known;
       if (uncertain) {

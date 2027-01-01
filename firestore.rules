@@ -133,6 +133,9 @@ service cloud.firestore {
         && data.telemetryTime is int && data.telemetryTime > 0
         && data.blockOffAt is int && data.blockOffAt >= 0
         && (data.blockOffAt == 0 || data.blockOffAt <= data.telemetryTime)
+        && (!('airborneObservedAt' in data) || (data.airborneObservedAt is int
+          && data.airborneObservedAt > 0 && data.airborneObservedAt <= data.telemetryTime
+          && (data.blockOffAt == 0 || data.airborneObservedAt >= data.blockOffAt)))
         && data.blockOnAt is int && data.blockOnAt >= 0
         && (data.status == 'completed'
           ? data.blockOnAt == data.telemetryTime
@@ -148,10 +151,13 @@ service cloud.firestore {
     function publicFlightKeys() {
       return ['id','callsign','logon','departure','arrival','aircraft','phase','status',
         'boardingClosed','telemetryTime','updatedAt','autoDepartureGate','autoArrivalGate','arrivalStationary',
-        'blockOffAt','blockOnAt','timingReliable','landingRate'];
+        'blockOffAt','blockOnAt','timingReliable','landingRate','airborneObservedAt'];
     }
     function validNewFlight(data) {
-      return data.status == 'active' && data.phase != 'unknown';
+      return data.status == 'active' && data.phase != 'unknown'
+        && (!('airborneObservedAt' in data) ||
+          (data.airborneObservedAt == data.telemetryTime &&
+            data.phase in ['takeoff','climb','cruise','descent','approach']));
     }
     function validFlightUpdate(before, after) {
       return !terminalFlight(before)
@@ -161,6 +167,11 @@ service cloud.firestore {
         && after.telemetryTime >= before.telemetryTime
         && (!('blockOffAt' in before) || before.blockOffAt == 0 ||
           after.blockOffAt == before.blockOffAt)
+        && (!('airborneObservedAt' in before) ||
+          ('airborneObservedAt' in after && before.airborneObservedAt == after.airborneObservedAt))
+        && (('airborneObservedAt' in before) || !('airborneObservedAt' in after) ||
+          (after.airborneObservedAt == after.telemetryTime &&
+            after.phase in ['takeoff','climb','cruise','descent','approach']))
         && (!('timingReliable' in before) || before.timingReliable || !after.timingReliable)
         && (after.status != 'uncertain' || after.phase == before.phase)
         && !(before.phase in ['landing','taxiIn'] && after.phase in ['gate','pushback','taxiOut','takeoff'])
@@ -177,6 +188,9 @@ service cloud.firestore {
     }
     match /flightCollector/access { allow get: if admin(); allow list, write: if false; }
     // Booking collections are private to the reservation service's IAM identity.
+    match /skyclubCabinChanges/{document=**} { allow read, write: if false; }
+    match /skyclubPending/{document=**} { allow read, write: if false; }
+    match /bookingMaintenance/{document=**} { allow read, write: if false; }
     match /reservationUsers/{document=**} { allow read, write: if false; }
     match /reservationFlights/{document=**} { allow read, write: if false; }
     match /reservationBookings/{document=**} { allow read, write: if false; }

@@ -1,3 +1,4 @@
+import { flownEvidence, holdChanges } from './skyclub-booking.js';
 import coordinates from './airport-coordinates.json' with { type: 'json' };
 import { resolveCabinLayout } from '../src/data/cabin-layouts.js';
 import { awaitsDeparture, phasePermitsBooking } from '../src/flight-lifecycle/phase.js';
@@ -333,6 +334,7 @@ async function land(tx, flight, live, onAt, now) {
         ...previous,
         ...landed,
         collector: NETWORK_OBSERVER,
+        ...(flight.blockMinutes ? { plannedMinutes: flight.blockMinutes } : {}),
         manualCompletion: {
           start: previous?.blockOffAt || flight.departedAt ? 'actual' : 'planned',
           at: now,
@@ -377,7 +379,11 @@ export async function endFlight(store, owner, input, now) {
     if (status === 'cancelled') {
       const sales = await readSales(tx, flight.id);
       if (sales.sold.length) confirm(input, { tickets: sales.sold.length });
-      writes = cancelSales(tx, sales, flight, now);
+      const flown =
+        flight.flight || (planOf(live, flights)?.id === flight.id ? live.id : flight.id);
+      const [record] = await tx.get(historyPath(flown));
+      const departed = flownEvidence(live?.id === flown ? live : null, record);
+      writes = await cancelSales(tx, sales, flight, now, null, departed);
       if (flight.flight) writes.push(...(await endOpen(tx, flight.flight, now)));
     } else {
       const linked =
@@ -469,7 +475,7 @@ export function beforeDeparture(id, live, flights) {
 }
 
 // The administrator cancels the ticket of one passenger (DA-FR-199).
-export async function cancelTicket(store, owner, input, now) {
+export async function cancelTicket(store, owner, input, now, passenger = false) {
   const reference = clean(input?.reference);
   if (!/^[a-f0-9-]{36}$/.test(reference)) refuse('invalid');
   return store.transaction(async (tx) => {
@@ -478,15 +484,38 @@ export async function cancelTicket(store, owner, input, now) {
       CURRENT_PATH,
       SCHEDULE_PATH,
     );
+    if (passenger && booking?.uid === owner && booking.cancelled) {
+      const [old] = await tx.get(`reservationUsers/${owner}/tickets/${reference}`);
+      if (old?.cancelReason === 'passenger') return { result: { reference }, writes: [] };
+    }
     const sale = booking && !booking.cancelled && (await readSale(tx, booking, reference));
-    if (!sale) refuse('noTicket');
+    if (!sale || (passenger && sale.uid !== owner)) refuse('noTicket');
     const flights = listed(schedule);
-    if (!beforeDeparture(sale.ticket.id, live, flights)) refuse('closed');
+    if (sale.ticket.skyclubPrice) {
+      const [bound] = await tx.get('reservationFlights/' + sale.ticket.id);
+      if (bound?.replacing) refuse('closed');
+      const planned = flights.find(({ id }) => id === sale.ticket.id);
+      const flown =
+        planned?.flight ||
+        (planOf(live, flights)?.id === sale.ticket.id ? live.id : sale.ticket.id);
+      const [record, account] = await tx.get(
+        'flightHistory/' + flown,
+        'reservationUsers/' + sale.uid,
+      );
+      const current = live?.id === flown ? live : null;
+      if (
+        account?.removing ||
+        flownEvidence(current, record) ||
+        [current?.status, record?.status].includes('uncertain') ||
+        ['completed', 'cancelled'].includes(planned?.status)
+      )
+        refuse('closed');
+    } else if (passenger || !beforeDeparture(sale.ticket.id, live, flights)) refuse('closed');
     const ticket = currentTicket(sale.ticket, live, flights);
     return {
       result: { reference },
       writes: [
-        ...cancelSale(tx, { ...sale, ticket }, now),
+        ...(await cancelSale(tx, { ...sale, ticket }, now, passenger ? 'passenger' : 'admin')),
         tx.create('adminLog/' + crypto.randomUUID(), {
           action: 'ticket-cancel',
           target: reference,
@@ -596,7 +625,7 @@ export function adoptedId({ flights, flight, fresh, sold, times }) {
 }
 
 // The planned flight that this live flight is: the same route, off blocks near the planned time.
-function planOf(live, flights) {
+export function planOf(live, flights) {
   if (!live?.blockOffAt || flights.some(({ flight }) => flight === live.id)) return null;
   const own = flights.find(({ id }) => id === live.id);
   // A flight withdrawn after its plan was filed is still the one that is flown.
@@ -697,16 +726,25 @@ export async function settleSchedule({ store, now, observed = true, filed = '' }
     const after = advance(before, live, records, now, seen);
     if (!changed(before, after)) return { result: 'unchanged', writes: [] };
     const tickets = [];
+    const holdBatch = holdChanges(tx, now);
     for (const [index, flight] of after.entries()) {
       const { status, aircraft } = before[index];
       const ended = flight.status === 'cancelled' && status !== 'cancelled';
       if (!ended && flight.aircraft === aircraft) continue;
       const sales = await readSales(tx, flight.id);
-      tickets.push(...(ended ? cancelSales : replaceSales)(tx, sales, flight, now));
+      tickets.push(
+        ...(ended
+          ? await cancelSales(tx, sales, flight, now, holdBatch)
+          : await replaceSales(tx, sales, flight, now, before[index], holdBatch)),
+      );
     }
     return {
       result: 'changed',
-      writes: [tx.update(SCHEDULE_PATH, { flights: after, updatedAt: now }), ...tickets],
+      writes: [
+        tx.update(SCHEDULE_PATH, { flights: after, updatedAt: now }),
+        ...tickets,
+        ...holdBatch.writes(),
+      ],
     };
   });
 }

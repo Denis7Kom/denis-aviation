@@ -33,6 +33,8 @@ const stages = new Set([
   'credit',
   'credit-manual',
   'credit-retry',
+  'miles',
+  'cabin',
   'fleet',
   'log',
   'record',

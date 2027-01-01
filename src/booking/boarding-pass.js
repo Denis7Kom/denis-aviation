@@ -318,7 +318,9 @@ export function passFacts(ticket, language, { gate = '', finish = null } = {}) {
       : date,
     aircraft: ticket.aircraft,
     time: (ticket.estimated ? '≈ ' : '') + duration(ticket.filedMinutes, text),
-    fare: money.format((ticket.totalCents ?? 0) / 100),
+    fare: ticket.skyclubPrice
+      ? ticket.skyclubPrice.sm + ' SM'
+      : money.format((ticket.totalCents ?? 0) / 100),
     number: ticket.reference.slice(0, 8).toUpperCase(),
   };
 }

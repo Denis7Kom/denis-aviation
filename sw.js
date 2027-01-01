@@ -32,9 +32,9 @@ const SHELL = [
   './vendor/fonts/manrope-cyrillic.woff2',
   './vendor/fonts/plex-mono-latin-400.woff2',
   './vendor/fonts/plex-mono-cyrillic-400.woff2',
-  './style.css?v=cabin-shared-571',
-  './style.css?v=cabin-booking-571',
-  './style.css?v=cabin-account-571',
+  './style.css?v=skyclub-shared-578',
+  './style.css?v=skyclub-booking-578',
+  './style.css?v=skyclub-account-578',
   './home.css?v=505',
   './touch.css?v=505',
   './glass.css?v=506',
@@ -58,11 +58,11 @@ const SHELL = [
   './events-page.js?v=565',
   './schedule-page.js?v=565',
   './vote-page.js?v=565',
-  './fleet-page.js?v=565',
+  './fleet-page.js?v=578',
   './flight-log-page.js?v=565',
   './home-radar.js?v=269',
-  './booking-page.js?v=565',
-  './account-page.js?v=565',
+  './booking-page.js?v=578',
+  './account-page.js?v=578',
   './console-page.js?v=505',
   './requests.css?v=505',
   './requests.js?v=505',
@@ -192,6 +192,7 @@ function flightChange(kind, change, language) {
       kept: 'Билет действителен, место',
       flight: 'рейс отменён, ваш билет больше не действителен. Приносим извинения.',
       admin: 'ваш билет отменён администрацией Denis Aviation.',
+      passenger: 'бронь отменена по вашему запросу.',
       none: 'на новом воздушном судне не хватило мест, ваш билет отменён. Приносим извинения.',
     },
     en: {
@@ -204,6 +205,7 @@ function flightChange(kind, change, language) {
       kept: 'Your ticket is valid, seat',
       flight: 'the flight has been cancelled, your ticket is no longer valid. We apologise.',
       admin: 'your ticket has been cancelled by the administration of Denis Aviation.',
+      passenger: 'your booking was cancelled at your request.',
       none: 'the new aircraft has fewer seats and your ticket has been cancelled. We apologise.',
     },
     it: {
@@ -216,6 +218,7 @@ function flightChange(kind, change, language) {
       kept: 'Il biglietto è valido, posto',
       flight: 'il volo è stato cancellato, il biglietto non è più valido. Ci scusiamo.',
       admin: 'il biglietto è stato annullato dall’amministrazione di Denis Aviation.',
+      passenger: 'la prenotazione è stata annullata su tua richiesta.',
       none: 'il nuovo aeromobile ha meno posti e il biglietto è stato annullato. Ci scusiamo.',
     },
   };
@@ -223,7 +226,7 @@ function flightChange(kind, change, language) {
   const place = (seat, cabin) => `${seat} (${text.cabins[cabin] || cabin})`;
   const route = `${change.departure} → ${change.arrival}: `;
   const when = (time) => utcTime(time, language);
-  if (kind === 'cancelled') return route + (change.reason === 'admin' ? text.admin : text.flight);
+  if (kind === 'cancelled') return route + (text[change.reason] || text.flight);
   if (kind === 'time')
     return (
       route +
@@ -299,7 +302,8 @@ self.addEventListener('push', (event) => {
       return;
     }
   }
-  const named = titles[flight?.reason === 'admin' ? 'ticketCancelled' : data.kind];
+  const named =
+    titles[['admin', 'passenger'].includes(flight?.reason) ? 'ticketCancelled' : data.kind];
   const title = 'Denis Aviation · ' + (named[data.language] || named.ru);
   const place = { ru: 'место', en: 'seat', it: 'posto' };
   const sold = { ru: 'продано билетов', en: 'tickets sold', it: 'biglietti venduti' };
@@ -321,7 +325,9 @@ self.addEventListener('push', (event) => {
     purchase: './admin/',
     aircraft: './account/#tickets',
     time: './account/#tickets',
-    cancelled: flight?.reason === 'admin' ? './account/#tickets' : './flights/#schedule',
+    cancelled: ['admin', 'passenger'].includes(flight?.reason)
+      ? './account/#tickets'
+      : './flights/#schedule',
     registration: './flights/#sim-reservations',
     sale:
       flight?.flights?.length === 1 && !flight.more

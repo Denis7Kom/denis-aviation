@@ -241,3 +241,4 @@ Accessibility requirements DA-A11Y-01–10 and cases A11Y-01–10 extend DA-NFR-
 - #574: DA-FR-261/350 → TCS-HOME-01, TCS-HANGAR-07; `tests/home-explore.cjs` distinguishes the type catalog from selectable 3D models and checks both source counts.
 
 - #552: DA-FR-107–115, DA-FR-160 → [SkyClub economy](SKYCLUB_ECONOMY.md), `tests/skyclub-economy.cjs`.
+- SkyClub 2.0 integration: DA-FR-109, 113–115, 160, 192, 197–199 → [rollout](SKYCLUB_2.md), `tests/skyclub-wallet.cjs`, `tests/skyclub-booking.cjs` and the Firestore emulator fixtures.

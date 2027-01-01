@@ -127,7 +127,10 @@ async function openCollector({ gsxVariable = true, scenery = true, current = nul
     if (pathname.endsWith(':commit')) {
       const [history, open] = JSON.parse(options.body).writes;
       const flight = decode(open.update.fields);
-      const known = 'landingRate' in flight ? FIELDS + ' landingRate' : FIELDS;
+      const known = [
+        FIELDS,
+        ...['landingRate', 'airborneObservedAt'].filter((key) => key in flight),
+      ].join(' ');
       assert.deepEqual(Object.keys(flight).sort(), known.split(' ').sort());
       const { collector, ...archived } = decode(history.update.fields);
       assert.match(collector, /^[a-f0-9-]{36}$/);
@@ -322,7 +325,12 @@ const stop = { speed: 0, forward: 0, parkingBrake: true, heading: 150 };
     assert.equal(await collector.fly(30, { gsxFrozen: false, speed: 0, forward: 0 }), 'pushback');
     await takeOff(collector);
     assert.equal(collector.flight.boardingClosed, true);
+    const firstAirborne = collector.published.find(
+      ({ phase }) => phase === 'takeoff',
+    ).telemetryTime;
+    assert.equal(collector.flight.airborneObservedAt, firstAirborne);
     await land(collector);
+    assert.equal(collector.flight.airborneObservedAt, firstAirborne);
     assert.equal(await collector.fly(12, stop), 'parked');
     const { flight } = collector;
     assert.equal(flight.status, 'completed');
