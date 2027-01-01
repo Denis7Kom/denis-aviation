@@ -1345,8 +1345,11 @@
     } else art += chair(2, along - 2, 1.6, across - 1.6, 0);
     const [width, height] = tall ? [across, along] : [along, across];
     const [x, y] = tall ? [middle[1], middle[0]] : middle;
+    const viewBox = `0 0 ${width.toFixed(1)} ${height.toFixed(1)}`;
     return {
-      svg: `<svg class="seat-art" viewBox="0 0 ${width.toFixed(1)} ${height.toFixed(1)}" aria-hidden="true">${art}</svg>`,
+      svg: `<svg class="seat-art" viewBox="${viewBox}" aria-hidden="true">${art}</svg>`,
+      viewBox,
+      content: art,
       x,
       y
     };
@@ -2662,6 +2665,46 @@
       });
     };
   }
+  var SVG_NS = "http://www.w3.org/2000/svg";
+  var drawingSequence = 0;
+  function sharedSeatArt(aircraft2) {
+    const definitions = aircraft2.querySelector(".aircraft-drawing defs");
+    const shapes = /* @__PURE__ */ new Map();
+    let prefix;
+    do {
+      prefix = "cabin-seat-" + ++drawingSequence + "-";
+    } while (document.getElementById(prefix + "0"));
+    let symbolIndex = 0;
+    return (art) => {
+      let template = shapes.get(art.svg);
+      if (!template && (art.content.match(/<rect\b/g) ?? []).length <= 3) {
+        const holder = document.createElement("template");
+        holder.innerHTML = art.svg;
+        template = holder.content.firstElementChild;
+        shapes.set(art.svg, template);
+      }
+      if (!template) {
+        const id = prefix + symbolIndex++;
+        const symbol = document.createElementNS(SVG_NS, "symbol");
+        symbol.id = id;
+        symbol.setAttribute("viewBox", art.viewBox);
+        symbol.setAttribute("overflow", "visible");
+        symbol.innerHTML = art.content;
+        definitions.append(symbol);
+        template = document.createElementNS(SVG_NS, "svg");
+        template.setAttribute("class", "seat-art");
+        template.setAttribute("viewBox", art.viewBox);
+        template.setAttribute("aria-hidden", "true");
+        const use = document.createElementNS(SVG_NS, "use");
+        use.setAttribute("href", "#" + id);
+        use.setAttribute("width", "100%");
+        use.setAttribute("height", "100%");
+        template.append(use);
+        shapes.set(art.svg, template);
+      }
+      return template.cloneNode(true);
+    };
+  }
   function createSeatMap(root3, choose, { manifest = false, view = false } = {}) {
     let buttons = [];
     const seatModels = /* @__PURE__ */ new WeakMap();
@@ -2719,6 +2762,7 @@
         viewport.replaceChildren(aircraft2, node("p", "aircraft-wait", caption));
         return;
       }
+      const chair = sharedSeatArt(aircraft2);
       buttons = seats.map(({ seat, art, x, y, width: w, height: h }) => {
         const button = node("button", "seat");
         button.type = "button";
@@ -2726,7 +2770,7 @@
         button.dataset.kind = seat.cabin;
         const special = !readOnly && ["exit", "front", "quiet", "last"].find((id) => seat.attributes.includes(id));
         if (special) button.dataset.row = special;
-        button.innerHTML = art.svg;
+        button.append(chair(art));
         const letter = node("span", "", seat.id.replace(/\d+/, ""));
         Object.assign(letter.style, { left: art.x + "px", top: art.y + "px" });
         button.append(letter);

@@ -14,3 +14,5 @@ Browser side of the simulator ticket reservation (no payment). The prices, seat 
 The same block runs on the home page and on the booking page; both include `src/pages/booking-article.html`. Requirements: [RAD](../../docs/RAD.md) DA-FR-107 to 112, 121, 122, 124, 158 to 160. Tests: `tests/booking*.cjs`, `tests/seat-map.cjs`.
 
 The cabin drawing and seat buttons are retained on SkyMiles price changes: only the legend, key and changed accessible prices are updated. The signed-in status discount is retained during a seat quote refresh, and replies from a previous seat, flight or account do not update the current form (#629). The reservation service remains authoritative.
+
+Each aircraft drawing caches parsed simple chair templates and uses one SVG symbol per distinct detailed chair outline (more than three rects), with a local instance for each detailed chair. This avoids the measured paint overhead of using symbol instances for all seats. The button retains its own class, state, accessible description and text, and symbol IDs are unique across simultaneous maps (#631).
