@@ -180,7 +180,8 @@ async function load() {
   if (fresh) ({ flights, journeys } = fresh);
   ownership.refresh();
   render();
-  if (fresh) root.removeAttribute('data-await-flights');
+  // A settled failure still shows the error state and must not block an available vote.
+  root.removeAttribute('data-await-flights');
 }
 
 document.addEventListener('aviation:language', render);

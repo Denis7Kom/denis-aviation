@@ -1323,7 +1323,7 @@
     if (fresh) ({ flights, journeys } = fresh);
     ownership.refresh();
     render();
-    if (fresh) root.removeAttribute("data-await-flights");
+    root.removeAttribute("data-await-flights");
   }
   document.addEventListener("aviation:language", render);
   document.addEventListener("visibilitychange", load);

@@ -1461,7 +1461,8 @@
   }
   async function load() {
     if (!near || busy || document.hidden) return;
-    if (await refresh()) root.closest("section").removeAttribute("data-await-vote");
+    await refresh();
+    root.closest("section").removeAttribute("data-await-vote");
   }
   async function refresh() {
     base ??= await serviceAddress(AbortSignal.timeout(15e3)).catch(() => null);

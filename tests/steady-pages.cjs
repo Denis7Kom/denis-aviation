@@ -41,5 +41,14 @@ for (const page of ['', 'flights/', 'fleet/', 'destinations/', 'game/', 'about/'
 }
 const flights = readFileSync('flights/index.html', 'utf8');
 assert.match(flights, /id="schedule"[^>]*data-await-flights[^>]*data-await-vote/);
+assert.match(css, /#schedule\[data-await-flights\] \.vote\s*\{\s*display: none;/);
+assert.match(
+  readFileSync('src/schedule/main.js', 'utf8'),
+  /render\(\);\s*\/\/[^\n]*\n\s*root\.removeAttribute\('data-await-flights'\)/,
+);
+assert.match(
+  readFileSync('src/vote/main.js', 'utf8'),
+  /await refresh\(\);\s*root\.closest\('section'\)\.removeAttribute\('data-await-vote'\)/,
+);
 
 console.log('PASS: own fonts for three languages, no foreign style before the first text');

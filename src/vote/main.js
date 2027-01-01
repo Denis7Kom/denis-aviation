@@ -91,8 +91,10 @@ async function readMine() {
 
 async function load() {
   if (!near || busy || document.hidden) return;
-  // The page below takes its place after an answer, with a vote or without it (DA-FR-301).
-  if (await refresh()) root.closest('section').removeAttribute('data-await-vote');
+  // A settled request frees the initial layout reservation even when the network fails.
+  // CSS keeps a ready vote hidden until the schedule has settled as well (DA-FR-301).
+  await refresh();
+  root.closest('section').removeAttribute('data-await-vote');
 }
 
 async function refresh() {
