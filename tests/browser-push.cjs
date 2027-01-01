@@ -155,12 +155,8 @@ async function main() {
     );
   await run();
   const firstReads = readLogs[0].byCategory;
-  assert.equal(firstReads.request_recent.returnedDocuments, 1);
-  assert.equal(
-    firstReads.request_page.returnedDocuments,
-    1,
-    'overlapping query results both count',
-  );
+  assert.equal(firstReads.request_recent, undefined, 'complete first page covers recent requests');
+  assert.equal(firstReads.request_page.returnedDocuments, 1, 'one request read for both scans');
   assert.equal(firstReads.request_messages.emptyQueries, 1);
   assert.equal(firstReads.request_messages.minimumSuccessfulReadEstimate, 1);
   assert.equal(firstReads.booking_settings.missingDocuments, 1);

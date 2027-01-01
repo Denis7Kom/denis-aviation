@@ -381,13 +381,7 @@ export async function runBrowserPush(env, authorize, fetcher = fetch) {
         },
         from: [{ collectionId: 'flightRequests' }],
       };
-      const recent = await query(
-        token,
-        BASE,
-        { ...requests, orderBy: [{ ...byTime, direction: 'DESCENDING' }], limit: RECENT_SIZE },
-        fetcher,
-        'request_recent',
-      );
+
       const docs = await query(
         token,
         BASE,
@@ -404,6 +398,21 @@ export async function runBrowserPush(env, authorize, fetcher = fetch) {
         fetcher,
         'request_page',
       );
+      // Only a short first page proves completeness, including legacy rows without createdAt.
+      const complete = !scan.after_name && docs.length < PAGE_SIZE;
+      const recent = complete
+        ? [...docs].sort((a, b) =>
+            (b.fields?.createdAt?.timestampValue ?? '').localeCompare(
+              a.fields?.createdAt?.timestampValue ?? '',
+            ),
+          )
+        : await query(
+            token,
+            BASE,
+            { ...requests, orderBy: [{ ...byTime, direction: 'DESCENDING' }], limit: RECENT_SIZE },
+            fetcher,
+            'request_recent',
+          );
       const seen = new Set(recent.map((doc) => doc.name));
       for (const doc of [...recent, ...docs.filter((doc) => !seen.has(doc.name))])
         await scanRequest(db, token, doc, scan.started_at, fetcher, subscribers);
