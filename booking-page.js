@@ -3123,7 +3123,8 @@ ${table}
       "aisle",
       "standard"
     ].find((id) => seat2.attributes.includes(id));
-    return main ? text.marks[main] ?? text[main] : "";
+    const value = main ? text.marks[main] ?? text[main] : "";
+    return value.charAt(0).toLocaleUpperCase(locale2) + value.slice(1);
   }
   function seatFacts(seat2, locale2, withPrice = true) {
     const text = labels2[locale2];

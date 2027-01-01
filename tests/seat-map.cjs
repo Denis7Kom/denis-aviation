@@ -195,14 +195,34 @@ const { readFileSync } = require('node:fs');
   assert.equal(seatPlaceSummary(findSeat(a321, '33B'), 'ru'), 'Последний ряд');
   assert.equal(seatPlaceSummary(findSeat(a321, '13B'), 'ru'), 'Тихий ряд');
   assert.equal(seatPlaceSummary(findSeat(a321, '6B'), 'ru'), '1-й ряд');
-  assert.equal(
-    seatPlaceSummary({ cabin: 'economy', attributes: ['standard'] }, 'ru'),
-    'посередине',
-  );
+  const standalone = {
+    exit: ['У выхода', 'Exit seat', 'Fila uscita'],
+    last: ['Последний ряд', 'Last row', 'Ultima fila'],
+    front: ['1-й ряд', 'First row', 'Prima fila'],
+    quiet: ['Тихий ряд', 'Quiet row', 'Fila tranquilla'],
+    solo: ['Вплотную к окну', 'Right by the window', 'Accanto al finestrino'],
+    pair: ['Рядом для двоих', 'Side by side for two', 'Affiancati, per due'],
+    extraLegroom: ['Больше места для ног', 'Extra legroom', 'Più spazio per le gambe'],
+    window: ['У окна', 'Window', 'Finestrino'],
+    aisle: ['У прохода', 'Aisle', 'Corridoio'],
+    standard: ['Посередине', 'Middle', 'Centrale'],
+  };
+  for (const [attribute, values] of Object.entries(standalone)) {
+    for (const [index, locale] of ['ru', 'en', 'it'].entries()) {
+      assert.equal(seatPlaceSummary({ attributes: [attribute] }, locale), values[index]);
+      assert.equal(seatPlaceSummary({ attributes: [] }, locale), '');
+    }
+  }
   assert.equal(
     seatPlaceSummary({ cabin: 'economy', attributes: ['aisle', 'extraLegroom'] }, 'en'),
-    'extra legroom',
+    'Extra legroom',
   );
+  for (const [index, locale] of ['ru', 'en', 'it'].entries()) {
+    assert.equal(
+      seatFacts({ cabin: 'economy', attributes: ['window'] }, locale, false).place,
+      ['у окна', 'window', 'finestrino'][index],
+    );
+  }
   for (const locale of ['ru', 'en', 'it']) {
     const row = ['22A', '22B', '22C'].map((id) => findSeat(a321, id));
     assert.equal(new Set(row.map((seat) => seatFacts(seat, locale).price)).size, 1);
