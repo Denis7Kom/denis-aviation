@@ -124,3 +124,18 @@ activate this journal. Old tabs and existing server binaries can still write unm
 The journal is not suitable as a sole delivery source during mixed versions. Turning flags off
 returns each updated writer to its old source-write shape without deleting any existing events.
 Retain existing event records for later migration planning; no TTL or cleanup is introduced.
+
+## Journal phase 2A reader guard
+
+Keep both `REQUEST_EVENT_SCAN_SHADOW` and `REQUEST_EVENT_SCAN_FROM` absent in
+the notifier environment. This source change creates no live D1 table and runs no
+extra Firestore query while disabled. If a separate future activation is approved,
+choose and record the inclusive UTC epoch explicitly; the first enabled run creates
+the two isolated D1 tables (see
+[`request-events.sql`](../telegram-notifier/request-events.sql)).
+Changing the configured epoch after a cursor exists is refused rather than silently
+rewinding or skipping history. Do not initialize a production epoch with the examples
+from tests. Turning the reader flag off stops observation without deleting receipts
+or mutating the existing notifier queues/cursors. Rollback or cleanup of any stored
+shadow observation data requires a separate decision. This phase sends no events.
+The legacy polling and all actual notification paths remain enabled as before.
