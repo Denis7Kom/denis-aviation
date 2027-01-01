@@ -63,7 +63,7 @@ Priority P0 = mandatory invariant; P1 = important design property; P2 = optimiza
 
 GitHub Pages serves index.html and requests.html. esbuild compiles src/main.js and imported modules into app.js; aircraft-renderer.js supplies WebGL and software depth rendering. Fleet and airport indices are persistent references. Geometry is independent of DOM and timers. Existing lifecycle, localization, logbook, radar and challenge share src/main.js. See architecture.md for geometry invariants.
 
-Requests use Firebase Auth and Firestore. Direct writes are governed by firestore.rules; optional secureApi mode routes creates through callable functions. Cloudflare Worker uses D1 and scheduled polling for Telegram and FCM; Firebase Functions also contain optional trigger-based FCM delivery. Active configuration is unverified. GitHub Pages does not deploy cloud rules, functions or workers.
+Requests use Firebase Auth and Firestore. Direct writes are governed by firestore.rules; optional secureApi mode routes creates through callable functions. Cloudflare Worker uses D1 and scheduled polling for Telegram and FCM; Firebase Functions also contain optional trigger-based FCM delivery. Active configuration is unverified. GitHub Pages does not deploy cloud rules, functions or workers. The default-off, private shadow journal of issue #666 records atomic request mutations with server timestamps and source references only; delivery remains unchanged. See [phase 1 design](requests-and-notifications.md#shadow-request-event-journal-phase-1-issue-666).
 
 **DA-SD-01 — existing software topology**
 

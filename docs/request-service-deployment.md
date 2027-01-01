@@ -108,3 +108,19 @@ and [GHSA-g3hv-75wg-m249](https://github.com/advisories/GHSA-g3hv-75wg-m249).
 The production dependency audit reported zero known vulnerabilities on 2026-11-04.
 Module imports and the temporary-file cleanup API were checked with the patched resolution.
 CI installs from the lock and checks the production audit on subsequent changes.
+
+## Journal phase 1 rollout guard
+
+Keep `requestService/config.requestEventShadow` absent or false and
+`REQUEST_EVENT_SHADOW` absent or not equal to `true` in the booking Worker and optional
+Functions environments. Default-off writers do not make an additional configuration or source
+read. The browser uses its existing configuration snapshot; server writers use the explicit
+environment flag. This is intentionally a shadow-only compatibility mode, not a cutover.
+
+A future, separately approved rollout must deploy the compatible rules before enabling the
+browser flag; deploy and verify the corresponding server writers before enabling their flags.
+Do not enable optional Cloud Functions, billing or a new notification service merely to
+activate this journal. Old tabs and existing server binaries can still write unmarked sources.
+The journal is not suitable as a sole delivery source during mixed versions. Turning flags off
+returns each updated writer to its old source-write shape without deleting any existing events.
+Retain existing event records for later migration planning; no TTL or cleanup is introduced.

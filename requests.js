@@ -44,6 +44,7 @@ let db,
   updateDoc,
   doc,
   runTransaction,
+  writeBatch,
   orderBy,
   limitToLast,
   limit,
@@ -856,6 +857,67 @@ if (typeof window !== 'undefined' && typeof window.setTimeout === 'function') {
     if (!document.hidden) renderQuota();
   });
 }
+// Shadow only: source mutations still drive all existing notifications.
+function requestEvent(writer, eventId, kind, requestId, details = {}) {
+  writer.set(doc(db, 'requestEvents', eventId), {
+    version: 1,
+    kind,
+    requestId,
+    occurredAt: serverTimestamp(),
+    ...details,
+  });
+}
+function journalStatus(transaction, ref, before, after) {
+  const eventId = 'status:' + ref.id + ':' + doc(collection(db, 'requestEvents')).id;
+  transaction.update(ref, {
+    status: after,
+    lastStatusEventId: eventId,
+    statusChangedAt: serverTimestamp(),
+  });
+  requestEvent(transaction, eventId, 'status', ref.id, { before, after });
+}
+async function changeRequestStatus(id, status) {
+  const ref = doc(db, 'flightRequests', id);
+  if (serviceConfig.requestEventShadow !== true) return updateDoc(ref, { status });
+  await runTransaction(db, async (transaction) => {
+    const current = await transaction.get(ref);
+    if (!current.exists()) throw new Error('Request unavailable');
+    const before = current.data().status;
+    if (before === status || !nextStatuses[before]?.includes(status))
+      throw new Error('Request status changed');
+    journalStatus(transaction, ref, before, status);
+  });
+}
+async function cancelRequest(id, uid) {
+  await runTransaction(db, async (transaction) => {
+    const ref = doc(db, 'flightRequests', id);
+    const current = await transaction.get(ref);
+    if (
+      !current.exists() ||
+      current.data().owner !== uid ||
+      !['new', 'review', 'confirmed'].includes(current.data().status)
+    )
+      throw new Error('Request is no longer cancellable');
+    if (serviceConfig.requestEventShadow === true)
+      journalStatus(transaction, ref, current.data().status, 'cancelled');
+    else transaction.update(ref, { status: 'cancelled' });
+  });
+}
+async function sendDirectRequestMessage(id, account, body) {
+  const messages = collection(db, 'flightRequests', id, 'messages');
+  const data = {
+    authorUid: account.uid,
+    authorRole: isAdmin(account) ? 'admin' : 'client',
+    body,
+    createdAt: serverTimestamp(),
+  };
+  if (serviceConfig.requestEventShadow !== true) return addDoc(messages, data);
+  const ref = doc(messages);
+  const batch = writeBatch(db);
+  batch.set(ref, { ...data, journalVersion: 1 });
+  requestEvent(batch, 'message:' + id + ':' + ref.id, 'message', id, { messageId: ref.id });
+  await batch.commit();
+}
 async function createRequest(account, data) {
   if (serviceConfig.secureApi === true) {
     if (!secureCall) throw new Error('Secure request service unavailable');
@@ -888,7 +950,10 @@ async function createRequest(account, data) {
       ownerEmail: account.email,
       status: 'new',
       createdAt: serverTimestamp(),
+      ...(serviceConfig.requestEventShadow === true ? { journalVersion: 1 } : {}),
     });
+    if (serviceConfig.requestEventShadow === true)
+      requestEvent(transaction, 'create:' + requestRef.id, 'create', requestRef.id);
   });
 }
 function updateNotesCounter() {
@@ -1243,13 +1308,7 @@ function attachChat(card, item) {
       if (serviceConfig.secureApi === true) {
         if (!secureCall) throw new Error('Secure messaging unavailable');
         await secureCall('sendRequestMessage', { requestId: item.id, body });
-      } else
-        await addDoc(collection(db, 'flightRequests', item.id, 'messages'), {
-          authorUid: account.uid,
-          authorRole: isAdmin(account) ? 'admin' : 'client',
-          body,
-          createdAt: serverTimestamp(),
-        });
+      } else await sendDirectRequestMessage(item.id, account, body);
       if (user?.uid !== account.uid || chatStates.get(item.id) !== state) return;
       state.draft = '';
       state.error = '';
@@ -1858,7 +1917,7 @@ function renderList(snapshot) {
         card.dataset.status = selectedStatus;
         select.disabled = true;
         try {
-          await updateDoc(doc(db, 'flightRequests', item.id), { status: selectedStatus });
+          await changeRequestStatus(item.id, selectedStatus);
           notice('Статус сохранён.', 'Status saved.', 'list', 'success');
         } catch (_) {
           select.value = d.status;
@@ -1890,17 +1949,7 @@ function renderList(snapshot) {
         button.disabled = true;
         const uid = user?.uid;
         try {
-          await runTransaction(db, async (transaction) => {
-            const ref = doc(db, 'flightRequests', item.id);
-            const current = await transaction.get(ref);
-            if (
-              !current.exists() ||
-              current.data().owner !== uid ||
-              !['new', 'review', 'confirmed'].includes(current.data().status)
-            )
-              throw new Error('Request is no longer cancellable');
-            transaction.update(ref, { status: 'cancelled' });
-          });
+          await cancelRequest(item.id, uid);
           notice('Заявка отменена.', 'Request cancelled.', 'list', 'success');
         } catch (_) {
           notice(
@@ -2111,6 +2160,7 @@ async function start() {
       updateDoc,
       doc,
       runTransaction,
+      writeBatch,
       orderBy,
       limitToLast,
       limit,

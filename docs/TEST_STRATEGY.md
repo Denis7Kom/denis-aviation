@@ -999,3 +999,14 @@ Issue #525 regression (DA-FR-155, 334, 391): `tests/credit-recovery.cjs` makes a
 Issue #527 regression: `tests/minute-resilience.cjs` injects the failure of every minute stage and checks which independent operations still run. With an unavailable VATSIM feed and a persisted completed flight with a pending credit, the real domain operations settle the credit and log but do not expire an overdue unobserved scheduled flight. No real feed or production data is used.
 
 Issue #530: `tests/ranking-consistency.cjs` and isolated Firestore booking transaction fixtures check consistent ranking reads during account changes, a failed derived refresh after an authoritative credit/profile/review, indexed bounded retry, and no duplicate credit. `tests/minute-resilience.cjs` also checks ranking-stage isolation.
+
+### Request shadow journal (TCS-REG-03, TCS-STAFF-04, TCS-LOGIC-13)
+
+Issue #666 extends the existing client, staff API and optional callable source regressions (DA-FR-009,
+010, 011, 012, 015, 283, 338). Exercise default-off writes without journal reads or writes,
+marked creation with quota and event in one transaction, message in one batch, legal repeated
+status transitions and cancellation, and a legacy tab changing a status with an old pointer.
+Reject an event without a source mutation, a marked mutation without its matching event, replay,
+incorrect IDs/actor/transition/timestamps, extra fields, and all client reads/updates/deletes.
+The emulator verifies committed Firestore server times including the real staff REST encoder.
+The optional callable transaction mock does not verify deployed Functions or delivery.

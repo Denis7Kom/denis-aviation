@@ -932,7 +932,15 @@ export function bookingApi({
       }
       if (pathname === '/admin/requests') {
         if (request.method === 'GET') return response(await openRequests(store));
-        return response(await decideRequest(store, uid, await body(request), now()));
+        return response(
+          await decideRequest(
+            store,
+            uid,
+            await body(request),
+            now(),
+            env.REQUEST_EVENT_SHADOW === 'true',
+          ),
+        );
       }
       if (pathname === '/admin/checklist') {
         if (request.method === 'GET')
