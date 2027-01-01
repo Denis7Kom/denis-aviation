@@ -381,6 +381,39 @@ requestAnimationFrame(async () => {
     }
     catalogue.remove();
 
+    // Dense booking decks open without an opacity animation on every chair.
+    const dense = document.createElement('div');
+    dense.className = 'booking-scheme';
+    dense.style.width = 'min(390px, 100%)';
+    document.body.append(dense);
+    let denseChoice = '';
+    const denseMap = createSeatMap(dense, id => { denseChoice = id; });
+    for (const [type, count] of [['B739',212],['B738',166],['A321',180]]) {
+      denseMap.show(resolveCabinLayout(type), new Map(), '', 'ru', 'dense-' + type, false, 60);
+      const chairs = [...dense.querySelectorAll('.seat')];
+      const plane = dense.querySelector('.aircraft');
+      check(chairs.length === count, type + ' exact cabin capacity');
+      if (type === 'B739') {
+        check(!plane.hasAttribute('data-wave'), 'B739 dense deck is immediately visible');
+        check(chairs.every(chair=>getComputedStyle(chair).animationName === 'none'), 'B739 has no per-seat reveal animations');
+        chairs[0].click();
+        check(denseChoice === chairs[0].value, 'dense seat selectable immediately');
+        denseMap.show(resolveCabinLayout(type), new Map(), chairs[0].value, 'ru', 'dense-' + type, false, 60);
+        check(dense.querySelector('.seat') === chairs[0] && chairs[0].getAttribute('aria-pressed') === 'true', 'dense selection keeps DOM identity');
+        dense.style.width = 'min(320px, 100%)';
+        await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+        check(dense.querySelectorAll('.seat').length === 212 && !dense.querySelector('.aircraft').hasAttribute('data-wave'), 'B739 responsive redraw does not reintroduce the wave');
+      } else {
+        check(plane.dataset.wave === 'wait' || plane.dataset.wave === 'run', type + ' retains the small-cabin reveal');
+      }
+    }
+    document.documentElement.classList.add('motion-off');
+    denseMap.show(resolveCabinLayout('B738'), new Map(), '', 'ru', 'dense-no-motion', false, 60);
+    check(!dense.querySelector('.aircraft').hasAttribute('data-wave'), 'motion off remains immediate for smaller decks');
+    document.documentElement.classList.remove('motion-off');
+    denseMap.destroy();
+    dense.remove();
+
     const board = document.createElement('section');
     board.className = 'booking-ticket';
     board.setAttribute('data-top-passengers','');

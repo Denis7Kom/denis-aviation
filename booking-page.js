@@ -3182,6 +3182,7 @@ ${table}
   }
   var UNKNOWN = resolveCabinLayout("A320");
   var WAVE = 1e3;
+  var MAX_WAVE_SEATS = 200;
   var FOLD = { duration: 380, easing: "ease-in-out" };
   var ownPlace = { ru: "Ваше место", en: "Your seat", it: "Il tuo posto" };
   function drawKey(layout2, locale2, manifest, view, readOnly, minutes = 0, discount2 = 0, adminDiscount = 0) {
@@ -3335,11 +3336,18 @@ ${table}
     let drawnWidth = 0;
     let caption2 = "";
     let waved = "";
-    let waveStart = 0;
+    let waveStart = null;
+    let waveObserver = null;
     let folding = null;
     const tallPage = matchMedia("(max-width: 899px)");
     const mouse = matchMedia("(pointer: fine)");
     const buying = () => !manifest && !readOnly && !view;
+    const canWave = () => buying() && buttons.length > 0 && buttons.length <= MAX_WAVE_SEATS && !still();
+    function clearWave() {
+      waveObserver?.disconnect();
+      waveObserver = null;
+      waveStart = null;
+    }
     function seatAbout(button, seat2) {
       return buying() ? button.dataset.seatDetails + ", " + (minutes ? skyclubSeatPrice(seat2, minutes, discount2, adminDiscount).sm + " SM" : seatFacts(seat2, locale2).price) : button.dataset.seatDetails;
     }
@@ -3386,7 +3394,8 @@ ${table}
         Object.assign(letter.style, { left: art.x + "px", top: art.y + "px" });
         button.append(letter);
         const along = tall2 ? y / height : x / width;
-        button.style.setProperty("--at", Math.round(along * WAVE) + "ms");
+        if (seats.length <= MAX_WAVE_SEATS)
+          button.style.setProperty("--at", Math.round(along * WAVE) + "ms");
         Object.assign(button.style, {
           left: x + "px",
           top: y + "px",
@@ -3405,26 +3414,39 @@ ${table}
       bubble.setAttribute("aria-hidden", "true");
       aircraft.append(...buttons, bubble);
       viewport.replaceChildren(aircraft);
-      const passed = performance.now() - waveStart;
-      if (passed < WAVE * 1.5) {
-        aircraft.dataset.wave = "run";
-        aircraft.style.setProperty("--passed", Math.round(-passed) + "ms");
+      if (canWave()) {
+        if (waveObserver) aircraft.dataset.wave = "wait";
+        else if (waveStart !== null) {
+          const passed = performance.now() - waveStart;
+          if (passed < WAVE * 1.5) {
+            aircraft.dataset.wave = "run";
+            aircraft.style.setProperty("--passed", Math.round(-passed) + "ms");
+          }
+        }
       }
     }
     function wave() {
-      const aircraft = viewport.firstChild;
-      aircraft.dataset.wave = "wait";
+      if (!canWave()) return;
+      const target = viewport;
+      target.firstChild.dataset.wave = "wait";
       const sight = new IntersectionObserver(
         (entries) => {
-          if (!entries.some(({ isIntersecting }) => isIntersecting)) return;
+          if (waveObserver !== sight || !entries.some(({ isIntersecting }) => isIntersecting)) return;
           sight.disconnect();
+          waveObserver = null;
+          const current = target.firstChild;
+          if (target !== viewport || current?.dataset.wave !== "wait") return;
+          if (!canWave()) {
+            delete current.dataset.wave;
+            return;
+          }
           waveStart = performance.now();
-          const current = viewport?.firstChild;
-          if (current?.dataset.wave === "wait") current.dataset.wave = "run";
+          current.dataset.wave = "run";
         },
         { threshold: 0.1 }
       );
-      sight.observe(viewport);
+      waveObserver = sight;
+      sight.observe(target);
     }
     function fold() {
       const clear = () => {
@@ -3591,6 +3613,7 @@ ${table}
     let drawn = "";
     return {
       destroy() {
+        clearWave();
         observer.disconnect();
         tallPage.removeEventListener("change", redraw);
         folding?.cancel();
@@ -3598,6 +3621,7 @@ ${table}
       // DA-FR-180: the silhouette of an aircraft with the message while the flight is read.
       wait(message2, nextLocale) {
         if (caption2 === message2) return;
+        clearWave();
         readOnly = false;
         root2.removeAttribute("data-cabin-view");
         caption2 = message2;
@@ -3646,6 +3670,7 @@ ${table}
         }
         if (!folding) root2.hidden = !layout2;
         if (state !== drawn) {
+          clearWave();
           drawn = state;
           buttons = [];
           if (!folding) root2.replaceChildren();
@@ -3662,7 +3687,7 @@ ${table}
           );
           const busy2 = manifest && layout2.decks.find((item) => deckSeats(item).some(({ id }) => taken2.has(id)));
           showDeck((own || busy2 || layout2.decks[0]).deck);
-          if (!manifest && !readOnly && flight !== waved && !still()) wave();
+          if (flight !== waved) wave();
           waved = flight;
         } else {
           const switched = moved && own && own.deck !== deck;

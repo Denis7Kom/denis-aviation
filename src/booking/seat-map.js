@@ -255,6 +255,7 @@ function drawLegend(
 // Until the flight is known the silhouette is a common airliner (DA-FR-180).
 const UNKNOWN = resolveCabinLayout('A320');
 const WAVE = 1000; // ms from the nose to the tail
+const MAX_WAVE_SEATS = 200; // dense decks show immediately; avoid hundreds of animated layers
 const FOLD = { duration: 380, easing: 'ease-in-out' };
 
 const ownPlace = { ru: 'Ваше место', en: 'Your seat', it: 'Il tuo posto' };
@@ -455,7 +456,8 @@ export function createSeatMap(root, choose, { manifest = false, view = false } =
   let drawnWidth = 0;
   let caption = ''; // the message on the silhouette, empty when there is none
   let waved = ''; // the flight whose seats have lit up
-  let waveStart = 0;
+  let waveStart = null;
+  let waveObserver = null;
   let folding = null;
   const tallPage = matchMedia('(max-width: 899px)');
   const mouse = matchMedia('(pointer: fine)');
@@ -463,6 +465,13 @@ export function createSeatMap(root, choose, { manifest = false, view = false } =
   // Price changes update the key, legend and accessible descriptions, not the
   // aircraft drawing or the interactive buttons. A selected/focused seat keeps its DOM identity.
   const buying = () => !manifest && !readOnly && !view;
+  const canWave = () =>
+    buying() && buttons.length > 0 && buttons.length <= MAX_WAVE_SEATS && !still();
+  function clearWave() {
+    waveObserver?.disconnect();
+    waveObserver = null;
+    waveStart = null;
+  }
   function seatAbout(button, seat) {
     return buying()
       ? button.dataset.seatDetails +
@@ -525,7 +534,8 @@ export function createSeatMap(root, choose, { manifest = false, view = false } =
       Object.assign(letter.style, { left: art.x + 'px', top: art.y + 'px' });
       button.append(letter);
       const along = tall ? y / height : x / width;
-      button.style.setProperty('--at', Math.round(along * WAVE) + 'ms');
+      if (seats.length <= MAX_WAVE_SEATS)
+        button.style.setProperty('--at', Math.round(along * WAVE) + 'ms');
       Object.assign(button.style, {
         left: x + 'px',
         top: y + 'px',
@@ -547,28 +557,41 @@ export function createSeatMap(root, choose, { manifest = false, view = false } =
     aircraft.append(...buttons, bubble);
     viewport.replaceChildren(aircraft);
     // A new width in the middle of the wave goes on from the same moment.
-    const passed = performance.now() - waveStart;
-    if (passed < WAVE * 1.5) {
-      aircraft.dataset.wave = 'run';
-      aircraft.style.setProperty('--passed', Math.round(-passed) + 'ms');
+    if (canWave()) {
+      if (waveObserver) aircraft.dataset.wave = 'wait';
+      else if (waveStart !== null) {
+        const passed = performance.now() - waveStart;
+        if (passed < WAVE * 1.5) {
+          aircraft.dataset.wave = 'run';
+          aircraft.style.setProperty('--passed', Math.round(-passed) + 'ms');
+        }
+      }
     }
   }
 
   // The seats light up from the nose to the tail once, when the scheme is in sight.
   function wave() {
-    const aircraft = viewport.firstChild;
-    aircraft.dataset.wave = 'wait';
+    if (!canWave()) return;
+    const target = viewport;
+    target.firstChild.dataset.wave = 'wait';
     const sight = new IntersectionObserver(
       (entries) => {
-        if (!entries.some(({ isIntersecting }) => isIntersecting)) return;
+        if (waveObserver !== sight || !entries.some(({ isIntersecting }) => isIntersecting)) return;
         sight.disconnect();
+        waveObserver = null;
+        const current = target.firstChild;
+        if (target !== viewport || current?.dataset.wave !== 'wait') return;
+        if (!canWave()) {
+          delete current.dataset.wave;
+          return;
+        }
         waveStart = performance.now();
-        const current = viewport?.firstChild;
-        if (current?.dataset.wave === 'wait') current.dataset.wave = 'run';
+        current.dataset.wave = 'run';
       },
       { threshold: 0.1 },
     );
-    sight.observe(viewport);
+    waveObserver = sight;
+    sight.observe(target);
   }
 
   // Without a flight the silhouette gives its place back smoothly.
@@ -762,6 +785,7 @@ export function createSeatMap(root, choose, { manifest = false, view = false } =
   let drawn = '';
   return {
     destroy() {
+      clearWave();
       observer.disconnect();
       tallPage.removeEventListener('change', redraw);
       folding?.cancel();
@@ -769,6 +793,7 @@ export function createSeatMap(root, choose, { manifest = false, view = false } =
     // DA-FR-180: the silhouette of an aircraft with the message while the flight is read.
     wait(message, nextLocale) {
       if (caption === message) return;
+      clearWave();
       readOnly = false;
       root.removeAttribute('data-cabin-view');
       caption = message;
@@ -833,6 +858,7 @@ export function createSeatMap(root, choose, { manifest = false, view = false } =
       }
       if (!folding) root.hidden = !layout;
       if (state !== drawn) {
+        clearWave();
         drawn = state;
         buttons = [];
         if (!folding) root.replaceChildren();
@@ -851,7 +877,7 @@ export function createSeatMap(root, choose, { manifest = false, view = false } =
         const busy =
           manifest && layout.decks.find((item) => deckSeats(item).some(({ id }) => taken.has(id)));
         showDeck((own || busy || layout.decks[0]).deck);
-        if (!manifest && !readOnly && flight !== waved && !still()) wave();
+        if (flight !== waved) wave();
         waved = flight;
       } else {
         const switched = moved && own && own.deck !== deck;
