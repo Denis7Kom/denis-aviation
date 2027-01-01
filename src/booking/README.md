@@ -16,3 +16,5 @@ The same block runs on the home page and on the booking page; both include `src/
 The cabin drawing and seat buttons are retained on SkyMiles price changes: only the legend, key and changed accessible prices are updated. The signed-in status discount is retained during a seat quote refresh, and replies from a previous seat, flight or account do not update the current form (#629). The reservation service remains authoritative.
 
 Each aircraft drawing caches parsed simple chair templates and uses one SVG symbol per distinct detailed chair outline (more than three rects), with a local instance for each detailed chair. This avoids the measured paint overhead of using symbol instances for all seats. The button retains its own class, state, accessible description and text, and symbol IDs are unique across simultaneous maps (#631).
+
+The booking key labels special row prices with a dash and green amount. The contextual flight switch uses the site secondary button, and the draft boarding pass uses the highest-priority concise seat characteristic without changing full cabin descriptions or pricing (#633).

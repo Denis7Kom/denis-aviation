@@ -6299,7 +6299,7 @@ body[data-page='resources'] .resources-page {
 .seat-key {
   display: flex;
   flex-wrap: wrap;
-  gap: 5px 12px;
+  gap: 5px 8px;
   margin-top: 16px;
   color: rgb(var(--slate-83));
   font-size: max(13px, var(--text-min, 0px));
@@ -6307,8 +6307,12 @@ body[data-page='resources'] .resources-page {
 .seat-key li {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   white-space: nowrap;
+}
+.seat-key-price {
+  color: rgb(var(--green-88));
+  font-weight: 600;
 }
 .seat-swatch[data-kind='exit'] {
   height: 8px;
@@ -9902,13 +9906,7 @@ form:not([hidden]) ~ .admin-no-gates {
   font-weight: 700;
 }
 .flight-switch {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
   margin-block: 4px 12px;
-  color: var(--blue);
-  text-decoration: underline;
-  text-underline-offset: 4px;
 }
 .flight-switch[hidden] {
   display: none;

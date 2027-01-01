@@ -162,7 +162,25 @@ export function seatLegend(layout, locale, catalogue = false) {
   });
 }
 
-// What the passenger reads on the ticket about the pressed seat.
+// The draft ticket shows just the most useful characteristic; the map keeps the full facts.
+export function seatPlaceSummary(seat, locale) {
+  const text = labels[locale];
+  const main = [
+    'exit',
+    'last',
+    'front',
+    'quiet',
+    'solo',
+    'pair',
+    'extraLegroom',
+    'window',
+    'aisle',
+    'standard',
+  ].find((id) => seat.attributes.includes(id));
+  return main ? (text.marks[main] ?? text[main]) : '';
+}
+
+// Full characteristics and price for the cabin labels and details.
 export function seatFacts(seat, locale, withPrice = true) {
   const text = labels[locale];
   const factor = withPrice ? fareFactor(seat) : 1;
@@ -300,7 +318,9 @@ function drawKey(
             ...own.map((seat) => skyclubSeatPrice(seat, minutes, discount, adminDiscount).sm),
           ) + ' SM'
         : price([Math.min(...own.map(fareFactor))], locale);
-    item.append(badge, node('span', '', [text.marks[id], amount].filter(Boolean).join(' ')));
+    const description = node('span', '', text.marks[id]);
+    if (amount) description.append(' — ', node('strong', 'seat-key-price', amount));
+    item.append(badge, description);
     list.append(item);
   }
   return list;

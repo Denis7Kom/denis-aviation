@@ -302,6 +302,15 @@ requestAnimationFrame(async () => {
       const visibleKeys = [...key.querySelectorAll('li')].filter(item=>item.getBoundingClientRect().width);
       check(visibleKeys.length>=8 && key.textContent.includes('SM'),'all seat key labels and exact SkyMiles prices present');
       check(key.scrollWidth<=key.clientWidth+1,'compact key stays inside its card');
+      const keyPrices = [...key.querySelectorAll('.seat-key-price')];
+      check(keyPrices.length >= 3, 'special row amounts are present');
+      for (const price of keyPrices) {
+        check(getComputedStyle(price).color === 'rgb(165, 237, 192)', 'special row amount uses green');
+        check(price.parentElement.textContent.includes(' — '), 'special row amount separated by a dash');
+        check(/^[0-9]+ SM$/.test(price.textContent), 'special row amount has whole SkyMiles');
+      }
+      check(!catalogue.querySelector('.seat-key-price'), 'catalogue has no prices');
+
       if(innerWidth>=1024) {
         const previousWidth = cabin.style.width;
         cabin.style.width = '1000px';
@@ -415,6 +424,14 @@ requestAnimationFrame(async () => {
     check(!choosingFlight(false,false) && !choosingFlight(true,true),'direct and home bookings do not show redundant selection');
     picker.remove();
 
+    const switchControl = document.querySelector('[data-booking-switch]');
+    switchControl.hidden = false;
+    switchControl.textContent = 'Другой рейс';
+    const switchCss = getComputedStyle(switchControl);
+    check(switchCss.textDecorationLine === 'none' && switchCss.borderTopWidth === '1px' && switchCss.borderRadius === '12px' && switchControl.getBoundingClientRect().height >= 48, 'flight switch shares the existing secondary button style');
+    check(switchControl.getAttribute('href').endsWith('flights/#sim-reservations'), 'flight switch target unchanged');
+    switchControl.hidden = true;
+    check(switchControl.getBoundingClientRect().height === 0, 'hidden flight switch has no layout footprint');
     const actionRoot = document.querySelector('#home-action');
     const control = actionRoot.querySelector('a');
     const state = {id:'flight-a',canBook:true,status:'ready',owned:false,locale:'ru',siteRoot:'./'};
@@ -513,6 +530,10 @@ const account = await readFile('src/pages/account.html', 'utf8');
 const ownerTopic = account.match(/<li[^>]*data-owner-purchase-notices[\s\S]*?<\/li>/)[0];
 const manifest = admin.match(/<article[^>]*id="admin-manifest">[\s\S]*?<\/article>/)[0];
 const dialog = admin.match(/<dialog[^>]*data-plan-dialog[\s\S]*?<\/dialog>/)[0];
+const bookingArticle = await readFile('src/pages/booking-article.html', 'utf8');
+const flightSwitch = bookingArticle
+  .match(/<a[^>]*data-booking-switch[\s\S]*?<\/a>/)[0]
+  .replace('{{root}}', './');
 const ticketHelp = await readFile('src/pages/ticket-help.html', 'utf8');
 const hero = (await readFile('src/pages/home.html', 'utf8')).match(
   /<section class="hero"[\s\S]*?<\/section>/,
@@ -521,7 +542,7 @@ const html = `<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta n
 <nav id="navigation"><div class="nav-links"><span class="glass-drop" aria-hidden="true"></span><a id="a" aria-current="page" href="#a">Рейсы</a><a id="b" href="#b"><span>Ангар</span></a></div></nav>
 <form class="air-ticket"><div class="air-ticket-stub"><button id="ticket" class="button" type="button">Получить билет</button><button id="disabled" class="button" type="button" disabled>Оформляем…</button></div></form>
 <div class="admin-panel"><div class="admin-cards">${manifest}${discount}</div></div><ul class="channels">${ownerTopic}</ul>${dialog}<div id="passenger-cabin" class="booking-scheme"></div>
-<div id="home-action"><a class="button primary" href="#booking-block" data-live-reserve hidden></a></div>
+${flightSwitch}<div id="home-action"><a class="button primary" href="#booking-block" data-live-reserve hidden></a></div>
 <div id="ticket-type"><div class="air-ticket"><div class="air-ticket-route"><div><b>EGLL</b><span>Лондон</span></div><div></div><div><b>UUEE</b><span>Москва</span></div></div></div></div>
 ${ticketHelp}${hero}<script src="/airport-directory.js"></script><script src="/gsap.js"></script><script src="/fixture.js"></script></body></html>`;
 let report;

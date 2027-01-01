@@ -30,13 +30,13 @@
     "ffae6ebc5aaca7be066dae7edf2239f9c9c6e0e520a3c9cb8da94611868ef704"
   ],
   "static": {
-    "index.html": "c704ef99db9f878e927057bf909e5e228de64f40bdaaabd6ec0658bba867bd88"
+    "index.html": "d3e7807e7e5c6ad0d3b12087557f7eed178d62a41c1916e29b7e7e5ba44ce566"
   },
   "renderer": "38165420c2fbe4d528c8cc7fbae25052aa62a150f1b1343b003b2bb79975c7e7",
-  "stylesheet": "fc9ce76c69de9cd1ddc8cb2dc54e2354f371ddd8e7506e0c72e30e0e796d1b1b",
+  "stylesheet": "102cc8b0b032a520cc7b81b537088f6265287ce128df2a5d714463f78a2ae39e",
   "gallery": "7f2d15df5b9d5d2fd4a54c0cbd617807f02cce1d242c5f98b824ce2f154acacd",
   "reviewedChange": {
     "date": "2027-01-01",
-    "scope": "#631: cache inline simple art and share complex SVG outlines, without changing prices or geometry"
+    "scope": "#633: compact booking key prices, standard secondary flight switch, concise draft seat description"
   }
 }

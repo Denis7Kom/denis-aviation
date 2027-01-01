@@ -22,6 +22,10 @@ const fs = require('node:fs');
       'one contextual switch in ' + file,
     );
     assert.equal((html.match(/data-booking-flights\b/g) ?? []).length, 1, 'one picker in ' + file);
+    assert.match(
+      html,
+      /<a\s+class="button flight-switch"\s+data-booking-switch\s+href="[^"]*flights\/#sim-reservations"\s+hidden\s*>/,
+    );
   }
   const main = fs.readFileSync('src/booking/main.js', 'utf8');
   assert.match(main, /let pickingFlight = !docked && !wanted;/);

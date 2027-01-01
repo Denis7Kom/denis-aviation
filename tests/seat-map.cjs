@@ -5,7 +5,8 @@ const { readFileSync } = require('node:fs');
 (async () => {
   const { resolveCabinLayout } = await import('../src/data/cabin-layouts.js');
   const { drawDeck } = await import('../src/booking/aircraft-drawing.js');
-  const { findSeat, initials, seatFacts, seatLegend } = await import('../src/booking/seat-map.js');
+  const { findSeat, initials, seatFacts, seatLegend, seatPlaceSummary } =
+    await import('../src/booking/seat-map.js');
   const { quoteFare } = await import('../booking-service/fare.js');
   const { skyclubPoints } = await import('../src/data/skyclub-points.js');
 
@@ -188,6 +189,20 @@ const { readFileSync } = require('node:fs');
     place: 'у окна, у аварийного выхода, больше места для ног',
     price: '+20\u00a0% к обычной цене',
   });
+  assert.equal(seatPlaceSummary(findSeat(a321, '8B'), 'ru'), 'У выхода');
+  assert.equal(seatPlaceSummary(findSeat(a321, '8B'), 'en'), 'Exit seat');
+  assert.equal(seatPlaceSummary(findSeat(a321, '8B'), 'it'), 'Fila uscita');
+  assert.equal(seatPlaceSummary(findSeat(a321, '33B'), 'ru'), 'Последний ряд');
+  assert.equal(seatPlaceSummary(findSeat(a321, '13B'), 'ru'), 'Тихий ряд');
+  assert.equal(seatPlaceSummary(findSeat(a321, '6B'), 'ru'), '1-й ряд');
+  assert.equal(
+    seatPlaceSummary({ cabin: 'economy', attributes: ['standard'] }, 'ru'),
+    'посередине',
+  );
+  assert.equal(
+    seatPlaceSummary({ cabin: 'economy', attributes: ['aisle', 'extraLegroom'] }, 'en'),
+    'extra legroom',
+  );
   for (const locale of ['ru', 'en', 'it']) {
     const row = ['22A', '22B', '22C'].map((id) => findSeat(a321, id));
     assert.equal(new Set(row.map((seat) => seatFacts(seat, locale).price)).size, 1);

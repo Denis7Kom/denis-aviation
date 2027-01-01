@@ -2616,7 +2616,9 @@
       const amount = view ? "" : minutes ? Math.min(
         ...own.map((seat) => skyclubSeatPrice(seat, minutes, discount, adminDiscount).sm)
       ) + " SM" : price([Math.min(...own.map(fareFactor))], locale2);
-      item.append(badge, node("span", "", [text.marks[id], amount].filter(Boolean).join(" ")));
+      const description = node("span", "", text.marks[id]);
+      if (amount) description.append(" — ", node("strong", "seat-key-price", amount));
+      item.append(badge, description);
       list2.append(item);
     }
     return list2;
