@@ -750,6 +750,7 @@
 
   // src/data/airport-cities.js
   var airportCities = {
+    LEAL: ["Аликанте", "Alicante"],
     UMMS: ["Минск", "Minsk"],
     UMGG: ["Гомель", "Gomel"],
     UMBB: ["Брест", "Brest"],
@@ -1618,11 +1619,19 @@
     ...Object.entries(airportCities).map(([code, [ru, en]]) => [code, { ru, en }]),
     ...airports.map(([code, , ru, en]) => [code, { ru, en }])
   ]);
+  var localIata = new Map(airports.map(([code, iata]) => [code, iata]));
+  function directoryEntry(code) {
+    const directory = globalThis.DA_AIRPORT_PLACES;
+    return directory && Object.hasOwn(directory, code) ? directory[code] : void 0;
+  }
   function airportCity(code, locale2) {
     const city = cities.get(code);
-    if (!city) return "";
-    if (locale2 === "ru") return city.ru;
-    return locale2 === "it" ? italianCities[city.en] || city.en : city.en;
+    if (city) {
+      if (locale2 === "ru") return city.ru;
+      return locale2 === "it" ? italianCities[city.en] || city.en : city.en;
+    }
+    const name = directoryEntry(code)?.[0] ?? "";
+    return locale2 === "it" ? italianCities[name] || name : name;
   }
 
   // src/booking/recovery.js

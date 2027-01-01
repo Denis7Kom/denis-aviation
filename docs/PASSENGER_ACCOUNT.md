@@ -37,3 +37,7 @@ Nickname updates, credits and owner reviews mark the private account for refresh
 ## Stable SkyClub name (#531)
 
 An account represents one passenger. The first successful purchase establishes the profile name if none has been chosen; later tickets use that name. Change it in Cabinet → Settings. The ranking and future tickets use the new name, while issued tickets retain their original passenger snapshot and existing points remain unchanged.
+
+### Airport presentation names (#618)
+
+The shared airport-place-labels.js catalogue is generated from [OurAirports public-domain data](https://ourairports.com/data/) at the [same pinned commit](https://github.com/davidmegginson/ourairports-data/tree/f197478cd89b8b81005f61ebaf4dd42b5d9a8a49) as the existing coordinate reference. The generator verifies SHA-256 and exact ICAO/coordinate matches for all 10,350 entries. It stores the published municipality (airport name when missing) and optional valid IATA code. Existing curated RU/EN/IT city labels take precedence; other names are source spellings, not invented translations. LEAL is Alicante, confirmed by [ENAIRE AIP](https://aip.enaire.es/aip/contenido_AIP/AD/AD2/LEAL/LE_AD_2_LEAL_en.html). Load one shared content-revised script before page bundles; it is cached offline once. No external runtime lookup, no changes to route/coordinate/pricing logic, and no aviation navigation guarantee. To regenerate, download the pinned airports.csv and run `python3 scripts/generate-airport-directory.py airports.csv`, then repeat with `--check` and build.

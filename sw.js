@@ -1,9 +1,9 @@
 // The build derives the cache revision from published content. Photos are not in it: each one
 // is kept after it has been seen (DA-FR-297).
 const CACHE_PREFIX = 'denis-aviation-';
-const BUILD_REVISION = '290f5b63861580a5';
-const RUNTIME_REVISION = 'c663bb5f4d86dac4';
-const ASSET_REVISIONS = {"account-page.js":"9d8d3885d244f0b2","aircraft-renderer.js":"207b7c0e0b91f536","app.js":"5ebe57583efafb01","aviation-resources.css":"2ac6161feb25a908","booking-page.js":"63ec53789cd57920","console-page.js":"495ec519929f0e8b","contact-page.js":"ac26163bbd3d8545","earth-data.js":"2e9d18073c434dea","events-page.js":"8dcbcdaa0ad7f8bb","fleet-page.js":"37bd55eafcb4b471","flight-log-page.js":"a5c8ad3451ddfa00","flights-motion.js":"2b058a1c62de7f18","gallery-data.js":"7f2d15df5b9d5d2f","gallery-page.js":"3641d6a32cceb8de","glass.css":"279c9aac4eda62ce","glass.js":"b205bea4638d2e4e","home-board.js":"5489bf4aa0837f8d","home-motion.js":"74a3e8d4b972a35d","home-radar.js":"b4438c55dcb8eb73","home-sky.js":"ad35ecb673f9bcce","home.css":"d3a943e57743f672","legacy-navigation.js":"7fc75c82f03e6bac","live-flight.js":"f3937fff2a5e6553","page-shell.js":"8717e16f33e78a2e","photo-slideshow.js":"ceaffe5be870c76c","pwa.js":"a20ce9e8fe63ac9f","request-status.js":"466ad54ce62c5631","request-view.js":"d6cc38f9cc6adb0e","requests.css":"8bb47f0dccf9e1bd","requests.js":"76d023b555af6000","schedule-page.js":"e605b9ea90b8e8eb","site-guide.css":"a90a379a22f3fed6","site-guide.js":"16219074dfe0ac98","style.css":"ec9a06af5f7b58cf","touch.css":"7990a7f615023f15","vote-page.js":"df57a5c85e7a6a81"};
+const BUILD_REVISION = 'cd1d7f76b6d211e3';
+const RUNTIME_REVISION = 'f473622ea98ffba5';
+const ASSET_REVISIONS = {"account-page.js":"6735d6a709a9dd2c","aircraft-renderer.js":"207b7c0e0b91f536","airport-place-labels.js":"844712c1e2483063","app.js":"5ebe57583efafb01","aviation-resources.css":"2ac6161feb25a908","booking-page.js":"e44eb999aeb13395","console-page.js":"495ec519929f0e8b","contact-page.js":"ac26163bbd3d8545","earth-data.js":"2e9d18073c434dea","events-page.js":"df3a861106125a2f","fleet-page.js":"48ffc995477d404f","flight-log-page.js":"8d0b275010ba0c6c","flights-motion.js":"2b058a1c62de7f18","gallery-data.js":"7f2d15df5b9d5d2f","gallery-page.js":"3641d6a32cceb8de","glass.css":"279c9aac4eda62ce","glass.js":"b205bea4638d2e4e","home-board.js":"c02280a771ac41e7","home-motion.js":"74a3e8d4b972a35d","home-radar.js":"b4438c55dcb8eb73","home-sky.js":"ad35ecb673f9bcce","home.css":"d3a943e57743f672","legacy-navigation.js":"7fc75c82f03e6bac","live-flight.js":"dc8c3aef23026208","page-shell.js":"8717e16f33e78a2e","photo-slideshow.js":"ceaffe5be870c76c","pwa.js":"a20ce9e8fe63ac9f","request-status.js":"466ad54ce62c5631","request-view.js":"d6cc38f9cc6adb0e","requests.css":"8bb47f0dccf9e1bd","requests.js":"76d023b555af6000","schedule-page.js":"ce68991f550af493","site-guide.css":"a90a379a22f3fed6","site-guide.js":"16219074dfe0ac98","style.css":"ec9a06af5f7b58cf","touch.css":"7990a7f615023f15","vote-page.js":"c69b703b5231cbbb"};
 const CACHE_NAME = `${CACHE_PREFIX}release-4.51.13-${BUILD_REVISION}`;
 const PUBLIC_ROUTES = [
   '',
@@ -55,6 +55,7 @@ const SHELL = [
   './aircraft-renderer.js?v=doors-505',
   './app.js?v=565',
   './pwa.js?v=67',
+  './airport-place-labels.js?v=1',
   './page-shell.js?v=565',
   './palette.js?v=565',
   './profile-ticket.js?v=565',

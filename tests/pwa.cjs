@@ -124,6 +124,16 @@ vm.runInNewContext(readFileSync('sw.js', 'utf8'), {
     cssKeys.add(css[1]);
   }
   assert.equal(cssKeys.size, 1, 'every page uses the same content-revised global CSS URL');
+  const directory = readFileSync('index.html', 'utf8').match(
+    /airport-place-labels\.js\?v=1&r=[a-f0-9]+/,
+  )[0];
+  assert(entries.has(resolve(directory)), 'airport directory is available offline');
+  assert.equal(
+    stored.filter((url) => new URL(url).pathname.endsWith('/airport-place-labels.js')).length,
+    1,
+    'one shared airport directory cache entry',
+  );
+
   assert.equal(
     stored.filter((url) => new URL(url).pathname.endsWith('/style.css')).length,
     1,

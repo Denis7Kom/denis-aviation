@@ -1,5 +1,6 @@
 // Cities of large airports outside the pilot's log: ICAO code, Russian and English name.
 export const airportCities = {
+  LEAL: ['Аликанте', 'Alicante'],
   UMMS: ['Минск', 'Minsk'],
   UMGG: ['Гомель', 'Gomel'],
   UMBB: ['Брест', 'Brest'],
