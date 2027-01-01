@@ -31,6 +31,37 @@ const report = (result) => fetch('/result', { method:'POST', body:JSON.stringify
 window.addEventListener('error', event => { void report({error:event.message}); });
 requestAnimationFrame(async () => {
   try {
+    // Real CSS layout for the two possible network response orderings.
+    const schedule = document.createElement('section');
+    schedule.id = 'schedule';
+    schedule.innerHTML = '<ul data-schedule-list></ul><div class="vote" hidden>Available vote</div>';
+    document.body.append(schedule);
+    const poll = schedule.querySelector('.vote'), rows = schedule.querySelector('ul');
+    const resetSchedule = () => {
+      schedule.setAttribute('data-await-flights', '');
+      schedule.setAttribute('data-await-vote', '');
+      poll.hidden = true;
+      rows.replaceChildren();
+    };
+    resetSchedule();
+    poll.hidden = false;
+    schedule.removeAttribute('data-await-vote');
+    check(getComputedStyle(poll).display === 'none', 'fast vote stays hidden while schedule pending');
+    check(poll.getBoundingClientRect().height === 0, 'fast vote cannot occupy unstable space');
+    for(let i=0;i<10;i++) { const item = document.createElement('li'); item.textContent = 'Test flight'; rows.append(item); }
+    schedule.removeAttribute('data-await-flights');
+    check(getComputedStyle(poll).display !== 'none' && poll.getBoundingClientRect().top >= rows.getBoundingClientRect().bottom, 'vote revealed below settled schedule');
+    resetSchedule();
+    schedule.removeAttribute('data-await-flights');
+    check(getComputedStyle(poll).display === 'none', 'schedule first waits for vote response');
+    poll.hidden = false;
+    schedule.removeAttribute('data-await-vote');
+    check(getComputedStyle(poll).display !== 'none', 'empty or failed schedule does not block a ready vote');
+    resetSchedule();
+    schedule.removeAttribute('data-await-flights');
+    schedule.removeAttribute('data-await-vote');
+    check(getComputedStyle(poll).display === 'none' && schedule.getBoundingClientRect().height < innerHeight, 'no vote or failed services release the initial reservation');
+    schedule.remove();
     const steps = [...document.querySelectorAll('.help-ticket ol li')];
     check(steps.length === 3, 'three ordered ticket help steps');
     for (const step of steps) {

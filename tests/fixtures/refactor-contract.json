@@ -29,12 +29,12 @@
     "f29fad3576a87b99cdd9177f24938d34fa9aee45d32f884fa19631007dba2a51",
     "ffae6ebc5aaca7be066dae7edf2239f9c9c6e0e520a3c9cb8da94611868ef704"
   ],
-  "static": { "index.html": "df0d1fa0b965ea5e4d4dbee0365d78ab7c0c671e30aa20200e51f8f1b8c2eef2" },
+  "static": { "index.html": "965f6ff6cf11709f13cbd4e96244789eff1e3dea8897470cd75d72a90d3ecb7d" },
   "renderer": "38165420c2fbe4d528c8cc7fbae25052aa62a150f1b1343b003b2bb79975c7e7",
-  "stylesheet": "a379dadddff7dda7408a1f355245be006550c7fd8271683e0188c0d3f6b325b6",
+  "stylesheet": "8e9e2423f2c6ac4fbbda8800183323c111386f51f81bf4fe526cf7ed22cbb591",
   "gallery": "7f2d15df5b9d5d2fd4a54c0cbd617807f02cce1d242c5f98b824ce2f154acacd",
   "reviewedChange": {
     "date": "2027-01-01",
-    "scope": "#606: content-revision URL and lazy globe loader; no geometry or stylesheet change"
+    "scope": "#608: schedule/vote initial display gate; unchanged geometry"
   }
 }

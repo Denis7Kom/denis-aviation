@@ -12514,6 +12514,10 @@ a.schedule-type,
 #schedule:is([data-await-flights], [data-await-vote]) {
   min-height: 100svh;
 }
+/* If the vote wins the network race, do not show it above the pending timetable. */
+#schedule[data-await-flights] .vote {
+  display: none;
+}
 
 /* «Кабинет» is on its way: an aircraft between two airports (DA-FR-309). Without movement the
    aircraft stands in the middle of the route. */
