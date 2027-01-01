@@ -1733,6 +1733,36 @@
     return `${words[locale][key][off > 0 ? 0 : 1]} ${left}${unit}`;
   }
 
+  // src/game/radar-display.js
+  var PIXELS = 15e5;
+  var MAX_SIDE = 4096;
+  function radarBitmap(width, height, dpr, light = false) {
+    if (width <= 0 || height <= 0) return { width: 1, height: 1 };
+    const budget = light ? PIXELS / 2 : PIXELS;
+    const scale = dpr > 0 && Number.isFinite(dpr) ? dpr : 1;
+    const nativeWidth = Math.max(1, Math.round(width * scale));
+    const nativeHeight = Math.max(1, Math.round(height * scale));
+    if (nativeWidth <= MAX_SIDE && nativeHeight <= MAX_SIDE && nativeWidth * nativeHeight <= budget)
+      return { width: nativeWidth, height: nativeHeight };
+    const capped = Math.min(
+      scale,
+      Math.sqrt(budget / (width * height)),
+      MAX_SIDE / width,
+      MAX_SIDE / height
+    );
+    return {
+      width: Math.max(1, Math.floor(width * capped)),
+      height: Math.max(1, Math.floor(height * capped))
+    };
+  }
+  function radarFonts(width, radius) {
+    return {
+      scale: radius < 100 ? 9 : 10,
+      traffic: width < 220 ? 9 : Math.max(10, Math.min(12, Math.floor(width / 38))),
+      footer: 10
+    };
+  }
+
   // src/data/hangar-words.js
   var hints = {
     gear: {
@@ -6053,14 +6083,30 @@
         const r = el.getBoundingClientRect();
         s.w = r.width;
         s.h = r.height;
-        s.d = Math.min(devicePixelRatio || 1, window.DKAviation.light ? 1.25 : 1.75);
-        el.width = Math.max(1, Math.round(s.w * s.d));
-        el.height = Math.max(1, Math.round(s.h * s.d));
+        if (id === "radar") {
+          const bitmap = radarBitmap(s.w, s.h, devicePixelRatio, window.DKAviation.light);
+          if (el.width !== bitmap.width) el.width = bitmap.width;
+          if (el.height !== bitmap.height) el.height = bitmap.height;
+        } else {
+          s.d = Math.min(devicePixelRatio || 1, window.DKAviation.light ? 1.25 : 1.75);
+          el.width = Math.max(1, Math.round(s.w * s.d));
+          el.height = Math.max(1, Math.round(s.h * s.d));
+        }
         if (ready) draw();
       }
       size();
       if ("ResizeObserver" in window) new ResizeObserver(size).observe(el);
       else addEventListener("resize", size);
+      if (id === "radar" && typeof matchMedia === "function") {
+        let watchResolution = function() {
+          resolution?.removeEventListener("change", watchResolution);
+          resolution = matchMedia(`(resolution: ${devicePixelRatio}dppx)`);
+          resolution.addEventListener("change", watchResolution);
+          size();
+        };
+        let resolution;
+        watchResolution();
+      }
       document.addEventListener("aviation:light", size);
       if ("IntersectionObserver" in window)
         new IntersectionObserver(
@@ -6074,7 +6120,9 @@
     }
     function begin(s) {
       if (!s?.c || !s.w || !s.h) return null;
-      s.c.setTransform(s.d, 0, 0, s.d, 0, 0);
+      if (s.el.id === "radar") {
+        s.c.setTransform(s.el.width / s.w, 0, 0, s.el.height / s.h, 0, 0);
+      } else s.c.setTransform(s.d, 0, 0, s.d, 0, 0);
       s.c.clearRect(0, 0, s.w, s.h);
       return s.c;
     }
@@ -7131,22 +7179,33 @@
     function drawRadar() {
       const c = begin(radar);
       if (!c) return;
-      const w = radar.w, h = radar.h, r = Math.min(w * 0.38, Math.max(20, (h - 85) / 2)), cx = w / 2, cy = (h - 45) / 2, [originE, originN] = radarOrigin(), project = (e, n) => radarProject(e - originE, n - originN, cx, cy, r, radarRange), targets = radarTargets();
+      const w = radar.w, h = radar.h, r = Math.min(w * 0.38, Math.max(20, (h - 85) / 2)), cx = w / 2, cy = (h - 45) / 2, [originE, originN] = radarOrigin(), project = (e, n) => radarProject(e - originE, n - originN, cx, cy, r, radarRange), targets = radarTargets(), fonts = radarFonts(w, r), compact = w < 220, scaleLabels = [];
+      function scaleLabel(text, x, y, centered = false) {
+        c.textAlign = centered ? "center" : "left";
+        c.fillText(text, x, y);
+        const width = c.measureText(text).width;
+        scaleLabels.push({
+          x: x - (centered ? width / 2 : 0),
+          y: y - fonts.scale,
+          w: width,
+          h: fonts.scale + 2
+        });
+      }
       radarHits = [];
-      c.strokeStyle = "#6ccf8d30";
-      c.lineWidth = 0.7;
+      c.strokeStyle = "#6ccf8d45";
+      c.lineWidth = 1;
       for (let i = 1; i <= 4; i++) {
         c.beginPath();
         c.arc(cx, cy, r * i / 4, 0, Math.PI * 2);
         c.stroke();
-        c.fillStyle = "#719c85";
-        c.font = "7px monospace";
-        c.textAlign = "left";
-        c.fillText(radarNm(radarRange * i / 4), cx + 5, cy - r * i / 4 + 10);
+        c.fillStyle = "#91bca5";
+        c.font = fonts.scale + "px monospace";
+        if (!compact || i === 4)
+          scaleLabel(radarNm(radarRange * i / 4), cx + 5, cy - r * i / 4 + fonts.scale + 2);
       }
       for (let deg = 0; deg < 360; deg += 10) {
         const a = deg * D, long = deg % 30 === 0;
-        c.strokeStyle = long ? "#81b99c70" : "#6ccf8d30";
+        c.strokeStyle = long ? "#81b99c90" : "#6ccf8d45";
         line(
           c,
           cx + Math.sin(a) * (r - (long ? 6 : 3)),
@@ -7154,14 +7213,14 @@
           cx + Math.sin(a) * r,
           cy - Math.cos(a) * r
         );
-        if (long) {
-          c.font = "7px monospace";
-          c.fillStyle = "#83aa92";
-          c.textAlign = "center";
-          c.fillText(
+        if (long && (!compact || deg % 90 === 0)) {
+          c.font = fonts.scale + "px monospace";
+          c.fillStyle = "#9ac2a9";
+          scaleLabel(
             { 0: "N", 90: "E", 180: "S", 270: "W" }[deg] || String(deg).padStart(3, "0"),
             cx + Math.sin(a) * (r + 13),
-            cy - Math.cos(a) * (r + 13) + 3
+            cy - Math.cos(a) * (r + 13) + 3,
+            true
           );
         }
       }
@@ -7198,7 +7257,7 @@
       for (const t of targets) {
         const [x, y] = project(t.east, t.north), own = t.label === "AFL246", selected = t.label === radarSelected, color = own ? "#8ce4ff" : safetyLevels.get(t.label) === "danger" || safetyLevels.get(t.label) === "collision" ? "#ff8888" : safetyLevels.get(t.label) === "caution" ? "#f2ca75" : "#91cfaa";
         c.strokeStyle = own ? "#76d5ff60" : "#78b18b35";
-        c.lineWidth = 0.8;
+        c.lineWidth = 1;
         c.beginPath();
         t.trail.forEach(([e, n], i) => {
           const pt = project(e, n);
@@ -7215,7 +7274,7 @@
           t.north + Math.cos(t.heading * D) * vector2
         );
         c.strokeStyle = color;
-        c.lineWidth = selected ? 1.4 : 0.8;
+        c.lineWidth = selected ? 1.5 : 1;
         line(c, x, y, vx, vy);
         c.beginPath();
         c.arc(vx, vy, 1.4, 0, Math.PI * 2);
@@ -7256,7 +7315,7 @@
         }
       }
       c.restore();
-      const occupied = [], compact = w < 220, font = compact ? 8 : Math.max(8, Math.min(9, w / 38));
+      const occupied = [...scaleLabels], font = fonts.traffic;
       for (const { t, x, y, color } of visible.sort(
         (a, b) => Number(b.t.label === radarSelected) - Number(a.t.label === radarSelected)
       )) {
@@ -7302,24 +7361,19 @@
         c.textAlign = "left";
         c.fillStyle = color;
         c.fillText(t.label, chosen.x + 4, chosen.y + font + 2);
-        c.fillStyle = "#8eb6ad";
+        c.fillStyle = "#a1c8be";
         if (second) c.fillText(second, chosen.x + 4, chosen.y + font * 2 + 5);
       }
       c.textAlign = "center";
+      c.font = fonts.footer + "px monospace";
+      const radiusText = (lang !== "ru" ? lang === "it" ? "RAGGIO " : "RADIUS " : "РАДИУС ") + radarNm(radarRange) + " NM", ringsText = (lang !== "ru" ? lang === "it" ? "ANELLI " : "RINGS " : "ШАГ КОЛЕЦ ") + radarNm(radarRange / 4) + " NM", autoText = lang !== "ru" ? "AUTO" : "АВТО", footer = ringsText + " · " + autoText, split = c.measureText(footer).width > w - 10;
       c.fillStyle = "#a8c8da";
-      c.font = "9px monospace";
-      c.fillText(
-        (lang !== "ru" ? lang === "it" ? "RAGGIO " : "RADIUS " : "РАДИУС ") + radarNm(radarRange) + " NM",
-        cx,
-        h - 31
-      );
-      c.font = "8px monospace";
-      c.fillStyle = "#83aa92";
-      c.fillText(
-        (lang !== "ru" ? lang === "it" ? "ANELLI " : "RINGS " : "ШАГ КОЛЕЦ ") + radarNm(radarRange / 4) + " NM · " + (lang !== "ru" ? "AUTO" : "АВТО"),
-        cx,
-        h - 16
-      );
+      c.fillText(radiusText, cx, h - (split ? 34 : 31));
+      c.fillStyle = "#9ac2a9";
+      if (split) {
+        c.fillText(ringsText, cx, h - 21);
+        c.fillText(autoText, cx, h - 8);
+      } else c.fillText(footer, cx, h - 16);
       c.textAlign = "left";
       radarTargetDetails();
     }
