@@ -4290,7 +4290,7 @@ ${table}
       const row = node3("li");
       row.dataset.place = place2;
       const holder = node3("div", "", "podium-holder");
-      if (item2 && topVersion === 2) {
+      if (item2 && topVersion === 2 && !item2.legacy) {
         const current = topCard === place2;
         const name = node3("button", item2.nickname + " · LVL " + item2.level, "button text");
         name.type = "button";
@@ -4298,7 +4298,7 @@ ${table}
         name.addEventListener("click", () => {
           topCard = current ? -1 : place2;
           renderTop();
-          [...topNode.querySelectorAll(".podium button")][place2 - 1]?.focus();
+          topNode.querySelector(`.podium li[data-place="${place2}"] button`)?.focus();
         });
         const value = topMetric === "hours" ? item2.durationMs / 36e5 : topMetric === "xp" ? item2.xp : item2.completedFlights;
         holder.append(
@@ -4307,7 +4307,17 @@ ${table}
           node3("strong", hours.format(value)),
           node3("small", skyclubWords[locale()][topMetric])
         );
-      } else if (item2)
+      } else if (item2 && topVersion === 2)
+        holder.append(
+          node3("b", item2.nickname),
+          node3("span", item2.tier),
+          node3("strong", hours.format(item2.durationMs / 36e5) + " " + text.hoursUnit),
+          node3(
+            "small",
+            { ru: "Исторический топ", en: "Historical ranking", it: "Classifica storica" }[locale()]
+          )
+        );
+      else if (item2)
         holder.append(
           node3("b", item2.nickname),
           node3("span", item2.tier),
@@ -4357,7 +4367,7 @@ ${table}
     );
     topNode.replaceChildren(heading, filters, rows);
     const item = top[topCard - 1];
-    if (item) {
+    if (item && !item.legacy) {
       const card = node3("article", "", "now-card skyclub-card");
       card.append(
         node3("h4", item.nickname + " · LVL " + item.level),

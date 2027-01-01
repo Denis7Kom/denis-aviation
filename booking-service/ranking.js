@@ -23,7 +23,7 @@ export function publicEntry(profile, journeys) {
 
 // Top passengers: more hours first; equal hours, whoever reached them first; then the
 // account identifier so the order is always the same. Only public fields are returned.
-export function rankTop(entries, limit = TOP) {
+function orderedEntries(entries) {
   return entries
     .filter(
       (entry) =>
@@ -38,7 +38,11 @@ export function rankTop(entries, limit = TOP) {
         b.durationMs - a.durationMs ||
         (a.reachedAt ?? Infinity) - (b.reachedAt ?? Infinity) ||
         String(a.id).localeCompare(String(b.id)),
-    )
+    );
+}
+
+export function rankTop(entries, limit = TOP) {
+  return orderedEntries(entries)
     .slice(0, limit)
     .map(({ nickname, tier, durationMs }) => ({ nickname, tier, durationMs }));
 }
@@ -86,10 +90,93 @@ function metricsOf(journeys, now) {
   return { values, ...rank };
 }
 
-export async function skyclubRanking(store, search, now) {
+// The previous public podium is not empty just because the new statistics are opt-in.
+// The public projection is an upper bound on the historical score. Guard each candidate
+// against the current account state; only read historic journeys if new awards changed it.
+async function historicalHours(store, readCandidates) {
+  const candidates = orderedEntries(await readCandidates());
+  let ranked = [];
+  for (let offset = 0; offset < candidates.length; offset += TOP) {
+    const batch = candidates.slice(offset, offset + TOP);
+    if (ranked.length === TOP && batch[0].durationMs < ranked.at(-1).durationMs) break;
+    const guards = await store.getAll(
+      batch.flatMap(({ id }) => [
+        'topHidden/' + id,
+        'reservationUsers/' + id,
+        'reservationUsers/' + id + '/profile/current',
+      ]),
+    );
+    for (const [index, entry] of batch.entries()) {
+      const [hidden, owner, profile] = guards.slice(index * 3, index * 3 + 3);
+      if (
+        hidden ||
+        owner?.removing ||
+        !profile?.consent?.version ||
+        typeof profile.nickname !== 'string' ||
+        profile.nickname.trim() !== entry.nickname ||
+        profile.skyclubRanking === false
+      )
+        continue;
+      const totals = entry.values?.all;
+      if (
+        profile.skyclubRanking === true &&
+        totals?.prefix === 'all' &&
+        totals.hours === entry.durationMs &&
+        Number.isSafeInteger(entry.level) &&
+        typeof entry.status === 'string'
+      ) {
+        ranked.push({
+          ...entry,
+          public: {
+            nickname: entry.nickname,
+            tier: entry.status,
+            level: entry.level,
+            durationMs: totals.hours,
+            completedFlights: totals.flights,
+          },
+        });
+        continue;
+      }
+      // A new v2-only passenger has no historical hours. An unopened legacy wallet
+      // is represented by the existing legacy public projection until migration.
+      const wallet = await store.get(walletPath(entry.id));
+      if (wallet && !(wallet.legacyDurationMs > 0)) continue;
+      let legacy = entry;
+      if (wallet && wallet.legacyDurationMs !== entry.durationMs) {
+        const journeys = await store.listDocuments('reservationUsers/' + entry.id + '/journeys');
+        legacy = publicEntry(
+          profile,
+          journeys.filter(({ reward }) => !reward),
+        );
+        if (!legacy || legacy.durationMs > entry.durationMs) continue;
+      }
+      ranked.push({
+        ...legacy,
+        id: entry.id,
+        public: {
+          nickname: legacy.nickname,
+          tier: legacy.tier,
+          durationMs: legacy.durationMs,
+          legacy: true,
+        },
+      });
+    }
+    ranked = orderedEntries(ranked).slice(0, TOP);
+  }
+  return ranked.map(({ public: item }) => item);
+}
+
+export async function skyclubRanking(
+  store,
+  search,
+  now,
+  readCandidates = () => store.listDocuments('publicPassengers'),
+) {
   const period = search.get('period') ?? 'all';
   const metric = search.get('metric') ?? 'hours';
   if (!Object.hasOwn(periods, period) || !metrics.includes(metric)) throw new Error('invalid');
+  if (period === 'all' && metric === 'hours')
+    return { version: 2, period, metric, passengers: await historicalHours(store, readCandidates) };
   const prefix = scope(period, new Date(now).toISOString());
   const entries = await store.rankedDocuments(period + metric, prefix + ':', 3);
   const guards = entries.length

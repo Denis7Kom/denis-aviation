@@ -408,7 +408,7 @@ function renderTop() {
     const row = node('li');
     row.dataset.place = place;
     const holder = node('div', '', 'podium-holder');
-    if (item && topVersion === 2) {
+    if (item && topVersion === 2 && !item.legacy) {
       const current = topCard === place;
       const name = node('button', item.nickname + ' · LVL ' + item.level, 'button text');
       name.type = 'button';
@@ -416,7 +416,7 @@ function renderTop() {
       name.addEventListener('click', () => {
         topCard = current ? -1 : place;
         renderTop();
-        [...topNode.querySelectorAll('.podium button')][place - 1]?.focus();
+        topNode.querySelector(`.podium li[data-place="${place}"] button`)?.focus();
       });
       const value =
         topMetric === 'hours'
@@ -430,7 +430,17 @@ function renderTop() {
         node('strong', hours.format(value)),
         node('small', skyclubWords[locale()][topMetric]),
       );
-    } else if (item)
+    } else if (item && topVersion === 2)
+      holder.append(
+        node('b', item.nickname),
+        node('span', item.tier),
+        node('strong', hours.format(item.durationMs / 3_600_000) + ' ' + text.hoursUnit),
+        node(
+          'small',
+          { ru: 'Исторический топ', en: 'Historical ranking', it: 'Classifica storica' }[locale()],
+        ),
+      );
+    else if (item)
       holder.append(
         node('b', item.nickname),
         node('span', item.tier),
@@ -481,7 +491,7 @@ function renderTop() {
   );
   topNode.replaceChildren(heading, filters, rows);
   const item = top[topCard - 1];
-  if (item) {
+  if (item && !item.legacy) {
     const card = node('article', '', 'now-card skyclub-card');
     card.append(
       node('h4', item.nickname + ' · LVL ' + item.level),
