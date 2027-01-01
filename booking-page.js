@@ -4499,6 +4499,8 @@ ${table}
   var labels4 = {
     ru: {
       choose: "Выберите рейс",
+      chooseSeat: "Выберите место",
+      seatContinue: "Продолжить",
       buyFlight: "Купить билет",
       otherFlight: "Другой рейс",
       bookAnother: "Забронировать ещё рейс",
@@ -4545,6 +4547,8 @@ ${table}
     },
     en: {
       choose: "Choose a flight",
+      chooseSeat: "Choose a seat",
+      seatContinue: "Continue",
       buyFlight: "Book flight",
       otherFlight: "Change flight",
       bookAnother: "Book another flight",
@@ -4591,6 +4595,8 @@ ${table}
     },
     it: {
       choose: "Scegli un volo",
+      chooseSeat: "Scegli il posto",
+      seatContinue: "Continua",
       buyFlight: "Prenota il volo",
       otherFlight: "Cambia volo",
       bookAnother: "Prenota un altro volo",
@@ -4656,6 +4662,11 @@ ${table}
   var onwardNode = root.querySelector("[data-booking-onward]");
   var aboutNode = root.querySelector("[data-booking-about]");
   var mapNode = root.querySelector("[data-booking-map]");
+  var mobileLayout = matchMedia("(max-width: 700px)");
+  var seatSelection = root.querySelector("[data-seat-selection]");
+  var seatDescription = seatSelection.querySelector("[data-seat-description]");
+  var seatAmount = seatSelection.querySelector("[data-seat-price]");
+  var seatContinue = seatSelection.querySelector("[data-seat-continue]");
   var scheme = createSeatMap(mapNode, chooseSeat);
   var inputs = form.elements;
   var field2 = (name) => form.querySelector(`[data-ticket-field="${name}"]`);
@@ -4665,6 +4676,7 @@ ${table}
   var message = "loading";
   var busy = false;
   var seat = null;
+  var mobilePreviewed = false;
   var itinerary = null;
   var flights = [];
   var blockMinutes = 0;
@@ -4952,6 +4964,30 @@ ${table}
     loadCabin();
     render();
   }
+  function estimatedDraftPrice() {
+    return draftSkyMiles({
+      price: fare?.skyclubPrice,
+      seat,
+      minutes: skyclubMinutes,
+      statusDiscount: skyclubStatusDiscount,
+      adminDiscount: skyclubAdminDiscount
+    });
+  }
+  function renderSeatSelection(open) {
+    seatSelection.hidden = !mobileLayout.matches || !open || mapNode.hidden;
+    if (seatSelection.hidden) return;
+    const text = copy();
+    const description = seat ? seat.id + " · " + seatFacts(seat, locale()).cabin : text.chooseSeat;
+    const price2 = seat ? estimatedDraftPrice() : null;
+    const amount = price2 ? (price2.estimated && price2.base !== "0 SM" ? "≈ " : "") + price2.total : seat && fare ? new Intl.NumberFormat(locale(), { style: "currency", currency: "EUR" }).format(
+      fare.totalCents / 100
+    ) : seat && discount === 100 ? "0 €" : "";
+    if (seatDescription.textContent !== description) seatDescription.textContent = description;
+    if (seatAmount.textContent !== amount) seatAmount.textContent = amount;
+    seatAmount.hidden = !amount;
+    seatContinue.disabled = !seat || busy || uncertain;
+    if (seatContinue.textContent !== text.seatContinue) seatContinue.textContent = text.seatContinue;
+  }
   function renderDraft() {
     const text = copy();
     const money = new Intl.NumberFormat(locale(), {
@@ -4979,13 +5015,7 @@ ${table}
       milesNote.hidden = !insufficient;
       milesNote.textContent = insufficient ? words2.insufficient : "";
     }
-    const displayed = draftSkyMiles({
-      price: price2,
-      seat,
-      minutes: skyclubMinutes,
-      statusDiscount: skyclubStatusDiscount,
-      adminDiscount: skyclubAdminDiscount
-    });
+    const displayed = estimatedDraftPrice();
     const priceLabel = field2("total").parentElement.previousElementSibling;
     if (priceLabel)
       priceLabel.textContent = displayed ? words2.price : priceLabel.dataset[locale()] ?? "К оплате";
@@ -5068,8 +5098,11 @@ ${table}
         );
     }
     renderFlights();
-    form.hidden = !open || !seat;
+    if (!seat || selecting || activeTicket) mobilePreviewed = false;
+    else if (!mobileLayout.matches) mobilePreviewed = true;
+    form.hidden = !open || !seat || mobileLayout.matches && !mobilePreviewed;
     if (!form.hidden) renderDraft();
+    renderSeatSelection(open);
     statusText(owned && !busy ? "" : message);
     if (showOwn && passengerMap?.error && !busy) status.textContent = copy().cabinDown;
     if (selecting) {
@@ -5113,10 +5146,24 @@ ${table}
     statusText("");
     readFare(true);
     render();
+    if (mobileLayout.matches) return;
     if (first2) dropTicket(form);
-    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    form.scrollIntoView({ block: "nearest", behavior: calm ? "auto" : "smooth" });
+    form.scrollIntoView({ block: "nearest", behavior: still() ? "auto" : "smooth" });
   }
+  function continueSeat() {
+    if (!mobileLayout.matches || selectingFlight() || !seat || busy || uncertain || currentOwn())
+      return;
+    const first2 = !mobilePreviewed;
+    mobilePreviewed = true;
+    render();
+    if (form.hidden) return;
+    const target = account ? inputs.passenger.value.trim() ? next : inputs.passenger : login;
+    if (first2) dropTicket(form);
+    (target.disabled ? form : target).focus({ preventScroll: true });
+    target.scrollIntoView({ block: "center", behavior: still() ? "auto" : "smooth" });
+  }
+  seatContinue.addEventListener("click", continueSeat);
+  mobileLayout.addEventListener("change", render);
   async function api(path, data, user = account) {
     const headers = {};
     if (user) headers.authorization = "Bearer " + await user.getIdToken();

@@ -31,6 +31,8 @@ import { skyclubWords } from '../data/skyclub-words.js';
 const labels = {
   ru: {
     choose: 'Выберите рейс',
+    chooseSeat: 'Выберите место',
+    seatContinue: 'Продолжить',
     buyFlight: 'Купить билет',
     otherFlight: 'Другой рейс',
     bookAnother: 'Забронировать ещё рейс',
@@ -78,6 +80,8 @@ const labels = {
   },
   en: {
     choose: 'Choose a flight',
+    chooseSeat: 'Choose a seat',
+    seatContinue: 'Continue',
     buyFlight: 'Book flight',
     otherFlight: 'Change flight',
     bookAnother: 'Book another flight',
@@ -125,6 +129,8 @@ const labels = {
   },
   it: {
     choose: 'Scegli un volo',
+    chooseSeat: 'Scegli il posto',
+    seatContinue: 'Continua',
     buyFlight: 'Prenota il volo',
     otherFlight: 'Cambia volo',
     bookAnother: 'Prenota un altro volo',
@@ -194,6 +200,11 @@ const journeyNode = root.querySelector('[data-booking-journey]');
 const onwardNode = root.querySelector('[data-booking-onward]');
 const aboutNode = root.querySelector('[data-booking-about]');
 const mapNode = root.querySelector('[data-booking-map]');
+const mobileLayout = matchMedia('(max-width: 700px)');
+const seatSelection = root.querySelector('[data-seat-selection]');
+const seatDescription = seatSelection.querySelector('[data-seat-description]');
+const seatAmount = seatSelection.querySelector('[data-seat-price]');
+const seatContinue = seatSelection.querySelector('[data-seat-continue]');
 const scheme = createSeatMap(mapNode, chooseSeat);
 const inputs = form.elements;
 const field = (name) => form.querySelector(`[data-ticket-field="${name}"]`);
@@ -203,6 +214,7 @@ let generation = 0;
 let message = 'loading';
 let busy = false;
 let seat = null;
+let mobilePreviewed = false;
 let itinerary = null;
 let flights = []; // open for tickets now, the nearest first
 let blockMinutes = 0; // estimated, until the plan is filed
@@ -554,6 +566,38 @@ async function readTickets(id, read, requester) {
   render();
 }
 
+function estimatedDraftPrice() {
+  return draftSkyMiles({
+    price: fare?.skyclubPrice,
+    seat,
+    minutes: skyclubMinutes,
+    statusDiscount: skyclubStatusDiscount,
+    adminDiscount: skyclubAdminDiscount,
+  });
+}
+
+function renderSeatSelection(open) {
+  seatSelection.hidden = !mobileLayout.matches || !open || mapNode.hidden;
+  if (seatSelection.hidden) return;
+  const text = copy();
+  const description = seat ? seat.id + ' · ' + seatFacts(seat, locale()).cabin : text.chooseSeat;
+  const price = seat ? estimatedDraftPrice() : null;
+  const amount = price
+    ? (price.estimated && price.base !== '0 SM' ? '≈ ' : '') + price.total
+    : seat && fare
+      ? new Intl.NumberFormat(locale(), { style: 'currency', currency: 'EUR' }).format(
+          fare.totalCents / 100,
+        )
+      : seat && discount === 100
+        ? '0 €'
+        : '';
+  if (seatDescription.textContent !== description) seatDescription.textContent = description;
+  if (seatAmount.textContent !== amount) seatAmount.textContent = amount;
+  seatAmount.hidden = !amount;
+  seatContinue.disabled = !seat || busy || uncertain;
+  if (seatContinue.textContent !== text.seatContinue) seatContinue.textContent = text.seatContinue;
+}
+
 function renderDraft() {
   const text = copy();
   const money = new Intl.NumberFormat(locale(), {
@@ -581,13 +625,7 @@ function renderDraft() {
     milesNote.hidden = !insufficient;
     milesNote.textContent = insufficient ? words.insufficient : '';
   }
-  const displayed = draftSkyMiles({
-    price,
-    seat,
-    minutes: skyclubMinutes,
-    statusDiscount: skyclubStatusDiscount,
-    adminDiscount: skyclubAdminDiscount,
-  });
+  const displayed = estimatedDraftPrice();
   const priceLabel = field('total').parentElement.previousElementSibling;
   if (priceLabel)
     priceLabel.textContent = displayed ? words.price : (priceLabel.dataset[locale()] ?? 'К оплате');
@@ -721,8 +759,12 @@ function render() {
       );
   }
   renderFlights();
-  form.hidden = !open || !seat;
+  // Keep the draft closed on a phone until Continue, but retain it across Google sign-in.
+  if (!seat || selecting || activeTicket) mobilePreviewed = false;
+  else if (!mobileLayout.matches) mobilePreviewed = true;
+  form.hidden = !open || !seat || (mobileLayout.matches && !mobilePreviewed);
   if (!form.hidden) renderDraft();
+  renderSeatSelection(open);
   statusText(owned && !busy ? '' : message);
   if (showOwn && passengerMap?.error && !busy) status.textContent = copy().cabinDown;
   if (selecting) {
@@ -771,10 +813,26 @@ function chooseSeat(value) {
   statusText('');
   readFare(true);
   render();
+  if (mobileLayout.matches) return;
   if (first) dropTicket(form);
-  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  form.scrollIntoView({ block: 'nearest', behavior: calm ? 'auto' : 'smooth' });
+  form.scrollIntoView({ block: 'nearest', behavior: still() ? 'auto' : 'smooth' });
 }
+
+// The existing ticket/login/reserve action is reached explicitly; never jump on a seat tap.
+function continueSeat() {
+  if (!mobileLayout.matches || selectingFlight() || !seat || busy || uncertain || currentOwn())
+    return;
+  const first = !mobilePreviewed;
+  mobilePreviewed = true;
+  render();
+  if (form.hidden) return;
+  const target = account ? (inputs.passenger.value.trim() ? next : inputs.passenger) : login;
+  if (first) dropTicket(form);
+  (target.disabled ? form : target).focus({ preventScroll: true });
+  target.scrollIntoView({ block: 'center', behavior: still() ? 'auto' : 'smooth' });
+}
+seatContinue.addEventListener('click', continueSeat);
+mobileLayout.addEventListener('change', render);
 
 async function api(path, data, user = account) {
   const headers = {};
