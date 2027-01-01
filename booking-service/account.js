@@ -69,8 +69,7 @@ export async function reconcileTicket(
   reference,
   now = Date.now(),
   skyclub = false,
-  listedTicket,
-  scheduleRead,
+  { listedTicket, scheduleRead, onAttempt } = {},
 ) {
   const ticketPath = `reservationUsers/${uid}/tickets/${reference}`;
   const ticket = listedTicket ?? (await store.get(ticketPath));
@@ -80,6 +79,8 @@ export async function reconcileTicket(
   const flight = await store.get(flightPath);
   if (!eligibleFlight(ticket, flight, flown)) return false;
   const path = journeyPath(uid, flown);
+  // A concurrent credit can win even when our own transaction returns false.
+  onAttempt?.();
   const credited = await store.transaction(async (tx) => {
     const [existing, ownTicket, currentFlight, owner] = await tx.get(
       path,
@@ -199,11 +200,12 @@ export async function accountData(
   now = Date.now(),
   skyclub = false,
   dailySpin = false,
+  snapshot = {},
 ) {
   const root = `reservationUsers/${uid}`;
   if ((await store.get(root))?.removing) throw new Error('removing');
-  const tickets = await store.listDocuments(root + '/tickets');
-  const journeys = await store.listDocuments(root + '/journeys');
+  const tickets = snapshot.tickets ?? (await store.listDocuments(root + '/tickets'));
+  const journeys = snapshot.journeys ?? (await store.listDocuments(root + '/journeys'));
   const profile = await store.get(root + '/profile/current');
   const wallet = skyclub ? ((await store.get(walletPath(uid))) ?? openingWallet(journeys)) : null;
   const replays = journeys.length ? await recorded(store) : new Set();
@@ -259,13 +261,13 @@ export async function acceptPolicy(store, uid, version, now) {
   });
 }
 
-export async function reconcileAccount(store, uid, now = Date.now(), skyclub = false) {
+export async function reconcileAccount(store, uid, now = Date.now(), skyclub = false, snapshot) {
   const root = `reservationUsers/${uid}`;
   if ((await store.get(root))?.removing) throw new Error('removing');
   const tickets = await store.listDocuments(root + '/tickets');
   const journeys = await store.listDocuments(root + '/journeys');
   const recorded = new Set(journeys.flatMap((item) => [item.flight, item.reference]));
-  if (skyclub) await migrateWallet(store, uid);
+  let reusable = !(skyclub && (await migrateWallet(store, uid)));
   let credits = 0;
   let scheduleRead;
   for (const ticket of tickets)
@@ -273,17 +275,16 @@ export async function reconcileAccount(store, uid, now = Date.now(), skyclub = f
       ticket.status !== 'cancelled' &&
       !recorded.has(ticket.id) &&
       !recorded.has(ticket.reference) &&
-      (await reconcileTicket(
-        store,
-        uid,
-        ticket.reference,
-        now,
-        skyclub,
-        ticket,
-        ticket.scheduled ? (scheduleRead ??= store.get(SCHEDULE_PATH)) : undefined,
-      ))
+      (await reconcileTicket(store, uid, ticket.reference, now, skyclub, {
+        listedTicket: ticket,
+        scheduleRead: ticket.scheduled ? (scheduleRead ??= store.get(SCHEDULE_PATH)) : undefined,
+        onAttempt: () => {
+          reusable = false;
+        },
+      }))
     )
       credits++;
+  if (snapshot && reusable) Object.assign(snapshot, { tickets, journeys });
   return { credits };
 }
 

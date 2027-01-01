@@ -883,31 +883,12 @@ export function bookingApi({
       const refresh =
         pathname === '/account/reconcile' && searchParams.get('include') === 'account';
       if (pathname === '/account' || refresh) {
-        // Only this authenticated refresh can reuse its lists. Transactions always use Firestore.
-        let source = store;
-        let result;
-        if (refresh) {
-          const lists = new Map();
-          const root = 'reservationUsers/' + uid;
-          source = {
-            ...store,
-            async listDocuments(path) {
-              if (path !== root + '/tickets' && path !== root + '/journeys')
-                return store.listDocuments(path);
-              if (!lists.has(path)) lists.set(path, await store.listDocuments(path));
-              return lists.get(path);
-            },
-            async transaction(run) {
-              const changed = await store.transaction(run);
-              // Wallet migration and reconciliation return true on commit.
-              if (changed !== false) lists.clear();
-              return changed;
-            },
-          };
-          result = await reconcileAccount(source, uid, now(), skyclub);
-        }
+        const snapshot = {};
+        const result = refresh
+          ? await reconcileAccount(store, uid, now(), skyclub, snapshot)
+          : null;
         const [data, staff] = await Promise.all([
-          accountData(source, uid, now(), skyclubUI, dailySpin),
+          accountData(store, uid, now(), skyclubUI, dailySpin, snapshot),
           store.get(STAFF_PATH),
         ]);
         const coming = data.tickets.filter((item) => item.scheduled && item.status !== 'cancelled');

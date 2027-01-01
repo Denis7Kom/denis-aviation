@@ -105,6 +105,18 @@ const assert = require('node:assert/strict');
   assert.deepEqual(combined.data, { credits: 0, account: first.data });
   for (const name of ['tickets', 'journeys'])
     assert.equal(lists.filter((path) => path.endsWith('/' + name)).length, 1);
+  // Simulate a credit committed between the list and the transaction.
+  let stale = true;
+  store.listDocuments = async (path) => {
+    if (stale && path.endsWith('/journeys')) {
+      stale = false;
+      return [];
+    }
+    return originalList(path);
+  };
+  const concurrent = await call('/account/reconcile?include=account', 'alice', {});
+  store.listDocuments = originalList;
+  assert.deepEqual(concurrent.data, { credits: 0, account: first.data });
   assert.equal(first.data.summary.durationMs, end - start);
   assert.equal(first.data.summary.tier, 'Bronze');
   assert.equal(first.data.summary.completedFlights, 1);
