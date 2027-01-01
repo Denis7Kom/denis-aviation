@@ -34,6 +34,21 @@ const vm = require('node:vm');
     const first = stampAssets(markup, initial);
     await reviseWorker();
     const oldWorker = fs.readFileSync('sw.js', 'utf8');
+    // Formatting the generated revision object onto several lines must not
+    // freeze the cached stylesheet or change the semantic build hash.
+    const formattedWorker = oldWorker.replace(
+      /const ASSET_REVISIONS = (\{[^\n]*\});/,
+      (_, table) => `const ASSET_REVISIONS = ${JSON.stringify(JSON.parse(table), null, 2)};`,
+    );
+    assert.notEqual(formattedWorker, oldWorker, 'fixture actually expands the table');
+    fs.writeFileSync('sw.js', formattedWorker);
+    await reviseWorker();
+    assert.equal(
+      fs.readFileSync('sw.js', 'utf8'),
+      oldWorker,
+      'multiline revision table normalizes',
+    );
+
     const key = (html, file) => html.match(new RegExp(file.replace('.', '\\.') + '\\?v=[^"]+'))[0];
     const oldURL = key(first, 'booking-page.js');
     fs.appendFileSync('booking-page.js', '\n// changed contents at the same semantic version\n');

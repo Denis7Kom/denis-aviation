@@ -54,7 +54,7 @@ export async function reviseWorker({ check = false } = {}) {
   const content = source
     .replace(/const BUILD_REVISION = '[^']*';/, "const BUILD_REVISION = '';")
     .replace(/const RUNTIME_REVISION = '[^']*';/, "const RUNTIME_REVISION = '';")
-    .replace(/const ASSET_REVISIONS = [^\n]*;/, 'const ASSET_REVISIONS = {};');
+    .replace(/const ASSET_REVISIONS = \{[^}]*\}\s*;/, 'const ASSET_REVISIONS = {};');
   const inputs = [
     content,
     JSON.stringify(revisions),
