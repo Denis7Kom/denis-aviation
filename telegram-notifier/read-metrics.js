@@ -6,6 +6,7 @@ const categories = new Set([
   'request_recent',
   'request_page',
   'request_messages',
+  'request_events',
   'booking_settings',
   'booking_changes',
   'flight_schedule',
@@ -98,7 +99,9 @@ export async function withReadMetrics(lane, run, fetcher = fetch, emit = console
       emit(
         JSON.stringify({
           event: 'notifier_firestore_reads',
-          lane: lane === 'owner_requests' ? lane : 'notification_scan',
+          lane: ['owner_requests', 'request_event_shadow'].includes(lane)
+            ? lane
+            : 'notification_scan',
           status,
           total,
           byCategory,
