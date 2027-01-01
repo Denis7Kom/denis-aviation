@@ -302,8 +302,8 @@ function drawKey(
     list.append(item);
   }
   if (manifest || readOnly) return list;
-  // The special rows of Economy with what they cost.
-  for (const id of ['exit', 'front', 'quiet', 'last']) {
+  // The booking key only highlights paid seat attributes; the catalogue still explains the last-row icon.
+  for (const id of view ? ['exit', 'front', 'quiet', 'last'] : ['exit', 'front', 'quiet']) {
     const own = seats.filter(({ attributes }) => attributes.includes(id));
     if (!own.length) continue;
     const item = node('li');
