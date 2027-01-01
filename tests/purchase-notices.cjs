@@ -160,6 +160,83 @@ async function main() {
     for (const part of [sold, '/admin/', 'UTC']) assert.ok(mail.textContent.includes(part), part);
     assert.doesNotMatch(mail.textContent + mail.htmlContent, /Marco|Rossi|14C/);
   }
+  // The owner summary alone is Rome-first, including the UTC day when
+  // midnight or New Year differs. IANA Europe/Rome applies DST at the instant.
+  const summaryCases = [
+    [
+      '2027-01-01T18:00:00Z',
+      {
+        ru: '1 января 2027 г. в 19:00 (18:00 UTC)',
+        en: 'January 1, 2027 at 19:00 (18:00 UTC)',
+        it: '1 gennaio 2027 alle ore 19:00 (18:00 UTC)',
+      },
+    ],
+    [
+      '2027-07-01T18:00:00Z',
+      {
+        ru: '1 июля 2027 г. в 20:00 (18:00 UTC)',
+        en: 'July 1, 2027 at 20:00 (18:00 UTC)',
+        it: '1 luglio 2027 alle ore 20:00 (18:00 UTC)',
+      },
+    ],
+    [
+      '2027-01-01T23:30:00Z',
+      {
+        ru: '2 января 2027 г. в 00:30 (1 января 2027 г. в 23:30 UTC)',
+        en: 'January 2, 2027 at 00:30 (January 1, 2027 at 23:30 UTC)',
+        it: '2 gennaio 2027 alle ore 00:30 (1 gennaio 2027 alle ore 23:30 UTC)',
+      },
+    ],
+    [
+      '2027-07-01T22:30:00Z',
+      {
+        ru: '2 июля 2027 г. в 00:30 (1 июля 2027 г. в 22:30 UTC)',
+        en: 'July 2, 2027 at 00:30 (July 1, 2027 at 22:30 UTC)',
+        it: '2 luglio 2027 alle ore 00:30 (1 luglio 2027 alle ore 22:30 UTC)',
+      },
+    ],
+    [
+      '2026-12-31T23:30:00Z',
+      {
+        ru: '1 января 2027 г. в 00:30 (31 декабря 2026 г. в 23:30 UTC)',
+        en: 'January 1, 2027 at 00:30 (December 31, 2026 at 23:30 UTC)',
+        it: '1 gennaio 2027 alle ore 00:30 (31 dicembre 2026 alle ore 23:30 UTC)',
+      },
+    ],
+  ];
+  for (const [iso, expected] of summaryCases) {
+    const fixed = JSON.stringify({ ...summary, departsAt: Date.parse(iso) });
+    for (const [lang, time] of Object.entries(expected)) {
+      const content = noticeContent('purchase', fixed, lang);
+      assert.ok(content.body.includes(time), content.body);
+      assert.ok(letter('purchase', fixed, lang).textContent.includes(time));
+      assert.equal(content.url, 'https://denis7kom.github.io/denis-aviation/admin/');
+      assert.equal(content.pass, undefined);
+    }
+  }
+  // Fall back repeats the local hour, but the UTC timestamp disambiguates it.
+  for (const [iso, utc] of [
+    ['2027-10-31T00:30:00Z', '00:30'],
+    ['2027-10-31T01:30:00Z', '01:30'],
+  ]) {
+    const fixed = JSON.stringify({ ...summary, departsAt: Date.parse(iso) });
+    assert.ok(
+      noticeContent('purchase', fixed, 'ru').body.includes(
+        `31 октября 2027 г. в 02:30 (${utc} UTC)`,
+      ),
+    );
+  }
+  const ordinary = JSON.stringify({
+    ...JSON.parse(ticketDetail),
+    summary: false,
+    sold: 2,
+    departsAt: Date.parse('2027-01-01T18:00:00Z'),
+  });
+  assert.match(
+    noticeContent('purchase', ordinary, 'ru').body,
+    /Вылет: 1 января 2027 г. в 18:00 UTC\./,
+  );
+  assert.doesNotMatch(noticeContent('purchase', ordinary, 'ru').body, /19:00/);
   assert.equal(letter('ticket', ticketDetail, 'ru').subject, 'Ваш билет на рейс LIRF → UUEE');
 
   // Telegram: owner receives only the aggregate, passenger keeps the receipt.
@@ -178,6 +255,7 @@ async function main() {
   );
   assert.equal(sent.length, 2);
   assert.ok(owner.caption.includes('Куплено билетов: 2') && owner.photo.endsWith('/purchase.jpg'));
+  assert.ok(owner.caption.includes(noticeContent('purchase', detail, 'ru').body));
   assert.doesNotMatch(owner.caption, /Marco|Rossi|14C/);
   assert.ok(!passenger.caption.includes('Marco') && passenger.photo.endsWith('/ticket.jpg'));
 
@@ -219,6 +297,40 @@ async function main() {
   assert.ok(shown.pop()[1].body.includes('Куплено билетов: 0'));
   assert.equal(options.data.target, './admin/');
   assert.ok(options.image.endsWith('/assets/notices/purchase.jpg'));
+  // The actual service-worker push event must use the same local/UTC pair as
+  // Telegram/email in all three languages, not a second UTC-only formatter.
+  for (const [iso, expected] of summaryCases)
+    for (const [language, time] of Object.entries(expected)) {
+      show({
+        ...data,
+        language,
+        detail: JSON.stringify({ ...summary, departsAt: Date.parse(iso) }),
+      });
+      const [, notification] = shown.pop();
+      assert.ok(notification.body.includes(time), notification.body);
+      assert.equal(notification.data.target, './admin/');
+      assert.ok(notification.image.endsWith('/assets/notices/purchase.jpg'));
+    }
+  for (const [iso, utc] of [
+    ['2027-10-31T00:30:00Z', '00:30'],
+    ['2027-10-31T01:30:00Z', '01:30'],
+  ]) {
+    show({
+      ...data,
+      language: 'ru',
+      detail: JSON.stringify({ ...summary, departsAt: Date.parse(iso) }),
+    });
+    assert.ok(shown.pop()[1].body.includes(`31 октября 2027 г. в 02:30 (${utc} UTC)`));
+  }
+  show({ ...data, language: 'ru', detail: ordinary });
+  const [, individual] = shown.pop();
+  assert.ok(individual.body.includes('14C'));
+  assert.doesNotMatch(individual.body, /19:00|18:00 UTC/);
+  show({ ...data, kind: 'ticket', language: 'ru', detail: ticketDetail });
+  const [, receipt] = shown.pop();
+  assert.ok(receipt.body.includes('14C'));
+  assert.equal(receipt.data.target, './account/#tickets');
+  assert.doesNotMatch(receipt.body, /UTC/);
 
   // TCS-NOT-17: each kind has a picture of its own, and the push shows the same one.
   const common = { departure: 'LIRF', arrival: 'UUEE', callsign: 'KLM71', departsAt: now };
