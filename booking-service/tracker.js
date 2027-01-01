@@ -94,6 +94,19 @@ function parked(flight, since) {
   };
 }
 
+// A VATSIM takeoff label can mean a fast runway roll. A payment needs a sustained
+// height gain over the observed ground or a fast track away from both airports.
+function observedAirborne(phase, state, observation) {
+  if (!AIRBORNE.includes(phase)) return false;
+  const { data } = observation;
+  if (Number.isFinite(state.groundAltitude) && data.altitude - state.groundAltitude >= 350)
+    return true;
+  return (
+    distanceTo(data.departure, data) > NEAR_AIRPORT_NM &&
+    distanceTo(data.arrival, data) > NEAR_AIRPORT_NM
+  );
+}
+
 function begin(observation, id) {
   const { data, time } = observation;
   const phase = phaseFromFeed('unknown', {}, observation);
@@ -115,7 +128,7 @@ function begin(observation, id) {
     autoArrivalGate: '',
     arrivalStationary: false,
     blockOffAt: atGate ? 0 : time,
-    ...(AIRBORNE.includes(phase) ? { airborneObservedAt: time } : {}),
+    ...(observedAirborne(phase, {}, observation) ? { airborneObservedAt: time } : {}),
     blockOnAt: 0,
     // The start of a flight first seen while moving was missed.
     timingReliable: atGate,
@@ -197,9 +210,16 @@ function continues(flight, observation) {
   return flight.callsign === data.callsign && flight.departure === data.departure;
 }
 
-function sample(id, observation, stationarySince) {
+function sample(id, observation, stationarySince, phase, groundAltitude) {
   const { altitude } = observation.data;
-  return { id, altitude, time: observation.time, stationarySince };
+  const ground = ['gate', 'pushback', 'taxiOut'].includes(phase) ? altitude : groundAltitude;
+  return {
+    id,
+    altitude,
+    time: observation.time,
+    stationarySince,
+    ...(Number.isFinite(ground) ? { groundAltitude: ground } : {}),
+  };
 }
 
 // One step of the flight followed from the feed. Returns the next flight and the observer's
@@ -228,7 +248,8 @@ export function stepNetwork(flight, state, observation, now, allocateId) {
     const stationarySince = stationary ? known.stationarySince || time : 0;
     const moved = !['gate', 'unknown'].includes(phase);
     const { divertedFrom, ...kept } = flight;
-    const airborneObservedAt = flight.airborneObservedAt || (AIRBORNE.includes(phase) ? time : 0);
+    const airborneObservedAt =
+      flight.airborneObservedAt || (observedAirborne(phase, known, observation) ? time : 0);
     const next = {
       ...kept,
       ...diversion(flight, data.arrival),
@@ -254,7 +275,7 @@ export function stepNetwork(flight, state, observation, now, allocateId) {
         stationary && time - stationarySince >= PARKED_AFTER_MS
           ? parked(next, stationarySince)
           : next,
-      state: sample(flight.id, observation, stationarySince),
+      state: sample(flight.id, observation, stationarySince, phase, known.groundAltitude),
     };
   }
 
@@ -267,7 +288,7 @@ export function stepNetwork(flight, state, observation, now, allocateId) {
   const next = begin(observation, announced ? flight.id : allocateId());
   if (next && announced && flight.boardingClosed) next.boardingClosed = true;
   if (!next || (flight?.logon === data.logon && next.phase !== 'gate')) return { flight, state };
-  return { flight: next, state: sample(next.id, observation, 0) };
+  return { flight: next, state: sample(next.id, observation, 0, next.phase) };
 }
 
 // A published flight and the live flight are one record (DA-FR-191).

@@ -88,7 +88,7 @@ export async function reconcileTicket(store, uid, reference, now = Date.now(), s
       1,
       'collector',
     );
-    if (ownTicket.skyclubPrice) {
+    if (ownTicket.skyclubPrice || skyclub) {
       const [bound] = await tx.get('reservationFlights/' + ownTicket.id);
       if (bound?.replacing) throw new Error('cabinChanging');
     }

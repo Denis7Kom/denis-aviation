@@ -123,6 +123,10 @@ const { readFileSync } = require('node:fs');
       const flight = await run.at(minute, [[position, speed, altitude]]);
       assert.equal(flight.phase, phase, 'minute ' + minute);
       assert.equal(flight.status, 'active');
+      if (minute === 6)
+        assert.equal(flight.airborneObservedAt, undefined, 'fast runway roll is not proof');
+      if (minute >= 7)
+        assert.equal(flight.airborneObservedAt, seen(7), 'first confirmed climb stays immutable');
       assert.equal(
         phasePermitsBooking(flight, start + minute * MINUTE + MINUTE),
         ['gate', 'pushback'].includes(phase),

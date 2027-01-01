@@ -92,14 +92,7 @@ export async function changeSeatHold(tx, uid, ticket, now) {
 }
 
 export function flownEvidence(live, record) {
-  return [live, record].some(
-    (item) =>
-      item?.airborneObservedAt ||
-      item?.status === 'completed' ||
-      ['takeoff', 'climb', 'cruise', 'descent', 'approach', 'landing', 'taxiIn', 'parked'].includes(
-        item?.phase,
-      ),
-  );
+  return [live, record].some((item) => item?.airborneObservedAt || item?.status === 'completed');
 }
 
 // One wallet write per UID even when an automatic plan update touches several of their tickets.
