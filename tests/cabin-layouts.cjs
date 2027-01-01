@@ -16,13 +16,13 @@ const assert = require('node:assert/strict');
     ['B737-900', 'B738 B739 B38M B39M B3XM B752 B753', [212], 3],
     ['B777-200', 'B772 B77L MD11', [12, 56, 252], 10],
     ['B777-300', 'B773 B77W', [8, 48, 24, 156], 10],
-    ['B787', 'B788 B789 B78X', [8, 28, 28, 252], 8],
+    ['B787', 'B788 B789 B78X', [8, 28, 28, 252], 7],
     ['A320', 'A318 A319 A320 A19N A20N', [180], 3],
-    ['A321', 'A321 A21N', [16, 164], 4],
-    ['A330', 'A332 A333 A338 A339', [28, 28, 224], 8],
-    ['A350', 'A359 A35K', [8, 44, 32, 228], 9],
-    ['B747', 'B741 B742 B743 B744 B748 B74S', [8, 64, 40, 254], 13],
-    ['A380', 'A388', [14, 76, 56, 341], 17],
+    ['A321', 'A321 A21N', [16, 164], 3],
+    ['A330', 'A332 A333 A338 A339', [28, 28, 224], 7],
+    ['A350', 'A359 A35K', [8, 44, 32, 228], 8],
+    ['B747', 'B741 B742 B743 B744 B748 B74S', [8, 64, 40, 254], 12],
+    ['A380', 'A388', [14, 76, 56, 341], 15],
   ];
 
   for (const [family, codes, counts, toilets] of cases) {
@@ -48,7 +48,7 @@ const assert = require('node:assert/strict');
     const inRows = plan.flatMap(({ rows = [] }) => rows.flatMap(({ wc }) => wc)).filter(Boolean);
     assert.equal(
       inRooms.filter((kind) => kind === 'wc').length +
-        inRooms.filter((kind) => kind === 'wc2').length * 2 +
+        inRooms.filter((kind) => kind === 'wcWide').length +
         inRows.length,
       toilets,
       family + ': toilets',

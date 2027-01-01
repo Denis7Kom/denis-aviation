@@ -5,7 +5,6 @@ const seatFactors = {
   standard: 1,
   aisle: 1,
   quiet: 1.03,
-  window: 1.05,
   front: 1.1,
   exit: 1.1,
   extraLegroom: 1.2,

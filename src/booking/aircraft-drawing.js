@@ -121,7 +121,10 @@ export function drawDeck(source, { tall, width, close = false, measureOnly = fal
   let signs = '';
   const doors = [];
   const cell = (kind, l0, l1, [a0, a1]) =>
-    box('aircraft-room', 4, l0 + 3, l1 - 3, a0, a1) + icon(kind, (l0 + l1) / 2, (a0 + a1) / 2);
+    `<g data-room="${kind}">` +
+    box('aircraft-room', 4, l0 + 3, l1 - 3, a0, a1) +
+    icon(kind, (l0 + l1) / 2, (a0 + a1) / 2) +
+    '</g>';
 
   // A counter in the shape of a horseshoe, sofas along the walls.
   const drawBar = (l0, l1) => {
@@ -158,23 +161,10 @@ export function drawDeck(source, { tall, width, close = false, measureOnly = fal
       const fixtures = serviceClearance && item.door ? l + 22 * stretch : l;
       const doorway = serviceClearance ? (fixtures + l) / 2 : (l + next) / 2;
       const last = sides.at(-1);
-      if (left === 'wc2') {
-        const middle = (sides[0][0] - outer + sides[0][1]) / 2;
-        rooms +=
-          cell('wc', fixtures, next, [sides[0][0] - outer, middle + 1.5]) +
-          cell('wc', fixtures, next, [middle - 1.5, sides[0][1]]);
-      } else if (left) rooms += cell(left, fixtures, next, [sides[0][0] - outer, sides[0][1]]);
+      if (left) rooms += cell(left, fixtures, next, [sides[0][0] - outer, sides[0][1]]);
       if (right) rooms += cell(right, fixtures, next, [last[0], last[1] + outer]);
       if (centre === 'bar') rooms += drawBar(l, next);
-      else if (centre && wide) {
-        const [a0, a1] = sides[1];
-        const middle = (a0 + a1) / 2;
-        if (centre === 'wc2')
-          rooms +=
-            cell('wc', fixtures, next, [a0, middle + 1.5]) +
-            cell('wc', fixtures, next, [middle - 1.5, a1]);
-        else rooms += cell(centre, fixtures, next, [a0, a1]);
-      }
+      else if (centre && wide) rooms += cell(centre, fixtures, next, sides[1]);
       if (item.door) doors.push([doorway, 10]);
     } else {
       const pitch = (next - l) / item.rows.length;

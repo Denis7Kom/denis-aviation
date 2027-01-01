@@ -32,7 +32,6 @@ const labels = {
     upper: 'Верхний этаж',
     decks: 'Этаж самолёта',
     seats: { one: 'место', few: 'места', other: 'мест' },
-    byWindow: 'у окна',
     byExit: 'у выхода',
     front: 'первый ряд, больше места для ног',
     quiet: 'тихий ряд',
@@ -69,7 +68,6 @@ const labels = {
     upper: 'Upper deck',
     decks: 'Deck of the aircraft',
     seats: { one: 'seat', other: 'seats' },
-    byWindow: 'window',
     byExit: 'exit row',
     front: 'first row, more legroom',
     quiet: 'quiet row',
@@ -101,7 +99,6 @@ const labels = {
     upper: 'Ponte superiore',
     decks: 'Ponte dell’aereo',
     seats: { one: 'posto', other: 'posti' },
-    byWindow: 'finestrino',
     byExit: 'uscita',
     front: 'prima fila, più spazio per le gambe',
     quiet: 'fila tranquilla',
@@ -146,22 +143,18 @@ export function seatLegend(layout, locale) {
     const factors = seats.map(fareFactor);
     const count =
       seats.length + ' ' + (text.seats[plural.select(seats.length)] ?? text.seats.other);
-    const dearer = (id, words) => {
-      // A window by an exit costs as an exit; the last row is cheaper.
-      const own = seats.filter(
-        ({ attributes }) => attributes.includes(id) && !attributes.includes('last'),
-      );
-      const factor = Math.min(...own.map(fareFactor));
-      return own.length ? [words + ' ' + price([factor], locale)] : [];
-    };
     const economy = section.cabin === 'economy';
+    const exits = economy
+      ? seats.filter(
+          ({ attributes }) => attributes.includes('exit') && !attributes.includes('last'),
+        )
+      : [];
     return {
       kind: section.cabin,
       name: text.names[section.cabin],
-      about: [
-        count,
-        ...(economy ? [...dearer('window', text.byWindow), ...dearer('exit', text.byExit)] : []),
-      ].join(', '),
+      about: exits.length
+        ? count + ', ' + text.byExit + ' ' + price(exits.map(fareFactor), locale)
+        : count,
       price: economy ? text.ordinary : price(factors, locale),
     };
   });

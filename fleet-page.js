@@ -1409,7 +1409,7 @@
     let windows = "";
     let signs = "";
     const doors = [];
-    const cell = (kind, l0, l1, [a0, a1]) => box("aircraft-room", 4, l0 + 3, l1 - 3, a0, a1) + icon(kind, (l0 + l1) / 2, (a0 + a1) / 2);
+    const cell = (kind, l0, l1, [a0, a1]) => `<g data-room="${kind}">` + box("aircraft-room", 4, l0 + 3, l1 - 3, a0, a1) + icon(kind, (l0 + l1) / 2, (a0 + a1) / 2) + "</g>";
     const drawBar = (l0, l1) => {
       const middle = (l0 + l1) / 2;
       const r = (l1 - l0) * 0.3;
@@ -1442,19 +1442,10 @@
         const fixtures = serviceClearance && item.door ? l + 22 * stretch : l;
         const doorway = serviceClearance ? (fixtures + l) / 2 : (l + next) / 2;
         const last = sides.at(-1);
-        if (left === "wc2") {
-          const middle = (sides[0][0] - outer + sides[0][1]) / 2;
-          rooms += cell("wc", fixtures, next, [sides[0][0] - outer, middle + 1.5]) + cell("wc", fixtures, next, [middle - 1.5, sides[0][1]]);
-        } else if (left) rooms += cell(left, fixtures, next, [sides[0][0] - outer, sides[0][1]]);
+        if (left) rooms += cell(left, fixtures, next, [sides[0][0] - outer, sides[0][1]]);
         if (right) rooms += cell(right, fixtures, next, [last[0], last[1] + outer]);
         if (centre === "bar") rooms += drawBar(l, next);
-        else if (centre && wide) {
-          const [a0, a1] = sides[1];
-          const middle = (a0 + a1) / 2;
-          if (centre === "wc2")
-            rooms += cell("wc", fixtures, next, [a0, middle + 1.5]) + cell("wc", fixtures, next, [middle - 1.5, a1]);
-          else rooms += cell(centre, fixtures, next, [a0, a1]);
-        }
+        else if (centre && wide) rooms += cell(centre, fixtures, next, sides[1]);
         if (item.door) doors.push([doorway, 10]);
       } else {
         const pitch = (next - l) / item.rows.length;
@@ -1702,7 +1693,7 @@
         comfort(7, 10, wSeven),
         wall,
         economy(11, 20, y787),
-        room("wc", "wc2", "galley"),
+        room("wc", "wcWide", "galley"),
         economy(21, 29, y787),
         room("wc", "galley", "wc")
       ]
@@ -1719,7 +1710,7 @@
         comfort(9, 14, wSeven),
         wall,
         economy(15, 23, y787),
-        room("wc", "wc2", "wc"),
+        room("wc", "wcWide", "wc"),
         economy(24, 34, y787),
         room("galley", "galley", "wc")
       ]
@@ -1738,7 +1729,7 @@
         comfort(11, 15, wSeven),
         wall,
         economy(16, 27, y787),
-        room("wc", "wc2", "wc2"),
+        room("wc", "wcWide", "wc"),
         economy(28, 38, y787),
         room("galley", "galley", "wc")
       ]
@@ -1753,7 +1744,7 @@
         business(1, 6),
         room("wc", "galley", null),
         economy(8, 19, y330),
-        room("wc", "wc2", "wc"),
+        room("wc", "wcWide", "wc"),
         economy(20, 30, y330),
         room("wc", "galley", "wc")
       ]
@@ -1766,11 +1757,11 @@
       [
         room("wc", "galley", null),
         business(1, 5),
-        room("galley", "galley", null),
+        room("wc", "galley", null),
         comfort(7, 11, wSeven, { 11: "AC/*/HK" }),
         wall,
         economy(12, 22, y330),
-        room("wc", "wc2", "wc"),
+        room("wc", "wcWide", "wc"),
         economy(23, 35, y330),
         room("wc", "galley", "wc")
       ]
@@ -1787,7 +1778,7 @@
         business(3, 10),
         room("wc", "galley", null),
         economy(12, 23, yWide),
-        room("wc", "wc2", "wc"),
+        room("wc", "wcWide", "wc"),
         economy(24, 32, yWide),
         room("wc", "galley", "wc")
       ]
@@ -1808,7 +1799,7 @@
         comfort(17, 19, wEight),
         wall,
         economy(20, 27, yWide),
-        room("wc", "wc2", "wc"),
+        room("wc", "wcWide", "wc"),
         economy(28, 36, yWide),
         room("wc", "galley", "wc")
       ]
@@ -1825,7 +1816,7 @@
         comfort(9, 11, wEight),
         wall,
         economy(12, 23, yWide),
-        room("wc", "wc2", null),
+        room("wc", "wcWide", null),
         economy(24, 30, yWide),
         room("wc", "galley", "wc")
       ]
@@ -1842,7 +1833,7 @@
         business(5, 11, six),
         room("wc", "galley", null),
         economy(13, 22, yWide),
-        room("wc", "wc2", null),
+        room("wc", "wcWide", null),
         economy(23, 29, yWide),
         room("galley", "galley", "wc")
       ]
@@ -2020,7 +2011,7 @@
             part2("business", 1, 4, "AB/EF"),
             wall2,
             part2("economy", 6, 33, "ABC/DEF", { 8: "BC/DE", 21: "BC/DE" }),
-            room2("wc2", null, "wc", true)
+            room2("wcWide", null, "wc", true)
           ]
         }
       ]
@@ -2042,7 +2033,7 @@
             part2("comfort", 20, 23, "AC/DEG/HK"),
             wall2,
             part2("economy", 30, 41, "AC/DEFG/HK"),
-            room2("wc", "wc2", "wc", true),
+            room2("wc", "wcWide", "wc", true),
             part2("economy", 42, 58, "AC/DEFG/HK", { 57: "/DEFG/", 58: "/DEFG/" }),
             room2("wc", "galley", "wc", true)
           ]
@@ -2068,7 +2059,7 @@
             part2("comfort", 20, 23, "AC/DEFG/HK"),
             wall2,
             part2("economy", 30, 35, "ABC/DFG/HJK"),
-            room2("wc", "wc2", "wc", true),
+            room2("wc", "wcWide", "wc", true),
             part2("economy", 40, 60, "ABC/DFG/HJK", { 40: "ABC//HJK", 59: "/DFG/", 60: "/DFG/" }),
             room2("wc", "galley", "wc", true)
           ]
@@ -2092,7 +2083,7 @@
             part2("comfort", 11, 14, "AC/DEG/HK"),
             wall2,
             part2("economy", 17, 29, "ABC/DFG/HJK"),
-            room2("wc", "wc2", "wc", true),
+            room2("wc", "wcWide", "wc", true),
             part2("economy", 30, 45, "ABC/DFG/HJK", { 30: "ABC//HJK", 45: "/DFG/" }),
             room2("wc", "galley", "wc", true)
           ]
@@ -2184,7 +2175,7 @@
               48: "/DEFG/",
               49: "/DEFG/"
             }),
-            room2("wc", "wc2", "wc", true)
+            room2("wc", "wcWide", "wc", true)
           ]
         },
         {
@@ -2215,7 +2206,7 @@
             part2("economy", 67, 77, "ABC/DEFG/HJK", { 67: "ABC//HJK" }),
             room2(null, "galley", null, true),
             part2("economy", 78, 88, "ABC/DEFG/HJK", { 86: "/DEFG/", 87: "/DEFG/", 88: "/DEFG/" }),
-            room2("wc", "wc2", "wc", true)
+            room2("wc", "wcWide", "wc", true)
           ]
         },
         {
@@ -2228,7 +2219,7 @@
             room2(null, "galley", null, true),
             part2("business", 16, 26, "A/DG/K", { 16: "A//K", 17: "A//K", 26: "A//K" }),
             room2(null, "bar", null),
-            room2("wc", "wc2", "wc", true)
+            room2("wc", "wcWide", "wc", true)
           ]
         }
       ]
@@ -2335,7 +2326,6 @@
     standard: 1,
     aisle: 1,
     quiet: 1.03,
-    window: 1.05,
     front: 1.1,
     exit: 1.1,
     extraLegroom: 1.2
@@ -2370,7 +2360,6 @@
       upper: "Верхний этаж",
       decks: "Этаж самолёта",
       seats: { one: "место", few: "места", other: "мест" },
-      byWindow: "у окна",
       byExit: "у выхода",
       front: "первый ряд, больше места для ног",
       quiet: "тихий ряд",
@@ -2407,7 +2396,6 @@
       upper: "Upper deck",
       decks: "Deck of the aircraft",
       seats: { one: "seat", other: "seats" },
-      byWindow: "window",
       byExit: "exit row",
       front: "first row, more legroom",
       quiet: "quiet row",
@@ -2439,7 +2427,6 @@
       upper: "Ponte superiore",
       decks: "Ponte dell’aereo",
       seats: { one: "posto", other: "posti" },
-      byWindow: "finestrino",
       byExit: "uscita",
       front: "prima fila, più spazio per le gambe",
       quiet: "fila tranquilla",
@@ -2473,21 +2460,14 @@
       const seats = seatsOf({ sections: [section] });
       const factors = seats.map(fareFactor);
       const count = seats.length + " " + (text.seats[plural.select(seats.length)] ?? text.seats.other);
-      const dearer = (id, words) => {
-        const own = seats.filter(
-          ({ attributes: attributes2 }) => attributes2.includes(id) && !attributes2.includes("last")
-        );
-        const factor = Math.min(...own.map(fareFactor));
-        return own.length ? [words + " " + price([factor], locale2)] : [];
-      };
       const economy2 = section.cabin === "economy";
+      const exits = economy2 ? seats.filter(
+        ({ attributes: attributes2 }) => attributes2.includes("exit") && !attributes2.includes("last")
+      ) : [];
       return {
         kind: section.cabin,
         name: text.names[section.cabin],
-        about: [
-          count,
-          ...economy2 ? [...dearer("window", text.byWindow), ...dearer("exit", text.byExit)] : []
-        ].join(", "),
+        about: exits.length ? count + ", " + text.byExit + " " + price(exits.map(fareFactor), locale2) : count,
         price: economy2 ? text.ordinary : price(factors, locale2)
       };
     });
