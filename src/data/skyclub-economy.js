@@ -53,11 +53,18 @@ export function skyclubReward(durationMs) {
   };
 }
 
-export function skyclubSeatPrice(seat, plannedMinutes, discountPercent) {
+export function skyclubSeatPrice(seat, plannedMinutes, discountPercent, adminDiscountPercent = 0) {
   if (!Number.isInteger(plannedMinutes) || plannedMinutes < 1 || plannedMinutes > 1440)
     throw new RangeError('plannedMinutes');
   if (!skyclubStatuses.some((status) => status.discountPercent === discountPercent))
     throw new RangeError('discountPercent');
+  if (
+    !Number.isInteger(adminDiscountPercent) ||
+    adminDiscountPercent < 0 ||
+    adminDiscountPercent > 100
+  )
+    throw new RangeError('adminDiscountPercent');
+  const effectiveDiscountPercent = Math.min(100, discountPercent + adminDiscountPercent);
   if (!Object.hasOwn(cabins, seat.cabin)) throw new RangeError('cabin');
   const candidates = [
     cabins[seat.cabin],
@@ -80,7 +87,8 @@ export function skyclubSeatPrice(seat, plannedMinutes, discountPercent) {
     tariff,
     plannedMinutes,
     discountPercent,
+    ...(adminDiscountPercent ? { adminDiscountPercent, effectiveDiscountPercent } : {}),
     baseSm: numerator / MINUTES_PER_HOUR,
-    sm: Math.round((numerator * (100 - discountPercent)) / (MINUTES_PER_HOUR * 100)),
+    sm: Math.round((numerator * (100 - effectiveDiscountPercent)) / (MINUTES_PER_HOUR * 100)),
   };
 }

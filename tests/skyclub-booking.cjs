@@ -149,6 +149,10 @@ const { bookingWorld } = require('./helpers/booking-world.cjs');
   const swapped = world();
   Object.assign(swapped.env, w.env);
   const later = await swapped.publish();
+  assert.equal(
+    (await swapped.call('/admin/settings', 'owner', { skyclubDiscountPercent: 20 })).status,
+    200,
+  );
   swapped.rows.set(walletPath('passenger'), {
     sm: 900,
     reservedSm: 0,
@@ -162,10 +166,16 @@ const { bookingWorld } = require('./helpers/booking-world.cjs');
     skyclubQuote: offered.data.skyclubQuote,
   });
   assert.equal(sale.status, 200);
+  assert.equal(
+    (await swapped.call('/admin/settings', 'owner', { skyclubDiscountPercent: 0 })).status,
+    200,
+  );
   const replacement = await swapped.admin('save', { ...later, aircraft: 'B736', confirmed: 1 });
   assert.equal(replacement.status, 200, JSON.stringify(replacement));
   const [next] = await swapped.valid('passenger');
   assert.equal(next.replaces, sale.data.reference);
+  assert.equal(next.skyclubPrice.adminDiscountPercent, 20);
+  assert.equal(next.skyclubPrice.effectiveDiscountPercent, 25);
   assert.ok(next.skyclubOffer.refundedSm > 0);
   assert.equal((await swapped.store.get(walletPath('passenger'))).reservedSm, next.skyclubPrice.sm);
   const large = world();

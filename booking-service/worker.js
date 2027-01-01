@@ -82,6 +82,7 @@ import { readTrack, recordTrack, recorded } from './flight-track.js';
 import { departureGate } from '../src/flight-lifecycle/gate.js';
 import {
   discountOf,
+  skyclubDiscountOf,
   flightManual,
   manifest,
   manifestOverview,
@@ -429,7 +430,16 @@ async function reserve(store, uid, input, now, filedMinutes, redemption, legacyC
     };
     if (!redemption && input.skyclubQuote !== undefined) throw new BookingError('closed');
     const mileage = redemption
-      ? await reserveSkyMiles(tx, uid, ticket, seat, sale, input, now())
+      ? await reserveSkyMiles(
+          tx,
+          uid,
+          ticket,
+          seat,
+          sale,
+          input,
+          now(),
+          skyclubDiscountOf(settings),
+        )
       : [];
     const writes = [
       ...mileage,
@@ -527,7 +537,12 @@ async function changeSkyClubSeat(store, uid, input, now, redemption) {
       throw new BookingError('taken');
     const prior = ticket.skyclubPrice;
     const price = {
-      ...skyclubSeatPrice(seat, prior.plannedMinutes, prior.discountPercent),
+      ...skyclubSeatPrice(
+        seat,
+        prior.plannedMinutes,
+        prior.discountPercent,
+        prior.adminDiscountPercent ?? 0,
+      ),
       durationSource: prior.durationSource,
     };
     const quote = priceToken(price, ticket.reference, seat.id, prior.sm, ticket.seat);
@@ -644,7 +659,12 @@ export function bookingApi({
           itinerary,
           ...cabinSeats(seats, hidden, true),
           discountPercent: discountOf(settings),
-          ...(redemption ? { skyclubMinutes: sale.plannedMinutes ?? sale.minutes } : {}),
+          ...(redemption
+            ? {
+                skyclubMinutes: sale.plannedMinutes ?? sale.minutes,
+                skyclubAdminDiscountPercent: skyclubDiscountOf(settings),
+              }
+            : {}),
           ...(sale.estimated ? { estimatedMinutes: sale.minutes } : {}),
           flights: choice(sale, live, flights, now(), ready),
         };
@@ -969,8 +989,13 @@ export function bookingApi({
         return response(result);
       }
       if (pathname === '/admin/settings') {
-        if (request.method === 'GET')
-          return response({ discountPercent: discountOf(await store.get(settingsPath)) });
+        if (request.method === 'GET') {
+          const settings = await store.get(settingsPath);
+          return response({
+            discountPercent: discountOf(settings),
+            skyclubDiscountPercent: skyclubDiscountOf(settings),
+          });
+        }
         const result = await saveSettings(store, uid, await body(request), now());
         if (!result) throw new BookingError('invalid', 400);
         availability.clear();
@@ -1121,7 +1146,13 @@ export function bookingApi({
         if (taken) throw new BookingError('taken');
         const legacy = fare(sale, seat, settings);
         if (!redemption) return response(legacy);
-        const { price, availableSm } = await redemptionQuote(store, uid, seat, sale);
+        const { price, availableSm } = await redemptionQuote(
+          store,
+          uid,
+          seat,
+          sale,
+          skyclubDiscountOf(settings),
+        );
         return response({
           ...legacy,
           skyclubPrice: price,

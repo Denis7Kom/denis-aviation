@@ -2221,11 +2221,14 @@ ${table}
     extraLegroom: "extraLegroom",
     exit: "exit"
   };
-  function skyclubSeatPrice(seat2, plannedMinutes, discountPercent) {
+  function skyclubSeatPrice(seat2, plannedMinutes, discountPercent, adminDiscountPercent = 0) {
     if (!Number.isInteger(plannedMinutes) || plannedMinutes < 1 || plannedMinutes > 1440)
       throw new RangeError("plannedMinutes");
     if (!skyclubStatuses.some((status2) => status2.discountPercent === discountPercent))
       throw new RangeError("discountPercent");
+    if (!Number.isInteger(adminDiscountPercent) || adminDiscountPercent < 0 || adminDiscountPercent > 100)
+      throw new RangeError("adminDiscountPercent");
+    const effectiveDiscountPercent = Math.min(100, discountPercent + adminDiscountPercent);
     if (!Object.hasOwn(cabins, seat2.cabin)) throw new RangeError("cabin");
     const candidates = [
       cabins[seat2.cabin],
@@ -2246,8 +2249,9 @@ ${table}
       tariff,
       plannedMinutes,
       discountPercent,
+      ...adminDiscountPercent ? { adminDiscountPercent, effectiveDiscountPercent } : {},
       baseSm: numerator / MINUTES_PER_HOUR,
-      sm: Math.round(numerator * (100 - discountPercent) / (MINUTES_PER_HOUR * 100))
+      sm: Math.round(numerator * (100 - effectiveDiscountPercent) / (MINUTES_PER_HOUR * 100))
     };
   }
 
@@ -3110,7 +3114,7 @@ ${table}
     element.setAttribute("aria-hidden", "true");
     return element;
   }
-  function drawLegend(layout2, locale2, minutes = 0, discount2 = 0, catalogue = false) {
+  function drawLegend(layout2, locale2, minutes = 0, discount2 = 0, catalogue = false, adminDiscount = 0) {
     const list = node("ul", "seat-legend");
     for (const [index, { kind, name, about, price: cost }] of seatLegend(
       layout2,
@@ -3118,7 +3122,7 @@ ${table}
       catalogue
     ).entries()) {
       const sold = minutes ? seatsOf({ sections: [layout2.sections[index]] }) : [];
-      const amounts = sold.map((seat2) => skyclubSeatPrice(seat2, minutes, discount2).sm);
+      const amounts = sold.map((seat2) => skyclubSeatPrice(seat2, minutes, discount2, adminDiscount).sm);
       const low = amounts.length ? Math.min(...amounts) : 0;
       const high = amounts.length ? Math.max(...amounts) : 0;
       const item = node("li");
@@ -3142,7 +3146,7 @@ ${table}
   var WAVE = 1e3;
   var FOLD = { duration: 380, easing: "ease-in-out" };
   var ownPlace = { ru: "Ваше место", en: "Your seat", it: "Il tuo posto" };
-  function drawKey(layout2, locale2, manifest, view, readOnly, minutes = 0, discount2 = 0) {
+  function drawKey(layout2, locale2, manifest, view, readOnly, minutes = 0, discount2 = 0, adminDiscount = 0) {
     const text = labels2[locale2];
     const rooms = new Set(layout2.decks.flatMap(({ plan }) => plan.flatMap(({ room: room3 }) => room3 ?? [])));
     const seats = seatsOf(layout2);
@@ -3180,7 +3184,9 @@ ${table}
         badge.setAttribute("aria-hidden", "true");
         badge.innerHTML = `<svg viewBox="0 0 9.4 9.6">${seatMark(id)}</svg>`;
       }
-      const amount = view ? "" : minutes ? Math.min(...own.map((seat2) => skyclubSeatPrice(seat2, minutes, discount2).sm)) + " SM" : price([Math.min(...own.map(fareFactor))], locale2);
+      const amount = view ? "" : minutes ? Math.min(
+        ...own.map((seat2) => skyclubSeatPrice(seat2, minutes, discount2, adminDiscount).sm)
+      ) + " SM" : price([Math.min(...own.map(fareFactor))], locale2);
       item.append(badge, node("span", "", [text.marks[id], amount].filter(Boolean).join(" ")));
       list.append(item);
     }
@@ -3223,6 +3229,7 @@ ${table}
     let deck = "";
     let minutes = 0;
     let discount2 = 0;
+    let adminDiscount = 0;
     let bubble = null;
     let shownSeat = null;
     let viewport = null;
@@ -3274,7 +3281,9 @@ ${table}
         button.dataset.seatDetails = [text.seat + " " + seat2.id, facts.cabin, facts.place].filter(Boolean).join(", ");
         button.dataset.about = [
           button.dataset.seatDetails,
-          ...!manifest && !readOnly && !view ? [minutes ? skyclubSeatPrice(seat2, minutes, discount2).sm + " SM" : facts.price] : []
+          ...!manifest && !readOnly && !view ? [
+            minutes ? skyclubSeatPrice(seat2, minutes, discount2, adminDiscount).sm + " SM" : facts.price
+          ] : []
         ].filter(Boolean).join(", ");
         return button;
       });
@@ -3497,11 +3506,12 @@ ${table}
         drawAircraft();
       },
       // Seats are drawn again only for another aircraft or language.
-      show(nextLayout, nextTaken, nextChosen, nextLocale, flight = "", cabinView = false, plannedMinutes = 0, statusDiscount = 0) {
-        const state = nextLayout ? nextLayout.family + nextLayout.version + nextLayout.engines + nextLocale + cabinView + plannedMinutes + ":" + statusDiscount : "";
+      show(nextLayout, nextTaken, nextChosen, nextLocale, flight = "", cabinView = false, plannedMinutes = 0, statusDiscount = 0, ownerDiscount = 0) {
+        const state = nextLayout ? nextLayout.family + nextLayout.version + nextLayout.engines + nextLocale + cabinView + plannedMinutes + ":" + statusDiscount + ":" + ownerDiscount : "";
         readOnly = cabinView;
         minutes = plannedMinutes;
         discount2 = statusDiscount;
+        adminDiscount = ownerDiscount;
         root2.toggleAttribute("data-cabin-view", readOnly);
         const moved = nextChosen && nextChosen !== chosen;
         layout2 = nextLayout;
@@ -3529,9 +3539,12 @@ ${table}
           viewport.setAttribute("role", "region");
           viewport.setAttribute("aria-label", labels2[locale2].scheme);
           if (!manifest && !readOnly)
-            root2.append(drawLegend(layout2, locale2, minutes, discount2, view));
+            root2.append(drawLegend(layout2, locale2, minutes, discount2, view, adminDiscount));
           if (layout2.decks.length > 1) root2.append(drawDecks());
-          root2.append(viewport, drawKey(layout2, locale2, manifest, view, readOnly, minutes, discount2));
+          root2.append(
+            viewport,
+            drawKey(layout2, locale2, manifest, view, readOnly, minutes, discount2, adminDiscount)
+          );
           const busy2 = manifest && layout2.decks.find((item) => deckSeats(item).some(({ id }) => taken2.has(id)));
           showDeck((own || busy2 || layout2.decks[0]).deck);
           if (!manifest && !readOnly && flight !== waved && !still()) wave();
@@ -4446,6 +4459,7 @@ ${table}
   var taken = /* @__PURE__ */ new Map();
   var fare = null;
   var skyclubMinutes = 0;
+  var skyclubAdminDiscount = 0;
   var topVersion = 0;
   var topPeriod = "all";
   var topMetric = "hours";
@@ -4815,7 +4829,8 @@ ${table}
           itinerary?.id,
           false,
           skyclubMinutes,
-          fare?.skyclubPrice?.discountPercent ?? 0
+          fare?.skyclubPrice?.discountPercent ?? 0,
+          fare?.skyclubPrice ? fare.skyclubPrice.adminDiscountPercent ?? 0 : skyclubAdminDiscount
         );
     }
     renderFlights();
@@ -4884,6 +4899,7 @@ ${table}
     flights = Array.isArray(data.flights) ? data.flights : [];
     blockMinutes = data.estimatedMinutes ?? 0;
     skyclubMinutes = data.skyclubMinutes ?? 0;
+    skyclubAdminDiscount = data.skyclubAdminDiscountPercent ?? 0;
     taken = new Map(data.taken.map((id2) => [id2, data.passengers?.[id2] ?? ""]));
     discount = data.discountPercent ?? 100;
     if (seat && taken.has(seat.id)) seat = null;

@@ -176,6 +176,8 @@ requestAnimationFrame(async () => {
       check(map && cabin.querySelector('.seat-legend').textContent.includes('SM'), 'v2 booking shows SkyMiles');
       const mileagePrices = [...cabin.querySelectorAll('.seat-legend .seat-price-sm')];
       check(mileagePrices.length > 0 && mileagePrices.every(node => getComputedStyle(node).color === 'rgb(165, 237, 192)'), 'mileage prices are green');
+      map.show(layout, new Map(), '', locale, 'DK6', false, 60, 30, 20);
+      check(cabin.querySelector('.seat-legend').textContent.includes('150 SM'), 'seat map adds 30% status and 20% owner discount');
       check(at('11A').dataset.about.endsWith(' SM'), 'booking tooltip shows SkyMiles');
       map.show(layout, new Map(), '', locale, 'DK6');
       check(/[%×]/.test(cabin.querySelector('.seat-key').textContent), 'legacy booking retains fare hints');

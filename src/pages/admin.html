@@ -915,9 +915,32 @@
         </p>
         <form data-admin-discount-form hidden novalidate>
           <label>
-            <span data-en="Discount, %" data-it="Sconto, %">Скидка, %</span>
+            <span data-en="Legacy discount, %" data-it="Sconto precedente, %"
+              >Старая скидка (EUR), %</span
+            >
             <input name="discountPercent" type="number" min="0" max="100" step="5" required />
           </label>
+          <label data-admin-skyclub-discount hidden>
+            <span data-en="Additional SkyMiles discount, %" data-it="Sconto SkyMiles aggiuntivo, %"
+              >Дополнительная скидка SkyMiles, %</span
+            >
+            <input
+              name="skyclubDiscountPercent"
+              type="number"
+              min="0"
+              max="100"
+              step="1"
+              disabled
+              required
+            />
+            <small
+              data-en="Added to the status discount, up to 100%. Previously issued tickets keep their terms."
+              data-it="Si somma allo sconto di status, fino al 100%. I biglietti già emessi mantengono le condizioni."
+            >
+              Суммируется со скидкой статуса, максимум 100%. Выданные билеты сохраняют условия.
+            </small>
+          </label>
+
           <button
             class="button primary"
             type="submit"

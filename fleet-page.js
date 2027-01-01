@@ -1242,11 +1242,14 @@
     extraLegroom: "extraLegroom",
     exit: "exit"
   };
-  function skyclubSeatPrice(seat, plannedMinutes, discountPercent) {
+  function skyclubSeatPrice(seat, plannedMinutes, discountPercent, adminDiscountPercent = 0) {
     if (!Number.isInteger(plannedMinutes) || plannedMinutes < 1 || plannedMinutes > 1440)
       throw new RangeError("plannedMinutes");
     if (!skyclubStatuses.some((status) => status.discountPercent === discountPercent))
       throw new RangeError("discountPercent");
+    if (!Number.isInteger(adminDiscountPercent) || adminDiscountPercent < 0 || adminDiscountPercent > 100)
+      throw new RangeError("adminDiscountPercent");
+    const effectiveDiscountPercent = Math.min(100, discountPercent + adminDiscountPercent);
     if (!Object.hasOwn(cabins, seat.cabin)) throw new RangeError("cabin");
     const candidates = [
       cabins[seat.cabin],
@@ -1267,8 +1270,9 @@
       tariff,
       plannedMinutes,
       discountPercent,
+      ...adminDiscountPercent ? { adminDiscountPercent, effectiveDiscountPercent } : {},
       baseSm: numerator / MINUTES_PER_HOUR,
-      sm: Math.round(numerator * (100 - discountPercent) / (MINUTES_PER_HOUR * 100))
+      sm: Math.round(numerator * (100 - effectiveDiscountPercent) / (MINUTES_PER_HOUR * 100))
     };
   }
 
@@ -2523,7 +2527,7 @@
     element3.setAttribute("aria-hidden", "true");
     return element3;
   }
-  function drawLegend(layout, locale2, minutes = 0, discount = 0, catalogue = false) {
+  function drawLegend(layout, locale2, minutes = 0, discount = 0, catalogue = false, adminDiscount = 0) {
     const list2 = node("ul", "seat-legend");
     for (const [index, { kind, name, about, price: cost }] of seatLegend(
       layout,
@@ -2531,7 +2535,7 @@
       catalogue
     ).entries()) {
       const sold = minutes ? seatsOf({ sections: [layout.sections[index]] }) : [];
-      const amounts = sold.map((seat) => skyclubSeatPrice(seat, minutes, discount).sm);
+      const amounts = sold.map((seat) => skyclubSeatPrice(seat, minutes, discount, adminDiscount).sm);
       const low = amounts.length ? Math.min(...amounts) : 0;
       const high = amounts.length ? Math.max(...amounts) : 0;
       const item = node("li");
@@ -2555,7 +2559,7 @@
   var WAVE = 1e3;
   var FOLD = { duration: 380, easing: "ease-in-out" };
   var ownPlace = { ru: "Ваше место", en: "Your seat", it: "Il tuo posto" };
-  function drawKey(layout, locale2, manifest, view, readOnly, minutes = 0, discount = 0) {
+  function drawKey(layout, locale2, manifest, view, readOnly, minutes = 0, discount = 0, adminDiscount = 0) {
     const text = labels[locale2];
     const rooms = new Set(layout.decks.flatMap(({ plan }) => plan.flatMap(({ room: room3 }) => room3 ?? [])));
     const seats = seatsOf(layout);
@@ -2593,7 +2597,9 @@
         badge.setAttribute("aria-hidden", "true");
         badge.innerHTML = `<svg viewBox="0 0 9.4 9.6">${seatMark(id)}</svg>`;
       }
-      const amount = view ? "" : minutes ? Math.min(...own.map((seat) => skyclubSeatPrice(seat, minutes, discount).sm)) + " SM" : price([Math.min(...own.map(fareFactor))], locale2);
+      const amount = view ? "" : minutes ? Math.min(
+        ...own.map((seat) => skyclubSeatPrice(seat, minutes, discount, adminDiscount).sm)
+      ) + " SM" : price([Math.min(...own.map(fareFactor))], locale2);
       item.append(badge, node("span", "", [text.marks[id], amount].filter(Boolean).join(" ")));
       list2.append(item);
     }
@@ -2636,6 +2642,7 @@
     let deck = "";
     let minutes = 0;
     let discount = 0;
+    let adminDiscount = 0;
     let bubble = null;
     let shownSeat = null;
     let viewport = null;
@@ -2687,7 +2694,9 @@
         button.dataset.seatDetails = [text.seat + " " + seat.id, facts.cabin, facts.place].filter(Boolean).join(", ");
         button.dataset.about = [
           button.dataset.seatDetails,
-          ...!manifest && !readOnly && !view ? [minutes ? skyclubSeatPrice(seat, minutes, discount).sm + " SM" : facts.price] : []
+          ...!manifest && !readOnly && !view ? [
+            minutes ? skyclubSeatPrice(seat, minutes, discount, adminDiscount).sm + " SM" : facts.price
+          ] : []
         ].filter(Boolean).join(", ");
         return button;
       });
@@ -2910,11 +2919,12 @@
         drawAircraft();
       },
       // Seats are drawn again only for another aircraft or language.
-      show(nextLayout, nextTaken, nextChosen, nextLocale, flight = "", cabinView = false, plannedMinutes = 0, statusDiscount = 0) {
-        const state = nextLayout ? nextLayout.family + nextLayout.version + nextLayout.engines + nextLocale + cabinView + plannedMinutes + ":" + statusDiscount : "";
+      show(nextLayout, nextTaken, nextChosen, nextLocale, flight = "", cabinView = false, plannedMinutes = 0, statusDiscount = 0, ownerDiscount = 0) {
+        const state = nextLayout ? nextLayout.family + nextLayout.version + nextLayout.engines + nextLocale + cabinView + plannedMinutes + ":" + statusDiscount + ":" + ownerDiscount : "";
         readOnly = cabinView;
         minutes = plannedMinutes;
         discount = statusDiscount;
+        adminDiscount = ownerDiscount;
         root3.toggleAttribute("data-cabin-view", readOnly);
         const moved = nextChosen && nextChosen !== chosen2;
         layout = nextLayout;
@@ -2942,9 +2952,12 @@
           viewport.setAttribute("role", "region");
           viewport.setAttribute("aria-label", labels[locale2].scheme);
           if (!manifest && !readOnly)
-            root3.append(drawLegend(layout, locale2, minutes, discount, view));
+            root3.append(drawLegend(layout, locale2, minutes, discount, view, adminDiscount));
           if (layout.decks.length > 1) root3.append(drawDecks());
-          root3.append(viewport, drawKey(layout, locale2, manifest, view, readOnly, minutes, discount));
+          root3.append(
+            viewport,
+            drawKey(layout, locale2, manifest, view, readOnly, minutes, discount, adminDiscount)
+          );
           const busy = manifest && layout.decks.find((item) => deckSeats(item).some(({ id }) => taken.has(id)));
           showDeck((own || busy || layout.decks[0]).deck);
           if (!manifest && !readOnly && flight !== waved && !still()) wave();
