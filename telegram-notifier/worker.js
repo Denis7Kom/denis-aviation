@@ -3,6 +3,7 @@ import { emailReady, handleEmailChannel, sendPendingEmail } from './email.js';
 import { handleForget } from './forget.js';
 import { handleSaleTopic } from './sale-notices.js';
 import { measureQuery, withReadMetrics } from './read-metrics.js';
+import { runRequestEventShadow } from './request-events.js';
 import { escapeHtml, noticeContent } from './notice-text.js';
 import {
   handleTelegramLink,
@@ -269,6 +270,14 @@ export default {
     );
   },
   async scheduled(_event, env, ctx) {
+    // Independent observation lane; no delivery promise waits on it. Absent flag means
+    // no extra OAuth, Firestore, D1 or metric work. Never surface event IDs in errors.
+    if (env.REQUEST_EVENT_SCAN_SHADOW === 'true')
+      ctx.waitUntil(
+        withReadMetrics('request_event_shadow', (fetcher) =>
+          runRequestEventShadow(env, googleToken, fetcher),
+        ).catch(() => undefined),
+      );
     if (env.TELEGRAM_BOT_TOKEN?.trim() || env.TELEGRAM_CHAT_ID?.trim()) {
       ctx.waitUntil(withReadMetrics('owner_requests', (fetcher) => run(env, fetcher)));
     }
