@@ -24,3 +24,5 @@ Standalone concise seat characteristics on the draft ticket use sentence case in
 The draft uses the shared SkyMiles formula as a visible estimate until the server supplies a current quote. The combined discount (capped at 100%) is displayed next to any reduced whole-mile total and the crossed-out original; issued tickets show their stored effective discount. Rapid choices request only the final seat quote, and the same primary action retries a failed check without booking (#642).
 
 At the stacked-ticket phone breakpoint, select and compare seats without scrolling the page or building the draft. The sticky cabin summary shows the selected seat, class and visible price; its single Continue action opens the existing draft and focuses the required field or action. Google sign-in retains the open draft, and the desktop ticket behavior is unchanged (#645).
+
+Ordinary same-page schedule links reuse the loaded controller/configuration and retain the flight/journey URL and Back/Forward. Native links still work before startup or with modifier keys/new tabs. A generation-scoped availability request ignores old selections instead of serially waiting for them (#648).
