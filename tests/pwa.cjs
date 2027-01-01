@@ -131,13 +131,16 @@ vm.runInNewContext(readFileSync('sw.js', 'utf8'), {
   );
   assert(app, 'fleet references the app bundle');
   const appPath = './' + app[1];
+  const runtimeRevision = readFileSync('index.html', 'utf8').match(
+    /data-runtime-revision="([^"]+)"/,
+  )[1];
   for (const [loader, resource] of [
     ['page-shell.js', 'palette'],
     ['request-status.js', 'profile-ticket'],
   ]) {
     const key = readFileSync(loader, 'utf8').match(new RegExp(resource + '\\.js\\?v=\\d+'));
     assert(
-      key && entries.has(resolve('./' + key[0])),
+      key && entries.has(resolve('./' + key[0] + '&r=' + runtimeRevision)),
       resource + ': lazy loader and precache keys agree',
     );
   }
@@ -216,8 +219,12 @@ vm.runInNewContext(readFileSync('sw.js', 'utf8'), {
   // TCS-PWA-01: the requests page opens without a network and without the words after «?».
   const requests = { ...navigation, url: resolve('./requests.html?request=private') };
   assert.equal((await handle(requests)).body, 'cached ./requests.html');
-  for (const src of ['requests.js?v=505', 'requests.css?v=505'])
-    assert(entries.has(resolve(src)), `Missing offline resource ${src}`);
+  for (const src of ['requests.js', 'requests.css', 'glass.js', 'glass.css']) {
+    const link = readFileSync('requests.html', 'utf8').match(
+      new RegExp(src.replace('.', '\\.') + '\\?v=[^"]+'),
+    )[0];
+    assert(entries.has(resolve(link)), `Missing offline resource ${link}`);
+  }
   // TCS-PWA-02: a weak network. The saved page opens first, the late answer is kept.
   offline = false;
   slow = true;

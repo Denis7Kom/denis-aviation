@@ -62,7 +62,8 @@ let ticketReady;
 function loadTicket() {
   ticketReady ??= new Promise((resolve, reject) => {
     const script = document.createElement('script');
-    script.src = document.body.dataset.siteRoot + 'profile-ticket.js?v=565';
+    const revision = document.body.dataset.runtimeRevision;
+    script.src = document.body.dataset.siteRoot + 'profile-ticket.js?v=565' + (revision ? '&r=' + revision : '');
     script.addEventListener('load', resolve);
     script.addEventListener('error', reject);
     document.head.append(script);

@@ -1,4 +1,5 @@
 import { readFile, writeFile } from 'node:fs/promises';
+import { reviseWorker } from './asset-revisions.mjs';
 import { buildPages } from './build-pages.mjs';
 import { createHash } from 'node:crypto';
 import { semverPattern } from './semver-engine.mjs';
@@ -18,7 +19,7 @@ let sw = await readFile('sw.js', 'utf8');
 sw = replaceOne(
   sw,
   /const CACHE_NAME = `\$\{CACHE_PREFIX\}[^\x60]+`;/g,
-  `const CACHE_NAME = \`\${CACHE_PREFIX}release-${version}\`;`,
+  `const CACHE_NAME = \`\${CACHE_PREFIX}release-${version}-\${BUILD_REVISION}\`;`,
   'sw.js',
 );
 pkg.version = version;
@@ -36,3 +37,4 @@ for (const [file, content] of [
   ['tests/fixtures/refactor-contract.json', await json(fixture)],
 ])
   await writeFile(file, content);
+await reviseWorker();

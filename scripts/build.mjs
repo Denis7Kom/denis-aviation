@@ -1,12 +1,12 @@
 import { basename, dirname } from 'node:path';
 import { build } from 'esbuild';
+import { reviseWorker } from './asset-revisions.mjs';
 import { buildPages } from './build-pages.mjs';
 import { routes } from '../src/pages/routes.mjs';
 import { cp, mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
 
 const checking = process.argv.includes('--check');
 const { version } = JSON.parse(await readFile('package.json', 'utf8'));
-await buildPages({ version, check: checking });
 const options = {
   outdir: '.',
   bundle: true,
@@ -81,6 +81,8 @@ for (const [file, text] of outputs) {
     await writeFile(file, text);
   }
 }
+await buildPages({ version, check: checking });
+await reviseWorker({ check: checking });
 if (checking) console.log('PASS: browser bundles match the source modules.');
 
 if (!checking && process.env.WORKERS_CI === '1') {
