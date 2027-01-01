@@ -338,6 +338,11 @@ requestAnimationFrame(async () => {
       const visibleKeys = [...key.querySelectorAll('li')].filter(item=>item.getBoundingClientRect().width);
       check(visibleKeys.length>=8 && key.textContent.includes('SM'),'all seat key labels and exact SkyMiles prices present');
       check(key.scrollWidth<=key.clientWidth+1,'compact key stays inside its card');
+      const lastRow = {ru:'Последний ряд', en:'Last row', it:'Ultima fila'}[locale];
+      check(!key.textContent.includes(lastRow), 'last row is not listed as a booking price option');
+      check(catalogue.querySelector('.seat-key').textContent.includes(lastRow), 'catalogue still explains the last row');
+      const lastSeat = cabin.querySelector('.seat[data-row="last"]');
+      check(lastSeat && lastSeat.getAttribute('aria-label').toLowerCase().includes(lastRow.toLowerCase()), 'last row remains identified on the seat');
       const keyPrices = [...key.querySelectorAll('.seat-key-price')];
       check(keyPrices.length >= 3, 'special row amounts are present');
       for (const price of keyPrices) {
