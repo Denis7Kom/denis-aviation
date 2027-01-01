@@ -3,7 +3,7 @@ const { readFileSync, readdirSync, statSync } = require('node:fs');
 const vm = require('node:vm');
 const { memoryD1 } = require('./helpers/memory-d1.cjs');
 
-// DA-FR-310, 311 / TCS-NOT-16, 17: the owner hears of every ticket; every notice has its picture.
+// DA-FR-310, 311 / TCS-NOT-16, 17: one owner summary before departure; every notice has its picture.
 async function main() {
   const { scanFlight } = await import('../telegram-notifier/flight-notices.js');
   const { runBrowserPush } = await import('../telegram-notifier/browser-push.js');
@@ -16,7 +16,11 @@ async function main() {
   const planned = 'aaaaaaaa-2222-3333-4444-555555555555';
 
   const wrap = (value) =>
-    typeof value === 'number' ? { integerValue: String(value) } : { stringValue: value };
+    typeof value === 'number'
+      ? { integerValue: String(value) }
+      : typeof value === 'boolean'
+        ? { booleanValue: value }
+        : { stringValue: value };
   const fields = (data) =>
     Object.fromEntries(Object.entries(data).map(([key, value]) => [key, wrap(value)]));
   const scheduled = (id, status, hours) => ({
@@ -43,18 +47,26 @@ async function main() {
       ...{ confirmedAt: now, departsAt: now + 48 * HOUR, ...more },
     });
   const asked = [];
+  let live = null;
   const firestore = async (url, options) => {
     const { pathname } = new URL(url);
     if (pathname.endsWith('/flightSchedule/current')) return Response.json({ fields: schedule });
+    if (pathname.endsWith('/liveFlight/current') && live)
+      return Response.json({ fields: fields(live) });
     if (pathname.endsWith(':runQuery')) {
       const { from, where } = JSON.parse(options.body).structuredQuery;
       const list = where?.fieldFilter?.value.arrayValue?.values;
       if (from[0].collectionId !== 'reservationBookings' || !list) return Response.json([]);
       asked.push(list.map(({ stringValue }) => stringValue));
       return Response.json(
-        [...tickets.values()].map(({ uid, reference, flight }) => ({
-          document: { name: 'x/reservationBookings/' + reference, fields: fields({ uid, flight }) },
-        })),
+        [...tickets.values()]
+          .filter(({ flight }) => list.some(({ stringValue }) => stringValue === flight))
+          .map(({ uid, reference, flight, cancelled = false }) => ({
+            document: {
+              name: 'x/reservationBookings/' + reference,
+              fields: fields({ uid, flight, cancelled }),
+            },
+          })),
       );
     }
     const ticket = tickets.get(pathname.split('/tickets/')[1]);
@@ -72,9 +84,20 @@ async function main() {
   // A flight of the schedule, two days before departure, with no flight on now.
   buy('marco', 'b-1');
   buy('lena', 'b-old', { confirmedAt: now - 30 * HOUR, seat: '15C' });
+  buy('marco', 'b-cancelled', { cancelled: true, status: 'cancelled' });
   await scanFlight(db, 'token', firestore, now);
   await scanFlight(db, 'token', firestore, now + 300_000);
   assert.deepEqual(asked[0], [planned], 'a draft sells nothing');
+  const tables = ['browser_delivery', 'telegram_delivery', 'email_delivery'];
+  for (const table of tables)
+    assert.equal(queue(table, 'purchase').length, 0, 'no per-purchase notices');
+  const departure = now + 48 * HOUR;
+  const before = departure - 30 * 60_000;
+  await scanFlight(db, 'token', firestore, before - 1);
+  for (const table of tables)
+    assert.equal(queue(table, 'purchase').length, 0, 'not earlier than 30 minutes');
+  await scanFlight(db, 'token', firestore, before);
+  await scanFlight(db, 'token', firestore, before + 300_000);
   for (const [table, address, owner] of [
     ['browser_delivery', 'token', 'tok-owner'],
     ['telegram_delivery', 'uid', '@owner'],
@@ -82,8 +105,8 @@ async function main() {
   ])
     assert.deepEqual(
       queue(table, 'purchase').map((row) => [row[address], row.request_id]),
-      [[owner, 'b-1']],
-      `${table}: once, only the owner, no old ticket`,
+      [[owner, planned]],
+      `${table}: once per flight, only the owner`,
     );
   // DA-FR-149: the passenger does not wait until the flight is on.
   assert.deepEqual(
@@ -92,26 +115,30 @@ async function main() {
   );
 
   const [{ detail }] = queue('email_delivery', 'purchase');
+  const [{ detail: ticketDetail }] = queue('email_delivery', 'ticket');
+  const summary = JSON.parse(detail);
+  assert.deepEqual(summary, {
+    summary: true,
+    departure: 'LIRF',
+    arrival: 'UUEE',
+    callsign: '',
+    departsAt: departure,
+    sold: 2,
+    generatedAt: before,
+  });
   for (const [language, title, sold] of [
-    ['ru', 'Куплен билет: LIRF → UUEE', 'Продано билетов на рейс: 2.'],
-    ['en', 'Ticket bought: LIRF → UUEE', 'Tickets sold for the flight: 2.'],
-    ['it', 'Biglietto acquistato: LIRF → UUEE', 'Biglietti venduti per il volo: 2.'],
+    ['ru', 'Сводка билетов: LIRF → UUEE', 'Куплено билетов: 2'],
+    ['en', 'Ticket summary: LIRF → UUEE', 'Tickets bought: 2'],
+    ['it', 'Riepilogo biglietti: LIRF → UUEE', 'Biglietti acquistati: 2'],
   ]) {
     const mail = letter('purchase', detail, language);
     assert.equal(mail.subject, title);
-    for (const part of ['Marco <Rossi>', '14C', sold, '/admin/'])
-      assert.ok(mail.textContent.includes(part), part);
-    assert.ok(
-      mail.htmlContent.includes('Marco &lt;Rossi&gt;') && !/<Rossi>/.test(mail.htmlContent),
-    );
+    for (const part of [sold, '/admin/', 'UTC']) assert.ok(mail.textContent.includes(part), part);
+    assert.doesNotMatch(mail.textContent + mail.htmlContent, /Marco|Rossi|14C/);
   }
-  assert.equal(
-    letter('ticket', detail, 'ru').subject,
-    'Ваш билет на рейс LIRF → UUEE',
-    'no callsign yet',
-  );
+  assert.equal(letter('ticket', ticketDetail, 'ru').subject, 'Ваш билет на рейс LIRF → UUEE');
 
-  // Telegram: the owner's chat gets the name, the passenger's chat does not.
+  // Telegram: owner receives only the aggregate, passenger keeps the receipt.
   const sent = [];
   const telegram = async (url, options) => {
     if (/Webhook(Info)?$/.test(url)) return Response.json({ ok: true, result: { url: '' } });
@@ -126,7 +153,8 @@ async function main() {
     sent.find(({ chat_id }) => chat_id === chat),
   );
   assert.equal(sent.length, 2);
-  assert.ok(owner.caption.includes('Marco &lt;Rossi&gt;') && owner.photo.endsWith('/purchase.jpg'));
+  assert.ok(owner.caption.includes('Куплено билетов: 2') && owner.photo.endsWith('/purchase.jpg'));
+  assert.doesNotMatch(owner.caption, /Marco|Rossi|14C/);
   assert.ok(!passenger.caption.includes('Marco') && passenger.photo.endsWith('/ticket.jpg'));
 
   // Push: no name leaves for the push service; the browser shows the picture and the seat.
@@ -156,8 +184,15 @@ async function main() {
     listeners.push({ data: { json: () => ({ data: message }) }, waitUntil: () => {} });
   show(data);
   const [[title, options]] = shown.splice(0);
-  assert.equal(title, 'Denis Aviation · Куплен билет');
-  assert.equal(options.body, 'LIRF → UUEE, место 14C, продано билетов: 2');
+  assert.equal(title, 'Denis Aviation · Сводка билетов');
+  assert.ok(
+    options.body.includes('LIRF → UUEE') &&
+      options.body.includes('Куплено билетов: 2') &&
+      options.body.includes('UTC'),
+  );
+  assert.doesNotMatch(options.body, /14C|Marco/);
+  show({ ...data, detail: JSON.stringify({ ...JSON.parse(data.detail), sold: 0 }) });
+  assert.ok(shown.pop()[1].body.includes('Куплено билетов: 0'));
   assert.equal(options.data.target, './admin/');
   assert.ok(options.image.endsWith('/assets/notices/purchase.jpg'));
 
@@ -166,7 +201,7 @@ async function main() {
   const seat = { seat: '14C', cabin: 'economy', passenger: 'M', reference: 'b-1' };
   const change = { ...common, ...seat, from: 'A320', to: 'A321', beforeSeat: '1A' };
   const kinds = {
-    ticket: detail,
+    ticket: ticketDetail,
     purchase: detail,
     registration: JSON.stringify({ ...common, gate: 'B4' }),
     gate: 'departure|KLM71|B14|B12',
@@ -221,40 +256,99 @@ async function main() {
     await readPurchasePolicy('token', async () => new Response(null, { status: 503 })),
     { enabled: null, since: 0 },
   );
-  const tables = ['browser_delivery', 'telegram_delivery', 'email_delivery'];
-  // Queue a purchase before disabling; it has not yet been delivered by any channel.
-  buy('marco', 'b-pending', { confirmedAt: now + 120_000 });
+  // Clear delivered owner queues, then exercise the preference with a new due flight.
+  for (const table of tables) sqlite.prepare(`DELETE FROM ${table} WHERE kind = 'purchase'`).run();
+  const second = 'bbbbbbbb-2222-3333-4444-555555555555';
+  const empty = 'cccccccc-2222-3333-4444-555555555555';
+  const filed = 'dddddddd-2222-3333-4444-555555555555';
+  schedule.flights.arrayValue.values.push(scheduled(second, 'published', 0.4));
+  buy('marco', 'b-replaced', {
+    flight: second,
+    confirmedAt: now + 100_000,
+    cancelled: true,
+    status: 'cancelled',
+  });
+  buy('marco', 'b-pending', { flight: second, confirmedAt: now + 120_000, replaces: 'b-replaced' });
   await scanFlight(db, 'token', firestore, now + 180_000);
-  for (const table of tables)
-    assert.ok(queue(table, 'purchase').some((row) => row.request_id === 'b-pending'));
-  buy('marco', 'b-off', { confirmedAt: now + 240_000 });
+  for (const table of tables) {
+    const row = queue(table, 'purchase').find((row) => row.request_id === second);
+    assert.equal(
+      JSON.parse(row.detail).sold,
+      1,
+      'a reissued seat counts once, cancelled original is excluded',
+    );
+    assert.ok(
+      !queue(table, 'ticket').some((row) => row.request_id === 'b-pending'),
+      'replacement notification is not a new receipt',
+    );
+  }
+  buy('marco', 'b-off', { flight: second, confirmedAt: now + 240_000 });
   await scanFlight(db, 'token', firestore, now + 300_000, policy);
   for (const table of tables) {
-    assert.equal(queue(table, 'purchase').length, 0, 'pending owner purchase removed');
+    assert.equal(queue(table, 'purchase').length, 0, 'pending owner summary removed');
     assert.ok(
       queue(table, 'ticket').some((row) => row.request_id === 'b-off'),
       'passenger receipt still queued',
     );
   }
-  buy('marco', 'b-between', { confirmedAt: now + 310_000 });
-  buy('marco', 'b-on', { confirmedAt: now + 410_000 });
+  // Old individual purchase queue from a prior deployment: purge even when enabled.
+  sqlite
+    .prepare(
+      "INSERT INTO telegram_delivery(uid,request_id,kind,detail) VALUES ('@owner','legacy','purchase','{}')",
+    )
+    .run();
+  schedule.flights.arrayValue.values.push(scheduled(empty, 'published', 0.45));
   await scanFlight(db, 'token', firestore, now + 420_000, { enabled: true, since: now + 400_000 });
   for (const table of tables) {
+    const rows = queue(table, 'purchase');
     assert.deepEqual(
-      queue(table, 'purchase').map((row) => row.request_id),
-      ['b-on'],
+      rows.map((row) => row.request_id),
+      [empty],
+      'zero-count summary, no replay of second or legacy message',
     );
-    assert.ok(queue(table, 'ticket').some((row) => row.request_id === 'b-between'));
+    assert.equal(JSON.parse(rows[0].detail).sold, 0);
   }
-  buy('marco', 'b-unknown', { confirmedAt: now + 390_000 });
+  // A change of departure after a summary never creates a second notice for its ID.
+  schedule.flights.arrayValue.values = schedule.flights.arrayValue.values.map((row) =>
+    row.mapValue.fields.id.stringValue === empty ? scheduled(empty, 'published', 0.5) : row,
+  );
+  await scanFlight(db, 'token', firestore, now + 450_000, { enabled: true, since: now + 400_000 });
+  assert.equal(queue('telegram_delivery', 'purchase').length, 1);
+  live = {
+    id: filed,
+    status: 'planned',
+    phase: 'unknown',
+    departure: 'LIRF',
+    arrival: 'UUEE',
+    callsign: 'SIM1',
+    aircraft: 'A320',
+    departsAt: now + 1500_000,
+    telemetryTime: now + 450_000,
+  };
+  buy('marco', 'b-filed', { flight: filed, confirmedAt: now + 450_000, departsAt: now + 1500_000 });
   await scanFlight(db, 'token', firestore, now + 450_000, { enabled: null, since: 0 });
   assert.deepEqual(
     queue('telegram_delivery', 'purchase').map((row) => row.request_id),
-    ['b-on'],
-    'unknown setting does not enqueue a purchase or delete a previously pending one',
+    [empty],
+    'unknown setting neither enqueues nor removes valid pending summary',
   );
-  assert.ok(queue('telegram_delivery', 'ticket').some((row) => row.request_id === 'b-unknown'));
-  console.log('PASS: the owner hears of every ticket; every notice has its picture');
+  assert.ok(queue('telegram_delivery', 'ticket').some((row) => row.request_id === 'b-filed'));
+  await scanFlight(db, 'token', firestore, now + 500_000, { enabled: true, since: now + 400_000 });
+  assert.equal(
+    JSON.parse(
+      queue('telegram_delivery', 'purchase').find((row) => row.request_id === filed).detail,
+    ).sold,
+    1,
+  );
+  await scanFlight(db, 'token', firestore, now + 1800_000, { enabled: true, since: now + 400_000 });
+  assert.equal(
+    queue('telegram_delivery', 'purchase').length,
+    0,
+    'expired summaries are not sent late',
+  );
+  console.log(
+    'PASS: one pre-departure owner ticket summary; passenger receipts and channel images preserved',
+  );
 }
 
 main().catch((error) => {

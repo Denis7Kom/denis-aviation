@@ -70,6 +70,8 @@ const texts = {
       `Открыта регистрация на рейс ${flight} ${from} → ${to}${gate ? `, гейт ${gate}` : ''}. Она закроется, когда самолёт начнёт движение.`,
     choose: 'Выбрать место',
     ticketTitle: (flight) => `Ваш билет на рейс ${flight}`,
+    purchaseSummaryTitle: (route) => `Сводка билетов: ${route}`,
+    purchaseSummary: (flight, time, sold) => `${flight} · Вылет ${time} · Куплено билетов: ${sold}`,
     purchaseTitle: (route) => `Куплен билет: ${route}`,
     purchase: ({ passenger, flight, seat, time, sold }) =>
       `${passenger}: рейс ${flight}, место ${seat}. Вылет: ${time}. Продано билетов на рейс: ${sold}.`,
@@ -119,6 +121,9 @@ const texts = {
       `Registration is open for flight ${flight} ${from} → ${to}${gate ? `, gate ${gate}` : ''}. It closes when the aircraft starts moving.`,
     choose: 'Choose a seat',
     ticketTitle: (flight) => `Your ticket for flight ${flight}`,
+    purchaseSummaryTitle: (route) => `Ticket summary: ${route}`,
+    purchaseSummary: (flight, time, sold) =>
+      `${flight} · Departure ${time} · Tickets bought: ${sold}`,
     purchaseTitle: (route) => `Ticket bought: ${route}`,
     purchase: ({ passenger, flight, seat, time, sold }) =>
       `${passenger}: flight ${flight}, seat ${seat}. Departure: ${time}. Tickets sold for the flight: ${sold}.`,
@@ -176,6 +181,9 @@ const texts = {
       `La registrazione per il volo ${flight} ${from} → ${to}${gate ? `, gate ${gate}` : ''} è aperta. Si chiude quando l’aereo inizia a muoversi.`,
     choose: 'Scegli il posto',
     ticketTitle: (flight) => `Il tuo biglietto per il volo ${flight}`,
+    purchaseSummaryTitle: (route) => `Riepilogo biglietti: ${route}`,
+    purchaseSummary: (flight, time, sold) =>
+      `${flight} · Partenza ${time} · Biglietti acquistati: ${sold}`,
     purchaseTitle: (route) => `Biglietto acquistato: ${route}`,
     purchase: ({ passenger, flight, seat, time, sold }) =>
       `${passenger}: volo ${flight}, posto ${seat}. Partenza: ${time}. Biglietti venduti per il volo: ${sold}.`,
@@ -367,6 +375,14 @@ export function noticeContent(kind, detail = '', language = 'ru') {
     const route = `${departure} → ${arrival}`;
     // The callsign of a flight of the schedule is not public until the plan is filed (DA-FR-184).
     const flight = callsign ? `${callsign} ${route}` : route;
+    if (kind === 'purchase' && ticket.summary === true)
+      return {
+        ...look('purchase'),
+        title: text.purchaseSummaryTitle(route),
+        body: text.purchaseSummary(flight, clock(lang)(ticket.departsAt), ticket.sold),
+        action: text.openAdmin,
+        url: SITE + 'admin/',
+      };
     const pass = passOf(ticket, lang);
     if (kind === 'purchase')
       return {

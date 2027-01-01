@@ -257,7 +257,9 @@ function pushDetail({ kind, detail }) {
     return JSON.stringify({ ...about, to: to && aircraftName(to) });
   }
   if (!['ticket', 'purchase'].includes(kind)) return detail;
-  const { callsign, departure, arrival, seat, sold } = JSON.parse(detail);
+  const { callsign, departure, arrival, seat, sold, summary, departsAt } = JSON.parse(detail);
+  if (kind === 'purchase' && summary === true)
+    return JSON.stringify({ summary, callsign, departure, arrival, sold, departsAt });
   return JSON.stringify({ callsign, departure, arrival, seat, sold });
 }
 
@@ -285,7 +287,14 @@ async function sendPending(db, token, fetcher, purchaseAllowed) {
         language: item.language,
         ...(item.detail ? { detail: pushDetail(item) } : {}),
       },
-      ['gate', 'registration'].includes(item.kind) ? 3600 : DAY_SECONDS,
+      item.kind === 'purchase'
+        ? Math.max(
+            0,
+            Math.min(1800, Math.floor((JSON.parse(item.detail).departsAt - Date.now()) / 1000)),
+          )
+        : ['gate', 'registration'].includes(item.kind)
+          ? 3600
+          : DAY_SECONDS,
     ).catch(() => null);
     if (!response?.ok) {
       const status = response?.status ?? 0;
