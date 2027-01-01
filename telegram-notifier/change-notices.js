@@ -3,6 +3,7 @@
 import { BASE } from './browser-push.js';
 import { getDocument, plain } from './gate-notices.js';
 import { noticeFor, once } from './notices.js';
+import { measureQuery } from './read-metrics.js';
 
 // Each change costs two reads; the rest of a full flight follows in the next runs.
 const CHANGES_PER_RUN = 3;
@@ -23,40 +24,43 @@ async function changesAfter(token, last, now, fetcher) {
     },
   });
   const from = last?.at ?? now - FIRST_LOOK;
-  const response = await fetcher(`https://firestore.googleapis.com/v1/${BASE}:runQuery`, {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      structuredQuery: {
-        from: [{ collectionId: 'reservationBookings' }],
-        where: {
-          compositeFilter: {
-            op: 'AND',
-            filters: [
-              limit('GREATER_THAN_OR_EQUAL', from),
-              limit('LESS_THAN_OR_EQUAL', now - SETTLED),
-            ],
+  const rows = await measureQuery(fetcher, 'booking_changes', async () => {
+    const response = await fetcher(`https://firestore.googleapis.com/v1/${BASE}:runQuery`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        structuredQuery: {
+          from: [{ collectionId: 'reservationBookings' }],
+          where: {
+            compositeFilter: {
+              op: 'AND',
+              filters: [
+                limit('GREATER_THAN_OR_EQUAL', from),
+                limit('LESS_THAN_OR_EQUAL', now - SETTLED),
+              ],
+            },
           },
+          orderBy: [byTime, byName],
+          ...(last
+            ? {
+                startAt: {
+                  values: [
+                    { integerValue: String(last.at) },
+                    { referenceValue: `${BASE}/reservationBookings/${last.id.split(':')[1]}` },
+                  ],
+                  before: false,
+                },
+              }
+            : {}),
+          limit: CHANGES_PER_RUN,
         },
-        orderBy: [byTime, byName],
-        ...(last
-          ? {
-              startAt: {
-                values: [
-                  { integerValue: String(last.at) },
-                  { referenceValue: `${BASE}/reservationBookings/${last.id.split(':')[1]}` },
-                ],
-                before: false,
-              },
-            }
-          : {}),
-        limit: CHANGES_PER_RUN,
-      },
-    }),
-    signal: AbortSignal.timeout(15000),
+      }),
+      signal: AbortSignal.timeout(15000),
+    });
+    if (!response.ok) throw new Error(`Flight change query failed (${response.status})`);
+    return response.json();
   });
-  if (!response.ok) throw new Error(`Flight change query failed (${response.status})`);
-  return (await response.json())
+  return rows
     .filter((row) => row.document)
     .map(({ document }) => ({
       ...plain(document),
