@@ -19,6 +19,7 @@ import { createSeatMap } from './src/booking/seat-map.js';
 import { renderHomeTicketAction } from './src/booking/home-action.js';
 import { passFacts, passElement, downloadPass } from './src/booking/boarding-pass.js';
 import { resolveCabinLayout } from './src/data/cabin-layouts.js';
+import { createRankingView } from './src/booking/ranking-view.js';
 window.DKAviation = { motion: true };
 const bar = document.querySelector('.nav-links'), a = document.querySelector('#a'), b = document.querySelector('#b');
 const marker = bar.querySelector('.glass-drop');
@@ -178,6 +179,54 @@ requestAnimationFrame(async () => {
       check(/[%×]/.test(cabin.querySelector('.seat-key').textContent), 'legacy booking retains fare hints');
     }
     catalogue.remove();
+
+    const board = document.createElement('section');
+    board.className = 'booking-ticket';
+    board.setAttribute('data-top-passengers','');
+    board.style.width = 'min(1200px, 100%)';
+    document.body.append(board);
+    const example = [
+      {nickname:'AeroFox',tier:'Silver',level:8,durationMs:27*3600000,completedFlights:9,details:{durationMs:27*3600000,completedFlights:9,xp:2250,levelXp:150}},
+      {nickname:'SkyPilot',tier:'Bronze',durationMs:18.4*3600000,legacy:true},
+      {nickname:'Cloud7',tier:'Bronze',level:4,durationMs:12.6*3600000,completedFlights:4,details:{durationMs:12.6*3600000,completedFlights:4,xp:1030,levelXp:130}}
+    ];
+    const boardState = {passengers:example,language:'ru',version:2,period:'all',metric:'hours',periods:['all','week','month','year'],labels:{hoursUnit:'ч',topPassengers:'Топ пассажиров',topFree:'Свободно',topLead:'Старый рейтинг'}};
+    const selected = [];
+    const view = createRankingView(board, async (name,value) => {
+      selected.push([name,value]);
+      boardState[name] = value;
+      view.show(boardState); return true;
+    });
+    view.show(boardState);
+    check(board.querySelectorAll('.rank-filter').length === 6 && !board.querySelector('select'),'six segmented buttons, no native selects');
+    check(board.querySelectorAll('.rank-filter[aria-pressed="true"]').length === 2, 'one selected filter per group');
+    check(!board.textContent.includes('undefined'),'legacy entry never claims new statistics');
+    check(!board.querySelector('[data-place="2"] button'),'legacy name is not an opt-in detail trigger');
+    const rankCard = board.querySelector('.rank-card');
+    const firstName=board.querySelector('[data-place="1"] .rank-name');
+    check(rankCard.hidden,'details initially closed');
+    firstName.dispatchEvent(new PointerEvent('pointerenter',{pointerType:'mouse'}));
+    check(!rankCard.hidden && firstName.getAttribute('aria-expanded') === 'true','hover opens passenger card');
+    check(rankCard.querySelector('progress').value === 150 && rankCard.querySelectorAll('.rank-card-facts dd').length===4,'public XP and lifetime card facts');
+    rankCard.querySelector('.rank-close').click();
+    check(rankCard.hidden,'close hides details and restores focus without reopening');
+    firstName.click();
+    check(!rankCard.hidden,'tap or click opens detail card');
+    firstName.click(); check(rankCard.hidden,'click toggles detail card');
+    const week=board.querySelector('[data-rank-filter="period"][data-value="week"]');
+    week.click();
+    await Promise.resolve();
+    check(selected[0][0]==='period' && selected[0][1]==='week','week calls the filter handler');
+    check(board.querySelector('[data-value="week"]').getAttribute('aria-pressed')==='true','week selection visibly updated');
+    const p1=board.querySelector('[data-place="1"]').getBoundingClientRect();
+    const p2=board.querySelector('[data-place="2"]').getBoundingClientRect();
+    const p3=board.querySelector('[data-place="3"]').getBoundingClientRect();
+    if (innerWidth <= 640) check(p1.top < p2.top && p2.top < p3.top,'mobile list in ranking order');
+    else check(p2.left < p1.left && p1.left < p3.left,'desktop preserves aviation podium');
+    check(board.scrollWidth <= board.clientWidth+1,'ranking fits its container');
+    view.show({...boardState,period:'all',periods:['all','month']});
+    check(board.querySelector('[data-value="week"]').disabled,'old Worker has no unsupported week request');
+    board.remove();
 
     const actionRoot = document.querySelector('#home-action');
     const control = actionRoot.querySelector('a');

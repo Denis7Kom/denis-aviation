@@ -31,10 +31,10 @@
   ],
   "static": { "index.html": "7372fd0f7beea33dfa91bd4840d36523185f0641186ed8b9c0fa57f134b6626c" },
   "renderer": "38165420c2fbe4d528c8cc7fbae25052aa62a150f1b1343b003b2bb79975c7e7",
-  "stylesheet": "5f43aa6792c1ff0ef72681dd7e23fb64d02d4d2cf3715c1168c4ab2e64b9fdb0",
+  "stylesheet": "7f18c89f91b5f4dc1ec3806139bb0a341bcc210435e1f0b976ad1003e8a58c24",
   "gallery": "7f2d15df5b9d5d2fd4a54c0cbd617807f02cce1d242c5f98b824ce2f154acacd",
   "reviewedChange": {
     "date": "2027-01-01",
-    "scope": "#589: add ranking settings anchors to generated legacy navigation; no shell or geometry changes"
+    "scope": "#596: approved SkyClub segmented filters, passenger details and responsive ranking; other stylesheet unchanged"
   }
 }

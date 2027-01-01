@@ -111,6 +111,7 @@ const assert = require('node:assert/strict');
   ]);
   assert.deepEqual(Object.keys(first.passengers[1]).sort(), [
     'completedFlights',
+    'details',
     'durationMs',
     'level',
     'nickname',

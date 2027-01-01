@@ -295,8 +295,12 @@ export async function assertBookingTransactions(environment, project, host) {
       completedFlights: 1,
       durationMs: 3_600_000,
       xp: 150,
+      details: { durationMs: 3_600_000, completedFlights: 1, xp: 1000, levelXp: 100 },
     },
   ]);
+  const weeklyRank = await milesCall('/leaderboard?period=week&metric=xp');
+  assert.equal(weeklyRank.status, 200);
+  assert.deepEqual(weeklyRank.data.passengers, rank.data.passengers);
   assert.equal((await milesCall('/account/skyclub-ranking', { enabled: false })).status, 200);
   assert.deepEqual((await milesCall('/leaderboard?period=month&metric=xp')).data.passengers, []);
   const selection = {

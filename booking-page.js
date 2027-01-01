@@ -738,13 +738,13 @@
     if (view) query.set("view", view);
     return (document.body?.dataset.siteRoot ?? "../") + "fleet/?" + query + "#flying";
   }
-  function aircraftMark(aircraft, words, name = aircraft) {
+  function aircraftMark(aircraft, words2, name = aircraft) {
     const model = fleet.findIndex(({ code, next: next2 }) => code === aircraft && !next2);
     const mark = document.createElement(model < 0 ? "span" : "a");
     mark.textContent = name;
     if (model < 0) return mark;
     mark.href = fleetLink(model);
-    mark.setAttribute("aria-label", `${words}: ${name}`);
+    mark.setAttribute("aria-label", `${words2}: ${name}`);
     return mark;
   }
 
@@ -2189,6 +2189,7 @@ ${table}
 
   // src/data/skyclub-economy.js
   var MINUTES_PER_HOUR = 60;
+  var XP_PER_LEVEL = 300;
   var SKYCLUB_ECONOMY_VERSION = 2;
   var skyclubStatuses = [
     { status: "Explorer", firstLevel: 1, discountPercent: 0 },
@@ -2634,8 +2635,8 @@ ${table}
 
   // src/data/passenger-initials.ts
   function initials(name) {
-    const words = name.trim().split(/\s+/);
-    const letters = words[1] ? words.slice(0, 2).map((word) => Array.from(word)[0]) : Array.from(name);
+    const words2 = name.trim().split(/\s+/);
+    const letters = words2[1] ? words2.slice(0, 2).map((word) => Array.from(word)[0]) : Array.from(name);
     return letters.slice(0, 2).join("").toUpperCase();
   }
 
@@ -3782,9 +3783,9 @@ ${table}
     const text = labels3[language];
     if (pricing.skyclubPrice) {
       const price2 = pricing.skyclubPrice;
-      const words = skyclubWords[language];
+      const words2 = skyclubWords[language];
       return [
-        [words.discount, price2.discountPercent + "%"],
+        [words2.discount, price2.discountPercent + "%"],
         [text.total, price2.sm + " SM"]
       ];
     }
@@ -3957,6 +3958,308 @@ ${table}
   var POINTS_PER_HOUR = 100;
   function skyclubPoints(durationMs) {
     return Math.round(durationMs / 36e5 * POINTS_PER_HOUR);
+  }
+
+  // src/booking/ranking-view.js
+  function node3(tag, text = "", className = "") {
+    const element = document.createElement(tag);
+    element.className = className;
+    element.textContent = text;
+    return element;
+  }
+  function wings(place2) {
+    const badge = node3("span", "", "podium-wings");
+    badge.setAttribute("aria-hidden", "true");
+    const wing = '<path d="M100 27C118 15 140 11 158 13 150 25 126 32 102 35Z"/><path d="M103 38C120 36 134 32 148 28 140 40 122 46 102 47Z"/><path d="M101 50C113 50 124 47 134 43 127 54 113 59 97 58Z"/>';
+    badge.innerHTML = `<svg viewBox="0 0 160 76"><defs><linearGradient id="podium-metal-${place2}" x2="0" y2="1"><stop class="metal-high"/><stop class="metal-mid" offset=".5"/><stop class="metal-low" offset="1"/></linearGradient></defs><g fill="url(#podium-metal-${place2})">${wing}<g transform="matrix(-1 0 0 1 160 0)">${wing}</g><circle cx="80" cy="38" r="27"/></g><circle class="podium-ring" cx="80" cy="38" r="21"/><path class="podium-star" d="M80 22l4.7 10.1 11 1.3-8.1 7.5 2.2 10.9-9.8-5.5-9.8 5.5 2.2-10.9-8.1-7.5 11-1.3z"/></svg>`;
+    return badge;
+  }
+  var words = {
+    ru: {
+      title: "Рейтинг пассажиров",
+      period: "Период",
+      metric: "Показатель",
+      all: "Всё время",
+      week: "Неделя",
+      month: "Месяц",
+      hours: "Налёт",
+      flights: "Рейсы",
+      xp: "XP",
+      historical: "Исторический топ",
+      card: "Карточка пассажира",
+      choose: "Выберите имя пассажира для подробностей",
+      close: "Закрыть карточку",
+      totalHours: "Общий налёт",
+      totalXP: "Общий опыт",
+      place: "Место в топе",
+      next: "До LVL",
+      private: "Баланс SkyMiles приватный",
+      error: "Не удалось загрузить рейтинг",
+      retry: "Повторить"
+    },
+    en: {
+      title: "Passenger ranking",
+      period: "Period",
+      metric: "Metric",
+      all: "All time",
+      week: "Week",
+      month: "Month",
+      hours: "Flight hours",
+      flights: "Flights",
+      xp: "XP",
+      historical: "Historical ranking",
+      card: "Passenger card",
+      choose: "Choose a passenger name for details",
+      close: "Close card",
+      totalHours: "Total flight hours",
+      totalXP: "Total XP",
+      place: "Rank",
+      next: "To LVL",
+      private: "SkyMiles balance is private",
+      error: "Could not load the ranking",
+      retry: "Try again"
+    },
+    it: {
+      title: "Classifica passeggeri",
+      period: "Periodo",
+      metric: "Metrica",
+      all: "Da sempre",
+      week: "Settimana",
+      month: "Mese",
+      hours: "Ore di volo",
+      flights: "Voli",
+      xp: "XP",
+      historical: "Classifica storica",
+      card: "Scheda passeggero",
+      choose: "Scegli un nome per i dettagli",
+      close: "Chiudi scheda",
+      totalHours: "Ore totali",
+      totalXP: "XP totali",
+      place: "Posizione",
+      next: "Al LVL",
+      private: "Saldo SkyMiles privato",
+      error: "Classifica non disponibile",
+      retry: "Riprova"
+    }
+  };
+  var publicCard = (item) => item && !item.legacy && Number.isSafeInteger(item.level);
+  function createRankingView(root2, changeFilter) {
+    let drawn = "";
+    let selected = -1;
+    let pinned = false;
+    let suppressFocus = false;
+    function show({ passengers, language, version, period, metric, periods, labels: labels5 }) {
+      const key = JSON.stringify([passengers, language, version, period, metric, periods]);
+      if (key === drawn) return;
+      drawn = key;
+      selected = -1;
+      pinned = false;
+      const v2 = version === 2;
+      const text = words[language];
+      const format = new Intl.NumberFormat(language, { maximumFractionDigits: 1 });
+      const hours = (duration2) => format.format(duration2 / 36e5) + " " + labels5.hoursUnit;
+      root2.hidden = !passengers && !v2;
+      root2.classList.toggle("ranking-v2", v2);
+      root2.replaceChildren();
+      if (root2.hidden) return;
+      const top2 = passengers ?? [];
+      const heading = node3("h3", v2 ? text.title : labels5.topPassengers);
+      root2.append(heading);
+      const cards = /* @__PURE__ */ new Map();
+      const card = node3("aside", "", "rank-card");
+      card.id = "skyclub-passenger-card";
+      card.setAttribute("aria-label", text.card);
+      const hint = node3("p", text.choose, "rank-card-hint");
+      const cardArea = node3("div", "", "rank-card-area");
+      card.hidden = true;
+      cardArea.append(hint, card);
+      function open(index, pin = false) {
+        selected = index;
+        pinned = pin;
+        for (const [i, button] of cards) {
+          const current = i === index;
+          button.setAttribute("aria-expanded", String(current));
+          button.closest("li").toggleAttribute("data-selected", current);
+        }
+        const item = index >= 0 ? top2[index] : null;
+        card.hidden = !publicCard(item);
+        hint.hidden = !card.hidden;
+        card.replaceChildren();
+        if (card.hidden) return;
+        const title = node3("h4", text.card, "rank-card-label");
+        const close = node3("button", "×", "rank-close");
+        close.type = "button";
+        close.setAttribute("aria-label", text.close);
+        function closeCard(restore = false) {
+          const previous = cards.get(selected);
+          open(-1);
+          if (restore && previous) {
+            suppressFocus = true;
+            previous.focus();
+            suppressFocus = false;
+          }
+        }
+        close.addEventListener("click", () => closeCard(true));
+        card.onkeydown = (event2) => {
+          if (event2.key === "Escape") {
+            event2.preventDefault();
+            closeCard(true);
+          }
+        };
+        const header = node3("div", "", "rank-card-head");
+        header.append(title, close);
+        const identity = node3("div", "", "rank-card-identity");
+        const initials2 = item.nickname.trim().split(/\s+/u).slice(0, 2).map((part3) => Array.from(part3)[0] ?? "").join("").toLocaleUpperCase(language);
+        const person2 = node3("div");
+        person2.append(
+          node3("b", item.nickname),
+          node3("span", "LVL " + item.level + " · " + item.tier)
+        );
+        identity.append(node3("span", initials2, "rank-avatar"), person2);
+        card.append(header, identity);
+        const details = item.details;
+        if (details && Number.isSafeInteger(details.levelXp)) {
+          const progressLine = node3("div", "", "rank-progress-line");
+          progressLine.append(
+            node3("span", text.next + " " + (item.level + 1)),
+            node3("b", format.format(details.levelXp) + " / " + XP_PER_LEVEL + " XP")
+          );
+          const progress = node3("progress");
+          progress.max = XP_PER_LEVEL;
+          progress.value = details.levelXp;
+          progress.setAttribute("aria-label", progressLine.textContent);
+          card.append(progressLine, progress);
+        }
+        const facts = node3("dl", "", "rank-card-facts");
+        const fact = (label, value) => {
+          const group = node3("div");
+          group.append(node3("dt", label), node3("dd", value));
+          facts.append(group);
+        };
+        fact(details ? text.totalHours : text.hours, hours(details?.durationMs ?? item.durationMs));
+        fact(text.flights, format.format(details?.completedFlights ?? item.completedFlights));
+        if (details || Number.isFinite(item.xp))
+          fact(details ? text.totalXP : text.xp, format.format(details?.xp ?? item.xp) + " XP");
+        fact(text.place, "#" + (index + 1));
+        card.append(facts, node3("p", text.private, "rank-private"));
+      }
+      if (v2) {
+        let group = function(name, options, value) {
+          const list = node3("div", "", "rank-segment");
+          list.setAttribute("role", "group");
+          list.setAttribute("aria-label", text[name]);
+          for (const option of options) {
+            const button = node3("button", text[option], "rank-filter");
+            button.type = "button";
+            button.dataset.rankFilter = name;
+            button.dataset.value = option;
+            button.setAttribute("aria-pressed", String(option === value));
+            button.disabled = name === "period" && !periods.includes(option);
+            button.addEventListener("click", async () => {
+              if (option === value && passengers) return;
+              root2.setAttribute("aria-busy", "true");
+              try {
+                if (await changeFilter(name, option))
+                  root2.querySelector(`[data-rank-filter="${name}"][data-value="${option}"]`)?.focus();
+              } finally {
+                root2.removeAttribute("aria-busy");
+              }
+            });
+            list.append(button);
+          }
+          return list;
+        };
+        root2.append(
+          node3("p", "SkyClub 2.0 · " + text[metric] + " · " + text[period], "rank-subtitle")
+        );
+        const filters = node3("div", "", "rank-filters");
+        filters.append(
+          group("period", ["all", "week", "month"], period),
+          group("metric", ["hours", "flights", "xp"], metric)
+        );
+        root2.append(filters);
+        if (!passengers) {
+          const error = node3("p", text.error, "rank-error");
+          error.setAttribute("role", "status");
+          const retry = node3("button", text.retry, "button");
+          retry.type = "button";
+          retry.addEventListener("click", () => changeFilter("period", period));
+          root2.append(error, retry);
+          return;
+        }
+      } else root2.append(node3("p", labels5.topLead, "podium-lead"));
+      const rows = node3("ol", "", "podium");
+      for (let index = 0; index < 3; index++) {
+        const place2 = index + 1;
+        const item = top2[index];
+        const row = node3("li");
+        row.dataset.place = place2;
+        const holder = node3("div", "", "podium-holder");
+        if (v2 && publicCard(item)) {
+          const name = node3("button", "", "rank-name");
+          name.type = "button";
+          name.setAttribute("aria-expanded", "false");
+          name.setAttribute("aria-controls", card.id);
+          name.append(node3("b", item.nickname), node3("span", "LVL " + item.level, "rank-level"));
+          cards.set(index, name);
+          name.addEventListener("pointerenter", (event2) => {
+            if (event2.pointerType === "mouse") open(index);
+          });
+          name.addEventListener("focus", () => {
+            if (!suppressFocus) open(index);
+          });
+          name.addEventListener("click", () => {
+            if (selected === index && pinned) open(-1);
+            else open(index, true);
+          });
+          name.addEventListener("keydown", (event2) => {
+            if (event2.key === "Escape") {
+              event2.preventDefault();
+              open(-1);
+            }
+          });
+          const value = metric === "hours" ? hours(item.durationMs) : metric === "xp" ? format.format(item.xp) + " XP" : format.format(item.completedFlights);
+          holder.append(
+            name,
+            node3("span", item.tier, "rank-tier"),
+            node3("strong", value, "rank-score")
+          );
+        } else if (item && v2) {
+          holder.append(
+            node3("b", item.nickname, "rank-name-static"),
+            node3("span", item.tier, "rank-tier"),
+            node3("strong", hours(item.durationMs), "rank-score"),
+            node3("small", text.historical, "rank-history")
+          );
+        } else if (item) {
+          holder.append(
+            node3("b", item.nickname),
+            node3("span", item.tier),
+            node3("strong", format.format(skyclubPoints(item.durationMs))),
+            node3("small", "SkyClub Points · " + hours(item.durationMs))
+          );
+        } else {
+          row.dataset.free = "";
+          holder.append(node3("b", labels5.topFree));
+        }
+        const block = node3("span", String(place2), "podium-step");
+        block.setAttribute("aria-hidden", "true");
+        row.append(wings(place2), holder, block);
+        rows.append(row);
+      }
+      if (!v2) {
+        root2.append(rows);
+        return;
+      }
+      const body = node3("div", "", "rank-body");
+      body.append(rows);
+      if (cards.size) {
+        body.classList.add("rank-has-card");
+        body.append(cardArea);
+      }
+      root2.append(body);
+    }
+    return { show };
   }
 
   // src/booking/main.js
@@ -4133,7 +4436,7 @@ ${table}
   var topVersion = 0;
   var topPeriod = "all";
   var topMetric = "hours";
-  var topCard = -1;
+  var topPeriods = ["all", "month"];
   var topRequest = 0;
   var discount = 100;
   var pending = null;
@@ -4156,7 +4459,7 @@ ${table}
   var locale = () => Object.hasOwn(labels4, document.documentElement.lang) ? document.documentElement.lang : "ru";
   var copy = () => labels4[locale()];
   var layout = () => resolveCabinLayout(itinerary?.aircraft, itinerary);
-  function node3(tag, text = "", className = "") {
+  function node4(tag, text = "", className = "") {
     const element = document.createElement(tag);
     element.className = className;
     element.textContent = text;
@@ -4180,8 +4483,8 @@ ${table}
     if (strip.dataset.drawn === drawn) return;
     strip.dataset.drawn = drawn;
     const end = (code) => {
-      const box = node3("div");
-      box.append(node3("b", code), node3("span", airportCity(code, locale())));
+      const box = node4("div");
+      box.append(node4("b", code), node4("span", airportCity(code, locale())));
       return box;
     };
     strip.replaceChildren(end(departure), formArc(), end(arrival));
@@ -4206,15 +4509,15 @@ ${table}
     const focused = flightsNode.contains(globalThis.document.activeElement);
     flightsNode.replaceChildren(
       ...(several ? options : []).map((flight) => {
-        const button = node3("button", "", "flight-option");
+        const button = node4("button", "", "flight-option");
         button.type = "button";
         button.dataset.flight = flight.id;
         button.disabled = busy || uncertain;
         button.setAttribute("aria-pressed", String(flight.id === selected));
         button.append(
-          node3("span", flight.departsAt ? `${dayOf(flight)}, ${clockOf(flight)}` : flight.aircraft),
-          node3("strong", `${flight.departure} → ${flight.arrival}`),
-          ...ownTicket(flight.id) ? [node3("span", "✓ " + copy().purchased, "flight-option-owned")] : []
+          node4("span", flight.departsAt ? `${dayOf(flight)}, ${clockOf(flight)}` : flight.aircraft),
+          node4("strong", `${flight.departure} → ${flight.arrival}`),
+          ...ownTicket(flight.id) ? [node4("span", "✓ " + copy().purchased, "flight-option-owned")] : []
         );
         return button;
       })
@@ -4254,144 +4557,48 @@ ${table}
     onwardNode.hidden = !id;
     if (!id) return onwardNode.replaceChildren();
     const flight = knownFlight(id);
-    if (!flight) return onwardNode.replaceChildren(node3("p", text.onwardGone));
+    if (!flight) return onwardNode.replaceChildren(node4("p", text.onwardGone));
     const when = `${utc(flight.departsAt, { day: "numeric", month: "long" })}, ${clockOf(flight)}`;
-    const button = node3("button", ownTicket(id) ? text.onwardOwn : text.onwardSeat, "button primary");
+    const button = node4("button", ownTicket(id) ? text.onwardOwn : text.onwardSeat, "button primary");
     button.type = "button";
     button.dataset.flight = id;
     onwardNode.replaceChildren(
-      node3("h3", text.onward),
-      node3("p", `${when} · ${flight.departure} → ${flight.arrival} · ${flight.aircraft}`),
+      node4("h3", text.onward),
+      node4("p", `${when} · ${flight.departure} → ${flight.arrival} · ${flight.aircraft}`),
       button
     );
   }
-  function wings(place2) {
-    const badge = node3("span", "", "podium-wings");
-    badge.setAttribute("aria-hidden", "true");
-    const wing = '<path d="M100 27C118 15 140 11 158 13 150 25 126 32 102 35Z"/><path d="M103 38C120 36 134 32 148 28 140 40 122 46 102 47Z"/><path d="M101 50C113 50 124 47 134 43 127 54 113 59 97 58Z"/>';
-    badge.innerHTML = `<svg viewBox="0 0 160 76"><defs><linearGradient id="podium-metal-${place2}" x2="0" y2="1"><stop class="metal-high"/><stop class="metal-mid" offset=".5"/><stop class="metal-low" offset="1"/></linearGradient></defs><g fill="url(#podium-metal-${place2})">${wing}<g transform="matrix(-1 0 0 1 160 0)">${wing}</g><circle cx="80" cy="38" r="27"/></g><circle class="podium-ring" cx="80" cy="38" r="21"/><path class="podium-star" d="M80 22l4.7 10.1 11 1.3-8.1 7.5 2.2 10.9-9.8-5.5-9.8 5.5 2.2-10.9-8.1-7.5 11-1.3z"/></svg>`;
-    return badge;
-  }
-  var drawnTop = "";
+  var rankingView = createRankingView(topNode, async (name, value) => {
+    if (name === "period") topPeriod = value;
+    if (name === "metric") topMetric = value;
+    return loadTop();
+  });
   function renderTop() {
-    const drawn = JSON.stringify([top, locale(), topVersion, topPeriod, topMetric, topCard]);
-    if (drawn === drawnTop) return;
-    drawnTop = drawn;
-    topNode.hidden = !top;
-    if (!top) {
-      topNode.replaceChildren();
-      return;
-    }
-    const text = copy();
-    const hours = new Intl.NumberFormat(locale(), { maximumFractionDigits: 1 });
-    const rows = node3("ol", "", "podium");
-    for (let place2 = 1; place2 <= 3; place2++) {
-      const item2 = top[place2 - 1];
-      const row = node3("li");
-      row.dataset.place = place2;
-      const holder = node3("div", "", "podium-holder");
-      if (item2 && topVersion === 2 && !item2.legacy) {
-        const current = topCard === place2;
-        const name = node3("button", item2.nickname + " · LVL " + item2.level, "button text");
-        name.type = "button";
-        name.setAttribute("aria-expanded", String(current));
-        name.addEventListener("click", () => {
-          topCard = current ? -1 : place2;
-          renderTop();
-          topNode.querySelector(`.podium li[data-place="${place2}"] button`)?.focus();
-        });
-        const value = topMetric === "hours" ? item2.durationMs / 36e5 : topMetric === "xp" ? item2.xp : item2.completedFlights;
-        holder.append(
-          name,
-          node3("span", item2.tier),
-          node3("strong", hours.format(value)),
-          node3("small", skyclubWords[locale()][topMetric])
-        );
-      } else if (item2 && topVersion === 2)
-        holder.append(
-          node3("b", item2.nickname),
-          node3("span", item2.tier),
-          node3("strong", hours.format(item2.durationMs / 36e5) + " " + text.hoursUnit),
-          node3(
-            "small",
-            { ru: "Исторический топ", en: "Historical ranking", it: "Classifica storica" }[locale()]
-          )
-        );
-      else if (item2)
-        holder.append(
-          node3("b", item2.nickname),
-          node3("span", item2.tier),
-          node3("strong", hours.format(skyclubPoints(item2.durationMs))),
-          node3(
-            "small",
-            "SkyClub Points · " + hours.format(item2.durationMs / 36e5) + " " + text.hoursUnit
-          )
-        );
-      else {
-        row.dataset.free = "";
-        holder.append(node3("b", text.topFree));
-      }
-      const block = node3("span", String(place2), "podium-step");
-      block.setAttribute("aria-hidden", "true");
-      row.append(wings(place2), holder, block);
-      rows.append(row);
-    }
-    const heading = node3("h3", text.topPassengers);
-    if (topVersion !== 2) {
-      topNode.replaceChildren(heading, node3("p", text.topLead, "podium-lead"), rows);
-      return;
-    }
-    const words = skyclubWords[locale()];
-    const filters = node3("div", "", "skyclub-filters");
-    const filter = (name, choices, selected, selectValue) => {
-      const label = node3("label", words[name]);
-      const input = node3("select");
-      input.name = name;
-      for (const id of choices) {
-        const option = node3("option", words[id]);
-        option.value = id;
-        option.selected = id === selected;
-        input.append(option);
-      }
-      input.addEventListener("change", () => {
-        selectValue(input.value);
-        topCard = -1;
-        loadTop().then(() => topNode.querySelector(`select[name="${name}"]`)?.focus());
-      });
-      label.append(input);
-      return label;
-    };
-    filters.append(
-      filter("period", ["all", "month", "year"], topPeriod, (value) => topPeriod = value),
-      filter("metric", ["hours", "flights", "xp"], topMetric, (value) => topMetric = value)
-    );
-    topNode.replaceChildren(heading, filters, rows);
-    const item = top[topCard - 1];
-    if (item && !item.legacy) {
-      const card = node3("article", "", "now-card skyclub-card");
-      card.append(
-        node3("h4", item.nickname + " · LVL " + item.level),
-        node3(
-          "p",
-          `${item.tier} · ${words.hours} ${hours.format(item.durationMs / 36e5)} · ${words.flights} ${item.completedFlights}`
-        )
-      );
-      topNode.append(card);
-    }
+    rankingView.show({
+      passengers: top,
+      language: locale(),
+      version: topVersion,
+      period: topPeriod,
+      metric: topMetric,
+      periods: topPeriods,
+      labels: copy()
+    });
   }
   async function loadTop() {
     const request2 = ++topRequest;
     try {
       const query = topVersion === 2 ? "?" + new URLSearchParams({ period: topPeriod, metric: topMetric }) : "";
       const data = await api("/leaderboard" + query, void 0, null);
-      if (request2 !== topRequest) return;
+      if (request2 !== topRequest) return false;
       topVersion = data.version ?? 0;
+      topPeriods = Array.isArray(data.periods) ? data.periods : ["all", "month"];
       top = Array.isArray(data?.passengers) ? data.passengers : null;
     } catch {
-      if (request2 !== topRequest) return;
+      if (request2 !== topRequest) return false;
       top = null;
     }
     render();
+    return true;
   }
   function expandTicket(from) {
     if (!docked || docked.hidden || still()) return Promise.resolve();
@@ -4521,18 +4728,18 @@ ${table}
     const price2 = fare?.skyclubPrice;
     const milesNote = form.querySelector("[data-skyclub-booking-note]");
     if (milesNote) {
-      const words2 = skyclubWords[locale()];
+      const words3 = skyclubWords[locale()];
       milesNote.hidden = !price2;
       milesNote.textContent = price2 ? [
-        `${words2.discount} ${price2.discountPercent}%`,
-        `${words2.available} ${fare.availableSm} SM`,
-        price2.sm > 0 && price2.sm > fare.availableSm ? words2.insufficient : words2.refund
+        `${words3.discount} ${price2.discountPercent}%`,
+        `${words3.available} ${fare.availableSm} SM`,
+        price2.sm > 0 && price2.sm > fare.availableSm ? words3.insufficient : words3.refund
       ].join(" · ") : "";
     }
-    const words = skyclubWords[locale()];
+    const words2 = skyclubWords[locale()];
     const priceLabel = field2("total").parentElement.previousElementSibling;
     if (priceLabel)
-      priceLabel.textContent = price2 ? words.price : priceLabel.dataset[locale()] ?? "К оплате";
+      priceLabel.textContent = price2 ? words2.price : priceLabel.dataset[locale()] ?? "К оплате";
     field2("fare").hidden = !fare || Boolean(price2 && price2.baseSm === price2.sm);
     field2("fare").textContent = price2 ? price2.baseSm + " SM" : fare ? money.format(fare.fareCents / 100) : "";
     field2("total").textContent = price2 ? price2.sm + " SM" : skyclubMinutes ? "—" : fare ? money.format(fare.totalCents / 100) : discount === 100 ? "0 €" : "—";
@@ -4542,7 +4749,7 @@ ${table}
     login.disabled = busy;
     next.hidden = !account;
     next.disabled = busy || !ticketsReady && !uncertain;
-    next.textContent = busy ? text.issuing : uncertain ? text.retry : !ticketsReady ? text.checkingTickets : price2 ? words.reserve + " · " + price2.sm + " SM" : text.confirm;
+    next.textContent = busy ? text.issuing : uncertain ? text.retry : !ticketsReady ? text.checkingTickets : price2 ? words2.reserve + " · " + price2.sm + " SM" : text.confirm;
     if (skyclubMinutes && !uncertain && (!price2 || price2.sm > 0 && price2.sm > fare.availableSm))
       next.disabled = true;
     if (!busy && !uncertain && savedName) inputs.passenger.value = savedName;
