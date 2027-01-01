@@ -340,6 +340,7 @@ All tracked Markdown files in the audited tree are indexed below. Historical rec
 | `booking-service/README.md`                   | Repository / component reference                   |
 | `docs/ACCESSIBILITY_SPEC.md`                  | Current/reference; verify against current baseline |
 | `docs/ARCHITECTURE_DIAGRAMS.md`               | Current/reference; verify against current baseline |
+| `docs/firestore-reads-691.md`                 | Minute task read budget                            |
 | `docs/BOOKING_SERVICE.md`                     | Current/reference; verify against current baseline |
 | `docs/CABIN_LAYOUTS_DESIGN.md`                | Current/reference; verify against current baseline |
 | `docs/CURRENT_BASELINE.md`                    | Current/reference; verify against current baseline |

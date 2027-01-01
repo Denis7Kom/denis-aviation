@@ -450,9 +450,31 @@ export function readTogether(store, paths, { retainReadOnly = false } = {}) {
       try {
         const result = await store.transaction(async (tx) => {
           attempts++;
-          const outcome = await run(tx);
+          const batch = retainReadOnly && read;
+          let consistent = Boolean(batch);
+          // Never reuse an earlier value when the transaction saw a newer revision.
+          const observed = batch
+            ? {
+                ...tx,
+                async get(...paths) {
+                  const values = await tx.get(...paths);
+                  const cached = await batch.values;
+                  for (const [index, path] of paths.entries()) {
+                    const prior = batch.paths.indexOf(path);
+                    if (
+                      prior >= 0 &&
+                      JSON.stringify(cached[prior]) !== JSON.stringify(values[index])
+                    )
+                      consistent = false;
+                  }
+                  return values;
+                },
+              }
+            : tx;
+          const outcome = await run(observed);
           retain =
-            retainReadOnly &&
+            consistent &&
+            read === batch &&
             attempts === 1 &&
             Array.isArray(outcome.writes) &&
             outcome.writes.length === 0;

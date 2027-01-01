@@ -28,7 +28,8 @@ const assert = require('node:assert/strict');
           return paths.map((path) => rows.get(path));
         },
         async transaction(run) {
-          return (await run({})).result;
+          return (await run({ get: async (...paths) => paths.map((path) => rows.get(path)) }))
+            .result;
         },
       },
       paths,
@@ -48,6 +49,12 @@ const assert = require('node:assert/strict');
     };
   };
 
+  const external = fixture();
+  await external.store.get(schedule);
+  external.rows.set(schedule, { revision: 2 });
+  await external.store.transaction(async (tx) => ({ result: await tx.get(schedule), writes: [] }));
+  assert.deepEqual(await external.store.get(schedule), { revision: 2 });
+  assert.equal(external.batches.length, 2);
   // Shrinking a live batch does not shift indices, duplicate requests or return invalid values.
   const hot = fixture();
   await hot.store.get(schedule);
