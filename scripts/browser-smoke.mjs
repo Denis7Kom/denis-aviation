@@ -266,14 +266,16 @@ requestAnimationFrame(async () => {
     // Identical chairs are defined once; the button instances retain their own styles.
     const chairUses = [...narrow.querySelectorAll('.seat-art use')];
     const definitions = [...narrow.querySelectorAll('.aircraft-drawing defs symbol')];
-    check(chairUses.length === narrowSeats.length && definitions.length < 30, 'one reusable SVG instance per seat, only distinct shapes defined');
-    let originalParts = 0;
+    const inlineChairs = [...narrow.querySelectorAll('.seat-art:not(:has(use))')];
+    check(chairUses.length === 88 && inlineChairs.length + chairUses.length === narrowSeats.length && definitions.length < 30, 'simple chairs use inline templates and complex chair outlines share symbols');
+    check(inlineChairs.every(art=>art.querySelectorAll('rect').length <= 3), 'simple chairs stay inline to avoid shadow-tree paint overhead');
+    let originalParts = inlineChairs.reduce((sum, art) => sum + art.querySelectorAll('rect').length, 0);
     for (const use of chairUses) {
       const definition = document.getElementById(use.getAttribute('href').slice(1));
       check(definitions.includes(definition), 'seat references definition in its own drawing');
       originalParts += definition.querySelectorAll('rect').length;
     }
-    const sharedParts = definitions.reduce((sum, definition) => sum + definition.querySelectorAll('rect').length, 0) + chairUses.length + definitions.length;
+    const sharedParts = inlineChairs.reduce((sum, art) => sum + art.querySelectorAll('rect').length, 0) + definitions.reduce((sum, definition) => sum + definition.querySelectorAll('rect').length, 0) + chairUses.length + definitions.length;
     check(sharedParts < originalParts * 0.6, 'widebody seat artwork DOM is substantially smaller');
     check(new Set([...document.querySelectorAll('symbol[id^="cabin-seat-"]')].map(symbol=>symbol.id)).size === document.querySelectorAll('symbol[id^="cabin-seat-"]').length, 'unique definitions across concurrently rendered maps');
     const edgeSeat = narrow.querySelector('.seat[value="1A"]');

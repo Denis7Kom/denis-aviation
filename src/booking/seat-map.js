@@ -364,8 +364,9 @@ export function createSeatMarker({ manifest = false, view = false } = {}) {
   };
 }
 
-// One SVG definition per distinct chair outline in a drawing; each button has
-// its own <use> instance and CSS variables, so class, hover and occupancy stay independent.
+// Cache the parsed chair templates per drawing. Simple chairs keep direct
+// SVG nodes (cheaper to paint); detailed seats share symbols. Each button
+// retains its own CSS variables, so hover and occupancy stay independent.
 const SVG_NS = 'http://www.w3.org/2000/svg';
 let drawingSequence = 0;
 function sharedSeatArt(aircraft) {
@@ -375,10 +376,17 @@ function sharedSeatArt(aircraft) {
   do {
     prefix = 'cabin-seat-' + ++drawingSequence + '-';
   } while (document.getElementById(prefix + '0'));
+  let symbolIndex = 0;
   return (art) => {
     let template = shapes.get(art.svg);
+    if (!template && (art.content.match(/<rect\b/g) ?? []).length <= 3) {
+      const holder = document.createElement('template');
+      holder.innerHTML = art.svg;
+      template = holder.content.firstElementChild;
+      shapes.set(art.svg, template);
+    }
     if (!template) {
-      const id = prefix + shapes.size;
+      const id = prefix + symbolIndex++;
       const symbol = document.createElementNS(SVG_NS, 'symbol');
       symbol.id = id;
       symbol.setAttribute('viewBox', art.viewBox);
