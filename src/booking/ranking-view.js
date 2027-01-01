@@ -46,7 +46,6 @@ const words = {
     totalXP: 'Общий опыт',
     place: 'Место в топе',
     next: 'До LVL',
-    private: 'Баланс SkyMiles приватный',
     error: 'Не удалось загрузить рейтинг',
     retry: 'Повторить',
   },
@@ -68,7 +67,6 @@ const words = {
     totalXP: 'Total XP',
     place: 'Rank',
     next: 'To LVL',
-    private: 'SkyMiles balance is private',
     error: 'Could not load the ranking',
     retry: 'Try again',
   },
@@ -90,7 +88,6 @@ const words = {
     totalXP: 'XP totali',
     place: 'Posizione',
     next: 'Al LVL',
-    private: 'Saldo SkyMiles privato',
     error: 'Classifica non disponibile',
     retry: 'Riprova',
   },
@@ -204,7 +201,7 @@ export function createRankingView(root, changeFilter) {
       if (details || Number.isFinite(item.xp))
         fact(details ? text.totalXP : text.xp, format.format(details?.xp ?? item.xp) + ' XP');
       fact(text.place, '#' + (index + 1));
-      card.append(facts, node('p', text.private, 'rank-private'));
+      card.append(facts);
     }
 
     if (v2) {

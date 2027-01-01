@@ -280,6 +280,15 @@ requestAnimationFrame(async () => {
     if (innerWidth <= 640) check(p1.top < p2.top && p2.top < p3.top,'mobile list in ranking order');
     else check(p2.left < p1.left && p1.left < p3.left,'desktop preserves aviation podium');
     check(board.scrollWidth <= board.clientWidth+1,'ranking fits its container');
+    for (const language of ['ru', 'en', 'it']) {
+      const passengers = [{...example[0], balance: 987654321}, ...example.slice(1)];
+      view.show({...boardState,language,passengers});
+      board.querySelector('[data-place="1"] .rank-name').click();
+      const shown = board.querySelector('.rank-card');
+      check(!shown.hidden && shown.querySelectorAll('.rank-card-facts dd').length === 4,'public card facts retained in '+language);
+      check(!shown.querySelector('.rank-private') && !shown.textContent.includes('SkyMiles') && !shown.textContent.includes('987654321'),'no redundant private note or balance in '+language);
+      check(shown.lastElementChild.classList.contains('rank-card-facts'),'no extra card footer');
+    }
     view.show({...boardState,period:'all',periods:['all','month']});
     check(board.querySelector('[data-value="week"]').disabled,'old Worker has no unsupported week request');
     board.remove();

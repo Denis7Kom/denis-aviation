@@ -13131,7 +13131,7 @@ a.schedule-type,
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 18px 12px;
-  margin: 20px 0;
+  margin: 20px 0 0;
 }
 .rank-card-facts dt {
   color: rgb(var(--slate-83));
@@ -13143,13 +13143,6 @@ a.schedule-type,
   font-size: clamp(18px, 2vw, 26px);
   font-weight: 800;
   color: rgb(var(--white));
-}
-.rank-private {
-  margin: 0;
-  padding-top: 12px;
-  border-top: 1px solid var(--line);
-  color: rgb(var(--slate-83));
-  font-size: 12px;
 }
 .rank-error {
   color: rgb(var(--slate-83));
