@@ -2,6 +2,7 @@ import { handleBrowserPush, runBrowserPush } from './browser-push.js';
 import { emailReady, handleEmailChannel, sendPendingEmail } from './email.js';
 import { handleForget } from './forget.js';
 import { handleSaleTopic } from './sale-notices.js';
+import { measureQuery, withReadMetrics } from './read-metrics.js';
 import { escapeHtml, noticeContent } from './notice-text.js';
 import {
   handleTelegramLink,
@@ -141,15 +142,18 @@ function makeQuery(cursor) {
 }
 
 async function getRequests(token, cursor, fetcher) {
-  const response = await fetcher(`https://firestore.googleapis.com/v1/${BASE}:runQuery`, {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify(makeQuery(cursor)),
-    signal: AbortSignal.timeout(15000),
+  const results = await measureQuery(fetcher, 'owner_requests', async () => {
+    const response = await fetcher(`https://firestore.googleapis.com/v1/${BASE}:runQuery`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify(makeQuery(cursor)),
+      signal: AbortSignal.timeout(15000),
+    });
+    if (!response.ok) throw new Error(`Firestore query failed (${response.status})`);
+    const results = await response.json();
+    if (!Array.isArray(results)) throw new Error('Invalid Firestore response');
+    return results;
   });
-  if (!response.ok) throw new Error(`Firestore query failed (${response.status})`);
-  const results = await response.json();
-  if (!Array.isArray(results)) throw new Error('Invalid Firestore response');
   return results
     .filter((row) => row.document)
     .map((row) => {
@@ -266,10 +270,12 @@ export default {
   },
   async scheduled(_event, env, ctx) {
     if (env.TELEGRAM_BOT_TOKEN?.trim() || env.TELEGRAM_CHAT_ID?.trim()) {
-      ctx.waitUntil(run(env));
+      ctx.waitUntil(withReadMetrics('owner_requests', (fetcher) => run(env, fetcher)));
     }
     // The scan fills the queues of all channels; the letters and messages leave right after it.
-    const scan = runBrowserPush(env, googleToken);
+    const scan = withReadMetrics('notification_scan', (fetcher) =>
+      runBrowserPush(env, googleToken, fetcher),
+    );
     ctx.waitUntil(scan);
     const queued = scan.catch(() => false);
     if (env.TELEGRAM_BOT_TOKEN?.trim())
