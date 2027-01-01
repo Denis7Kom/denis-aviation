@@ -9,6 +9,17 @@ import { isAdministrator, checkedText, validateRequest, nextMessageQuota } from 
 initializeApp();
 const db = getFirestore();
 const options = { region: 'europe-west1', maxInstances: 3 };
+// Optional server lane is off unless explicitly enabled after the rules rollout.
+const shadow = () => process.env.REQUEST_EVENT_SHADOW === 'true';
+function journal(tx, eventId, kind, requestId, details = {}) {
+  tx.create(db.doc('requestEvents/' + eventId), {
+    version: 1,
+    kind,
+    requestId,
+    occurredAt: FieldValue.serverTimestamp(),
+    ...details,
+  });
+}
 const authenticate = (request) => {
   if (!request.auth) throw new HttpsError('unauthenticated', 'Sign in first.');
   return request.auth;
@@ -35,6 +46,7 @@ export const createFlightRequest = onCall(options, async (request) => {
   const { data, scheduledAt } = validation(() => validateRequest(request.data));
   const ref = db.collection('flightRequests').doc();
   const quota = db.doc(`requestQuotas/${auth.uid}`);
+  const recordEvent = shadow();
   await db.runTransaction(async (tx) => {
     const previous = (await tx.get(quota)).data();
     const now = Date.now(),
@@ -56,7 +68,9 @@ export const createFlightRequest = onCall(options, async (request) => {
       ownerEmail: auth.token.email,
       status: 'new',
       createdAt: FieldValue.serverTimestamp(),
+      ...(recordEvent ? { journalVersion: 1 } : {}),
     });
+    if (recordEvent) journal(tx, 'create:' + ref.id, 'create', ref.id);
   });
   return { id: ref.id };
 });
@@ -69,6 +83,7 @@ export const sendRequestMessage = onCall(options, async (request) => {
   const ref = db.doc(`flightRequests/${id}`),
     quota = db.doc(`requestMessageQuotas/${auth.uid}`);
   const message = ref.collection('messages').doc();
+  const recordEvent = shadow();
   await db.runTransaction(async (tx) => {
     const [parent, previous] = await Promise.all([tx.get(ref), tx.get(quota)]);
     if (!parent.exists || (parent.data().owner !== auth.uid && !isAdministrator(auth)))
@@ -81,7 +96,10 @@ export const sendRequestMessage = onCall(options, async (request) => {
       authorUid: auth.uid,
       authorRole: isAdministrator(auth) ? 'admin' : 'client',
       createdAt: FieldValue.serverTimestamp(),
+      ...(recordEvent ? { journalVersion: 1 } : {}),
     });
+    if (recordEvent)
+      journal(tx, 'message:' + id + ':' + message.id, 'message', id, { messageId: message.id });
   });
   return { id: message.id };
 });
