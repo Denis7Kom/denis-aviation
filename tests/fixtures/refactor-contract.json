@@ -29,12 +29,12 @@
     "f29fad3576a87b99cdd9177f24938d34fa9aee45d32f884fa19631007dba2a51",
     "ffae6ebc5aaca7be066dae7edf2239f9c9c6e0e520a3c9cb8da94611868ef704"
   ],
-  "static": { "index.html": "bb06e2e23fa8fa55de85dd58b73fc86d4fdd9e15a1add827f110fdb19ced1772" },
+  "static": { "index.html": "538f0d5b31a04c36da67a7773889f892c7a09718897ca1a66fbe466052af1279" },
   "renderer": "38165420c2fbe4d528c8cc7fbae25052aa62a150f1b1343b003b2bb79975c7e7",
-  "stylesheet": "7e2dc6c1882d53f0938d00f7a3f1ba3f92297b7c074c0881516c82ec7e3ac0f9",
+  "stylesheet": "ec9a06af5f7b58cfd3ea92d888adcc4c46687fda14161f974b36697fcd7a2115",
   "gallery": "7f2d15df5b9d5d2fd4a54c0cbd617807f02cce1d242c5f98b824ce2f154acacd",
   "reviewedChange": {
     "date": "2027-01-01",
-    "scope": "#612: shared CSS URL deduplication, stylesheet content unchanged"
+    "scope": "#614: remove redundant ranking card private-balance label; privacy and public metrics unchanged"
   }
 }
