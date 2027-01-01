@@ -3,6 +3,7 @@ import { emailReady, ensureEmailTables } from './email.js';
 import { readPurchasePolicy, scanFlight } from './flight-notices.js';
 import { ensureGateTables } from './gate-notices.js';
 import { noticeFor } from './notices.js';
+import { measureQuery } from './read-metrics.js';
 import { ensureTelegramTables } from './passenger-telegram.js';
 
 const PROJECT = 'denis-komarov---aviation';
@@ -157,15 +158,18 @@ async function sendTest(env, device, account, fetcher, authorize) {
   return response.ok ? json({ sent: true }) : json({ error: 'not-delivered' }, 502);
 }
 
-async function query(token, parent, structuredQuery, fetcher) {
-  const response = await fetcher(`https://firestore.googleapis.com/v1/${parent}:runQuery`, {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ structuredQuery }),
-    signal: AbortSignal.timeout(15000),
+async function query(token, parent, structuredQuery, fetcher, category) {
+  const rows = await measureQuery(fetcher, category, async () => {
+    const response = await fetcher(`https://firestore.googleapis.com/v1/${parent}:runQuery`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ structuredQuery }),
+      signal: AbortSignal.timeout(15000),
+    });
+    if (!response.ok) throw new Error(`Browser push Firestore query failed (${response.status})`);
+    return response.json();
   });
-  if (!response.ok) throw new Error(`Browser push Firestore query failed (${response.status})`);
-  return (await response.json()).flatMap((row) => (row.document ? [row.document] : []));
+  return rows.flatMap((row) => (row.document ? [row.document] : []));
 }
 
 function enqueue(db, requestId, kind, owner, actor) {
@@ -216,6 +220,7 @@ async function scanRequest(db, token, doc, startedAt, fetcher, hasClients) {
       limit: 10,
     },
     fetcher,
+    'request_messages',
   );
 
   const changes = [];
@@ -377,6 +382,7 @@ export async function runBrowserPush(env, authorize, fetcher = fetch) {
       BASE,
       { ...requests, orderBy: [{ ...byTime, direction: 'DESCENDING' }], limit: RECENT_SIZE },
       fetcher,
+      'request_recent',
     );
     const docs = await query(
       token,
@@ -392,6 +398,7 @@ export async function runBrowserPush(env, authorize, fetcher = fetch) {
         limit: PAGE_SIZE,
       },
       fetcher,
+      'request_page',
     );
     const seen = new Set(recent.map((doc) => doc.name));
     for (const doc of [...recent, ...docs.filter((doc) => !seen.has(doc.name))])
