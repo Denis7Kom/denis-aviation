@@ -8928,6 +8928,17 @@ body[data-page='resources'] .resources-page {
   align-items: end;
   width: 100%;
 }
+#admin-discount form {
+  grid-template-columns: minmax(0, 360px);
+  align-items: start;
+}
+#admin-discount form small {
+  line-height: 1.5;
+}
+#admin-discount form .button {
+  justify-self: start;
+  max-width: 100%;
+}
 .admin-cards label {
   display: grid;
   gap: 8px;

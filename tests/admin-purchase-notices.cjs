@@ -32,14 +32,24 @@ const { bookingWorld } = require('./helpers/booking-world.cjs');
   assert.equal((await set({ skyclubDiscountPercent: 40 })).status, 200);
   assert.equal((await get()).data.ownerPurchaseNotices, true);
   assert.equal((await w.store.get('bookingSettings/current')).ownerPurchaseNoticesSince, since);
-  const html = fs.readFileSync('src/pages/admin.html', 'utf8');
-  const block = html.slice(
-    html.indexOf('data-admin-purchase-notices hidden'),
-    html.indexOf('id="admin-requests"'),
+  const admin = fs.readFileSync('src/pages/admin.html', 'utf8');
+  const account = fs.readFileSync('src/pages/account.html', 'utf8');
+  const block = account.slice(
+    account.indexOf('data-owner-purchase-notices hidden'),
+    account.indexOf('</li>', account.indexOf('data-owner-purchase-notices hidden')),
   );
   assert.ok(
     block.includes('role="switch"') &&
-      block.includes('aria-labelledby="admin-purchase-notices-label"'),
+      block.includes('aria-labelledby="owner-purchase-notices-label"'),
+  );
+  assert.ok(!admin.includes('data-admin-purchase-notices'), 'owner topic moved out of discounts');
+  assert.ok(
+    !admin.includes('name="discountPercent"') && admin.includes('name="skyclubDiscountPercent"'),
+    'only the SkyMiles input is exposed',
+  );
+  assert.match(
+    fs.readFileSync('src/admin/main.js', 'utf8'),
+    /api\('\/admin\/settings', \{ skyclubDiscountPercent: value \}\)/,
   );
   console.log(
     'PASS: owner-only purchase notice switch, default, enable cutoff, and other settings preserved',

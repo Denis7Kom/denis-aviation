@@ -311,6 +311,32 @@
                 aria-labelledby="channel-sale-name"
               ></button>
             </li>
+            <li class="channel" data-owner-purchase-notices hidden>
+              <div>
+                <h4
+                  id="owner-purchase-notices-label"
+                  data-en="Ticket purchase notifications"
+                  data-it="Notifiche di acquisto dei biglietti"
+                >
+                  Уведомления о проданных билетах
+                </h4>
+                <p
+                  data-en="For the owner in enabled Telegram, email and push channels."
+                  data-it="Per il proprietario sui canali Telegram, email e push attivi."
+                >
+                  Для владельца во включённых каналах Telegram, почты и push.
+                </p>
+                <p data-owner-purchase-status role="status"></p>
+              </div>
+              <button
+                type="button"
+                class="switch"
+                role="switch"
+                aria-checked="false"
+                aria-labelledby="owner-purchase-notices-label"
+                disabled
+              ></button>
+            </li>
           </ul>
         </section>
         <footer class="cabinet-quiet">
