@@ -297,11 +297,22 @@ requestAnimationFrame(async () => {
 
       const mileagePrices = [...cabin.querySelectorAll('.seat-legend .seat-price-sm')];
       check(mileagePrices.length > 0 && mileagePrices.every(node => getComputedStyle(node).color === 'rgb(165, 237, 192)'), 'mileage prices are green');
-      map.show(layout, new Map(), '', locale, 'DK6', false, 60, 30, 20);
+      map.show(layout, new Map(), '11A', locale, 'DK6', false, 60);
+      const oldSeat = at('11A'), oldPlane = cabin.querySelector('.aircraft');
+      oldSeat.focus({preventScroll:true});
+      const oldAbout = oldSeat.dataset.about;
+      map.show(layout, new Map(), '11A', locale, 'DK6', false, 60, 30, 20);
       check(cabin.querySelector('.seat-legend').textContent.includes('150 SM'), 'seat map adds 30% status and 20% owner discount');
-      check(at('11A').dataset.about.endsWith(' SM'), 'booking tooltip shows SkyMiles');
+      check(at('11A') === oldSeat && cabin.querySelector('.aircraft') === oldPlane, 'tariff change preserves every seat and drawing');
+      check(document.activeElement === oldSeat && oldSeat.getAttribute('aria-pressed') === 'true', 'tariff change keeps focus and selection');
+      check(oldSeat.dataset.about.endsWith(' SM') && oldSeat.getAttribute('aria-label') === oldSeat.dataset.about, 'booking label reflects new SkyMiles');
+      const paid = [...cabin.querySelectorAll('.seat')].find(seat=>seat.dataset.about.endsWith('150 SM'));
+      check(paid && paid.getAttribute('aria-label').includes('150 SM'), 'changed price is announced by screen reader');
+      map.show(layout, new Map(), '12A', locale, 'DK6', false, 60, 30, 20);
+      check(at('11A') === oldSeat && at('12A').getAttribute('aria-pressed') === 'true', 'another seat uses the existing drawing');
       map.show(layout, new Map(), '', locale, 'DK6');
-      check(/[%×]/.test(cabin.querySelector('.seat-key').textContent), 'legacy booking retains fare hints');
+      check(at('11A') === oldSeat && /[%×]/.test(cabin.querySelector('.seat-key').textContent), 'legacy hints restore without recreating seat');
+      check(oldSeat.dataset.about !== oldAbout && !oldSeat.dataset.about.endsWith(' SM'), 'legacy label replaces SkyMiles');
     }
     catalogue.remove();
 

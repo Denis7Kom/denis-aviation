@@ -222,6 +222,7 @@ const journey = wanted
 let taken = new Map(); // seat → name of the passenger, empty when it is not public
 let fare = null;
 let skyclubMinutes = 0;
+let skyclubStatusDiscount = 0;
 let skyclubAdminDiscount = 0;
 let topVersion = 0;
 let topPeriod = 'all';
@@ -509,6 +510,7 @@ async function readTickets(id, read, requester) {
     if (id !== generation || read !== ticketRead) return;
     ticketsReady = true;
     ticketReadFailed = false;
+    skyclubStatusDiscount = data.skyclub?.discountPercent ?? 0;
     // Existing members use their profile name. Preserve the exact pending request on a lost reply.
     const previousName = savedName;
     savedName = data.nickname ?? '';
@@ -691,8 +693,8 @@ function render() {
         itinerary?.id,
         false,
         skyclubMinutes,
-        fare?.skyclubPrice?.discountPercent ?? 0,
-        fare?.skyclubPrice ? (fare.skyclubPrice.adminDiscountPercent ?? 0) : skyclubAdminDiscount,
+        skyclubStatusDiscount,
+        skyclubAdminDiscount,
       );
   }
   renderFlights();
@@ -717,10 +719,18 @@ let quotes = 0;
 async function readFare() {
   const id = ++quotes;
   fare = null;
-  if (!account || !seat) return;
-  const quote = await api('/quote', selectInput()).catch(() => null);
-  if (id !== quotes) return;
+  if (!account || !seat || !itinerary) return;
+  const requester = account;
+  const flight = itinerary.id;
+  const selected = seat.id;
+  const quote = await api('/quote', selectInput(), requester).catch(() => null);
+  if (id !== quotes || account !== requester || itinerary?.id !== flight || seat?.id !== selected)
+    return;
   fare = quote;
+  if (quote?.skyclubPrice) {
+    skyclubStatusDiscount = quote.skyclubPrice.discountPercent;
+    skyclubAdminDiscount = quote.skyclubPrice.adminDiscountPercent ?? 0;
+  }
   render();
 }
 
@@ -1148,6 +1158,7 @@ async function start() {
   sdk.onAuthStateChanged(auth, async (user) => {
     const id = ++generation;
     account = user;
+    skyclubStatusDiscount = 0;
     authKnown = true;
     ticketReadFailed = false;
     openedTicket = '';
