@@ -21,9 +21,10 @@ assert.ok(
 assert.ok(!html.includes('Пока нет завершённых рейсов'), 'no note about missing journeys');
 assert.equal(
   (html.split('<main')[1].match(/role="switch"/g) || []).length,
-  6,
-  'three channels, the topic of new flights, animation and ranking preference',
+  7,
+  'three channels, new flights, hidden owner topic, animation and ranking preference',
 );
+assert.match(html, /data-owner-purchase-notices hidden/);
 assert.equal((html.match(/id="booking-data"/g) || []).length, 1);
 assert.ok(
   !html.includes('href="#profile"'),
