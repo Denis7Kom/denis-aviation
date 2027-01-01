@@ -322,7 +322,22 @@ A malformed returned record blocks progress at that record, not beyond it. Error
 leave already committed prefixes intact and release only the worker's own lease.
 
 The observer reads neither request owners nor message bodies, and logs only aggregate
-counts in the `request_event_shadow` / `request_events` metrics lane. Its off path
+counts in the `request_event_shadow` / `request_events` metrics lane. Issue #672 adds one optional
+`shadow` object to that existing per-run metrics entry, only while the observer runs.
+`queried` counts all documents returned by an acknowledged query; `validated` counts
+the ordered valid prefix. `committed` counts receipts covered by an acknowledged
+atomic batch and cursor update, including exact replays (not delivered notifications).
+`inserted` and `replayed` count D1 receipt statements with confirmed change counts of
+one and zero; `receiptMetadataUnknown` counts those without usable statement metadata.
+`cursorAdvanced` is true only after a confirmed cursor update. If a batch throws
+or its cursor acknowledgement is absent, the commit outcome is unconfirmed: the
+commit/receipt/cursor fields are null, not zero and not proof of rollback. A known
+guard rejection reports zero committed and no cursor advance. Fixed outcome values
+distinguish empty/committed runs, malformed first/prefix, contention, lease loss,
+invalid configuration/cursor, query/authorization/schema/state errors and ambiguous
+batch failures. `releaseFailed` independently reports a failed lease-release request
+even if the receipt commit succeeded. No raw identifiers, epochs/timestamps, bodies,
+owner data or error messages are logged; no additional reads or SQL are executed. Its off path
 does no additional OAuth, D1, Firestore or metrics work. When explicitly enabled it
 adds one bounded query per eligible run, and D1 storage/writes; this phase does not
 reduce existing read usage. Missing ordered fields cannot be observed by an ordered

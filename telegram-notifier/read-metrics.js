@@ -30,7 +30,7 @@ const counters = () => ({
 function countersFor(fetcher, category) {
   const aggregate = active.get(fetcher);
   if (!aggregate || !categories.has(category)) return null;
-  return (aggregate[category] ??= counters());
+  return (aggregate.byCategory[category] ??= counters());
 }
 
 async function measure(fetcher, category, query, read) {
@@ -77,12 +77,66 @@ export function documentCategory(path) {
   return 'other_document';
 }
 
+// Allow only fixed aggregate shadow fields; never forward error messages, identifiers,
+// timestamps or the original diagnostics object. Unknown provider metadata stays unknown.
+const shadowOutcomes = new Set([
+  'epoch_invalid',
+  'schema_failed',
+  'state_init_failed',
+  'lock_failed',
+  'epoch_mismatch',
+  'lease_contended',
+  'cursor_invalid',
+  'authorize_failed',
+  'query_failed',
+  'batch_failed',
+  'lease_lost',
+  'batch_unacknowledged',
+  'malformed_prefix',
+  'malformed_first',
+  'empty',
+  'committed',
+]);
+const batchOutcomes = new Set([
+  'not_attempted',
+  'failed_or_unacknowledged',
+  'guard_rejected',
+  'metadata_unavailable',
+  'acknowledged',
+]);
+const count = (value) => (Number.isSafeInteger(value) && value >= 0 ? value : null);
+
+export function recordShadowOutcome(fetcher, data) {
+  try {
+    const aggregate = active.get(fetcher);
+    if (aggregate?.lane !== 'request_event_shadow') return;
+    const query = aggregate.byCategory.request_events;
+    aggregate.shadow = {
+      outcome: shadowOutcomes.has(data.outcome) ? data.outcome : 'unknown',
+      queryAttempted: Boolean(query?.attempts),
+      queried: query?.attempts && !query.failed ? count(query.returnedDocuments) : null,
+      validated: count(data.validated),
+      committed: count(data.committed),
+      inserted: count(data.inserted),
+      replayed: count(data.replayed),
+      receiptMetadataUnknown: count(data.receiptMetadataUnknown),
+      cursorAdvanced: typeof data.cursorAdvanced === 'boolean' ? data.cursorAdvanced : null,
+      batchOutcome: batchOutcomes.has(data.batchOutcome) ? data.batchOutcome : 'unknown',
+      malformed: data.malformed === true,
+      releaseFailed: data.releaseFailed === true,
+    };
+  } catch {
+    // Metrics never interfere with the scan or its error/retry path.
+  }
+}
+
 // Each scheduled lane receives its own forwarding fetcher, even when lanes run concurrently.
 // The helpers use the collector only for this exact fetcher. Non-cron callers are unchanged.
 export async function withReadMetrics(lane, run, fetcher = fetch, emit = console.info) {
   const measuredFetcher = (...args) => fetcher(...args);
   const byCategory = {};
-  active.set(measuredFetcher, byCategory);
+  const aggregate = { lane, byCategory };
+  active.set(measuredFetcher, aggregate);
   let status = 'completed';
   try {
     return await run(measuredFetcher);
@@ -105,6 +159,7 @@ export async function withReadMetrics(lane, run, fetcher = fetch, emit = console
           status,
           total,
           byCategory,
+          ...(aggregate.shadow ? { shadow: aggregate.shadow } : {}),
         }),
       );
     } catch {

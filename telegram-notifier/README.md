@@ -108,3 +108,13 @@ the private `request_event_shadow_outbox` table, with a leased atomic cursor in
 No existing queue, delivery, subscriber or flight summary depends on the observer.
 The SQLite-backed regression is `node tests/request-event-scan.cjs` from repository
 root; it is not proof of production D1 execution or end-to-end notification delivery.
+
+
+Issue #672 adds private, aggregate `shadow` diagnostics to the existing
+`notifier_firestore_reads` log (lane `request_event_shadow`). Compare returned,
+validated and acknowledged committed counts with the D1 insert/replay metadata and
+cursor-advance flag. An empty scanner run reports zero documents; a failed/no query
+reports null queried. Unacknowledged batches report null commit counts, not a
+confirmed rollback; lease contention and a known failed CAS are separately labelled.
+The log contains no document names, epochs or raw errors and requires no new database
+operations/configuration. It proves observation only, never provider delivery.

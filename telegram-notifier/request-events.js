@@ -1,7 +1,7 @@
 // Phase 2A: observe immutable request event references, never enqueue or send a notice.
 // Keep this independent of all existing notifier cursors, subscribers and delivery queues.
 import { BASE } from './browser-push.js';
-import { measureQuery } from './read-metrics.js';
+import { measureQuery, recordShadowOutcome } from './read-metrics.js';
 
 const PAGE_SIZE = 20;
 const LOCK_MS = 120_000;
@@ -152,7 +152,7 @@ async function readPage(token, cursor, fetcher) {
 
 const GUARD =
   'id = 1 AND lock_id = ? AND lock_until > ? AND epoch = ? AND occurred_at = ? AND document_name = ?';
-async function commitPage(db, cursor, lock, now, records) {
+async function commitPage(db, cursor, lock, now, records, diagnostic) {
   if (!records.length) return;
   const args = [lock, now, cursor.epoch, cursor.occurred_at, cursor.document_name];
   const last = records.at(-1);
@@ -176,57 +176,126 @@ async function commitPage(db, cursor, lock, now, records) {
       )
       .bind(last.occurred_at, last.document_name, ...args),
   );
+  // A thrown or unacknowledged batch must not be reported as a successful commit
+  // (nor as a confirmed rollback: the provider response might have been lost).
+  diagnostic.batchOutcome = 'failed_or_unacknowledged';
+  diagnostic.committed = diagnostic.inserted = diagnostic.replayed = null;
+  diagnostic.receiptMetadataUnknown = diagnostic.cursorAdvanced = null;
   const results = await db.batch(statements);
-  if (results.at(-1)?.meta?.changes !== 1) throw new Error('Request event shadow lease lost');
+  const changed = results.at(-1)?.meta?.changes;
+  if (changed !== 1) {
+    if (changed === 0) {
+      // The guard is identical for all statements, so this batch made no progress.
+      diagnostic.outcome = 'lease_lost';
+      diagnostic.batchOutcome = 'guard_rejected';
+      diagnostic.committed = diagnostic.inserted = diagnostic.replayed = 0;
+      diagnostic.receiptMetadataUnknown = 0;
+      diagnostic.cursorAdvanced = false;
+    } else {
+      diagnostic.outcome = 'batch_unacknowledged';
+      diagnostic.batchOutcome = 'metadata_unavailable';
+    }
+    throw new Error('Request event shadow lease lost');
+  }
+  diagnostic.batchOutcome = 'acknowledged';
+  diagnostic.committed = records.length;
+  diagnostic.cursorAdvanced = true;
+  diagnostic.inserted = diagnostic.replayed = diagnostic.receiptMetadataUnknown = 0;
+  // The only successful receipt statements are INSERT or exact duplicate no-op.
+  // Missing per-statement metadata does not prove a replay.
+  for (let i = 0; i < records.length; i++) {
+    const receiptChange = results[i]?.meta?.changes;
+    if (receiptChange === 1) diagnostic.inserted++;
+    else if (receiptChange === 0) diagnostic.replayed++;
+    else diagnostic.receiptMetadataUnknown++;
+  }
 }
 
 export async function runRequestEventShadow(env, authorize, fetcher = fetch, now = Date.now) {
   if (env.REQUEST_EVENT_SCAN_SHADOW !== 'true') return;
-  const epoch = env.REQUEST_EVENT_SCAN_FROM;
-  if (!timestampOrder(epoch)) throw new Error('Request event shadow epoch required');
-  const db = env.DB;
-  await ensureTables(db);
-  await db
-    .prepare(
-      `INSERT INTO request_event_shadow_scan (id, epoch, occurred_at) VALUES (1, ?, ?)
-       ON CONFLICT(id) DO NOTHING`,
-    )
-    .bind(epoch, epoch)
-    .run();
-  const lock = crypto.randomUUID();
-  const start = now();
-  const cursor = await db
-    .prepare(
-      `UPDATE request_event_shadow_scan SET lock_id = ?, lock_until = ?
-       WHERE id = 1 AND epoch = ? AND lock_until < ?
-       RETURNING epoch, occurred_at, document_name`,
-    )
-    .bind(lock, start + LOCK_MS, epoch, start)
-    .first();
-  if (!cursor) {
-    const state = await db
-      .prepare('SELECT epoch FROM request_event_shadow_scan WHERE id = 1')
-      .first();
-    if (state?.epoch !== epoch) throw new Error('Request event shadow epoch cannot change');
-    return;
-  }
+  const diagnostic = {
+    outcome: 'epoch_invalid',
+    validated: 0,
+    committed: 0,
+    inserted: 0,
+    replayed: 0,
+    receiptMetadataUnknown: 0,
+    cursorAdvanced: false,
+    batchOutcome: 'not_attempted',
+    malformed: false,
+    releaseFailed: false,
+  };
   try {
-    if (
-      !timestampOrder(cursor.occurred_at) ||
-      (cursor.document_name && !validName(cursor.document_name))
-    )
-      throw new Error('Invalid request event shadow cursor');
-    const token = await authorize(env.GOOGLE_SERVICE_ACCOUNT, fetcher);
-    const { records, malformed } = await readPage(token, cursor, fetcher);
-    await commitPage(db, cursor, lock, now(), records);
-    // Persist the valid prefix, never move the cursor past the first malformed record.
-    if (malformed) throw new Error('Malformed request event shadow record');
-  } finally {
+    const epoch = env.REQUEST_EVENT_SCAN_FROM;
+    if (!timestampOrder(epoch)) throw new Error('Request event shadow epoch required');
+    diagnostic.outcome = 'schema_failed';
+    const db = env.DB;
+    await ensureTables(db);
+    diagnostic.outcome = 'state_init_failed';
     await db
       .prepare(
-        'UPDATE request_event_shadow_scan SET lock_id = NULL, lock_until = 0 WHERE id = 1 AND lock_id = ?',
+        `INSERT INTO request_event_shadow_scan (id, epoch, occurred_at) VALUES (1, ?, ?)
+         ON CONFLICT(id) DO NOTHING`,
       )
-      .bind(lock)
+      .bind(epoch, epoch)
       .run();
+    diagnostic.outcome = 'lock_failed';
+    const lock = crypto.randomUUID();
+    const start = now();
+    const cursor = await db
+      .prepare(
+        `UPDATE request_event_shadow_scan SET lock_id = ?, lock_until = ?
+         WHERE id = 1 AND epoch = ? AND lock_until < ?
+         RETURNING epoch, occurred_at, document_name`,
+      )
+      .bind(lock, start + LOCK_MS, epoch, start)
+      .first();
+    if (!cursor) {
+      const state = await db
+        .prepare('SELECT epoch FROM request_event_shadow_scan WHERE id = 1')
+        .first();
+      if (state?.epoch !== epoch) {
+        diagnostic.outcome = 'epoch_mismatch';
+        throw new Error('Request event shadow epoch cannot change');
+      }
+      diagnostic.outcome = 'lease_contended';
+      return;
+    }
+    try {
+      diagnostic.outcome = 'cursor_invalid';
+      if (
+        !timestampOrder(cursor.occurred_at) ||
+        (cursor.document_name && !validName(cursor.document_name))
+      )
+        throw new Error('Invalid request event shadow cursor');
+      diagnostic.outcome = 'authorize_failed';
+      const token = await authorize(env.GOOGLE_SERVICE_ACCOUNT, fetcher);
+      diagnostic.outcome = 'query_failed';
+      const { records, malformed } = await readPage(token, cursor, fetcher);
+      diagnostic.validated = records.length;
+      diagnostic.malformed = malformed;
+      diagnostic.outcome = 'batch_failed';
+      await commitPage(db, cursor, lock, now(), records, diagnostic);
+      // Persist the valid prefix, never move the cursor past the first malformed record.
+      if (malformed) {
+        diagnostic.outcome = records.length ? 'malformed_prefix' : 'malformed_first';
+        throw new Error('Malformed request event shadow record');
+      }
+      diagnostic.outcome = records.length ? 'committed' : 'empty';
+    } finally {
+      try {
+        await db
+          .prepare(
+            'UPDATE request_event_shadow_scan SET lock_id = NULL, lock_until = 0 WHERE id = 1 AND lock_id = ?',
+          )
+          .bind(lock)
+          .run();
+      } catch (error) {
+        diagnostic.releaseFailed = true;
+        throw error;
+      }
+    }
+  } finally {
+    recordShadowOutcome(fetcher, diagnostic);
   }
 }
