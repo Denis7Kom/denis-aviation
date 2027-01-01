@@ -1327,14 +1327,18 @@ export default {
           throw new Error('Booking scheduled failed: purge');
         }
       } else {
-        await runBookingMinute(readTogether(connected, MINUTE_PATHS), Date.now(), {
-          readMeter: meter,
-          ...(env.SKYCLUB_V2_SETTLEMENT === 'true'
-            ? { settleMiles: settleSkyMiles, settleCabins: settleCabinChanges }
-            : {}),
-          credit: (store, limit, now) =>
-            creditNextTickets(store, limit, now, env.SKYCLUB_V2_ACCRUAL === 'true'),
-        });
+        await runBookingMinute(
+          readTogether(connected, MINUTE_PATHS, { retainReadOnly: true }),
+          Date.now(),
+          {
+            readMeter: meter,
+            ...(env.SKYCLUB_V2_SETTLEMENT === 'true'
+              ? { settleMiles: settleSkyMiles, settleCabins: settleCabinChanges }
+              : {}),
+            credit: (store, limit, now) =>
+              creditNextTickets(store, limit, now, env.SKYCLUB_V2_ACCRUAL === 'true'),
+          },
+        );
       }
     } finally {
       meter.report();
