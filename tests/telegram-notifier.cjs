@@ -5,6 +5,7 @@ const { readFileSync } = require('node:fs');
 
 (async () => {
   const { default: worker, run } = await import('../telegram-notifier/worker.js');
+  const { withReadMetrics } = await import('../telegram-notifier/read-metrics.js');
   const sql = new DatabaseSync(':memory:');
   sql.exec(readFileSync('telegram-notifier/schema.sql', 'utf8'));
   sql.exec(readFileSync('telegram-notifier/browser-push.sql', 'utf8'));
@@ -125,7 +126,22 @@ const { readFileSync } = require('node:fs');
     }
     throw Error('Unexpected endpoint');
   };
-  await assert.rejects(run(env, fakeFetch), /Telegram request failed \(503\)/);
+  const readLogs = [];
+  const measured = (fetcher) =>
+    withReadMetrics(
+      'owner_requests',
+      (tracked) => run(env, tracked),
+      fetcher,
+      (log) => readLogs.push(JSON.parse(log)),
+    );
+  await assert.rejects(measured(fakeFetch), /Telegram request failed \(503\)/);
+  assert.equal(readLogs[0].status, 'failed');
+  assert.equal(readLogs[0].byCategory.owner_requests.returnedDocuments, 2);
+  assert.equal(readLogs[0].total.minimumSuccessfulReadEstimate, 2);
+  assert.doesNotMatch(
+    JSON.stringify(readLogs[0]),
+    /anna@|flightRequests\/|TEST_SECRET_TOKEN|Training session/,
+  );
   let cursor = sql.prepare('SELECT * FROM notifier_state WHERE id=1').get();
   assert.equal(cursor.document_name, documentName('a'));
   assert.equal(cursor.lock_until, 0);
@@ -177,7 +193,10 @@ const { readFileSync } = require('node:fs');
     }
     return fakeFetch(url, options);
   };
-  await run(env, retryFetch);
+  await measured(retryFetch);
+  assert.equal(readLogs[1].status, 'completed');
+  assert.equal(readLogs[1].total.attempts, 1);
+  assert.equal(readLogs[1].total.returnedDocuments, 1);
   cursor = sql.prepare('SELECT * FROM notifier_state WHERE id=1').get();
   assert.equal(cursor.document_name, documentName('b'));
   query = JSON.parse(
