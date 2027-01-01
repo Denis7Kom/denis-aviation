@@ -72,7 +72,7 @@ function metricTotals(journeys) {
   );
 }
 
-function metricsOf(journeys, now) {
+function metricsOf(journeys, now, lifetimeXp) {
   const credited = journeys.filter(({ status }) => status === 'credited');
   const stamp = new Date(now).toISOString();
   const values = {};
@@ -86,6 +86,7 @@ function metricsOf(journeys, now) {
           rankingPeriod(period, new Date(item.blockOnAt).toISOString()) === prefix,
       ),
     );
+    if (period === 'all' && Number.isSafeInteger(lifetimeXp)) totals.xp = lifetimeXp;
     values[period] = { ...totals, prefix };
     if (!totals.flights) continue;
     for (const metric of metrics)
@@ -156,8 +157,8 @@ async function historicalHours(store, readCandidates) {
       if (
         hidden ||
         owner?.removing ||
-        !profile?.consent?.version ||
-        typeof profile.nickname !== 'string' ||
+        (profile?.skyclubRanking !== true && !profile?.consent?.version) ||
+        typeof profile?.nickname !== 'string' ||
         profile.nickname.trim() !== entry.nickname ||
         profile.skyclubRanking === false
       )
@@ -221,8 +222,7 @@ async function visibleOptIns(store, entries) {
       if (
         !hidden &&
         !owner?.removing &&
-        profile?.consent?.version &&
-        profile.skyclubRanking === true &&
+        profile?.skyclubRanking === true &&
         typeof profile.nickname === 'string' &&
         profile.nickname.trim() === entry.nickname &&
         Number.isSafeInteger(entry.level) &&
@@ -316,8 +316,8 @@ export async function refreshPublicEntry(store, uid, now = Date.now()) {
     if (next && profile.skyclubRanking === true) {
       const [wallet, hidden] = await tx.get(walletPath(uid), 'topHidden/' + uid);
       if (!hidden) {
-        const { level, status } = skyclubProgress((wallet ?? openingWallet(journeys)).xp);
-        Object.assign(next, { level, status, ...metricsOf(journeys, now) });
+        const { level, status, xp } = skyclubProgress((wallet ?? openingWallet(journeys)).xp);
+        Object.assign(next, { level, status, ...metricsOf(journeys, now, xp) });
       }
     }
     const same = next && current && JSON.stringify(current) === JSON.stringify(next);
