@@ -186,7 +186,12 @@ async function keepActive(env, fetcher, now) {
   await markActivity(env.DB, now);
 }
 
-export async function sendPendingEmail(env, fetcher = fetch, now = Date.now()) {
+export async function sendPendingEmail(
+  env,
+  fetcher = fetch,
+  now = Date.now(),
+  purchaseAllowed = true,
+) {
   if (!emailReady(env)) return;
   const db = env.DB;
   await ensureEmailTables(db);
@@ -194,7 +199,8 @@ export async function sendPendingEmail(env, fetcher = fetch, now = Date.now()) {
   const { results } = await db
     .prepare(
       `SELECT email_delivery.*, email_links.email, email_links.language
-       FROM email_delivery JOIN email_links USING (uid) ORDER BY id LIMIT ?`,
+       FROM email_delivery JOIN email_links USING (uid)
+       ${purchaseAllowed ? '' : "WHERE kind <> 'purchase'"} ORDER BY id LIMIT ?`,
     )
     .bind(SEND_LIMIT)
     .all();

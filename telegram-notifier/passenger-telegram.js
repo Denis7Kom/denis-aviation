@@ -326,7 +326,7 @@ async function chatGone(response) {
   return /chat not found|user is deactivated|PEER_ID_INVALID/i.test(answer?.description ?? '');
 }
 
-async function sendPending(env, fetcher) {
+async function sendPending(env, fetcher, purchaseAllowed) {
   const db = env.DB;
   const { results } = await db
     .prepare(
@@ -335,7 +335,7 @@ async function sendPending(env, fetcher) {
            CASE telegram_delivery.uid WHEN ? THEN ? ELSE telegram_links.chat_id END AS chat_id
          FROM telegram_delivery LEFT JOIN telegram_links USING (uid)
          LEFT JOIN telegram_languages USING (uid)
-       ) WHERE chat_id IS NOT NULL ORDER BY id LIMIT ?`,
+       ) WHERE chat_id IS NOT NULL ${purchaseAllowed ? '' : "AND kind <> 'purchase'"} ORDER BY id LIMIT ?`,
     )
     .bind(OWNER_CHAT, env.TELEGRAM_CHAT_ID?.trim() || null, SEND_LIMIT)
     .all();
@@ -374,7 +374,7 @@ async function sendPending(env, fetcher) {
     throw new Error(`Passenger Telegram could not send notices (${failure || 'network error'})`);
 }
 
-export async function runPassengerTelegram(env, fetcher = fetch) {
+export async function runPassengerTelegram(env, fetcher = fetch, purchaseAllowed = true) {
   if (!env.TELEGRAM_BOT_TOKEN?.trim() || !env.DB) return;
   await ensureTelegramTables(env.DB);
   let failure;
@@ -383,6 +383,6 @@ export async function runPassengerTelegram(env, fetcher = fetch) {
   } catch (error) {
     failure = error;
   }
-  await sendPending(env, fetcher);
+  await sendPending(env, fetcher, purchaseAllowed);
   if (failure) throw failure;
 }

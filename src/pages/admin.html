@@ -951,6 +951,32 @@
           </button>
         </form>
         <p data-admin-discount-status role="status"></p>
+        <div class="channel" data-admin-purchase-notices hidden>
+          <div>
+            <h3
+              id="admin-purchase-notices-label"
+              data-en="Ticket purchase notifications"
+              data-it="Notifiche di acquisto dei biglietti"
+            >
+              Уведомления о проданных билетах
+            </h3>
+            <p
+              data-en="For the owner in Telegram, email and push. Passenger tickets are always sent to their enabled channels."
+              data-it="Per il proprietario via Telegram, email e push. I biglietti dei passeggeri vengono sempre inviati nei loro canali attivi."
+            >
+              Для владельца в Telegram, по почте и push. Билеты пассажиров отправляются по-прежнему.
+            </p>
+            <p data-admin-purchase-notices-status role="status"></p>
+          </div>
+          <button
+            type="button"
+            class="switch"
+            role="switch"
+            aria-checked="true"
+            aria-labelledby="admin-purchase-notices-label"
+            disabled
+          ></button>
+        </div>
       </article>
       <article class="live-flight-card" id="admin-requests" data-admin-requests>
         <h2 data-en="Flight requests" data-it="Richieste di volo">Заявки на полёты</h2>
