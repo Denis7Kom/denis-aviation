@@ -113,6 +113,39 @@ const { bookingWorld } = require('./helpers/booking-world.cjs');
     'closed',
   );
 
+  const { reconcileTicket } = await import('../booking-service/account.js');
+  const blockOffAt = w.now;
+  const blockOnAt = blockOffAt + 7_200_000;
+  w.rows.set('flightHistory/' + flight.id, {
+    id: flight.id,
+    aircraft: paid.aircraft,
+    departure: paid.departure,
+    arrival: paid.arrival,
+    status: 'completed',
+    phase: 'parked',
+    arrivalStationary: true,
+    timingReliable: true,
+    autoArrivalGate: 'G1',
+    blockOffAt,
+    blockOnAt,
+    telemetryTime: blockOnAt,
+  });
+  assert.equal(await reconcileTicket(w.store, buyer, paid.reference, blockOnAt, true), true);
+  assert.equal(await reconcileTicket(w.store, buyer, paid.reference, blockOnAt, true), false);
+  assert.equal((await w.store.get(walletPath(buyer))).sm, 800 - cost + 200);
+  assert.equal((await w.store.get(walletPath(buyer))).xp, 1200);
+  assert.ok((await w.store.get(walletPath(buyer))).sm > 800);
+
+  const low = await w.publish({ date: '2027-01-11' });
+  putWallet('no-miles', 10);
+  const insufficient = await quote('no-miles', low.id, '8B');
+  assert.equal(
+    (await w.call('/reservations', 'no-miles', insufficient.input)).data.error,
+    'insufficientSm',
+  );
+  assert.equal((await w.store.get(walletPath('no-miles'))).reservedSm, 0);
+  assert.equal(await w.store.get('reservationFlights/' + low.id + '/seats/8B'), null);
+
   const swapped = world();
   Object.assign(swapped.env, w.env);
   const later = await swapped.publish();
