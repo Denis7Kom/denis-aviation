@@ -177,7 +177,9 @@ export function seatPlaceSummary(seat, locale) {
     'aisle',
     'standard',
   ].find((id) => seat.attributes.includes(id));
-  return main ? (text.marks[main] ?? text[main]) : '';
+  const value = main ? (text.marks[main] ?? text[main]) : '';
+  // Standalone ticket labels use sentence case; sentence fragments retain their original case.
+  return value.charAt(0).toLocaleUpperCase(locale) + value.slice(1);
 }
 
 // Full characteristics and price for the cabin labels and details.

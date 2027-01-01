@@ -18,3 +18,5 @@ The cabin drawing and seat buttons are retained on SkyMiles price changes: only 
 Each aircraft drawing caches parsed simple chair templates and uses one SVG symbol per distinct detailed chair outline (more than three rects), with a local instance for each detailed chair. This avoids the measured paint overhead of using symbol instances for all seats. The button retains its own class, state, accessible description and text, and symbol IDs are unique across simultaneous maps (#631).
 
 The booking key labels special row prices with a dash and green amount. The contextual flight switch uses the site secondary button, and the draft boarding pass uses the highest-priority concise seat characteristic without changing full cabin descriptions or pricing (#633).
+
+Standalone concise seat characteristics on the draft ticket use sentence case in RU/EN/IT; full seat descriptions retain their original sentence-fragment casing (#640).
