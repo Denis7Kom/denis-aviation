@@ -3062,13 +3062,15 @@ ${table}
     const format = new Intl.NumberFormat(locale2, { maximumFractionDigits: 2 });
     return "×" + format.format(low) + (high > low ? "–" + format.format(high) : "");
   }
-  function seatLegend(layout2, locale2) {
+  function seatLegend(layout2, locale2, catalogue = false) {
     const text = labels2[locale2];
     const plural = new Intl.PluralRules(locale2);
     return layout2.sections.map((section) => {
       const seats = seatsOf({ sections: [section] });
-      const factors = seats.map(fareFactor);
       const count2 = seats.length + " " + (text.seats[plural.select(seats.length)] ?? text.seats.other);
+      if (catalogue)
+        return { kind: section.cabin, name: text.names[section.cabin], about: count2, price: "" };
+      const factors = seats.map(fareFactor);
       const economy2 = section.cabin === "economy";
       const exits = economy2 ? seats.filter(
         ({ attributes: attributes2 }) => attributes2.includes("exit") && !attributes2.includes("last")
@@ -3107,9 +3109,13 @@ ${table}
     element.setAttribute("aria-hidden", "true");
     return element;
   }
-  function drawLegend(layout2, locale2, minutes = 0, discount2 = 0) {
+  function drawLegend(layout2, locale2, minutes = 0, discount2 = 0, catalogue = false) {
     const list = node("ul", "seat-legend");
-    for (const [index, { kind, name, about, price: cost }] of seatLegend(layout2, locale2).entries()) {
+    for (const [index, { kind, name, about, price: cost }] of seatLegend(
+      layout2,
+      locale2,
+      catalogue
+    ).entries()) {
       const sold = minutes ? seatsOf({ sections: [layout2.sections[index]] }) : [];
       const amounts = sold.map((seat2) => skyclubSeatPrice(seat2, minutes, discount2).sm);
       const low = amounts.length ? Math.min(...amounts) : 0;
@@ -3118,7 +3124,7 @@ ${table}
       item.append(
         swatch(kind),
         node("b", "", name),
-        node("strong", "", minutes ? (low === high ? low : low + "–" + high) + " SM" : cost),
+        ...!catalogue ? [node("strong", "", minutes ? (low === high ? low : low + "–" + high) + " SM" : cost)] : [],
         node("small", "", minutes ? about.split(",")[0] : about)
       );
       list.append(item);
@@ -3167,9 +3173,8 @@ ${table}
         badge.setAttribute("aria-hidden", "true");
         badge.innerHTML = `<svg viewBox="0 0 9.4 9.6">${seatMark(id)}</svg>`;
       }
-      const factor = Math.min(...own.map(fareFactor));
-      const amount = minutes ? Math.min(...own.map((seat2) => skyclubSeatPrice(seat2, minutes, discount2).sm)) + " SM" : price([factor], locale2);
-      item.append(badge, node("span", "", text.marks[id] + " " + amount));
+      const amount = view ? "" : minutes ? Math.min(...own.map((seat2) => skyclubSeatPrice(seat2, minutes, discount2).sm)) + " SM" : price([Math.min(...own.map(fareFactor))], locale2);
+      item.append(badge, node("span", "", [text.marks[id], amount].filter(Boolean).join(" ")));
       list.append(item);
     }
     return list;
@@ -3258,11 +3263,11 @@ ${table}
           width: w + "px",
           height: h + "px"
         });
-        const facts = seatFacts(seat2, locale2, !manifest && !readOnly);
+        const facts = seatFacts(seat2, locale2, !manifest && !readOnly && !view);
         button.dataset.seatDetails = [text.seat + " " + seat2.id, facts.cabin, facts.place].filter(Boolean).join(", ");
         button.dataset.about = [
           button.dataset.seatDetails,
-          ...!manifest && !readOnly ? [minutes ? skyclubSeatPrice(seat2, minutes, discount2).sm + " SM" : facts.price] : []
+          ...!manifest && !readOnly && !view ? [minutes ? skyclubSeatPrice(seat2, minutes, discount2).sm + " SM" : facts.price] : []
         ].filter(Boolean).join(", ");
         return button;
       });
@@ -3516,7 +3521,8 @@ ${table}
           viewport = node("div", "aircraft-viewport");
           viewport.setAttribute("role", "region");
           viewport.setAttribute("aria-label", labels2[locale2].scheme);
-          if (!manifest && !readOnly) root2.append(drawLegend(layout2, locale2, minutes, discount2));
+          if (!manifest && !readOnly)
+            root2.append(drawLegend(layout2, locale2, minutes, discount2, view));
           if (layout2.decks.length > 1) root2.append(drawDecks());
           root2.append(viewport, drawKey(layout2, locale2, manifest, view, readOnly, minutes, discount2));
           const busy2 = manifest && layout2.decks.find((item) => deckSeats(item).some(({ id }) => taken2.has(id)));
@@ -3538,7 +3544,7 @@ ${table}
       discount: "Скидка",
       reserve: "Забронировать",
       refund: "До вылета можно вернуть весь резерв.",
-      points: "SkyMiles и XP бессрочны. За завершённый рейс: 100 SM за час и 100 XP + 50 XP за час.",
+      points: "SkyClub 2.0: SkyMiles и XP бессрочны. За завершённый рейс: 100 SM за час и 100 XP + 50 XP за час. Каждые 300 XP дают уровень; процент — скидка за статус.",
       period: "Период",
       metric: "Показатель",
       all: "За всё время",
@@ -3567,7 +3573,7 @@ ${table}
       discount: "Discount",
       reserve: "Reserve",
       refund: "Cancel before takeoff to get the full reserve back.",
-      points: "SkyMiles and XP never expire. For a completed flight: 100 SM per hour and 100 XP + 50 XP per hour.",
+      points: "SkyClub 2.0: SkyMiles and XP never expire. For a completed flight: 100 SM per hour and 100 XP + 50 XP per hour. Every 300 XP grants a level; percentages show status discounts.",
       period: "Period",
       metric: "Metric",
       all: "All time",
@@ -3596,7 +3602,7 @@ ${table}
       discount: "Sconto",
       reserve: "Prenota",
       refund: "Annulla prima del decollo per recuperare tutta la riserva.",
-      points: "SkyMiles e XP non scadono. Per un volo completato: 100 SM all’ora e 100 XP + 50 XP all’ora.",
+      points: "SkyClub 2.0: SkyMiles e XP non scadono. Per un volo completato: 100 SM all’ora e 100 XP + 50 XP all’ora. Ogni 300 XP si sale di livello; le percentuali indicano gli sconti per status.",
       period: "Periodo",
       metric: "Metrica",
       all: "Da sempre",

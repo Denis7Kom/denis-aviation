@@ -2476,13 +2476,15 @@
     const format = new Intl.NumberFormat(locale2, { maximumFractionDigits: 2 });
     return "×" + format.format(low) + (high > low ? "–" + format.format(high) : "");
   }
-  function seatLegend(layout, locale2) {
+  function seatLegend(layout, locale2, catalogue = false) {
     const text = labels[locale2];
     const plural = new Intl.PluralRules(locale2);
     return layout.sections.map((section) => {
       const seats = seatsOf({ sections: [section] });
-      const factors = seats.map(fareFactor);
       const count = seats.length + " " + (text.seats[plural.select(seats.length)] ?? text.seats.other);
+      if (catalogue)
+        return { kind: section.cabin, name: text.names[section.cabin], about: count, price: "" };
+      const factors = seats.map(fareFactor);
       const economy2 = section.cabin === "economy";
       const exits = economy2 ? seats.filter(
         ({ attributes: attributes2 }) => attributes2.includes("exit") && !attributes2.includes("last")
@@ -2521,9 +2523,13 @@
     element3.setAttribute("aria-hidden", "true");
     return element3;
   }
-  function drawLegend(layout, locale2, minutes = 0, discount = 0) {
+  function drawLegend(layout, locale2, minutes = 0, discount = 0, catalogue = false) {
     const list2 = node("ul", "seat-legend");
-    for (const [index, { kind, name, about, price: cost }] of seatLegend(layout, locale2).entries()) {
+    for (const [index, { kind, name, about, price: cost }] of seatLegend(
+      layout,
+      locale2,
+      catalogue
+    ).entries()) {
       const sold = minutes ? seatsOf({ sections: [layout.sections[index]] }) : [];
       const amounts = sold.map((seat) => skyclubSeatPrice(seat, minutes, discount).sm);
       const low = amounts.length ? Math.min(...amounts) : 0;
@@ -2532,7 +2538,7 @@
       item.append(
         swatch(kind),
         node("b", "", name),
-        node("strong", "", minutes ? (low === high ? low : low + "–" + high) + " SM" : cost),
+        ...!catalogue ? [node("strong", "", minutes ? (low === high ? low : low + "–" + high) + " SM" : cost)] : [],
         node("small", "", minutes ? about.split(",")[0] : about)
       );
       list2.append(item);
@@ -2581,9 +2587,8 @@
         badge.setAttribute("aria-hidden", "true");
         badge.innerHTML = `<svg viewBox="0 0 9.4 9.6">${seatMark(id)}</svg>`;
       }
-      const factor = Math.min(...own.map(fareFactor));
-      const amount = minutes ? Math.min(...own.map((seat) => skyclubSeatPrice(seat, minutes, discount).sm)) + " SM" : price([factor], locale2);
-      item.append(badge, node("span", "", text.marks[id] + " " + amount));
+      const amount = view ? "" : minutes ? Math.min(...own.map((seat) => skyclubSeatPrice(seat, minutes, discount).sm)) + " SM" : price([Math.min(...own.map(fareFactor))], locale2);
+      item.append(badge, node("span", "", [text.marks[id], amount].filter(Boolean).join(" ")));
       list2.append(item);
     }
     return list2;
@@ -2672,11 +2677,11 @@
           width: w + "px",
           height: h + "px"
         });
-        const facts = seatFacts(seat, locale2, !manifest && !readOnly);
+        const facts = seatFacts(seat, locale2, !manifest && !readOnly && !view);
         button.dataset.seatDetails = [text.seat + " " + seat.id, facts.cabin, facts.place].filter(Boolean).join(", ");
         button.dataset.about = [
           button.dataset.seatDetails,
-          ...!manifest && !readOnly ? [minutes ? skyclubSeatPrice(seat, minutes, discount).sm + " SM" : facts.price] : []
+          ...!manifest && !readOnly && !view ? [minutes ? skyclubSeatPrice(seat, minutes, discount).sm + " SM" : facts.price] : []
         ].filter(Boolean).join(", ");
         return button;
       });
@@ -2930,7 +2935,8 @@
           viewport = node("div", "aircraft-viewport");
           viewport.setAttribute("role", "region");
           viewport.setAttribute("aria-label", labels[locale2].scheme);
-          if (!manifest && !readOnly) root3.append(drawLegend(layout, locale2, minutes, discount));
+          if (!manifest && !readOnly)
+            root3.append(drawLegend(layout, locale2, minutes, discount, view));
           if (layout.decks.length > 1) root3.append(drawDecks());
           root3.append(viewport, drawKey(layout, locale2, manifest, view, readOnly, minutes, discount));
           const busy = manifest && layout.decks.find((item) => deckSeats(item).some(({ id }) => taken.has(id)));
@@ -3034,13 +3040,11 @@
   }
   function renderCabin() {
     const layout = resolveCabinLayout(chosen().code);
-    const classes = seatLegend(layout, locale());
+    const classes = seatLegend(layout, locale(), true);
     const total = layout.sections.flatMap(({ rows }) => rows.flatMap(({ blocks }) => blocks.flat())).length.toString();
     find("seats").textContent = `${chosen().name}. ${copy[locale()].seats}: ${total}`;
     find("classes").replaceChildren(
-      ...classes.map(
-        ({ name, about }) => element("li", "", element("b", "", name), " " + about.split(",")[0])
-      )
+      ...classes.map(({ name, about }) => element("li", "", element("b", "", name), " " + about))
     );
     if (scheme.open) map.show(layout, /* @__PURE__ */ new Map(), "", locale(), chosen().code);
   }

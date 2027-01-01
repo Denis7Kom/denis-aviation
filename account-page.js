@@ -1056,7 +1056,7 @@
       discount: "Скидка",
       reserve: "Забронировать",
       refund: "До вылета можно вернуть весь резерв.",
-      points: "SkyMiles и XP бессрочны. За завершённый рейс: 100 SM за час и 100 XP + 50 XP за час.",
+      points: "SkyClub 2.0: SkyMiles и XP бессрочны. За завершённый рейс: 100 SM за час и 100 XP + 50 XP за час. Каждые 300 XP дают уровень; процент — скидка за статус.",
       period: "Период",
       metric: "Показатель",
       all: "За всё время",
@@ -1085,7 +1085,7 @@
       discount: "Discount",
       reserve: "Reserve",
       refund: "Cancel before takeoff to get the full reserve back.",
-      points: "SkyMiles and XP never expire. For a completed flight: 100 SM per hour and 100 XP + 50 XP per hour.",
+      points: "SkyClub 2.0: SkyMiles and XP never expire. For a completed flight: 100 SM per hour and 100 XP + 50 XP per hour. Every 300 XP grants a level; percentages show status discounts.",
       period: "Period",
       metric: "Metric",
       all: "All time",
@@ -1114,7 +1114,7 @@
       discount: "Sconto",
       reserve: "Prenota",
       refund: "Annulla prima del decollo per recuperare tutta la riserva.",
-      points: "SkyMiles e XP non scadono. Per un volo completato: 100 SM all’ora e 100 XP + 50 XP all’ora.",
+      points: "SkyClub 2.0: SkyMiles e XP non scadono. Per un volo completato: 100 SM all’ora e 100 XP + 50 XP all’ora. Ogni 300 XP si sale di livello; le percentuali indicano gli sconti per status.",
       period: "Periodo",
       metric: "Metrica",
       all: "Da sempre",
@@ -4480,36 +4480,34 @@ ${table}
       else step.removeAttribute("aria-current");
     }
   }
-  var initialClub = /* @__PURE__ */ new WeakMap();
   var awardAccount = "";
   var seenAward = "";
-  function renderClub(wallet) {
+  function renderClub(wallet, legacy = false) {
     const block = document.querySelector?.("#club");
     if (!block) return;
     const line2 = block.querySelector("[data-club-next]");
     const note = block.querySelector(".club-note");
     const steps = [...block.querySelectorAll(".club-podium li")];
-    if (!initialClub.has(block))
-      initialClub.set(block, {
-        note: note.textContent,
-        steps: steps.map((step) => [
-          step.querySelector("b").textContent,
-          step.querySelector("span").textContent
-        ])
-      });
-    const original = initialClub.get(block);
+    const locale = language();
+    const legacyNotes = {
+      ru: "Каждый час в небе приносит 100 SkyClub Points.",
+      en: "Every hour in the sky brings 100 SkyClub Points.",
+      it: "Ogni ora in cielo vale 100 SkyClub Points."
+    };
+    const points = { ru: "баллов", en: "points", it: "punti" };
+    const format = new Intl.NumberFormat(locale);
     steps.forEach((step, index) => {
       const title = step.querySelector("b");
       const range = step.querySelector("span");
       const status2 = skyclubStatuses[index];
       const end = skyclubStatuses[index + 1]?.firstLevel;
-      title.textContent = wallet ? status2.status : original.steps[index][0];
-      range.textContent = wallet ? `LVL ${status2.firstLevel}${end ? "–" + (end - 1) : "+"} · ${status2.discountPercent}%` : original.steps[index][1];
+      title.textContent = legacy && status2.status === "Legend" ? "Elite" : status2.status;
+      range.textContent = legacy ? format.format(Number(range.dataset.legacyPoints)) + " " + points[locale] : `LVL ${status2.firstLevel}${end ? "–" + (end - 1) : "+"} · ${status2.discountPercent}%`;
     });
-    note.textContent = wallet ? skyclubWords[language()].points : original.note;
+    note.textContent = legacy ? legacyNotes[locale] : skyclubWords[locale].points;
     if (wallet) {
       line2.hidden = false;
-      line2.textContent = `${wallet.status} · LVL ${wallet.level} · ${skyclubWords[language()].discount} ${wallet.discountPercent}%`;
+      line2.textContent = `${wallet.status} · LVL ${wallet.level} · ${skyclubWords[locale].discount} ${wallet.discountPercent}%`;
     }
   }
   function renderWallet(wallet, ranked) {
@@ -4588,7 +4586,7 @@ ${table}
     lastData = data;
     showPrivate(true);
     markNextTier(data.summary);
-    if (data.skyclub) renderClub(data.skyclub);
+    renderClub(data.skyclub, !data.skyclub);
     const tier = data.skyclub?.status ?? data.summary.tier;
     markCurrentTier(tier);
     root.querySelector("[data-account-nickname]").textContent = passengerName(data) || "SkyClub";
@@ -5054,11 +5052,9 @@ ${table}
       cabinetTop.hidden = !current;
       tierLine.textContent = "";
       if (ticketActions) ticketActions.hidden = true;
-      if (awardAccount) {
-        awardAccount = "";
-        renderClub(null);
-        root.querySelector(".skyclub-account-controls")?.remove();
-      }
+      awardAccount = "";
+      renderClub(null);
+      root.querySelector(".skyclub-account-controls")?.remove();
       markCurrentTier(null);
       markNextTier(null);
       root.querySelector("[data-account-statistics]").replaceChildren();

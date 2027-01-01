@@ -160,6 +160,25 @@ requestAnimationFrame(async () => {
     check(nextDeck.getAttribute('aria-pressed') === 'true', 'A380 deck switch in purchased cabin');
     check(getComputedStyle(cabin.querySelector('.aircraft-shell')).filter === 'none', 'A380 deck also has no shadow filter');
 
+    const catalogue = document.createElement('div');
+    catalogue.className = 'booking-scheme';
+    document.body.append(catalogue);
+    const hangarMap = createSeatMap(catalogue, () => {}, {view:true});
+    for (const locale of ['ru', 'en', 'it']) {
+      hangarMap.show(layout, new Map(), '', locale);
+      check(catalogue.querySelectorAll('.seat').length > 0, 'catalogue seats rendered');
+      check(!catalogue.querySelector('.seat-legend strong'), 'catalogue has no displayed fare');
+      check(!/[%×]/.test(catalogue.querySelector('.seat-key').textContent), 'catalogue key has no legacy fare');
+      for (const chair of catalogue.querySelectorAll('.seat'))
+        check(chair.dataset.about === chair.dataset.seatDetails, 'catalogue tooltip has only seat details');
+      map.show(layout, new Map(), '', locale, 'DK6', false, 60);
+      check(map && cabin.querySelector('.seat-legend').textContent.includes('SM'), 'v2 booking shows SkyMiles');
+      check(at('11A').dataset.about.endsWith(' SM'), 'booking tooltip shows SkyMiles');
+      map.show(layout, new Map(), '', locale, 'DK6');
+      check(/[%×]/.test(cabin.querySelector('.seat-key').textContent), 'legacy booking retains fare hints');
+    }
+    catalogue.remove();
+
     const actionRoot = document.querySelector('#home-action');
     const control = actionRoot.querySelector('a');
     const state = {id:'flight-a',canBook:true,status:'ready',owned:false,locale:'ru',siteRoot:'./'};

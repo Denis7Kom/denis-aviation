@@ -160,7 +160,7 @@ console.log('PASS: one control for one place; sections are long pages; old addre
 const account = readFileSync('account/index.html', 'utf8');
 const club = account.slice(account.indexOf('id="club"'), account.indexOf('id="tickets"'));
 assert.equal((club.match(/<li style="--x: /g) || []).length, 7, 'seven tiers on the podium');
-for (const tier of ['Explorer', 'Bronze', 'Silver', 'Gold', 'Platinum', 'Diamond', 'Elite'])
+for (const tier of ['Explorer', 'Bronze', 'Silver', 'Gold', 'Platinum', 'Diamond', 'Legend'])
   assert.match(club, new RegExp(`<b>${tier}\\s*</b`), `${tier} on the podium`);
 assert.ok(club.includes('Летайте чаще — поднимайтесь по уровням'), 'club headline');
 assert.ok(readFileSync('index.html', 'utf8').includes('href="account/#club"'), 'home club tile');
