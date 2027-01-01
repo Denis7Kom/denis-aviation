@@ -100,6 +100,7 @@ import {
   reviewJourney,
   setNickname,
   setSkyClubRanking,
+  ticketOwnership,
 } from './account.js';
 
 const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
@@ -752,6 +753,7 @@ export function bookingApi({
           request.method === 'GET' &&
           (ticket ||
             pathname === '/account' ||
+            pathname === '/account/ownership' ||
             pathname === '/account/cabin' ||
             pathname === '/admin/health' ||
             pathname === '/admin/credit-status' ||
@@ -796,6 +798,12 @@ export function bookingApi({
         if (!owner) throw new BookingError('auth', 403);
         const id = flightId(wanted);
         return response(await creditProgress(await connect(env), id, now()));
+      }
+      if (pathname === '/account/ownership') {
+        const flights = searchParams.getAll('flight');
+        if (!flights.length || flights.length > 30) throw new BookingError('invalid', 400);
+        const ids = [...new Set(flights.map(flightId))];
+        return response(await ticketOwnership(await connect(env), uid, ids));
       }
       const store = await connect(env);
       if (pathname === '/account') {

@@ -1113,29 +1113,29 @@
   }
 
   // src/booking/own-flights.js
-  function createOwnership(read, changed) {
+  function createOwnership(read, changed, targets) {
     let user;
     let revision = 0;
     let ids = null;
-    const publish = (next) => {
+    let checked = /* @__PURE__ */ new Set();
+    const publish = (next, flights = []) => {
       ids = next;
+      checked = new Set(flights);
       changed();
     };
     async function refresh() {
       if (!user) return;
       const current = user;
       const id = ++revision;
+      const flights = [...new Set(targets())];
+      if (!flights.length) {
+        if (checked.size) publish(null);
+        return;
+      }
       try {
-        const data = await read(current);
+        const owned = await read(current, flights);
         if (id !== revision) return;
-        if (!Array.isArray(data?.tickets)) throw new Error("Invalid account response");
-        publish(
-          new Set(
-            ownTickets(data).flatMap(
-              ({ id: id2, liveFlightId }) => liveFlightId ? [id2, liveFlightId] : [id2]
-            )
-          )
-        );
+        publish(new Set(owned), flights);
       } catch {
         if (id === revision) publish(null);
       }
@@ -1149,7 +1149,8 @@
       },
       refresh,
       offer(flights) {
-        if (!ids) return "check";
+        if (user === null) return "buy";
+        if (!ids || flights.some((id) => !checked.has(id))) return "check";
         const count = flights.filter((id) => ids.has(id)).length;
         return count === flights.length ? "own" : count ? "remaining" : "buy";
       }
@@ -1168,12 +1169,34 @@
     const bus = channel();
     if (bus) bus.onmessage = refresh;
   }
-  function watchOwnFlights(changed) {
-    const state = createOwnership(async (user) => {
-      const base = await serviceAddress(AbortSignal.timeout(15e3));
-      if (!base) throw new Error("Unavailable");
-      return request(base, "/account", user);
-    }, changed);
+  function watchOwnFlights(changed, targets) {
+    const state = createOwnership(
+      async (user, flights) => {
+        const base = await serviceAddress(AbortSignal.timeout(15e3));
+        if (!base) throw new Error("Unavailable");
+        try {
+          const reads = [];
+          for (let start = 0; start < flights.length; start += 30) {
+            const query = new URLSearchParams();
+            for (const id of flights.slice(start, start + 30)) query.append("flight", id);
+            reads.push(request(base, "/account/ownership?" + query, user));
+          }
+          return (await Promise.all(reads)).flatMap(({ flightIds }) => {
+            if (!Array.isArray(flightIds)) throw new Error("Invalid ownership response");
+            return flightIds;
+          });
+        } catch (error) {
+          if (error.message !== "notFound") throw error;
+          const data = await request(base, "/account", user);
+          if (!Array.isArray(data?.tickets)) throw new Error("Invalid account response");
+          return ownTickets(data).flatMap(
+            ({ id, liveFlightId }) => liveFlightId ? [id, liveFlightId] : [id]
+          );
+        }
+      },
+      changed,
+      targets
+    );
     let started = false;
     return {
       offer: state.offer,
@@ -2959,7 +2982,7 @@
   }, { view: true });
   var picks = [...document.querySelectorAll("[data-aircraft]")];
   var near = false;
-  var ownership = watchOwnFlights(renderFlights);
+  var ownership = watchOwnFlights(renderFlights, () => shownFlights().map(({ id }) => id));
   var schedule;
   var locale = () => {
     const { lang } = document.documentElement;
@@ -2994,13 +3017,16 @@
     }
     return row;
   }
-  function renderFlights() {
+  function shownFlights() {
     const { code } = chosen();
-    const labels2 = copy[locale()];
-    const flights = upcoming(
+    return upcoming(
       (schedule ?? []).filter(({ aircraft: aircraft2, status }) => aircraft2 === code && status === "published"),
       Date.now()
     ).slice(0, MOST);
+  }
+  function renderFlights() {
+    const labels2 = copy[locale()];
+    const flights = shownFlights();
     find("flights").replaceChildren(...flights.map(flightRow));
     const note2 = schedule === null ? labels2.failed : schedule && !flights.length ? labels2.none : "";
     find("note").textContent = note2;
@@ -3024,7 +3050,11 @@
     renderFlights();
   }
   scheme.addEventListener("toggle", renderCabin);
-  for (const pick of picks) pick.addEventListener("click", render);
+  for (const pick of picks)
+    pick.addEventListener("click", () => {
+      render();
+      refreshOwnership();
+    });
   document.addEventListener("aviation:language", render);
   var refreshOwnership = () => {
     if (near && !document.hidden) ownership.refresh();
@@ -3037,8 +3067,8 @@
       if (!entries.some(({ isIntersecting }) => isIntersecting)) return;
       observer.disconnect();
       near = true;
-      ownership.refresh();
       schedule = await fetchSchedule(AbortSignal.timeout(15e3)).catch(() => null);
+      refreshOwnership();
       renderFlights();
     },
     { rootMargin: "400px" }

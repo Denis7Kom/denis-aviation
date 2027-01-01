@@ -4,6 +4,8 @@ The complete list of changes of each version, with its pull requests, is in [Git
 
 ## Unreleased
 
+- Reduced Firestore reads when checking which displayed flights the signed-in passenger has booked.
+
 - Show combined lavatories as one cabin room and give ordinary window, aisle and middle seats the same price.
 
 - Added fleet-specific seat maps with door clearances, galleys and lavatories, and retained the original map on existing reservations.

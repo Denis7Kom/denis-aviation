@@ -6,6 +6,7 @@ const assert = require('node:assert/strict');
   const { saveRates } = await import('../booking-service/economy.js');
   const { decideRequest, openRequests } = await import('../booking-service/staff.js');
   const sent = [];
+  const queries = [];
   let documents = {};
   const base = 'projects/p/databases/(default)/documents/';
   const answer = (path, body) => {
@@ -14,8 +15,10 @@ const assert = require('node:assert/strict');
       return body.documents.map((name) =>
         documents[name] ? { found: { name, fields: documents[name] } } : { missing: name },
       );
-    if (path.endsWith(':runQuery'))
+    if (path.endsWith(':runQuery')) {
+      queries.push({ path, query: body.structuredQuery });
       return Object.entries(documents).map(([name, fields]) => ({ document: { name, fields } }));
+    }
     if (path.endsWith(':commit')) sent.push(...body.writes);
     return {};
   };
@@ -53,6 +56,26 @@ const assert = require('node:assert/strict');
       ...{ updateMask: { fieldPaths: ['status'] }, currentDocument: { exists: true } },
     });
     assert.equal((await openRequests(store)).requests[0].createdAt, '2027-01-08T09:00:00Z');
+    assert.equal(queries[0].query.limit, 200);
+
+    documents = {
+      [base + 'reservationUsers/u/tickets/receipt']: { id: { stringValue: 'flight' } },
+    };
+    const tickets = await store.findDocuments('reservationUsers/u/tickets', 'id', ['flight']);
+    assert.deepEqual(tickets, [{ id: 'flight' }]);
+    assert.deepEqual(queries.at(-1), {
+      path: '/v1/' + base + 'reservationUsers/u:runQuery',
+      query: {
+        from: [{ collectionId: 'tickets' }],
+        where: {
+          fieldFilter: {
+            field: { fieldPath: 'id' },
+            op: 'IN',
+            value: { arrayValue: { values: [{ stringValue: 'flight' }] } },
+          },
+        },
+      },
+    });
   } finally {
     globalThis.fetch = real;
   }

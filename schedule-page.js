@@ -860,29 +860,29 @@
   }
 
   // src/booking/own-flights.js
-  function createOwnership(read, changed) {
+  function createOwnership(read, changed, targets) {
     let user;
     let revision = 0;
     let ids = null;
-    const publish = (next) => {
+    let checked = /* @__PURE__ */ new Set();
+    const publish = (next, flights2 = []) => {
       ids = next;
+      checked = new Set(flights2);
       changed();
     };
     async function refresh() {
       if (!user) return;
       const current = user;
       const id = ++revision;
+      const flights2 = [...new Set(targets())];
+      if (!flights2.length) {
+        if (checked.size) publish(null);
+        return;
+      }
       try {
-        const data = await read(current);
+        const owned = await read(current, flights2);
         if (id !== revision) return;
-        if (!Array.isArray(data?.tickets)) throw new Error("Invalid account response");
-        publish(
-          new Set(
-            ownTickets(data).flatMap(
-              ({ id: id2, liveFlightId }) => liveFlightId ? [id2, liveFlightId] : [id2]
-            )
-          )
-        );
+        publish(new Set(owned), flights2);
       } catch {
         if (id === revision) publish(null);
       }
@@ -896,7 +896,8 @@
       },
       refresh,
       offer(flights2) {
-        if (!ids) return "check";
+        if (user === null) return "buy";
+        if (!ids || flights2.some((id) => !checked.has(id))) return "check";
         const count = flights2.filter((id) => ids.has(id)).length;
         return count === flights2.length ? "own" : count ? "remaining" : "buy";
       }
@@ -915,12 +916,34 @@
     const bus = channel();
     if (bus) bus.onmessage = refresh;
   }
-  function watchOwnFlights(changed) {
-    const state = createOwnership(async (user) => {
-      const base = await serviceAddress(AbortSignal.timeout(15e3));
-      if (!base) throw new Error("Unavailable");
-      return request(base, "/account", user);
-    }, changed);
+  function watchOwnFlights(changed, targets) {
+    const state = createOwnership(
+      async (user, flights2) => {
+        const base = await serviceAddress(AbortSignal.timeout(15e3));
+        if (!base) throw new Error("Unavailable");
+        try {
+          const reads = [];
+          for (let start = 0; start < flights2.length; start += 30) {
+            const query = new URLSearchParams();
+            for (const id of flights2.slice(start, start + 30)) query.append("flight", id);
+            reads.push(request(base, "/account/ownership?" + query, user));
+          }
+          return (await Promise.all(reads)).flatMap(({ flightIds }) => {
+            if (!Array.isArray(flightIds)) throw new Error("Invalid ownership response");
+            return flightIds;
+          });
+        } catch (error) {
+          if (error.message !== "notFound") throw error;
+          const data = await request(base, "/account", user);
+          if (!Array.isArray(data?.tickets)) throw new Error("Invalid account response");
+          return ownTickets(data).flatMap(
+            ({ id, liveFlightId }) => liveFlightId ? [id, liveFlightId] : [id]
+          );
+        }
+      },
+      changed,
+      targets
+    );
     let started = false;
     return {
       offer: state.offer,
@@ -1191,7 +1214,10 @@
   var journeys = [];
   var failed = false;
   var near = false;
-  var ownership = watchOwnFlights(render);
+  var ownership = watchOwnFlights(
+    render,
+    () => (flights ?? []).filter(({ status }) => status !== "cancelled").map(({ id }) => id)
+  );
   var loading = false;
   function element(tag, className, content) {
     const node = document.createElement(tag);
@@ -1291,11 +1317,11 @@
   async function load() {
     if (!near || loading || document.hidden) return;
     loading = true;
-    ownership.refresh();
     const fresh = await fetchTimetable(AbortSignal.timeout(15e3)).catch(() => null);
     loading = false;
     failed = !fresh;
     if (fresh) ({ flights, journeys } = fresh);
+    ownership.refresh();
     render();
     if (fresh) root.removeAttribute("data-await-flights");
   }
