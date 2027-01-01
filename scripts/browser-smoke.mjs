@@ -17,6 +17,7 @@ import { confirm } from './src/admin/confirm.js';
 import { manualArrivalWindow } from './src/flight-lifecycle/manual-arrival.js';
 import { createSeatMap } from './src/booking/seat-map.js';
 import { renderHomeTicketAction } from './src/booking/home-action.js';
+import { choosingFlight, passengerRoute, renderFlightPicker } from './src/booking/flight-picker.js';
 import { passFacts, passElement, downloadPass } from './src/booking/boarding-pass.js';
 import { printPass } from './src/booking/ticket-motion.js';
 import { ticketView } from './src/booking/ticket-view.js';
@@ -307,6 +308,33 @@ requestAnimationFrame(async () => {
     check(board.querySelector('[data-value="week"]').disabled,'old Worker has no unsupported week request');
     board.remove();
 
+    const picker = document.createElement('div');
+    picker.className = 'flight-choice';
+    document.body.append(picker);
+    const offers = [
+      {id:'one',departure:'LIMC',arrival:'LIRA',departsAt:1,aircraft:'A320'},
+      {id:'two',departure:'LIRN',arrival:'LEAL',departsAt:2,aircraft:'A320'}
+    ];
+    let chosen = '', picking=true;
+    const bought = new Set(['one']);
+    const drawPicker = () => renderFlightPicker(picker,offers,{
+      visible:choosingFlight(false,picking), selected:chosen,disabled:false,locale:'ru',
+      labels:{choose:'Выберите рейс',currentTicket:'Мой билет',buyFlight:'Купить билет'},
+      owned:id=>bought.has(id),when:()=> '1 янв., 16:15 UTC'
+    });
+    picker.addEventListener('click',event=>{chosen=event.target.closest('button').dataset.flight;picking=false;drawPicker();});
+    drawPicker();
+    check(picker.querySelectorAll('button').length===2,'one action per flight, no nested buttons');
+    check(picker.textContent.includes('Милан (MXP) → Рим (CIA)') && picker.textContent.includes('Неаполь (NAP) → Аликанте (ALC)'),'passenger city names and IATA on cards');
+    check(picker.textContent.includes('Мой билет') && picker.textContent.includes('Купить билет'),'already booked and available distinct');
+    check(picker.scrollWidth<=picker.clientWidth+1,'flight picker does not overflow');
+    picker.querySelector('[data-flight="two"]').click();
+    check(chosen==='two' && picker.hidden && !picker.querySelector('button'),'selected flight hides all cards');
+    bought.add(chosen); picking=true; drawPicker();
+    check(!picker.hidden && picker.textContent.match(/Мой билет/g).length===2,'book another reopens list and keeps both owned states');
+    check(!choosingFlight(false,false) && !choosingFlight(true,true),'direct and home bookings do not show redundant selection');
+    picker.remove();
+
     const actionRoot = document.querySelector('#home-action');
     const control = actionRoot.querySelector('a');
     const state = {id:'flight-a',canBook:true,status:'ready',owned:false,locale:'ru',siteRoot:'./'};
@@ -412,7 +440,7 @@ const html = `<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta n
 <div class="admin-panel"><div class="admin-cards">${manifest}</div></div>${dialog}<div id="passenger-cabin" class="booking-scheme"></div>
 <div id="home-action"><a class="button primary" href="#booking-block" data-live-reserve hidden></a></div>
 <div id="ticket-type"><div class="air-ticket"><div class="air-ticket-route"><div><b>EGLL</b><span>Лондон</span></div><div></div><div><b>UUEE</b><span>Москва</span></div></div></div></div>
-${ticketHelp}${hero}<script src="/gsap.js"></script><script src="/fixture.js"></script></body></html>`;
+${ticketHelp}${hero}<script src="/airport-directory.js"></script><script src="/gsap.js"></script><script src="/fixture.js"></script></body></html>`;
 let report;
 const server = createServer(async (req, res) => {
   if (req.url === '/result' && req.method === 'POST') {
@@ -420,6 +448,10 @@ const server = createServer(async (req, res) => {
     res.writeHead(204).end();
     report?.(result);
     return;
+  }
+  if (req.url === '/airport-directory.js') {
+    res.setHeader('content-type', 'text/javascript');
+    return res.end(await readFile('airport-place-labels.js'));
   }
   if (req.url === '/gsap.js') {
     res.setHeader('content-type', 'text/javascript');

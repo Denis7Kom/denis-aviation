@@ -1624,6 +1624,11 @@
     const directory = globalThis.DA_AIRPORT_PLACES;
     return directory && Object.hasOwn(directory, code) ? directory[code] : void 0;
   }
+  function airportIata(code) {
+    const local = localIata.get(code);
+    if (/^[A-Z]{3}$/.test(local ?? "")) return local;
+    return directoryEntry(code)?.[1] ?? "";
+  }
   function airportCity(code, locale2) {
     const city = cities.get(code);
     if (city) {
@@ -4307,6 +4312,53 @@ ${table}
     return { show };
   }
 
+  // src/booking/flight-picker.js
+  function passengerPlace(code, locale2) {
+    const name = airportCity(code, locale2);
+    const iata = airportIata(code);
+    return name ? name + (iata ? " (" + iata + ")" : "") : iata || code;
+  }
+  function passengerRoute(flight, locale2) {
+    return [flight.departure, flight.arrival].map((code) => passengerPlace(code, locale2)).join(" → ");
+  }
+  function choosingFlight(docked2, picking) {
+    return !docked2 && picking;
+  }
+  function node4(tag, text, className = "") {
+    const element = document.createElement(tag);
+    element.className = className;
+    element.textContent = text;
+    return element;
+  }
+  function renderFlightPicker(root2, options, { visible, selected, disabled, locale: locale2, labels: labels5, owned, when }) {
+    root2.hidden = !visible || !options.length;
+    root2.setAttribute("aria-label", labels5.choose);
+    const focused = root2.contains(globalThis.document.activeElement) && document.activeElement?.dataset.flight;
+    root2.replaceChildren(
+      ...(root2.hidden ? [] : options).map((flight) => {
+        const purchased = Boolean(owned(flight.id));
+        const button = node4("button", "", "flight-option");
+        button.type = "button";
+        button.dataset.flight = flight.id;
+        button.disabled = disabled;
+        button.setAttribute("aria-pressed", String(flight.id === selected));
+        button.append(
+          node4("span", when(flight)),
+          node4("strong", passengerRoute(flight, locale2)),
+          ...flight.aircraft ? [node4("span", flight.aircraft)] : [],
+          node4(
+            "span",
+            purchased ? "✓ " + labels5.currentTicket : labels5.buyFlight,
+            purchased ? "flight-option-owned" : "flight-option-action"
+          )
+        );
+        return button;
+      })
+    );
+    if (focused && !root2.hidden)
+      [...root2.querySelectorAll("button")].find((button) => button.dataset.flight === focused)?.focus();
+  }
+
   // src/booking/display-price.js
   function displaySkyMiles(price2) {
     const base = Math.round(price2.baseSm);
@@ -4318,6 +4370,9 @@ ${table}
   var labels4 = {
     ru: {
       choose: "Выберите рейс",
+      buyFlight: "Купить билет",
+      otherFlight: "Другой рейс",
+      bookAnother: "Забронировать ещё рейс",
       leg: (number, count2) => `Рейс ${number} из ${count2}`,
       onward: "Следующий рейс вашего маршрута",
       onwardSeat: "Выбрать место",
@@ -4361,6 +4416,9 @@ ${table}
     },
     en: {
       choose: "Choose a flight",
+      buyFlight: "Book flight",
+      otherFlight: "Change flight",
+      bookAnother: "Book another flight",
       leg: (number, count2) => `Flight ${number} of ${count2}`,
       onward: "The next flight of your journey",
       onwardSeat: "Choose a seat",
@@ -4404,6 +4462,9 @@ ${table}
     },
     it: {
       choose: "Scegli un volo",
+      buyFlight: "Prenota il volo",
+      otherFlight: "Cambia volo",
+      bookAnother: "Prenota un altro volo",
       leg: (number, count2) => `Volo ${number} di ${count2}`,
       onward: "Il prossimo volo del tuo viaggio",
       onwardSeat: "Scegli il posto",
@@ -4461,6 +4522,7 @@ ${table}
   var lead = root.querySelector("[data-booking-lead]");
   var next = root.querySelector("[data-booking-next]");
   var flightsNode = root.querySelector("[data-booking-flights]");
+  var switchNode = root.querySelector("[data-booking-switch]");
   var journeyNode = root.querySelector("[data-booking-journey]");
   var onwardNode = root.querySelector("[data-booking-onward]");
   var aboutNode = root.querySelector("[data-booking-about]");
@@ -4481,6 +4543,8 @@ ${table}
   var isFlight = (id) => /^[a-f0-9-]{36}$/.test(id);
   if (!isFlight(wanted)) wanted = "";
   var requested = wanted;
+  var pickingFlight = !docked && !wanted;
+  var selectingFlight = () => choosingFlight(docked, pickingFlight);
   var journey = wanted ? [wanted, ...(new URLSearchParams(location.search).get("onward") ?? "").split(",")].filter(isFlight).slice(0, 3) : [];
   var taken = /* @__PURE__ */ new Map();
   var fare = null;
@@ -4512,7 +4576,7 @@ ${table}
   var locale = () => Object.hasOwn(labels4, document.documentElement.lang) ? document.documentElement.lang : "ru";
   var copy = () => labels4[locale()];
   var layout = () => resolveCabinLayout(itinerary?.aircraft, itinerary);
-  function node4(tag, text = "", className = "") {
+  function node5(tag, text = "", className = "") {
     const element = document.createElement(tag);
     element.className = className;
     element.textContent = text;
@@ -4522,7 +4586,7 @@ ${table}
   var beforeOpening = ["closed", "noPlan"];
   var quietStates = ["", "opening", "loading", "pending", "closed", "gone", "noPlan"];
   var shownMessage = () => docked?.dataset.flight === "planned" && beforeOpening.includes(message) ? "opening" : message;
-  var waiting = () => !itinerary && !ticket && ["loading", "opening"].includes(shownMessage()) && !docked?.hidden;
+  var waiting = () => !selectingFlight() && !itinerary && !ticket && ["loading", "opening"].includes(shownMessage()) && !docked?.hidden;
   function statusText(id) {
     message = id;
     const shown = shownMessage();
@@ -4536,8 +4600,8 @@ ${table}
     if (strip.dataset.drawn === drawn) return;
     strip.dataset.drawn = drawn;
     const end = (code) => {
-      const box = node4("div");
-      box.append(node4("b", code), node4("span", airportCity(code, locale())));
+      const box = node5("div");
+      box.append(node5("b", code), node5("span", airportCity(code, locale())));
       return box;
     };
     strip.replaceChildren(end(departure), formArc(), end(arrival));
@@ -4554,29 +4618,23 @@ ${table}
   var clockOf = ({ departsAt }) => new Date(departsAt).toISOString().slice(11, 16) + " UTC";
   function renderFlights() {
     const owned = currentOwn();
+    const active = owned ?? ticket;
     const options = flights.some(({ id }) => id === (requested || owned?.id)) || !owned ? flights : [owned, ...flights];
-    const several = options.length > 1 && Boolean(itinerary || owned);
-    const selected = owned ? requested || owned.id : itinerary?.id;
-    flightsNode.hidden = !several;
-    flightsNode.setAttribute("aria-label", copy().choose);
-    const focused = flightsNode.contains(globalThis.document.activeElement);
-    flightsNode.replaceChildren(
-      ...(several ? options : []).map((flight) => {
-        const button = node4("button", "", "flight-option");
-        button.type = "button";
-        button.dataset.flight = flight.id;
-        button.disabled = busy || uncertain;
-        button.setAttribute("aria-pressed", String(flight.id === selected));
-        button.append(
-          node4("span", flight.departsAt ? `${dayOf(flight)}, ${clockOf(flight)}` : flight.aircraft),
-          node4("strong", `${flight.departure} → ${flight.arrival}`),
-          ...ownTicket(flight.id) ? [node4("span", "✓ " + copy().purchased, "flight-option-owned")] : []
-        );
-        return button;
-      })
-    );
-    if (focused) flightsNode.querySelector('[aria-pressed="true"]')?.focus();
-    aboutNode.hidden = !itinerary?.departsAt || Boolean(owned || ticket);
+    const selected = active?.id ?? itinerary?.id;
+    const choosing = selectingFlight();
+    renderFlightPicker(flightsNode, options, {
+      visible: choosing,
+      selected,
+      disabled: busy || uncertain,
+      locale: locale(),
+      labels: copy(),
+      owned: ownTicket,
+      when: (flight) => flight.departsAt ? `${dayOf(flight)}, ${clockOf(flight)}` : "—"
+    });
+    const another = options.some(({ id }) => id !== selected && (!active || !ownTicket(id)));
+    switchNode.hidden = choosing || !selected || !another || busy || uncertain;
+    switchNode.textContent = active ? copy().bookAnother : copy().otherFlight;
+    aboutNode.hidden = choosing || !itinerary?.departsAt || Boolean(active);
     if (aboutNode.hidden) return;
     const text = copy();
     const minutes = blockMinutes % 60;
@@ -4584,10 +4642,9 @@ ${table}
     const minute = { ru: "мин", en: "min", it: "min" }[locale()];
     const time = [hours && `${hours} ${text.hoursUnit}`, minutes && `${minutes} ${minute}`];
     aboutNode.textContent = [
+      passengerRoute(itinerary, locale()),
       `${utc(itinerary.departsAt, { day: "numeric", month: "long" })}, ${clockOf(itinerary)}`,
-      `${itinerary.departure} → ${itinerary.arrival}`,
       itinerary.aircraft,
-      // Marked as an estimate: there is no filed plan yet (DA-FR-190).
       ...blockMinutes ? [`${text.estimated} ${time.filter(Boolean).join(" ")}`] : []
     ].join(" · ");
   }
@@ -4605,19 +4662,22 @@ ${table}
     const known = place2 >= 0 && legs.every(Boolean);
     const names = known ? [legs[0].departure, ...legs.map((leg) => leg.arrival)] : [];
     journeyNode.hidden = place2 < 0;
-    journeyNode.textContent = place2 < 0 ? "" : [text.leg(place2 + 1, journey.length), names.join(" → ")].filter(Boolean).join(": ");
+    journeyNode.textContent = place2 < 0 ? "" : [
+      text.leg(place2 + 1, journey.length),
+      names.map((code) => passengerPlace(code, locale())).join(" → ")
+    ].filter(Boolean).join(": ");
     const id = activeTicket && place2 >= 0 ? journey[place2 + 1] : "";
     onwardNode.hidden = !id;
     if (!id) return onwardNode.replaceChildren();
     const flight = knownFlight(id);
-    if (!flight) return onwardNode.replaceChildren(node4("p", text.onwardGone));
+    if (!flight) return onwardNode.replaceChildren(node5("p", text.onwardGone));
     const when = `${utc(flight.departsAt, { day: "numeric", month: "long" })}, ${clockOf(flight)}`;
-    const button = node4("button", ownTicket(id) ? text.onwardOwn : text.onwardSeat, "button primary");
+    const button = node5("button", ownTicket(id) ? text.onwardOwn : text.onwardSeat, "button primary");
     button.type = "button";
     button.dataset.flight = id;
     onwardNode.replaceChildren(
-      node4("h3", text.onward),
-      node4("p", `${when} · ${flight.departure} → ${flight.arrival} · ${flight.aircraft}`),
+      node5("h3", text.onward),
+      node5("p", `${passengerRoute(flight, locale())} · ${when} · ${flight.aircraft}`),
       button
     );
   }
@@ -4669,6 +4729,7 @@ ${table}
     });
   }
   function loadCabin() {
+    if (selectingFlight()) return;
     const owner = currentOwn();
     if (!owner || !account || ticketFinish(owner, journeys)) {
       cabinRead = null;
@@ -4748,7 +4809,7 @@ ${table}
       return;
     }
     const free = journey.find((flight) => !ownTicket(flight));
-    if (firstCheck && !busy && !uncertain && !ticket && !seat && free && journey.includes(requested) && ownTicket(requested))
+    if (firstCheck && !selectingFlight() && !busy && !uncertain && !ticket && !seat && free && journey.includes(requested) && ownTicket(requested))
       openOther(free);
     if (currentOwn() && !busy && !uncertain) {
       seat = null;
@@ -4828,11 +4889,14 @@ ${table}
         Boolean(frontId && itinerary?.id === frontId && !frontTicket)
       );
     }
-    const open = Boolean(itinerary && !activeTicket && (!account || ticketsReady || uncertain));
-    const passengerMap = owned && !ticketFinish(owned, journeys) && cabin2?.reference === owned.reference ? cabin2 : null;
+    const selecting = selectingFlight();
+    const open = Boolean(
+      !selecting && itinerary && !activeTicket && (!account || ticketsReady || uncertain)
+    );
+    const passengerMap = !selecting && owned && !ticketFinish(owned, journeys) && cabin2?.reference === owned.reference ? cabin2 : null;
     const heading = root.querySelector("[data-booking-heading]");
     if (heading)
-      heading.textContent = activeTicket ? { ru: "Ваш билет", en: "Your ticket", it: "Il tuo biglietto" }[locale()] : { ru: "Бронирование рейса", en: "Flight reservations", it: "Prenotazione del volo" }[locale()];
+      heading.textContent = selecting ? copy().choose : activeTicket ? { ru: "Ваш билет", en: "Your ticket", it: "Il tuo biglietto" }[locale()] : { ru: "Бронирование рейса", en: "Flight reservations", it: "Prenotazione del volo" }[locale()];
     const wait = !activeTicket && waiting() ? copy()[shownMessage()] : "";
     lead.hidden = !open && !wait;
     if (showOwn || !passengerMap?.taken) {
@@ -4864,7 +4928,11 @@ ${table}
     if (!form.hidden) renderDraft();
     statusText(owned && !busy ? "" : message);
     if (showOwn && passengerMap?.error && !busy) status.textContent = copy().cabinDown;
-    if (showOwn) {
+    if (selecting) {
+      renderTicket(null);
+      journeyNode.hidden = true;
+      onwardNode.hidden = true;
+    } else if (showOwn) {
       renderTicket(activeTicket);
       renderJourney(activeTicket);
     }
@@ -4882,7 +4950,7 @@ ${table}
     render();
   }
   function chooseSeat(value) {
-    if (busy || uncertain || currentOwn() || seat?.id === value) return;
+    if (selectingFlight() || busy || uncertain || currentOwn() || seat?.id === value) return;
     const first2 = !seat;
     seat = findSeat(layout(), value);
     statusText("");
@@ -4943,6 +5011,7 @@ ${table}
       itinerary = last;
       throw error;
     });
+    if (!docked) pickingFlight = true;
     throw new Error("gone");
   }
   var opening = null;
@@ -4981,7 +5050,7 @@ ${table}
   }
   form.addEventListener("submit", async (event2) => {
     event2.preventDefault();
-    if (busy || !account || !itinerary || !seat || currentOwn() || !ticketsReady && !uncertain)
+    if (selectingFlight() || busy || !account || !itinerary || !seat || currentOwn() || !ticketsReady && !uncertain)
       return;
     const name = inputs.passenger.value.trim();
     if (!name || !inputs.email.checkValidity()) {
@@ -5057,7 +5126,18 @@ ${table}
       }
     }
   });
+  function writeBookingLocation(id) {
+    if (docked) return;
+    const url = new URL(location.href);
+    if (id) url.searchParams.set("flight", id);
+    else url.searchParams.delete("flight");
+    const rest = id && journey.includes(id) ? journey.slice(journey.indexOf(id) + 1).join(",") : "";
+    if (rest) url.searchParams.set("onward", rest);
+    else url.searchParams.delete("onward");
+    history.replaceState(null, "", url.pathname + url.search + url.hash);
+  }
   async function openOther(id) {
+    if (!docked) pickingFlight = false;
     wanted = id;
     requested = id;
     ticket = null;
@@ -5067,11 +5147,7 @@ ${table}
     seat = null;
     pending = null;
     fare = null;
-    if (!docked) {
-      const rest = journey.slice(journey.indexOf(id) + 1).join(",");
-      const onward = journey.includes(id) && rest ? "&onward=" + rest : "";
-      history.replaceState(null, "", "?flight=" + id + onward);
-    }
+    writeBookingLocation(id);
     loadCabin();
     render();
     await opening;
@@ -5108,11 +5184,39 @@ ${table}
       docked.scrollIntoView({ block: "nearest", behavior: still() ? "auto" : "smooth" });
     });
   });
-  flightsNode.addEventListener("click", (event2) => {
+  function focusSelectedFlight() {
+    const target = currentOwn() ? ticketNode : aboutNode;
+    if (!target.hidden) target.focus({ preventScroll: true });
+  }
+  flightsNode.addEventListener("click", async (event2) => {
     const id = event2.target.closest("button")?.dataset.flight;
-    const owned = currentOwn();
-    if (busy || uncertain || !id || id === (owned ? requested || owned.id : itinerary?.id)) return;
-    openOther(id);
+    if (busy || uncertain || !id || !selectingFlight()) return;
+    pickingFlight = false;
+    if (id === itinerary?.id && (!ticket || ticket.id === id)) {
+      wanted = requested = id;
+      writeBookingLocation(id);
+      statusText("");
+      loadCabin();
+      render();
+    } else {
+      statusText("loading");
+      await openOther(id);
+    }
+    if (!selectingFlight()) focusSelectedFlight();
+  });
+  switchNode.addEventListener("click", (event2) => {
+    if (busy || uncertain || switchNode.hidden) {
+      event2.preventDefault();
+      return;
+    }
+    if (docked) return;
+    event2.preventDefault();
+    pickingFlight = true;
+    writeBookingLocation("");
+    statusText("");
+    render();
+    flightsNode.scrollIntoView({ block: "nearest", behavior: still() ? "auto" : "smooth" });
+    flightsNode.querySelector("button:not(:disabled)")?.focus({ preventScroll: true });
   });
   onwardNode.addEventListener("click", async (event2) => {
     const id = event2.target.closest("button")?.dataset.flight;
