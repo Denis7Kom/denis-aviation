@@ -33,7 +33,13 @@ import {
 } from './ranking.js';
 import { readPilotHistory } from '../src/live-flight/pilot-history.js';
 import { firestore, readTogether } from './firestore.js';
-import { bookingBuild, capacityFailure, ProviderError, reportFailure } from './diagnostics.js';
+import {
+  bookingBuild,
+  capacityFailure,
+  ProviderError,
+  reportFailure,
+  createReadMeter,
+} from './diagnostics.js';
 import { creditProgress } from './credit-progress.js';
 import { googleAccessToken, lookupIdentity } from './google.js';
 import {
@@ -573,7 +579,7 @@ async function changeSkyClubSeat(store, uid, input, now, redemption) {
   });
 }
 
-async function connectFirestore(env) {
+async function connectFirestore(env, observeRead) {
   if (!/^[a-z][a-z0-9-]{4,29}$/.test(env.FIREBASE_PROJECT ?? ''))
     throw new ProviderError('configuration');
   if (!env.BOOKING_SERVICE_EMAIL || !env.BOOKING_SERVICE_PRIVATE_KEY)
@@ -581,7 +587,7 @@ async function connectFirestore(env) {
   const token = await googleAccessToken(env).catch((error) => {
     throw error instanceof ProviderError ? error : new ProviderError('service-auth');
   });
-  return firestore({ project: env.FIREBASE_PROJECT, token });
+  return firestore({ project: env.FIREBASE_PROJECT, token, observeRead });
 }
 
 export function bookingApi({
@@ -628,6 +634,8 @@ export function bookingApi({
       return response(null, 204);
     }
     const { pathname, searchParams } = new URL(request.url);
+    const meter = createReadMeter('api', pathname, request.method);
+    const connectStore = () => connect(env, meter.record);
     const wanted = searchParams.get('flight') ?? '';
     const skyclub = env.SKYCLUB_V2_ACCRUAL === 'true';
     const redemption = redemptionEnabled(env);
@@ -639,7 +647,7 @@ export function bookingApi({
         if (wanted && !uuid.test(wanted)) throw new BookingError('invalid', 400);
         for (const [id, { at }] of availability) if (now() - at >= 3000) availability.delete(id);
         if (availability.has(wanted)) return response(availability.get(wanted).value);
-        const store = await connect(env);
+        const store = await connectStore();
         const scheduleRead = store.get(SCHEDULE_PATH);
         const [live, schedule, ready] = await Promise.all([
           store.get(currentPath),
@@ -682,7 +690,7 @@ export function bookingApi({
 
       if (request.method === 'GET' && pathname === '/flight-manual') {
         if (manualCache && now() - manualCache.at < 15_000) return response(manualCache.value);
-        const value = await flightManual(await connect(env), currentPath);
+        const value = await flightManual(await connectStore(), currentPath);
         manualCache = { value, at: now() };
         return response(value);
       }
@@ -690,7 +698,7 @@ export function bookingApi({
       if (request.method === 'GET' && pathname === '/schedule') {
         if (scheduleCache && now() - scheduleCache.at < 30_000)
           return response(scheduleCache.value);
-        const store = await connect(env);
+        const store = await connectStore();
         const ready = await released(store);
         const value = await publicSchedule(store, now(), { ready, filed });
         // Passengers see the mark and nothing else of the checklist (DA-FR-288).
@@ -702,21 +710,21 @@ export function bookingApi({
 
       if (request.method === 'GET' && pathname === '/fleet') {
         if (fleetCache && now() - fleetCache.at < 60_000) return response(fleetCache.value);
-        const value = publicFleet(await (await connect(env)).get(FLEET_PATH));
+        const value = publicFleet(await (await connectStore()).get(FLEET_PATH));
         fleetCache = { value, at: now() };
         return response(value);
       }
 
       if (request.method === 'GET' && pathname === '/log') {
         if (logCache && now() - logCache.at < 60_000) return response(logCache.value);
-        const value = await readLog(await connect(env));
+        const value = await readLog(await connectStore());
         logCache = { value, at: now() };
         return response(value);
       }
 
       if (request.method === 'GET' && pathname === '/pilot-hours') {
         if (!hoursCache || now() >= hoursCache.askAt)
-          hoursCache = await dailyHours(await connect(env), now(), history);
+          hoursCache = await dailyHours(await connectStore(), now(), history);
         const { askAt, ...value } = hoursCache;
         // A browser keeps the answer for an hour and does not come back on every page.
         headers['cache-control'] = 'public, max-age=3600';
@@ -725,14 +733,14 @@ export function bookingApi({
 
       if (request.method === 'GET' && pathname === '/vote') {
         if (voteCache && now() - voteCache.at < 30_000) return response(voteCache.value);
-        const value = await publicVote(await connect(env), now());
+        const value = await publicVote(await connectStore(), now());
         voteCache = { value, at: now() };
         return response(value);
       }
 
       if (request.method === 'GET' && pathname === '/leaderboard') {
         if (skyclubUI) {
-          const store = await connect(env);
+          const store = await connectStore();
           return response(
             await skyclubRanking(
               store,
@@ -763,7 +771,7 @@ export function bookingApi({
           );
         }
         if (board && now() - board.at < 60_000) return response(board.value);
-        const store = await connect(env);
+        const store = await connectStore();
         const [entries, hidden] = await Promise.all([
           store.listDocuments('publicPassengers'),
           store.listDocuments('topHidden'),
@@ -845,7 +853,7 @@ export function bookingApi({
         if (!owner) throw new BookingError('denied', 403);
         try {
           // A single read; the document may legitimately not exist. Never return its contents.
-          await (await connect(env)).get(currentPath);
+          await (await connectStore()).get(currentPath);
           return response({ ...bookingBuild, datastore: 'ok' });
         } catch (error) {
           const diagnostic = reportFailure('health', error);
@@ -855,15 +863,15 @@ export function bookingApi({
       if (pathname === '/admin/credit-status') {
         if (!owner) throw new BookingError('auth', 403);
         const id = flightId(wanted);
-        return response(await creditProgress(await connect(env), id, now()));
+        return response(await creditProgress(await connectStore(), id, now()));
       }
       if (pathname === '/account/ownership') {
         const flights = searchParams.getAll('flight');
         if (!flights.length || flights.length > 30) throw new BookingError('invalid', 400);
         const ids = [...new Set(flights.map(flightId))];
-        return response(await ticketOwnership(await connect(env), uid, ids));
+        return response(await ticketOwnership(await connectStore(), uid, ids));
       }
-      const store = await connect(env);
+      const store = await connectStore();
       if (pathname === '/account') {
         const [data, staff] = await Promise.all([
           accountData(store, uid, now(), skyclubUI),
@@ -1189,6 +1197,8 @@ export function bookingApi({
         if (origin) headers['access-control-expose-headers'] = 'X-Booking-Failure';
       }
       return response({ error: 'unavailable' }, 503);
+    } finally {
+      meter.report();
     }
   };
 }
@@ -1209,10 +1219,12 @@ export async function runBookingMinute(
     rank = retryDirtyRankings,
     settleMiles,
     settleCabins,
+    readMeter,
   } = {},
 ) {
   const failures = [];
   async function attempt(stage, run) {
+    readMeter?.stage(stage);
     try {
       return { ok: true, value: await run() };
     } catch (error) {
@@ -1261,28 +1273,35 @@ export async function runBookingMinute(
 export default {
   fetch: bookingApi(),
   async scheduled(event, env) {
+    const meter = createReadMeter(event.cron === PURGE_CRON ? 'purge' : 'minute');
     let connected;
     try {
-      connected = await connectFirestore(env);
+      connected = await connectFirestore(env, meter.record);
     } catch (error) {
       reportFailure('connect', error);
       throw new Error('Booking scheduled failed: connect');
     }
-    if (event.cron === PURGE_CRON) {
-      try {
-        await connected.purgeContacts(Date.now());
-      } catch (error) {
-        reportFailure('purge', error);
-        throw new Error('Booking scheduled failed: purge');
+    try {
+      if (event.cron === PURGE_CRON) {
+        meter.stage('purge');
+        try {
+          await connected.purgeContacts(Date.now());
+        } catch (error) {
+          reportFailure('purge', error);
+          throw new Error('Booking scheduled failed: purge');
+        }
+      } else {
+        await runBookingMinute(readTogether(connected, MINUTE_PATHS), Date.now(), {
+          readMeter: meter,
+          ...(env.SKYCLUB_V2_SETTLEMENT === 'true'
+            ? { settleMiles: settleSkyMiles, settleCabins: settleCabinChanges }
+            : {}),
+          credit: (store, limit, now) =>
+            creditNextTickets(store, limit, now, env.SKYCLUB_V2_ACCRUAL === 'true'),
+        });
       }
-    } else {
-      await runBookingMinute(readTogether(connected, MINUTE_PATHS), Date.now(), {
-        ...(env.SKYCLUB_V2_SETTLEMENT === 'true'
-          ? { settleMiles: settleSkyMiles, settleCabins: settleCabinChanges }
-          : {}),
-        credit: (store, limit, now) =>
-          creditNextTickets(store, limit, now, env.SKYCLUB_V2_ACCRUAL === 'true'),
-      });
+    } finally {
+      meter.report();
     }
   },
 };
