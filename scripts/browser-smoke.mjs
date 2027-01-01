@@ -62,6 +62,27 @@ requestAnimationFrame(async () => {
     schedule.removeAttribute('data-await-vote');
     check(getComputedStyle(poll).display === 'none' && schedule.getBoundingClientRect().height < innerHeight, 'no vote or failed services release the initial reservation');
     schedule.remove();
+    const hero = document.querySelector('.hero');
+    const heroFooter = hero.querySelector('.hero-bottom');
+    const heroGrid = hero.querySelector('.bottom-inner');
+    const signature = hero.querySelector('.signature');
+    const scroller = hero.querySelector('.scroll-cue');
+    const utc = hero.querySelector('#utc');
+    if (innerWidth <= 480) {
+      check(getComputedStyle(heroGrid).display === 'grid', 'mobile hero uses a two-row grid');
+      check(Math.abs(signature.getBoundingClientRect().width - heroGrid.getBoundingClientRect().width) <= 1, 'signature spans full mobile width');
+      check(hero.getBoundingClientRect().bottom - heroFooter.getBoundingClientRect().bottom >= 90, 'hero caption stays above the fixed mobile dock');
+      check(scroller.getBoundingClientRect().height >= 44 && utc.getBoundingClientRect().top >= signature.getBoundingClientRect().bottom, 'scroll cue and clock on separate row');
+      check(scroller.getBoundingClientRect().right <= utc.getBoundingClientRect().left, 'mobile footer controls do not overlap');
+      check(heroGrid.scrollWidth <= heroGrid.clientWidth + 1, 'mobile footer has no overflow');
+      for (const button of hero.querySelectorAll('.actions a')) {
+        check(button.getBoundingClientRect().right <= hero.getBoundingClientRect().right + 1, 'mobile hero action stays inside');
+      }
+    } else {
+      check(getComputedStyle(heroGrid).display === 'flex', 'desktop hero keeps the original footer');
+    }
+    hero.remove();
+
     const steps = [...document.querySelectorAll('.help-ticket ol li')];
     check(steps.length === 3, 'three ordered ticket help steps');
     for (const step of steps) {
@@ -329,13 +350,16 @@ const admin = await readFile('src/pages/admin.html', 'utf8');
 const manifest = admin.match(/<article[^>]*id="admin-manifest">[\s\S]*?<\/article>/)[0];
 const dialog = admin.match(/<dialog[^>]*data-plan-dialog[\s\S]*?<\/dialog>/)[0];
 const ticketHelp = await readFile('src/pages/ticket-help.html', 'utf8');
+const hero = (await readFile('src/pages/home.html', 'utf8')).match(
+  /<section class="hero"[\s\S]*?<\/section>/,
+)[0];
 const html = `<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>${styles.join('\n')}</style><style>.nav-links{position:relative;display:flex;width:450px;isolation:isolate}.nav-links a{position:relative;width:120px;height:40px}.nav-links a:nth-of-type(2){width:160px}</style></head><body>
 <nav id="navigation"><div class="nav-links"><span class="glass-drop" aria-hidden="true"></span><a id="a" aria-current="page" href="#a">Рейсы</a><a id="b" href="#b"><span>Ангар</span></a></div></nav>
 <form class="air-ticket"><div class="air-ticket-stub"><button id="ticket" class="button" type="button">Получить билет</button><button id="disabled" class="button" type="button" disabled>Оформляем…</button></div></form>
 <div class="admin-panel"><div class="admin-cards">${manifest}</div></div>${dialog}<div id="passenger-cabin" class="booking-scheme"></div>
 <div id="home-action"><a class="button primary" href="#booking-block" data-live-reserve hidden></a></div>
 <div id="ticket-type"><div class="air-ticket"><div class="air-ticket-route"><div><b>EGLL</b><span>Лондон</span></div><div></div><div><b>UUEE</b><span>Москва</span></div></div></div></div>
-${ticketHelp}<script src="/fixture.js"></script></body></html>`;
+${ticketHelp}${hero}<script src="/fixture.js"></script></body></html>`;
 let report;
 const server = createServer(async (req, res) => {
   if (req.url === '/result' && req.method === 'POST') {

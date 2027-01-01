@@ -9967,6 +9967,41 @@ form:not([hidden]) ~ .admin-no-gates {
     padding-right: 52px;
   }
 }
+/* Narrow phones: keep a full-width signature and a separate row for the link and clock. */
+@media (max-width: 480px) {
+  .hero {
+    min-height: max(760px, 100svh);
+  }
+  .hero-bottom {
+    bottom: calc(92px + env(safe-area-inset-bottom));
+  }
+  .hero .bottom-inner {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) max-content;
+    gap: 6px 12px;
+    padding: 14px 0 0;
+  }
+  .hero .signature {
+    grid-column: 1 / -1;
+  }
+  .hero .scroll-cue {
+    display: flex;
+    min-height: 44px;
+    gap: 8px;
+  }
+  .hero #utc {
+    justify-self: end;
+    white-space: nowrap;
+  }
+  .hero .actions {
+    gap: 8px 12px;
+  }
+  .hero .button.primary {
+    padding-inline: 14px;
+    font-size: 14px;
+  }
+}
+
 main {
   min-height: calc(100dvh - 200px);
 }
