@@ -24,6 +24,7 @@ import { ticketView } from './src/booking/ticket-view.js';
 import { ownerPurchaseNotices } from './src/account/owner-notices.js';
 import { resolveCabinLayout } from './src/data/cabin-layouts.js';
 import { createRankingView } from './src/booking/ranking-view.js';
+import { draftSkyMiles } from './src/booking/display-price.js';
 window.DKAviation = { motion: true };
 const bar = document.querySelector('.nav-links'), a = document.querySelector('#a'), b = document.querySelector('#b');
 const marker = bar.querySelector('.glass-drop');
@@ -97,6 +98,24 @@ requestAnimationFrame(async () => {
       check(getComputedStyle(step, '::before').content === 'none', 'no second counter on the list item');
       check(step.querySelector('b').textContent.trim().length > 0, 'step text survives');
     }
+    const amount = document.querySelector('[data-ticket-field="total"]');
+    const original = document.querySelector('[data-ticket-field="fare"]');
+    const discountBadge = document.querySelector('[data-ticket-field="discount"]');
+    const priceNote = document.querySelector('[data-ticket-field="price-note"]');
+    const estimate = draftSkyMiles({seat:{cabin:'business',attributes:['window']},minutes:120,statusDiscount:15,adminDiscount:20});
+    amount.textContent=estimate.total;
+    amount.classList.add('sky-price-total');
+    original.textContent=estimate.base;
+    original.hidden=!estimate.showBase;
+    discountBadge.textContent=estimate.discount;
+    discountBadge.hidden=!estimate.discount;
+    priceNote.textContent='Уточняем стоимость…';
+    priceNote.hidden=!estimate.estimated;
+    check(estimate.discount==='−35%' && original.textContent==='350 SM' && amount.textContent==='228 SM','combined discount with original and rounded price');
+    check(getComputedStyle(amount).color==='rgb(23, 113, 58)' && getComputedStyle(discountBadge).color==='rgb(23, 113, 58)','ticket price and combined discount are green');
+    check(getComputedStyle(original).textDecorationLine.includes('line-through'),'original price is struck through');
+    check(priceNote.getAttribute('role')==='status' && getComputedStyle(priceNote).display!=='none','pending price is visible and announced');
+    check(amount.parentElement.scrollWidth <= amount.parentElement.clientWidth+1,'ticket price wraps without overflow');
     const btn = document.querySelector('#ticket'), disabled = document.querySelector('#disabled');
     check(color(btn) === 'rgb(26, 85, 176)', 'ticket background');
     check(getComputedStyle(btn).color === 'rgb(255, 255, 255)', 'ticket foreground');
@@ -534,13 +553,14 @@ const bookingArticle = await readFile('src/pages/booking-article.html', 'utf8');
 const flightSwitch = bookingArticle
   .match(/<a[^>]*data-booking-switch[\s\S]*?<\/a>/)[0]
   .replace('{{root}}', './');
+const priceMarkup = bookingArticle.match(/<div class="air-ticket-sum">[\s\S]*?<\/div>/)[0];
 const ticketHelp = await readFile('src/pages/ticket-help.html', 'utf8');
 const hero = (await readFile('src/pages/home.html', 'utf8')).match(
   /<section class="hero"[\s\S]*?<\/section>/,
 )[0];
 const html = `<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>${styles.join('\n')}</style><style>.nav-links{position:relative;display:flex;width:450px;isolation:isolate}.nav-links a{position:relative;width:120px;height:40px}.nav-links a:nth-of-type(2){width:160px}</style></head><body>
 <nav id="navigation"><div class="nav-links"><span class="glass-drop" aria-hidden="true"></span><a id="a" aria-current="page" href="#a">Рейсы</a><a id="b" href="#b"><span>Ангар</span></a></div></nav>
-<form class="air-ticket"><div class="air-ticket-stub"><button id="ticket" class="button" type="button">Получить билет</button><button id="disabled" class="button" type="button" disabled>Оформляем…</button></div></form>
+<form class="air-ticket"><div class="air-ticket-stub">${priceMarkup}<button id="ticket" class="button" type="button">Получить билет</button><button id="disabled" class="button" type="button" disabled>Оформляем…</button></div></form>
 <div class="admin-panel"><div class="admin-cards">${manifest}${discount}</div></div><ul class="channels">${ownerTopic}</ul>${dialog}<div id="passenger-cabin" class="booking-scheme"></div>
 ${flightSwitch}<div id="home-action"><a class="button primary" href="#booking-block" data-live-reserve hidden></a></div>
 <div id="ticket-type"><div class="air-ticket"><div class="air-ticket-route"><div><b>EGLL</b><span>Лондон</span></div><div></div><div><b>UUEE</b><span>Москва</span></div></div></div></div>

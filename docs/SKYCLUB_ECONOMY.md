@@ -27,3 +27,5 @@ A reservation uses fractional planned hours from trusted, whole planned minutes.
 | First           | 500 + 100 × T            |
 
 Verify with `tests/skyclub-economy.cjs`, `tests/skyclub-admin-discount.cjs`, `tests/skyclub-booking.cjs` and the repository check. When integrating the contract, keep the server authoritative for all quotes, rewards, balances and booking changes.
+
+The draft shows the locally estimated whole-mile price immediately, with a clear pending or guest label. When the displayed total is reduced, it shows the crossed-out original and capped combined discount. Only a current authoritative quote allows a new SkyMiles reservation; a failed check can be retried without a reservation. The issued ticket displays its stored effective discount.

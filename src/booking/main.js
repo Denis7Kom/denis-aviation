@@ -25,7 +25,7 @@ import {
   passengerRoute,
   renderFlightPicker,
 } from './flight-picker.js';
-import { displaySkyMiles } from './display-price.js';
+import { draftSkyMiles } from './display-price.js';
 import { skyclubWords } from '../data/skyclub-words.js';
 
 const labels = {
@@ -221,6 +221,7 @@ const journey = wanted
   : [];
 let taken = new Map(); // seat → name of the passenger, empty when it is not public
 let fare = null;
+let quoteFailed = false;
 let skyclubMinutes = 0;
 let skyclubStatusDiscount = 0;
 let skyclubAdminDiscount = 0;
@@ -580,12 +581,18 @@ function renderDraft() {
     milesNote.hidden = !insufficient;
     milesNote.textContent = insufficient ? words.insufficient : '';
   }
-  const displayed = price ? displaySkyMiles(price) : null;
+  const displayed = draftSkyMiles({
+    price,
+    seat,
+    minutes: skyclubMinutes,
+    statusDiscount: skyclubStatusDiscount,
+    adminDiscount: skyclubAdminDiscount,
+  });
   const priceLabel = field('total').parentElement.previousElementSibling;
   if (priceLabel)
-    priceLabel.textContent = price ? words.price : (priceLabel.dataset[locale()] ?? 'К оплате');
-  field('fare').hidden = !fare || Boolean(displayed && !displayed.showBase);
-  field('fare').textContent = price
+    priceLabel.textContent = displayed ? words.price : (priceLabel.dataset[locale()] ?? 'К оплате');
+  field('fare').hidden = displayed ? !displayed.showBase : !fare;
+  field('fare').textContent = displayed
     ? displayed.base
     : fare
       ? money.format(fare.fareCents / 100)
@@ -593,13 +600,23 @@ function renderDraft() {
   field('total').classList.toggle('sky-price-total', Boolean(displayed));
   field('total').textContent = displayed
     ? displayed.total
-    : skyclubMinutes
-      ? '—'
-      : fare
-        ? money.format(fare.totalCents / 100)
-        : discount === 100
-          ? '0 €'
-          : '—';
+    : fare
+      ? money.format(fare.totalCents / 100)
+      : discount === 100
+        ? '0 €'
+        : '—';
+  const discountBadge = field('discount');
+  discountBadge.hidden = !displayed?.discount;
+  discountBadge.textContent = displayed?.discount ?? '';
+  const note = field('price-note');
+  note.hidden = !displayed?.estimated;
+  note.textContent = !displayed?.estimated
+    ? ''
+    : !account
+      ? words.guestQuote
+      : quoteFailed
+        ? words.unavailableQuote
+        : words.confirmingQuote;
   person.hidden = !account;
   login.hidden = Boolean(account);
   consent.hidden = login.hidden;
@@ -612,10 +629,16 @@ function renderDraft() {
       ? text.retry
       : !ticketsReady
         ? text.checkingTickets
-        : price
-          ? words.reserve
-          : text.confirm;
-  if (skyclubMinutes && !uncertain && (!price || (price.sm > 0 && price.sm > fare.availableSm)))
+        : skyclubMinutes && quoteFailed
+          ? words.retryQuote
+          : displayed
+            ? words.reserve
+            : text.confirm;
+  if (
+    skyclubMinutes &&
+    !uncertain &&
+    ((!price && !quoteFailed) || (price && (!fare.skyclubQuote || price.sm > fare.availableSm)))
+  )
     next.disabled = true;
   if (!busy && !uncertain && savedName) inputs.passenger.value = savedName;
   inputs.passenger.readOnly = busy || uncertain || Boolean(savedName);
@@ -714,22 +737,29 @@ function render() {
   renderTop();
 }
 
-// The fare is only shown on the ticket, so a failed quote never stops the reservation.
+// The local estimate is immediate; only a current, successful server quote permits redemption.
 let quotes = 0;
-async function readFare() {
+async function readFare(settle = false) {
   const id = ++quotes;
   fare = null;
+  quoteFailed = false;
   if (!account || !seat || !itinerary) return;
   const requester = account;
   const flight = itinerary.id;
   const selected = seat.id;
+  const current = () =>
+    id === quotes && account === requester && itinerary?.id === flight && seat?.id === selected;
+  // Rapid changes of seat need only one quote for the final selection.
+  if (settle) await new Promise((resolve) => setTimeout(resolve, 150));
+  if (!current()) return;
   const quote = await api('/quote', selectInput(), requester).catch(() => null);
-  if (id !== quotes || account !== requester || itinerary?.id !== flight || seat?.id !== selected)
-    return;
+  if (!current()) return;
   fare = quote;
-  if (quote?.skyclubPrice) {
-    skyclubStatusDiscount = quote.skyclubPrice.discountPercent;
-    skyclubAdminDiscount = quote.skyclubPrice.adminDiscountPercent ?? 0;
+  quoteFailed = !quote || Boolean(skyclubMinutes && (!quote.skyclubPrice || !quote.skyclubQuote));
+  if (quoteFailed && skyclubMinutes) fare = null;
+  if (fare?.skyclubPrice) {
+    skyclubStatusDiscount = fare.skyclubPrice.discountPercent;
+    skyclubAdminDiscount = fare.skyclubPrice.adminDiscountPercent ?? 0;
   }
   render();
 }
@@ -739,7 +769,7 @@ function chooseSeat(value) {
   const first = !seat;
   seat = findSeat(layout(), value);
   statusText('');
-  readFare();
+  readFare(true);
   render();
   if (first) dropTicket(form);
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -861,6 +891,17 @@ form.addEventListener('submit', async (event) => {
     (!ticketsReady && !uncertain)
   )
     return;
+  // The existing primary action retries a failed quote, never a reservation at an estimated price.
+  if (skyclubMinutes && !uncertain) {
+    if (!fare?.skyclubPrice || !fare.skyclubQuote) {
+      if (quoteFailed) {
+        readFare();
+        render();
+      }
+      return;
+    }
+    if (fare.skyclubPrice.sm > fare.availableSm) return;
+  }
   const name = inputs.passenger.value.trim();
   if (!name || !inputs.email.checkValidity()) {
     statusText('details');
@@ -964,6 +1005,7 @@ async function openOther(id) {
   seat = null;
   pending = null;
   fare = null;
+  quoteFailed = false;
   writeBookingLocation(id);
   loadCabin();
   render();
@@ -1063,11 +1105,20 @@ async function refreshSeats() {
   if (busy || uncertain || globalThis.document.hidden) return;
   if (currentOwn() || mapNode.hidden || !itinerary) return;
   const chosen = seat?.id;
+  const previousPriceInputs = [skyclubMinutes, skyclubAdminDiscount];
   const problem = await loadFlight()
     .catch(loadAnother)
     .catch((error) => error.message);
   if (problem === 'gone') statusText('gone');
   else if (chosen && !seat) statusText('taken');
+  if (
+    !busy &&
+    !uncertain &&
+    account &&
+    seat &&
+    (previousPriceInputs[0] !== skyclubMinutes || previousPriceInputs[1] !== skyclubAdminDiscount)
+  )
+    readFare();
   render();
 }
 globalThis.setInterval?.(refreshSeats, SEAT_REFRESH);
@@ -1096,6 +1147,7 @@ async function followFlight() {
     ticket = null;
     pending = null;
     fare = null;
+    quoteFailed = false;
     uncertain = false;
     seat = null;
   }

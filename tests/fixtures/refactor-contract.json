@@ -29,12 +29,12 @@
     "f29fad3576a87b99cdd9177f24938d34fa9aee45d32f884fa19631007dba2a51",
     "ffae6ebc5aaca7be066dae7edf2239f9c9c6e0e520a3c9cb8da94611868ef704"
   ],
-  "static": { "index.html": "654b8e895c66aae6ed84af13d93596f23c155dd57e0b3dcf23ec59aaf08c6ae7" },
+  "static": { "index.html": "dfa316431f5426064152f9dedeaceda7d163f6375d3ecddd2e7ecc5b7b98f037" },
   "renderer": "38165420c2fbe4d528c8cc7fbae25052aa62a150f1b1343b003b2bb79975c7e7",
-  "stylesheet": "fa1aed22f8a7280d9b4cba4722e16b573fe6bad4f1bcc52f809e4f6eadccc57e",
+  "stylesheet": "e2e15a58d1f9650f2793aa8281da10b0342ebb94929e80347341de35d87ee2b5",
   "gallery": "7f2d15df5b9d5d2fd4a54c0cbd617807f02cce1d242c5f98b824ce2f154acacd",
   "reviewedChange": {
     "date": "2027-01-01",
-    "scope": "#640: sentence case only for standalone booking draft seat characteristics; preserve full descriptions"
+    "scope": "#642: visible draft estimate, combined discount, and current-quote guard; preserve reservation authority"
   }
 }
