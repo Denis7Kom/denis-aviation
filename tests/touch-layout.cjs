@@ -40,3 +40,7 @@ for (const [, style] of readFileSync('index.html', 'utf8').matchAll(
 ))
   if (!style.startsWith('style.css'))
     assert.ok(worker.includes(`'./${style.split('&r=')[0]}'`), style);
+
+const shared = readFileSync('style.css', 'utf8');
+assert.match(shared, /\.hero \.signature \{\s*grid-column: 1 \/ -1;/);
+assert.match(shared, /\.hero-bottom \{\s*bottom: calc\(92px \+ env\(safe-area-inset-bottom\)\);/);

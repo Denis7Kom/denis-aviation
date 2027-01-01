@@ -18,6 +18,8 @@
 
 Home maps old fragments also when opened as `index.html`. The mapped fragment and search parameters travel to the destination with history replacement. Native relative links support direct access, refresh and back/forward. The Flights and Fleet links use stable existing indices in `?route=` and `?aircraft=`, respectively. The About console links to those pages for replay and hangar commands. SkyClub, passenger accounts and passenger administration follow the existing roadmap gates.
 
+At widths up to 480 px the hero signature spans the full width; the scroll link and UTC clock sit in a second row, with the caption kept above the fixed navigation dock. The desktop hero remains unchanged (#610).
+
 ## Build and runtime
 
 - Edit the route registry and templates in `src/pages/`. Run `npm run build` and commit the generated public HTML and bundles. `npm run build:check` compares the generated output with the checkout. The release script regenerates every version label, and the Cloudflare packaging check includes every directory page.

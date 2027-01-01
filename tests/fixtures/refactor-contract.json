@@ -29,12 +29,12 @@
     "f29fad3576a87b99cdd9177f24938d34fa9aee45d32f884fa19631007dba2a51",
     "ffae6ebc5aaca7be066dae7edf2239f9c9c6e0e520a3c9cb8da94611868ef704"
   ],
-  "static": { "index.html": "965f6ff6cf11709f13cbd4e96244789eff1e3dea8897470cd75d72a90d3ecb7d" },
+  "static": { "index.html": "6156157090ea69105f7f7cd4f24b72e5e8fa1a4ba8c7f67cff85c3ee64c8a664" },
   "renderer": "38165420c2fbe4d528c8cc7fbae25052aa62a150f1b1343b003b2bb79975c7e7",
-  "stylesheet": "8e9e2423f2c6ac4fbbda8800183323c111386f51f81bf4fe526cf7ed22cbb591",
+  "stylesheet": "7e2dc6c1882d53f0938d00f7a3f1ba3f92297b7c074c0881516c82ec7e3ac0f9",
   "gallery": "7f2d15df5b9d5d2fd4a54c0cbd617807f02cce1d242c5f98b824ce2f154acacd",
   "reviewedChange": {
     "date": "2027-01-01",
-    "scope": "#608: schedule/vote initial display gate; unchanged geometry"
+    "scope": "#610: mobile home footer and action spacing, desktop and geometry unchanged"
   }
 }
