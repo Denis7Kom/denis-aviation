@@ -238,6 +238,38 @@ requestAnimationFrame(async () => {
     check(nextDeck.getAttribute('aria-pressed') === 'true', 'A380 deck switch in purchased cabin');
     check(getComputedStyle(cabin.querySelector('.aircraft-shell')).filter === 'none', 'A380 deck also has no shadow filter');
 
+    // Inner width observed in the published hangar on a 320px phone (#627).
+    const narrow = document.createElement('div');
+    narrow.className = 'booking-scheme';
+    narrow.style.width = '286px';
+    const narrowStyle = document.createElement('style');
+    narrowStyle.textContent = '#narrow-cabin .aircraft-viewport { --bleed: 0px; }';
+    narrow.id = 'narrow-cabin';
+    document.head.append(narrowStyle);
+    document.body.append(narrow);
+    let narrowChoice = null;
+    const narrowMap = createSeatMap(narrow, id => { narrowChoice = id; });
+    const widebody = resolveCabinLayout('B77W');
+    narrowMap.show(widebody, new Map(), '', 'ru', 'narrow');
+    const narrowViewport = narrow.querySelector('.aircraft-viewport');
+    check(narrowViewport.clientWidth === 286, 'actual narrow cabin viewport width');
+    const narrowAircraft = narrow.querySelector('.aircraft');
+    const narrowBounds = narrowAircraft.getBoundingClientRect();
+    const narrowSeats = [...narrow.querySelectorAll('.seat')];
+    check(narrowSeats.length === 278, 'widebody keeps all seats');
+    check(narrowViewport.scrollWidth <= narrowViewport.clientWidth + 1, 'no cabin horizontal scrollbar');
+    for (const chair of narrowSeats) {
+      const box = chair.getBoundingClientRect();
+      check(box.left >= narrowBounds.left - 0.1 && box.right <= narrowBounds.right + 0.1, 'widebody seat inside drawing: ' + chair.value);
+      check(box.width >= 23.9 && box.height >= 23.9, 'widebody touch area stays usable');
+    }
+    const edgeSeat = narrow.querySelector('.seat[value="1A"]');
+    edgeSeat.click();
+    check(narrowChoice === '1A', 'edge seat is selectable');
+    narrowMap.destroy();
+    narrow.remove();
+    narrowStyle.remove();
+
     const catalogue = document.createElement('div');
     catalogue.className = 'booking-scheme';
     document.body.append(catalogue);

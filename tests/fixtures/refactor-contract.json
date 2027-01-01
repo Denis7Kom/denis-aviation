@@ -29,12 +29,14 @@
     "f29fad3576a87b99cdd9177f24938d34fa9aee45d32f884fa19631007dba2a51",
     "ffae6ebc5aaca7be066dae7edf2239f9c9c6e0e520a3c9cb8da94611868ef704"
   ],
-  "static": { "index.html": "f9d272e9ec36c8a15450ebd56ffcc7b29ca362d43c3673c566ee69ce5af96efe" },
+  "static": {
+    "index.html": "3a6ccd7dd6e145075b7b162db989e291ce5c92257e3f19943d6337ec466a2ee3"
+  },
   "renderer": "38165420c2fbe4d528c8cc7fbae25052aa62a150f1b1343b003b2bb79975c7e7",
   "stylesheet": "fc9ce76c69de9cd1ddc8cb2dc54e2354f371ddd8e7506e0c72e30e0e796d1b1b",
   "gallery": "7f2d15df5b9d5d2fd4a54c0cbd617807f02cce1d242c5f98b824ce2f154acacd",
   "reviewedChange": {
     "date": "2027-01-01",
-    "scope": "#625: SkyMiles-only discount UI and owner notification topic in account; backend unchanged"
+    "scope": "#627: narrow widebody cabin geometry; preserve IDs and pricing"
   }
 }
