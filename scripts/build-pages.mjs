@@ -373,16 +373,7 @@ ${navigation(page, root)}
       /href="#([^"]+)"/g,
       (_, id) => `href="${target(id)}"`,
     );
-    let pageHead = relativeAttributes(head)
-      .trim()
-      .replace(
-        'style.css?v=cmel-links-96',
-        page === 'account' || page === 'admin'
-          ? 'style.css?v=skyclub-account-578'
-          : page === 'home' || page === 'flights'
-            ? 'style.css?v=skyclub-booking-578'
-            : 'style.css?v=skyclub-shared-578',
-      );
+    let pageHead = relativeAttributes(head).trim();
     const parts = partsOf(page);
     if (!resources[page])
       pageHead = pageHead.replace(/<link[^>]*aviation-resources\.css[^>]*>/, '');

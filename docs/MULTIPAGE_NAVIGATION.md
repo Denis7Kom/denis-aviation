@@ -23,7 +23,7 @@ At widths up to 480 px the hero signature spans the full width; the scroll link 
 ## Build and runtime
 
 - Edit the route registry and templates in `src/pages/`. Run `npm run build` and commit the generated public HTML and bundles. `npm run build:check` compares the generated output with the checkout. The release script regenerates every version label, and the Cloudflare packaging check includes every directory page.
-- The public shell shares language, motion preference, keyboard navigation and the site guide. Requests continues to use the same language preference and Firebase Auth session on the same origin. Authentication, Firestore queries and authorization retain the existing request implementation.
+- The public shell shares language, motion preference, keyboard navigation and the site guide. Every page uses the same content-revised style.css URL; the offline shell stores one copy, not a separate copy for Home/Flights, Cabinet, and other pages (#612). Requests continues to use the same language preference and Firebase Auth session on the same origin. Authentication, Firestore queries and authorization retain the existing request implementation.
 - Home loads its sky animation. Flights, Fleet and Destinations initialize the canvas and controls present on their page. Fleet loads the aircraft renderer, Flights and Destinations load the geographic texture data, and Gallery loads the photo catalog. Photos keep their lazy loading. About loads its own console bundle.
 - Same-origin public navigation can use [cross-document view transitions](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/At-rules/@view-transition) where supported. Links work with static navigation and the motion preference can disable animation.
 
