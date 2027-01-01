@@ -303,7 +303,12 @@ requestAnimationFrame(async () => {
       check(visibleKeys.length>=8 && key.textContent.includes('SM'),'all seat key labels and exact SkyMiles prices present');
       check(key.scrollWidth<=key.clientWidth+1,'compact key stays inside its card');
       const keyPrices = [...key.querySelectorAll('.seat-key-price')];
-      check(keyPrices.length >= 3 && keyPrices.every(price => getComputedStyle(price).color === 'rgb(165, 237, 192)' && price.parentElement.textContent.includes(' — ') && /\d+ SM$/.test(price.textContent)), 'special seat costs are green and separated by a dash');
+      check(keyPrices.length >= 3, 'special row amounts are present');
+      for (const price of keyPrices) {
+        check(getComputedStyle(price).color === 'rgb(165, 237, 192)', 'special row amount uses green');
+        check(price.parentElement.textContent.includes(' — '), 'special row amount separated by a dash');
+        check(/^[0-9]+ SM$/.test(price.textContent), 'special row amount has whole SkyMiles');
+      }
       check(!catalogue.querySelector('.seat-key-price'), 'catalogue has no prices');
 
       if(innerWidth>=1024) {
