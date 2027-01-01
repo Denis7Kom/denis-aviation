@@ -44,7 +44,7 @@ Chosen by the project, because the source text does not give it:
 | Right by the window  | Business 1-2-1, odd rows, seats A and K                              | —     |
 | Side by side for two | Business 1-2-1, even rows, seats D and G                             | —     |
 
-The highest premium applies once (DA-FR-110); the last row takes 10 % off the result. A special row has its own tint, a sign on the hull and a line in the key. The seat's words are on the ticket and in its accessible name.
+The highest premium applies once (DA-FR-110); the last row takes 10 % off the result. A special row has its own tint and a sign on the hull. The booking key lists exit, first and quiet rows; the last row is explained only on the seat itself and in the catalogue key (#654). The seat's words are on the ticket and in its accessible name.
 
 ## Drawing
 
