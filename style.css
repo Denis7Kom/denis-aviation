@@ -6266,12 +6266,12 @@ body[data-page='resources'] .resources-page {
   grid-area: 2 / 2 / auto / span 2;
   display: block;
 }
-.seat-legend /* Mileage prices remain legible on the dark seat cards. */
+.seat-legend .seat-swatch {
+  grid-row: 1 / span 2;
+}
+/* Mileage prices remain legible on the dark seat cards. */
 .seat-legend strong.seat-price-sm {
   color: rgb(var(--green-88));
-}
-.seat-swatch {
-  grid-row: 1 / span 2;
 }
 .seat-legend b {
   grid-area: 1 / 2;
