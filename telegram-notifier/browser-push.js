@@ -1,3 +1,4 @@
+import { scanWalletNotices } from './wallet-notices.js';
 import { aircraftName } from '../src/data/aircraft-types.js';
 import { emailReady, ensureEmailTables } from './email.js';
 import { readPurchasePolicy, scanFlight } from './flight-notices.js';
@@ -410,6 +411,15 @@ export async function runBrowserPush(env, authorize, fetcher = fetch) {
       next = docs.length === PAGE_SIZE ? docs.at(-1).name : '';
     }
     const purchasePolicy = await readPurchasePolicy(token, fetcher);
+    if (env.SKYCLUB_MANUAL_SM === 'true') {
+      // A damaged wallet event must not block flight, request or existing channel delivery.
+      // Keep the durable cursor unchanged at the failed event and retry on the next scan.
+      try {
+        await scanWalletNotices(db, token, fetcher, now, purchasePolicy.walletNoticeVersion);
+      } catch {
+        console.warn({ event: 'wallet-notice-scan-failed' });
+      }
+    }
     await scanFlight(db, token, fetcher, now, purchasePolicy);
     if (next !== undefined)
       await db
