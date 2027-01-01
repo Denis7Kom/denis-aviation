@@ -12,3 +12,5 @@ Browser side of the simulator ticket reservation (no payment). The prices, seat 
 | `recovery.js`      | Picks the signed-in passenger's own tickets and the ticket for the current flight                                                    |
 
 The same block runs on the home page and on the booking page; both include `src/pages/booking-article.html`. Requirements: [RAD](../../docs/RAD.md) DA-FR-107 to 112, 121, 122, 124, 158 to 160. Tests: `tests/booking*.cjs`, `tests/seat-map.cjs`.
+
+The cabin drawing and seat buttons are retained on SkyMiles price changes: only the legend, key and changed accessible prices are updated. The signed-in status discount is retained during a seat quote refresh, and replies from a previous seat, flight or account do not update the current form (#629). The reservation service remains authoritative.

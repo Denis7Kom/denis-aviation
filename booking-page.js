@@ -3210,12 +3210,23 @@ ${table}
     }
     return list;
   }
+  function seatLabel(button, occupied, name, selected, takenLabel, ownLabel, manifest) {
+    return button.dataset.about + (selected && ownLabel ? ", " + ownLabel : "") + (occupied ? ", " + (manifest ? name : takenLabel + (name ? ": " + name : "")) : "");
+  }
   function createSeatMarker({ manifest = false, view = false } = {}) {
     const previous = /* @__PURE__ */ new WeakMap();
     return (button, occupied, name, selected, takenLabel, ownLabel = "") => {
       const old = previous.get(button);
-      if (old && old.occupied === occupied && old.name === name && old.selected === selected && old.takenLabel === takenLabel && old.ownLabel === ownLabel)
+      if (old && old.occupied === occupied && old.name === name && old.selected === selected && old.takenLabel === takenLabel && old.ownLabel === ownLabel) {
+        if (old.about !== button.dataset.about) {
+          button.setAttribute(
+            "aria-label",
+            seatLabel(button, occupied, name, selected, takenLabel, ownLabel, manifest)
+          );
+          old.about = button.dataset.about;
+        }
         return;
+      }
       const readOnly = Boolean(ownLabel);
       const shown = Boolean(name) && !manifest;
       button.disabled = readOnly ? !shown && !selected : occupied !== manifest && !shown;
@@ -3231,13 +3242,21 @@ ${table}
       if (!view && !readOnly) button.setAttribute("aria-pressed", String(selected));
       button.setAttribute(
         "aria-label",
-        button.dataset.about + (selected && readOnly ? ", " + ownLabel : "") + (occupied ? ", " + (manifest ? name : takenLabel + (name ? ": " + name : "")) : "")
+        seatLabel(button, occupied, name, selected, takenLabel, ownLabel, manifest)
       );
-      previous.set(button, { occupied, name, selected, takenLabel, ownLabel });
+      previous.set(button, {
+        occupied,
+        name,
+        selected,
+        takenLabel,
+        ownLabel,
+        about: button.dataset.about
+      });
     };
   }
   function createSeatMap(root2, choose, { manifest = false, view = false } = {}) {
     let buttons = [];
+    const seatModels = /* @__PURE__ */ new WeakMap();
     const markSeat = createSeatMarker({ manifest, view });
     let layout2 = null;
     let locale2 = "ru";
@@ -3258,6 +3277,22 @@ ${table}
     let folding = null;
     const tallPage = matchMedia("(max-width: 899px)");
     const mouse = matchMedia("(pointer: fine)");
+    const buying = () => !manifest && !readOnly && !view;
+    function seatAbout(button, seat2) {
+      return buying() ? button.dataset.seatDetails + ", " + (minutes ? skyclubSeatPrice(seat2, minutes, discount2, adminDiscount).sm + " SM" : seatFacts(seat2, locale2).price) : button.dataset.seatDetails;
+    }
+    function refreshPricing(updateSeats = true) {
+      if (!buying()) return;
+      root2.querySelector(".seat-legend")?.replaceWith(drawLegend(layout2, locale2, minutes, discount2, view, adminDiscount));
+      root2.querySelector(".seat-key")?.replaceWith(
+        drawKey(layout2, locale2, manifest, view, readOnly, minutes, discount2, adminDiscount)
+      );
+      if (!updateSeats) return;
+      for (const button of buttons) {
+        const about = seatAbout(button, seatModels.get(button));
+        if (button.dataset.about !== about) button.dataset.about = about;
+      }
+    }
     function drawAircraft() {
       const text = labels2[locale2];
       const { decks, engines } = caption2 ? UNKNOWN : layout2;
@@ -3295,14 +3330,10 @@ ${table}
           width: w + "px",
           height: h + "px"
         });
-        const facts = seatFacts(seat2, locale2, !manifest && !readOnly && !view);
+        const facts = seatFacts(seat2, locale2, false);
         button.dataset.seatDetails = [text.seat + " " + seat2.id, facts.cabin, facts.place].filter(Boolean).join(", ");
-        button.dataset.about = [
-          button.dataset.seatDetails,
-          ...!manifest && !readOnly && !view ? [
-            minutes ? skyclubSeatPrice(seat2, minutes, discount2, adminDiscount).sm + " SM" : facts.price
-          ] : []
-        ].filter(Boolean).join(", ");
+        seatModels.set(button, seat2);
+        button.dataset.about = seatAbout(button, seat2);
         return button;
       });
       bubble = node("span", "seat-name");
@@ -3525,7 +3556,10 @@ ${table}
       },
       // Seats are drawn again only for another aircraft or language.
       show(nextLayout, nextTaken, nextChosen, nextLocale, flight = "", cabinView = false, plannedMinutes = 0, statusDiscount = 0, ownerDiscount = 0) {
-        const state = nextLayout ? nextLayout.family + nextLayout.version + nextLayout.engines + nextLocale + cabinView + plannedMinutes + ":" + statusDiscount + ":" + ownerDiscount : "";
+        const state = nextLayout ? [nextLayout.family, nextLayout.version, nextLayout.engines, nextLocale, cabinView].join(
+          ":"
+        ) : "";
+        const priceChanged = minutes !== plannedMinutes || discount2 !== statusDiscount || adminDiscount !== ownerDiscount;
         readOnly = cabinView;
         minutes = plannedMinutes;
         discount2 = statusDiscount;
@@ -3567,8 +3601,12 @@ ${table}
           showDeck((own || busy2 || layout2.decks[0]).deck);
           if (!manifest && !readOnly && flight !== waved && !still()) wave();
           waved = flight;
-        } else if (moved && own && own.deck !== deck) showDeck(own.deck);
-        else mark();
+        } else {
+          const switched = moved && own && own.deck !== deck;
+          if (priceChanged && layout2) refreshPricing(!switched);
+          if (switched) showDeck(own.deck);
+          else mark();
+        }
       }
     };
   }
@@ -4553,6 +4591,7 @@ ${table}
   var taken = /* @__PURE__ */ new Map();
   var fare = null;
   var skyclubMinutes = 0;
+  var skyclubStatusDiscount = 0;
   var skyclubAdminDiscount = 0;
   var topVersion = 0;
   var topPeriod = "all";
@@ -4795,6 +4834,7 @@ ${table}
       if (id !== generation || read !== ticketRead) return;
       ticketsReady = true;
       ticketReadFailed = false;
+      skyclubStatusDiscount = data.skyclub?.discountPercent ?? 0;
       const previousName = savedName;
       savedName = data.nickname ?? "";
       inputs.passenger.defaultValue = passengerName(data);
@@ -4923,8 +4963,8 @@ ${table}
           itinerary?.id,
           false,
           skyclubMinutes,
-          fare?.skyclubPrice?.discountPercent ?? 0,
-          fare?.skyclubPrice ? fare.skyclubPrice.adminDiscountPercent ?? 0 : skyclubAdminDiscount
+          skyclubStatusDiscount,
+          skyclubAdminDiscount
         );
     }
     renderFlights();
@@ -4947,10 +4987,18 @@ ${table}
   async function readFare() {
     const id = ++quotes;
     fare = null;
-    if (!account || !seat) return;
-    const quote = await api("/quote", selectInput()).catch(() => null);
-    if (id !== quotes) return;
+    if (!account || !seat || !itinerary) return;
+    const requester = account;
+    const flight = itinerary.id;
+    const selected = seat.id;
+    const quote = await api("/quote", selectInput(), requester).catch(() => null);
+    if (id !== quotes || account !== requester || itinerary?.id !== flight || seat?.id !== selected)
+      return;
     fare = quote;
+    if (quote?.skyclubPrice) {
+      skyclubStatusDiscount = quote.skyclubPrice.discountPercent;
+      skyclubAdminDiscount = quote.skyclubPrice.adminDiscountPercent ?? 0;
+    }
     render();
   }
   function chooseSeat(value) {
@@ -5320,6 +5368,7 @@ ${table}
     sdk.onAuthStateChanged(auth, async (user) => {
       const id = ++generation;
       account = user;
+      skyclubStatusDiscount = 0;
       authKnown = true;
       ticketReadFailed = false;
       openedTicket = "";

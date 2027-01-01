@@ -306,6 +306,14 @@ function drawKey(
   return list;
 }
 
+function seatLabel(button, occupied, name, selected, takenLabel, ownLabel, manifest) {
+  return (
+    button.dataset.about +
+    (selected && ownLabel ? ', ' + ownLabel : '') +
+    (occupied ? ', ' + (manifest ? name : takenLabel + (name ? ': ' + name : '')) : '')
+  );
+}
+
 // One marker per rendered map: a refresh with unchanged seats must not touch their DOM.
 export function createSeatMarker({ manifest = false, view = false } = {}) {
   const previous = new WeakMap();
@@ -318,8 +326,16 @@ export function createSeatMarker({ manifest = false, view = false } = {}) {
       old.selected === selected &&
       old.takenLabel === takenLabel &&
       old.ownLabel === ownLabel
-    )
+    ) {
+      if (old.about !== button.dataset.about) {
+        button.setAttribute(
+          'aria-label',
+          seatLabel(button, occupied, name, selected, takenLabel, ownLabel, manifest),
+        );
+        old.about = button.dataset.about;
+      }
       return;
+    }
     const readOnly = Boolean(ownLabel);
     const shown = Boolean(name) && !manifest;
     button.disabled = readOnly ? !shown && !selected : occupied !== manifest && !shown;
@@ -335,11 +351,16 @@ export function createSeatMarker({ manifest = false, view = false } = {}) {
     if (!view && !readOnly) button.setAttribute('aria-pressed', String(selected));
     button.setAttribute(
       'aria-label',
-      button.dataset.about +
-        (selected && readOnly ? ', ' + ownLabel : '') +
-        (occupied ? ', ' + (manifest ? name : takenLabel + (name ? ': ' + name : '')) : ''),
+      seatLabel(button, occupied, name, selected, takenLabel, ownLabel, manifest),
     );
-    previous.set(button, { occupied, name, selected, takenLabel, ownLabel });
+    previous.set(button, {
+      occupied,
+      name,
+      selected,
+      takenLabel,
+      ownLabel,
+      about: button.dataset.about,
+    });
   };
 }
 
@@ -350,6 +371,7 @@ export function createSeatMarker({ manifest = false, view = false } = {}) {
 // The hangar only shows the cabin (`view`): a pressed seat tells about itself (DA-FR-299).
 export function createSeatMap(root, choose, { manifest = false, view = false } = {}) {
   let buttons = [];
+  const seatModels = new WeakMap();
   const markSeat = createSeatMarker({ manifest, view });
   let layout = null;
   let locale = 'ru';
@@ -371,6 +393,36 @@ export function createSeatMap(root, choose, { manifest = false, view = false } =
   let folding = null;
   const tallPage = matchMedia('(max-width: 899px)');
   const mouse = matchMedia('(pointer: fine)');
+
+  // Price changes update the key, legend and accessible descriptions, not the
+  // aircraft drawing or the interactive buttons. A selected/focused seat keeps its DOM identity.
+  const buying = () => !manifest && !readOnly && !view;
+  function seatAbout(button, seat) {
+    return buying()
+      ? button.dataset.seatDetails +
+          ', ' +
+          (minutes
+            ? skyclubSeatPrice(seat, minutes, discount, adminDiscount).sm + ' SM'
+            : seatFacts(seat, locale).price)
+      : button.dataset.seatDetails;
+  }
+
+  function refreshPricing(updateSeats = true) {
+    if (!buying()) return;
+    root
+      .querySelector('.seat-legend')
+      ?.replaceWith(drawLegend(layout, locale, minutes, discount, view, adminDiscount));
+    root
+      .querySelector('.seat-key')
+      ?.replaceWith(
+        drawKey(layout, locale, manifest, view, readOnly, minutes, discount, adminDiscount),
+      );
+    if (!updateSeats) return;
+    for (const button of buttons) {
+      const about = seatAbout(button, seatModels.get(button));
+      if (button.dataset.about !== about) button.dataset.about = about;
+    }
+  }
 
   function drawAircraft() {
     const text = labels[locale];
@@ -413,22 +465,12 @@ export function createSeatMap(root, choose, { manifest = false, view = false } =
         width: w + 'px',
         height: h + 'px',
       });
-      const facts = seatFacts(seat, locale, !manifest && !readOnly && !view);
+      const facts = seatFacts(seat, locale, false);
       button.dataset.seatDetails = [text.seat + ' ' + seat.id, facts.cabin, facts.place]
         .filter(Boolean)
         .join(', ');
-      button.dataset.about = [
-        button.dataset.seatDetails,
-        ...(!manifest && !readOnly && !view
-          ? [
-              minutes
-                ? skyclubSeatPrice(seat, minutes, discount, adminDiscount).sm + ' SM'
-                : facts.price,
-            ]
-          : []),
-      ]
-        .filter(Boolean)
-        .join(', ');
+      seatModels.set(button, seat);
+      button.dataset.about = seatAbout(button, seat);
       return button;
     });
     bubble = node('span', 'seat-name');
@@ -693,17 +735,14 @@ export function createSeatMap(root, choose, { manifest = false, view = false } =
       ownerDiscount = 0,
     ) {
       const state = nextLayout
-        ? nextLayout.family +
-          nextLayout.version +
-          nextLayout.engines +
-          nextLocale +
-          cabinView +
-          plannedMinutes +
-          ':' +
-          statusDiscount +
-          ':' +
-          ownerDiscount
+        ? [nextLayout.family, nextLayout.version, nextLayout.engines, nextLocale, cabinView].join(
+            ':',
+          )
         : '';
+      const priceChanged =
+        minutes !== plannedMinutes ||
+        discount !== statusDiscount ||
+        adminDiscount !== ownerDiscount;
       readOnly = cabinView;
       minutes = plannedMinutes;
       discount = statusDiscount;
@@ -747,8 +786,12 @@ export function createSeatMap(root, choose, { manifest = false, view = false } =
         showDeck((own || busy || layout.decks[0]).deck);
         if (!manifest && !readOnly && flight !== waved && !still()) wave();
         waved = flight;
-      } else if (moved && own && own.deck !== deck) showDeck(own.deck);
-      else mark();
+      } else {
+        const switched = moved && own && own.deck !== deck;
+        if (priceChanged && layout) refreshPricing(!switched);
+        if (switched) showDeck(own.deck);
+        else mark();
+      }
     },
   };
 }
