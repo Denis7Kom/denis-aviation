@@ -11,6 +11,7 @@ const order = [
   'club',
   'tickets',
   'profile',
+  'skyclub-ranking',
   'notifications',
 ].map((id) => html.indexOf(`id="${id}"`));
 assert.ok(
@@ -20,8 +21,8 @@ assert.ok(
 assert.ok(!html.includes('Пока нет завершённых рейсов'), 'no note about missing journeys');
 assert.equal(
   (html.split('<main')[1].match(/role="switch"/g) || []).length,
-  5,
-  'three channels, the topic of new flights and the animation',
+  6,
+  'three channels, the topic of new flights, animation and ranking preference',
 );
 assert.equal((html.match(/id="booking-data"/g) || []).length, 1);
 assert.ok(
