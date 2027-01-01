@@ -43,6 +43,8 @@ const vm = require('node:vm');
     messages = [];
   const ctx = vm.createContext({
     availabilityGeneration: 0,
+    availabilityReads: new Map(),
+    lastAvailability: null,
     wanted: '',
     requested: '',
     itinerary: null,
