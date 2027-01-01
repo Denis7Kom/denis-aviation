@@ -1,7 +1,10 @@
-// Increase the cache version when changing the pre-cached app shell. Photos are not in it: each one
+// The build derives the cache revision from published content. Photos are not in it: each one
 // is kept after it has been seen (DA-FR-297).
 const CACHE_PREFIX = 'denis-aviation-';
-const CACHE_NAME = `${CACHE_PREFIX}release-4.51.13`;
+const BUILD_REVISION = '77f82da581989bf5';
+const RUNTIME_REVISION = 'c663bb5f4d86dac4';
+const ASSET_REVISIONS = {"account-page.js":"a6d227e2308537b7","aircraft-renderer.js":"207b7c0e0b91f536","app.js":"5ebe57583efafb01","aviation-resources.css":"2ac6161feb25a908","booking-page.js":"d20a7f19a054fa5a","console-page.js":"495ec519929f0e8b","contact-page.js":"ac26163bbd3d8545","earth-data.js":"2e9d18073c434dea","events-page.js":"8dcbcdaa0ad7f8bb","fleet-page.js":"37bd55eafcb4b471","flight-log-page.js":"a5c8ad3451ddfa00","flights-motion.js":"2b058a1c62de7f18","gallery-data.js":"7f2d15df5b9d5d2f","gallery-page.js":"3641d6a32cceb8de","glass.css":"279c9aac4eda62ce","glass.js":"b205bea4638d2e4e","home-board.js":"5489bf4aa0837f8d","home-motion.js":"74a3e8d4b972a35d","home-radar.js":"b4438c55dcb8eb73","home-sky.js":"ad35ecb673f9bcce","home.css":"d3a943e57743f672","legacy-navigation.js":"7fc75c82f03e6bac","live-flight.js":"f3937fff2a5e6553","page-shell.js":"8717e16f33e78a2e","photo-slideshow.js":"ceaffe5be870c76c","pwa.js":"a20ce9e8fe63ac9f","request-status.js":"466ad54ce62c5631","request-view.js":"d6cc38f9cc6adb0e","requests.css":"8bb47f0dccf9e1bd","requests.js":"76d023b555af6000","schedule-page.js":"16682d3e35a4b370","site-guide.css":"a90a379a22f3fed6","site-guide.js":"16219074dfe0ac98","style.css":"a379dadddff7dda7","touch.css":"7990a7f615023f15","vote-page.js":"3e4620d59ba98390"};
+const CACHE_NAME = `${CACHE_PREFIX}release-4.51.13-${BUILD_REVISION}`;
 const PUBLIC_ROUTES = [
   '',
   'flights/',
@@ -24,6 +27,12 @@ const PUBLIC_ROUTES = [
 const pageFile = (route) => './' + route + (route.endsWith('.html') ? '' : 'index.html');
 // How long a saved page may wait for the network (DA-FR-341).
 const PATIENCE = 3000;
+// The generated content keys match the HTML. Lazy scripts share a revision of their own.
+const revised = (path) => {
+  const file = path.slice(2).split('?')[0];
+  const revision = ['palette.js', 'profile-ticket.js'].includes(file) ? RUNTIME_REVISION : ASSET_REVISIONS[file];
+  return revision ? path + (path.includes('?') ? '&' : '?') + 'r=' + revision : path;
+};
 const SHELL = [
   ...PUBLIC_ROUTES.map(pageFile),
   './manifest.webmanifest',
@@ -81,7 +90,7 @@ const SHELL = [
   './assets/icons/icon-192.png',
   './assets/icons/icon-512.png',
   './assets/icons/apple-touch-icon.png',
-];
+].map(revised);
 
 self.addEventListener('install', (event) => {
   // `no-cache` asks the server whether a stored file is still right and downloads only new ones.
@@ -104,7 +113,7 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-// A file with a version in its address and a picture do not change within one release.
+// Content-revised assets and pictures can be served directly from the current cache.
 async function cacheFirst(request) {
   const cache = await caches.open(CACHE_NAME);
   return (await cache.match(request)) || networkFirst(request, request);
@@ -157,7 +166,7 @@ self.addEventListener('fetch', (event) => {
   }
 
   if (!['script', 'style', 'image', 'font', 'manifest'].includes(request.destination)) return;
-  const lasting = url.searchParams.has('v') || ['image', 'font'].includes(request.destination);
+  const lasting = url.searchParams.has('r') || ['image', 'font'].includes(request.destination);
   event.respondWith(lasting ? cacheFirst(request) : networkFirst(request, request));
 });
 

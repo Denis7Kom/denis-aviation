@@ -6,7 +6,7 @@
     "src/data/airports.js",
     "src/data/aircraft.js"
   ],
-  "shell": "35cd7d9d5d577ff8142c186608d90db34dd54b3f6b6b0200554646caf8508b65",
+  "shell": "08127b365a8791961cd001e3ce6852ba47ec8035afa37d019744bad26eae3dad",
   "extracted": [
     "2136570eb10720fa10d1095e06a12cc8324eba772deef1044388d399070dea72",
     "2a32efb7bcba39b0ee3ca5a8ceeaad10c08badac45dccfd381f073b8020df985",
@@ -29,12 +29,12 @@
     "f29fad3576a87b99cdd9177f24938d34fa9aee45d32f884fa19631007dba2a51",
     "ffae6ebc5aaca7be066dae7edf2239f9c9c6e0e520a3c9cb8da94611868ef704"
   ],
-  "static": { "index.html": "388edbf9114305da271f5e0403540dcdadfa853104f7acde9d3343daa8f7bdb9" },
+  "static": { "index.html": "df0d1fa0b965ea5e4d4dbee0365d78ab7c0c671e30aa20200e51f8f1b8c2eef2" },
   "renderer": "38165420c2fbe4d528c8cc7fbae25052aa62a150f1b1343b003b2bb79975c7e7",
   "stylesheet": "a379dadddff7dda7408a1f355245be006550c7fd8271683e0188c0d3f6b325b6",
   "gallery": "7f2d15df5b9d5d2fd4a54c0cbd617807f02cce1d242c5f98b824ce2f154acacd",
   "reviewedChange": {
     "date": "2027-01-01",
-    "scope": "#604: owner purchase-notice controls and generated anchors"
+    "scope": "#606: content-revision URL and lazy globe loader; no geometry or stylesheet change"
   }
 }

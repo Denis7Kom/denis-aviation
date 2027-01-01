@@ -514,7 +514,7 @@
     let library;
     const readLibrary = () => library ??= new Promise((resolve, reject) => {
       const script = document.createElement("script");
-      script.src = document.body.dataset.siteRoot + "console-terminal.js?v=350";
+      script.src = document.body.dataset.siteRoot + ("console-terminal.js?v=350" + (document.body.dataset.runtimeRevision ? "&r=" + document.body.dataset.runtimeRevision : ""));
       script.addEventListener("load", () => resolve(window.DKTerminal));
       script.addEventListener("error", () => {
         library = void 0;

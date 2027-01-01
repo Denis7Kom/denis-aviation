@@ -3710,7 +3710,7 @@ ${table}
   function readLibrary() {
     library2 ??= new Promise((resolve, reject) => {
       const script = document.createElement("script");
-      script.src = document.body.dataset.siteRoot + "replay-map.js?v=350";
+      script.src = document.body.dataset.siteRoot + ("replay-map.js?v=350" + (document.body.dataset.runtimeRevision ? "&r=" + document.body.dataset.runtimeRevision : ""));
       script.addEventListener("load", () => resolve(window.DKReplayMap));
       script.addEventListener("error", () => {
         script.remove();

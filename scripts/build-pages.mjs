@@ -1,3 +1,4 @@
+import { assetRevisions, stampAssets } from './asset-revisions.mjs';
 import { existsSync } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
@@ -188,6 +189,7 @@ function resourceLinks(page) {
 const ids = (markup) => [...markup.matchAll(/\sid="([^"]+)"/g)].map(([, id]) => id);
 
 export async function buildPages({ version, check = false }) {
+  const revisions = await assetRevisions();
   const names = [
     ...Object.keys(routes).filter((page) => !['tickets', 'resources'].includes(page)),
     ...Object.keys(pieces),
@@ -257,7 +259,7 @@ export async function buildPages({ version, check = false }) {
     );
   };
   const save = async (file, source) => {
-    const html = lighterPhotos(source).replace('{{csp}}', csp);
+    const html = stampAssets(lighterPhotos(source).replace('{{csp}}', csp), revisions);
     if (check) {
       if ((await read(file)) !== html) throw new Error(`${file} is stale. Run npm run build.`);
     } else {

@@ -154,7 +154,11 @@
   };
 
   // Search over the site (DA-FR-232): its file is read at the first opening.
-  const searchFile = new URL('palette.js?v=565', document.currentScript.src).href;
+  const revision = document.body.dataset.runtimeRevision;
+  const searchFile = new URL(
+    'palette.js?v=565' + (revision ? '&r=' + revision : ''),
+    document.currentScript.src,
+  ).href;
   let searchReady;
   async function openSearch() {
     searchReady ??= new Promise((resolve, reject) => {

@@ -38,4 +38,5 @@ const worker = readFileSync('sw.js', 'utf8');
 for (const [, style] of readFileSync('index.html', 'utf8').matchAll(
   /rel="stylesheet"\s+href="(?:\.\/)?([\w-]+\.css\?v=[^"]+)"/g,
 ))
-  if (!style.startsWith('style.css')) assert.ok(worker.includes(`'./${style}'`), style);
+  if (!style.startsWith('style.css'))
+    assert.ok(worker.includes(`'./${style.split('&r=')[0]}'`), style);

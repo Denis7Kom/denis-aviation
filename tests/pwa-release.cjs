@@ -1,0 +1,120 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const { tmpdir } = require('node:os');
+const { join, dirname } = require('node:path');
+const vm = require('node:vm');
+
+(async () => {
+  const { assetRevisions, stampAssets, reviseWorker } =
+    await import('../scripts/asset-revisions.mjs');
+  const { pageFiles, requestPath } = await import('../src/pages/routes.mjs');
+  const root = process.cwd();
+  const temp = fs.mkdtempSync(join(tmpdir(), 'aviation-release-'));
+  try {
+    const source = fs.readFileSync('sw.js', 'utf8');
+    const shell = source.slice(
+      source.indexOf('const SHELL = ['),
+      source.indexOf("self.addEventListener('install'"),
+    );
+    const files = new Set([
+      ...fs.readdirSync('.').filter((file) => /\.(js|css)$/.test(file)),
+      ...pageFiles,
+      requestPath,
+      'manifest.webmanifest',
+      ...[...shell.matchAll(/'\.\/([^'?]+)(?:\?[^']*)?'/g)].map(([, file]) => file),
+    ]);
+    for (const file of files) {
+      fs.mkdirSync(dirname(join(temp, file)), { recursive: true });
+      fs.copyFileSync(file, join(temp, file));
+    }
+    process.chdir(temp);
+    const markup =
+      '<body data-site-root="./"><script src="booking-page.js?v=578"></script><link href="style.css?v=578">';
+    const initial = await assetRevisions();
+    const first = stampAssets(markup, initial);
+    await reviseWorker();
+    const oldWorker = fs.readFileSync('sw.js', 'utf8');
+    const key = (html, file) => html.match(new RegExp(file.replace('.', '\\.') + '\\?v=[^"]+'))[0];
+    const oldURL = key(first, 'booking-page.js');
+    fs.appendFileSync('booking-page.js', '\n// changed contents at the same semantic version\n');
+    const after = await assetRevisions();
+    const next = stampAssets(markup, after);
+    await reviseWorker();
+    const newWorker = fs.readFileSync('sw.js', 'utf8');
+    assert.notEqual(key(next, 'booking-page.js'), oldURL, 'changed asset must get a new URL');
+    assert.equal(
+      key(next, 'style.css'),
+      key(first, 'style.css'),
+      'unchanged asset retains its URL',
+    );
+    assert.notEqual(
+      oldWorker.match(/const BUILD_REVISION = '[^']+';/)[0],
+      newWorker.match(/const BUILD_REVISION = '[^']+';/)[0],
+    );
+    assert.equal(
+      oldWorker.match(/release-[\d.]+-/)[0],
+      newWorker.match(/release-[\d.]+-/)[0],
+      'same SemVer',
+    );
+    await reviseWorker({ check: true });
+    const origin = 'https://example.test/denis-aviation/';
+    const response = (body) => ({
+      ok: true,
+      body,
+      clone() {
+        return response(body);
+      },
+    });
+    const stored = new Map([[origin + oldURL, response('old script')]]);
+    const cache = {
+      match: async (req) => stored.get(req.url),
+      put: async (req, res) => stored.set(req.url, res),
+    };
+    const handlers = {};
+    vm.runInNewContext(oldWorker, {
+      URL,
+      Request,
+      Response,
+      setTimeout,
+      self: {
+        location: { origin: 'https://example.test' },
+        registration: { scope: origin },
+        addEventListener: (type, f) => (handlers[type] = f),
+      },
+      caches: { open: async () => cache },
+      fetch: async () => response('new script'),
+    });
+    let result;
+    handlers.fetch({
+      request: {
+        method: 'GET',
+        mode: 'cors',
+        destination: 'script',
+        url: origin + key(next, 'booking-page.js'),
+      },
+      respondWith: (p) => (result = p),
+    });
+    assert.equal(
+      (await result).body,
+      'new script',
+      'existing worker does not return the prior cached bundle for a new URL',
+    );
+    fs.appendFileSync('index.html', '\n<!-- changed page -->\n');
+    await assert.rejects(
+      reviseWorker({ check: true }),
+      /stale/,
+      'HTML-only edits also require a new worker revision',
+    );
+    await reviseWorker();
+    await reviseWorker({ check: true });
+    console.log(
+      'PASS: deterministic same-version PWA updates, unchanged keys, old worker and HTML-only release',
+    );
+  } finally {
+    process.chdir(root);
+    fs.rmSync(temp, { recursive: true, force: true });
+  }
+})().catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});
