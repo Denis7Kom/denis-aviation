@@ -371,45 +371,51 @@ export async function runBrowserPush(env, authorize, fetcher = fetch) {
       fetcher,
       'https://www.googleapis.com/auth/datastore https://www.googleapis.com/auth/firebase.messaging',
     );
-    const requests = {
-      select: {
-        fields: [{ fieldPath: 'createdAt' }, { fieldPath: 'status' }, { fieldPath: 'owner' }],
-      },
-      from: [{ collectionId: 'flightRequests' }],
-    };
-    const recent = await query(
-      token,
-      BASE,
-      { ...requests, orderBy: [{ ...byTime, direction: 'DESCENDING' }], limit: RECENT_SIZE },
-      fetcher,
-      'request_recent',
-    );
-    const docs = await query(
-      token,
-      BASE,
-      {
-        ...requests,
-        orderBy: [byName],
-        ...(scan.after_name
-          ? {
-              startAt: { values: [{ referenceValue: scan.after_name }], before: false },
-            }
-          : {}),
-        limit: PAGE_SIZE,
-      },
-      fetcher,
-      'request_page',
-    );
-    const seen = new Set(recent.map((doc) => doc.name));
-    for (const doc of [...recent, ...docs.filter((doc) => !seen.has(doc.name))])
-      await scanRequest(db, token, doc, scan.started_at, fetcher, subscribers);
+    // The owner Telegram request cursor is independent. With no subscribers, the
+    // request/message scan cannot enqueue anything; leave its rotation cursor untouched.
+    let next;
+    if (subscribers.size) {
+      const requests = {
+        select: {
+          fields: [{ fieldPath: 'createdAt' }, { fieldPath: 'status' }, { fieldPath: 'owner' }],
+        },
+        from: [{ collectionId: 'flightRequests' }],
+      };
+      const recent = await query(
+        token,
+        BASE,
+        { ...requests, orderBy: [{ ...byTime, direction: 'DESCENDING' }], limit: RECENT_SIZE },
+        fetcher,
+        'request_recent',
+      );
+      const docs = await query(
+        token,
+        BASE,
+        {
+          ...requests,
+          orderBy: [byName],
+          ...(scan.after_name
+            ? {
+                startAt: { values: [{ referenceValue: scan.after_name }], before: false },
+              }
+            : {}),
+          limit: PAGE_SIZE,
+        },
+        fetcher,
+        'request_page',
+      );
+      const seen = new Set(recent.map((doc) => doc.name));
+      for (const doc of [...recent, ...docs.filter((doc) => !seen.has(doc.name))])
+        await scanRequest(db, token, doc, scan.started_at, fetcher, subscribers);
+      next = docs.length === PAGE_SIZE ? docs.at(-1).name : '';
+    }
     const purchasePolicy = await readPurchasePolicy(token, fetcher);
     await scanFlight(db, token, fetcher, now, purchasePolicy);
-    const next = docs.length === PAGE_SIZE ? docs.at(-1).name : '';
-    await db
-      .prepare('UPDATE browser_scan SET after_name = ? WHERE id = 1 AND lock_id = ?')
-      .bind(next, lock)
-      .run();
+    if (next !== undefined)
+      await db
+        .prepare('UPDATE browser_scan SET after_name = ? WHERE id = 1 AND lock_id = ?')
+        .bind(next, lock)
+        .run();
     if (env.FCM_VAPID_PUBLIC_KEY)
       await sendPending(db, token, fetcher, purchasePolicy.enabled === true);
     return purchasePolicy.enabled === true;
