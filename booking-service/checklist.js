@@ -227,12 +227,13 @@ export async function releasedFlight(tx, flight) {
 
 // The flights whose release is valid now, each with who has signed it and when (DA-FR-287, 288). It
 // stays valid on the way (DA-FR-322). Without a signature it costs one read.
-export async function released(store) {
+export async function released(store, scheduleRead = null) {
   const signed = sheetsOf(await store.get(CHECKLIST_PATH)).filter(
     ({ signed }) => signed && !signed.void,
   );
   if (!signed.length) return new Map();
-  const flights = listed(await store.get(SCHEDULE_PATH));
+  // Availability already reads the same trusted timetable; reuse that snapshot if supplied.
+  const flights = listed(await (scheduleRead ?? store.get(SCHEDULE_PATH)));
   const valid = await Promise.all(
     signed.map(async (sheet) => {
       const flight = flights.find(({ id }) => id === sheet.id);

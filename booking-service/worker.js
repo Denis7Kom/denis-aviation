@@ -640,18 +640,25 @@ export function bookingApi({
         for (const [id, { at }] of availability) if (now() - at >= 3000) availability.delete(id);
         if (availability.has(wanted)) return response(availability.get(wanted).value);
         const store = await connect(env);
-        const [live, schedule] = await Promise.all([
+        const scheduleRead = store.get(SCHEDULE_PATH);
+        const [live, schedule, ready] = await Promise.all([
           store.get(currentPath),
-          store.get(SCHEDULE_PATH),
+          scheduleRead,
+          released(store, scheduleRead),
         ]);
         const flights = listed(schedule);
-        const ready = await released(store);
         const sale = await offer(wanted, live, flights, now(), filedMinutes, ready);
         const { itinerary } = sale;
         const flightPath = 'reservationFlights/' + itinerary.id;
-        const bound = await store.get(flightPath);
-        const [seats, settings, hidden] = await Promise.all([
-          store.listDocuments(seatCollection(itinerary.id, bound?.seatGeneration)),
+        // Only the seat-generation lookup depends on the flight binding. The discount and
+        // privacy list can be read concurrently without changing the sale decision.
+        const [[bound, seats], settings, hidden] = await Promise.all([
+          store
+            .get(flightPath)
+            .then(async (bound) => [
+              bound,
+              await store.listDocuments(seatCollection(itinerary.id, bound?.seatGeneration)),
+            ]),
           store.get(settingsPath),
           store.listDocuments('topHidden'),
         ]);

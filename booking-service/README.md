@@ -15,3 +15,5 @@ Cloudflare Worker that makes every trusted decision for ticket reservations: ava
 | `wrangler.jsonc`                                     | Worker deployment configuration (no secrets)                          |
 
 Docs: [BOOKING_SERVICE](../docs/BOOKING_SERVICE.md), [ICD](../docs/ICD.md), [RAD](../docs/RAD.md). Tests: `tests/booking*.cjs`, `tests/loyalty.cjs`, `tests/ranking.cjs`, `tests/firestore-security/`. Deploying or changing cloud configuration needs the owner's approval; never commit credentials.
+
+Public cabin availability concurrently reads the live state, timetable and release checklist, reusing the trusted timetable snapshot for signed releases. While the flight binding selects the correct seat generation, the independent settings and visibility reads proceed in parallel. The three-second cache and all eligibility/transaction checks are unchanged (#650).
