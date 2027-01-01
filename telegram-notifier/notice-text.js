@@ -253,6 +253,34 @@ const clock = (lang) => {
   return (time) => format.format(time) + ' UTC';
 };
 
+// Owner ticket summaries use the pilot's Rome time first; all stored times and
+// other notices stay in UTC. Include the UTC calendar date when local midnight differs.
+function summaryClock(lang, time) {
+  const local = new Intl.DateTimeFormat(lang, {
+    dateStyle: 'long',
+    timeStyle: 'short',
+    hourCycle: 'h23',
+    timeZone: 'Europe/Rome',
+  }).format(time);
+  const localDate = new Intl.DateTimeFormat(lang, {
+    dateStyle: 'long',
+    timeZone: 'Europe/Rome',
+  }).format(time);
+  const utcDate = new Intl.DateTimeFormat(lang, {
+    dateStyle: 'long',
+    timeZone: 'UTC',
+  }).format(time);
+  const utc =
+    localDate === utcDate
+      ? new Intl.DateTimeFormat(lang, {
+          timeStyle: 'short',
+          hourCycle: 'h23',
+          timeZone: 'UTC',
+        }).format(time) + ' UTC'
+      : clock(lang)(time);
+  return `${local} (${utc})`;
+}
+
 // Published flights with tickets on sale: one, or a short list (DA-FR-230).
 function saleContent({ flights, more }, lang) {
   const text = texts[lang];
@@ -379,7 +407,7 @@ export function noticeContent(kind, detail = '', language = 'ru') {
       return {
         ...look('purchase'),
         title: text.purchaseSummaryTitle(route),
-        body: text.purchaseSummary(flight, clock(lang)(ticket.departsAt), ticket.sold),
+        body: text.purchaseSummary(flight, summaryClock(lang, ticket.departsAt), ticket.sold),
         action: text.openAdmin,
         url: SITE + 'admin/',
       };
