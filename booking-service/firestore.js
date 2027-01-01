@@ -266,6 +266,17 @@ export function firestore({
               currentDocument: { exists: true },
             };
           },
+          // Firestore commit time, never a caller-controlled Date. The narrow helper
+          // preserves create/update preconditions and patch masks.
+          withServerTime(write, fieldPath) {
+            return {
+              ...write,
+              updateTransforms: [
+                ...(write.updateTransforms || []),
+                { fieldPath, setToServerValue: 'REQUEST_TIME' },
+              ],
+            };
+          },
           delete(path) {
             return { delete: name + '/' + path, currentDocument: { exists: true } };
           },
