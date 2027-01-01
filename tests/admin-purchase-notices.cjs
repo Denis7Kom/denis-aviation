@@ -1,0 +1,50 @@
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const { bookingWorld } = require('./helpers/booking-world.cjs');
+
+(async () => {
+  const w = (await bookingWorld())();
+  const get = () => w.call('/admin/settings', 'owner');
+  const set = (data) => w.call('/admin/settings', 'owner', data);
+  assert.equal((await get()).data.ownerPurchaseNotices, true);
+  assert.equal(
+    (await w.call('/admin/settings', 'passenger', { ownerPurchaseNotices: false })).status,
+    403,
+  );
+  for (const value of [0, 1, 'false', null])
+    assert.equal((await set({ ownerPurchaseNotices: value })).status, 400);
+  assert.equal((await set({ skyclubDiscountPercent: 20, discountPercent: 50 })).status, 200);
+  assert.equal((await set({ ownerPurchaseNotices: false })).status, 200);
+  assert.equal((await get()).data.ownerPurchaseNotices, false);
+  assert.equal((await get()).data.skyclubDiscountPercent, 20);
+  assert.equal((await get()).data.discountPercent, 50);
+  w.now += 60_000;
+  assert.equal((await set({ ownerPurchaseNotices: true })).status, 200);
+  const since = w.now;
+  assert.equal((await w.store.get('bookingSettings/current')).ownerPurchaseNoticesSince, since);
+  w.now += 60_000;
+  assert.equal((await set({ ownerPurchaseNotices: true })).status, 200);
+  assert.equal(
+    (await w.store.get('bookingSettings/current')).ownerPurchaseNoticesSince,
+    since,
+    'idempotent enable does not suppress newer sales',
+  );
+  assert.equal((await set({ skyclubDiscountPercent: 40 })).status, 200);
+  assert.equal((await get()).data.ownerPurchaseNotices, true);
+  assert.equal((await w.store.get('bookingSettings/current')).ownerPurchaseNoticesSince, since);
+  const html = fs.readFileSync('src/pages/admin.html', 'utf8');
+  const block = html.slice(
+    html.indexOf('data-admin-purchase-notices hidden'),
+    html.indexOf('id="admin-requests"'),
+  );
+  assert.ok(
+    block.includes('role="switch"') &&
+      block.includes('aria-labelledby="admin-purchase-notices-label"'),
+  );
+  console.log(
+    'PASS: owner-only purchase notice switch, default, enable cutoff, and other settings preserved',
+  );
+})().catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});

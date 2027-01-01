@@ -1,6 +1,6 @@
 import { aircraftName } from '../src/data/aircraft-types.js';
 import { emailReady, ensureEmailTables } from './email.js';
-import { scanFlight } from './flight-notices.js';
+import { readPurchasePolicy, scanFlight } from './flight-notices.js';
 import { ensureGateTables } from './gate-notices.js';
 import { noticeFor } from './notices.js';
 import { ensureTelegramTables } from './passenger-telegram.js';
@@ -261,11 +261,12 @@ function pushDetail({ kind, detail }) {
   return JSON.stringify({ callsign, departure, arrival, seat, sold });
 }
 
-async function sendPending(db, token, fetcher) {
+async function sendPending(db, token, fetcher, purchaseAllowed) {
   const { results } = await db
     .prepare(
       `SELECT browser_delivery.*, browser_devices.language
      FROM browser_delivery JOIN browser_devices USING (token)
+     ${purchaseAllowed ? '' : "WHERE kind <> 'purchase'"}
      ORDER BY id LIMIT ?`,
     )
     .bind(SEND_LIMIT)
@@ -386,13 +387,16 @@ export async function runBrowserPush(env, authorize, fetcher = fetch) {
     const seen = new Set(recent.map((doc) => doc.name));
     for (const doc of [...recent, ...docs.filter((doc) => !seen.has(doc.name))])
       await scanRequest(db, token, doc, scan.started_at, fetcher, subscribers);
-    await scanFlight(db, token, fetcher);
+    const purchasePolicy = await readPurchasePolicy(token, fetcher);
+    await scanFlight(db, token, fetcher, now, purchasePolicy);
     const next = docs.length === PAGE_SIZE ? docs.at(-1).name : '';
     await db
       .prepare('UPDATE browser_scan SET after_name = ? WHERE id = 1 AND lock_id = ?')
       .bind(next, lock)
       .run();
-    if (env.FCM_VAPID_PUBLIC_KEY) await sendPending(db, token, fetcher);
+    if (env.FCM_VAPID_PUBLIC_KEY)
+      await sendPending(db, token, fetcher, purchasePolicy.enabled === true);
+    return purchasePolicy.enabled === true;
   } finally {
     await db
       .prepare(

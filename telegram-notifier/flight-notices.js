@@ -45,9 +45,48 @@ async function announceRegistration(db, token, fetcher, flight, planned, gate, n
   await once(db, id, noticeForAll(db, flight.id, 'registration', detail), now);
 }
 
+// A missing setting preserves the existing enabled default. A failed read is
+// unknown: suppress owner purchase delivery until the next verified scan.
+export async function readPurchasePolicy(token, fetcher) {
+  try {
+    const settings = plain(await getDocument(token, 'bookingSettings/current', fetcher));
+    return {
+      enabled:
+        settings.ownerPurchaseNotices === undefined
+          ? true
+          : typeof settings.ownerPurchaseNotices === 'boolean'
+            ? settings.ownerPurchaseNotices
+            : null,
+      since: Number.isSafeInteger(settings.ownerPurchaseNoticesSince)
+        ? settings.ownerPurchaseNoticesSince
+        : 0,
+    };
+  } catch {
+    return { enabled: null, since: 0 };
+  }
+}
+
+// "purchase" is emitted exclusively for the owner. Never delete passenger receipts
+// (kind "ticket") or other notices. An enable cutoff also covers toggling between scans.
+async function discardOwnerPurchases(db, policy) {
+  if (policy.enabled !== false && !(policy.enabled === true && policy.since > 0)) return;
+  await db.batch(
+    ['browser_delivery', 'telegram_delivery', 'email_delivery'].map((table) => {
+      if (policy.enabled === false)
+        return db.prepare(`DELETE FROM ${table} WHERE kind = 'purchase'`);
+      return db
+        .prepare(
+          `DELETE FROM ${table} WHERE kind = 'purchase'
+      AND CASE WHEN json_valid(detail) THEN COALESCE(CAST(json_extract(detail, '$.confirmedAt') AS INTEGER), 0) ELSE 0 END < ?`,
+        )
+        .bind(policy.since);
+    }),
+  );
+}
+
 // The passenger gets the ticket, the owner hears that it was bought (DA-FR-149, DA-FR-310).
 // `flights` maps the flight that is on now and the published ones to their departure gates.
-async function announceTickets(db, token, flights, fetcher, now, left) {
+async function announceTickets(db, token, flights, fetcher, now, left, purchasePolicy) {
   if (!flights.size) return;
   const bookings = await bookingsOf(token, [...flights.keys()], fetcher);
   const { results } = await db
@@ -86,7 +125,11 @@ async function announceTickets(db, token, flights, fetcher, now, left) {
     const sold = bookings.filter((other) => other.flight === flight).length;
     const notices = noticeFor(db, uid, reference, 'ticket', JSON.stringify(about));
     // Tickets bought long before this notice existed are no news for the owner.
-    if (ticket.confirmedAt > now - NEWS)
+    if (
+      purchasePolicy.enabled === true &&
+      ticket.confirmedAt >= purchasePolicy.since &&
+      ticket.confirmedAt > now - NEWS
+    )
       notices.push(
         ...noticeForOwner(db, reference, 'purchase', JSON.stringify({ ...about, sold })),
       );
@@ -94,8 +137,15 @@ async function announceTickets(db, token, flights, fetcher, now, left) {
   }
 }
 
-export async function scanFlight(db, token, fetcher, now = Date.now()) {
+export async function scanFlight(
+  db,
+  token,
+  fetcher,
+  now = Date.now(),
+  purchasePolicy = { enabled: true, since: 0 },
+) {
   await ensureNoticeTable(db);
+  await discardOwnerPurchases(db, purchasePolicy);
   const changes = await announceChanges(db, token, fetcher, now);
   const planned = await announceSales(db, token, fetcher, now);
   const document = await getDocument(token, 'liveFlight/current', fetcher);
@@ -115,5 +165,5 @@ export async function scanFlight(db, token, fetcher, now = Date.now()) {
   }
   // A run may make a limited number of requests: the reads of the changes come first.
   const left = TICKETS_PER_RUN - 2 * changes;
-  await announceTickets(db, token, flights, fetcher, now, left);
+  await announceTickets(db, token, flights, fetcher, now, left, purchasePolicy);
 }

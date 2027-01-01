@@ -238,13 +238,19 @@ export function skyclubDiscountOf(settings) {
   return percent(settings?.skyclubDiscountPercent) ? settings.skyclubDiscountPercent : 0;
 }
 
+export function ownerPurchaseNoticesOf(settings) {
+  return settings?.ownerPurchaseNotices !== false;
+}
+
 export async function saveSettings(store, owner, input, now) {
   const legacy = Object.hasOwn(input ?? {}, 'discountPercent');
   const miles = Object.hasOwn(input ?? {}, 'skyclubDiscountPercent');
+  const notices = Object.hasOwn(input ?? {}, 'ownerPurchaseNotices');
   if (
-    (!legacy && !miles) ||
+    (!legacy && !miles && !notices) ||
     (legacy && !percent(input.discountPercent)) ||
-    (miles && !percent(input.skyclubDiscountPercent))
+    (miles && !percent(input.skyclubDiscountPercent)) ||
+    (notices && typeof input.ownerPurchaseNotices !== 'boolean')
   )
     return null;
   return store.transaction(async (tx) => {
@@ -253,6 +259,10 @@ export async function saveSettings(store, owner, input, now) {
       ...previous,
       ...(legacy ? { discountPercent: input.discountPercent } : {}),
       ...(miles ? { skyclubDiscountPercent: input.skyclubDiscountPercent } : {}),
+      ...(notices ? { ownerPurchaseNotices: input.ownerPurchaseNotices } : {}),
+      ...(notices && input.ownerPurchaseNotices && previous?.ownerPurchaseNotices === false
+        ? { ownerPurchaseNoticesSince: now }
+        : {}),
       updatedAt: now,
     };
     const audit = (action, target) =>
@@ -266,11 +276,13 @@ export async function saveSettings(store, owner, input, now) {
       result: {
         discountPercent: discountOf(value),
         skyclubDiscountPercent: skyclubDiscountOf(value),
+        ownerPurchaseNotices: ownerPurchaseNoticesOf(value),
       },
       writes: [
         previous ? tx.update(settingsPath, value) : tx.create(settingsPath, value),
         ...(legacy ? [audit('discount-save', value.discountPercent)] : []),
         ...(miles ? [audit('skyclub-discount-save', value.skyclubDiscountPercent)] : []),
+        ...(notices ? [audit('owner-purchase-notices-save', value.ownerPurchaseNotices)] : []),
       ],
     };
   });

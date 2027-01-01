@@ -10,6 +10,8 @@ The public club guide describes SkyClub 2.0, with its seven statuses and uncappe
 
 The booking preview labels the payable amount as the price, rounds the displayed base and payable amounts to whole SkyMiles (the exact server quote and reservation are unchanged), omits redundant price text on the reserve button, and shows an explicit warning only if available miles are insufficient. The cabin policy link remains beside ticket confirmation.
 
+The owner may turn off purchase notifications across Telegram, email and push in admin ticket settings (enabled by default). This setting is independent of the discounts and the passengers' ticket and notification subscriptions. New and pending purchase-only messages are suppressed while off; enabling does not replay earlier purchases. The notifier reads the preference with its normal scan; if the read is unavailable, unknown owner purchase deliveries stay suppressed without blocking other kinds.
+
 ## Rollout
 
 - The default Worker configuration has all SkyClub 2.0 features off. Enable `SKYCLUB_V2_ACCRUAL` to initialize eligible accounts and record new awards. Enable `SKYCLUB_V2_UI` for Wallet, progress and the opt-in ranking. Enable `SKYCLUB_V2_SETTLEMENT` before `SKYCLUB_V2_REDEMPTION` so held miles can be captured from flight evidence. The flags accept the string `true`.

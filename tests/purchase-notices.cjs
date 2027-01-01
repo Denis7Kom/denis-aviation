@@ -201,6 +201,59 @@ async function main() {
   );
   for (const file of readdirSync('assets/notices'))
     assert.ok(statSync('assets/notices/' + file).size < 300_000, file + ' is light for a phone');
+  // DA-FR-310: suppress only owner purchase messages, including queued messages
+  // and a sale confirmed between disable and re-enable.
+  const { readPurchasePolicy } = await import('../telegram-notifier/flight-notices.js');
+  const policy = await readPurchasePolicy('token', async () =>
+    Response.json({
+      fields: {
+        ownerPurchaseNotices: { booleanValue: false },
+        ownerPurchaseNoticesSince: { integerValue: '0' },
+      },
+    }),
+  );
+  assert.deepEqual(policy, { enabled: false, since: 0 });
+  assert.deepEqual(
+    await readPurchasePolicy('token', async () => new Response(null, { status: 404 })),
+    { enabled: true, since: 0 },
+  );
+  assert.deepEqual(
+    await readPurchasePolicy('token', async () => new Response(null, { status: 503 })),
+    { enabled: null, since: 0 },
+  );
+  const tables = ['browser_delivery', 'telegram_delivery', 'email_delivery'];
+  // Queue a purchase before disabling; it has not yet been delivered by any channel.
+  buy('marco', 'b-pending', { confirmedAt: now + 120_000 });
+  await scanFlight(db, 'token', firestore, now + 180_000);
+  for (const table of tables)
+    assert.ok(queue(table, 'purchase').some((row) => row.request_id === 'b-pending'));
+  buy('marco', 'b-off', { confirmedAt: now + 240_000 });
+  await scanFlight(db, 'token', firestore, now + 300_000, policy);
+  for (const table of tables) {
+    assert.equal(queue(table, 'purchase').length, 0, 'pending owner purchase removed');
+    assert.ok(
+      queue(table, 'ticket').some((row) => row.request_id === 'b-off'),
+      'passenger receipt still queued',
+    );
+  }
+  buy('marco', 'b-between', { confirmedAt: now + 310_000 });
+  buy('marco', 'b-on', { confirmedAt: now + 410_000 });
+  await scanFlight(db, 'token', firestore, now + 420_000, { enabled: true, since: now + 400_000 });
+  for (const table of tables) {
+    assert.deepEqual(
+      queue(table, 'purchase').map((row) => row.request_id),
+      ['b-on'],
+    );
+    assert.ok(queue(table, 'ticket').some((row) => row.request_id === 'b-between'));
+  }
+  buy('marco', 'b-unknown', { confirmedAt: now + 390_000 });
+  await scanFlight(db, 'token', firestore, now + 450_000, { enabled: null, since: 0 });
+  assert.deepEqual(
+    queue('telegram_delivery', 'purchase').map((row) => row.request_id),
+    ['b-on'],
+    'unknown setting does not enqueue a purchase or delete a previously pending one',
+  );
+  assert.ok(queue('telegram_delivery', 'ticket').some((row) => row.request_id === 'b-unknown'));
   console.log('PASS: the owner hears of every ticket; every notice has its picture');
 }
 

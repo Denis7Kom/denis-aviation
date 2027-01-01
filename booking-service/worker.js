@@ -83,6 +83,7 @@ import { departureGate } from '../src/flight-lifecycle/gate.js';
 import {
   discountOf,
   skyclubDiscountOf,
+  ownerPurchaseNoticesOf,
   flightManual,
   manifest,
   manifestOverview,
@@ -994,6 +995,7 @@ export function bookingApi({
           return response({
             discountPercent: discountOf(settings),
             skyclubDiscountPercent: skyclubDiscountOf(settings),
+            ownerPurchaseNotices: ownerPurchaseNoticesOf(settings),
           });
         }
         const result = await saveSettings(store, uid, await body(request), now());

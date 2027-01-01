@@ -45,7 +45,7 @@ The website has no advertising or analytics trackers. Data is not sold.
 - The opening of check-in for a flight, once per flight.
 - The start of ticket sales for new flights, only if you have turned this topic on in the settings. It is off until you turn it on yourself.
 
-Every notification is sent to all the channels you have turned on. The message contains the status, a short text of the reply, the gate number, or the flight with the date, time, aircraft and seat, and a link to the website. The passenger name appears only in the letter with the ticket. The owner of the website receives a message about every ticket bought: the name on the ticket, the flight, the seat, the class and the departure time; it reaches them in Telegram and, if they have turned email on, in a letter. Your contact and email are not sent through Telegram or push. Letters go only to the address of your Google account. There is no advertising.
+Every notification is sent to all the channels you have turned on. The message contains the status, a short text of the reply, the gate number, or the flight with the date, time, aircraft and seat, and a link to the website. The passenger name appears only in the letter with the ticket. If purchase notices are enabled, the owner of the website receives a message about every ticket bought: the name on the ticket, the flight, the seat, the class and the departure time; it reaches them in Telegram and, if they have turned email on, in a letter. Your contact and email are not sent through Telegram or push. Letters go only to the address of your Google account. There is no advertising.
 
 ## 5. Public ranking and the name on your seat
 

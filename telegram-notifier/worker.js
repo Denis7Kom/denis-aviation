@@ -271,8 +271,12 @@ export default {
     // The scan fills the queues of all channels; the letters and messages leave right after it.
     const scan = runBrowserPush(env, googleToken);
     ctx.waitUntil(scan);
-    const queued = scan.catch(() => {});
-    if (env.TELEGRAM_BOT_TOKEN?.trim()) ctx.waitUntil(queued.then(() => runPassengerTelegram(env)));
-    if (emailReady(env)) ctx.waitUntil(queued.then(() => sendPendingEmail(env)));
+    const queued = scan.catch(() => false);
+    if (env.TELEGRAM_BOT_TOKEN?.trim())
+      ctx.waitUntil(queued.then((enabled) => runPassengerTelegram(env, fetch, enabled === true)));
+    if (emailReady(env))
+      ctx.waitUntil(
+        queued.then((enabled) => sendPendingEmail(env, fetch, Date.now(), enabled === true)),
+      );
   },
 };
