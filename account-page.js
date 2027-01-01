@@ -3380,17 +3380,21 @@ ${table}
       return fresh.map(({ kind }) => kind);
     };
   }
-  function ticketView(container) {
+  function ticketView(container, { gateFor = readGate } = {}) {
     const gates = /* @__PURE__ */ new Map();
     let drawn = "";
     let shown = null;
     let movement = Promise.resolve();
     let settled = "";
     let signing = null;
+    let printing = null;
     const takeStamps = seenStamps();
     function show(ticket, language2, journeys = [], former = null) {
       container.hidden = !ticket;
       shown = ticket ? [ticket, language2, journeys, former] : null;
+      if (printing && ticket?.reference === printing.reference && ticket.status !== "cancelled")
+        return;
+      if (printing) printing = null;
       if (!ticket) {
         signing?.abort();
         container.replaceChildren();
@@ -3401,7 +3405,7 @@ ${table}
       const cancelled = ticket.status === "cancelled";
       if (!cancelled && !gates.has(ticket.id)) {
         gates.set(ticket.id, ticket.gate ?? "");
-        readGate(ticket).then(async (gate) => {
+        gateFor(ticket).then(async (gate) => {
           await movement;
           gates.set(ticket.id, gate);
           if (shown?.[0].id === ticket.id) show(...shown);
@@ -3461,10 +3465,22 @@ ${table}
       news.hidden = !news.textContent;
     }
     show.print = (play) => {
+      const card = container.querySelector(".pass-card");
+      if (!shown || container.hidden || !card) return Promise.resolve();
       signing?.abort();
       takeStamps(shown[0], ticketFinish(shown[0], shown[2]));
-      movement = play(container.querySelector(".pass-card")).catch(() => {
+      const issue = { reference: shown[0].reference, sign: null };
+      printing = issue;
+      movement = Promise.resolve().then(() => printing === issue && play(card)).catch(() => {
+      }).finally(() => {
+        if (printing !== issue) return;
+        printing = null;
+        if (shown?.[0].reference === issue.reference) {
+          show(...shown);
+          if (issue.sign) show.sign(issue.sign);
+        }
       });
+      return movement;
     };
     show.replace = (play) => {
       const pair = container.querySelector(".pass-pair");
@@ -3474,6 +3490,10 @@ ${table}
       });
     };
     show.sign = (play) => {
+      if (printing) {
+        printing.sign = play;
+        return;
+      }
       const kinds = shown ? takeStamps(shown[0], ticketFinish(shown[0], shown[2])) : [];
       if (!kinds.length) return;
       signing?.abort();

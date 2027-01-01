@@ -173,18 +173,25 @@ export function seenStamps(name = 'dk-seen-stamps') {
 
 // Shows one ticket in `container`: the boarding pass, the fare and the download button. The ticket
 // that replaced another one stands under the cancelled one (DA-FR-195).
-export function ticketView(container) {
+export function ticketView(container, { gateFor = readGate } = {}) {
   const gates = new Map();
   let drawn = '';
   let shown = null;
   let movement = Promise.resolve();
   let settled = '';
   let signing = null;
+  let printing = null;
   const takeStamps = seenStamps();
 
   function show(ticket, language, journeys = [], former = null) {
     container.hidden = !ticket;
     shown = ticket ? [ticket, language, journeys, former] : null;
+    // A same-ticket refresh (including a language change) must not replace the moving SVG.
+    // A different ticket, sign-out or cancellation still updates immediately.
+    if (printing && ticket?.reference === printing.reference && ticket.status !== 'cancelled')
+      return;
+    if (printing) printing = null;
+
     if (!ticket) {
       signing?.abort();
       container.replaceChildren();
@@ -195,7 +202,7 @@ export function ticketView(container) {
     const cancelled = ticket.status === 'cancelled';
     if (!cancelled && !gates.has(ticket.id)) {
       gates.set(ticket.id, ticket.gate ?? '');
-      readGate(ticket).then(async (gate) => {
+      gateFor(ticket).then(async (gate) => {
         await movement; // a gate that comes late does not cut the movement short
         gates.set(ticket.id, gate);
         if (shown?.[0].id === ticket.id) show(...shown);
@@ -269,9 +276,24 @@ export function ticketView(container) {
   }
   // Plays the issue of the ticket that is shown now (DA-FR-179).
   show.print = (play) => {
+    const card = container.querySelector('.pass-card');
+    if (!shown || container.hidden || !card) return Promise.resolve();
     signing?.abort();
     takeStamps(shown[0], ticketFinish(shown[0], shown[2]));
-    movement = play(container.querySelector('.pass-card')).catch(() => {});
+    const issue = { reference: shown[0].reference, sign: null };
+    printing = issue;
+    movement = Promise.resolve()
+      .then(() => printing === issue && play(card))
+      .catch(() => {})
+      .finally(() => {
+        if (printing !== issue) return;
+        printing = null;
+        if (shown?.[0].reference === issue.reference) {
+          show(...shown);
+          if (issue.sign) show.sign(issue.sign);
+        }
+      });
+    return movement;
   };
   // Plays the replacement of the ticket that is shown now (DA-FR-196).
   show.replace = (play) => {
@@ -282,6 +304,10 @@ export function ticketView(container) {
   };
   // Puts the signed stamps the passenger has not seen yet (DA-FR-326).
   show.sign = (play) => {
+    if (printing) {
+      printing.sign = play;
+      return;
+    }
     const kinds = shown ? takeStamps(shown[0], ticketFinish(shown[0], shown[2])) : [];
     if (!kinds.length) return;
     signing?.abort();

@@ -234,7 +234,7 @@ export async function printPass(card) {
       .from(stub, {
         [tall ? 'y' : 'x']: tall ? -160 : -228,
         duration: TIMING.print,
-        ease: 'steps(14)',
+        ease: 'power2.inOut',
       })
       .add(fly(gsap, picture), '<')
       .add(growBars(gsap, picture), '-=0.35')

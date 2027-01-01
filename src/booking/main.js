@@ -841,6 +841,8 @@ form.addEventListener('submit', async (event) => {
     ticket = receipt;
     ++ticketRead;
     tickets = [receipt, ...tickets.filter((item) => item.id !== receipt.id)];
+    // A freshly issued ticket stays open to show its printing on the home page as well.
+    if (docked) openedTicket = receipt.reference;
     notifyTicketChange();
     savedName = receipt.passenger;
     inputs.passenger.defaultValue = savedName;
@@ -848,13 +850,16 @@ form.addEventListener('submit', async (event) => {
     seat = null;
     pending = null;
     uncertain = false;
-    loadCabin();
     render();
-    if (!docked) {
+    if (!ticketNode.hidden && (!docked || !docked.hidden)) {
       ticketNode.focus();
-      showTicket.print(printPass);
+      // Keep this drawing stable until the stub has finished printing.
+      await showTicket.print(printPass);
     }
-    if (id === generation) loadTickets(id);
+    if (id === generation) {
+      loadCabin();
+      loadTickets(id);
+    }
   } catch (error) {
     if (id === generation && error.message === 'quoteChanged') readFare();
     if (id !== generation) return;

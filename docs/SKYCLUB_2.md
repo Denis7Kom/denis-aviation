@@ -24,3 +24,5 @@ The owner may turn off purchase notifications across Telegram, email and push in
 Ranking regression (DA-FR-115, DA-FR-142): `tests/skyclub-historical-ranking.cjs` covers the historical podium and withdrawal; `tests/skyclub-week-ranking.cjs` covers UTC week boundaries, historical projections, filtered ranking and public fields. The isolated `scripts/browser-smoke.mjs` fixture exercises desktop podium/mobile list, filter and card interactions, and compatibility with an older Worker.
 
 See the [migration runbook](../firestore-migrations/skyclub-2.md) for staging verification and rollback checks.
+
+- Issued boarding-pass printing: a successful reservation opens the new ticket on either booking page; the stub slides continuously. Same-ticket redraws wait for the movement, and disabled/reduced motion still presents the complete pass immediately (#616).
