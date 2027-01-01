@@ -18,6 +18,8 @@ import { manualArrivalWindow } from './src/flight-lifecycle/manual-arrival.js';
 import { createSeatMap } from './src/booking/seat-map.js';
 import { renderHomeTicketAction } from './src/booking/home-action.js';
 import { passFacts, passElement, downloadPass } from './src/booking/boarding-pass.js';
+import { printPass } from './src/booking/ticket-motion.js';
+import { ticketView } from './src/booking/ticket-view.js';
 import { resolveCabinLayout } from './src/data/cabin-layouts.js';
 import { createRankingView } from './src/booking/ranking-view.js';
 window.DKAviation = { motion: true };
@@ -319,6 +321,36 @@ requestAnimationFrame(async () => {
       const to = text.find(t=>t.textContent === facts.to.toUpperCase());
       check(from && to && from.getAttribute('font-family')===to.getAttribute('font-family') && !from.hasAttribute('font-style') && !to.hasAttribute('font-style'),'issued ticket city typography');
     }
+    const receipt = {id:'fixture',reference:'a1b2c3d4-0000-4000-8000-000000000001',callsign:'TEST',aircraft:'A321',departure:'EGLL',arrival:'UUEE',seat:'12A',cabin:'economy',passenger:'Test Passenger',filedMinutes:180,totalCents:0,confirmedAt:Date.UTC(2026,11,31)};
+    const ticketHost = document.createElement('section');
+    document.querySelector('#ticket-type').append(ticketHost);
+    const ticket = ticketView(ticketHost,{gateFor:async()=>''});
+    ticket(receipt,'ru');
+    const printed = ticketHost.querySelector('.pass-card');
+    const active = [...printed.children].find(svg=>svg.getBoundingClientRect().width);
+    const stub = active.querySelector('.pass-stub');
+    const axis = active.classList.contains('pass-tall') ? 'y' : 'x';
+    const animation = ticket.print(printPass);
+    await new Promise(resolve=>requestAnimationFrame(resolve));
+    check(printed.hasAttribute('data-moving'), 'real GSAP issued ticket starts');
+    ticket(receipt,'en');
+    check(ticketHost.querySelector('.pass-card') === printed, 'a language redraw cannot interrupt printing');
+    const coordinates = new Set();
+    const until = performance.now() + 1150;
+    while(performance.now() < until) {
+      coordinates.add(Math.round(Number(gsap.getProperty(stub,axis))*100)/100);
+      await new Promise(resolve=>requestAnimationFrame(resolve));
+    }
+    check(coordinates.size > 14 && Math.min(...coordinates)<-10, 'stub travels smoothly through more than 14 positions');
+    await animation;
+    check(!printed.hasAttribute('data-moving'), 'print movement cleaned up');
+    check(ticketHost.querySelector('.pass-card') !== printed && ticketHost.textContent.includes('Your ticket'), 'deferred redraw shown after printing');
+    const current = ticketHost.querySelector('.pass-card');
+    document.documentElement.classList.add('motion-off');
+    await ticket.print(printPass);
+    check(!current.hasAttribute('data-moving'), 'motion-off leaves the final ticket immediately');
+    document.documentElement.classList.remove('motion-off');
+    ticketHost.remove();
     let pdf, name;
     const create = URL.createObjectURL, click = HTMLAnchorElement.prototype.click;
     try {
@@ -368,7 +400,7 @@ const html = `<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta n
 <div class="admin-panel"><div class="admin-cards">${manifest}</div></div>${dialog}<div id="passenger-cabin" class="booking-scheme"></div>
 <div id="home-action"><a class="button primary" href="#booking-block" data-live-reserve hidden></a></div>
 <div id="ticket-type"><div class="air-ticket"><div class="air-ticket-route"><div><b>EGLL</b><span>Лондон</span></div><div></div><div><b>UUEE</b><span>Москва</span></div></div></div></div>
-${ticketHelp}${hero}<script src="/fixture.js"></script></body></html>`;
+${ticketHelp}${hero}<script src="/gsap.js"></script><script src="/fixture.js"></script></body></html>`;
 let report;
 const server = createServer(async (req, res) => {
   if (req.url === '/result' && req.method === 'POST') {
@@ -376,6 +408,10 @@ const server = createServer(async (req, res) => {
     res.writeHead(204).end();
     report?.(result);
     return;
+  }
+  if (req.url === '/gsap.js') {
+    res.setHeader('content-type', 'text/javascript');
+    return res.end(await readFile('vendor/gsap/gsap.min.js'));
   }
   if (req.url === '/fixture.js') {
     res.setHeader('content-type', 'text/javascript');

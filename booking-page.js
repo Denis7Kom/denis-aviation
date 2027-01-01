@@ -2837,7 +2837,7 @@ ${table}
       await gsap.timeline().from(picture2, { opacity: 0, y: 14, duration: 0.3, ease: "power3.out" }).from(stub, {
         [tall2 ? "y" : "x"]: tall2 ? -160 : -228,
         duration: TIMING.print,
-        ease: "steps(14)"
+        ease: "power2.inOut"
       }).add(fly(gsap, picture2), "<").add(growBars(gsap, picture2), "-=0.35").add(strike(gsap, picture2.querySelectorAll(".pass-stamp")), "-=0.2").add([...signed].map((mark) => ink(gsap, mark)));
     } finally {
       gsap.set(picture2.querySelectorAll(INK), { clearProps: "all" });
@@ -3867,17 +3867,21 @@ ${table}
       return fresh.map(({ kind }) => kind);
     };
   }
-  function ticketView(container) {
+  function ticketView(container, { gateFor = readGate } = {}) {
     const gates = /* @__PURE__ */ new Map();
     let drawn = "";
     let shown = null;
     let movement = Promise.resolve();
     let settled = "";
     let signing = null;
+    let printing = null;
     const takeStamps = seenStamps();
     function show(ticket2, language, journeys2 = [], former = null) {
       container.hidden = !ticket2;
       shown = ticket2 ? [ticket2, language, journeys2, former] : null;
+      if (printing && ticket2?.reference === printing.reference && ticket2.status !== "cancelled")
+        return;
+      if (printing) printing = null;
       if (!ticket2) {
         signing?.abort();
         container.replaceChildren();
@@ -3888,7 +3892,7 @@ ${table}
       const cancelled = ticket2.status === "cancelled";
       if (!cancelled && !gates.has(ticket2.id)) {
         gates.set(ticket2.id, ticket2.gate ?? "");
-        readGate(ticket2).then(async (gate) => {
+        gateFor(ticket2).then(async (gate) => {
           await movement;
           gates.set(ticket2.id, gate);
           if (shown?.[0].id === ticket2.id) show(...shown);
@@ -3948,10 +3952,22 @@ ${table}
       news.hidden = !news.textContent;
     }
     show.print = (play) => {
+      const card = container.querySelector(".pass-card");
+      if (!shown || container.hidden || !card) return Promise.resolve();
       signing?.abort();
       takeStamps(shown[0], ticketFinish(shown[0], shown[2]));
-      movement = play(container.querySelector(".pass-card")).catch(() => {
+      const issue = { reference: shown[0].reference, sign: null };
+      printing = issue;
+      movement = Promise.resolve().then(() => printing === issue && play(card)).catch(() => {
+      }).finally(() => {
+        if (printing !== issue) return;
+        printing = null;
+        if (shown?.[0].reference === issue.reference) {
+          show(...shown);
+          if (issue.sign) show.sign(issue.sign);
+        }
       });
+      return movement;
     };
     show.replace = (play) => {
       const pair = container.querySelector(".pass-pair");
@@ -3961,6 +3977,10 @@ ${table}
       });
     };
     show.sign = (play) => {
+      if (printing) {
+        printing.sign = play;
+        return;
+      }
       const kinds = shown ? takeStamps(shown[0], ticketFinish(shown[0], shown[2])) : [];
       if (!kinds.length) return;
       signing?.abort();
@@ -4983,6 +5003,7 @@ ${table}
       ticket = receipt;
       ++ticketRead;
       tickets = [receipt, ...tickets.filter((item) => item.id !== receipt.id)];
+      if (docked) openedTicket = receipt.reference;
       notifyTicketChange();
       savedName = receipt.passenger;
       inputs.passenger.defaultValue = savedName;
@@ -4990,13 +5011,15 @@ ${table}
       seat = null;
       pending = null;
       uncertain = false;
-      loadCabin();
       render();
-      if (!docked) {
+      if (!ticketNode.hidden && (!docked || !docked.hidden)) {
         ticketNode.focus();
-        showTicket.print(printPass);
+        await showTicket.print(printPass);
       }
-      if (id === generation) loadTickets(id);
+      if (id === generation) {
+        loadCabin();
+        loadTickets(id);
+      }
     } catch (error) {
       if (id === generation && error.message === "quoteChanged") readFare();
       if (id !== generation) return;
