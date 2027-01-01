@@ -362,6 +362,7 @@ All tracked Markdown files in the audited tree are indexed below. Historical rec
 | `docs/LIVE_FLIGHT_SOURCE_REVIEW.md`           | Current/reference; verify against current baseline |
 | `docs/MULTIPAGE_NAVIGATION.md`                | Current/reference; verify against current baseline |
 | `docs/ODD.md`                                 | Current/reference; verify against current baseline |
+| `docs/firestore-reads-688.md`                 | Account refresh read budget                        |
 | `docs/PASSENGER_ACCOUNT.md`                   | Current/reference; verify against current baseline |
 | `docs/PIPELINE.md`                            | Current/reference; verify against current baseline |
 | `docs/PRIVACY_POLICY.md`                      | Current/reference; verify against current baseline |

@@ -5439,8 +5439,8 @@ ${table}
   async function refresh() {
     const id = generation;
     setStatus("loading");
-    await api("/account/reconcile", {});
-    const data = await api("/account");
+    const result = await api("/account/reconcile?include=account", {});
+    const data = result?.account ?? await api("/account");
     readAt = Date.now();
     if (data.consentVersion !== POLICY_VERSION)
       await api("/account/consent", { version: POLICY_VERSION }).catch(() => {

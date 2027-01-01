@@ -56,22 +56,31 @@ function completed(ticket, flight, start, end, revision, source) {
 
 // The planner remembers the observed id until removal; the private reservation record keeps it
 // afterwards so an old ticket can still be reconciled or reviewed.
-async function flownAs(store, id) {
-  const schedule = await store.get(SCHEDULE_PATH);
+async function flownAs(store, id, scheduleRead = null) {
+  const schedule = await (scheduleRead ?? store.get(SCHEDULE_PATH));
   const planned = schedule?.flights?.find((flight) => flight.id === id);
   if (planned) return planned.flight || id;
   return (await store.get('reservationFlights/' + id))?.completedFlight || id;
 }
 
-export async function reconcileTicket(store, uid, reference, now = Date.now(), skyclub = false) {
+export async function reconcileTicket(
+  store,
+  uid,
+  reference,
+  now = Date.now(),
+  skyclub = false,
+  { listedTicket, scheduleRead, onAttempt } = {},
+) {
   const ticketPath = `reservationUsers/${uid}/tickets/${reference}`;
-  const ticket = await store.get(ticketPath);
+  const ticket = listedTicket ?? (await store.get(ticketPath));
   if (!ticket || ticket.status === 'cancelled') return false;
-  const flown = ticket.scheduled ? await flownAs(store, ticket.id) : ticket.id;
+  const flown = ticket.scheduled ? await flownAs(store, ticket.id, scheduleRead) : ticket.id;
   const flightPath = `flightHistory/${flown}`;
   const flight = await store.get(flightPath);
   if (!eligibleFlight(ticket, flight, flown)) return false;
   const path = journeyPath(uid, flown);
+  // A concurrent credit can win even when our own transaction returns false.
+  onAttempt?.();
   const credited = await store.transaction(async (tx) => {
     const [existing, ownTicket, currentFlight, owner] = await tx.get(
       path,
@@ -133,7 +142,7 @@ const withCourse = (store, tickets, journeys, flights, now) => {
       const flight = ticket.scheduled ? flights.find(({ id }) => id === ticket.id) : null;
       const flown =
         flight?.flight ||
-        (ticket.scheduled && !flight ? await flownAs(store, ticket.id) : ticket.id);
+        (ticket.scheduled && !flight ? await flownAs(store, ticket.id, { flights }) : ticket.id);
       const record = await store.get('flightHistory/' + flown);
       const course = ticketCourse(ticket, record, flight, now);
       const withState = course ? { ...ticket, course } : ticket;
@@ -191,11 +200,12 @@ export async function accountData(
   now = Date.now(),
   skyclub = false,
   dailySpin = false,
+  snapshot = {},
 ) {
   const root = `reservationUsers/${uid}`;
   if ((await store.get(root))?.removing) throw new Error('removing');
-  const tickets = await store.listDocuments(root + '/tickets');
-  const journeys = await store.listDocuments(root + '/journeys');
+  const tickets = snapshot.tickets ?? (await store.listDocuments(root + '/tickets'));
+  const journeys = snapshot.journeys ?? (await store.listDocuments(root + '/journeys'));
   const profile = await store.get(root + '/profile/current');
   const wallet = skyclub ? ((await store.get(walletPath(uid))) ?? openingWallet(journeys)) : null;
   const replays = journeys.length ? await recorded(store) : new Set();
@@ -251,21 +261,30 @@ export async function acceptPolicy(store, uid, version, now) {
   });
 }
 
-export async function reconcileAccount(store, uid, now = Date.now(), skyclub = false) {
+export async function reconcileAccount(store, uid, now = Date.now(), skyclub = false, snapshot) {
   const root = `reservationUsers/${uid}`;
   if ((await store.get(root))?.removing) throw new Error('removing');
   const tickets = await store.listDocuments(root + '/tickets');
   const journeys = await store.listDocuments(root + '/journeys');
   const recorded = new Set(journeys.flatMap((item) => [item.flight, item.reference]));
-  if (skyclub) await migrateWallet(store, uid);
+  let reusable = !(skyclub && (await migrateWallet(store, uid)));
   let credits = 0;
+  let scheduleRead;
   for (const ticket of tickets)
     if (
+      ticket.status !== 'cancelled' &&
       !recorded.has(ticket.id) &&
       !recorded.has(ticket.reference) &&
-      (await reconcileTicket(store, uid, ticket.reference, now, skyclub))
+      (await reconcileTicket(store, uid, ticket.reference, now, skyclub, {
+        listedTicket: ticket,
+        scheduleRead: ticket.scheduled ? (scheduleRead ??= store.get(SCHEDULE_PATH)) : undefined,
+        onAttempt: () => {
+          reusable = false;
+        },
+      }))
     )
       credits++;
+  if (snapshot && reusable) Object.assign(snapshot, { tickets, journeys });
   return { credits };
 }
 

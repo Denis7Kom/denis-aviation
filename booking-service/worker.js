@@ -902,9 +902,15 @@ export function bookingApi({
         return response(await adjustWallet(store, uid, await body(request), now()));
       }
       const store = await connectStore();
-      if (pathname === '/account') {
+      const refresh =
+        pathname === '/account/reconcile' && searchParams.get('include') === 'account';
+      if (pathname === '/account' || refresh) {
+        const snapshot = {};
+        const result = refresh
+          ? await reconcileAccount(store, uid, now(), skyclub, snapshot)
+          : null;
         const [data, staff] = await Promise.all([
-          accountData(store, uid, now(), skyclubUI, dailySpin),
+          accountData(store, uid, now(), skyclubUI, dailySpin, snapshot),
           store.get(STAFF_PATH),
         ]);
         const coming = data.tickets.filter((item) => item.scheduled && item.status !== 'cancelled');
@@ -919,7 +925,8 @@ export function bookingApi({
               releasedBy: signed.name,
             });
         }
-        return response({ ...data, owner, staff: Boolean(memberOf(staff, uid)) });
+        const account = { ...data, owner, staff: Boolean(memberOf(staff, uid)) };
+        return response(refresh ? { ...result, account } : account);
       }
       if (pathname === '/account/cabin') {
         if (!uuid.test(wanted)) throw new BookingError('invalid', 400);
