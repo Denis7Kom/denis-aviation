@@ -28,3 +28,5 @@ See the [migration runbook](../firestore-migrations/skyclub-2.md) for staging ve
 - Issued boarding-pass printing: a successful reservation opens the new ticket on either booking page; the stub slides continuously. Same-ticket redraws wait for the movement, and disabled/reduced motion still presents the complete pass immediately (#616).
 
 - The cabin explanation (seat-key) uses compact labels and icons, retaining all SkyMiles amounts. It fits one line at ordinary desktop widths for the illustrated economy key and wraps naturally on narrow touch displays without changing seat targets or prices (#619).
+
+- Flight selection (#621): the booking chooser uses city names, optional IATA, UTC date/time, aircraft, and a single action per card (buy or view own ticket). A direct flight link or explicit choice hides the list and shows the selected flight and seat map. One contextual link changes to Book another flight after issuance; it returns to selection without changing previous reservations or the signed-in profile. The existing next leg of a true transfer remains explicit. No purchase occurs from opening the picker.

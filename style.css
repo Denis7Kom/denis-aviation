@@ -9857,8 +9857,8 @@ form:not([hidden]) ~ .admin-no-gates {
   font-size: 15px;
 }
 .flight-choice {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
   gap: 12px;
   width: 100%;
   margin-block: 8px 16px;
@@ -9868,9 +9868,9 @@ form:not([hidden]) ~ .admin-no-gates {
 }
 .flight-option {
   display: grid;
-  flex: 0 1 auto;
-  gap: 2px;
-  min-height: 60px;
+  min-width: 0;
+  gap: 6px;
+  min-height: 88px;
   padding: 10px 18px;
   border: 1px solid rgb(var(--plum-28));
   border-radius: 14px;
@@ -9886,6 +9886,23 @@ form:not([hidden]) ~ .admin-no-gates {
   color: var(--ink);
   font-size: 17px;
 }
+.flight-option-action {
+  color: rgb(var(--blue-77));
+  font-weight: 700;
+}
+.flight-switch {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin-block: 4px 12px;
+  color: var(--blue);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.flight-switch[hidden] {
+  display: none;
+}
+
 .flight-option:hover {
   border-color: rgb(var(--blue-67b));
 }
@@ -9978,8 +9995,7 @@ form:not([hidden]) ~ .admin-no-gates {
 }
 @media (max-width: 640px) {
   .flight-choice {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
   }
   .flight-option {
     padding-inline: 14px;
