@@ -217,6 +217,7 @@ Accessibility requirements DA-A11Y-01–10 and cases A11Y-01–10 extend DA-NFR-
 - #535: DA-FR-155, 188–195, 209–212, 391 → `tests/booking-index-queries.cjs`, `tests/admin-manifest.cjs`, `tests/network-tracker.cjs`, and the isolated Firestore transaction suite. Verify targeted indexed reads, pagination, cancellation semantics and unchanged credit and log behavior.
 
 - #538: DA-NFR-011 → TCS-TRACK-09, `tests/minute-read-budget.cjs`, `tests/network-tracker.cjs` and `tests/minute-resilience.cjs`; measure document counts and batch requests under synthetic stage dependencies.
+- #652: DA-NFR-011 → TCS-TRACK-09, `booking-service/firestore.js`, `booking-service/worker.js`, `booking-service/diagnostics.js`, `tests/firestore-read-metrics.cjs`; count real REST read attempts, successful estimated document reads, retry and cache behavior without recording identifiers.
 
 - #541: DA-NFR-009–011 → `tests/booking-diagnostics.cjs`, `tests/credit-recovery.cjs`, `tests/minute-resilience.cjs`; independent Booking Worker version, authorized one-read health and sanitized diagnostics, with unchanged error and retry contracts.
 
