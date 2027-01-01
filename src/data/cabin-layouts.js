@@ -1,3 +1,5 @@
+import { newLayouts } from './cabin-layouts-v6.js';
+
 // The cabins of Denis Aviation, one for each family (docs/CABIN_LAYOUTS_DESIGN.md). Publish a new
 // version when any seat or cabin position changes.
 //
@@ -351,11 +353,13 @@ function markEnds(rows, before, behind) {
   });
 }
 
-function expandLayout({ family, exits, quiet, decks }) {
+function expandLayout({ family, version = 5, exits, quiet, decks, rearEngines }) {
   const sections = new Map();
   const drawn = decks.map(({ deck, wing = true, plan }) => ({
     deck,
     wing,
+    ...(rearEngines ? { rearEngines } : {}),
+    ...(version === 6 ? { serviceClearance: true, overwing: family === 'B767' } : {}),
     plan: plan.map((item, index) => {
       if (!item.cabin) return item;
       const { cabin, from, to, letters, cut } = item;
@@ -375,7 +379,7 @@ function expandLayout({ family, exits, quiet, decks }) {
   const order = ['first', 'business', 'comfort', 'economy'].filter((cabin) => sections.has(cabin));
   return {
     family,
-    version: 5,
+    version,
     engines: 2,
     // The service looks for a seat in the only section of its class.
     sections: order.map((cabin) => ({ cabin, rows: sections.get(cabin) })),
@@ -383,16 +387,34 @@ function expandLayout({ family, exits, quiet, decks }) {
   };
 }
 
-const cabinByCode = new Map(
-  layouts.flatMap((source) => {
-    const layout = expandLayout(source);
-    const { codes, fourEngined } = source;
-    const assign = (list, value) => (list?.split(' ') ?? []).map((code) => [code, value]);
-    return [...assign(codes, layout), ...assign(fourEngined, { ...layout, engines: 4 })];
-  }),
-);
+function indexByCode(sources) {
+  const index = new Map();
+  for (const source of sources) {
+    // Resolve only the maps actually opened on this page or requested from the Worker.
+    let layout;
+    let fourEngines;
+    const two = () => (layout ??= expandLayout(source));
+    const four = () => (fourEngines ??= { ...two(), engines: 4 });
+    for (const code of source.codes?.split(' ') ?? []) index.set(code, two);
+    for (const code of source.fourEngined?.split(' ') ?? []) index.set(code, four);
+  }
+  return index;
+}
 
-export function resolveCabinLayout(reportedAircraft) {
+const legacyByCode = indexByCode(layouts);
+const latestByCode = indexByCode(newLayouts);
+
+// A reservation binds a flight to the original map. The aircraft code also preserves drawing
+// details such as the A340 engines and prevents using a version for the wrong aircraft.
+export function resolveCabinLayout(reportedAircraft, identity) {
   if (typeof reportedAircraft !== 'string') return null;
-  return cabinByCode.get(reportedAircraft.trim().toUpperCase()) ?? null;
+  const code = reportedAircraft.trim().toUpperCase();
+  const legacy = legacyByCode.get(code);
+  const latest = latestByCode.get(code) ?? legacy;
+  if (!identity?.version) return latest?.() ?? null;
+  const layout = (identity.version === 5 ? legacy : latest)?.();
+  return layout?.version === identity.version &&
+    (!identity.family || layout.family === identity.family)
+    ? layout
+    : null;
 }

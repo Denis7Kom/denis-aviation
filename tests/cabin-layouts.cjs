@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 (async () => {
   const { resolveCabinLayout } = await import('../src/data/cabin-layouts.js');
   const { observeNetwork, OWNER_CID } = await import('../src/live-flight/state.js');
+  const legacy = (code) => resolveCabinLayout(code, { version: 5 });
   // Seats of each class and toilets as in docs/CABIN_LAYOUTS_DESIGN.md (DA-FR-169, DA-FR-170, TCS-BOOK-13).
   const cases = [
     [
@@ -26,10 +27,10 @@ const assert = require('node:assert/strict');
 
   for (const [family, codes, counts, toilets] of cases) {
     const [first, ...aliases] = codes.split(' ');
-    const layout = resolveCabinLayout(first);
+    const layout = legacy(first);
     assert.equal(layout.family, family);
     assert.equal(layout.version, 5);
-    for (const alias of aliases) assert.equal(resolveCabinLayout(alias.toLowerCase()), layout);
+    for (const alias of aliases) assert.equal(legacy(alias.toLowerCase()), layout);
     assert.deepEqual(
       layout.sections.map(({ cabin }) => cabin),
       counts.length === 2
@@ -89,7 +90,7 @@ const assert = require('node:assert/strict');
   }
   // Special seats (DA-FR-170, TCS-BOOK-14).
   const seatOf = (code, id) =>
-    resolveCabinLayout(code)
+    legacy(code)
       .sections.flatMap(({ rows }) => rows.flatMap(({ blocks }) => blocks.flat()))
       .find((seat) => seat.id === id).attributes;
   for (const [code, id, name] of [
@@ -116,11 +117,11 @@ const assert = require('node:assert/strict');
       assert(!seatOf(code, id).includes(name), `${code} ${id}: not ${name}`);
 
   // TCS-BOOK-15: no lone seat behind Business of the A330.
-  const a330 = resolveCabinLayout('A339').sections.flatMap(({ rows }) => rows);
+  const a330 = legacy('A339').sections.flatMap(({ rows }) => rows);
   assert(!a330.some(({ number }) => number === 8));
 
   // TCS-BOOK-16: one exit row over the wing of the short 737; two rows of First in the 787.
-  const rowsOf = (code) => resolveCabinLayout(code).sections.map(({ rows }) => rows);
+  const rowsOf = (code) => legacy(code).sections.map(({ rows }) => rows);
   const exits = (code) =>
     rowsOf(code)
       .flat()
@@ -139,11 +140,11 @@ const assert = require('node:assert/strict');
   );
 
   // The A340 is the A330 with four engines (#295).
-  const twin = resolveCabinLayout('A333');
+  const twin = legacy('A333');
   for (const code of ['A342', 'A343', 'A345', 'A346'])
-    assert.deepEqual(resolveCabinLayout(code), { ...twin, engines: 4 });
-  for (const code of ['B744', 'A388']) assert.equal(resolveCabinLayout(code).engines, 4);
-  for (const code of ['A333', 'MD11', 'B752']) assert.equal(resolveCabinLayout(code).engines, 2);
+    assert.deepEqual(legacy(code), { ...twin, engines: 4 });
+  for (const code of ['B744', 'A388']) assert.equal(legacy(code).engines, 4);
+  for (const code of ['A333', 'MD11', 'B752']) assert.equal(legacy(code).engines, 2);
 
   for (const code of [
     'B74F',
@@ -159,8 +160,72 @@ const assert = require('node:assert/strict');
     null,
     {},
   ]) {
-    assert.equal(resolveCabinLayout(code), null);
+    assert.equal(legacy(code), null);
   }
+
+  const classes = ['first', 'business', 'comfort', 'economy'];
+  const plans = [
+    ['B762 B763 B764', [0, 0, 30, 151], [0, 0, 1.5, 1], 240, 2],
+    ['B788', [0, 20, 28, 171], [5, 3, 1.5, 1], 290, 4],
+    ['B789', [0, 28, 42, 180], [5, 3, 1.5, 1], 340, 4],
+    ['B78X', [4, 32, 35, 207], [5, 3, 1.5, 1], 390, 4],
+    ['A332 A338', [0, 24, 0, 184], [0, 3, 1.5, 1], 280, 4],
+    ['A333 A339', [0, 20, 32, 192], [0, 3, 1.5, 1], 320, 4],
+    ['A359', [6, 32, 0, 210], [6, 3, 1.5, 1], 360, 4],
+    ['A35K', [15, 32, 24, 170], [6, 3, 1.5, 1], 410, 4],
+    ['B772', [0, 42, 24, 190], [5, 2.5, 1.5, 1], 350, 4],
+    ['B77L', [12, 42, 0, 170], [5, 2.5, 1.5, 1], 350, 4],
+    ['B77W', [8, 48, 32, 190], [5, 2.5, 1.5, 1], 420, 5],
+    ['CRJ7', [0, 0, 0, 68], null, 0, 1],
+    ['BCS1 BCS3', [0, 0, 0, 115], null, 0, 2],
+    ['A319', [0, 12, 0, 114], null, 0, 2],
+    ['B736', [0, 0, 0, 120], null, 0, 2],
+    ['B737', [0, 0, 0, 144], null, 0, 2],
+    ['B738', [0, 16, 0, 150], null, 0, 2],
+  ];
+  for (const [codes, counts, factors, limit, doors] of plans) {
+    const [code, ...aliases] = codes.split(' ');
+    const layout = resolveCabinLayout(code);
+    assert.equal(layout.version, 6);
+    assert.equal(resolveCabinLayout(code, layout), layout);
+    assert.equal(resolveCabinLayout(code, { ...layout, version: 7 }), null);
+    for (const alias of aliases) assert.equal(resolveCabinLayout(alias), layout);
+    assert.equal(layout.decks[0].plan.filter(({ door }) => door).length, doors, code);
+    const seats = new Set();
+    const seen = Object.fromEntries(classes.map((key) => [key, 0]));
+    let previous = 0;
+    for (const { cabin, rows = [] } of layout.decks[0].plan) {
+      for (const { number, blocks, wc } of rows) {
+        assert(number > previous, code + ': row order');
+        previous = number;
+        blocks.forEach((block, lane) => {
+          assert(!wc[lane] || block.length === 0, code + ': seat in lavatory');
+          for (const { id } of block) {
+            assert.match(id, new RegExp('^' + number + '[A-K]$'));
+            assert(!seats.has(id), code + ': duplicate ' + id);
+            seats.add(id);
+            seen[cabin]++;
+          }
+        });
+      }
+    }
+    assert.deepEqual(Object.values(seen), counts, code);
+    if (factors) {
+      assert(counts[0] <= 16);
+      assert(counts.reduce((sum, count, i) => sum + count * factors[i], 0) <= limit);
+    }
+  }
+  assert.equal(resolveCabinLayout('B735'), legacy('B735'));
+  assert.equal(resolveCabinLayout('B773'), legacy('B773'));
+  assert.equal(resolveCabinLayout('MD11'), legacy('MD11'));
+  assert.deepEqual(
+    resolveCabinLayout('A35K').decks[0].plan.find(({ cabin }) => cabin === 'first').letters,
+    'A/D/K',
+  );
+  assert.deepEqual(
+    resolveCabinLayout('B77W').decks[0].plan.find(({ cabin }) => cabin === 'business').letters,
+    'AC/DG/HK',
+  );
 
   const time = '2026-12-20T12:00:00Z';
   const network = (callsign, aircraftShort, aircraftFaa) => ({
@@ -180,7 +245,7 @@ const assert = require('node:assert/strict');
   assert.equal(resolveCabinLayout(first.data.aircraft), resolveCabinLayout(second.data.aircraft));
   const fallback = observeNetwork(network('TST001', '', 'A339'), OWNER_CID, Date.parse(time));
   assert.equal(fallback.data.aircraft, 'A339');
-  assert.equal(resolveCabinLayout(fallback.data.aircraft).family, 'A330');
+  assert.equal(resolveCabinLayout(fallback.data.aircraft).family, 'A330-300');
   const narrowbody = resolveCabinLayout('A320').sections.at(-1).rows[0].blocks.flat();
   assert.deepEqual(
     narrowbody.map(({ attributes }) => attributes[0]),
@@ -189,7 +254,7 @@ const assert = require('node:assert/strict');
   const firstRow = resolveCabinLayout('A388').sections[0].rows[0].blocks[0][0];
   assert.deepEqual(firstRow.attributes, ['window', 'aisle']);
   console.log(
-    'PASS: twelve cabins with their toilets and decks, special seats, type aliases, seat attributes and no fallback for unsupported aircraft',
+    'PASS: versioned cabins, seat counts and ESE, doors and facility blocks, aircraft aliases and stable seat IDs',
   );
 })().catch((error) => {
   console.error(error);

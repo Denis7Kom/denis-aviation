@@ -69,7 +69,7 @@ function createFlightCard(card, cancel) {
   function render() {
     const text = copy[language()];
     const { flight, rows, current } = data;
-    const layout = resolveCabinLayout(flight.aircraft);
+    const layout = resolveCabinLayout(flight.aircraft, flight);
     const date = new Intl.DateTimeFormat(language(), { dateStyle: 'medium', timeStyle: 'short' });
     const departureTime = new Intl.DateTimeFormat(language(), {
       dateStyle: 'medium',

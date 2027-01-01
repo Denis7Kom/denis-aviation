@@ -230,7 +230,7 @@ let savedName = '';
 const locale = () =>
   Object.hasOwn(labels, document.documentElement.lang) ? document.documentElement.lang : 'ru';
 const copy = () => labels[locale()];
-const layout = () => resolveCabinLayout(itinerary?.aircraft);
+const layout = () => resolveCabinLayout(itinerary?.aircraft, itinerary);
 
 function node(tag, text = '', className = '') {
   const element = document.createElement(tag);
@@ -740,7 +740,7 @@ function render() {
     if (wait) scheme.wait(wait, locale());
     else if (passengerMap?.taken)
       scheme.show(
-        resolveCabinLayout(owned.aircraft),
+        resolveCabinLayout(owned.aircraft, owned),
         passengerMap.taken,
         passengerMap.seat,
         locale(),
@@ -822,7 +822,7 @@ async function loadFlight() {
   const id = wanted || itinerary?.id;
   const data = await api('/availability' + (id ? '?flight=' + id : ''), undefined, null);
   if (requested !== intended || docked?.dataset.planKey !== plan) return;
-  const resolved = resolveCabinLayout(data.itinerary?.aircraft);
+  const resolved = resolveCabinLayout(data.itinerary?.aircraft, data.itinerary);
   if (
     !resolved ||
     resolved.family !== data.itinerary.family ||

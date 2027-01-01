@@ -624,7 +624,7 @@ function renderSkyClubTicket(ticket) {
       const placeholder = node('option', words.seat);
       placeholder.value = '';
       select.append(placeholder);
-      const layout = resolveCabinLayout(ticket.aircraft);
+      const layout = resolveCabinLayout(ticket.aircraft, ticket);
       const taken = new Set(cabin.taken);
       for (const section of layout.sections) {
         const group = node('optgroup');

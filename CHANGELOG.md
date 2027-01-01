@@ -4,6 +4,7 @@ The complete list of changes of each version, with its pull requests, is in [Git
 
 ## Unreleased
 
+- Added fleet-specific seat maps with door clearances, galleys and lavatories, and retained the original map on existing reservations.
 - SkyClub 2.0 adds XP, unlimited levels, SkyMiles that do not expire, an opt-in ranking with time and metric filters, and virtual seat purchases with a takeoff charge and pre-takeoff refund. The Worker flags control the rollout.
 
 ## 4.24.x — 2026-12-28

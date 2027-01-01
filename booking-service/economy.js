@@ -20,21 +20,22 @@ const starting = Object.fromEntries(Object.entries(RATES).map(([name, [value]]) 
 
 // Seats of a type and the sum of their fare factors, once per type.
 const cabins = new Map();
-function cabinOf(aircraft) {
-  if (!cabins.has(aircraft)) {
-    const seats = (resolveCabinLayout(aircraft)?.sections ?? []).flatMap(({ rows }) =>
+function cabinOf(aircraft, version) {
+  const key = aircraft + ':' + version;
+  if (!cabins.has(key)) {
+    const seats = (resolveCabinLayout(aircraft, { version })?.sections ?? []).flatMap(({ rows }) =>
       rows.flatMap(({ blocks }) => blocks.flat()),
     );
     const factors = seats.reduce((sum, seat) => sum + fareFactor(seat), 0);
-    cabins.set(aircraft, { seats: seats.length, factors });
+    cabins.set(key, { seats: seats.length, factors });
   }
-  return cabins.get(aircraft);
+  return cabins.get(key);
 }
 
 // One flight in whole euros, or null without a cabin or a known route.
 export function flightMoney(flight, rates) {
   const { departure, arrival, aircraft, offAt, onAt, plannedMinutes } = flight;
-  const { seats, factors } = cabinOf(aircraft);
+  const { seats, factors } = cabinOf(aircraft, flight.cabinVersion ?? 5);
   const km = routeKm(departure, arrival);
   if (!seats || !km) return null;
   const minutes = plannedMinutes || estimatedMinutes(departure, arrival);

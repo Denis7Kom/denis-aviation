@@ -17,7 +17,7 @@ const range = (value, low, high) => Math.min(high, Math.max(low, value));
 
 // `close`: a mouse is exact enough for seats of 20 px along the aircraft, a finger is not.
 export function drawDeck(source, { tall, width, close = false, measureOnly = false }) {
-  const { plan, wing } = source;
+  const { plan, wing, rearEngines, serviceClearance, overwing } = source;
   const parts = plan.filter(({ cabin }) => cabin);
   const wide = parts.some(({ letters }) => letters.split('/').length === 3);
   const isSuite = (cabin) => cabin === 'first' || (wide && cabin === 'business');
@@ -40,7 +40,11 @@ export function drawDeck(source, { tall, width, close = false, measureOnly = fal
 
   const sizes = LENGTH[wide ? 'wide' : 'narrow'];
   const size = (item) => {
-    if (item.room) return item.room[1] === 'bar' ? BAR : ROOM;
+    if (item.room) {
+      if (item.room[1] === 'bar') return BAR;
+      if (serviceClearance && item.door) return item.room.some(Boolean) ? ROOM + 22 : 22;
+      return ROOM;
+    }
     if (item.wall) return GAP;
     return item.rows.length * sizes[item.cabin];
   };
@@ -149,25 +153,29 @@ export function drawDeck(source, { tall, width, close = false, measureOnly = fal
       rooms += box('aircraft-wall', 1, middle - 1, middle + 1, half - 4, 4 - half);
     } else if (item.room) {
       const [left, centre, right] = item.room;
-      const outer = item.door ? seat * 0.6 : 0;
+      const outer = item.door && !serviceClearance ? seat * 0.6 : 0;
+      // Preserve the clear cross-cabin doorway ahead of the service block.
+      const fixtures = serviceClearance && item.door ? l + 22 * stretch : l;
+      const doorway = serviceClearance ? (fixtures + l) / 2 : (l + next) / 2;
       const last = sides.at(-1);
       if (left === 'wc2') {
         const middle = (sides[0][0] - outer + sides[0][1]) / 2;
         rooms +=
-          cell('wc', l, next, [sides[0][0] - outer, middle + 1.5]) +
-          cell('wc', l, next, [middle - 1.5, sides[0][1]]);
-      } else if (left) rooms += cell(left, l, next, [sides[0][0] - outer, sides[0][1]]);
-      if (right) rooms += cell(right, l, next, [last[0], last[1] + outer]);
+          cell('wc', fixtures, next, [sides[0][0] - outer, middle + 1.5]) +
+          cell('wc', fixtures, next, [middle - 1.5, sides[0][1]]);
+      } else if (left) rooms += cell(left, fixtures, next, [sides[0][0] - outer, sides[0][1]]);
+      if (right) rooms += cell(right, fixtures, next, [last[0], last[1] + outer]);
       if (centre === 'bar') rooms += drawBar(l, next);
       else if (centre && wide) {
         const [a0, a1] = sides[1];
         const middle = (a0 + a1) / 2;
         if (centre === 'wc2')
           rooms +=
-            cell('wc', l, next, [a0, middle + 1.5]) + cell('wc', l, next, [middle - 1.5, a1]);
-        else rooms += cell(centre, l, next, [a0, a1]);
+            cell('wc', fixtures, next, [a0, middle + 1.5]) +
+            cell('wc', fixtures, next, [middle - 1.5, a1]);
+        else rooms += cell(centre, fixtures, next, [a0, a1]);
       }
-      if (item.door) doors.push([(l + next) / 2, 10]);
+      if (item.door) doors.push([doorway, 10]);
     } else {
       const pitch = (next - l) / item.rows.length;
       const suite = isSuite(item.cabin);
@@ -181,11 +189,12 @@ export function drawDeck(source, { tall, width, close = false, measureOnly = fal
         return [(a0 + a1) / 2 + (own * count) / 2, own];
       };
       // What each lane takes up. A row without seats there is as wide as the others of its cabin.
+      const widest = sides.map((_, lane) =>
+        Math.max(...item.rows.map(({ blocks }) => blocks[lane].length)),
+      );
       const taken = (row) =>
         sides.map((side, lane) => {
-          const count =
-            row.blocks[lane].length ||
-            Math.max(...item.rows.map(({ blocks }) => blocks[lane].length));
+          const count = row.blocks[lane].length || widest[lane];
           if (!count) return side;
           const [start, own] = settle(lane, count);
           return [start, start - own * count];
@@ -193,7 +202,7 @@ export function drawDeck(source, { tall, width, close = false, measureOnly = fal
       item.rows.forEach((row, index) => {
         const l0 = l + index * pitch;
         const l1 = l0 + pitch;
-        if (row.exit && !wide) doors.push([l0 + pitch * 0.4, 7]);
+        if (row.exit && (!wide || overwing)) doors.push([l0 + pitch * 0.4, 7]);
         row.blocks.forEach((block, lane) => {
           const [a0, a1] = sides[lane];
           if (row.wc[lane]) rooms += cell('wc', l0 - 2, l1 + 2, [a0, a1]);
@@ -227,7 +236,7 @@ export function drawDeck(source, { tall, width, close = false, measureOnly = fal
         });
         // A special row has its sign on the hull in place of the window.
         const special = ROWS.find((id) =>
-          row.blocks.flat().some(({ attributes }) => attributes.includes(id)),
+          row.blocks.some((block) => block.some(({ attributes }) => attributes.includes(id))),
         );
         for (const side of [1, -1]) {
           if (special) {
@@ -277,8 +286,8 @@ export function drawDeck(source, { tall, width, close = false, measureOnly = fal
         `<path class="aircraft-line" d="M${at(edgeAt(half + from), side * (half + from))}L${at(edgeAt(half + to), side * (half + to))}"/>`;
       const metal = `url(#aircraft-metal-${side > 0 ? 'a' : 'k'})`;
       const mounts = engines.map((from) => {
-        const a = half + from;
-        const e = lead(a) - r * 1.95;
+        const a = half + (rearEngines ? 13 : from);
+        const e = rearEngines ? end + tail * 0.08 : lead(a) - r * 1.95;
         return { e, p: (x, y) => at(e + x * r, side * a + r * y) };
       });
       // The engines hang under the wing: only the pylon is seen above it.
@@ -296,7 +305,7 @@ export function drawDeck(source, { tall, width, close = false, measureOnly = fal
         [trail(kink), side * kink],
         [trail(half) + 10, side * (half - 6)],
       ]);
-      for (const { p } of mounts)
+      for (const { p } of rearEngines ? [] : mounts)
         wings += `<path class="aircraft-pylon" d="M${p(1.1, 0)}Q${p(1.6, -0.1)} ${p(2, -0.1)}L${p(2.7, 0)}L${p(2, 0.1)}Q${p(1.6, 0.1)} ${p(1.1, 0)}Z"/>`;
       // The slats in front, the flaps with the fairings of their tracks behind.
       wings += line((a) => lead(a) + 11, 30, span);

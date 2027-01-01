@@ -254,6 +254,20 @@ function checkLayout(itinerary, bound) {
     throw new BookingError('changed');
 }
 
+function bindSale(sale, bound, legacyCabins) {
+  const { itinerary } = sale;
+  if (!bound?.replacing) {
+    const identity = bound ?? (legacyCabins ? { version: 5 } : itinerary);
+    const layout = resolveCabinLayout(itinerary.aircraft, identity);
+    if (!bound && !layout) throw new BookingError('unsupported');
+    if (layout) {
+      itinerary.family = layout.family;
+      itinerary.version = layout.version;
+    }
+  }
+  checkLayout(itinerary, bound);
+}
+
 function selectedSeat(itinerary, input) {
   if (
     input.flight !== itinerary.id ||
@@ -263,8 +277,8 @@ function selectedSeat(itinerary, input) {
     throw new BookingError('changed');
   if (input.departure !== itinerary.departure || input.arrival !== itinerary.arrival)
     throw new BookingError('changed');
-  const layout = resolveCabinLayout(itinerary.aircraft);
-  const section = layout.sections.find(({ cabin }) => cabin === input.cabin);
+  const layout = resolveCabinLayout(itinerary.aircraft, itinerary);
+  const section = layout?.sections.find(({ cabin }) => cabin === input.cabin);
   const seat = section?.rows
     .flatMap(({ blocks }) => blocks.flat())
     .find(({ id }) => id === input.seat);
@@ -337,7 +351,7 @@ async function fingerprint(input, details) {
   return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, '0')).join('');
 }
 
-async function reserve(store, uid, input, now, filedMinutes, redemption) {
+async function reserve(store, uid, input, now, filedMinutes, redemption, legacyCabins) {
   if (typeof input.operation !== 'string' || !uuid.test(input.operation))
     throw new BookingError('invalid', 400);
   const details = passenger(input);
@@ -376,7 +390,6 @@ async function reserve(store, uid, input, now, filedMinutes, redemption) {
     const { itinerary } = sale;
     const planned = flights.find(({ id }) => id === itinerary.id);
     if (await releasedFlight(tx, planned)) throw new BookingError('closed');
-    const seat = selectedSeat(itinerary, input);
     const flightPath = 'reservationFlights/' + itinerary.id;
     const [bound, account, gates, settings, profile] = await tx.get(
       flightPath,
@@ -385,11 +398,12 @@ async function reserve(store, uid, input, now, filedMinutes, redemption) {
       settingsPath,
       userPath + '/profile/current',
     );
+    bindSale(sale, bound, legacyCabins);
+    const seat = selectedSeat(itinerary, input);
     const seatPath = seatCollection(itinerary.id, bound?.seatGeneration) + '/' + seat.id;
     const [taken] = await tx.get(seatPath);
     // Printed on the ticket; the stand is unknown while nobody entered or observed it.
     const gate = departureGate(itinerary, gates, live);
-    checkLayout(itinerary, bound);
     if (account) throw new BookingError('alreadyBooked');
     if (taken) throw new BookingError('taken');
     if (!sale.open(sale.of, now())) throw new BookingError('closed');
@@ -499,8 +513,8 @@ async function changeSkyClubSeat(store, uid, input, now, redemption) {
       };
     }
     if (!redemption) throw new BookingError('closed');
-    const layout = resolveCabinLayout(ticket.aircraft);
-    const seat = layout.sections
+    const layout = resolveCabinLayout(ticket.aircraft, ticket);
+    const seat = layout?.sections
       .flatMap(({ rows }) => rows.flatMap(({ blocks }) => blocks.flat()))
       .find(({ id }) => id === input.seat);
     if (!seat || seat.id === ticket.seat) throw new BookingError('seat', 400);
@@ -599,6 +613,7 @@ export function bookingApi({
     const wanted = searchParams.get('flight') ?? '';
     const skyclub = env.SKYCLUB_V2_ACCRUAL === 'true';
     const redemption = redemptionEnabled(env);
+    const legacyCabins = env.CABIN_LAYOUT_V6 === 'false';
     const skyclubUI = skyclub && env.SKYCLUB_V2_UI === 'true';
     try {
       if (request.method === 'GET' && pathname === '/version') return response(bookingBuild);
@@ -622,7 +637,7 @@ export function bookingApi({
           store.get(settingsPath),
           store.listDocuments('topHidden'),
         ]);
-        checkLayout(itinerary, bound);
+        bindSale(sale, bound, legacyCabins);
         const value = {
           itinerary,
           ...cabinSeats(seats, hidden, true),
@@ -1051,14 +1066,14 @@ export function bookingApi({
         if (!uuid.test(input.flight)) throw new BookingError('changed');
         const sale = await offer(input.flight, live, listed(schedule), now(), filedMinutes);
         const { itinerary } = sale;
-        const seat = selectedSeat(itinerary, input);
         const flightPath = 'reservationFlights/' + itinerary.id;
         const bound = await store.get(flightPath);
+        bindSale(sale, bound, legacyCabins);
+        const seat = selectedSeat(itinerary, input);
         const [taken, settings] = await Promise.all([
           store.get(seatCollection(itinerary.id, bound?.seatGeneration) + '/' + seat.id),
           store.get(settingsPath),
         ]);
-        checkLayout(itinerary, bound);
         if (taken) throw new BookingError('taken');
         const legacy = fare(sale, seat, settings);
         if (!redemption) return response(legacy);
@@ -1070,7 +1085,7 @@ export function bookingApi({
           skyclubQuote: priceToken(price, itinerary.id, seat.id),
         });
       }
-      const result = await reserve(store, uid, input, now, filedMinutes, redemption);
+      const result = await reserve(store, uid, input, now, filedMinutes, redemption, legacyCabins);
       availability.clear();
       return response(result);
     } catch (error) {

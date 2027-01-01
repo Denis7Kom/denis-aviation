@@ -18,8 +18,8 @@ exports.bookingWorld = async () => {
 
   const MINUTE = 60_000;
   const at = (value) => Date.parse(value + ':00Z');
-  const seatsOf = (type) =>
-    resolveCabinLayout(type).sections.flatMap(({ rows }) =>
+  const seatsOf = (type, identity) =>
+    resolveCabinLayout(type, identity).sections.flatMap(({ rows }) =>
       rows.flatMap(({ blocks }) => blocks.flat()),
     );
 
@@ -86,7 +86,7 @@ exports.bookingWorld = async () => {
       if (status !== 200)
         return { flight: id, operation: crypto.randomUUID(), refused: data.error };
       const { family, version, departure, arrival, aircraft } = data.itinerary;
-      const { cabin } = seatsOf(aircraft).find((item) => item.id === seat) ?? {};
+      const { cabin } = seatsOf(aircraft, data.itinerary).find((item) => item.id === seat) ?? {};
       return {
         operation: crypto.randomUUID(),
         flight: id,
