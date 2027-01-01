@@ -277,3 +277,26 @@ Worker показал `Missing Worker configuration`. Успешная отпр�
 - **Удаление данных** (`forget.js`): адрес, чат, устройства и очереди удаляются вместе с билетами.
 
 Отметки об отправленном хранятся в таблице D1 `sent_notices`. Все таблицы создаются при первом запуске.
+
+## Shadow request event journal (phase 1, issue #666)
+
+The journal is prepared, not active by default. Existing requests, quotas, status transitions,
+messages and the existing notifier scan are still authoritative. A new browser may write exactly
+one private event in the same commit as its request creation, message or legal status mutation.
+An older browser may keep writing without the journal during this shadow phase.
+
+The top-level collection `requestEvents` has no client read, update or delete permissions (even
+for the owner). Its records contain only version 1, event kind, request ID, commit timestamp,
+and message ID or previous/current status where appropriate. No author, email, message text,
+contact, notes or notification destination is copied. IDs are `create:<requestId>`,
+`message:<requestId>:<messageId>` and `status:<requestId>:<unique nonce>`. New request/message
+sources carry `journalVersion: 1`; status changes set `lastStatusEventId` and
+`statusChangedAt`. Rules require the exact matching new event and mutation in both directions
+and preserve the existing ownership, legal transition and quota checks. A later unmarked legacy
+status mutation leaves any old pointer untouched; the pointer alone is not a current status receipt.
+
+No consumer, cursor, retention deletion, event replay, delivery semantics or migration is changed
+in this phase. A future reader must not assume the shadow journal is complete. A separate
+approved migration is required before any existing polling can be removed. Each marked change
+adds one stored write and the direct-client rules may perform additional dependent document reads.
+The feature therefore does not guarantee reduced quota usage until a future consumer is verified.
