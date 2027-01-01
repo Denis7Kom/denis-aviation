@@ -228,6 +228,18 @@ requestAnimationFrame(async () => {
         check(chair.dataset.about === chair.dataset.seatDetails, 'catalogue tooltip has only seat details');
       map.show(layout, new Map(), '', locale, 'DK6', false, 60);
       check(map && cabin.querySelector('.seat-legend').textContent.includes('SM'), 'v2 booking shows SkyMiles');
+      const key = cabin.querySelector('.seat-key');
+      const visibleKeys = [...key.querySelectorAll('li')].filter(item=>item.getBoundingClientRect().width);
+      check(visibleKeys.length>=8 && key.textContent.includes('SM'),'all seat key labels and exact SkyMiles prices present');
+      check(key.scrollWidth<=key.clientWidth+1,'compact key stays inside its card');
+      if(innerWidth>=1024) {
+        const previousWidth = cabin.style.width;
+        cabin.style.width = '1000px';
+        const tops = visibleKeys.map(item=>item.getBoundingClientRect().top);
+        check(Math.max(...tops)-Math.min(...tops)<2,'full illustrated seat key fits one desktop line');
+        cabin.style.width = previousWidth;
+      }
+
       const mileagePrices = [...cabin.querySelectorAll('.seat-legend .seat-price-sm')];
       check(mileagePrices.length > 0 && mileagePrices.every(node => getComputedStyle(node).color === 'rgb(165, 237, 192)'), 'mileage prices are green');
       map.show(layout, new Map(), '', locale, 'DK6', false, 60, 30, 20);

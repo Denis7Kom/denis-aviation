@@ -29,12 +29,12 @@
     "f29fad3576a87b99cdd9177f24938d34fa9aee45d32f884fa19631007dba2a51",
     "ffae6ebc5aaca7be066dae7edf2239f9c9c6e0e520a3c9cb8da94611868ef704"
   ],
-  "static": { "index.html": "751ba41d46560073ff2e278479555ff580b9d9069deb729e410803f0d69bc7c0" },
+  "static": { "index.html": "84b43a3bdc727e06fdbc972c056cee9ec000048facce2874f0f08faa61be731e" },
   "renderer": "38165420c2fbe4d528c8cc7fbae25052aa62a150f1b1343b003b2bb79975c7e7",
-  "stylesheet": "ec9a06af5f7b58cfd3ea92d888adcc4c46687fda14161f974b36697fcd7a2115",
+  "stylesheet": "31078f0994156b54082b43a26d1cbe39e2ec7f65d47fab8bb3a646f2f6258870",
   "gallery": "7f2d15df5b9d5d2fd4a54c0cbd617807f02cce1d242c5f98b824ce2f154acacd",
   "reviewedChange": {
     "date": "2027-01-01",
-    "scope": "#618: one shared airport presentation directory; route and geometry unchanged"
+    "scope": "#619: compact seat key, no changes to seats or prices"
   }
 }

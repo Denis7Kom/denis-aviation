@@ -40,8 +40,8 @@ const labels = {
     pair: 'рядом для двоих',
     bar: 'Бар',
     marks: {
-      exit: 'Место у выхода',
-      front: 'Первый ряд',
+      exit: 'У выхода',
+      front: '1-й ряд',
       quiet: 'Тихий ряд',
       last: 'Последний ряд',
     },
@@ -107,7 +107,7 @@ const labels = {
     pair: 'affiancati, per due',
     bar: 'Bar',
     marks: {
-      exit: 'Posto all’uscita',
+      exit: 'Fila uscita',
       front: 'Prima fila',
       quiet: 'Fila tranquilla',
       last: 'Ultima fila',
