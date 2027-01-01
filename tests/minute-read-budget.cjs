@@ -32,6 +32,7 @@ const assert = require('node:assert/strict');
         },
       },
       paths,
+      { retainReadOnly: true },
     );
     return {
       store,
@@ -50,6 +51,9 @@ const assert = require('node:assert/strict');
   // Shrinking a live batch does not shift indices, duplicate requests or return invalid values.
   const hot = fixture();
   await hot.store.get(schedule);
+  await hot.store.transaction(async () => ({ result: false, writes: [] }));
+  await hot.store.get(schedule);
+  assert.equal(hot.batches.length, 1, 'no second batch after a no-op');
   hot.store.remainingReads([credits, log]);
   assert.deepEqual(await hot.store.get(log), { revision: 1 });
   assert.deepEqual(hot.batches, [paths]);

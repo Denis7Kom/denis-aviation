@@ -420,10 +420,9 @@ export function firestore({
   };
 }
 
-// Read the documents of one run in a single batch. After a transaction the remaining documents
-// are read again. The minute runner may retire paths no later stage needs; never widen a retired
-// group or reuse its values after a transaction. Whoever writes still checks them inside its transaction.
-export function readTogether(store, paths) {
+// A minute can keep its original batch after a successful single-attempt no-op.
+// Writes, retries and errors invalidate it. Writers still read inside their transaction.
+export function readTogether(store, paths, { retainReadOnly = false } = {}) {
   let remaining = [...paths];
   let read = null;
   return {
@@ -446,10 +445,25 @@ export function readTogether(store, paths) {
       return (await values)[paths.indexOf(path)];
     },
     async transaction(run) {
+      let retain = false;
+      let attempts = 0;
       try {
-        return await store.transaction(run);
+        const result = await store.transaction(async (tx) => {
+          attempts++;
+          const outcome = await run(tx);
+          retain =
+            retainReadOnly &&
+            attempts === 1 &&
+            Array.isArray(outcome.writes) &&
+            outcome.writes.length === 0;
+          return outcome;
+        });
+        return result;
+      } catch (error) {
+        retain = false;
+        throw error;
       } finally {
-        read = null;
+        if (!retain) read = null;
       }
     },
   };
