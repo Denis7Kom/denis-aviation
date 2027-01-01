@@ -300,3 +300,34 @@ in this phase. A future reader must not assume the shadow journal is complete. A
 approved migration is required before any existing polling can be removed. Each marked change
 adds one stored write and the direct-client rules may perform additional dependent document reads.
 The feature therefore does not guarantee reduced quota usage until a future consumer is verified.
+
+## Shadow request event reader (phase 2A, issue #669)
+
+The independent scheduled Worker lane is disabled unless `REQUEST_EVENT_SCAN_SHADOW`
+is exactly true (the string), with an explicitly chosen UTC RFC 3339 epoch in
+`REQUEST_EVENT_SCAN_FROM`. Neither setting is configured by this change. The existing
+owner Telegram lane, browser scan, subscriber handling, queue dispatch and flight purchase
+summary are untouched. No delivery waits for the observer.
+
+An enabled observer selects at most 20 journal documents per run in
+`(occurredAt, __name__)` ascending order. The first query starts inclusively at its
+epoch; subsequent queries start strictly after the last exact pair. It preserves the
+raw Firestore timestamp, including fractional seconds, and the complete document name.
+The D1 cursor cannot silently reset to a different configured epoch. A private D1
+outbox stores only the event document name, original timestamp and kind; it is also
+the deduplication receipt. It is not a delivery queue. Each valid page prefix and its
+cursor are written in one D1 batch, conditionally on the previous cursor and unexpired
+lease. An exact replay adds no row; conflicting immutable receipts fail the batch.
+A malformed returned record blocks progress at that record, not beyond it. Errors
+leave already committed prefixes intact and release only the worker's own lease.
+
+The observer reads neither request owners nor message bodies, and logs only aggregate
+counts in the `request_event_shadow` / `request_events` metrics lane. Its off path
+does no additional OAuth, D1, Firestore or metrics work. When explicitly enabled it
+adds one bounded query per eligible run, and D1 storage/writes; this phase does not
+reduce existing read usage. Missing ordered fields cannot be observed by an ordered
+Firestore query. Events which were not written or which become visible behind a
+cursor are not proved absent by a quiet scan. A future complete delivery mode needs
+an approved strict cutover, a settled watermark/overlap and reconciliation strategy,
+late-subscriber bootstrap, shared delivery deduplication and retention. No replay to
+the real queues, cleanup, cutover or notification behaviour change is included.
