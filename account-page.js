@@ -4162,7 +4162,7 @@ ${table}
   // src/account/daily-spin.js
   var copy = {
     ru: {
-      title: "Ежедневный спин",
+      title: "Ежедневная награда",
       description: "Доступно попыток: 1",
       countdown: (h, m) => ["Приходите через ", `${h} ч ${m} мин`, "!"],
       open: "Открыть",
@@ -4179,7 +4179,7 @@ ${table}
       error: "Не удалось получить результат. Повторите запрос."
     },
     en: {
-      title: "Daily Spin",
+      title: "Daily reward",
       description: "Attempts available: 1",
       countdown: (h, m) => ["Come back in ", `${h} h ${m} min`, "!"],
       open: "Open",
@@ -4196,7 +4196,7 @@ ${table}
       error: "Could not get your result. Retry the request."
     },
     it: {
-      title: "Giro giornaliero",
+      title: "Premio giornaliero",
       description: "Tentativi disponibili: 1",
       countdown: (h, m) => ["Torna tra ", `${h} h ${m} min`, "!"],
       open: "Apri",
@@ -4266,6 +4266,7 @@ ${table}
           element2.textContent = text[element2.dataset.spinCopy];
       tick();
       close.setAttribute("aria-label", text.close);
+      cards.setAttribute("aria-label", text.rewards);
       section.hidden = !state;
       open.disabled = !state;
       button2.disabled = active || !attempt && !!state?.result;

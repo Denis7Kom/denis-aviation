@@ -86,7 +86,7 @@
           <div class="daily-spin-card">
             <span class="daily-spin-icon" aria-hidden="true">✦</span>
             <div>
-              <h3 data-spin-copy="title">Ежедневный спин</h3>
+              <h3 data-spin-copy="title">Ежедневная награда</h3>
               <p data-spin-copy="description">Доступно попыток: 1</p>
             </div>
             <button type="button" class="daily-spin-button" data-spin-open data-spin-copy="open">
@@ -96,7 +96,7 @@
           <dialog class="daily-spin-dialog" aria-labelledby="daily-spin-title">
             <header>
               <div>
-                <h2 id="daily-spin-title" data-spin-copy="title">Ежедневный спин</h2>
+                <h2 id="daily-spin-title" data-spin-copy="title">Ежедневная награда</h2>
                 <p data-spin-copy="description">Доступно попыток: 1</p>
               </div>
               <button type="button" class="daily-spin-close" data-spin-close aria-label="Закрыть">
@@ -115,11 +115,15 @@
                 <p class="daily-spin-status" data-spin-status role="status" aria-live="polite"></p>
               </div>
               <div class="daily-reward-column">
-                <h3 data-spin-copy="rewards">Возможные награды</h3>
-                <div data-spin-rewards class="daily-reward-grid"></div>
                 <div class="daily-jackpot">
                   <span data-spin-copy="jackpot">Джекпот</span><strong>500 SM</strong>
                 </div>
+                <div
+                  data-spin-rewards
+                  class="daily-reward-grid"
+                  role="group"
+                  aria-label="Возможные награды"
+                ></div>
               </div>
             </div>
             <footer data-spin-copy="footer">SkyMiles автоматически начисляются на баланс.</footer>
