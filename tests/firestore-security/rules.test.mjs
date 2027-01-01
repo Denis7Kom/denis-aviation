@@ -24,6 +24,8 @@ import {
 
 import { assertLifecyclePolicies } from './lifecycle-rules.mjs';
 import { assertBookingTransactions } from './booking-transactions.mjs';
+import { bookingApi } from '../../booking-service/worker.js';
+import { firestore } from '../../booking-service/firestore.js';
 
 const projectId = 'demo-denis-aviation-rules';
 // Expected permission denials are checked explicitly and need not flood the test output.
@@ -81,7 +83,7 @@ const request = (owner, status = 'new') => ({
   createdAt: Timestamp.fromDate(new Date('2026-01-01T00:00:00Z')),
 });
 
-async function create(ref, data) {
+async function create(ref, data, event) {
   const db = ref.firestore;
   const quota = doc(db, 'requestQuotas', data.owner);
   return runTransaction(db, async (tx) => {
@@ -95,6 +97,7 @@ async function create(ref, data) {
       requestId: ref.id,
     });
     tx.set(ref, data);
+    if (event) tx.set(doc(db, 'requestEvents', event.id), event.data);
   });
 }
 
@@ -510,6 +513,218 @@ try {
   await assertFails(getDoc(doc(alice, 'requestPushDevices', 'private-token')));
   await assertFails(setDoc(doc(alice, 'requestMessageQuotas', 'alice'), { count: 0 }));
   await assertSucceeds(getDoc(path(alice, 'valid')));
+  // Phase 1 shadow records are only evidence, never readable or mutable by clients.
+  await environment.clearFirestore();
+  const configure = (flags) =>
+    environment.withSecurityRulesDisabled((context) =>
+      setDoc(doc(context.firestore(), 'requestService', 'config'), { secureApi: false, ...flags }),
+    );
+  const eventRef = (db, id) => doc(db, 'requestEvents', id);
+  const eventBase = (kind, requestId, fields = {}) => ({
+    version: 1,
+    kind,
+    requestId,
+    occurredAt: serverTimestamp(),
+    ...fields,
+  });
+  const marked = (owner) => ({
+    ...request(owner),
+    createdAt: serverTimestamp(),
+    journalVersion: 1,
+  });
+  const created = (id, fields = {}) => ({
+    id: 'create:' + id,
+    data: eventBase('create', id, fields),
+  });
+  await assertFails(create(path(alice, 'off'), marked('alice'), created('off')));
+  await assertSucceeds(
+    create(path(alice, 'legacy-off'), { ...request('alice'), createdAt: serverTimestamp() }),
+  );
+  await configure({ requestEventShadow: true });
+  await assertFails(create(path(alice, 'no-event'), marked('alice')));
+  await assertFails(create(path(alice, 'wrong-event'), marked('alice'), created('different')));
+  await assertFails(
+    create(
+      path(alice, 'extra-event'),
+      marked('alice'),
+      created('extra-event', { body: 'private' }),
+    ),
+  );
+  await assertFails(
+    create(
+      path(alice, 'wrong-time'),
+      marked('alice'),
+      created('wrong-time', { occurredAt: Timestamp.fromMillis(1) }),
+    ),
+  );
+  await assertFails(create(path(bob, 'forged-owner'), marked('alice'), created('forged-owner')));
+  await assertSucceeds(create(path(alice, 'journalled'), marked('alice'), created('journalled')));
+  await assertSucceeds(
+    create(path(alice, 'legacy-shadow'), { ...request('alice'), createdAt: serverTimestamp() }),
+  );
+  await assertFails(
+    setDoc(eventRef(alice, 'create:legacy-shadow'), eventBase('create', 'legacy-shadow')),
+  );
+  for (const actor of [alice, bob, admin, guest]) {
+    await assertFails(getDoc(eventRef(actor, 'create:journalled')));
+    await assertFails(getDocs(collection(actor, 'requestEvents')));
+    await assertFails(updateDoc(eventRef(actor, 'create:journalled'), { version: 2 }));
+    await assertFails(deleteDoc(eventRef(actor, 'create:journalled')));
+  }
+  const messageBatch = (
+    actor,
+    mid,
+    fields = {},
+    eventFields = {},
+    eid = 'message:journalled:' + mid,
+  ) => {
+    const b = writeBatch(actor);
+    b.set(doc(actor, 'flightRequests', 'journalled', 'messages', mid), {
+      authorUid: actor === alice ? 'alice' : actor === admin ? 'admin' : 'bob',
+      authorRole: actor === admin ? 'admin' : 'client',
+      body: 'test',
+      createdAt: serverTimestamp(),
+      journalVersion: 1,
+      ...fields,
+    });
+    b.set(
+      eventRef(actor, eid),
+      eventBase('message', 'journalled', { messageId: mid, ...eventFields }),
+    );
+    return b.commit();
+  };
+  await assertFails(
+    setDoc(doc(alice, 'flightRequests', 'journalled', 'messages', 'no-event'), {
+      authorUid: 'alice',
+      authorRole: 'client',
+      body: 'test',
+      createdAt: serverTimestamp(),
+      journalVersion: 1,
+    }),
+  );
+  await assertFails(messageBatch(bob, 'cross-account'));
+  await assertFails(messageBatch(alice, 'wrong-author', { authorUid: 'bob' }));
+  await assertFails(messageBatch(alice, 'wrong-link', {}, { messageId: 'other' }));
+  await assertFails(messageBatch(alice, 'duplicate-key', {}, {}, 'create:journalled'));
+  await assertFails(messageBatch(alice, 'extra', {}, { owner: 'alice' }));
+  await assertSucceeds(messageBatch(alice, 'alice-msg'));
+  await assertSucceeds(messageBatch(admin, 'admin-msg'));
+  await assertFails(messageBatch(alice, 'alice-msg'));
+  const statusBatch = (actor, before, after, nonce, fields = {}, eventFields = {}) => {
+    const eid = 'status:journalled:' + nonce;
+    const b = writeBatch(actor);
+    b.update(path(actor, 'journalled'), {
+      status: after,
+      lastStatusEventId: eid,
+      statusChangedAt: serverTimestamp(),
+      ...fields,
+    });
+    b.set(
+      eventRef(actor, eid),
+      eventBase('status', 'journalled', { before, after, ...eventFields }),
+    );
+    return b.commit();
+  };
+  await assertFails(statusBatch(bob, 'new', 'cancelled', 'cross-owner'));
+  await assertFails(statusBatch(alice, 'new', 'confirmed', 'owner-admin'));
+  await assertFails(statusBatch(admin, 'declined', 'review', 'wrong-before'));
+  await assertFails(statusBatch(admin, 'new', 'review', 'bad-fields', { notes: 'changed' }));
+  await assertFails(
+    statusBatch(admin, 'new', 'review', 'bad-time', { statusChangedAt: Timestamp.fromMillis(1) }),
+  );
+  await assertFails(statusBatch(admin, 'new', 'review', 'extra-event', {}, { contact: 'private' }));
+  await assertFails(
+    updateDoc(path(admin, 'journalled'), {
+      status: 'review',
+      lastStatusEventId: 'status:journalled:alone',
+      statusChangedAt: serverTimestamp(),
+    }),
+  );
+  await assertSucceeds(statusBatch(admin, 'new', 'review', 'first'));
+  await assertFails(statusBatch(admin, 'review', 'review', 'noop'));
+  await assertSucceeds(updateDoc(path(admin, 'journalled'), { adminComment: 'legacy comment' }));
+  await configure({ requestEventShadow: false });
+  await assertSucceeds(updateDoc(path(admin, 'journalled'), { status: 'declined' }));
+  await configure({ requestEventShadow: true });
+  await assertFails(updateDoc(path(admin, 'journalled'), { lastStatusEventId: 'tampered' }));
+  await assertSucceeds(statusBatch(admin, 'declined', 'review', 'legacy-resume'));
+  await assertSucceeds(statusBatch(admin, 'review', 'declined', 'second'));
+  await assertFails(statusBatch(admin, 'declined', 'review', 'first'));
+  await assertSucceeds(statusBatch(admin, 'declined', 'review', 'third'));
+  await assertSucceeds(statusBatch(alice, 'review', 'cancelled', 'fourth'));
+  await assertFails(statusBatch(admin, 'cancelled', 'review', 'illegal'));
+  // An old browser can still mutate status without changing the existing pointer.
+  await assertSucceeds(updateDoc(path(admin, 'legacy-shadow'), { status: 'review' }));
+  await configure({ secureApi: true, requestEventShadow: true });
+  await assertFails(
+    create(path(alice, 'secure-bypass'), marked('alice'), created('secure-bypass')),
+  );
+  await assertFails(messageBatch(alice, 'secure-bypass'));
+  // Shadow mode reads are never exposed. Inspect only using the isolated test admin context.
+  await environment.withSecurityRulesDisabled(async (context) => {
+    const db = context.firestore();
+    const events = await getDocs(collection(db, 'requestEvents'));
+    assert.equal(events.size, 8);
+    const source = (await getDoc(path(db, 'journalled'))).data();
+    const last = (await getDoc(eventRef(db, source.lastStatusEventId))).data();
+    assert.ok(last.occurredAt.isEqual(source.statusChangedAt));
+    assert.ok(
+      (await getDoc(eventRef(db, 'create:journalled'))).data().occurredAt.isEqual(source.createdAt),
+    );
+    const msg = (
+      await getDoc(doc(db, 'flightRequests', 'journalled', 'messages', 'alice-msg'))
+    ).data();
+    assert.ok(
+      (await getDoc(eventRef(db, 'message:journalled:alice-msg')))
+        .data()
+        .occurredAt.isEqual(msg.createdAt),
+    );
+  });
+  // Real REST transaction encoder through the staff API; owner IAM writes bypass rules.
+  const staffApi = bookingApi({
+    connect: async () =>
+      firestore({ project: projectId, token: 'owner', endpoint: 'http://' + emulator }),
+    authenticate: async (uid) => ({ uid, owner: uid === 'owner' }),
+    now: () => 1, // The journal must never use this caller-controlled wall clock.
+  });
+  const staffCall = (uid, id, status, shadow) =>
+    staffApi(
+      new Request('https://booking.example/admin/requests', {
+        method: 'POST',
+        headers: { authorization: 'Bearer ' + uid, 'content-type': 'application/json' },
+        body: JSON.stringify({ id, status }),
+      }),
+      shadow ? { REQUEST_EVENT_SHADOW: 'true' } : {},
+    );
+  await environment.withSecurityRulesDisabled(async (context) => {
+    const db = context.firestore();
+    await setDoc(path(db, 'staff-shadow'), request('alice'));
+    await setDoc(path(db, 'staff-off'), request('alice'));
+  });
+  assert.equal((await staffCall('alice', 'staff-shadow', 'review', true)).status, 403);
+  assert.equal((await staffCall('owner', 'staff-shadow', 'review', true)).status, 200);
+  assert.equal((await staffCall('owner', 'staff-shadow', 'review', true)).status, 400);
+  assert.equal((await staffCall('owner', 'staff-off', 'review', false)).status, 200);
+  await environment.withSecurityRulesDisabled(async (context) => {
+    const db = context.firestore();
+    const source = (await getDoc(path(db, 'staff-shadow'))).data();
+    const event = (await getDoc(eventRef(db, source.lastStatusEventId))).data();
+    assert.equal(event.before, 'new');
+    assert.equal(event.after, 'review');
+    assert.equal(event.requestId, 'staff-shadow');
+    assert.equal(event.kind, 'status');
+    assert.equal(event.version, 1);
+    assert.ok(event.occurredAt.isEqual(source.statusChangedAt));
+    assert.ok(event.occurredAt.toMillis() > 1);
+    assert.equal(source.notes, '');
+    const off = (await getDoc(path(db, 'staff-off'))).data();
+    assert.equal(off.status, 'review');
+    assert.equal(off.lastStatusEventId, undefined);
+    assert.equal((await getDocs(collection(db, 'requestEvents'))).size, 9);
+  });
+  console.log(
+    'PASS: request event shadow atomic writes, legacy compatibility, timestamps and immutability',
+  );
   console.log(
     'PASS: Firestore ownership, cancellation, admin identity, validation and denied operations',
   );
