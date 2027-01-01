@@ -83,6 +83,25 @@ async function main() {
   let fetchCalls = 0;
   let now = 100000;
   const clock = () => now;
+  const diagnostics = [];
+  const observed = (
+    env,
+    auth,
+    network,
+    time = clock,
+    emit = (line) => diagnostics.push(JSON.parse(line)),
+  ) =>
+    withReadMetrics(
+      'request_event_shadow',
+      (tracked) => runRequestEventShadow(env, auth, tracked, time),
+      network,
+      emit,
+    );
+  const lastDiagnostic = () => diagnostics.at(-1).shadow;
+  function expectDiagnostic(expected) {
+    for (const [field, value] of Object.entries(expected))
+      assert.deepEqual(lastDiagnostic()[field], value, field);
+  }
   const never = async () => {
     throw new Error('unexpected network or authorization');
   };
@@ -145,12 +164,38 @@ async function main() {
   ];
   const queries = [];
   const fetcher = makeFetch(events, queries);
-  await runRequestEventShadow(flag(d.db), authorize, fetcher, clock);
+  await observed(flag(d.db), authorize, fetcher);
+  expectDiagnostic({
+    outcome: 'committed',
+    queried: 20,
+    validated: 20,
+    committed: 20,
+    inserted: 20,
+    replayed: 0,
+    receiptMetadataUnknown: 0,
+    cursorAdvanced: true,
+    batchOutcome: 'acknowledged',
+  });
+  assert.equal(
+    d.calls(),
+    26,
+    'the first 20-row page uses only the existing 26 prepared statements',
+  );
   assert.equal(outbox(d).length, 20);
   assert.equal(state(d).occurred_at, ts);
   assert.equal(state(d).document_name, prefix + 'create:r18');
   assert.deepEqual(queries[0].startAt, { values: [stamp(epoch)], before: true });
-  await runRequestEventShadow(flag(d.db), authorize, fetcher, clock);
+  await observed(flag(d.db), authorize, fetcher);
+  expectDiagnostic({
+    outcome: 'committed',
+    queried: 5,
+    validated: 5,
+    committed: 5,
+    inserted: 5,
+    replayed: 0,
+    cursorAdvanced: true,
+  });
+  assert.equal(d.calls(), 35);
   assert.equal(outbox(d).length, 25);
   assert.equal(state(d).occurred_at, nextTs);
   assert.equal(state(d).document_name, prefix + 'status:r00:s1');
@@ -158,21 +203,50 @@ async function main() {
     values: [stamp(ts), { referenceValue: prefix + 'create:r18' }],
     before: false,
   });
-  await runRequestEventShadow(flag(d.db), authorize, fetcher, clock);
+  await observed(flag(d.db), authorize, fetcher);
+  expectDiagnostic({
+    outcome: 'empty',
+    queried: 0,
+    validated: 0,
+    committed: 0,
+    inserted: 0,
+    replayed: 0,
+    receiptMetadataUnknown: 0,
+    cursorAdvanced: false,
+    batchOutcome: 'not_attempted',
+  });
+  assert.equal(d.calls(), 38, 'an empty scan does not issue extra diagnostic SQL');
   assert.equal(outbox(d).length, 25);
   assert.equal(state(d).document_name, prefix + 'status:r00:s1');
   assert.deepEqual(old(d), previous);
-  await assert.rejects(
-    runRequestEventShadow(flag(d.db, ts), never, never, clock),
-    /epoch cannot change/,
-  );
+  await assert.rejects(observed(flag(d.db, ts), never, never), /epoch cannot change/);
+  expectDiagnostic({
+    outcome: 'epoch_mismatch',
+    queried: null,
+    queryAttempted: false,
+    committed: 0,
+  });
   assert.equal(state(d).epoch, epoch);
   // A replay of already observed names never makes a second receipt, even across a page boundary.
   d.sqlite
     .prepare("UPDATE request_event_shadow_scan SET occurred_at = ?, document_name = ''")
     .run(epoch);
-  await runRequestEventShadow(flag(d.db), authorize, fetcher, clock);
-  await runRequestEventShadow(flag(d.db), authorize, fetcher, clock);
+  await observed(flag(d.db), authorize, fetcher);
+  expectDiagnostic({
+    outcome: 'committed',
+    committed: 20,
+    inserted: 0,
+    replayed: 20,
+    cursorAdvanced: true,
+  });
+  await observed(flag(d.db), authorize, fetcher);
+  expectDiagnostic({
+    outcome: 'committed',
+    committed: 5,
+    inserted: 0,
+    replayed: 5,
+    cursorAdvanced: true,
+  });
   assert.equal(outbox(d).length, 25);
   assert.equal(state(d).document_name, prefix + 'status:r00:s1');
   // Schema reference must match the runtime table definition (compare SQLite parsed table metadata).
@@ -204,10 +278,18 @@ async function main() {
     "CREATE TRIGGER fail_second BEFORE INSERT ON request_event_shadow_outbox WHEN NEW.event_name LIKE '%:second' BEGIN SELECT RAISE(ABORT, 'fixture failure'); END",
   );
   const pair = makeFetch([event('first'), event('second')]);
-  await assert.rejects(
-    runRequestEventShadow(flag(fail.db), authorize, pair, clock),
-    /fixture failure/,
-  );
+  await assert.rejects(observed(flag(fail.db), authorize, pair), /fixture failure/);
+  expectDiagnostic({
+    outcome: 'batch_failed',
+    queried: 2,
+    validated: 2,
+    committed: null,
+    inserted: null,
+    replayed: null,
+    receiptMetadataUnknown: null,
+    cursorAdvanced: null,
+    batchOutcome: 'failed_or_unacknowledged',
+  });
   assert.equal(outbox(fail).length, 0);
   assert.equal(state(fail).occurred_at, epoch);
   assert.equal(state(fail).document_name, '');
@@ -253,6 +335,20 @@ async function main() {
   assert.equal(logs[0].lane, 'request_event_shadow');
   assert.equal(logs[0].status, 'failed');
   assert.equal(logs[0].byCategory.request_events.returnedDocuments, 3);
+  assert.deepEqual(logs[0].shadow, {
+    outcome: 'malformed_prefix',
+    queryAttempted: true,
+    queried: 3,
+    validated: 1,
+    committed: 1,
+    inserted: 1,
+    replayed: 0,
+    receiptMetadataUnknown: 0,
+    cursorAdvanced: true,
+    batchOutcome: 'acknowledged',
+    malformed: true,
+    releaseFailed: false,
+  });
   assert.doesNotMatch(JSON.stringify(logs), /requestEvents\/|private body|aaa|zzz/);
   assert.doesNotMatch(JSON.stringify(outbox(malformed)), /private body|owner|body|uid/);
   await runRequestEventShadow(
@@ -287,21 +383,25 @@ async function main() {
     const wrong = event('wrong');
     mutate(wrong);
     await assert.rejects(
-      runRequestEventShadow(
-        flag(caseDb.db),
-        authorize,
-        async () => Response.json([wrong, last]),
-        clock,
-      ),
+      observed(flag(caseDb.db), authorize, async () => Response.json([wrong, last]), clock),
       /Malformed request event/,
     );
+    expectDiagnostic({
+      outcome: 'malformed_first',
+      queried: 2,
+      validated: 0,
+      committed: 0,
+      cursorAdvanced: false,
+      malformed: true,
+      batchOutcome: 'not_attempted',
+    });
     assert.equal(outbox(caseDb).length, 0);
     assert.equal(state(caseDb).document_name, '');
     caseDb.sqlite.close();
   }
   // Firestore transport failure does not alter cursor or receipts.
   await assert.rejects(
-    runRequestEventShadow(
+    observed(
       flag(fail.db),
       authorize,
       async () => new Response('private response', { status: 503 }),
@@ -311,6 +411,46 @@ async function main() {
   );
   assert.equal(state(fail).document_name, prefix + 'create:second');
   assert.equal(outbox(fail).length, 2);
+
+  expectDiagnostic({
+    outcome: 'query_failed',
+    queried: null,
+    queryAttempted: true,
+    committed: 0,
+    cursorAdvanced: false,
+  });
+
+  await assert.rejects(
+    observed(
+      flag(fail.db),
+      async () => {
+        throw new Error('private auth failure');
+      },
+      never,
+    ),
+    /auth failure/,
+  );
+  expectDiagnostic({
+    outcome: 'authorize_failed',
+    queried: null,
+    queryAttempted: false,
+    committed: 0,
+    cursorAdvanced: false,
+  });
+  assert.equal(state(fail).lock_id, null);
+  const schemaFailure = database();
+  schemaFailure.db.batch = async () => {
+    throw new Error('private schema failure');
+  };
+  await assert.rejects(observed(flag(schemaFailure.db), never, never), /schema failure/);
+  expectDiagnostic({
+    outcome: 'schema_failed',
+    queried: null,
+    queryAttempted: false,
+    committed: 0,
+    cursorAdvanced: false,
+  });
+  schemaFailure.sqlite.close();
 
   // Concurrent cron: second invocation while first holds the lease cannot issue a query.
   // When lease expires, the successor wins, and stale previous batch changes neither table.
@@ -322,7 +462,7 @@ async function main() {
   const waiting = new Promise((resolve) => {
     entered = resolve;
   });
-  const slow = runRequestEventShadow(
+  const slow = observed(
     flag(race.db),
     authorize,
     async () => {
@@ -333,7 +473,14 @@ async function main() {
     clock,
   );
   await waiting;
-  await runRequestEventShadow(flag(race.db), never, never, clock);
+  await observed(flag(race.db), never, never);
+  expectDiagnostic({
+    outcome: 'lease_contended',
+    queried: null,
+    queryAttempted: false,
+    committed: 0,
+    cursorAdvanced: false,
+  });
   now += 121000;
   await runRequestEventShadow(
     flag(race.db),
@@ -343,6 +490,16 @@ async function main() {
   );
   unblock();
   await assert.rejects(slow, /lease lost/);
+  expectDiagnostic({
+    outcome: 'lease_lost',
+    queried: 1,
+    validated: 1,
+    committed: 0,
+    inserted: 0,
+    replayed: 0,
+    cursorAdvanced: false,
+    batchOutcome: 'guard_rejected',
+  });
   assert.equal(outbox(race).length, 1);
   assert.equal(state(race).document_name, prefix + 'create:winner');
   assert.equal(state(race).lock_id, null);
@@ -350,7 +507,7 @@ async function main() {
   const cas = database();
   const changed = prefix + 'create:changed';
   await assert.rejects(
-    runRequestEventShadow(
+    observed(
       flag(cas.db),
       authorize,
       async () => {
@@ -365,6 +522,80 @@ async function main() {
   );
   assert.equal(outbox(cas).length, 0);
   assert.equal(state(cas).document_name, changed);
+  expectDiagnostic({ outcome: 'lease_lost', committed: 0, cursorAdvanced: false });
+  // Missing per-receipt metadata cannot be labelled replay. Missing cursor acknowledgement
+  // is ambiguous even if SQLite in fact committed; the metric must not assert rollback.
+  const unknown = database();
+  await observed(flag(unknown.db), authorize, makeFetch([]));
+  const realBatch = unknown.db.batch.bind(unknown.db);
+  unknown.db.batch = async (statements) => {
+    const result = await realBatch(statements);
+    return result.map((row, i) => (i === 0 ? {} : row));
+  };
+  await observed(flag(unknown.db), authorize, makeFetch([event('unknown')]));
+  expectDiagnostic({
+    outcome: 'committed',
+    committed: 1,
+    inserted: 0,
+    replayed: 0,
+    receiptMetadataUnknown: 1,
+    cursorAdvanced: true,
+  });
+  assert.equal(outbox(unknown).length, 1);
+  unknown.db.batch = async (statements) => {
+    const result = await realBatch(statements);
+    return result.map((row, i) => (i === result.length - 1 ? {} : row));
+  };
+  await assert.rejects(
+    observed(flag(unknown.db), authorize, makeFetch([event('unknown-next', nextTs)])),
+    /lease lost/,
+  );
+  expectDiagnostic({
+    outcome: 'batch_unacknowledged',
+    validated: 1,
+    committed: null,
+    inserted: null,
+    replayed: null,
+    receiptMetadataUnknown: null,
+    cursorAdvanced: null,
+    batchOutcome: 'metadata_unavailable',
+  });
+  assert.equal(outbox(unknown).length, 2, 'missing acknowledgement does not imply rollback');
+  unknown.db.batch = realBatch;
+  // A logger failure never changes actual scan progress.
+  await observed(flag(unknown.db), authorize, makeFetch([event('zz', nextTs)]), clock, () => {
+    throw new Error('private log failure');
+  });
+  assert.equal(outbox(unknown).length, 3);
+  // A failure releasing the lock is reported separately from the already committed receipt.
+  const prepare = unknown.db.prepare.bind(unknown.db);
+  unknown.db.prepare = (sql) => {
+    if (sql.includes('SET lock_id = NULL'))
+      return {
+        bind: () => ({
+          run: async () => {
+            throw new Error('private release failure');
+          },
+        }),
+      };
+    return prepare(sql);
+  };
+  await assert.rejects(
+    observed(flag(unknown.db), authorize, makeFetch([event('zzz', nextTs)])),
+    /release failure/,
+  );
+  expectDiagnostic({
+    outcome: 'committed',
+    committed: 1,
+    inserted: 1,
+    cursorAdvanced: true,
+    releaseFailed: true,
+  });
+  assert.equal(outbox(unknown).length, 4);
+  assert.doesNotMatch(
+    JSON.stringify(diagnostics),
+    /requestEvents\/|private|2030-|old-stale|winner|unknown-next|synthetic-token/,
+  );
 
   // Worker scheduled entry: disabled means exactly the original notification_scan lane.
   // Enabled but misconfigured fails independently; old lane still resolves, no extra DB.
@@ -391,6 +622,7 @@ async function main() {
       telemetry.map(({ lane }) => lane),
       ['notification_scan'],
     );
+    assert.equal(telemetry[0].shadow, undefined);
     tasks.length = 0;
     telemetry.length = 0;
     await worker.scheduled(
@@ -406,6 +638,14 @@ async function main() {
     assert.equal(tasks.length, 2);
     await Promise.all(tasks);
     assert.equal(telemetry.find(({ lane }) => lane === 'request_event_shadow').status, 'failed');
+    assert.equal(
+      telemetry.find(({ lane }) => lane === 'request_event_shadow').shadow.outcome,
+      'epoch_invalid',
+    );
+    assert.equal(
+      telemetry.find(({ lane }) => lane === 'request_event_shadow').shadow.queried,
+      null,
+    );
     assert.equal(telemetry.find(({ lane }) => lane === 'notification_scan').status, 'completed');
     // Valid shadow flag through the real scheduled OAuth and Firestore entry point,
     // with an ephemeral synthetic key and a fake network; no live service contacted.
@@ -455,15 +695,34 @@ async function main() {
       1,
     );
     assert.equal(telemetry.find(({ lane }) => lane === 'notification_scan').total.attempts, 0);
+    assert.deepEqual(telemetry.find(({ lane }) => lane === 'request_event_shadow').shadow, {
+      outcome: 'committed',
+      queryAttempted: true,
+      queried: 1,
+      validated: 1,
+      committed: 1,
+      inserted: 1,
+      replayed: 0,
+      receiptMetadataUnknown: 0,
+      cursorAdvanced: true,
+      batchOutcome: 'acknowledged',
+      malformed: false,
+      releaseFailed: false,
+    });
+    assert.equal(telemetry.find(({ lane }) => lane === 'notification_scan').shadow, undefined);
+    assert.doesNotMatch(
+      JSON.stringify(telemetry),
+      /requestEvents\/|fixture@example|2030-|synthetic-token/,
+    );
     scheduledDb.sqlite.close();
   } finally {
     global.fetch = initialFetch;
     console.info = initialInfo;
   }
-  for (const fixture of [d, fail, malformed, race, cas]) fixture.sqlite.close();
+  for (const fixture of [d, fail, malformed, race, cas, unknown]) fixture.sqlite.close();
   assert.ok(fetchCalls > 0);
   console.log(
-    'PASS: independent shadow event scan, exact cursor, real SQLite atomicity, replay, lease/CAS, malformed prefix and off mode',
+    'PASS: independent shadow event scan, exact cursor, real SQLite atomicity, replay, lease/CAS, malformed prefix, off mode and aggregate commit diagnostics',
   );
 }
 main().catch((error) => {
