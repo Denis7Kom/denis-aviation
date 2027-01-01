@@ -395,6 +395,7 @@ All tracked Markdown files in the audited tree are indexed below. Historical rec
 | `docs/meetings/TESTING_REVIEW.md`             | Historical snapshot / proposal; preserve date      |
 | `docs/mockups/README.md`                      | Historical snapshot / proposal; preserve date      |
 | `docs/request-service-deployment.md`          | Current/reference; verify against current baseline |
+| `docs/firestore-reads-692.md`                 | Notification scan read budget                      |
 | `docs/requests-and-notifications.md`          | Current/reference; verify against current baseline |
 | `docs/security-review.md`                     | Historical snapshot / proposal; preserve date      |
 | `docs/test/README.md`                         | Current/reference; verify against current baseline |
