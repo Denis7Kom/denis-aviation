@@ -4,6 +4,10 @@ Approved design for DA-FR-107–115, DA-FR-160 and DA-FR-192. The shared economy
 
 See the [economy contract](SKYCLUB_ECONOMY.md) for SkyMiles, XP, levels and tariffs.
 
+## Public presentation
+
+The public club guide describes SkyClub 2.0, with its seven statuses and uncapped levels. A signed-in account follows the actual API contract: legacy responses show the original hour-based points and tiers. The aircraft catalogue describes geometry, capacity and seat attributes only; it has no flight-specific quote. The booking map retains legacy prices when redemption is off, and displays SkyMiles when a trusted planned duration is supplied. Regression: `tests/club-current-tier.cjs`, `tests/seat-map.cjs` and the isolated browser fixture (DA-FR-142, DA-FR-160 and DA-FR-299).
+
 ## Rollout
 
 - The default Worker configuration has all SkyClub 2.0 features off. Enable `SKYCLUB_V2_ACCRUAL` to initialize eligible accounts and record new awards. Enable `SKYCLUB_V2_UI` for Wallet, progress and the opt-in ranking. Enable `SKYCLUB_V2_SETTLEMENT` before `SKYCLUB_V2_REDEMPTION` so held miles can be captured from flight evidence. The flags accept the string `true`.

@@ -331,39 +331,37 @@ function markCurrentTier(tier) {
   }
 }
 
-const initialClub = new WeakMap();
 let awardAccount = '';
 let seenAward = '';
 
-function renderClub(wallet) {
+function renderClub(wallet, legacy = false) {
   const block = document.querySelector?.('#club');
   if (!block) return;
   const line = block.querySelector('[data-club-next]');
   const note = block.querySelector('.club-note');
   const steps = [...block.querySelectorAll('.club-podium li')];
-  if (!initialClub.has(block))
-    initialClub.set(block, {
-      note: note.textContent,
-      steps: steps.map((step) => [
-        step.querySelector('b').textContent,
-        step.querySelector('span').textContent,
-      ]),
-    });
-  const original = initialClub.get(block);
+  const locale = language();
+  const legacyNotes = {
+    ru: 'Каждый час в небе приносит 100 SkyClub Points.',
+    en: 'Every hour in the sky brings 100 SkyClub Points.',
+    it: 'Ogni ora in cielo vale 100 SkyClub Points.',
+  };
+  const points = { ru: 'баллов', en: 'points', it: 'punti' };
+  const format = new Intl.NumberFormat(locale);
   steps.forEach((step, index) => {
     const title = step.querySelector('b');
     const range = step.querySelector('span');
     const status = skyclubStatuses[index];
     const end = skyclubStatuses[index + 1]?.firstLevel;
-    title.textContent = wallet ? status.status : original.steps[index][0];
-    range.textContent = wallet
-      ? `LVL ${status.firstLevel}${end ? '–' + (end - 1) : '+'} · ${status.discountPercent}%`
-      : original.steps[index][1];
+    title.textContent = legacy && status.status === 'Legend' ? 'Elite' : status.status;
+    range.textContent = legacy
+      ? format.format(Number(range.dataset.legacyPoints)) + ' ' + points[locale]
+      : `LVL ${status.firstLevel}${end ? '–' + (end - 1) : '+'} · ${status.discountPercent}%`;
   });
-  note.textContent = wallet ? skyclubWords[language()].points : original.note;
+  note.textContent = legacy ? legacyNotes[locale] : skyclubWords[locale].points;
   if (wallet) {
     line.hidden = false;
-    line.textContent = `${wallet.status} · LVL ${wallet.level} · ${skyclubWords[language()].discount} ${wallet.discountPercent}%`;
+    line.textContent = `${wallet.status} · LVL ${wallet.level} · ${skyclubWords[locale].discount} ${wallet.discountPercent}%`;
   }
 }
 
@@ -448,7 +446,7 @@ function render(data) {
   lastData = data;
   showPrivate(true);
   markNextTier(data.summary);
-  if (data.skyclub) renderClub(data.skyclub);
+  renderClub(data.skyclub, !data.skyclub);
   const tier = data.skyclub?.status ?? data.summary.tier;
   markCurrentTier(tier);
   root.querySelector('[data-account-nickname]').textContent = passengerName(data) || 'SkyClub';
@@ -956,11 +954,9 @@ async function start() {
     cabinetTop.hidden = !current;
     tierLine.textContent = '';
     if (ticketActions) ticketActions.hidden = true;
-    if (awardAccount) {
-      awardAccount = '';
-      renderClub(null);
-      root.querySelector('.skyclub-account-controls')?.remove();
-    }
+    awardAccount = '';
+    renderClub(null);
+    root.querySelector('.skyclub-account-controls')?.remove();
     markCurrentTier(null);
     markNextTier(null);
     root.querySelector('[data-account-statistics]').replaceChildren();

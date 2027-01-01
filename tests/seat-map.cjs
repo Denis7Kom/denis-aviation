@@ -193,6 +193,10 @@ const { readFileSync } = require('node:fs');
     assert.equal(new Set(row.map((seat) => seatFacts(seat, locale).price)).size, 1);
     assert.equal(new Set(row.map(fare)).size, 1);
     assert.doesNotMatch(seatLegend(a321, locale).at(-1).about, /окна|window|finestrino/);
+    for (const { about, price } of seatLegend(a321, locale, true)) {
+      assert.equal(price, '');
+      assert.doesNotMatch(about, /[%×,]/, 'catalogue describes capacity, not legacy fares');
+    }
   }
   assert.equal(seatFacts(findSeat(a321, '22B'), 'ru').price, 'обычная цена');
   assert.equal(seatFacts(findSeat(a321, '1B'), 'en').price, '×3 against the ordinary price');
