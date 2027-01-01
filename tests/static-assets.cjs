@@ -64,6 +64,7 @@ function checkResource(url, base = site) {
       scriptNames,
       [
         ...(html.includes('id="legacy-links"') ? ['legacy-navigation.js'] : []),
+        'airport-place-labels.js',
         'page-shell.js',
         'glass.js',
         'site-guide.js',
