@@ -90,3 +90,8 @@ This is a low-cost diagnostic estimate, not the actual Firebase bill: index-entr
 missing or failed requests and other project clients are not represented in the estimate.
 Compare the aggregate with the Firebase usage/billing dashboard before changing query behavior.
 The 5-minute cron, cursor, 30-minute summary window, retry and delivery behavior are unchanged.
+
+When the owner Telegram chat is the only active destination, the shared scan skips the recent and
+rotating request queries and their message checks. Its saved rotation cursor is left unchanged, so
+when a subscriber joins, the next normal cron resumes from that cursor. Flight and purchase-summary
+scans, flight notices, queue delivery, and the independent owner request cursor still run normally.
