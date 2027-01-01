@@ -706,14 +706,32 @@ export function bookingApi({
         if (skyclubUI) {
           const store = await connect(env);
           return response(
-            await skyclubRanking(store, searchParams, now(), async () => {
-              if (!rankingCandidates || now() - rankingCandidates.at >= 60_000)
-                rankingCandidates = {
-                  entries: await store.listDocuments('publicPassengers'),
-                  at: now(),
-                };
-              return rankingCandidates.entries;
-            }),
+            await skyclubRanking(
+              store,
+              searchParams,
+              now(),
+              async () => {
+                if (!rankingCandidates || now() - rankingCandidates.at >= 60_000)
+                  rankingCandidates = {
+                    entries: await store.listDocuments('publicPassengers'),
+                    weeks: new Map(),
+                    at: now(),
+                  };
+                return rankingCandidates.entries;
+              },
+              async (key, load) => {
+                const cache = rankingCandidates?.weeks;
+                if (!cache) return load();
+                if (!cache.has(key)) {
+                  const pending = load().catch((error) => {
+                    cache.delete(key);
+                    throw error;
+                  });
+                  cache.set(key, pending);
+                }
+                return cache.get(key);
+              },
+            ),
           );
         }
         if (board && now() - board.at < 60_000) return response(board.value);

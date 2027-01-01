@@ -18,7 +18,7 @@ import {
 } from './ticket-motion.js';
 import { ticketFinish, ticketView } from './ticket-view.js';
 import { CABIN_DETAIL_POLICY, POLICY_VERSION } from '../data/policy-version.js';
-import { skyclubPoints } from '../data/skyclub-points.js';
+import { createRankingView } from './ranking-view.js';
 import { skyclubWords } from '../data/skyclub-words.js';
 
 const labels = {
@@ -206,7 +206,7 @@ let skyclubMinutes = 0;
 let topVersion = 0;
 let topPeriod = 'all';
 let topMetric = 'hours';
-let topCard = -1;
+let topPeriods = ['all', 'month'];
 let topRequest = 0;
 let discount = 100;
 let pending = null;
@@ -370,138 +370,22 @@ function renderJourney(activeTicket) {
   );
 }
 
-// Pilot wings for one step of the podium; the metal comes from the style of the step.
-function wings(place) {
-  const badge = node('span', '', 'podium-wings');
-  badge.setAttribute('aria-hidden', 'true');
-  const wing =
-    '<path d="M100 27C118 15 140 11 158 13 150 25 126 32 102 35Z"/>' +
-    '<path d="M103 38C120 36 134 32 148 28 140 40 122 46 102 47Z"/>' +
-    '<path d="M101 50C113 50 124 47 134 43 127 54 113 59 97 58Z"/>';
-  badge.innerHTML =
-    `<svg viewBox="0 0 160 76"><defs><linearGradient id="podium-metal-${place}" x2="0" y2="1">` +
-    '<stop class="metal-high"/><stop class="metal-mid" offset=".5"/>' +
-    '<stop class="metal-low" offset="1"/></linearGradient></defs>' +
-    `<g fill="url(#podium-metal-${place})">${wing}<g transform="matrix(-1 0 0 1 160 0)">${wing}</g>` +
-    '<circle cx="80" cy="38" r="27"/></g><circle class="podium-ring" cx="80" cy="38" r="21"/>' +
-    '<path class="podium-star" d="M80 22l4.7 10.1 11 1.3-8.1 7.5 2.2 10.9-9.8-5.5-9.8 5.5 ' +
-    '2.2-10.9-8.1-7.5 11-1.3z"/></svg>';
-  return badge;
-}
+const rankingView = createRankingView(topNode, async (name, value) => {
+  if (name === 'period') topPeriod = value;
+  if (name === 'metric') topMetric = value;
+  return loadTop();
+});
 
-// The podium is drawn again only when its content changes, so its light runs once.
-let drawnTop = '';
 function renderTop() {
-  const drawn = JSON.stringify([top, locale(), topVersion, topPeriod, topMetric, topCard]);
-  if (drawn === drawnTop) return;
-  drawnTop = drawn;
-  topNode.hidden = !top;
-  if (!top) {
-    topNode.replaceChildren();
-    return;
-  }
-  const text = copy();
-  const hours = new Intl.NumberFormat(locale(), { maximumFractionDigits: 1 });
-  const rows = node('ol', '', 'podium');
-  for (let place = 1; place <= 3; place++) {
-    const item = top[place - 1];
-    const row = node('li');
-    row.dataset.place = place;
-    const holder = node('div', '', 'podium-holder');
-    if (item && topVersion === 2 && !item.legacy) {
-      const current = topCard === place;
-      const name = node('button', item.nickname + ' · LVL ' + item.level, 'button text');
-      name.type = 'button';
-      name.setAttribute('aria-expanded', String(current));
-      name.addEventListener('click', () => {
-        topCard = current ? -1 : place;
-        renderTop();
-        topNode.querySelector(`.podium li[data-place="${place}"] button`)?.focus();
-      });
-      const value =
-        topMetric === 'hours'
-          ? item.durationMs / 3_600_000
-          : topMetric === 'xp'
-            ? item.xp
-            : item.completedFlights;
-      holder.append(
-        name,
-        node('span', item.tier),
-        node('strong', hours.format(value)),
-        node('small', skyclubWords[locale()][topMetric]),
-      );
-    } else if (item && topVersion === 2)
-      holder.append(
-        node('b', item.nickname),
-        node('span', item.tier),
-        node('strong', hours.format(item.durationMs / 3_600_000) + ' ' + text.hoursUnit),
-        node(
-          'small',
-          { ru: 'Исторический топ', en: 'Historical ranking', it: 'Classifica storica' }[locale()],
-        ),
-      );
-    else if (item)
-      holder.append(
-        node('b', item.nickname),
-        node('span', item.tier),
-        node('strong', hours.format(skyclubPoints(item.durationMs))),
-        node(
-          'small',
-          'SkyClub Points · ' + hours.format(item.durationMs / 3600_000) + ' ' + text.hoursUnit,
-        ),
-      );
-    else {
-      row.dataset.free = '';
-      holder.append(node('b', text.topFree));
-    }
-    // The list itself tells the place to a screen reader.
-    const block = node('span', String(place), 'podium-step');
-    block.setAttribute('aria-hidden', 'true');
-    row.append(wings(place), holder, block);
-    rows.append(row);
-  }
-  const heading = node('h3', text.topPassengers);
-  if (topVersion !== 2) {
-    topNode.replaceChildren(heading, node('p', text.topLead, 'podium-lead'), rows);
-    return;
-  }
-  const words = skyclubWords[locale()];
-  const filters = node('div', '', 'skyclub-filters');
-  const filter = (name, choices, selected, selectValue) => {
-    const label = node('label', words[name]);
-    const input = node('select');
-    input.name = name;
-    for (const id of choices) {
-      const option = node('option', words[id]);
-      option.value = id;
-      option.selected = id === selected;
-      input.append(option);
-    }
-    input.addEventListener('change', () => {
-      selectValue(input.value);
-      topCard = -1;
-      loadTop().then(() => topNode.querySelector(`select[name="${name}"]`)?.focus());
-    });
-    label.append(input);
-    return label;
-  };
-  filters.append(
-    filter('period', ['all', 'month', 'year'], topPeriod, (value) => (topPeriod = value)),
-    filter('metric', ['hours', 'flights', 'xp'], topMetric, (value) => (topMetric = value)),
-  );
-  topNode.replaceChildren(heading, filters, rows);
-  const item = top[topCard - 1];
-  if (item && !item.legacy) {
-    const card = node('article', '', 'now-card skyclub-card');
-    card.append(
-      node('h4', item.nickname + ' · LVL ' + item.level),
-      node(
-        'p',
-        `${item.tier} · ${words.hours} ${hours.format(item.durationMs / 3_600_000)} · ${words.flights} ${item.completedFlights}`,
-      ),
-    );
-    topNode.append(card);
-  }
+  rankingView.show({
+    passengers: top,
+    language: locale(),
+    version: topVersion,
+    period: topPeriod,
+    metric: topMetric,
+    periods: topPeriods,
+    labels: copy(),
+  });
 }
 
 async function loadTop() {
@@ -510,14 +394,16 @@ async function loadTop() {
     const query =
       topVersion === 2 ? '?' + new URLSearchParams({ period: topPeriod, metric: topMetric }) : '';
     const data = await api('/leaderboard' + query, undefined, null);
-    if (request !== topRequest) return;
+    if (request !== topRequest) return false;
     topVersion = data.version ?? 0;
+    topPeriods = Array.isArray(data.periods) ? data.periods : ['all', 'month'];
     top = Array.isArray(data?.passengers) ? data.passengers : null;
   } catch {
-    if (request !== topRequest) return;
+    if (request !== topRequest) return false;
     top = null;
   }
   render();
+  return true;
 }
 
 function expandTicket(from) {
