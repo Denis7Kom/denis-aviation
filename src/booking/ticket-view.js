@@ -1,3 +1,4 @@
+import { effectiveSkyMilesDiscount } from './display-price.js';
 import { skyclubWords } from '../data/skyclub-words.js';
 import { aircraftName } from '../data/aircraft-types.js';
 import { departureGate } from '../flight-lifecycle/gate.js';
@@ -91,7 +92,7 @@ export function fareRows(pricing, language) {
     const price = pricing.skyclubPrice;
     const words = skyclubWords[language];
     return [
-      [words.discount, price.discountPercent + '%'],
+      [words.discount, effectiveSkyMilesDiscount(price) + '%'],
       [text.total, price.sm + ' SM'],
     ];
   }

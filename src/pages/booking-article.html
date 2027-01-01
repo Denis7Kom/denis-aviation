@@ -121,7 +121,12 @@
         </p>
         <p>
           <span data-en="Total due" data-it="Totale">К оплате</span>
-          <b><span data-ticket-field="total"></span> <s data-ticket-field="fare" hidden></s></b>
+          <b>
+            <span data-ticket-field="total"></span>
+            <s data-ticket-field="fare" hidden></s>
+            <span class="sky-discount" data-ticket-field="discount" hidden></span>
+          </b>
+          <small class="sky-price-note" data-ticket-field="price-note" role="status" hidden></small>
         </p>
       </div>
       <div class="air-ticket-code" data-ticket-field="bars"></div>

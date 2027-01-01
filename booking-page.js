@@ -3674,12 +3674,35 @@ ${table}
     };
   }
 
+  // src/booking/display-price.js
+  function displaySkyMiles(price2) {
+    const base = Math.round(price2.baseSm);
+    const total = Math.round(price2.sm);
+    return { base: base + " SM", total: total + " SM", showBase: base !== total };
+  }
+  var effectiveSkyMilesDiscount = (price2) => price2.effectiveDiscountPercent ?? Math.min(100, (price2.discountPercent ?? 0) + (price2.adminDiscountPercent ?? 0));
+  function draftSkyMiles({ price: price2, seat: seat2, minutes, statusDiscount, adminDiscount }) {
+    const value = price2 ?? (seat2 && minutes ? skyclubSeatPrice(seat2, minutes, statusDiscount, adminDiscount) : null);
+    if (!value) return null;
+    const displayed = displaySkyMiles(value);
+    const percent = effectiveSkyMilesDiscount(value);
+    return {
+      ...displayed,
+      discount: displayed.showBase && percent > 0 ? "−" + percent + "%" : "",
+      estimated: !price2
+    };
+  }
+
   // src/data/skyclub-words.js
   var skyclubWords = {
     ru: {
       available: "Доступно",
       reserved: "В резерве",
       price: "Стоимость",
+      guestQuote: "Скидка за статус — после входа.",
+      confirmingQuote: "Уточняем стоимость…",
+      unavailableQuote: "Не удалось уточнить стоимость.",
+      retryQuote: "Повторить расчёт",
       discount: "Скидка",
       reserve: "Забронировать",
       refund: "До вылета можно вернуть весь резерв.",
@@ -3709,6 +3732,10 @@ ${table}
       available: "Available",
       reserved: "Reserved",
       price: "Price",
+      guestQuote: "Status discount after sign-in.",
+      confirmingQuote: "Checking the price…",
+      unavailableQuote: "Could not confirm the price.",
+      retryQuote: "Retry price",
       discount: "Discount",
       reserve: "Reserve",
       refund: "Cancel before takeoff to get the full reserve back.",
@@ -3738,6 +3765,10 @@ ${table}
       available: "Disponibili",
       reserved: "In riserva",
       price: "Prezzo",
+      guestQuote: "Sconto per status dopo l’accesso.",
+      confirmingQuote: "Verifica del prezzo…",
+      unavailableQuote: "Impossibile confermare il prezzo.",
+      retryQuote: "Ricalcola il prezzo",
       discount: "Sconto",
       reserve: "Prenota",
       refund: "Annulla prima del decollo per recuperare tutta la riserva.",
@@ -3923,7 +3954,7 @@ ${table}
       const price2 = pricing.skyclubPrice;
       const words2 = skyclubWords[language];
       return [
-        [words2.discount, price2.discountPercent + "%"],
+        [words2.discount, effectiveSkyMilesDiscount(price2) + "%"],
         [text.total, price2.sm + " SM"]
       ];
     }
@@ -4464,13 +4495,6 @@ ${table}
       [...root2.querySelectorAll("button")].find((button) => button.dataset.flight === focused)?.focus();
   }
 
-  // src/booking/display-price.js
-  function displaySkyMiles(price2) {
-    const base = Math.round(price2.baseSm);
-    const total = Math.round(price2.sm);
-    return { base: base + " SM", total: total + " SM", showBase: base !== total };
-  }
-
   // src/booking/main.js
   var labels4 = {
     ru: {
@@ -4653,6 +4677,7 @@ ${table}
   var journey = wanted ? [wanted, ...(new URLSearchParams(location.search).get("onward") ?? "").split(",")].filter(isFlight).slice(0, 3) : [];
   var taken = /* @__PURE__ */ new Map();
   var fare = null;
+  var quoteFailed = false;
   var skyclubMinutes = 0;
   var skyclubStatusDiscount = 0;
   var skyclubAdminDiscount = 0;
@@ -4954,22 +4979,34 @@ ${table}
       milesNote.hidden = !insufficient;
       milesNote.textContent = insufficient ? words2.insufficient : "";
     }
-    const displayed = price2 ? displaySkyMiles(price2) : null;
+    const displayed = draftSkyMiles({
+      price: price2,
+      seat,
+      minutes: skyclubMinutes,
+      statusDiscount: skyclubStatusDiscount,
+      adminDiscount: skyclubAdminDiscount
+    });
     const priceLabel = field2("total").parentElement.previousElementSibling;
     if (priceLabel)
-      priceLabel.textContent = price2 ? words2.price : priceLabel.dataset[locale()] ?? "К оплате";
-    field2("fare").hidden = !fare || Boolean(displayed && !displayed.showBase);
-    field2("fare").textContent = price2 ? displayed.base : fare ? money.format(fare.fareCents / 100) : "";
+      priceLabel.textContent = displayed ? words2.price : priceLabel.dataset[locale()] ?? "К оплате";
+    field2("fare").hidden = displayed ? !displayed.showBase : !fare;
+    field2("fare").textContent = displayed ? displayed.base : fare ? money.format(fare.fareCents / 100) : "";
     field2("total").classList.toggle("sky-price-total", Boolean(displayed));
-    field2("total").textContent = displayed ? displayed.total : skyclubMinutes ? "—" : fare ? money.format(fare.totalCents / 100) : discount === 100 ? "0 €" : "—";
+    field2("total").textContent = displayed ? displayed.total : fare ? money.format(fare.totalCents / 100) : discount === 100 ? "0 €" : "—";
+    const discountBadge = field2("discount");
+    discountBadge.hidden = !displayed?.discount;
+    discountBadge.textContent = displayed?.discount ?? "";
+    const note = field2("price-note");
+    note.hidden = !displayed?.estimated;
+    note.textContent = !displayed?.estimated ? "" : !account ? words2.guestQuote : quoteFailed ? words2.unavailableQuote : words2.confirmingQuote;
     person.hidden = !account;
     login.hidden = Boolean(account);
     consent.hidden = login.hidden;
     login.disabled = busy;
     next.hidden = !account;
     next.disabled = busy || !ticketsReady && !uncertain;
-    next.textContent = busy ? text.issuing : uncertain ? text.retry : !ticketsReady ? text.checkingTickets : price2 ? words2.reserve : text.confirm;
-    if (skyclubMinutes && !uncertain && (!price2 || price2.sm > 0 && price2.sm > fare.availableSm))
+    next.textContent = busy ? text.issuing : uncertain ? text.retry : !ticketsReady ? text.checkingTickets : skyclubMinutes && quoteFailed ? words2.retryQuote : displayed ? words2.reserve : text.confirm;
+    if (skyclubMinutes && !uncertain && (!price2 && !quoteFailed || price2 && (!fare.skyclubQuote || price2.sm > fare.availableSm)))
       next.disabled = true;
     if (!busy && !uncertain && savedName) inputs.passenger.value = savedName;
     inputs.passenger.readOnly = busy || uncertain || Boolean(savedName);
@@ -5047,20 +5084,25 @@ ${table}
     renderTop();
   }
   var quotes = 0;
-  async function readFare() {
+  async function readFare(settle = false) {
     const id = ++quotes;
     fare = null;
+    quoteFailed = false;
     if (!account || !seat || !itinerary) return;
     const requester = account;
     const flight = itinerary.id;
     const selected = seat.id;
+    const current = () => id === quotes && account === requester && itinerary?.id === flight && seat?.id === selected;
+    if (settle) await new Promise((resolve) => setTimeout(resolve, 150));
+    if (!current()) return;
     const quote = await api("/quote", selectInput(), requester).catch(() => null);
-    if (id !== quotes || account !== requester || itinerary?.id !== flight || seat?.id !== selected)
-      return;
+    if (!current()) return;
     fare = quote;
-    if (quote?.skyclubPrice) {
-      skyclubStatusDiscount = quote.skyclubPrice.discountPercent;
-      skyclubAdminDiscount = quote.skyclubPrice.adminDiscountPercent ?? 0;
+    quoteFailed = !quote || Boolean(skyclubMinutes && (!quote.skyclubPrice || !quote.skyclubQuote));
+    if (quoteFailed && skyclubMinutes) fare = null;
+    if (fare?.skyclubPrice) {
+      skyclubStatusDiscount = fare.skyclubPrice.discountPercent;
+      skyclubAdminDiscount = fare.skyclubPrice.adminDiscountPercent ?? 0;
     }
     render();
   }
@@ -5069,7 +5111,7 @@ ${table}
     const first2 = !seat;
     seat = findSeat(layout(), value);
     statusText("");
-    readFare();
+    readFare(true);
     render();
     if (first2) dropTicket(form);
     const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -5167,6 +5209,16 @@ ${table}
     event2.preventDefault();
     if (selectingFlight() || busy || !account || !itinerary || !seat || currentOwn() || !ticketsReady && !uncertain)
       return;
+    if (skyclubMinutes && !uncertain) {
+      if (!fare?.skyclubPrice || !fare.skyclubQuote) {
+        if (quoteFailed) {
+          readFare();
+          render();
+        }
+        return;
+      }
+      if (fare.skyclubPrice.sm > fare.availableSm) return;
+    }
     const name = inputs.passenger.value.trim();
     if (!name || !inputs.email.checkValidity()) {
       statusText("details");
@@ -5262,6 +5314,7 @@ ${table}
     seat = null;
     pending = null;
     fare = null;
+    quoteFailed = false;
     writeBookingLocation(id);
     loadCabin();
     render();
@@ -5350,9 +5403,12 @@ ${table}
     if (busy || uncertain || globalThis.document.hidden) return;
     if (currentOwn() || mapNode.hidden || !itinerary) return;
     const chosen = seat?.id;
+    const previousPriceInputs = [skyclubMinutes, skyclubAdminDiscount];
     const problem = await loadFlight().catch(loadAnother).catch((error) => error.message);
     if (problem === "gone") statusText("gone");
     else if (chosen && !seat) statusText("taken");
+    if (!busy && !uncertain && account && seat && (previousPriceInputs[0] !== skyclubMinutes || previousPriceInputs[1] !== skyclubAdminDiscount))
+      readFare();
     render();
   }
   globalThis.setInterval?.(refreshSeats, SEAT_REFRESH);
@@ -5378,6 +5434,7 @@ ${table}
       ticket = null;
       pending = null;
       fare = null;
+      quoteFailed = false;
       uncertain = false;
       seat = null;
     }

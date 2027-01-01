@@ -1062,6 +1062,10 @@
       available: "Доступно",
       reserved: "В резерве",
       price: "Стоимость",
+      guestQuote: "Скидка за статус — после входа.",
+      confirmingQuote: "Уточняем стоимость…",
+      unavailableQuote: "Не удалось уточнить стоимость.",
+      retryQuote: "Повторить расчёт",
       discount: "Скидка",
       reserve: "Забронировать",
       refund: "До вылета можно вернуть весь резерв.",
@@ -1091,6 +1095,10 @@
       available: "Available",
       reserved: "Reserved",
       price: "Price",
+      guestQuote: "Status discount after sign-in.",
+      confirmingQuote: "Checking the price…",
+      unavailableQuote: "Could not confirm the price.",
+      retryQuote: "Retry price",
       discount: "Discount",
       reserve: "Reserve",
       refund: "Cancel before takeoff to get the full reserve back.",
@@ -1120,6 +1128,10 @@
       available: "Disponibili",
       reserved: "In riserva",
       price: "Prezzo",
+      guestQuote: "Sconto per status dopo l’accesso.",
+      confirmingQuote: "Verifica del prezzo…",
+      unavailableQuote: "Impossibile confermare il prezzo.",
+      retryQuote: "Ricalcola il prezzo",
       discount: "Sconto",
       reserve: "Prenota",
       refund: "Annulla prima del decollo per recuperare tutta la riserva.",
@@ -3253,6 +3265,9 @@ ${table}
     }
   }
 
+  // src/booking/display-price.js
+  var effectiveSkyMilesDiscount = (price) => price.effectiveDiscountPercent ?? Math.min(100, (price.discountPercent ?? 0) + (price.adminDiscountPercent ?? 0));
+
   // src/data/aircraft-types.js
   var aircraftTypes = {
     A318: "Airbus A318",
@@ -3411,7 +3426,7 @@ ${table}
       const price = pricing.skyclubPrice;
       const words2 = skyclubWords[language2];
       return [
-        [words2.discount, price.discountPercent + "%"],
+        [words2.discount, effectiveSkyMilesDiscount(price) + "%"],
         [text.total, price.sm + " SM"]
       ];
     }

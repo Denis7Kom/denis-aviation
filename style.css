@@ -7009,6 +7009,30 @@ body[data-page='resources'] .resources-page {
   margin-left: 6px;
   color: var(--quiet);
   font-size: 19px;
+  text-decoration-thickness: 1.5px;
+  white-space: nowrap;
+}
+.air-ticket-sum .sky-price-total {
+  white-space: nowrap;
+}
+.air-ticket-sum .sky-discount {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 3px 6px;
+  border-radius: 6px;
+  background: rgb(var(--green-42) / 0.1);
+  color: rgb(var(--green-42));
+  font: 700 13px/1.2 var(--code);
+  vertical-align: middle;
+  white-space: nowrap;
+}
+.air-ticket-sum .sky-price-note {
+  display: block;
+  margin-top: 5px;
+  color: var(--quiet);
+  font: 13px/1.4 var(--sans);
+  letter-spacing: 0;
+  text-transform: none;
 }
 .air-ticket-code {
   position: relative;
