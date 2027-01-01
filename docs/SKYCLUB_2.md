@@ -26,3 +26,5 @@ Ranking regression (DA-FR-115, DA-FR-142): `tests/skyclub-historical-ranking.cjs
 See the [migration runbook](../firestore-migrations/skyclub-2.md) for staging verification and rollback checks.
 
 - Issued boarding-pass printing: a successful reservation opens the new ticket on either booking page; the stub slides continuously. Same-ticket redraws wait for the movement, and disabled/reduced motion still presents the complete pass immediately (#616).
+
+- The cabin explanation (seat-key) uses compact labels and icons, retaining all SkyMiles amounts. It fits one line at ordinary desktop widths for the illustrated economy key and wraps naturally on narrow touch displays without changing seat targets or prices (#619).

@@ -6299,15 +6299,16 @@ body[data-page='resources'] .resources-page {
 .seat-key {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 26px;
+  gap: 5px 12px;
   margin-top: 16px;
   color: rgb(var(--slate-83));
-  font-size: 15px;
+  font-size: max(13px, var(--text-min, 0px));
 }
 .seat-key li {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 6px;
+  white-space: nowrap;
 }
 .seat-swatch[data-kind='exit'] {
   height: 8px;
@@ -6631,6 +6632,30 @@ body[data-page='resources'] .resources-page {
 .seat-sign svg {
   width: 14px;
 }
+/* Explanations stay compact; the actual seat drawing and its touch targets do not change. */
+.seat-key .seat-swatch {
+  width: 15px;
+  height: 18px;
+  border-radius: 4px;
+}
+.seat-key .seat-swatch[data-kind='exit'] {
+  width: 16px;
+  height: 6px;
+}
+.seat-key .seat-swatch:is([data-kind='wc'], [data-kind='galley'], [data-kind='bar']) {
+  width: 20px;
+  height: 19px;
+  background-size: 14px;
+}
+.seat-key .seat-sign {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+.seat-key .seat-sign svg {
+  width: 12px;
+}
+
 .aircraft-bar {
   fill: none;
   stroke: rgb(var(--amber-48));
