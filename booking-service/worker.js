@@ -579,6 +579,7 @@ export function bookingApi({
 } = {}) {
   const availability = new Map();
   let board;
+  let rankingCandidates;
   let manualCache = null;
   let scheduleCache = null;
   let fleetCache = null;
@@ -702,8 +703,19 @@ export function bookingApi({
       }
 
       if (request.method === 'GET' && pathname === '/leaderboard') {
-        if (skyclubUI)
-          return response(await skyclubRanking(await connect(env), searchParams, now()));
+        if (skyclubUI) {
+          const store = await connect(env);
+          return response(
+            await skyclubRanking(store, searchParams, now(), async () => {
+              if (!rankingCandidates || now() - rankingCandidates.at >= 60_000)
+                rankingCandidates = {
+                  entries: await store.listDocuments('publicPassengers'),
+                  at: now(),
+                };
+              return rankingCandidates.entries;
+            }),
+          );
+        }
         if (board && now() - board.at < 60_000) return response(board.value);
         const store = await connect(env);
         const [entries, hidden] = await Promise.all([
@@ -907,12 +919,15 @@ export function bookingApi({
       if (pathname === '/account/skyclub-ranking') {
         if (!skyclubUI) throw new BookingError('closed');
         const input = await body(request);
-        return response(await setSkyClubRanking(store, uid, input.enabled, now()));
+        const result = await setSkyClubRanking(store, uid, input.enabled, now());
+        rankingCandidates = null;
+        return response(result);
       }
       if (pathname === '/account/profile') {
         const input = await body(request);
         const result = await setNickname(store, uid, input.nickname, input.action === 'rename');
         board = null;
+        rankingCandidates = null;
         return response(result);
       }
       if (pathname === '/admin/manifest') {
@@ -1037,12 +1052,14 @@ export function bookingApi({
         if (result && skyclubUI) await refreshPublicEntry(store, result.id, now());
         if (!result) throw new BookingError('invalid', 400);
         board = null;
+        rankingCandidates = null;
         return response(result);
       }
       if (pathname === '/admin/review') {
         const input = await body(request);
         const result = await reviewJourney(store, uid, input, now(), skyclub);
         board = null;
+        rankingCandidates = null;
         return response(result);
       }
       if (pathname === '/data-removal') {
@@ -1050,6 +1067,7 @@ export function bookingApi({
         if (input.confirm !== true) throw new BookingError('invalid', 400);
         await store.removePassenger(uid);
         board = null;
+        rankingCandidates = null;
         await forgetMember(store, uid, now());
         return response({ removed: true });
       }
