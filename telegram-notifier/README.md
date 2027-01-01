@@ -75,3 +75,18 @@ Rollback: an older version of this Worker reads the messages with `getUpdates`, 
 refuses with 409 while a webhook is set. After such a rollback the owner calls `deleteWebhook` of
 the Bot API once with the bot token (in private, never in an issue or a log). Notices are delivered in
 both cases; only connecting a chat and `/stop` wait for this step.
+
+### Firestore read diagnostics
+
+Each scheduled lane logs one JSON aggregate (`notifier_firestore_reads`) on completion or failure.
+The owner request cursor (`owner_requests`) and shared notification scan (`notification_scan`),
+even when concurrent, have independent meters. These count only existing Firestore responses:
+attempts, raw returned documents before filtering, empty queries, missing documents, failed reads,
+and `minimumSuccessfulReadEstimate` (returned documents, or at least one per successful empty
+query). Missing/failed requests are counted separately. No document paths, IDs, contacts,
+payloads or credentials are logged, and no new Firestore or D1 operation is made.
+
+This is a low-cost diagnostic estimate, not the actual Firebase bill: index-entry reads,
+missing or failed requests and other project clients are not represented in the estimate.
+Compare the aggregate with the Firebase usage/billing dashboard before changing query behavior.
+The 5-minute cron, cursor, 30-minute summary window, retry and delivery behavior are unchanged.
