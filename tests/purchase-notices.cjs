@@ -345,6 +345,8 @@ async function main() {
     time: JSON.stringify({ ...common, ...seat, aircraft: 'A320', movedFrom: now - HOUR }),
     cancelled: JSON.stringify({ ...common, ...seat, reason: 'flight' }),
     sale: JSON.stringify({ flights: [{ ...common, id: 'f', aircraft: 'A320' }], more: 0 }),
+    'skyclub-gift': JSON.stringify({ amount: 50 }),
+    'skyclub-debit': JSON.stringify({ amount: 20 }),
     status: 'confirmed',
     message: 'text',
   };

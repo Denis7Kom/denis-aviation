@@ -109,6 +109,7 @@ const readRoutes = new Set([
   '/admin/routes',
   '/admin/schedule',
   '/admin/settings',
+  '/admin/skyclub-wallet',
   '/admin/staff',
   '/admin/ticket/cancel',
   '/admin/top/hide',

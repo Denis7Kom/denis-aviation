@@ -3,7 +3,8 @@ import { bookingApi } from '../../booking-service/worker.js';
 import { firestore } from '../../booking-service/firestore.js';
 import { retryDirtyRankings } from '../../booking-service/ranking.js';
 import { readBookingRows } from '../../booking-service/prebooking.js';
-import { doc, setDoc } from 'firebase/firestore';
+import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { assertFails } from '@firebase/rules-unit-testing';
 import { announceChanges } from '../../telegram-notifier/change-notices.js';
 import d1 from '../helpers/memory-d1.cjs';
 
@@ -350,6 +351,62 @@ export async function assertBookingTransactions(environment, project, host) {
   const wallet = await store.get(milesRoot + '/wallet/current');
   assert.equal(wallet.reservedSm, 0);
   assert.equal(wallet.sm, 999 - quote.data.skyclubPrice.sm);
+  const manualUid = 'manual-sm-fixture';
+  const manualRoot = 'reservationUsers/' + manualUid;
+  const manualWallet = { sm: 300, reservedSm: 100, xp: 75, legacyDurationMs: 1800000 };
+  await environment.withSecurityRulesDisabled(async (context) => {
+    const db = context.firestore();
+    await setDoc(doc(db, manualRoot + '/profile/current'), { nickname: 'Adjustment fixture' });
+    await setDoc(doc(db, manualRoot + '/wallet/current'), manualWallet);
+  });
+  const adjustment = {
+    id: manualUid,
+    key: crypto.randomUUID(),
+    delta: 50,
+    reason: 'Emulator fixture',
+    confirm: true,
+  };
+  const path = '/admin/skyclub-wallet';
+  async function manualCall(who, data) {
+    const response = await api(
+      new Request('https://booking.example' + path, {
+        method: 'POST',
+        headers: { authorization: 'Bearer ' + who, 'content-type': 'application/json' },
+        body: JSON.stringify(data),
+      }),
+      { SKYCLUB_V2_ACCRUAL: 'true', SKYCLUB_MANUAL_SM: 'true' },
+    );
+    return { status: response.status, data: await response.json() };
+  }
+  assert.equal((await manualCall(manualUid, adjustment)).status, 403);
+  const claims = await Promise.all([
+    manualCall('owner', adjustment),
+    manualCall('owner', adjustment),
+  ]);
+  assert.deepEqual(
+    claims.map(({ status }) => status),
+    [200, 200],
+  );
+  assert.deepEqual(claims[0].data, claims[1].data);
+  assert.deepEqual(await store.get(manualRoot + '/wallet/current'), { ...manualWallet, sm: 350 });
+  assert.equal((await manualCall('owner', { ...adjustment, delta: 51 })).status, 409);
+  assert.equal(
+    (await manualCall('owner', { ...adjustment, key: crypto.randomUUID(), delta: -251 })).status,
+    409,
+  );
+  const event = await store.get(manualRoot + '/walletEvents/admin-sm-' + adjustment.key);
+  const noticePath = 'walletNotices/' + String(event.noticeVersion).padStart(16, '0');
+  assert.equal((await store.get(noticePath)).uid, manualUid);
+  const direct = environment.authenticatedContext(manualUid).firestore();
+  await assertFails(getDoc(doc(direct, noticePath)));
+  await assertFails(setDoc(doc(direct, noticePath), { uid: manualUid, delta: 500 }));
+  await store.removePassenger(manualUid);
+  assert.equal(await store.get(noticePath), null);
+  assert.equal(await store.get('adminLog/admin-sm-' + adjustment.key), null);
+  assert.equal(await store.get(manualRoot + '/wallet/current'), null);
+  console.log(
+    'PASS: real Firestore owner-only manual adjustment, transaction race, private outbox and account removal',
+  );
   console.log(
     'PASS: real Firestore SkyClub ranking privacy, paid reservation and idempotent settlement',
   );

@@ -17,6 +17,8 @@ const looks = {
   sale: { sign: '🛫', accent: '#1A55B0' },
   status: { sign: '📋', accent: '#1A55B0' },
   message: { sign: '💬', accent: '#1A55B0' },
+  'skyclub-gift': { sign: '🎁', accent: '#1B6E3F' },
+  'skyclub-debit': { sign: '🎟️', accent: '#B3261E' },
 };
 const look = (name) => ({ ...looks[name], picture: `${SITE}assets/notices/${name}.jpg` });
 
@@ -376,6 +378,42 @@ function changeContent(kind, change, lang) {
 export function noticeContent(kind, detail = '', language = 'ru') {
   const lang = Object.hasOwn(texts, language) ? language : 'ru';
   const text = texts[lang];
+  if (['skyclub-gift', 'skyclub-debit'].includes(kind)) {
+    const { amount } = JSON.parse(detail);
+    if (!Number.isSafeInteger(amount) || amount <= 0 || amount > 1_000_000)
+      throw Error('Invalid wallet notice');
+    const words = {
+      ru: [
+        'Подарок SkyClub',
+        'Списание SkyMiles',
+        `Вам подарили ${amount} SM! Поздравляем!`,
+        `У Вас списалось ${amount} SM.`,
+        'Открыть личный кабинет',
+      ],
+      en: [
+        'SkyClub gift',
+        'SkyMiles deduction',
+        `You received ${amount} SM as a gift! Congratulations!`,
+        `${amount} SM were deducted from your balance.`,
+        'Open your account',
+      ],
+      it: [
+        'Regalo SkyClub',
+        'Addebito SkyMiles',
+        `Hai ricevuto ${amount} SM in regalo! Congratulazioni!`,
+        `Sono state scalate ${amount} SM dal tuo saldo.`,
+        'Apri il tuo account',
+      ],
+    }[lang];
+    const gift = kind === 'skyclub-gift';
+    return {
+      ...look(kind),
+      title: words[gift ? 0 : 1],
+      body: words[gift ? 2 : 3],
+      action: words[4],
+      url: SITE + 'account/',
+    };
+  }
   if (kind === 'gate') {
     const [leg, flight, gate, before] = detail.split('|');
     return {

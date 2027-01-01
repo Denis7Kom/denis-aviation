@@ -13605,3 +13605,32 @@ a.schedule-type,
 .daily-countdown {
   color: rgb(var(--green-88));
 }
+
+.admin-cards .live-flight-card > dialog[data-admin-wallet-dialog] {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+}
+[data-admin-wallet-dialog] select {
+  min-height: 48px;
+  padding: 0 14px;
+  color: var(--ink);
+  color-scheme: dark;
+  font: inherit;
+  background: rgb(var(--slate-2));
+  border: 1px solid rgb(var(--blue-74) / 0.5);
+  border-radius: 12px;
+}
+[data-admin-wallet-dialog] .wallet-confirm {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+[data-admin-wallet-dialog] .wallet-confirm input {
+  min-height: 22px;
+  width: 22px;
+  accent-color: rgb(var(--blue-45));
+}
+[data-admin-wallet-dialog] [data-wallet-status] {
+  margin-bottom: 16px;
+}

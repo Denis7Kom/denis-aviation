@@ -1,3 +1,4 @@
+import { adjustWallet, readAdjustmentWallet } from './wallet-adjustment.js';
 import { claimDailySpin } from './daily-spin.js';
 import {
   changeSeatHold,
@@ -643,6 +644,7 @@ export function bookingApi({
     const legacyCabins = env.CABIN_LAYOUT_V6 === 'false';
     const skyclubUI = skyclub && env.SKYCLUB_V2_UI === 'true';
     const dailySpin = skyclubUI && env.SKYCLUB_DAILY_SPIN === 'true';
+    const manualSm = skyclub && env.SKYCLUB_MANUAL_SM === 'true';
     try {
       if (request.method === 'GET' && pathname === '/version') return response(bookingBuild);
       if (request.method === 'GET' && pathname === '/availability') {
@@ -799,6 +801,7 @@ export function bookingApi({
           '/account/ticket/cancel',
           '/account/ticket/seat',
           '/admin/review',
+          '/admin/skyclub-wallet',
           '/admin/ticket/cancel',
           '/admin/fleet',
           '/admin/briefing',
@@ -825,6 +828,7 @@ export function bookingApi({
             pathname === '/account/ownership' ||
             pathname === '/account/cabin' ||
             pathname === '/admin/health' ||
+            pathname === '/admin/skyclub-wallet' ||
             pathname === '/admin/credit-status' ||
             pathname === '/admin/manifest' ||
             pathname === '/admin/settings' ||
@@ -878,6 +882,14 @@ export function bookingApi({
         if (!dailySpin) throw new BookingError('closed');
         const input = await body(request);
         return response(await claimDailySpin(await connectStore(), uid, input, now()));
+      }
+      if (pathname === '/admin/skyclub-wallet') {
+        if (!owner) throw new BookingError('auth', 403);
+        if (!manualSm) throw new BookingError('closed');
+        const store = await connectStore();
+        if (request.method === 'GET')
+          return response(await readAdjustmentWallet(store, searchParams.get('id')));
+        return response(await adjustWallet(store, uid, await body(request), now()));
       }
       const store = await connectStore();
       const refresh =
@@ -1019,7 +1031,7 @@ export function bookingApi({
         return response(owner ? aboard : { ...aboard, open: false });
       }
       if (pathname === '/admin/passengers') {
-        return response(await passengers(store));
+        return response({ ...(await passengers(store)), ...(manualSm ? { manualSm: true } : {}) });
       }
       if (pathname === '/admin/flight-data') {
         const result = await saveFlightManual(store, uid, await body(request), now(), currentPath);
@@ -1207,7 +1219,15 @@ export function bookingApi({
       if (error instanceof ScheduleError)
         return response({ error: error.message, ...error.details }, 400);
       if (error instanceof BookingError) return response({ error: error.message }, error.status);
-      if (['quoteChanged', 'closed', 'insufficientSm', 'cabinChanging'].includes(error?.message))
+      if (
+        [
+          'quoteChanged',
+          'closed',
+          'insufficientSm',
+          'cabinChanging',
+          'adjustmentConflict',
+        ].includes(error?.message)
+      )
         return response({ error: error.message }, 409);
       if (error?.message === 'profileName') return response({ error: 'profileName' }, 409);
       if (['invalid', 'details', 'removing'].includes(error?.message))

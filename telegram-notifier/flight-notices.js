@@ -60,6 +60,9 @@ export async function readPurchasePolicy(token, fetcher) {
       since: Number.isSafeInteger(settings.ownerPurchaseNoticesSince)
         ? settings.ownerPurchaseNoticesSince
         : 0,
+      ...(Number.isSafeInteger(settings.walletNoticeVersion) && settings.walletNoticeVersion > 0
+        ? { walletNoticeVersion: settings.walletNoticeVersion }
+        : {}),
     };
   } catch {
     return { enabled: null, since: 0 };
