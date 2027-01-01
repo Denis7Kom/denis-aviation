@@ -2619,7 +2619,7 @@
       list.append(item);
     }
     if (manifest || readOnly) return list;
-    for (const id of ["exit", "front", "quiet", "last"]) {
+    for (const id of view ? ["exit", "front", "quiet", "last"] : ["exit", "front", "quiet"]) {
       const own = seats.filter(({ attributes: attributes2 }) => attributes2.includes(id));
       if (!own.length) continue;
       const item = node("li");
