@@ -95,15 +95,13 @@ function renderFlights() {
 
 function renderCabin() {
   const layout = resolveCabinLayout(chosen().code);
-  const classes = seatLegend(layout, locale());
+  const classes = seatLegend(layout, locale(), true);
   const total = layout.sections
     .flatMap(({ rows }) => rows.flatMap(({ blocks }) => blocks.flat()))
     .length.toString();
   find('seats').textContent = `${chosen().name}. ${copy[locale()].seats}: ${total}`;
   find('classes').replaceChildren(
-    ...classes.map(({ name, about }) =>
-      element('li', '', element('b', '', name), ' ' + about.split(',')[0]),
-    ),
+    ...classes.map(({ name, about }) => element('li', '', element('b', '', name), ' ' + about)),
   );
   if (scheme.open) map.show(layout, new Map(), '', locale(), chosen().code);
 }

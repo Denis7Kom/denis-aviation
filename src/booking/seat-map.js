@@ -135,14 +135,16 @@ function price(factors, locale) {
 }
 
 // The classes of this aircraft: how many seats and what they cost against an ordinary Economy seat.
-export function seatLegend(layout, locale) {
+export function seatLegend(layout, locale, catalogue = false) {
   const text = labels[locale];
   const plural = new Intl.PluralRules(locale);
   return layout.sections.map((section) => {
     const seats = seatsOf({ sections: [section] });
-    const factors = seats.map(fareFactor);
     const count =
       seats.length + ' ' + (text.seats[plural.select(seats.length)] ?? text.seats.other);
+    if (catalogue)
+      return { kind: section.cabin, name: text.names[section.cabin], about: count, price: '' };
+    const factors = seats.map(fareFactor);
     const economy = section.cabin === 'economy';
     const exits = economy
       ? seats.filter(
@@ -192,9 +194,13 @@ function swatch(kind) {
   return element;
 }
 
-function drawLegend(layout, locale, minutes = 0, discount = 0) {
+function drawLegend(layout, locale, minutes = 0, discount = 0, catalogue = false) {
   const list = node('ul', 'seat-legend');
-  for (const [index, { kind, name, about, price: cost }] of seatLegend(layout, locale).entries()) {
+  for (const [index, { kind, name, about, price: cost }] of seatLegend(
+    layout,
+    locale,
+    catalogue,
+  ).entries()) {
     const sold = minutes ? seatsOf({ sections: [layout.sections[index]] }) : [];
     const amounts = sold.map((seat) => skyclubSeatPrice(seat, minutes, discount).sm);
     const low = amounts.length ? Math.min(...amounts) : 0;
@@ -203,7 +209,9 @@ function drawLegend(layout, locale, minutes = 0, discount = 0) {
     item.append(
       swatch(kind),
       node('b', '', name),
-      node('strong', '', minutes ? (low === high ? low : low + '–' + high) + ' SM' : cost),
+      ...(!catalogue
+        ? [node('strong', '', minutes ? (low === high ? low : low + '–' + high) + ' SM' : cost)]
+        : []),
       node('small', '', minutes ? about.split(',')[0] : about),
     );
     list.append(item);
@@ -263,11 +271,12 @@ function drawKey(layout, locale, manifest, view, readOnly, minutes = 0, discount
       badge.setAttribute('aria-hidden', 'true');
       badge.innerHTML = `<svg viewBox="0 0 9.4 9.6">${seatMark(id)}</svg>`;
     }
-    const factor = Math.min(...own.map(fareFactor));
-    const amount = minutes
-      ? Math.min(...own.map((seat) => skyclubSeatPrice(seat, minutes, discount).sm)) + ' SM'
-      : price([factor], locale);
-    item.append(badge, node('span', '', text.marks[id] + ' ' + amount));
+    const amount = view
+      ? ''
+      : minutes
+        ? Math.min(...own.map((seat) => skyclubSeatPrice(seat, minutes, discount).sm)) + ' SM'
+        : price([Math.min(...own.map(fareFactor))], locale);
+    item.append(badge, node('span', '', [text.marks[id], amount].filter(Boolean).join(' ')));
     list.append(item);
   }
   return list;
@@ -379,13 +388,13 @@ export function createSeatMap(root, choose, { manifest = false, view = false } =
         width: w + 'px',
         height: h + 'px',
       });
-      const facts = seatFacts(seat, locale, !manifest && !readOnly);
+      const facts = seatFacts(seat, locale, !manifest && !readOnly && !view);
       button.dataset.seatDetails = [text.seat + ' ' + seat.id, facts.cabin, facts.place]
         .filter(Boolean)
         .join(', ');
       button.dataset.about = [
         button.dataset.seatDetails,
-        ...(!manifest && !readOnly
+        ...(!manifest && !readOnly && !view
           ? [minutes ? skyclubSeatPrice(seat, minutes, discount).sm + ' SM' : facts.price]
           : []),
       ]
@@ -692,7 +701,8 @@ export function createSeatMap(root, choose, { manifest = false, view = false } =
         viewport = node('div', 'aircraft-viewport');
         viewport.setAttribute('role', 'region');
         viewport.setAttribute('aria-label', labels[locale].scheme);
-        if (!manifest && !readOnly) root.append(drawLegend(layout, locale, minutes, discount));
+        if (!manifest && !readOnly)
+          root.append(drawLegend(layout, locale, minutes, discount, view));
         if (layout.decks.length > 1) root.append(drawDecks());
         root.append(viewport, drawKey(layout, locale, manifest, view, readOnly, minutes, discount));
         // The administrator starts on the deck where somebody sits.

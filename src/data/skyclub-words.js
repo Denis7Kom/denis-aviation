@@ -6,7 +6,8 @@ export const skyclubWords = {
     discount: 'Скидка',
     reserve: 'Забронировать',
     refund: 'До вылета можно вернуть весь резерв.',
-    points: 'SkyMiles и XP бессрочны. За завершённый рейс: 100 SM за час и 100 XP + 50 XP за час.',
+    points:
+      'SkyClub 2.0: SkyMiles и XP бессрочны. За завершённый рейс: 100 SM за час и 100 XP + 50 XP за час. Каждые 300 XP дают уровень; процент — скидка за статус.',
     period: 'Период',
     metric: 'Показатель',
     all: 'За всё время',
@@ -36,7 +37,7 @@ export const skyclubWords = {
     reserve: 'Reserve',
     refund: 'Cancel before takeoff to get the full reserve back.',
     points:
-      'SkyMiles and XP never expire. For a completed flight: 100 SM per hour and 100 XP + 50 XP per hour.',
+      'SkyClub 2.0: SkyMiles and XP never expire. For a completed flight: 100 SM per hour and 100 XP + 50 XP per hour. Every 300 XP grants a level; percentages show status discounts.',
     period: 'Period',
     metric: 'Metric',
     all: 'All time',
@@ -66,7 +67,7 @@ export const skyclubWords = {
     reserve: 'Prenota',
     refund: 'Annulla prima del decollo per recuperare tutta la riserva.',
     points:
-      'SkyMiles e XP non scadono. Per un volo completato: 100 SM all’ora e 100 XP + 50 XP all’ora.',
+      'SkyClub 2.0: SkyMiles e XP non scadono. Per un volo completato: 100 SM all’ora e 100 XP + 50 XP all’ora. Ogni 300 XP si sale di livello; le percentuali indicano gli sconti per status.',
     period: 'Periodo',
     metric: 'Metrica',
     all: 'Da sempre',
