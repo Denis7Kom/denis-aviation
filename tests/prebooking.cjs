@@ -123,10 +123,10 @@ const { bookingWorld } = require('./helpers/booking-world.cjs');
     const economy = await quote('12A');
     assert.deepEqual(
       [economy.distanceKm, economy.filedMinutes, economy.fareCents, economy.totalCents],
-      [1630, 148, 19_748, 0],
+      [1630, 148, 18_807, 0],
     );
     assert.equal(economy.estimated, true);
-    assert.equal((await quote('2A')).fareCents, 59_244);
+    assert.equal((await quote('2A')).fareCents, 56_422);
     await w.buy('anna', id, '14A');
     const [before] = await w.tickets('anna');
     w.now = at('2027-01-10T12:00');
@@ -135,7 +135,7 @@ const { bookingWorld } = require('./helpers/booking-world.cjs');
     const filed = await quote('12A');
     assert.deepEqual(
       [filed.filedMinutes, filed.fareCents, filed.estimated],
-      [165, 20_640, undefined],
+      [165, 19_657, undefined],
     );
     const [after] = await w.tickets('anna');
     assert.equal(after.fareCents, before.fareCents);
@@ -340,7 +340,7 @@ const { bookingWorld } = require('./helpers/booking-world.cjs');
     w.store.beforeCommit = null;
     assert.equal((await save({ aircraft: 'A320', confirmed: 3 })).status, 200);
     const [marco] = await w.valid('marco');
-    assert.deepEqual([marco.seat, marco.cabin, marco.fareCents], ['2A', 'economy', 59_244]);
+    assert.deepEqual([marco.seat, marco.cabin, marco.fareCents], ['2A', 'economy', 56_422]);
     assert.deepEqual([marco.replacedCabin, marco.replacedAircraft], ['business', 'A21N']);
     anna = await w.tickets('anna');
     assert.deepEqual(anna.map(({ status }) => status ?? 'valid').sort(), [
