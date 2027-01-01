@@ -880,9 +880,34 @@ export function bookingApi({
         return response(await claimDailySpin(await connectStore(), uid, input, now()));
       }
       const store = await connectStore();
-      if (pathname === '/account') {
+      const refresh =
+        pathname === '/account/reconcile' && searchParams.get('include') === 'account';
+      if (pathname === '/account' || refresh) {
+        // Only this authenticated refresh can reuse its lists. Transactions always use Firestore.
+        let source = store;
+        let result;
+        if (refresh) {
+          const lists = new Map();
+          const root = 'reservationUsers/' + uid;
+          source = {
+            ...store,
+            async listDocuments(path) {
+              if (path !== root + '/tickets' && path !== root + '/journeys')
+                return store.listDocuments(path);
+              if (!lists.has(path)) lists.set(path, await store.listDocuments(path));
+              return lists.get(path);
+            },
+            async transaction(run) {
+              const changed = await store.transaction(run);
+              // Wallet migration and reconciliation return true on commit.
+              if (changed !== false) lists.clear();
+              return changed;
+            },
+          };
+          result = await reconcileAccount(source, uid, now(), skyclub);
+        }
         const [data, staff] = await Promise.all([
-          accountData(store, uid, now(), skyclubUI, dailySpin),
+          accountData(source, uid, now(), skyclubUI, dailySpin),
           store.get(STAFF_PATH),
         ]);
         const coming = data.tickets.filter((item) => item.scheduled && item.status !== 'cancelled');
@@ -897,7 +922,8 @@ export function bookingApi({
               releasedBy: signed.name,
             });
         }
-        return response({ ...data, owner, staff: Boolean(memberOf(staff, uid)) });
+        const account = { ...data, owner, staff: Boolean(memberOf(staff, uid)) };
+        return response(refresh ? { ...result, account } : account);
       }
       if (pathname === '/account/cabin') {
         if (!uuid.test(wanted)) throw new BookingError('invalid', 400);
