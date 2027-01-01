@@ -4726,6 +4726,8 @@ ${table}
   var wanted = docked ? "" : arrivalLocation.id;
   var requested = wanted;
   var availabilityGeneration = 0;
+  var availabilityReads = /* @__PURE__ */ new Map();
+  var lastAvailability = null;
   var pickingFlight = !docked && !wanted;
   var selectingFlight = () => choosingFlight(docked, pickingFlight);
   var journey = wanted ? arrivalLocation.journey : [];
@@ -5231,26 +5233,34 @@ ${table}
     const version = availabilityGeneration;
     const current = () => version === availabilityGeneration && requested === intended && docked?.dataset.planKey === plan;
     const id = wanted || itinerary?.id;
-    let data;
+    availabilityReads.set(version, (availabilityReads.get(version) ?? 0) + 1);
     try {
-      data = await api("/availability" + (id ? "?flight=" + id : ""), void 0, null);
-    } catch (error) {
+      let data;
+      try {
+        data = await api("/availability" + (id ? "?flight=" + id : ""), void 0, null);
+      } catch (error) {
+        if (!current()) return;
+        throw error;
+      }
       if (!current()) return;
-      throw error;
+      const resolved = resolveCabinLayout(data.itinerary?.aircraft, data.itinerary);
+      if (!resolved || resolved.family !== data.itinerary.family || resolved.version !== data.itinerary.version)
+        throw new Error("unsupported");
+      if (itinerary?.id !== data.itinerary.id) seat = null;
+      itinerary = data.itinerary;
+      flights = Array.isArray(data.flights) ? data.flights : [];
+      blockMinutes = data.estimatedMinutes ?? 0;
+      skyclubMinutes = data.skyclubMinutes ?? 0;
+      skyclubAdminDiscount = data.skyclubAdminDiscountPercent ?? 0;
+      taken = new Map(data.taken.map((id2) => [id2, data.passengers?.[id2] ?? ""]));
+      discount = data.discountPercent ?? 100;
+      if (seat && taken.has(seat.id)) seat = null;
+      lastAvailability = { version, intended, plan, at: Date.now() };
+    } finally {
+      const left = availabilityReads.get(version) - 1;
+      if (left) availabilityReads.set(version, left);
+      else availabilityReads.delete(version);
     }
-    if (!current()) return;
-    const resolved = resolveCabinLayout(data.itinerary?.aircraft, data.itinerary);
-    if (!resolved || resolved.family !== data.itinerary.family || resolved.version !== data.itinerary.version)
-      throw new Error("unsupported");
-    if (itinerary?.id !== data.itinerary.id) seat = null;
-    itinerary = data.itinerary;
-    flights = Array.isArray(data.flights) ? data.flights : [];
-    blockMinutes = data.estimatedMinutes ?? 0;
-    skyclubMinutes = data.skyclubMinutes ?? 0;
-    skyclubAdminDiscount = data.skyclubAdminDiscountPercent ?? 0;
-    taken = new Map(data.taken.map((id2) => [id2, data.passengers?.[id2] ?? ""]));
-    discount = data.discountPercent ?? 100;
-    if (seat && taken.has(seat.id)) seat = null;
   }
   async function loadAnother(error) {
     if (error.message !== "closed" || !(wanted || itinerary)) throw error;
@@ -5575,19 +5585,62 @@ ${table}
   });
   document.addEventListener("aviation:language", render);
   var SEAT_REFRESH = 15e3;
-  async function refreshSeats() {
+  var seatObserver = null;
+  var mapInView = false;
+  var draftInView = false;
+  var wasInView = false;
+  var polling = null;
+  var seatPollingVisible = () => !seatObserver || !mapNode.hidden && mapInView || Boolean(seat && !form.hidden && draftInView);
+  async function refreshSeats(resume = false) {
     if (busy || uncertain || globalThis.document.hidden) return;
-    if (currentOwn() || mapNode.hidden || !itinerary) return;
-    const chosen = seat?.id;
+    if (currentOwn() || mapNode.hidden || !itinerary || !seatPollingVisible()) return;
     const version = availabilityGeneration;
-    const previousPriceInputs = [skyclubMinutes, skyclubAdminDiscount];
-    const problem = await loadFlight().catch(loadAnother).catch((error) => error.message);
-    if (version !== availabilityGeneration) return;
-    if (problem === "gone") statusText("gone");
-    else if (chosen && !seat) statusText("taken");
-    if (!busy && !uncertain && account && seat && (previousPriceInputs[0] !== skyclubMinutes || previousPriceInputs[1] !== skyclubAdminDiscount))
-      readFare();
-    render();
+    const intended = requested;
+    const plan = docked?.dataset.planKey;
+    if (polling?.version === version || availabilityReads.has(version) || opening?.version === version)
+      return;
+    if (resume && lastAvailability?.version === version && lastAvailability.intended === intended && lastAvailability.plan === plan) {
+      const age = Date.now() - lastAvailability.at;
+      if (age >= 0 && age < SEAT_REFRESH) return;
+    }
+    const job = { version };
+    polling = job;
+    try {
+      const chosen = seat?.id;
+      const previousPriceInputs = [skyclubMinutes, skyclubAdminDiscount];
+      const problem = await loadFlight().catch(loadAnother).catch((error) => error.message);
+      if (version !== availabilityGeneration || requested !== intended || docked?.dataset.planKey !== plan)
+        return;
+      if (problem === "gone") statusText("gone");
+      else if (chosen && !seat) statusText("taken");
+      if (!busy && !uncertain && account && seat && (previousPriceInputs[0] !== skyclubMinutes || previousPriceInputs[1] !== skyclubAdminDiscount))
+        readFare();
+      render();
+    } finally {
+      if (polling === job) polling = null;
+    }
+  }
+  if (typeof globalThis.IntersectionObserver === "function") {
+    try {
+      seatObserver = new globalThis.IntersectionObserver((entries) => {
+        for (const entry of entries) {
+          if (entry.target === mapNode) mapInView = entry.isIntersecting;
+          if (entry.target === form) draftInView = entry.isIntersecting;
+        }
+        const inView = seatPollingVisible();
+        if (!wasInView && inView) void refreshSeats(true);
+        wasInView = inView;
+      });
+      seatObserver.observe(mapNode);
+      seatObserver.observe(form);
+    } catch {
+      seatObserver?.disconnect();
+      seatObserver = null;
+    }
+    if (seatObserver)
+      document.addEventListener("visibilitychange", () => {
+        if (!document.hidden) void refreshSeats(true);
+      });
   }
   globalThis.setInterval?.(refreshSeats, SEAT_REFRESH);
   var planRetry = 0;
