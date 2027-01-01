@@ -399,6 +399,7 @@ ${navigation(page, root)}
     const script = (src, module = false) =>
       `<script ${module ? 'type="module"' : 'defer'} src="${root}${src}"></script>`;
     const assets = [
+      'airport-place-labels.js?v=1',
       'page-shell.js?v=565',
       'glass.js?v=506',
       'site-guide.js?v=505',
