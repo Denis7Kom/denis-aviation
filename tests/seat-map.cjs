@@ -50,20 +50,12 @@ const { readFileSync } = require('node:fs');
       else {
         // The highest premium applies; the last row takes ten per cent off it.
         const has = (id) => seat.attributes.includes(id);
-        const premium = has('exit')
-          ? 1.2
-          : has('front')
-            ? 1.1
-            : has('window')
-              ? 1.05
-              : has('quiet')
-                ? 1.03
-                : 1;
+        const premium = has('exit') ? 1.2 : has('front') ? 1.1 : has('quiet') ? 1.03 : 1;
         assert(
           Math.abs(ratio - premium * (has('last') ? 0.9 : 1)) < 0.006,
           `${code} ${seat.id}: ${ratio}`,
         );
-        if (!has('last') && (has('exit') || (has('window') && !has('front'))))
+        if (!has('last') && has('exit'))
           assert(line.about.includes(` +${Math.round((premium - 1) * 100)}\u00a0%`));
       }
       assert.equal(findSeat(layout, seat.id), seat);
@@ -156,13 +148,52 @@ const { readFileSync } = require('node:fs');
   const field = readFileSync('style.css', 'utf8').match(/\n\.aircraft-viewport \{[^}]*\}/)[0];
   assert.doesNotMatch(field, /max-height/, 'the scheme has no scroll of its own');
 
+  // Inspect each service block on the new and version 5 drawings, in both orientations.
+  for (const code of 'E190 B735 B736 B737 B738 B739 B763 B772 B77L B77W B788 B789 B78X A319 A320 A321 A332 A339 A359 A35K BCS1 CRJ7 B748 A388'.split(
+    ' ',
+  )) {
+    const maps = new Set([resolveCabinLayout(code), resolveCabinLayout(code, { version: 5 })]);
+    for (const layout of maps) {
+      if (!layout) continue;
+      for (const deck of layout.decks) {
+        const facilities = deck.plan.flatMap(({ room }) => room ?? []);
+        for (const tall of [true, false]) {
+          const { svg } = drawDeck(
+            { ...deck, engines: layout.engines },
+            { tall, width: tall ? 320 : 1440 },
+          );
+          for (const type of ['wcWide', 'galley']) {
+            const drawn = [
+              ...svg.matchAll(
+                new RegExp(
+                  `<g data-room="${type}"><rect class="aircraft-room"[^>]+/><g class="aircraft-icon"`,
+                  'g',
+                ),
+              ),
+            ];
+            assert.equal(
+              drawn.length,
+              facilities.filter((item) => item === type).length,
+              code + ' ' + type,
+            );
+          }
+        }
+      }
+    }
+  }
+
   const a321 = resolveCabinLayout('A321');
   assert.deepEqual(seatFacts(findSeat(a321, '8B'), 'ru'), {
     cabin: 'Эконом',
     place: 'у окна, у аварийного выхода, больше места для ног',
     price: '+20\u00a0% к обычной цене',
   });
-  assert.equal(seatFacts(findSeat(a321, '22A'), 'ru').price, '+5\u00a0% к обычной цене');
+  for (const locale of ['ru', 'en', 'it']) {
+    const row = ['22A', '22B', '22C'].map((id) => findSeat(a321, id));
+    assert.equal(new Set(row.map((seat) => seatFacts(seat, locale).price)).size, 1);
+    assert.equal(new Set(row.map(fare)).size, 1);
+    assert.doesNotMatch(seatLegend(a321, locale).at(-1).about, /окна|window|finestrino/);
+  }
   assert.equal(seatFacts(findSeat(a321, '22B'), 'ru').price, 'обычная цена');
   assert.equal(seatFacts(findSeat(a321, '1B'), 'en').price, '×3 against the ordinary price');
   // TCS-BOOK-14: the special rows.

@@ -4,7 +4,7 @@ import { newLayouts } from './cabin-layouts-v6.js';
 // version when any seat or cabin position changes.
 //
 // A deck is read from the nose to the tail. A room is what stands across the cabin between two
-// rows: left, centre, right and a pair of doors. A cabin part has its rows and the letters of
+// rows: left, centre, right and a pair of doors. 'wcWide' is one larger lavatory. A cabin part has its rows and the letters of
 // a full row; `cut` lists the rows with other letters, `*` stands for a toilet in place of seats.
 const room = (left, centre, right, door) => ({ room: [left, centre, right], door: Boolean(door) });
 const part = (cabin, from, to, letters, cut = {}) => ({ cabin, from, to, letters, cut });
@@ -95,7 +95,7 @@ const layouts = [
           part('business', 1, 4, 'AB/EF'),
           wall,
           part('economy', 6, 33, 'ABC/DEF', { 8: 'BC/DE', 21: 'BC/DE' }),
-          room('wc2', null, 'wc', true),
+          room('wcWide', null, 'wc', true),
         ],
       },
     ],
@@ -117,7 +117,7 @@ const layouts = [
           part('comfort', 20, 23, 'AC/DEG/HK'),
           wall,
           part('economy', 30, 41, 'AC/DEFG/HK'),
-          room('wc', 'wc2', 'wc', true),
+          room('wc', 'wcWide', 'wc', true),
           part('economy', 42, 58, 'AC/DEFG/HK', { 57: '/DEFG/', 58: '/DEFG/' }),
           room('wc', 'galley', 'wc', true),
         ],
@@ -143,7 +143,7 @@ const layouts = [
           part('comfort', 20, 23, 'AC/DEFG/HK'),
           wall,
           part('economy', 30, 35, 'ABC/DFG/HJK'),
-          room('wc', 'wc2', 'wc', true),
+          room('wc', 'wcWide', 'wc', true),
           part('economy', 40, 60, 'ABC/DFG/HJK', { 40: 'ABC//HJK', 59: '/DFG/', 60: '/DFG/' }),
           room('wc', 'galley', 'wc', true),
         ],
@@ -167,7 +167,7 @@ const layouts = [
           part('comfort', 11, 14, 'AC/DEG/HK'),
           wall,
           part('economy', 17, 29, 'ABC/DFG/HJK'),
-          room('wc', 'wc2', 'wc', true),
+          room('wc', 'wcWide', 'wc', true),
           part('economy', 30, 45, 'ABC/DFG/HJK', { 30: 'ABC//HJK', 45: '/DFG/' }),
           room('wc', 'galley', 'wc', true),
         ],
@@ -259,7 +259,7 @@ const layouts = [
             48: '/DEFG/',
             49: '/DEFG/',
           }),
-          room('wc', 'wc2', 'wc', true),
+          room('wc', 'wcWide', 'wc', true),
         ],
       },
       {
@@ -290,7 +290,7 @@ const layouts = [
           part('economy', 67, 77, 'ABC/DEFG/HJK', { 67: 'ABC//HJK' }),
           room(null, 'galley', null, true),
           part('economy', 78, 88, 'ABC/DEFG/HJK', { 86: '/DEFG/', 87: '/DEFG/', 88: '/DEFG/' }),
-          room('wc', 'wc2', 'wc', true),
+          room('wc', 'wcWide', 'wc', true),
         ],
       },
       {
@@ -303,7 +303,7 @@ const layouts = [
           room(null, 'galley', null, true),
           part('business', 16, 26, 'A/DG/K', { 16: 'A//K', 17: 'A//K', 26: 'A//K' }),
           room(null, 'bar', null),
-          room('wc', 'wc2', 'wc', true),
+          room('wc', 'wcWide', 'wc', true),
         ],
       },
     ],
