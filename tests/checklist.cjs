@@ -93,6 +93,22 @@ const { bookingWorld } = require('./helpers/booking-world.cjs');
   const { data } = await send('release', { ...full, aboard: 2 });
   assert.deepEqual([data.released, data.signed.name, data.withdrawn], [true, 'Marco Rossi', []]);
   assert.equal(await visible(), true);
+  // A signed release must still close the sale, and the same timetable is needed just once.
+  const realGet = w.store.get;
+  const availabilityReads = [];
+  w.store.get = async (path) => {
+    availabilityReads.push(path);
+    return realGet(path);
+  };
+  try {
+    w.now += 3001;
+    const closed = await w.call('/availability?flight=' + flight.id);
+    assert.deepEqual([closed.status, closed.data.error], [409, 'closed']);
+    assert.equal(availabilityReads.filter((path) => path === 'flightSchedule/current').length, 1);
+    assert.ok(availabilityReads.includes('flightChecklists/current'));
+  } finally {
+    w.store.get = realGet;
+  }
   assert.equal((await send('save', full)).data.error, 'released');
   const states = (await w.call('/admin/checklist', 'marco')).data.flights;
   assert.deepEqual([states.length, states[0].state, states[0].tickets], [1, 'released', 3]);
