@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict');
 
 async function main() {
-  const { withReadMetrics, measureQuery, measureDocument, documentCategory } =
+  const { withReadMetrics, measureQuery, measureDocument, documentCategory, recordShadowOutcome } =
     await import('../telegram-notifier/read-metrics.js');
   const logs = [];
   let networkCalls = 0;
@@ -90,6 +90,56 @@ async function main() {
     true,
     'logging cannot break successful delivery',
   );
+  // The recorder is lane-specific and permits only bounded types/static outcome names.
+  const untrusted = {
+    outcome: 'private-error',
+    batchOutcome: 'private-batch',
+    queried: 'private-query',
+    validated: 'private-valid',
+    committed: -1,
+    inserted: 2,
+    replayed: 0,
+    receiptMetadataUnknown: 1,
+    cursorAdvanced: 'private-cursor',
+    malformed: true,
+    releaseFailed: true,
+    requestId: 'private-ID',
+    timestamp: 'private-time',
+    body: 'private-body',
+  };
+  await withReadMetrics(
+    'notification_scan',
+    async (tracked) => recordShadowOutcome(tracked, untrusted),
+    fetcher,
+    emit,
+  );
+  assert.equal(logs.at(-1).shadow, undefined);
+  await withReadMetrics(
+    'request_event_shadow',
+    async (tracked) => {
+      await measureQuery(tracked, 'request_events', async () => [
+        { document: { name: 'private-name' } },
+      ]);
+      recordShadowOutcome(tracked, untrusted);
+    },
+    fetcher,
+    emit,
+  );
+  assert.deepEqual(logs.at(-1).shadow, {
+    outcome: 'unknown',
+    queryAttempted: true,
+    queried: 1,
+    validated: null,
+    committed: null,
+    inserted: 2,
+    replayed: 0,
+    receiptMetadataUnknown: 1,
+    cursorAdvanced: null,
+    batchOutcome: 'unknown',
+    malformed: true,
+    releaseFailed: true,
+  });
+  assert.doesNotMatch(JSON.stringify(logs.at(-1)), /private-/);
   console.log('PASS: notifier read estimates, lane isolation, errors and privacy');
 }
 main().catch((error) => {
