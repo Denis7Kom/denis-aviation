@@ -80,3 +80,91 @@ export function reportFailure(stage, error) {
   });
   return diagnostic;
 }
+
+// Fixed categories only. No raw route, query string, account, flight or document identifiers.
+const readRoutes = new Set([
+  '/account',
+  '/account/cabin',
+  '/account/consent',
+  '/account/ownership',
+  '/account/profile',
+  '/account/reconcile',
+  '/account/skyclub-ranking',
+  '/account/ticket/cancel',
+  '/account/ticket/seat',
+  '/admin/access',
+  '/admin/briefing',
+  '/admin/checklist',
+  '/admin/credit-status',
+  '/admin/economy',
+  '/admin/fleet',
+  '/admin/flight-data',
+  '/admin/health',
+  '/admin/log',
+  '/admin/manifest',
+  '/admin/passengers',
+  '/admin/requests',
+  '/admin/review',
+  '/admin/routes',
+  '/admin/schedule',
+  '/admin/settings',
+  '/admin/staff',
+  '/admin/ticket/cancel',
+  '/admin/top/hide',
+  '/admin/vote',
+  '/availability',
+  '/data-removal',
+  '/fleet',
+  '/flight-manual',
+  '/leaderboard',
+  '/log',
+  '/pilot-hours',
+  '/quote',
+  '/replay',
+  '/reservations',
+  '/schedule',
+  '/staff/invitation',
+  '/version',
+  '/vote',
+  '/vote/mine',
+]);
+
+export function createReadMeter(source, pathname, method) {
+  const operation =
+    source !== 'api'
+      ? source === 'purge'
+        ? 'purge'
+        : 'minute'
+      : readRoutes.has(pathname)
+        ? `${method === 'POST' ? 'POST' : 'GET'} ${pathname}`
+        : /^\/tickets\/[a-f0-9-]{36}$/.test(pathname)
+          ? 'GET /tickets/:id'
+          : 'other';
+  const counts = new Map();
+  let current = source === 'api' ? 'api' : 'connect';
+  return {
+    stage(value) {
+      current = stages.has(value) ? value : 'unknown';
+    },
+    record(read) {
+      let total = counts.get(current);
+      if (!total) {
+        total = { requests: 0, documents: 0, estimatedReads: 0, failed: 0 };
+        counts.set(current, total);
+      }
+      for (const key of Object.keys(total)) total[key] += read[key];
+    },
+    report() {
+      if (!counts.size) return;
+      try {
+        console.log({
+          event: 'booking-firestore-reads',
+          operation,
+          stages: Object.fromEntries(counts),
+        });
+      } catch {
+        /* Logging must never affect an API response or a maintenance run. */
+      }
+    },
+  };
+}

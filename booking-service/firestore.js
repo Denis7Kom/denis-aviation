@@ -37,10 +37,15 @@ function decode(data) {
   return Object.fromEntries(Object.entries(data ?? {}).map(([key, item]) => [key, unpack(item)]));
 }
 
-export function firestore({ project, token, endpoint = 'https://firestore.googleapis.com' }) {
+export function firestore({
+  project,
+  token,
+  endpoint = 'https://firestore.googleapis.com',
+  observeRead,
+}) {
   const name = 'projects/' + project + '/databases/(default)/documents';
   const base = endpoint + '/v1/' + name;
-  async function request(path, body, method = body === undefined ? 'GET' : 'POST') {
+  async function requestRaw(path, body, method = body === undefined ? 'GET' : 'POST') {
     let response;
     try {
       response = await fetch(base + path, {
@@ -72,6 +77,48 @@ export function firestore({ project, token, endpoint = 'https://firestore.google
             .map((line) => JSON.parse(line));
     }
     return response.json();
+  }
+
+  // Count actual REST reads, including transaction retries and individual list pages. The estimate
+  // is deliberately separate from returned documents and does not include index-entry billing.
+  async function request(path, body, method = body === undefined ? 'GET' : 'POST') {
+    const kind =
+      path === ':batchGet'
+        ? 'batch'
+        : path.endsWith(':runQuery')
+          ? 'query'
+          : method === 'GET'
+            ? path.includes('?pageSize=')
+              ? 'list'
+              : 'document'
+            : null;
+    if (!observeRead || !kind) return requestRaw(path, body, method);
+    const record = (measurement) => {
+      try {
+        observeRead(measurement);
+      } catch {
+        /* Diagnostics cannot fail a read. */
+      }
+    };
+    let result;
+    try {
+      result = await requestRaw(path, body, method);
+    } catch (error) {
+      record({ requests: 1, documents: 0, estimatedReads: 0, failed: 1 });
+      throw error;
+    }
+    const rows = Array.isArray(result) ? result : [];
+    const documents =
+      kind === 'batch'
+        ? rows.filter((row) => row?.found).length
+        : kind === 'query'
+          ? rows.filter((row) => row?.document).length
+          : kind === 'list'
+            ? (result?.documents ?? []).length
+            : Number(result !== null);
+    const estimatedReads = kind === 'batch' ? body.documents.length : Math.max(1, documents);
+    record({ requests: 1, documents, estimatedReads, failed: 0 });
+    return result;
   }
 
   // The answer comes in any order.
