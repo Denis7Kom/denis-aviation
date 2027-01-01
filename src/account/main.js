@@ -410,16 +410,6 @@ function renderWallet(wallet) {
   if (!wallet) return;
   const words = skyclubWords[language()];
   progress.textContent = `${wallet.levelXp} / ${XP_PER_LEVEL} XP ${words.next} ${wallet.level + 1} · ${words.discount} ${wallet.discountPercent}%`;
-  const bar = node('progress');
-  bar.max = XP_PER_LEVEL;
-  bar.value = wallet.levelXp;
-  bar.setAttribute('aria-label', progress.textContent);
-  const controls = node('div');
-  controls.className = 'skyclub-account-controls';
-  const notice = node('p');
-  notice.setAttribute('role', 'status');
-  controls.append(bar, notice);
-  member.append(controls);
   if (awardAccount !== user.uid) {
     awardAccount = user.uid;
     try {
@@ -436,6 +426,12 @@ function renderWallet(wallet) {
   } catch {
     // The in-memory marker still prevents replays until the next visit.
   }
+  const controls = node('div');
+  controls.className = 'skyclub-account-controls';
+  const notice = node('p');
+  notice.setAttribute('role', 'status');
+  controls.append(notice);
+  member.append(controls);
   notice.textContent = `+${award.sm} SM · +${award.xp} XP · LVL ${wallet.level}`;
   if (!still()) {
     notice.animate(
@@ -444,11 +440,6 @@ function renderWallet(wallet) {
         { opacity: 1, transform: 'none' },
       ],
       350,
-    );
-    const previous = Math.max(0, wallet.levelXp - award.xp);
-    bar.animate(
-      [{ clipPath: `inset(0 ${100 - previous / 3}% 0 0)` }, { clipPath: 'inset(0)' }],
-      550,
     );
   }
 }
