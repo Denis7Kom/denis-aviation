@@ -6299,7 +6299,7 @@ body[data-page='resources'] .resources-page {
 .seat-key {
   display: flex;
   flex-wrap: wrap;
-  gap: 5px 12px;
+  gap: 5px 8px;
   margin-top: 16px;
   color: rgb(var(--slate-83));
   font-size: max(13px, var(--text-min, 0px));
@@ -6307,7 +6307,7 @@ body[data-page='resources'] .resources-page {
 .seat-key li {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   white-space: nowrap;
 }
 .seat-key-price {
