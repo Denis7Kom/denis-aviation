@@ -36,6 +36,8 @@ const assert = require('node:assert/strict');
       );
     if (url.endsWith(':runQuery')) return Response.json([{ readTime: 'fixture' }]);
     if (url.includes('?pageSize='))
+      assert.deepEqual(new URL(url).searchParams.getAll('mask.fieldPaths'), ['uid', 'name']);
+    if (url.includes('?pageSize='))
       return Response.json(
         url.includes('pageToken=')
           ? { documents: [] }
@@ -53,7 +55,7 @@ const assert = require('node:assert/strict');
     assert.deepEqual(await store.get('items/1'), expected);
     assert.equal(await store.get('items/missing'), null);
     assert.deepEqual(await store.getAll(['items/1', 'items/missing']), [expected, null]);
-    assert.equal((await store.listDocuments('items')).length, 2);
+    assert.equal((await store.listDocuments('items', ['uid', 'name'])).length, 2);
     assert.equal((await store.findDocuments('items', 'flight', [privateValue])).length, 0);
     await assert.rejects(store.get('items/failed'), { code: 'RESOURCE_EXHAUSTED' });
     await store.transaction(async (tx) => {

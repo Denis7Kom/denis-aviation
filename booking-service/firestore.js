@@ -140,11 +140,12 @@ export function firestore({
       });
       return found(result, paths);
     },
-    async listDocuments(path) {
+    async listDocuments(path, fields = []) {
       const documents = [];
       let pageToken = '';
       do {
         const query = new URLSearchParams({ pageSize: '100' });
+        for (const field of fields) query.append('mask.fieldPaths', field);
         if (pageToken) query.set('pageToken', pageToken);
         const result = await request('/' + path + '?' + query);
         documents.push(

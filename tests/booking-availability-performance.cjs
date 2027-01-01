@@ -13,6 +13,16 @@ const tick = () => new Promise(setImmediate);
   const world = await bookingWorld();
   const w = world();
   const flight = await w.publish();
+  const emptyList = w.store.listDocuments;
+  let exclusions = 0;
+  w.store.listDocuments = async (path) => {
+    if (path === 'topHidden') exclusions++;
+    return emptyList(path);
+  };
+  const empty = await w.call('/availability?flight=' + flight.id);
+  assert.deepEqual(empty.data.taken, []);
+  assert.equal(exclusions, 0);
+  w.store.listDocuments = emptyList;
   assert.equal((await w.buy('anna', flight.id, '10A')).status, 200);
   w.rows.set('topHidden/anna', { id: 'anna' });
   w.rows.set('bookingSettings/current', { discountPercent: 50, skyclubDiscountPercent: 25 });
@@ -52,7 +62,7 @@ const tick = () => new Promise(setImmediate);
     await tick();
     assert.ok(reads.includes(bindingPath));
     assert.ok(reads.includes('bookingSettings/current'), 'settings begin before binding resolves');
-    assert.ok(reads.includes('topHidden'), 'visibility begins before binding resolves');
+    assert.ok(!reads.includes('topHidden'), 'wait for candidates before checking visibility');
     assert.ok(
       !reads.some((value) => value.startsWith(bindingPath + '/seats')),
       'seat generation waits for binding',
@@ -60,6 +70,7 @@ const tick = () => new Promise(setImmediate);
     binding.release();
     const available = await pending;
     assert.equal(available.status, 200);
+    assert.equal(reads.filter((path) => path === 'topHidden').length, 1);
     assert.deepEqual(available.data.taken, ['10A']);
     assert.deepEqual(available.data.passengers, {}, 'hidden passenger still occupies the seat');
     assert.equal(available.data.discountPercent, 50);
