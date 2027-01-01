@@ -115,17 +115,20 @@ vm.runInNewContext(readFileSync('sw.js', 'utf8'), {
     !stored.some((url) => /assets\/gallery\/|admin-page/.test(url)),
     'Heavy files wait for their use',
   );
-  // Check generated page CSS keys rather than freezing a previous revision.
-  for (const page of [
-    'index.html',
-    'flights/index.html',
-    'account/index.html',
-    'admin/index.html',
-    'requests.html',
-  ]) {
+  // The actual shared stylesheet has one content-revised URL across all pages.
+  const { publicPageFiles, requestPath } = await import('../src/pages/routes.mjs');
+  const cssKeys = new Set();
+  for (const page of [...publicPageFiles, requestPath]) {
     const css = readFileSync(page, 'utf8').match(/href="(?:\.\.\/|\.\/)?(style\.css\?v=[^"]+)"/);
     assert(css && entries.has(resolve(css[1])), page + ': offline stylesheet key');
+    cssKeys.add(css[1]);
   }
+  assert.equal(cssKeys.size, 1, 'every page uses the same content-revised global CSS URL');
+  assert.equal(
+    stored.filter((url) => new URL(url).pathname.endsWith('/style.css')).length,
+    1,
+    'PWA stores the stylesheet only once',
+  );
   const app = readFileSync('fleet/index.html', 'utf8').match(
     /src="(?:\.\.\/|\.\/)?(app\.js\?v=[^"]+)"/,
   );
