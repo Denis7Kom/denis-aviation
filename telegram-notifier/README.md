@@ -95,3 +95,16 @@ When the owner Telegram chat is the only active destination, the shared scan ski
 rotating request queries and their message checks. Its saved rotation cursor is left unchanged, so
 when a subscriber joins, the next normal cron resumes from that cursor. Flight and purchase-summary
 scans, flight notices, queue delivery, and the independent owner request cursor still run normally.
+
+
+### Request event shadow observer (off by default)
+
+Phase 2A (issue #669) is an independent scheduled observation task, not a notification
+dispatcher. It runs only with `REQUEST_EVENT_SCAN_SHADOW` set to the exact string
+`true` and an explicitly approved UTC `REQUEST_EVENT_SCAN_FROM` epoch. Both are absent
+by default. It records only immutable event references, raw timestamps and kinds in
+the private `request_event_shadow_outbox` table, with a leased atomic cursor in
+`request_event_shadow_scan`. See [the design and limits](../docs/requests-and-notifications.md#shadow-request-event-reader-phase-2a-issue-669).
+No existing queue, delivery, subscriber or flight summary depends on the observer.
+The SQLite-backed regression is `node tests/request-event-scan.cjs` from repository
+root; it is not proof of production D1 execution or end-to-end notification delivery.
