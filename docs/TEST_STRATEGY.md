@@ -1023,3 +1023,11 @@ notification and owner-only scan tests remain unchanged. The SQLite model execut
 transactions rather than simulating successful writes, but does not verify production
 D1, Firestore indexes/visibility, cloud activation or delivery. No delivery change
 is accepted as part of this phase.
+
+Issue #672 extends the same TCS-REG-03 / TCS-NOT-06 regression with aggregate log
+inspection: queried vs validated vs acknowledged commit, D1 insert vs exact replay,
+unknown receipt/cursor metadata, rollback in the SQLite fixture, malformed prefix,
+lease contention / stale CAS, release failure, missing/invalid epoch, failed query,
+schema or authorization, logger failure, and default-off absence of shadow work/logs.
+Count prepared SQL statements and ensure the legacy metrics schema stays unchanged.
+No user data, event IDs, raw timestamps or error text should appear.
