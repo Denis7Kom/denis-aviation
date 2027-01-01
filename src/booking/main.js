@@ -204,6 +204,7 @@ const journey = wanted
 let taken = new Map(); // seat → name of the passenger, empty when it is not public
 let fare = null;
 let skyclubMinutes = 0;
+let skyclubAdminDiscount = 0;
 let topVersion = 0;
 let topPeriod = 'all';
 let topMetric = 'hours';
@@ -664,6 +665,7 @@ function render() {
         false,
         skyclubMinutes,
         fare?.skyclubPrice?.discountPercent ?? 0,
+        fare?.skyclubPrice ? (fare.skyclubPrice.adminDiscountPercent ?? 0) : skyclubAdminDiscount,
       );
   }
   renderFlights();
@@ -741,6 +743,7 @@ async function loadFlight() {
   flights = Array.isArray(data.flights) ? data.flights : [];
   blockMinutes = data.estimatedMinutes ?? 0;
   skyclubMinutes = data.skyclubMinutes ?? 0;
+  skyclubAdminDiscount = data.skyclubAdminDiscountPercent ?? 0;
   taken = new Map(data.taken.map((id) => [id, data.passengers?.[id] ?? '']));
   discount = data.discountPercent ?? 100;
   if (seat && taken.has(seat.id)) seat = null;

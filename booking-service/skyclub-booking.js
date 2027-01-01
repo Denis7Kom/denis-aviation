@@ -15,7 +15,7 @@ export function redemptionEnabled(env) {
   );
 }
 
-export async function redemptionQuote(store, uid, seat, sale) {
+export async function redemptionQuote(store, uid, seat, sale, adminDiscountPercent = 0) {
   const wallet =
     (await store.get(walletPath(uid))) ??
     openingWallet(await store.listDocuments(root(uid) + '/journeys'));
@@ -23,6 +23,7 @@ export async function redemptionQuote(store, uid, seat, sale) {
     seat,
     sale.plannedMinutes ?? sale.minutes,
     skyclubProgress(wallet.xp).discountPercent,
+    adminDiscountPercent,
   );
   return {
     price: {
@@ -42,9 +43,19 @@ export const priceToken = (price, ...selection) =>
     price.discountPercent,
     price.durationSource,
     price.sm,
+    ...(price.adminDiscountPercent ? [price.adminDiscountPercent] : []),
   ]);
 
-export async function reserveSkyMiles(tx, uid, ticket, seat, sale, input, now) {
+export async function reserveSkyMiles(
+  tx,
+  uid,
+  ticket,
+  seat,
+  sale,
+  input,
+  now,
+  adminDiscountPercent = 0,
+) {
   const state = await readWallet(tx, uid, true);
   const { wallet } = state;
   const price = {
@@ -52,6 +63,7 @@ export async function reserveSkyMiles(tx, uid, ticket, seat, sale, input, now) {
       seat,
       sale.plannedMinutes ?? sale.minutes,
       skyclubProgress(wallet.xp).discountPercent,
+      adminDiscountPercent,
     ),
     durationSource: sale.plannedMinutes ? 'briefing' : sale.estimated ? 'estimate' : 'filed',
   };

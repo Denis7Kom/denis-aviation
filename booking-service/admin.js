@@ -233,23 +233,45 @@ export function discountOf(settings) {
   return percent(settings?.discountPercent) ? settings.discountPercent : 100;
 }
 
+// Keep the virtual EUR setting separate: its legacy default is 100%, not a SkyMiles promotion.
+export function skyclubDiscountOf(settings) {
+  return percent(settings?.skyclubDiscountPercent) ? settings.skyclubDiscountPercent : 0;
+}
+
 export async function saveSettings(store, owner, input, now) {
-  if (!percent(input?.discountPercent)) return null;
-  const value = { discountPercent: input.discountPercent, updatedAt: now };
-  await store.transaction(async (tx) => {
+  const legacy = Object.hasOwn(input ?? {}, 'discountPercent');
+  const miles = Object.hasOwn(input ?? {}, 'skyclubDiscountPercent');
+  if (
+    (!legacy && !miles) ||
+    (legacy && !percent(input.discountPercent)) ||
+    (miles && !percent(input.skyclubDiscountPercent))
+  )
+    return null;
+  return store.transaction(async (tx) => {
     const [previous] = await tx.get(settingsPath);
+    const value = {
+      ...previous,
+      ...(legacy ? { discountPercent: input.discountPercent } : {}),
+      ...(miles ? { skyclubDiscountPercent: input.skyclubDiscountPercent } : {}),
+      updatedAt: now,
+    };
+    const audit = (action, target) =>
+      tx.create('adminLog/' + crypto.randomUUID(), {
+        action,
+        target: String(target),
+        by: owner,
+        at: now,
+      });
     return {
-      result: true,
+      result: {
+        discountPercent: discountOf(value),
+        skyclubDiscountPercent: skyclubDiscountOf(value),
+      },
       writes: [
         previous ? tx.update(settingsPath, value) : tx.create(settingsPath, value),
-        tx.create('adminLog/' + crypto.randomUUID(), {
-          action: 'discount-save',
-          target: String(value.discountPercent),
-          by: owner,
-          at: now,
-        }),
+        ...(legacy ? [audit('discount-save', value.discountPercent)] : []),
+        ...(miles ? [audit('skyclub-discount-save', value.skyclubDiscountPercent)] : []),
       ],
     };
   });
-  return { discountPercent: value.discountPercent };
 }

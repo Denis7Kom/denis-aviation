@@ -245,9 +245,15 @@ async function loadRequests(id) {
 async function loadDiscount(id) {
   note(discountStatus, 'loading');
   try {
-    const { discountPercent } = await api('/admin/settings');
+    const { discountPercent, skyclubDiscountPercent } = await api('/admin/settings');
     if (id !== generation) return;
     discountForm.elements.discountPercent.value = discountPercent;
+    const miles = discountForm.elements.skyclubDiscountPercent;
+    if (miles) {
+      miles.disabled = !Number.isInteger(skyclubDiscountPercent);
+      miles.closest('label').hidden = miles.disabled;
+      miles.value = skyclubDiscountPercent ?? 0;
+    }
     discountForm.hidden = false;
     note(discountStatus, '');
   } catch {
@@ -352,8 +358,16 @@ discountForm.addEventListener('submit', async (event) => {
   const value = Number(input.value);
   if (input.value === '' || !Number.isInteger(value) || value < 0 || value > 100)
     return note(discountStatus, 'discountRange');
+  const miles = discountForm.elements.skyclubDiscountPercent;
+  const settings = { discountPercent: value };
+  if (miles && !miles.disabled) {
+    const extra = Number(miles.value);
+    if (miles.value === '' || !Number.isInteger(extra) || extra < 0 || extra > 100)
+      return note(discountStatus, 'discountRange');
+    settings.skyclubDiscountPercent = extra;
+  }
   try {
-    await api('/admin/settings', { discountPercent: value });
+    await api('/admin/settings', settings);
     note(discountStatus, 'discountSaved');
   } catch {
     note(discountStatus, 'saveFailed');

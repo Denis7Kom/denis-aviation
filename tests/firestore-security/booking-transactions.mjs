@@ -303,6 +303,10 @@ export async function assertBookingTransactions(environment, project, host) {
   assert.deepEqual(weeklyRank.data.passengers, rank.data.passengers);
   assert.equal((await milesCall('/account/skyclub-ranking', { enabled: false })).status, 200);
   assert.deepEqual((await milesCall('/leaderboard?period=month&metric=xp')).data.passengers, []);
+  assert.equal(
+    (await milesCall('/admin/settings', { skyclubDiscountPercent: 20 }, 'owner')).status,
+    200,
+  );
   const selection = {
     ...input,
     operation: crypto.randomUUID(),
@@ -311,11 +315,18 @@ export async function assertBookingTransactions(environment, project, host) {
   };
   const quote = await milesCall('/quote', selection);
   assert.equal(quote.status, 200, JSON.stringify(quote));
+  assert.equal(quote.data.skyclubPrice.adminDiscountPercent, 20);
+  assert.equal(quote.data.skyclubPrice.effectiveDiscountPercent, 25);
   const sale = await milesCall('/reservations', {
     ...selection,
     skyclubQuote: quote.data.skyclubQuote,
   });
   assert.equal(sale.status, 200, JSON.stringify(sale));
+  assert.equal(
+    (await milesCall('/admin/settings', { skyclubDiscountPercent: 0 }, 'owner')).status,
+    200,
+  );
+  assert.equal(sale.data.skyclubPrice.adminDiscountPercent, 20);
   assert.equal(
     (await store.get(milesRoot + '/wallet/current')).reservedSm,
     quote.data.skyclubPrice.sm,

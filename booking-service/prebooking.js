@@ -297,7 +297,12 @@ async function exchangeTicket(tx, changes, flight, nextLayout, item, now, moved)
   let skyclubChange = {};
   if (ticket.skyclubPrice) {
     const prior = ticket.skyclubPrice;
-    const price = skyclubSeatPrice(seat, prior.plannedMinutes, prior.discountPercent);
+    const price = skyclubSeatPrice(
+      seat,
+      prior.plannedMinutes,
+      prior.discountPercent,
+      prior.adminDiscountPercent ?? 0,
+    );
     const sm = Math.min(price.sm, prior.sm);
     await changes.change(uid, ticket, 'held', sm, reference);
     skyclubChange = {
