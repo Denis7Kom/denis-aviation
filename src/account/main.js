@@ -365,7 +365,44 @@ function renderClub(wallet, legacy = false) {
   }
 }
 
-function renderWallet(wallet, ranked) {
+const rankingSetting = root.querySelector('[data-skyclub-ranking-setting]');
+const rankingToggle = rankingSetting?.querySelector('button');
+const rankingStatus = rankingSetting?.querySelector('[role="status"]');
+let rankingRequest = null;
+let rankingFailure = false;
+
+function renderRanking(enabled) {
+  if (!rankingSetting || !rankingToggle || !rankingStatus) return;
+  const available = typeof enabled === 'boolean';
+  rankingSetting.hidden = !available;
+  rankingToggle.setAttribute('aria-checked', String(available && enabled));
+  rankingToggle.disabled = !available || rankingRequest === generation;
+  rankingStatus.textContent = available && rankingFailure ? skyclubWords[language()].failed : '';
+}
+
+async function toggleRanking() {
+  if (!lastData?.skyclub || rankingRequest === generation) return;
+  const id = generation;
+  const enabled = !lastData.skyclubRanking;
+  rankingRequest = id;
+  rankingFailure = false;
+  renderRanking(Boolean(lastData.skyclubRanking));
+  try {
+    const result = await api('/account/skyclub-ranking', { enabled });
+    if (id === generation && lastData) lastData.skyclubRanking = result.enabled;
+  } catch {
+    if (id === generation) rankingFailure = true;
+  } finally {
+    if (id === generation) {
+      rankingRequest = null;
+      renderRanking(lastData?.skyclub ? Boolean(lastData.skyclubRanking) : undefined);
+    }
+  }
+}
+
+rankingToggle?.addEventListener('click', toggleRanking);
+
+function renderWallet(wallet) {
   const progress = root.querySelector('[data-account-progress]');
   const member = progress.parentElement;
   member.querySelector('.skyclub-account-controls')?.remove();
@@ -380,25 +417,7 @@ function renderWallet(wallet, ranked) {
   controls.className = 'skyclub-account-controls';
   const notice = node('p');
   notice.setAttribute('role', 'status');
-  const toggle = node('input');
-  toggle.type = 'checkbox';
-  toggle.checked = ranked;
-  const label = node('label');
-  label.append(toggle, words.join);
-  toggle.addEventListener('change', async () => {
-    const id = generation;
-    toggle.disabled = true;
-    try {
-      const result = await api('/account/skyclub-ranking', { enabled: toggle.checked });
-      if (id === generation && lastData) lastData.skyclubRanking = result.enabled;
-    } catch {
-      toggle.checked = !toggle.checked;
-      notice.textContent = words.failed;
-    } finally {
-      toggle.disabled = false;
-    }
-  });
-  controls.append(bar, label, notice);
+  controls.append(bar, notice);
   member.append(controls);
   if (awardAccount !== user.uid) {
     awardAccount = user.uid;
@@ -457,7 +476,8 @@ function render(data) {
   root.querySelector('[data-account-progress]').textContent = data.summary.nextTier
     ? `${t('next')}: ${hours(Math.max(0, data.summary.nextTierAtMs - data.summary.durationMs))} ${t('hour')} · ${data.summary.nextTier}`
     : t('elite');
-  if (data.skyclub) renderWallet(data.skyclub, data.skyclubRanking);
+  renderWallet(data.skyclub);
+  renderRanking(data.skyclub ? Boolean(data.skyclubRanking) : undefined);
   const statistics = root.querySelector('[data-account-statistics]');
   statistics.replaceChildren();
   for (const [title, value] of [
@@ -957,6 +977,9 @@ async function start() {
     awardAccount = '';
     renderClub(null);
     root.querySelector('.skyclub-account-controls')?.remove();
+    rankingRequest = null;
+    rankingFailure = false;
+    renderRanking();
     markCurrentTier(null);
     markNextTier(null);
     root.querySelector('[data-account-statistics]').replaceChildren();
