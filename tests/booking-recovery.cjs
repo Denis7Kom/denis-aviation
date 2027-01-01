@@ -2,6 +2,7 @@ const assert = require('node:assert/strict');
 
 (async () => {
   const { bookingApi } = await import('../booking-service/worker.js');
+  const { SCHEDULE_PATH } = await import('../booking-service/schedule.js');
   const { ownTickets, passengerName, ticketForFlight } = await import('../src/booking/recovery.js');
   const now = Date.parse('2026-12-20T12:00:00Z');
   const flight = {
@@ -63,13 +64,29 @@ const assert = require('node:assert/strict');
 
   // Frame B: service-level recovery, isolation and no duplicate reservation.
   const rows = new Map([['liveFlight/current', flight]]);
+  const ownershipReads = [];
+  const listDocuments = (path) =>
+    [...rows]
+      .filter(([key]) => key.startsWith(path + '/') && !key.slice(path.length + 1).includes('/'))
+      .map(([key, value]) => ({ id: key.slice(path.length + 1), ...value }));
   let queue = Promise.resolve();
   const store = {
     get: async (path) => rows.get(path) ?? null,
-    listDocuments: async (path) =>
-      [...rows]
-        .filter(([key]) => key.startsWith(path + '/') && !key.slice(path.length + 1).includes('/'))
-        .map(([key, value]) => ({ id: key.slice(path.length + 1), ...value })),
+    async getAll(paths) {
+      ownershipReads.push(...paths);
+      return paths.map((path) => rows.get(path) ?? null);
+    },
+    async findDocuments(path, field, ids) {
+      assert.equal(field, 'id');
+      assert.ok(ids.length <= 30);
+      const matches = listDocuments(path).filter((ticket) => ids.includes(ticket.id));
+      ownershipReads.push({ path, ids, count: matches.length });
+      return matches;
+    },
+    async listDocuments(path) {
+      ownershipReads.push(path + '/*');
+      return listDocuments(path);
+    },
     transaction(run) {
       const task = queue.then(async () => {
         const tx = {
@@ -154,6 +171,42 @@ const assert = require('node:assert/strict');
   assert.equal(count('reservationUsers/anna/tickets/'), tickets);
   assert.equal(count('reservationFlights/' + flight.id + '/seats/'), seats);
   assert.equal(count('reservationBookings/'), bookings);
+  const alias = 'f1b12c34-6d78-4123-a4f6-fabc123defab';
+  const cancelled = 'a1b12c34-6d78-4123-a4f6-fabc123defab';
+  const earlierPath = 'reservationUsers/anna/tickets/' + earlierReference;
+  rows.set(earlierPath, { ...rows.get(earlierPath), scheduled: true });
+  rows.set(SCHEDULE_PATH, { flights: [{ id: earlierFlight, flight: alias }] });
+  rows.set('reservationUsers/anna/tickets/cancelled', {
+    ...booked.data,
+    id: cancelled,
+    status: 'cancelled',
+  });
+  for (let index = 0; index < 250; index++) {
+    rows.set('reservationUsers/anna/tickets/history-' + index, {
+      ...booked.data,
+      id: 'a1b12c34-6d78-4123-a4f6-' + String(index).padStart(12, '0'),
+    });
+  }
+  const lookup = '/account/ownership?flight=' + alias + '&flight=' + cancelled + '&flight=' + alias;
+  assert.equal(count('reservationUsers/anna/tickets/'), 253);
+  ownershipReads.length = 0;
+  assert.deepEqual(await call(lookup, 'anna'), { status: 200, data: { flightIds: [alias] } });
+  assert.deepEqual(ownershipReads, [
+    'reservationUsers/anna',
+    SCHEDULE_PATH,
+    { path: 'reservationUsers/anna/tickets', ids: [alias, cancelled, earlierFlight], count: 2 },
+  ]);
+  assert.deepEqual(await call(lookup, 'ben'), { status: 200, data: { flightIds: [] } });
+  ownershipReads.length = 0;
+  assert.equal((await call(lookup)).status, 401);
+  assert.equal((await call('/account/ownership?flight=invalid', 'anna')).status, 400);
+  assert.equal(
+    (await call('/account/ownership?' + ('flight=' + alias + '&').repeat(31), 'anna')).status,
+    400,
+  );
+  assert.deepEqual(ownershipReads, []);
+  rows.set('reservationUsers/anna', { removing: true });
+  assert.equal((await call(lookup, 'anna')).status, 409);
   console.log('PASS: own ticket list, current-flight recovery, isolation and no duplicate booking');
 })().catch((error) => {
   console.error(error);

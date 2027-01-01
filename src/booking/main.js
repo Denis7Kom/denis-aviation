@@ -563,11 +563,25 @@ function loadCabin() {
   return read.pending;
 }
 
-async function loadTickets(id) {
-  const read = ++ticketRead;
+let ticketLoad = null;
+function loadTickets(id, afterChange = false) {
+  if (!account || id !== generation) return;
+  if (ticketLoad?.id === id && ticketLoad.read === ticketRead) {
+    if (afterChange) ticketLoad.reload = true;
+    return ticketLoad.pending;
+  }
+  const load = { id, read: ++ticketRead, reload: false, pending: null };
+  ticketLoad = load;
+  load.pending = readTickets(id, load.read, account).finally(() => {
+    if (ticketLoad !== load) return;
+    ticketLoad = null;
+    if (load.reload && load.read === ticketRead && id === generation) syncTickets();
+  });
+  return load.pending;
+}
+
+async function readTickets(id, read, requester) {
   const firstCheck = !ticketsReady;
-  const requester = account;
-  if (!requester) return;
   try {
     const data = await api('/account', undefined, requester);
     if (id !== generation || read !== ticketRead) return;
@@ -1176,11 +1190,11 @@ async function start() {
   });
 }
 
-const syncTickets = () => {
-  if (account && !busy && !uncertain && !document.hidden) loadTickets(generation);
+const syncTickets = (afterChange = false) => {
+  if (account && !busy && !uncertain && !document.hidden) loadTickets(generation, afterChange);
 };
-listenTicketChanges(syncTickets);
-document.addEventListener('visibilitychange', syncTickets);
+listenTicketChanges(() => syncTickets(true));
+document.addEventListener('visibilitychange', () => syncTickets());
 globalThis.setInterval?.(syncTickets, 60_000);
 
 start().catch(() => {

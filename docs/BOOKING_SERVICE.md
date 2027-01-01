@@ -61,6 +61,12 @@ The manifest, planner ticket counts, flight log and completion-credit jobs query
 
 The initial minute-task read still uses one batch for the five shared documents (DA-NFR-011). After a transaction the read cache is invalidated as before. Later stages narrow the next batch to the documents they can still use: when planning fails, only fleet, current flight and schedule are needed; without recording, the log does not need the current flight; the final track recording needs only the current flight. A narrowed batch keeps the original response indices valid, and an unexpected outside read remains direct. Failures are not cached. This avoids needless document reads without introducing extra normal-stage batch requests or stale pre-transaction values.
 
+## Ticket ownership on flight cards
+
+The authenticated `GET /account/ownership` takes one to 30 repeated `flight` parameters. It reads the caller's account record and the schedule, then queries that account's ticket collection by indexed flight ID. The response contains only the requested IDs for which the caller holds a valid ticket, including schedule aliases for observed flights. The booking form combines overlapping account refreshes and rechecks once if a ticket change arrives during a read. Seat occupancy still refreshes every 15 seconds (DA-FR-164).
+
+The regression fixture has 253 stored tickets. A lookup for a schedule alias and a cancelled flight matches two ticket documents and reads the account and schedule documents. Real daily consumption also depends on traffic, matching tickets and other Firestore clients. Compare full quota periods in Firebase Usage after deploying the Worker and site.
+
 ## Booking Worker diagnostics (#541)
 
 `GET /version` responds with the independent Booking Worker build (package version and diagnostics contract revision); it does not authenticate, connect to Firestore or consume document reads. It identifies the version from which that Worker was built, not the current website version or a guarantee of deployment. `GET /admin/health` requires the existing verified owner identity before connecting to Firestore. It performs one current-flight document read, never returns the document and does not write; a missing flight is a valid read. It reports whether the read works and, if not, an allowlisted provider, HTTP status and code. Do not poll this owner endpoint.

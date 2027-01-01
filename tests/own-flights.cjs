@@ -4,36 +4,34 @@ const assert = require('node:assert/strict');
   const { createOwnership } = await import('../src/booking/own-flights.js');
   const pending = [];
   const changes = [];
+  let targets = ['a', 'b', 'live-a'];
   const state = createOwnership(
-    (user) => new Promise((resolve, reject) => pending.push({ user, resolve, reject })),
+    (user, flights) =>
+      new Promise((resolve, reject) => pending.push({ user, flights, resolve, reject })),
     () => changes.push(state.offer(['a'])),
+    () => targets,
   );
-  const ticket = (id, status = 'confirmed') => ({
-    id,
-    status,
-    reference: '12345678-1234-1234-1234-123456789abc',
-    seat: '12A',
-  });
   assert.equal(state.offer(['a']), 'check');
   await state.setUser(null);
   assert.equal(state.offer(['a']), 'buy');
   const first = state.setUser('anna');
   assert.equal(state.offer(['a']), 'check');
-  pending
-    .shift()
-    .resolve({ tickets: [{ ...ticket('a'), liveFlightId: 'live-a' }, ticket('b', 'cancelled')] });
+  const firstRead = pending.shift();
+  assert.deepEqual(firstRead.flights, ['a', 'b', 'live-a']);
+  firstRead.resolve(['a', 'live-a']);
   await first;
   assert.equal(state.offer(['a']), 'own');
   assert.equal(state.offer(['b']), 'buy');
   assert.equal(state.offer(['a', 'b']), 'remaining');
   assert.equal(state.offer(['live-a']), 'own');
+  assert.equal(state.offer(['new']), 'check', 'an unchecked flight never appears as buy');
   const old = state.refresh();
   const oldRead = pending.shift();
   const second = state.setUser('bob');
   assert.equal(state.offer(['a']), 'check');
-  pending.shift().resolve({ tickets: [ticket('b')] });
+  pending.shift().resolve(['b']);
   await second;
-  oldRead.resolve({ tickets: [ticket('a')] });
+  oldRead.resolve(['a']);
   await old;
   assert.equal(state.offer(['a']), 'buy');
   assert.equal(state.offer(['b']), 'own');
@@ -42,13 +40,22 @@ const assert = require('node:assert/strict');
   await fail;
   assert.equal(state.offer(['b']), 'check');
   const recover = state.refresh();
-  pending.shift().resolve({ tickets: [ticket('a'), ticket('b')] });
+  pending.shift().resolve(['a', 'b']);
   await recover;
   assert.equal(state.offer(['a', 'b']), 'own');
+  targets = ['b', 'new', 'new'];
+  const narrowed = state.refresh();
+  const narrowedRead = pending.shift();
+  assert.deepEqual(narrowedRead.flights, ['b', 'new']);
+  narrowedRead.resolve(['new']);
+  await narrowed;
+  assert.equal(state.offer(['a']), 'check');
+  assert.equal(state.offer(['b']), 'buy');
+  assert.equal(state.offer(['new']), 'own');
   const late = state.refresh();
   const lateRead = pending.shift();
   await state.setUser(null);
-  lateRead.resolve({ tickets: [ticket('a')] });
+  lateRead.resolve(['a']);
   await late;
   assert.equal(state.offer(['a']), 'buy');
   assert.ok(changes.length >= 7);
