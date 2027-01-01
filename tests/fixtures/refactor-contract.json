@@ -29,12 +29,12 @@
     "f29fad3576a87b99cdd9177f24938d34fa9aee45d32f884fa19631007dba2a51",
     "ffae6ebc5aaca7be066dae7edf2239f9c9c6e0e520a3c9cb8da94611868ef704"
   ],
-  "static": { "index.html": "7372fd0f7beea33dfa91bd4840d36523185f0641186ed8b9c0fa57f134b6626c" },
+  "static": { "index.html": "da2a68fef15ffcf17e8c22a5c35babe0ce4f172c5a8befbd4c3e0a24c9fb7ef0" },
   "renderer": "38165420c2fbe4d528c8cc7fbae25052aa62a150f1b1343b003b2bb79975c7e7",
-  "stylesheet": "7f18c89f91b5f4dc1ec3806139bb0a341bcc210435e1f0b976ad1003e8a58c24",
+  "stylesheet": "a379dadddff7dda7408a1f355245be006550c7fd8271683e0188c0d3f6b325b6",
   "gallery": "7f2d15df5b9d5d2fd4a54c0cbd617807f02cce1d242c5f98b824ce2f154acacd",
   "reviewedChange": {
     "date": "2027-01-01",
-    "scope": "#596: approved SkyClub segmented filters, passenger details and responsive ranking; other stylesheet unchanged"
+    "scope": "#599: compact booking notes, green mileage price and approved whole-mile display"
   }
 }

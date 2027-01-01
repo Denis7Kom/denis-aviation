@@ -8,6 +8,8 @@ See the [economy contract](SKYCLUB_ECONOMY.md) for SkyMiles, XP, levels and tari
 
 The public club guide describes SkyClub 2.0, with its seven statuses and uncapped levels. A signed-in account follows the actual API contract: legacy responses show the original hour-based points and tiers. The aircraft catalogue describes geometry, capacity and seat attributes only; it has no flight-specific quote. The booking map retains legacy prices when redemption is off, and displays SkyMiles when a trusted planned duration is supplied. Regression: `tests/club-current-tier.cjs`, `tests/seat-map.cjs` and the isolated browser fixture (DA-FR-142, DA-FR-160 and DA-FR-299).
 
+The booking preview labels the payable amount as the price, rounds the displayed base and payable amounts to whole SkyMiles (the exact server quote and reservation are unchanged), omits redundant price text on the reserve button, and shows an explicit warning only if available miles are insufficient. The cabin policy link remains beside ticket confirmation.
+
 ## Rollout
 
 - The default Worker configuration has all SkyClub 2.0 features off. Enable `SKYCLUB_V2_ACCRUAL` to initialize eligible accounts and record new awards. Enable `SKYCLUB_V2_UI` for Wallet, progress and the opt-in ranking. Enable `SKYCLUB_V2_SETTLEMENT` before `SKYCLUB_V2_REDEMPTION` so held miles can be captured from flight evidence. The flags accept the string `true`.

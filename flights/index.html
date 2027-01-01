@@ -205,7 +205,7 @@
           <dd data-ticket-field="aircraft"></dd>
         </div>
       </dl>
-      <p data-skyclub-booking-note hidden></p>
+      <p data-skyclub-booking-note role="status" hidden></p>
       <div class="air-ticket-person" data-booking-person hidden>
         <label
           ><span data-en="Your SkyClub name" data-it="Il tuo nome SkyClub">Ваше имя SkyClub</span
@@ -225,28 +225,20 @@
             maxlength="254"
             aria-describedby="booking-email-note"
         /></label>
-        <small
-          id="booking-name-note"
-          data-en="Choose your own name on the first booking. Change it in your profile settings."
-          data-it="Scegli il tuo nome alla prima prenotazione. Modificalo nelle impostazioni del profilo."
-          >При первой покупке выберите своё имя. Изменить его можно в настройках профиля.</small
-        >
-        <small
-          id="booking-email-note"
-          data-en="The email is only for contact about the flight and is removed after 30 days."
-          data-it="L’email serve solo per contatti sul volo e viene rimossa dopo 30 giorni."
-          >Почта нужна только для связи по рейсу и удаляется через 30 дней.</small
-        >
-        <small
-          id="booking-cabin-policy"
-          data-en="By getting this ticket you accept the &lt;a href='../privacy/#privacy'&gt;cabin policy 2.13&lt;/a&gt;: initials on your seat and the full ticket name on hover, focus or tap. While sales are open all visitors can see it; after closing, only passengers with a valid ticket for this flight, until arrival."
-          data-it="Ottenendo questo biglietto accetti la &lt;a href='../privacy/#privacy'&gt;informativa cabina 2.13&lt;/a&gt;: iniziali sul posto e nome completo del biglietto al passaggio, al focus o al tocco. Durante la vendita è visibile a tutti; dopo la chiusura solo a chi ha un biglietto valido per questo volo, fino all’arrivo."
-        >
-          Получая билет, вы принимаете <a href="../privacy/#privacy">правила салона 2.13</a>:
-          инициалы на месте и полное имя с билета при наведении, фокусе или нажатии. Пока билеты
-          продаются, имя видят все посетители; после закрытия — только пассажиры с действующим
-          билетом на этот рейс, до прилёта.
-        </small>
+        <div class="air-ticket-notes">
+          <small
+            id="booking-name-note"
+            data-en="Choose your own name on the first booking. Change it in your profile settings."
+            data-it="Scegli il tuo nome alla prima prenotazione. Modificalo nelle impostazioni del profilo."
+            >При первой покупке выберите своё имя. Изменить его можно в настройках профиля.</small
+          >
+          <small
+            id="booking-email-note"
+            data-en="The email is only for contact about the flight and is removed after 30 days."
+            data-it="L’email serve solo per contatti sul volo e viene rimossa dopo 30 giorni."
+            >Почта нужна только для связи по рейсу и удаляется через 30 дней.</small
+          >
+        </div>
       </div>
       <p
         data-ranking-notice
@@ -294,6 +286,15 @@
       >
         Войти через Google
       </button>
+      <small
+        id="booking-cabin-policy"
+        class="air-ticket-policy"
+        data-en="By getting this ticket you accept the &lt;a href='../privacy/#privacy'&gt;cabin name visibility policy&lt;/a&gt;."
+        data-it="Ottenendo questo biglietto accetti l’&lt;a href='../privacy/#privacy'&gt;informativa sulla visibilità del nome in cabina&lt;/a&gt;."
+      >
+        Получая билет, вы принимаете
+        <a href="../privacy/#privacy">правила показа имени в салоне</a>.
+      </small>
       <button
         type="submit"
         class="button"

@@ -3125,7 +3125,13 @@ ${table}
       item.append(
         swatch(kind),
         node("b", "", name),
-        ...!catalogue ? [node("strong", "", minutes ? (low === high ? low : low + "–" + high) + " SM" : cost)] : [],
+        ...!catalogue ? [
+          node(
+            "strong",
+            minutes ? "seat-price-sm" : "",
+            minutes ? (low === high ? low : low + "–" + high) + " SM" : cost
+          )
+        ] : [],
         node("small", "", minutes ? about.split(",")[0] : about)
       );
       list.append(item);
@@ -3541,7 +3547,7 @@ ${table}
     ru: {
       available: "Доступно",
       reserved: "В резерве",
-      price: "Резерв при бронировании",
+      price: "Стоимость",
       discount: "Скидка",
       reserve: "Забронировать",
       refund: "До вылета можно вернуть весь резерв.",
@@ -3570,7 +3576,7 @@ ${table}
     en: {
       available: "Available",
       reserved: "Reserved",
-      price: "Reserved at booking",
+      price: "Price",
       discount: "Discount",
       reserve: "Reserve",
       refund: "Cancel before takeoff to get the full reserve back.",
@@ -3599,7 +3605,7 @@ ${table}
     it: {
       available: "Disponibili",
       reserved: "In riserva",
-      price: "Riserva alla prenotazione",
+      price: "Prezzo",
       discount: "Sconto",
       reserve: "Prenota",
       refund: "Annulla prima del decollo per recuperare tutta la riserva.",
@@ -4262,6 +4268,13 @@ ${table}
     return { show };
   }
 
+  // src/booking/display-price.js
+  function displaySkyMiles(price2) {
+    const base = Math.round(price2.baseSm);
+    const total = Math.round(price2.sm);
+    return { base: base + " SM", total: total + " SM", showBase: base !== total };
+  }
+
   // src/booking/main.js
   var labels4 = {
     ru: {
@@ -4726,30 +4739,28 @@ ${table}
     field2("place").textContent = facts.place;
     field2("stub-cabin").textContent = facts.cabin;
     const price2 = fare?.skyclubPrice;
+    const words2 = skyclubWords[locale()];
     const milesNote = form.querySelector("[data-skyclub-booking-note]");
     if (milesNote) {
-      const words3 = skyclubWords[locale()];
-      milesNote.hidden = !price2;
-      milesNote.textContent = price2 ? [
-        `${words3.discount} ${price2.discountPercent}%`,
-        `${words3.available} ${fare.availableSm} SM`,
-        price2.sm > 0 && price2.sm > fare.availableSm ? words3.insufficient : words3.refund
-      ].join(" · ") : "";
+      const insufficient = Boolean(price2 && price2.sm > 0 && price2.sm > fare.availableSm);
+      milesNote.hidden = !insufficient;
+      milesNote.textContent = insufficient ? words2.insufficient : "";
     }
-    const words2 = skyclubWords[locale()];
+    const displayed = price2 ? displaySkyMiles(price2) : null;
     const priceLabel = field2("total").parentElement.previousElementSibling;
     if (priceLabel)
       priceLabel.textContent = price2 ? words2.price : priceLabel.dataset[locale()] ?? "К оплате";
-    field2("fare").hidden = !fare || Boolean(price2 && price2.baseSm === price2.sm);
-    field2("fare").textContent = price2 ? price2.baseSm + " SM" : fare ? money.format(fare.fareCents / 100) : "";
-    field2("total").textContent = price2 ? price2.sm + " SM" : skyclubMinutes ? "—" : fare ? money.format(fare.totalCents / 100) : discount === 100 ? "0 €" : "—";
+    field2("fare").hidden = !fare || Boolean(displayed && !displayed.showBase);
+    field2("fare").textContent = price2 ? displayed.base : fare ? money.format(fare.fareCents / 100) : "";
+    field2("total").classList.toggle("sky-price-total", Boolean(displayed));
+    field2("total").textContent = displayed ? displayed.total : skyclubMinutes ? "—" : fare ? money.format(fare.totalCents / 100) : discount === 100 ? "0 €" : "—";
     person.hidden = !account;
     login.hidden = Boolean(account);
     consent.hidden = login.hidden;
     login.disabled = busy;
     next.hidden = !account;
     next.disabled = busy || !ticketsReady && !uncertain;
-    next.textContent = busy ? text.issuing : uncertain ? text.retry : !ticketsReady ? text.checkingTickets : price2 ? words2.reserve + " · " + price2.sm + " SM" : text.confirm;
+    next.textContent = busy ? text.issuing : uncertain ? text.retry : !ticketsReady ? text.checkingTickets : price2 ? words2.reserve : text.confirm;
     if (skyclubMinutes && !uncertain && (!price2 || price2.sm > 0 && price2.sm > fare.availableSm))
       next.disabled = true;
     if (!busy && !uncertain && savedName) inputs.passenger.value = savedName;

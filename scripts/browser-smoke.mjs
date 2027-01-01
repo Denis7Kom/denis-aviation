@@ -174,6 +174,8 @@ requestAnimationFrame(async () => {
         check(chair.dataset.about === chair.dataset.seatDetails, 'catalogue tooltip has only seat details');
       map.show(layout, new Map(), '', locale, 'DK6', false, 60);
       check(map && cabin.querySelector('.seat-legend').textContent.includes('SM'), 'v2 booking shows SkyMiles');
+      const mileagePrices = [...cabin.querySelectorAll('.seat-legend .seat-price-sm')];
+      check(mileagePrices.length > 0 && mileagePrices.every(node => getComputedStyle(node).color === 'rgb(165, 237, 192)'), 'mileage prices are green');
       check(at('11A').dataset.about.endsWith(' SM'), 'booking tooltip shows SkyMiles');
       map.show(layout, new Map(), '', locale, 'DK6');
       check(/[%×]/.test(cabin.querySelector('.seat-key').textContent), 'legacy booking retains fare hints');

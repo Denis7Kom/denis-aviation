@@ -6269,6 +6269,10 @@ body[data-page='resources'] .resources-page {
 .seat-legend .seat-swatch {
   grid-row: 1 / span 2;
 }
+/* Mileage prices remain legible on the dark seat cards. */
+.seat-legend strong.seat-price-sm {
+  color: rgb(var(--green-88));
+}
 .seat-legend b {
   grid-area: 1 / 2;
   line-height: 1.25;
@@ -6919,6 +6923,25 @@ body[data-page='resources'] .resources-page {
   color: var(--quiet);
   font-size: 13px;
   line-height: 1.5;
+}
+/* The two field explanations share one grid row; the policy link stands by confirmation. */
+.air-ticket-notes {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 0;
+}
+.air-ticket-policy {
+  color: var(--quiet);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.air-ticket-policy a {
+  color: rgb(var(--blue-38));
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.air-ticket .sky-price-total {
+  color: rgb(var(--green-42));
 }
 .air-ticket [data-ranking-notice] a {
   color: rgb(var(--blue-38));

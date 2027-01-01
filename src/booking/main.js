@@ -19,6 +19,7 @@ import {
 import { ticketFinish, ticketView } from './ticket-view.js';
 import { CABIN_DETAIL_POLICY, POLICY_VERSION } from '../data/policy-version.js';
 import { createRankingView } from './ranking-view.js';
+import { displaySkyMiles } from './display-price.js';
 import { skyclubWords } from '../data/skyclub-words.js';
 
 const labels = {
@@ -549,30 +550,26 @@ function renderDraft() {
   field('place').textContent = facts.place;
   field('stub-cabin').textContent = facts.cabin;
   const price = fare?.skyclubPrice;
+  const words = skyclubWords[locale()];
   const milesNote = form.querySelector('[data-skyclub-booking-note]');
   if (milesNote) {
-    const words = skyclubWords[locale()];
-    milesNote.hidden = !price;
-    milesNote.textContent = price
-      ? [
-          `${words.discount} ${price.discountPercent}%`,
-          `${words.available} ${fare.availableSm} SM`,
-          price.sm > 0 && price.sm > fare.availableSm ? words.insufficient : words.refund,
-        ].join(' · ')
-      : '';
+    const insufficient = Boolean(price && price.sm > 0 && price.sm > fare.availableSm);
+    milesNote.hidden = !insufficient;
+    milesNote.textContent = insufficient ? words.insufficient : '';
   }
-  const words = skyclubWords[locale()];
+  const displayed = price ? displaySkyMiles(price) : null;
   const priceLabel = field('total').parentElement.previousElementSibling;
   if (priceLabel)
     priceLabel.textContent = price ? words.price : (priceLabel.dataset[locale()] ?? 'К оплате');
-  field('fare').hidden = !fare || Boolean(price && price.baseSm === price.sm);
+  field('fare').hidden = !fare || Boolean(displayed && !displayed.showBase);
   field('fare').textContent = price
-    ? price.baseSm + ' SM'
+    ? displayed.base
     : fare
       ? money.format(fare.fareCents / 100)
       : '';
-  field('total').textContent = price
-    ? price.sm + ' SM'
+  field('total').classList.toggle('sky-price-total', Boolean(displayed));
+  field('total').textContent = displayed
+    ? displayed.total
     : skyclubMinutes
       ? '—'
       : fare
@@ -593,7 +590,7 @@ function renderDraft() {
       : !ticketsReady
         ? text.checkingTickets
         : price
-          ? words.reserve + ' · ' + price.sm + ' SM'
+          ? words.reserve
           : text.confirm;
   if (skyclubMinutes && !uncertain && (!price || (price.sm > 0 && price.sm > fare.availableSm)))
     next.disabled = true;
