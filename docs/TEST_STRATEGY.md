@@ -1010,3 +1010,16 @@ Reject an event without a source mutation, a marked mutation without its matchin
 incorrect IDs/actor/transition/timestamps, extra fields, and all client reads/updates/deletes.
 The emulator verifies committed Firestore server times including the real staff REST encoder.
 The optional callable transaction mock does not verify deployed Functions or delivery.
+
+### Request event shadow reader (TCS-REG-03, TCS-NOT-06)
+
+Issue #669 prepares observation only (DA-FR-132, 136, 138). In
+`tests/request-event-scan.cjs`, exercise the independent scheduled entry point with
+a synthetic service account and network, default-off zero reader work, inclusive
+epoch, more than one bounded page of events sharing timestamps, exact nanosecond
+cursor strings, receipt replay/conflict, SQLite batch failure rollback, malformed
+record prefix stop/resume, lease takeover and stale cursor CAS. Existing request
+notification and owner-only scan tests remain unchanged. The SQLite model executes
+transactions rather than simulating successful writes, but does not verify production
+D1, Firestore indexes/visibility, cloud activation or delivery. No delivery change
+is accepted as part of this phase.
