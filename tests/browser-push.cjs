@@ -5,6 +5,7 @@ const { DatabaseSync } = require('node:sqlite');
 async function main() {
   const { handleBrowserPush, runBrowserPush } =
     await import('../telegram-notifier/browser-push.js');
+  const { withReadMetrics } = await import('../telegram-notifier/read-metrics.js');
   const sqlite = new DatabaseSync(':memory:');
   sqlite.exec(readFileSync('telegram-notifier/browser-push.sql', 'utf8'));
   const started = '2026-11-19T08:00:00.000Z';
@@ -144,8 +145,26 @@ async function main() {
     scanned.push(list.slice(0, limit).length);
     return Response.json(list.slice(0, limit).map((document) => ({ document })));
   };
-  const run = () => runBrowserPush(env, async () => 'oauth', fetcher);
+  const readLogs = [];
+  const run = () =>
+    withReadMetrics(
+      'notification_scan',
+      (tracked) => runBrowserPush(env, async () => 'oauth', tracked),
+      fetcher,
+      (log) => readLogs.push(JSON.parse(log)),
+    );
   await run();
+  const firstReads = readLogs[0].byCategory;
+  assert.equal(firstReads.request_recent.returnedDocuments, 1);
+  assert.equal(
+    firstReads.request_page.returnedDocuments,
+    1,
+    'overlapping query results both count',
+  );
+  assert.equal(firstReads.request_messages.emptyQueries, 1);
+  assert.equal(firstReads.request_messages.minimumSuccessfulReadEstimate, 1);
+  assert.equal(firstReads.booking_settings.missingDocuments, 1);
+  assert.doesNotMatch(JSON.stringify(readLogs[0]), /flightRequests\/|unrelated|deniska7best@/);
   assert.deepEqual(sent.splice(0).sort(), [
     ['request', 'a'],
     ['request', 'b'],
