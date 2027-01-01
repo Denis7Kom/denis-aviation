@@ -86,6 +86,7 @@ const readRoutes = new Set([
   '/account',
   '/account/cabin',
   '/account/consent',
+  '/account/daily-spin',
   '/account/ownership',
   '/account/profile',
   '/account/reconcile',

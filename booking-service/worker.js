@@ -1,3 +1,4 @@
+import { claimDailySpin } from './daily-spin.js';
 import {
   changeSeatHold,
   flownEvidence,
@@ -641,6 +642,7 @@ export function bookingApi({
     const redemption = redemptionEnabled(env);
     const legacyCabins = env.CABIN_LAYOUT_V6 === 'false';
     const skyclubUI = skyclub && env.SKYCLUB_V2_UI === 'true';
+    const dailySpin = skyclubUI && env.SKYCLUB_DAILY_SPIN === 'true';
     try {
       if (request.method === 'GET' && pathname === '/version') return response(bookingBuild);
       if (request.method === 'GET' && pathname === '/availability') {
@@ -791,6 +793,7 @@ export function bookingApi({
           '/data-removal',
           '/account/profile',
           '/account/skyclub-ranking',
+          '/account/daily-spin',
           '/account/consent',
           '/account/reconcile',
           '/account/ticket/cancel',
@@ -871,10 +874,15 @@ export function bookingApi({
         const ids = [...new Set(flights.map(flightId))];
         return response(await ticketOwnership(await connectStore(), uid, ids));
       }
+      if (pathname === '/account/daily-spin') {
+        if (!dailySpin) throw new BookingError('closed');
+        const input = await body(request);
+        return response(await claimDailySpin(await connectStore(), uid, input, now()));
+      }
       const store = await connectStore();
       if (pathname === '/account') {
         const [data, staff] = await Promise.all([
-          accountData(store, uid, now(), skyclubUI),
+          accountData(store, uid, now(), skyclubUI, dailySpin),
           store.get(STAFF_PATH),
         ]);
         const coming = data.tickets.filter((item) => item.scheduled && item.status !== 'cancelled');

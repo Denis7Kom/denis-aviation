@@ -82,6 +82,49 @@
           <p data-account-progress></p>
         </div>
         <dl class="account-statistics" data-account-statistics></dl>
+        <section class="daily-spin" data-daily-spin hidden>
+          <div class="daily-spin-card">
+            <span class="daily-spin-icon" aria-hidden="true">✦</span>
+            <div>
+              <h3 data-spin-copy="title">Ежедневный спин</h3>
+              <p data-spin-copy="description">Доступно попыток: 1</p>
+            </div>
+            <button type="button" class="daily-spin-button" data-spin-open data-spin-copy="open">
+              Открыть
+            </button>
+          </div>
+          <dialog class="daily-spin-dialog" aria-labelledby="daily-spin-title">
+            <header>
+              <div>
+                <h2 id="daily-spin-title" data-spin-copy="title">Ежедневный спин</h2>
+                <p data-spin-copy="description">Доступно попыток: 1</p>
+              </div>
+              <button type="button" class="daily-spin-close" data-spin-close aria-label="Закрыть">
+                ×
+              </button>
+            </header>
+            <div class="daily-spin-content">
+              <div class="daily-spin-wheel-column">
+                <div class="daily-wheel" data-spin-wheel aria-hidden="true">
+                  <div class="daily-rotor"></div>
+                  <span class="daily-wheel-pointer"></span><span class="daily-wheel-hub">SM</span>
+                </div>
+                <button type="button" class="daily-spin-button" data-spin-action>
+                  Крутить колесо
+                </button>
+                <p class="daily-spin-status" data-spin-status role="status" aria-live="polite"></p>
+              </div>
+              <div class="daily-reward-column">
+                <h3 data-spin-copy="rewards">Возможные награды</h3>
+                <div data-spin-rewards class="daily-reward-grid"></div>
+                <div class="daily-jackpot">
+                  <span data-spin-copy="jackpot">Джекпот</span><strong>500 SM</strong>
+                </div>
+              </div>
+            </div>
+            <footer data-spin-copy="footer">SkyMiles автоматически начисляются на баланс.</footer>
+          </dialog>
+        </section>
         <section class="account-block" data-account-visited>
           <h3 data-en="Airports visited together" data-it="Aeroporti visitati insieme">
             Аэропорты, посещённые вместе

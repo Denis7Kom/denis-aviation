@@ -3687,9 +3687,9 @@ ${table}
     const to = track[index + 1] ?? from;
     const part3 = to === from ? 0 : Math.max(0, seconds - from.seconds) / (to.seconds - from.seconds);
     const between = (name) => from[name] + (to[name] - from[name]) * part3;
-    const values = ["latitude", "longitude", "altitude", "speed", "distance"];
+    const values2 = ["latitude", "longitude", "altitude", "speed", "distance"];
     return {
-      ...Object.fromEntries(values.map((name) => [name, between(name)])),
+      ...Object.fromEntries(values2.map((name) => [name, between(name)])),
       ...{ seconds, index, phase: from.phase }
     };
   }
@@ -3733,8 +3733,8 @@ ${table}
   var line = (points) => points.map(([x, y], index) => `${index ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`).join("");
   function projection(track, width, height) {
     const range = (name) => {
-      const values = track.map((point) => point[name]);
-      return [Math.min(...values), Math.max(...values)];
+      const values2 = track.map((point) => point[name]);
+      return [Math.min(...values2), Math.max(...values2)];
     };
     const [west, east] = range("longitude");
     const [south, north] = range("latitude");
@@ -3890,7 +3890,7 @@ ${table}
       profile.setAttribute("class", "replay-profile");
       profile.setAttribute("aria-hidden", "true");
       const facts = element("dl", "replay-facts");
-      const values = FACTS.map((name) => {
+      const values2 = FACTS.map((name) => {
         const item = element("div", "");
         const value = element("dd", "");
         item.append(element("dt", "", words2[name]), value);
@@ -3974,7 +3974,7 @@ ${table}
           amount(Math.round(now.speed), words2.knots),
           amount(Math.round(now.distance), words2.miles)
         ];
-        values.forEach((value, index) => value.textContent = texts[index]);
+        values2.forEach((value, index) => value.textContent = texts[index]);
         slider.value = Math.round(current);
         slider.setAttribute("aria-valuetext", `${time} UTC, ${texts[1]}`);
         const last = happened.findLastIndex((event2) => event2.seconds <= current);
@@ -4104,6 +4104,301 @@ ${table}
         }
       }
     };
+  }
+
+  // src/data/skyclub-daily-spin.js
+  var values = {
+    10: [10, "blue-45"],
+    20: [8, "blue-57b"],
+    35: [8, "green-23"],
+    50: [8, "green-42"],
+    75: [9, "violet-48"],
+    100: [7, "violet-34"],
+    200: [10, "red-35"],
+    500: [2, "amber-74"]
+  };
+  var cursor = 0;
+  var dailySectors = Object.freeze(
+    [
+      10,
+      35,
+      20,
+      75,
+      10,
+      50,
+      20,
+      100,
+      35,
+      10,
+      20,
+      50,
+      200,
+      10,
+      35,
+      75,
+      20,
+      10,
+      100,
+      50,
+      35,
+      20,
+      10,
+      500
+    ].map((sm) => {
+      const [units, color] = values[sm];
+      const start2 = cursor;
+      cursor += units;
+      return Object.freeze({ sm, start: start2, end: cursor, color });
+    })
+  );
+  var dailyRewards = Object.freeze(
+    Object.keys(values).map(Number).map((sm) => Object.freeze({ sm, color: values[sm][1] }))
+  );
+  function dailyRotation(sector) {
+    const { start: start2, end } = dailySectors[sector];
+    return 360 - (start2 + end) / 400 * 360;
+  }
+
+  // src/account/daily-spin.js
+  var copy = {
+    ru: {
+      title: "Ежедневный спин",
+      description: "Доступно попыток: 1",
+      countdown: (h, m) => ["Приходите через ", `${h} ч ${m} мин`, "!"],
+      open: "Открыть",
+      spin: "Крутить колесо",
+      wait: "Получаем награду…",
+      tomorrow: "Следующий спин завтра",
+      retry: "Повторить запрос",
+      expired: "Наступил новый день",
+      prize: "Ваша награда",
+      rewards: "Возможные награды",
+      jackpot: "Джекпот",
+      close: "Закрыть",
+      footer: "SkyMiles автоматически начисляются на баланс.",
+      error: "Не удалось получить результат. Повторите запрос."
+    },
+    en: {
+      title: "Daily Spin",
+      description: "Attempts available: 1",
+      countdown: (h, m) => ["Come back in ", `${h} h ${m} min`, "!"],
+      open: "Open",
+      spin: "Spin the wheel",
+      wait: "Getting your reward…",
+      tomorrow: "Next spin tomorrow",
+      retry: "Retry request",
+      expired: "A new day has started",
+      prize: "Your reward",
+      rewards: "Possible rewards",
+      jackpot: "Jackpot",
+      close: "Close",
+      footer: "SkyMiles are automatically credited to your balance.",
+      error: "Could not get your result. Retry the request."
+    },
+    it: {
+      title: "Giro giornaliero",
+      description: "Tentativi disponibili: 1",
+      countdown: (h, m) => ["Torna tra ", `${h} h ${m} min`, "!"],
+      open: "Apri",
+      spin: "Gira la ruota",
+      wait: "Premio in arrivo…",
+      tomorrow: "Prossimo giro domani",
+      retry: "Riprova",
+      expired: "È iniziato un nuovo giorno",
+      prize: "Il tuo premio",
+      rewards: "Premi possibili",
+      jackpot: "Jackpot",
+      close: "Chiudi",
+      footer: "Le SkyMiles vengono accreditate automaticamente sul saldo.",
+      error: "Impossibile ottenere il risultato. Riprova."
+    }
+  };
+  var make = (tag, className = "", text = "") => {
+    const element2 = document.createElement(tag);
+    element2.className = className;
+    element2.textContent = text;
+    return element2;
+  };
+  function bindDailySpin(section, { language: language2, claim, changed }) {
+    if (!section) return { render() {
+    }, reset() {
+    }, busy: () => false };
+    const open = section.querySelector("[data-spin-open]");
+    const dialog = section.querySelector("dialog");
+    const wheel = dialog.querySelector("[data-spin-wheel]");
+    const button2 = dialog.querySelector("[data-spin-action]");
+    const status2 = dialog.querySelector("[data-spin-status]");
+    const cards = dialog.querySelector("[data-spin-rewards]");
+    const close = dialog.querySelector("[data-spin-close]");
+    const rotor = wheel.querySelector(".daily-rotor");
+    const labels7 = dailySectors.map(({ sm, start: start2, end, color }) => {
+      const mid = (start2 + end) / 400 * 2 * Math.PI;
+      const label2 = make("span", "daily-sector-label", end - start2 >= 7 ? String(sm) : "");
+      label2.style.left = `${50 + Math.sin(mid) * 42}%`;
+      label2.style.top = `${50 - Math.cos(mid) * 42}%`;
+      label2.style.transform = `translate(-50%, -50%) rotate(${mid}rad)`;
+      rotor.append(label2);
+      return `rgb(var(--${color})) ${start2 / 2}% ${end / 2}%`;
+    });
+    rotor.style.background = `conic-gradient(${labels7.join(", ")})`;
+    for (const { sm, color } of dailyRewards) {
+      const card = make("div", "daily-reward-card");
+      card.dataset.sm = String(sm);
+      card.style.setProperty("--reward", `rgb(var(--${color}))`);
+      card.append(make("strong", "", String(sm)), make("span", "", "SM"));
+      cards.append(card);
+    }
+    let state, timer, received = 0, attempt, active = false, epoch = 0, rotation = 0, animation, message = "";
+    let displayed = null;
+    const words2 = () => copy[language2()] ?? copy.ru;
+    function showResult(result) {
+      displayed = result;
+      for (const card of cards.children)
+        card.classList.toggle("winner", Number(card.dataset.sm) === result?.sm);
+      status2.classList.toggle("won", Boolean(result));
+      const announcement = result ? `${words2().prize}: +${result.sm} SM` : words2()[message] ?? "";
+      if (status2.textContent !== announcement) status2.textContent = announcement;
+    }
+    function draw2() {
+      const text = words2();
+      for (const element2 of section.querySelectorAll("[data-spin-copy]"))
+        if (element2.dataset.spinCopy !== "description")
+          element2.textContent = text[element2.dataset.spinCopy];
+      tick();
+      close.setAttribute("aria-label", text.close);
+      section.hidden = !state;
+      open.disabled = !state;
+      button2.disabled = active || !attempt && !!state?.result;
+      button2.textContent = active ? text.wait : attempt ? text.retry : state?.result ? text.tomorrow : text.spin;
+      dialog.setAttribute("aria-busy", String(active));
+      showResult(displayed);
+    }
+    function tick() {
+      clearTimeout(timer);
+      if (!state || document.hidden) return;
+      const remaining = state.nextAt ? state.nextAt - state.serverAt - (performance.now() - received) : null;
+      if (remaining !== null && remaining <= 0) {
+        state = { day: state.nextDay, result: null };
+        if (!active && !attempt) {
+          displayed = null;
+          message = "";
+        }
+        draw2();
+        return;
+      }
+      const minutes = Math.max(0, Math.ceil((remaining ?? 0) / 6e4));
+      const text = words2();
+      const subtitle = state.result && remaining !== null ? text.countdown(Math.floor(minutes / 60), minutes % 60) : text.description;
+      for (const element2 of section.querySelectorAll('[data-spin-copy="description"]')) {
+        if (Array.isArray(subtitle)) {
+          const [prefix, count2, suffix] = subtitle;
+          if (element2.textContent !== subtitle.join(""))
+            element2.replaceChildren(prefix, make("strong", "daily-countdown", count2), suffix);
+        } else if (element2.textContent !== subtitle) element2.textContent = subtitle;
+      }
+      if (remaining !== null)
+        timer = setTimeout(tick, Math.min(remaining + 10, remaining % 6e4 + 10));
+    }
+    function setState(next) {
+      state = next;
+      received = performance.now();
+      tick();
+    }
+    function render2(next) {
+      if (!next) return reset();
+      if (active) return;
+      if (!state || next.day > state.day || next.day === state.day && next.serverAt !== state.serverAt)
+        setState(next);
+      if (next.day !== state.day) {
+        draw2();
+        return;
+      }
+      if (!attempt) {
+        displayed = next.result;
+        if (displayed) {
+          rotation = dailyRotation(displayed.sector);
+          rotor.style.transform = `rotate(${rotation}deg)`;
+        }
+      }
+      draw2();
+    }
+    function reset() {
+      epoch++;
+      clearTimeout(timer);
+      animation?.cancel();
+      animation = null;
+      active = false;
+      attempt = null;
+      state = null;
+      displayed = null;
+      message = "";
+      rotation = 0;
+      rotor.style.transform = "";
+      if (dialog.open) dialog.close();
+      draw2();
+    }
+    document.addEventListener("visibilitychange", tick);
+    open.addEventListener("click", () => {
+      tick();
+      if (state && !dialog.open) dialog.showModal();
+    });
+    close.addEventListener("click", () => dialog.close());
+    button2.addEventListener("click", async () => {
+      if (active || !state || !attempt && state.result) return;
+      const id = epoch;
+      attempt ??= state.day;
+      active = true;
+      displayed = null;
+      message = "";
+      draw2();
+      try {
+        const response = await claim(attempt);
+        if (id !== epoch) return;
+        if (!response) return;
+        setState(response.dailySpin);
+        attempt = null;
+        const result = response.result;
+        if (result) {
+          const end = Math.floor(rotation / 360) * 360 + 5 * 360 + dailyRotation(result.sector);
+          const start2 = rotation;
+          rotation = end;
+          if (!still() && dialog.open) {
+            animation = rotor.animate(
+              [{ transform: `rotate(${start2}deg)` }, { transform: `rotate(${end}deg)` }],
+              { duration: 3600, easing: "cubic-bezier(.3,.06,.12,1)", fill: "forwards" }
+            );
+            await animation.finished.catch(() => {
+            });
+            if (id !== epoch) return;
+            animation.cancel();
+            animation = null;
+          }
+          rotor.style.transform = `rotate(${rotation}deg)`;
+          displayed = result;
+        } else {
+          message = "expired";
+        }
+        changed(response);
+        showResult(displayed);
+        if (id === epoch && displayed && !still() && dialog.open)
+          status2.animate(
+            [
+              { opacity: 0.3, transform: "scale(.94)" },
+              { opacity: 1, transform: "scale(1)" }
+            ],
+            { duration: 420, easing: "ease-out" }
+          );
+      } catch (error) {
+        if (id === epoch) message = "error";
+      } finally {
+        if (id === epoch) {
+          active = false;
+          draw2();
+        }
+      }
+    });
+    draw2();
+    return { render: render2, reset, busy: () => active };
   }
 
   // src/account/ticket-state.js
@@ -4355,7 +4650,27 @@ ${table}
   var generation = 0;
   var lastData = null;
   var replacements = seenReplacements();
-  var copy = {
+  var spinVersion = 0;
+  var dailySpin = bindDailySpin(root.querySelector("[data-daily-spin]"), {
+    language: () => document.documentElement.lang,
+    async claim(day2) {
+      if (!user || removingData) throw Error("unavailable");
+      const id = generation;
+      spinVersion++;
+      const response = await api("/account/daily-spin", { day: day2 });
+      if (id !== generation || removingData) return null;
+      return response;
+    },
+    changed(response) {
+      if (!lastData || removingData) return;
+      spinVersion++;
+      lastData.dailySpin = response.dailySpin;
+      lastData.skyclub = response.wallet;
+      const balance = root.querySelector("[data-daily-balance]");
+      if (balance) balance.textContent = response.wallet.availableSm + " SM";
+    }
+  });
+  var copy2 = {
     ru: {
       removed: "Билеты, контакты и прогресс удалены.",
       openTicket: "Открыть",
@@ -4450,10 +4765,10 @@ ${table}
       removing: "Eliminazione dei dati dell’account in corso."
     }
   };
-  var language = () => copy[document.documentElement.lang] ? document.documentElement.lang : "ru";
+  var language = () => copy2[document.documentElement.lang] ? document.documentElement.lang : "ru";
   var replay = createReplay((id) => api("/replay?flight=" + encodeURIComponent(id)), language);
-  var t = (key) => copy[language()][key] ?? copy[language()].unavailable;
-  var label = (key) => copy[language()][key];
+  var t = (key) => copy2[language()][key] ?? copy2[language()].unavailable;
+  var label = (key) => copy2[language()][key];
   function setStatus(key) {
     const drawn = key + language();
     if (key === "loading" && status.dataset.drawn === drawn) return;
@@ -4722,6 +5037,7 @@ ${table}
       nameInput.value = name;
     }
     lastData = data;
+    dailySpin.render(data.dailySpin);
     purchaseNotices.setOwner(data.owner === true);
     showPrivate(true);
     markNextTier(data.summary);
@@ -4756,7 +5072,10 @@ ${table}
       [t("longest"), `${hours(data.summary.longestFlightMs)} ${t("hour")}`]
     ]) {
       const tile = node3("div");
-      tile.append(node3("dt", title), node3("dd", value));
+      const amount = node3("dd", value);
+      if (data.skyclub && title === skyclubWords[language()].available)
+        amount.setAttribute("data-daily-balance", "");
+      tile.append(node3("dt", title), amount);
       statistics.append(tile);
     }
     const visited = data.summary.airports.length > 0;
@@ -5055,9 +5374,12 @@ ${table}
   removal.addEventListener("change", syncRemoval);
   removal.addEventListener("submit", async (event2) => {
     event2.preventDefault();
-    if (!user || !lastData || removingData || nameSaving || !removal.reportValidity()) return;
+    if (!user || !lastData || removingData || nameSaving || dailySpin.busy() || !removal.reportValidity())
+      return;
     const id = generation;
     removingData = true;
+    dailySpin.reset();
+    spinVersion++;
     removalButton.disabled = true;
     nameButton.disabled = true;
     nameInput.readOnly = true;
@@ -5076,7 +5398,15 @@ ${table}
       nameInput.defaultValue = "";
       nameInput.value = "";
       setNameStatus("");
-      render({ ...lastData, nickname: "", tickets: [], journeys: [], summary: emptySummary });
+      render({
+        ...lastData,
+        nickname: "",
+        tickets: [],
+        journeys: [],
+        summary: emptySummary,
+        skyclub: void 0,
+        dailySpin: void 0
+      });
       telegram.refresh();
       channels.refresh();
       setDataStatus("removed");
@@ -5135,12 +5465,15 @@ ${table}
   }
   var readAt = 0;
   window.addEventListener("focus", async () => {
-    if (!lastData || nameSaving || Date.now() - readAt < 6e4) return;
+    if (!lastData || nameSaving || removingData || dailySpin.busy() || Date.now() - readAt < 6e4)
+      return;
     readAt = Date.now();
     const id = generation;
     const version = nameVersion;
+    const spin = spinVersion;
     const data = await api("/account").catch(() => null);
-    if (!data || id !== generation || version !== nameVersion || nameSaving) return;
+    if (!data || id !== generation || version !== nameVersion || spin !== spinVersion || dailySpin.busy() || removingData || nameSaving)
+      return;
     const list = root.querySelector("[data-account-tickets]");
     const pressed = list.contains(document.activeElement) && document.activeElement;
     render(data);
@@ -5181,6 +5514,8 @@ ${table}
     });
     sdk.onAuthStateChanged(auth, async (current) => {
       generation++;
+      dailySpin.reset();
+      spinVersion++;
       purchaseNotices.reset();
       user = current;
       replay.close();
