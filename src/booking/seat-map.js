@@ -364,6 +364,42 @@ export function createSeatMarker({ manifest = false, view = false } = {}) {
   };
 }
 
+// One SVG definition per distinct chair outline in a drawing; each button has
+// its own <use> instance and CSS variables, so class, hover and occupancy stay independent.
+const SVG_NS = 'http://www.w3.org/2000/svg';
+let drawingSequence = 0;
+function sharedSeatArt(aircraft) {
+  const definitions = aircraft.querySelector('.aircraft-drawing defs');
+  const shapes = new Map();
+  let prefix;
+  do {
+    prefix = 'cabin-seat-' + ++drawingSequence + '-';
+  } while (document.getElementById(prefix + '0'));
+  return (art) => {
+    let template = shapes.get(art.svg);
+    if (!template) {
+      const id = prefix + shapes.size;
+      const symbol = document.createElementNS(SVG_NS, 'symbol');
+      symbol.id = id;
+      symbol.setAttribute('viewBox', art.viewBox);
+      symbol.setAttribute('overflow', 'visible');
+      symbol.innerHTML = art.content;
+      definitions.append(symbol);
+      template = document.createElementNS(SVG_NS, 'svg');
+      template.setAttribute('class', 'seat-art');
+      template.setAttribute('viewBox', art.viewBox);
+      template.setAttribute('aria-hidden', 'true');
+      const use = document.createElementNS(SVG_NS, 'use');
+      use.setAttribute('href', '#' + id);
+      use.setAttribute('width', '100%');
+      use.setAttribute('height', '100%');
+      template.append(use);
+      shapes.set(art.svg, template);
+    }
+    return template.cloneNode(true);
+  };
+}
+
 // Draws into `root`; `choose` gets the pressed seat. Returns the functions that change the scheme.
 // The manifest of the administrator (DA-FR-177) turns the choice around: `taken` is a map from the
 // seat to the passenger, a taken seat can be pressed and a free one cannot. In the booking the map
@@ -445,6 +481,7 @@ export function createSeatMap(root, choose, { manifest = false, view = false } =
       viewport.replaceChildren(aircraft, node('p', 'aircraft-wait', caption));
       return;
     }
+    const chair = sharedSeatArt(aircraft);
     buttons = seats.map(({ seat, art, x, y, width: w, height: h }) => {
       const button = node('button', 'seat');
       button.type = 'button';
@@ -453,7 +490,7 @@ export function createSeatMap(root, choose, { manifest = false, view = false } =
       const special =
         !readOnly && ['exit', 'front', 'quiet', 'last'].find((id) => seat.attributes.includes(id));
       if (special) button.dataset.row = special;
-      button.innerHTML = art.svg;
+      button.append(chair(art));
       const letter = node('span', '', seat.id.replace(/\d+/, ''));
       Object.assign(letter.style, { left: art.x + 'px', top: art.y + 'px' });
       button.append(letter);

@@ -74,8 +74,11 @@ export function drawSeat({ cabin, suite, close, console: consoleAtEnd, tall, alo
 
   const [width, height] = tall ? [across, along] : [along, across];
   const [x, y] = tall ? [middle[1], middle[0]] : middle;
+  const viewBox = `0 0 ${width.toFixed(1)} ${height.toFixed(1)}`;
   return {
-    svg: `<svg class="seat-art" viewBox="0 0 ${width.toFixed(1)} ${height.toFixed(1)}" aria-hidden="true">${art}</svg>`,
+    svg: `<svg class="seat-art" viewBox="${viewBox}" aria-hidden="true">${art}</svg>`,
+    viewBox,
+    content: art,
     x,
     y,
   };
