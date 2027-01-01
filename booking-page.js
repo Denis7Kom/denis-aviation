@@ -2361,10 +2361,14 @@ ${table}
     );
     const across = lanes.reduce((sum, seats2) => sum + seats2, 0);
     const aisles = lanes.length - 1;
-    const aisle = tall2 && wide2 ? 24 : AISLE;
-    const seat2 = tall2 ? range((width - 44 - aisles * aisle) / across, 24, 32) : 26;
+    const aisle = tall2 && wide2 ? range((width - 12 - across * 24) / aisles, 8, 24) : AISLE;
+    const seat2 = tall2 ? Math.min(
+      range((width - 44 - aisles * aisle) / across, 24, 32),
+      Math.max(1, (width - 4 - aisles * aisle) / across)
+    ) : 26;
     const cabin3 = across * seat2 + aisles * aisle;
-    const half = cabin3 / 2 + 12;
+    const skin = tall2 ? range((width - cabin3) / 2 - 1, 0, 12) : 12;
+    const half = cabin3 / 2 + skin;
     let nose = tall2 ? 118 : Math.max(88, half * 0.78);
     let tail = wing ? tall2 ? 200 : Math.max(150, half * 1.12) : 84;
     const sizes = LENGTH[wide2 ? "wide" : "narrow"];

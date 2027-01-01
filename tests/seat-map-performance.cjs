@@ -23,6 +23,40 @@ const assert = require('node:assert/strict');
           }
   }
 
+  // #627: the 320px phone has a 286px inner viewport. Keep every seat inside
+  // it without an inner scrollbar, for current and issued legacy widebody maps.
+  let narrowCases = 0;
+  for (const code of 'B772 B77L B77W B788 B789 B78X B763 A332 A339 A359 A35K B748 A388 A343'.split(
+    ' ',
+  )) {
+    for (const version of [5, 6]) {
+      const layout = resolveCabinLayout(code, { version });
+      if (!layout) continue;
+      for (const deck of layout.decks) {
+        for (const width of [272, 280, 286, 296, 320, 366, 390]) {
+          const source = { ...deck, engines: layout.engines };
+          const options = { tall: true, width, close: false };
+          const full = drawDeck(source, options);
+          assert.deepEqual(drawDeck(source, { ...options, measureOnly: true }), {
+            width: full.width,
+            height: full.height,
+          });
+          assert.equal(full.width, width);
+          const expected = deck.plan.flatMap(({ rows = [] }) =>
+            rows.flatMap(({ blocks }) => blocks.flat().map(({ id }) => id)),
+          );
+          assert.deepEqual(full.seats.map(({ seat }) => seat.id).sort(), expected.sort());
+          for (const { seat, x, y, width: w, height: h } of full.seats) {
+            assert(x >= -0.01 && x + w <= width + 0.01, code + ' ' + seat.id + ' ' + width);
+            assert(y >= -0.01 && y + h <= full.height + 0.01);
+            if (width >= 286) assert(w >= 24 - 0.01 && h >= 24 - 0.01, code + ' ' + seat.id);
+          }
+          narrowCases++;
+        }
+      }
+    }
+  }
+
   function seat() {
     const attributes = new Map();
     let writes = 0;
@@ -107,7 +141,9 @@ const assert = require('node:assert/strict');
   const showcase = seat();
   createSeatMarker({ view: true })(showcase, false, '', false, 'taken');
   assert.equal(showcase.attributes.has('aria-pressed'), false);
-  console.log(`PASS: cabin performance: ${cases} sizing cases, unchanged seat and mode checks`);
+  console.log(
+    `PASS: cabin performance: ${cases} sizing cases, ${narrowCases} narrow viewport cases, unchanged seat and mode checks`,
+  );
 })().catch((error) => {
   console.error(error);
   process.exitCode = 1;

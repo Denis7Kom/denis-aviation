@@ -31,10 +31,18 @@ export function drawDeck(source, { tall, width, close = false, measureOnly = fal
   );
   const across = lanes.reduce((sum, seats) => sum + seats, 0);
   const aisles = lanes.length - 1;
-  const aisle = tall && wide ? 24 : AISLE;
-  const seat = tall ? range((width - 44 - aisles * aisle) / across, 24, 32) : 26;
+  // The actual viewport inside a 320 px phone can be narrower than 300 px. Keep
+  // both side lanes inside the drawing by giving up spare aisle/skin width first.
+  const aisle = tall && wide ? range((width - 12 - across * 24) / aisles, 8, 24) : AISLE;
+  const seat = tall
+    ? Math.min(
+        range((width - 44 - aisles * aisle) / across, 24, 32),
+        Math.max(1, (width - 4 - aisles * aisle) / across),
+      )
+    : 26;
   const cabin = across * seat + aisles * aisle;
-  const half = cabin / 2 + 12;
+  const skin = tall ? range((width - cabin) / 2 - 1, 0, 12) : 12;
+  const half = cabin / 2 + skin;
   let nose = tall ? 118 : Math.max(88, half * 0.78);
   let tail = wing ? (tall ? 200 : Math.max(150, half * 1.12)) : 84;
 
