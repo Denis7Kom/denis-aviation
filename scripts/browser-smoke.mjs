@@ -116,6 +116,23 @@ requestAnimationFrame(async () => {
     check(getComputedStyle(original).textDecorationLine.includes('line-through'),'original price is struck through');
     check(priceNote.getAttribute('role')==='status' && getComputedStyle(priceNote).display!=='none','pending price is visible and announced');
     check(amount.parentElement.scrollWidth <= amount.parentElement.clientWidth+1,'ticket price wraps without overflow');
+    const seatControlFixture = document.querySelector('[data-seat-selection]');
+    const seatContinueFixture = seatControlFixture.querySelector('[data-seat-continue]');
+    const seatDescriptionFixture = seatControlFixture.querySelector('[data-seat-description]');
+    const seatAmountFixture = seatControlFixture.querySelector('[data-seat-price]');
+    seatControlFixture.hidden = false;
+    seatContinueFixture.disabled = false;
+    seatContinueFixture.textContent = 'Продолжить';
+    seatDescriptionFixture.textContent = '12A · Бизнес';
+    seatAmountFixture.textContent = '228 SM';
+    seatAmountFixture.hidden = false;
+    if (innerWidth <= 700) {
+      check(getComputedStyle(seatControlFixture).position==='sticky' && getComputedStyle(seatControlFixture).display==='flex','mobile selection is sticky');
+      check(seatContinueFixture.getBoundingClientRect().height>=44,'Continue touch target');
+      check(seatControlFixture.scrollWidth<=seatControlFixture.clientWidth+1,'selection fits the narrow viewport');
+      check(getComputedStyle(seatAmountFixture).color==='rgb(165, 237, 192)','selected amount green');
+    } else check(getComputedStyle(seatControlFixture).display==='none','no second control on desktop');
+    seatControlFixture.hidden = true;
     const btn = document.querySelector('#ticket'), disabled = document.querySelector('#disabled');
     check(color(btn) === 'rgb(26, 85, 176)', 'ticket background');
     check(getComputedStyle(btn).color === 'rgb(255, 255, 255)', 'ticket foreground');
@@ -554,6 +571,9 @@ const flightSwitch = bookingArticle
   .match(/<a[^>]*data-booking-switch[\s\S]*?<\/a>/)[0]
   .replace('{{root}}', './');
 const priceMarkup = bookingArticle.match(/<div class="air-ticket-sum">[\s\S]*?<\/div>/)[0];
+const mobileSeatMarkup = bookingArticle.match(
+  /<div class="booking-seat-selection"[\s\S]*?<\/div>/,
+)[0];
 const ticketHelp = await readFile('src/pages/ticket-help.html', 'utf8');
 const hero = (await readFile('src/pages/home.html', 'utf8')).match(
   /<section class="hero"[\s\S]*?<\/section>/,
@@ -562,7 +582,7 @@ const html = `<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta n
 <nav id="navigation"><div class="nav-links"><span class="glass-drop" aria-hidden="true"></span><a id="a" aria-current="page" href="#a">Рейсы</a><a id="b" href="#b"><span>Ангар</span></a></div></nav>
 <form class="air-ticket"><div class="air-ticket-stub">${priceMarkup}<button id="ticket" class="button" type="button">Получить билет</button><button id="disabled" class="button" type="button" disabled>Оформляем…</button></div></form>
 <div class="admin-panel"><div class="admin-cards">${manifest}${discount}</div></div><ul class="channels">${ownerTopic}</ul>${dialog}<div id="passenger-cabin" class="booking-scheme"></div>
-${flightSwitch}<div id="home-action"><a class="button primary" href="#booking-block" data-live-reserve hidden></a></div>
+<div class="booking-cabin-flow">${mobileSeatMarkup}</div>${flightSwitch}<div id="home-action"><a class="button primary" href="#booking-block" data-live-reserve hidden></a></div>
 <div id="ticket-type"><div class="air-ticket"><div class="air-ticket-route"><div><b>EGLL</b><span>Лондон</span></div><div></div><div><b>UUEE</b><span>Москва</span></div></div></div></div>
 ${ticketHelp}${hero}<script src="/airport-directory.js"></script><script src="/gsap.js"></script><script src="/fixture.js"></script></body></html>`;
 let report;

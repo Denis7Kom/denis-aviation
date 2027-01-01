@@ -6194,6 +6194,61 @@ body[data-page='resources'] .resources-page {
 .booking-scheme[hidden] {
   display: none;
 }
+/* The one navigation action stays above the cabin while a phone user compares seats. */
+.booking-seat-selection {
+  display: none;
+}
+@media (max-width: 700px) {
+  .booking-cabin-flow {
+    display: flex;
+    flex-direction: column;
+  }
+  .booking-seat-selection:not([hidden]) {
+    order: -1;
+    position: sticky;
+    top: 84px;
+    z-index: 4;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-height: 60px;
+    margin-top: 16px;
+    padding: 8px 10px;
+    border: 1px solid rgb(var(--plum-22));
+    border-radius: 12px;
+    background: rgb(var(--slate-14));
+    box-shadow: 0 6px 16px rgb(var(--black) / 0.24);
+  }
+  .booking-seat-summary {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+    color: rgb(var(--slate-91));
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+  }
+  .booking-seat-summary strong {
+    color: rgb(var(--green-88));
+    white-space: nowrap;
+  }
+  .booking-seat-selection .button {
+    flex: none;
+    min-height: 44px;
+    padding: 0 12px;
+    white-space: nowrap;
+    font-size: 13px;
+  }
+  .booking-cabin-flow:has(.booking-seat-selection:not([hidden])) .seat {
+    scroll-margin-top: 66px;
+  }
+  /* A clipped visual card is not a nested scrolling container for the sticky control. */
+  .flight-hub:has(.booking-seat-selection:not([hidden])) {
+    overflow: clip;
+  }
+}
 .booking-scheme [data-kind='first'] {
   --fill: rgb(var(--amber-61));
   --edge: rgb(var(--amber-46));

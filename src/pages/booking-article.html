@@ -21,9 +21,24 @@
     href="{{root}}flights/#sim-reservations"
     hidden
   ></a>
-  <div class="booking-scheme" data-booking-map hidden></div>
+  <div class="booking-cabin-flow">
+    <div class="booking-scheme" data-booking-map hidden></div>
+    <div class="booking-seat-selection" data-seat-selection hidden>
+      <span class="booking-seat-summary" role="status" aria-atomic="true">
+        <span data-seat-description></span>
+        <strong data-seat-price hidden></strong>
+      </span>
+      <button
+        class="button primary"
+        type="button"
+        data-seat-continue
+        aria-controls="booking-draft"
+        disabled
+      ></button>
+    </div>
+  </div>
   <p data-booking-status role="status"></p>
-  <form class="air-ticket" data-booking-form novalidate hidden>
+  <form class="air-ticket" id="booking-draft" data-booking-form tabindex="-1" novalidate hidden>
     <div class="air-ticket-body">
       <p class="air-ticket-band">
         <span

@@ -22,3 +22,5 @@ The booking key labels special row prices with a dash and green amount. The cont
 Standalone concise seat characteristics on the draft ticket use sentence case in RU/EN/IT; full seat descriptions retain their original sentence-fragment casing (#640).
 
 The draft uses the shared SkyMiles formula as a visible estimate until the server supplies a current quote. The combined discount (capped at 100%) is displayed next to any reduced whole-mile total and the crossed-out original; issued tickets show their stored effective discount. Rapid choices request only the final seat quote, and the same primary action retries a failed check without booking (#642).
+
+At the stacked-ticket phone breakpoint, select and compare seats without scrolling the page or building the draft. The sticky cabin summary shows the selected seat, class and visible price; its single Continue action opens the existing draft and focuses the required field or action. Google sign-in retains the open draft, and the desktop ticket behavior is unchanged (#645).
