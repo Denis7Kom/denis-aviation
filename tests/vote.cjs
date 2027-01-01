@@ -99,6 +99,70 @@ const { bookingWorld } = require('./helpers/booking-world.cjs');
   assert.deepEqual(shownVotes(before), [0, 1, 0]);
   assert.deepEqual(shownVotes(withChoice(before, '', 'LEMG')), [0, 2, 0]);
   assert.equal(withChoice(before, 'LEMG', 'LEMG'), before);
+  // TCS-VOT-03/04: shared public/admin projection uses largest remainders, never rounded winners.
+  const { voteRows } = await import('../src/data/vote-words.js');
+  const airports = ['LGAV', 'LEMG', 'GMMX', 'EGLL', 'EHAM', 'EDDF'];
+  const numbersFor = (counts, language = 'ru', closed = true) =>
+    voteRows(
+      {
+        options: counts.map((votes, index) => ({ airport: airports[index], votes })),
+        closed,
+      },
+      language,
+    );
+  const shares = (counts, language) => numbersFor(counts, language).map((row) => row.percent);
+  assert.deepEqual(shares([]), []);
+  assert.deepEqual(shares([0, 0, 0]), [0, 0, 0]);
+  assert.deepEqual(shares([1, 1, 1]), [34, 33, 33]);
+  assert.deepEqual(shares([1, 1, 4]), [17, 17, 66]); // formerly 101
+  assert.deepEqual(shares([1, 1, 1, 1, 1, 1]), [17, 17, 17, 17, 16, 16]); // formerly 102
+  assert.deepEqual(shares([0, 21, 0]), [0, 100, 0]);
+  assert.deepEqual(
+    numbersFor([1, 1, 1]).map((row) => row.winner),
+    [true, true, true],
+  );
+  assert.deepEqual(
+    numbersFor([0, 0]).map((row) => row.winner),
+    [false, false],
+  );
+  assert.deepEqual(
+    numbersFor([1000, 1001]).map((row) => row.percent),
+    [50, 50],
+  );
+  assert.deepEqual(
+    numbersFor([1000, 1001]).map((row) => row.winner),
+    [false, true],
+  );
+  assert.deepEqual(
+    numbersFor([1, 1], 'en', false).map((row) => row.winner),
+    [false, false],
+  );
+  assert.deepEqual(shares([Number.MAX_SAFE_INTEGER - 1, Number.MAX_SAFE_INTEGER]), [50, 50]);
+  for (let length = 2; length <= 6; length++) {
+    for (let n = 0; n < 100; n++) {
+      const counts = Array.from({ length }, (_, i) => (n * (i + 3) + i * i) % 31);
+      const total = counts.reduce((sum, v) => sum + v, 0);
+      const rows = numbersFor(counts);
+      assert.deepEqual(
+        rows.map((row) => row.votes),
+        counts,
+      );
+      assert.deepEqual(
+        rows.map((row) => row.airport),
+        airports.slice(0, length),
+      );
+      assert.equal(
+        rows.reduce((sum, row) => sum + row.percent, 0),
+        total ? 100 : 0,
+      );
+      for (let i = 0; i < length; i++) {
+        const exact = total ? (counts[i] * 100) / total : 0;
+        assert(rows[i].percent === Math.floor(exact) || rows[i].percent === Math.ceil(exact));
+        if (!counts[i]) assert.equal(rows[i].percent, 0);
+      }
+      for (const locale of ['en', 'it']) assert.deepEqual(shares(counts, locale), shares(counts));
+    }
+  }
   console.log('PASS: the vote for the next destination.');
 })().catch((error) => {
   console.error(error);

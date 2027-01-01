@@ -190,3 +190,39 @@ Local targeted tests passed: build identifier without authentication/database re
 ## Issue #544 — credit progress of completed flights (2026-12-31)
 
 The synthetic booking-world test passes a manual completion with two credits and one failed credit; the owner sees actual counts, cooldown and retry timestamp, then all three credits after recovery. Reversal remains distinct, the same account on two aliases counts once, and cancelled, missing and unrelated references do not count. A 220-account fixture verifies index pagination. Guest/passenger denial and the absence of writes on inspection are checked. The actual planner component in a minimal DOM fixture checks localized status and labelled button, prevents overlapping requests, ignores a previous session's response and makes no added reads on routine refresh. Live authenticated browser acceptance, provider read totals and production deployment remain unverified.
+
+## Issue #550 — prospective cabin policy (2026-12-31)
+
+The booking and prebooking fixtures exercise policy 2.13 on a new ticket, cached 2.12 clients, older opt-in and unnamed seats, missing account references, hidden passengers, access by a guest or non-ticket holder, revocation and terminal completion. They verify the exact per-ticket marker through aircraft replacement and that updating account consent does not upgrade an older ticket. A synthetic browser fixture checks the seat initials, full allowed display name, seat/class on hover, focus and press, and clearing a previously visible name when the refreshed response suppresses it. Local Chromium could not start because its executable was missing; browser CI is required. No live booking, production data changes or Worker deployment.
+
+## Issue #488 — one flight ticket action (2026-12-31)
+
+The ownership fixture covers guest and account transitions, cancelled tickets, stale replies, failure/recovery, partial connections and observed-flight aliases. The current-card action independently checks the exact prefile identity before using an availability ID, renders one buy/my-ticket/check action, suppresses duplicate purchases during pending work, uses a neutral direct link if account ownership is not established, and keeps the existing ticket disclosure on demand. The browser fixture exercises the same actual anchor through purchase, owned, loading, fallback and closed states. No new polling or production data changes; authenticated live-site acceptance remains pending.
+
+## Issue #556 — matching boarding-pass city typography (2026-12-31)
+
+The booking form uses one uppercase, upright monospace style for both cities. The issued wide/tall SVG and PDF source share equal city rendering options, preserving the existing right alignment and text fitting. The boarding-pass fixture checks London/Moscow in all three languages and both screen layouts plus the PDF-sized outlined SVG. The isolated browser fixture compares computed preview font properties and issued SVG text, then exercises the actual SVG-to-JPEG-to-PDF download with synthetic data. Existing PDF, ticket, reference and PWA cache checks remain. No production data change or live authenticated acceptance.
+
+## Issue #559 — destination vote display shares (2026-12-31)
+
+The vote fixture checks the shared projection with no votes, 1/1/1, 1/1/4, six equal shares, zeros, near ties and large safe integer counts, and 500 deterministic distributions across two to six destinations and RU/EN/IT. Nonzero valid counts allocate exactly 100 settled percentage points, each a floor or ceiling of its exact share. Equal remainders use the original order; winners are based only on the unmodified counts. No voting service, actual account votes or cloud changes.
+
+## Issue #562 — event times across UTC midnight (2026-12-31)
+
+The VATSIM event fixture checks same-day ranges, an end exactly at midnight, next-day markers, ongoing overnight events grouped under today, explicit multi-day ends over New Year, and conversion of source UTC offsets. The time formatter runs in Russian, English and Italian without any additional feed reads or changes to event IDs, links or actual timestamps. Existing sorting/filtering tests remain. No production service changes.
+
+## Issue #565 — city labels for LEMG and GMMX (2026-12-31)
+
+The airport lookup fixture checks RU/EN/IT names, shared place labels, vote rows and generated boarding-pass facts for Málaga (LEMG) and Marrakech (GMMX). Both already have coordinates; neither is added to the pilot's flown-airport log. The unknown-airport fallback is unchanged. Location indicators and served cities confirmed using [ENAIRE AIP LEMG](https://aip.enaire.es/AIP/contenido_AMDT/LE_Amdt_A_2026_11_AD_2_LEMG_en.html) and [ONDA GMMX](https://www.onda.ma/en/Liste-des-aeroports/Marrakech-M%C3%A9nara-Airport). No live vote or production data change.
+
+## Issue #568 — distinguish selected route actions (2026-12-31)
+
+The three selected logbook buttons retain their visible action, route index and pressed state. Each accessible name references its existing localized action and city-pair text, so language changes update both without a separate translation. The source and built-page regression verifies the local references are unique, within the intended flight and consistent with the three recorded routes in RU/EN/IT. No changes to route data, timing, layout or replay logic. This is markup evidence, not a manual screen-reader conformance result.
+
+## Issue #571 — ticket guide numbering (2026-12-31)
+
+The three ordered purchase steps keep their native list, headings, translated descriptions and numbered visual discs. The CSS counter now belongs to a decorative child with `aria-hidden="true"`, rather than the list item. Source and built-page tests verify all three hidden discs and retained RU/EN/IT text. The isolated browser fixture verifies the disc size, counter and intact step text. This does not claim a manual screen-reader test. No booking logic or policy changes.
+
+## Issue #574 — type catalog and interactive hangar count (2026-12-31)
+
+The catalog contains 20 distinct owner-provided captions, while the renderer stores ten persistent models of which two are replaced and eight are selectable. The home tile explicitly names the catalog and its link says eight 3D models; the hangar heading describes the eight 3D models in all three languages. The regression checks count consistency with the real source arrays and rendered buttons. No aircraft data, route history, renderer logic or geometry changes, and no claim that the 20 captions are independently verified flights.

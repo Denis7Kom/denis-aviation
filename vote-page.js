@@ -78,6 +78,7 @@
     LFMN: ["Ницца", "Nice"],
     LEMD: ["Мадрид", "Madrid"],
     LEBL: ["Барселона", "Barcelona"],
+    LEMG: ["Малага", "Málaga"],
     LPPT: ["Лиссабон", "Lisbon"],
     EDDF: ["Франкфурт", "Frankfurt"],
     EDDM: ["Мюнхен", "Munich"],
@@ -93,6 +94,7 @@
     OTHH: ["Доха", "Doha"],
     LLBG: ["Тель-Авив", "Tel Aviv"],
     HECA: ["Каир", "Cairo"],
+    GMMX: ["Марракеш", "Marrakech"],
     VTBS: ["Бангкок", "Bangkok"],
     WSSS: ["Сингапур", "Singapore"],
     VHHH: ["Гонконг", "Hong Kong"],
@@ -880,6 +882,7 @@
     Venice: "Venezia",
     Genoa: "Genova",
     Barcelona: "Barcellona",
+    Málaga: "Malaga",
     Gibraltar: "Gibilterra",
     "Mexico City": "Città del Messico",
     Nice: "Nizza",
@@ -1195,14 +1198,29 @@
     if (place !== airport || !country) return place;
     return `${new Intl.DisplayNames([locale2], { type: "region" }).of(country)} (${airport})`;
   }
+  function votePercentages(options) {
+    const counts = options.map(({ votes }) => votes);
+    if (!counts.every((votes) => Number.isSafeInteger(votes) && votes >= 0))
+      return counts.map(() => 0);
+    const weights = counts.map((votes) => BigInt(votes) * 100n);
+    const total = counts.reduce((sum, votes) => sum + BigInt(votes), 0n);
+    if (total === 0n) return counts.map(() => 0);
+    const percent = weights.map((weight) => Number(weight / total));
+    const order = weights.map((weight, index) => ({ index, remainder: weight % total })).sort(
+      (a, b) => a.remainder === b.remainder ? a.index - b.index : a.remainder > b.remainder ? -1 : 1
+    );
+    const remaining = 100 - percent.reduce((sum, value) => sum + value, 0);
+    for (const { index } of order.slice(0, remaining)) percent[index]++;
+    return percent;
+  }
   function voteRows({ options, closed }, locale2) {
-    const total = options.reduce((sum, { votes }) => sum + votes, 0);
+    const percent = votePercentages(options);
     const most = Math.max(...options.map(({ votes }) => votes));
-    return options.map(({ airport, votes }) => ({
+    return options.map(({ airport, votes }, index) => ({
       airport,
       votes,
       place: destination(airport, locale2),
-      percent: total ? Math.round(votes / total * 100) : 0,
+      percent: percent[index],
       winner: closed && votes > 0 && votes === most
     }));
   }
@@ -1234,7 +1252,7 @@
   }
 
   // src/data/policy-version.js
-  var POLICY_VERSION = "2.12";
+  var POLICY_VERSION = "2.13";
 
   // src/vote/account.js
   async function connectAccount(onUser) {

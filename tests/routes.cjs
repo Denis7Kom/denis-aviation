@@ -77,6 +77,31 @@ const { readFileSync } = require('node:fs');
     !readFileSync('src/main.js', 'utf8').includes("$$('[data-airport]')"),
     'a change of language touches only the list of airports',
   );
+  // A11Y-01/06/10: identical visible actions must identify their own route.
+  for (const path of ['src/pages/logbook.html', 'destinations/index.html']) {
+    const html = readFileSync(path, 'utf8');
+    const rows = [...html.matchAll(/<article class="log-flight">([\s\S]*?)<\/article>/g)];
+    assert.equal(rows.length, 3, path);
+    for (const [index, [, row]] of rows.entries()) {
+      const button = row.match(/<button\s+class="route-select"[^>]*>/)?.[0];
+      assert(button, path);
+      assert(button.includes('data-route="' + index + '"'));
+      assert(button.includes('aria-pressed="false"'));
+      const refs = button.match(/aria-labelledby="([^"]+)"/)?.[1].split(' ');
+      assert.equal(refs?.length, 2, path + ': label references');
+      const [action, cities] = refs.map((id) => {
+        assert.equal(html.split('id="' + id + '"').length, 2, path + ': unique ' + id);
+        return row.match(new RegExp('<span\\s+id="' + id + '"([^>]*)>([\\s\\S]*?)<\\/span\\s*>'));
+      });
+      assert(action && cities, path + ': label references within selected flight');
+      assert.match(action[2], /ПОКАЗАТЬ МАРШРУТ/);
+      assert.match(action[1], /data-en="EXPLORE ROUTE/);
+      assert.match(action[1], /data-it="ESPLORA LA ROTTA/);
+      assert.equal(cities[2].trim(), flights[index].ru);
+      assert(cities[1].includes('data-en="' + flights[index].en + '"'));
+      assert(cities[1].includes('data-it="' + flights[index].en + '"'));
+    }
+  }
   console.log('PASS: SID, route, STAR and the turned globe');
 })().catch((error) => {
   console.error(error);

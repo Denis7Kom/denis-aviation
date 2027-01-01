@@ -1524,6 +1524,7 @@
     LFMN: ["Ницца", "Nice"],
     LEMD: ["Мадрид", "Madrid"],
     LEBL: ["Барселона", "Barcelona"],
+    LEMG: ["Малага", "Málaga"],
     LPPT: ["Лиссабон", "Lisbon"],
     EDDF: ["Франкфурт", "Frankfurt"],
     EDDM: ["Мюнхен", "Munich"],
@@ -1539,6 +1540,7 @@
     OTHH: ["Доха", "Doha"],
     LLBG: ["Тель-Авив", "Tel Aviv"],
     HECA: ["Каир", "Cairo"],
+    GMMX: ["Марракеш", "Marrakech"],
     VTBS: ["Бангкок", "Bangkok"],
     WSSS: ["Сингапур", "Singapore"],
     VHHH: ["Гонконг", "Hong Kong"],
@@ -1584,6 +1586,7 @@
     Venice: "Venezia",
     Genoa: "Genova",
     Barcelona: "Barcellona",
+    Málaga: "Malaga",
     Gibraltar: "Gibilterra",
     "Mexico City": "Città del Messico",
     Nice: "Nizza",
@@ -2280,6 +2283,7 @@
     let readOnly = false;
     let deck = "";
     let bubble = null;
+    let shownSeat = null;
     let viewport = null;
     let drawnWidth = 0;
     let caption = "";
@@ -2326,15 +2330,15 @@
           height: h2 + "px"
         });
         const facts = seatFacts(seat, locale, !manifest && !readOnly);
+        button2.dataset.seatDetails = [text10.seat + " " + seat.id, facts.cabin, facts.place].filter(Boolean).join(", ");
         button2.dataset.about = [
-          text10.seat + " " + seat.id,
-          facts.cabin,
-          facts.place,
+          button2.dataset.seatDetails,
           ...!manifest && !readOnly ? [facts.price] : []
         ].filter(Boolean).join(", ");
         return button2;
       });
       bubble = node("span", "seat-name");
+      shownSeat = null;
       bubble.hidden = true;
       bubble.setAttribute("aria-hidden", "true");
       aircraft.append(...buttons, bubble);
@@ -2426,13 +2430,13 @@
     }
     function showName(button2) {
       if (!bubble) return;
-      const about = view ? button2?.dataset.about : readOnly && button2?.hasAttribute("data-own") ? ownPlace[locale] + " · " + button2.value : "";
       const name = button2 ? taken.get(button2.value) : "";
-      const message = about || (name ? (readOnly ? button2.dataset.about : button2.value) + ", " + name : "");
-      if (bubble.hidden && !message) return;
-      bubble.hidden = !message;
+      const own = readOnly && button2?.hasAttribute("data-own");
+      const message = view ? button2?.dataset.about : own || name ? [own ? ownPlace[locale] : "", button2.dataset.seatDetails, name].filter(Boolean).join(" · ") : "";
+      shownSeat = message ? button2 : null;
+      if (bubble.hidden === Boolean(message)) bubble.hidden = !message;
+      if (bubble.textContent !== message) bubble.textContent = message ?? "";
       if (!message) return;
-      if (bubble.textContent !== message) bubble.textContent = message;
       const half = bubble.offsetWidth / 2 + 6;
       const middle = button2.offsetLeft + button2.offsetWidth / 2;
       const above = button2.offsetTop - bubble.offsetHeight - 6;
@@ -2458,6 +2462,7 @@
           readOnly ? ownPlace[locale] : ""
         );
       }
+      if (shownSeat) showName(buttons.includes(shownSeat) ? shownSeat : null);
       const key = root2.querySelector('.seat-swatch[data-kind="named"]')?.parentElement;
       if (key && !readOnly) {
         const named = Array.from(taken.values()).some(Boolean);
@@ -8059,14 +8064,29 @@
     if (place !== airport || !country) return place;
     return `${new Intl.DisplayNames([locale], { type: "region" }).of(country)} (${airport})`;
   }
+  function votePercentages(options) {
+    const counts = options.map(({ votes }) => votes);
+    if (!counts.every((votes) => Number.isSafeInteger(votes) && votes >= 0))
+      return counts.map(() => 0);
+    const weights = counts.map((votes) => BigInt(votes) * 100n);
+    const total = counts.reduce((sum, votes) => sum + BigInt(votes), 0n);
+    if (total === 0n) return counts.map(() => 0);
+    const percent = weights.map((weight) => Number(weight / total));
+    const order = weights.map((weight, index) => ({ index, remainder: weight % total })).sort(
+      (a, b) => a.remainder === b.remainder ? a.index - b.index : a.remainder > b.remainder ? -1 : 1
+    );
+    const remaining = 100 - percent.reduce((sum, value) => sum + value, 0);
+    for (const { index } of order.slice(0, remaining)) percent[index]++;
+    return percent;
+  }
   function voteRows({ options, closed }, locale) {
-    const total = options.reduce((sum, { votes }) => sum + votes, 0);
+    const percent = votePercentages(options);
     const most = Math.max(...options.map(({ votes }) => votes));
-    return options.map(({ airport, votes }) => ({
+    return options.map(({ airport, votes }, index) => ({
       airport,
       votes,
       place: destination(airport, locale),
-      percent: total ? Math.round(votes / total * 100) : 0,
+      percent: percent[index],
       winner: closed && votes > 0 && votes === most
     }));
   }

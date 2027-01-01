@@ -1,3 +1,4 @@
+import { CABIN_DETAIL_POLICY } from '../src/data/policy-version.js';
 import { resolveCabinLayout } from '../src/data/cabin-layouts.js';
 import { supportsRoute } from './fare.js';
 
@@ -301,6 +302,7 @@ export function replaceSales(tx, sales, flight, now, previous = flight) {
       reference,
       ...(ticket.shareCabin === true ? { shareCabin: true } : {}),
       ...(ticket.cabinInitials === true ? { cabinInitials: true } : {}),
+      ...(ticket.cabinPolicy === CABIN_DETAIL_POLICY ? { cabinPolicy: CABIN_DETAIL_POLICY } : {}),
     });
   }
   // One write for one seat: it may pass from one passenger to another.

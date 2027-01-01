@@ -245,9 +245,17 @@ const { bookingWorld } = require('./helpers/booking-world.cjs');
     const w = world();
     const flight = await w.publish();
     const { id } = flight;
-    await w.buy('anna', id, '12A', { email: 'anna@example.org' });
-    await w.buy('marco', id, '2A');
+    await w.buy('anna', id, '12A', { email: 'anna@example.org', cabinPolicy: '2.13' });
+    await w.buy('marco', id, '2A', { cabinPolicy: '2.12' });
     const [bought] = await w.tickets('anna');
+    assert.equal((await w.call('/account/consent', 'marco', { version: '2.13' })).status, 200);
+    const [older] = await w.valid('marco');
+    assert.equal(older.cabinInitials, true);
+    assert.equal(
+      older.cabinPolicy,
+      undefined,
+      'account consent alone never upgrades an issued ticket',
+    );
     const save = (change) => w.admin('save', { ...flight, ...change });
     // TCS-PRE-09: the new time is confirmed in the window as well.
     const asked = await save({ time: '16:00' });
@@ -289,9 +297,27 @@ const { bookingWorld } = require('./helpers/booking-world.cjs');
     assert.equal(old.cancelReason, 'aircraft');
     assert.equal(old.replacedBy, first.reference);
     assert.equal(first.replaces, old.reference);
-    for (const key of ['seat', 'passenger', 'fareCents', 'totalCents', 'confirmedAt'])
+    for (const key of [
+      'seat',
+      'passenger',
+      'fareCents',
+      'totalCents',
+      'confirmedAt',
+      'cabinPolicy',
+    ])
       assert.equal(first[key], bought[key], key);
     assert.equal(first.aircraft, 'A21N');
+    assert.equal(first.cabinPolicy, '2.13');
+    assert.equal(
+      w.rows.get('reservationFlights/' + id + '/seats/' + first.seat).cabinPolicy,
+      '2.13',
+    );
+    const [oldPolicy] = await w.valid('marco');
+    assert.equal(oldPolicy.cabinInitials, true);
+    assert.equal(
+      w.rows.get('reservationFlights/' + id + '/seats/' + oldPolicy.seat).cabinInitials,
+      true,
+    );
     assert.ok(w.rows.has('reservationContacts/' + first.reference));
     assert.ok(!w.rows.has('reservationContacts/' + old.reference));
     consistent(w, id);

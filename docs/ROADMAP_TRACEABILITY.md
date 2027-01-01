@@ -222,4 +222,22 @@ Accessibility requirements DA-A11Y-01–10 and cases A11Y-01–10 extend DA-NFR-
 
 - #544: DA-FR-155, 334, 391 → `tests/admin-credit-progress.cjs` and `tests/admin-credit-status-ui.cjs`; actual aggregate credit status, retry queue, owner-only read and on-demand accessible status in the planner.
 
+- #550: DA-FR-178/406, DA-NFR-003/004 → TCS-OWNED-04; policy 2.13 on new tickets only, `tests/booking.cjs`, `tests/prebooking.cjs`, and the cabin fixture in `scripts/browser-smoke.mjs`.
+
+- #488 follow-up: DA-FR-189/218/406 → TCS-OWNED-01–04. The current-flight action has one renderer, matching prefiled plan identity and account-scoped ticket ownership; no new recurring reads. The same action opens an owned ticket on demand. `tests/own-flights.cjs`, `tests/booking-block.cjs`, `scripts/browser-smoke.mjs`.
+
+- #556: DA-FR-146/159 → TCS-PASS-01/02/03/06; matching uppercase monospace city labels on preview, issued wide/tall SVG and PDF source; `tests/boarding-pass.cjs`, `scripts/browser-smoke.mjs`, `tests/pwa.cjs`.
+
+- #559: DA-FR-220/221 → TCS-VOT-03/04; integer largest-remainder display shares shared by public/admin projections, with exact recorded counts and winner logic unchanged; `tests/vote.cjs`.
+
+- #562: DA-FR-173 → TCS-EVT-01; UTC event times disambiguate next-day and multi-day end, with ongoing events shown relative to today; `tests/vatsim-events.cjs`.
+
+- #565: DA-FR-106/146/173/189/221 → `tests/live-flight-summary.cjs`; shared supplementary city names for LEMG/GMMX, with the flown-airport list and unknown-airport fallback unchanged.
+
+- #568: DA-FR-004, DA-A11Y-01/06/10 → A11Y-01/06/10, `tests/routes.cjs`; distinguish selected route action names using their existing localized city-pair text.
+
+- #571: DA-A11Y-01/06/10 → A11Y-01/06/10, `tests/site-guide.cjs`, `scripts/browser-smoke.mjs`; decorative purchase guide numbering is excluded from assistive technology, preserving the ordered list.
+
+- #574: DA-FR-261/350 → TCS-HOME-01, TCS-HANGAR-07; `tests/home-explore.cjs` distinguishes the type catalog from selectable 3D models and checks both source counts.
+
 - #552: DA-FR-107–115, DA-FR-160 → [SkyClub economy](SKYCLUB_ECONOMY.md), `tests/skyclub-economy.cjs`.

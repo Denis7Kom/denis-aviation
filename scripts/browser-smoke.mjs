@@ -16,6 +16,8 @@ import { createAboard } from './src/admin/aboard.js';
 import { confirm } from './src/admin/confirm.js';
 import { manualArrivalWindow } from './src/flight-lifecycle/manual-arrival.js';
 import { createSeatMap } from './src/booking/seat-map.js';
+import { renderHomeTicketAction } from './src/booking/home-action.js';
+import { passFacts, passElement, downloadPass } from './src/booking/boarding-pass.js';
 import { resolveCabinLayout } from './src/data/cabin-layouts.js';
 window.DKAviation = { motion: true };
 const bar = document.querySelector('.nav-links'), a = document.querySelector('#a'), b = document.querySelector('#b');
@@ -28,6 +30,16 @@ const report = (result) => fetch('/result', { method:'POST', body:JSON.stringify
 window.addEventListener('error', event => { void report({error:event.message}); });
 requestAnimationFrame(async () => {
   try {
+    const steps = [...document.querySelectorAll('.help-ticket ol li')];
+    check(steps.length === 3, 'three ordered ticket help steps');
+    for (const step of steps) {
+      const disc = step.querySelector('.help-step-number');
+      check(disc?.getAttribute('aria-hidden') === 'true', 'the decorative disc is hidden from assistive technology');
+      check(getComputedStyle(disc).width === '38px' && getComputedStyle(disc).height === '38px', 'number disc size');
+      check(getComputedStyle(disc, '::before').content === 'counter(help)', 'the visual counter survives');
+      check(getComputedStyle(step, '::before').content === 'none', 'no second counter on the list item');
+      check(step.querySelector('b').textContent.trim().length > 0, 'step text survives');
+    }
     const btn = document.querySelector('#ticket'), disabled = document.querySelector('#disabled');
     check(color(btn) === 'rgb(26, 85, 176)', 'ticket background');
     check(getComputedStyle(btn).color === 'rgb(255, 255, 255)', 'ticket foreground');
@@ -123,16 +135,23 @@ requestAnimationFrame(async () => {
     check(getComputedStyle(cabin.querySelector('.aircraft-shell')).filter === 'none', 'purchased cabin hull has no shadow filter');
     check(!cabin.querySelector('.seat-legend, [data-row]'), 'passenger view omits purchase hints');
     at('12C').dispatchEvent(new PointerEvent('pointerover', { bubbles:true, pointerType:'mouse' }));
-    check(cabin.querySelector('.seat-name').textContent.includes('Marco') && cabin.querySelector('.seat-name').textContent.includes('12C'), 'hover shows permitted passenger and seat details');
+    check(cabin.querySelector('.seat-name').textContent.includes('Marco') && cabin.querySelector('.seat-name').textContent.includes(at('12C').dataset.seatDetails), 'hover shows permitted passenger, seat and class');
+    check(at('12C').lastElementChild.textContent === 'MA', 'seat itself shows initials');
     at('12C').click();
     check(choice === null, 'press never selects a purchased-cabin seat');
     at('12C').focus();
     check(document.activeElement === at('12C'), 'named seat can be focused');
+    check(cabin.querySelector('.seat-name').textContent.includes('Marco'), 'focus shows permitted display name');
+    const restricted = new Map(booked); restricted.set('12C', '');
+    map.show(layout, restricted, '12A', 'ru', 'DK3', true);
+    check(cabin.querySelector('.seat-name').hidden && !cabin.querySelector('.seat-name').textContent.includes('Marco'), 'withdrawn name is removed from open tooltip');
     map.wait('Checking the flight', 'en');
     map.show(null, new Map(), '', 'en');
     map.show(layout, booked, '', 'en', 'DK4');
     check(cabin.querySelectorAll('.aircraft-viewport').length === 1, 'a new flight replaces the loading silhouette during its animation');
     check(!at('11A').disabled && !at('12A').hasAttribute('data-own'), 'another flight restores booking');
+    at('12C').dispatchEvent(new PointerEvent('pointerover', { bubbles:true, pointerType:'mouse' }));
+    check(cabin.querySelector('.seat-name').textContent.includes('Marco') && cabin.querySelector('.seat-name').textContent.includes(at('12C').dataset.seatDetails), 'public cabin hover shows full name plus seat and class');
     at('11A').click();
     check(choice === '11A', 'the other flight has a normal seat selection');
     map.show(resolveCabinLayout('A388'), booked, '12A', 'ru', 'DK5', true);
@@ -141,6 +160,41 @@ requestAnimationFrame(async () => {
     check(nextDeck.getAttribute('aria-pressed') === 'true', 'A380 deck switch in purchased cabin');
     check(getComputedStyle(cabin.querySelector('.aircraft-shell')).filter === 'none', 'A380 deck also has no shadow filter');
 
+    const actionRoot = document.querySelector('#home-action');
+    const control = actionRoot.querySelector('a');
+    const state = {id:'flight-a',canBook:true,status:'ready',owned:false,locale:'ru',siteRoot:'./'};
+    renderHomeTicketAction(control,state);
+    check(control.textContent === 'Купить билет' && control.getAttribute('href') === '#booking-block' && actionRoot.querySelectorAll('a,button').length === 1,'one purchase action');
+    renderHomeTicketAction(control,{...state,owned:true,canBook:false,expanded:true});
+    check(control.textContent === 'Мой билет' && control.getAttribute('aria-expanded') === 'true','same control after purchase');
+    renderHomeTicketAction(control,{...state,status:'loading',owned:true,fallback:'own'});
+    check(control.textContent === 'Проверить билет' && !control.hasAttribute('aria-expanded'),'session change removes stale ownership');
+    renderHomeTicketAction(control,{...state,status:'unavailable',fallback:'own',locale:'it'});
+    check(control.textContent === 'Il mio biglietto' && control.getAttribute('href').includes('flight=flight-a'),'fallback is a single direct ticket link');
+    renderHomeTicketAction(control,{...state,canBook:false});
+    check(control.hidden && !control.hasAttribute('href'),'closed flight with no ticket has no action');
+    const cities = [...document.querySelectorAll('#ticket-type .air-ticket-route span')];
+    for (const property of ['fontFamily','fontSize','fontStyle','fontWeight','letterSpacing','textTransform'])
+      check(getComputedStyle(cities[0])[property] === getComputedStyle(cities[1])[property], 'both preview city labels share '+property);
+    check(getComputedStyle(cities[0]).fontStyle === 'normal' && getComputedStyle(cities[0]).textTransform === 'uppercase','both preview labels upright uppercase');
+    const facts = passFacts({id:'fixture',reference:'a1b2c3d4-0000-4000-8000-000000000001',callsign:'TEST',aircraft:'A321',departure:'EGLL',arrival:'UUEE',seat:'12A',cabin:'economy',passenger:'Test Passenger',filedMinutes:180,totalCents:0,confirmedAt:Date.UTC(2026,11,31)},'ru');
+    const card = passElement(facts);
+    document.querySelector('#ticket-type').append(card);
+    for (const svg of card.querySelectorAll('svg')) {
+      const text = [...svg.querySelectorAll('text')];
+      const from = text.find(t=>t.textContent === facts.from.toUpperCase());
+      const to = text.find(t=>t.textContent === facts.to.toUpperCase());
+      check(from && to && from.getAttribute('font-family')===to.getAttribute('font-family') && !from.hasAttribute('font-style') && !to.hasAttribute('font-style'),'issued ticket city typography');
+    }
+    let pdf, name;
+    const create = URL.createObjectURL, click = HTMLAnchorElement.prototype.click;
+    try {
+      URL.createObjectURL = blob => { pdf = blob; return create.call(URL,blob); };
+      HTMLAnchorElement.prototype.click = function() { name = this.download; };
+      await downloadPass(facts);
+      check(pdf?.type === 'application/pdf' && pdf.size > 1000 && name.endsWith('.pdf'),'actual SVG to PDF export');
+      check(new TextDecoder().decode((await pdf.arrayBuffer()).slice(0,8)).startsWith('%PDF-1.4'),'download is a PDF');
+    } finally { URL.createObjectURL = create; HTMLAnchorElement.prototype.click = click; }
     const off = Date.UTC(2026, 11, 31, 16);
     const estimate = Date.UTC(2026, 11, 31, 18);
     const future = manualArrivalWindow(off, Date.UTC(2026, 11, 31, 11, 6), estimate);
@@ -171,11 +225,14 @@ const styles = await Promise.all(
 const admin = await readFile('src/pages/admin.html', 'utf8');
 const manifest = admin.match(/<article[^>]*id="admin-manifest">[\s\S]*?<\/article>/)[0];
 const dialog = admin.match(/<dialog[^>]*data-plan-dialog[\s\S]*?<\/dialog>/)[0];
+const ticketHelp = await readFile('src/pages/ticket-help.html', 'utf8');
 const html = `<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>${styles.join('\n')}</style><style>.nav-links{position:relative;display:flex;width:450px;isolation:isolate}.nav-links a{position:relative;width:120px;height:40px}.nav-links a:nth-of-type(2){width:160px}</style></head><body>
 <nav id="navigation"><div class="nav-links"><span class="glass-drop" aria-hidden="true"></span><a id="a" aria-current="page" href="#a">Рейсы</a><a id="b" href="#b"><span>Ангар</span></a></div></nav>
 <form class="air-ticket"><div class="air-ticket-stub"><button id="ticket" class="button" type="button">Получить билет</button><button id="disabled" class="button" type="button" disabled>Оформляем…</button></div></form>
 <div class="admin-panel"><div class="admin-cards">${manifest}</div></div>${dialog}<div id="passenger-cabin" class="booking-scheme"></div>
-<script src="/fixture.js"></script></body></html>`;
+<div id="home-action"><a class="button primary" href="#booking-block" data-live-reserve hidden></a></div>
+<div id="ticket-type"><div class="air-ticket"><div class="air-ticket-route"><div><b>EGLL</b><span>Лондон</span></div><div></div><div><b>UUEE</b><span>Москва</span></div></div></div></div>
+${ticketHelp}<script src="/fixture.js"></script></body></html>`;
 let report;
 const server = createServer(async (req, res) => {
   if (req.url === '/result' && req.method === 'POST') {

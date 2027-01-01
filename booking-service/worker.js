@@ -5,7 +5,7 @@ import { estimatedMinutes, quoteFare, supportsRoute } from './fare.js';
 import { dailyHours } from './pilot-hours.js';
 import { currentTicket, departureOf, openForBooking, scheduledItinerary } from './prebooking.js';
 import { CREDITS_PATH, trackFlight } from './tracker.js';
-import { POLICY_VERSION } from '../src/data/policy-version.js';
+import { CABIN_DETAIL_POLICY } from '../src/data/policy-version.js';
 import { filedRoute, readFeed, vatsimPlan } from './vatsim.js';
 import { rankTop, rankingDirtyWrite, refreshPublicEntry, retryDirtyRankings } from './ranking.js';
 import { readPilotHistory } from '../src/live-flight/pilot-history.js';
@@ -314,11 +314,13 @@ async function reserve(store, uid, input, now, filedMinutes) {
     throw new BookingError('invalid', 400);
   const details = passenger(input);
   const sharing =
-    input.cabinPolicy === POLICY_VERSION
-      ? { cabinInitials: true }
-      : input.shareCabin === true
-        ? { shareCabin: true }
-        : {};
+    input.cabinPolicy === CABIN_DETAIL_POLICY
+      ? { cabinPolicy: CABIN_DETAIL_POLICY }
+      : input.cabinPolicy === '2.12'
+        ? { cabinInitials: true }
+        : input.shareCabin === true
+          ? { shareCabin: true }
+          : {};
   const hash = await fingerprint(input, details);
   const reference = crypto.randomUUID();
   const userPath = 'reservationUsers/' + uid;
