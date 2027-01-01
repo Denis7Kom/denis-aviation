@@ -52,7 +52,7 @@
   as="font"
   type="font/woff2"
   crossorigin
-/><link rel="stylesheet" href="../style.css?v=shared&r=85a62633983dff5e" /><link
+/><link rel="stylesheet" href="../style.css?v=shared&r=a0813e22981db885" /><link
   rel="stylesheet"
   href="../site-guide.css?v=24&r=a90a379a22f3fed6"
 /><link
@@ -1106,12 +1106,55 @@
               <th data-en="Name" data-it="Nome">Имя</th>
               <th data-en="Tier" data-it="Livello">Уровень</th>
               <th data-en="Hours" data-it="Ore">Часы</th>
-              <th data-en="Top three" data-it="Top tre">Топ-3</th>
+              <th data-admin-club-actions-heading data-en="Top three" data-it="Top tre">Топ-3</th>
             </tr>
           </thead>
           <tbody data-admin-club-rows></tbody>
         </table>
         <p data-admin-club-status role="status"></p>
+        <dialog class="plan-dialog" data-admin-wallet-dialog aria-labelledby="admin-wallet-title">
+          <h2 id="admin-wallet-title" data-wallet-copy="title">Изменить SkyMiles</h2>
+          <p data-wallet-member></p>
+          <dl>
+            <div>
+              <dt data-wallet-copy="available">Доступно</dt>
+              <dd data-wallet-available>…</dd>
+            </div>
+            <div>
+              <dt data-wallet-copy="reserved">Зарезервировано</dt>
+              <dd data-wallet-reserved>…</dd>
+            </div>
+          </dl>
+          <form>
+            <label
+              ><span data-wallet-copy="action">Изменить SM</span
+              ><select name="direction">
+                <option value="grant" data-wallet-copy="grant">Начислить</option>
+                <option value="debit" data-wallet-copy="debit">Списать</option>
+              </select></label
+            >
+            <label
+              ><span data-wallet-copy="amount">Количество SM</span
+              ><input type="number" name="amount" min="1" max="1000000" step="1" required
+            /></label>
+            <label
+              ><span data-wallet-copy="reason">Причина</span
+              ><input name="reason" maxlength="200" required autocomplete="off"
+            /></label>
+            <label class="wallet-confirm"
+              ><input type="checkbox" name="confirm" required /><span data-wallet-copy="confirm"
+                >Подтверждаю изменение баланса</span
+              ></label
+            >
+            <p data-wallet-status role="status"></p>
+            <div class="admin-buttons">
+              <button type="button" class="button" data-wallet-close data-wallet-copy="close">
+                Закрыть
+              </button>
+              <button type="submit" class="button primary" data-wallet-submit>Применить</button>
+            </div>
+          </form>
+        </dialog>
       </article>
     </div>
   </div>
@@ -1153,4 +1196,4 @@
     </div>
   </div>
 </dialog>
-<script defer src="../airport-place-labels.js?v=1&r=844712c1e2483063"></script><script defer src="../page-shell.js?v=565&r=8717e16f33e78a2e"></script><script defer src="../glass.js?v=506&r=b205bea4638d2e4e"></script><script defer src="../site-guide.js?v=505&r=16219074dfe0ac98"></script><script defer src="../earth-data.js?v=67&r=2e9d18073c434dea"></script><script defer src="../admin-page.js?v=578&r=ca175ae7d6a9a8b1"></script><script defer src="../pwa.js?v=67&r=a20ce9e8fe63ac9f"></script><script type="module" src="../request-status.js?v=565&r=466ad54ce62c5631"></script></body></html>
+<script defer src="../airport-place-labels.js?v=1&r=844712c1e2483063"></script><script defer src="../page-shell.js?v=565&r=8717e16f33e78a2e"></script><script defer src="../glass.js?v=506&r=b205bea4638d2e4e"></script><script defer src="../site-guide.js?v=505&r=16219074dfe0ac98"></script><script defer src="../earth-data.js?v=67&r=2e9d18073c434dea"></script><script defer src="../admin-page.js?v=578&r=9740b18e12e9ae42"></script><script defer src="../pwa.js?v=67&r=a20ce9e8fe63ac9f"></script><script type="module" src="../request-status.js?v=565&r=466ad54ce62c5631"></script></body></html>

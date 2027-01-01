@@ -11,17 +11,25 @@ const assert = require('node:assert/strict');
   const booking = `${root}/reservationBookings/ref`;
   const operation = `${owner}/operations/op`;
   const seat = `${root}/reservationFlights/flight/seats/1A`;
+  const auditId = 'admin-sm-aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee';
+  const walletEvent = owner + '/walletEvents/' + auditId;
+  const walletNotice = root + '/walletNotices/0000000000000001';
+  const audit = root + '/adminLog/' + auditId;
   let now = 1_000_000;
   Date.now = () => now;
   const store = firestore({ project: 'demo', token: 'test' });
 
   function fixture({ failAt = 0, conflictAt = 0 } = {}) {
     const rows = new Map(
-      [ticket, contact, booking, operation, seat].map((path) => [
+      [ticket, contact, booking, operation, seat, walletEvent, walletNotice, audit].map((path) => [
         path,
         { name: path, fields: {}, updateTime: 'initial' },
       ]),
     );
+    rows.get(walletEvent).fields = {
+      action: { stringValue: 'admin-adjustment' },
+      noticeVersion: { integerValue: '1' },
+    };
     rows.get(ticket).fields = { id: { stringValue: 'flight' }, seat: { stringValue: '1A' } };
     rows.get(seat).fields = Object.fromEntries(
       Object.entries({ seat: '1A', uid: 'alice', name: 'Alice' }).map(([key, stringValue]) => [
@@ -83,7 +91,17 @@ const assert = require('node:assert/strict');
     return { rows, commits };
   }
   function assertRemoved({ rows, commits }) {
-    for (const path of [owner, ticket, contact, booking, operation]) assert(!rows.has(path));
+    for (const path of [
+      owner,
+      ticket,
+      contact,
+      booking,
+      operation,
+      walletEvent,
+      walletNotice,
+      audit,
+    ])
+      assert(!rows.has(path));
     assert.deepEqual(Object.keys(rows.get(seat).fields), ['seat'], 'the seat stays without a name');
     assert(commits.every((writes) => writes[0].currentDocument));
     assert.equal(commits.at(-1)[0].delete, owner);

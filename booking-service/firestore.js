@@ -380,6 +380,27 @@ export function firestore({
           const documents = result?.documents ?? [];
           if (!documents.length) break;
           const writes = documents.map((document) => ({ delete: document.name }));
+          if (collection === 'walletEvents') {
+            // Erase the adjustment outbox and its matching private audit along with the ledger.
+            for (const document of documents) {
+              const event = decode(document.fields);
+              const id = document.name.split('/').at(-1);
+              if (
+                event.action === 'admin-adjustment' &&
+                /^admin-sm-[a-f0-9-]{36}$/.test(id) &&
+                Number.isSafeInteger(event.noticeVersion) &&
+                event.noticeVersion > 0
+              ) {
+                writes.push(
+                  {
+                    delete:
+                      name + '/walletNotices/' + String(event.noticeVersion).padStart(16, '0'),
+                  },
+                  { delete: name + '/adminLog/' + id },
+                );
+              }
+            }
+          }
           if (collection === 'holds')
             writes.push(
               ...documents.map((document) => ({

@@ -8,6 +8,7 @@ const categories = new Set([
   'request_messages',
   'request_events',
   'booking_settings',
+  'wallet_notices',
   'booking_changes',
   'flight_schedule',
   'live_flight',
@@ -68,6 +69,7 @@ export const measureQuery = (fetcher, category, read) => measure(fetcher, catego
 export const measureDocument = (fetcher, category, read) => measure(fetcher, category, false, read);
 
 export function documentCategory(path) {
+  if (/^walletNotices\/\d{16}$/.test(path)) return 'wallet_notices';
   if (path === 'bookingSettings/current') return 'booking_settings';
   if (path === 'flightSchedule/current') return 'flight_schedule';
   if (path === 'liveFlight/current') return 'live_flight';

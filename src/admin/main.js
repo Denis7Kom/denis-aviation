@@ -16,6 +16,7 @@ import { createInvited, invitationOf } from './invited.ts';
 import { createSchedule } from './schedule.js';
 import { createStaff } from './staff.ts';
 import { createStaffRequests } from './staff-requests.ts';
+import { walletAdjustment } from './wallet-adjustment.js';
 import { createVote } from './vote.js';
 
 const REFRESH = 60_000;
@@ -143,6 +144,8 @@ let rights = null;
 let account = null;
 const may = (right) => Boolean(owner) && (!rights || rights.includes(right));
 let clubData = [];
+let manualSm = false;
+const adjustment = walletAdjustment(find('wallet-dialog'), api, language);
 let generation = 0;
 
 // Only the page is hidden here; the booking service and the database rules check the owner again.
@@ -277,9 +280,10 @@ async function loadFlightData(id) {
 async function loadClub(id) {
   note(clubStatus, 'loading');
   try {
-    const { passengers } = await api('/admin/passengers');
+    const { passengers, manualSm: enabled } = await api('/admin/passengers');
     if (id !== generation) return;
     clubData = passengers;
+    manualSm = Boolean(enabled && owner && !rights);
     note(clubStatus, passengers.length ? '' : 'clubEmpty');
     renderClub();
   } catch {
@@ -290,6 +294,15 @@ async function loadClub(id) {
 function renderClub() {
   const text = copy[language()];
   const hours = new Intl.NumberFormat(language(), { maximumFractionDigits: 1 });
+  const heading = find('club-actions-heading');
+  if (heading) {
+    const labels = manualSm
+      ? { ru: 'Действия', en: 'Actions', it: 'Azioni' }
+      : { ru: 'Топ-3', en: 'Top three', it: 'Top tre' };
+    heading.textContent = labels[language()];
+    heading.dataset.en = labels.en;
+    heading.dataset.it = labels.it;
+  }
   const needle = search.value.trim().toLowerCase();
   const cell = (content) => {
     const node = document.createElement('td');
@@ -307,13 +320,25 @@ function renderClub() {
     button.textContent = item.hidden ? text.show : text.hide;
     button.setAttribute('aria-label', button.textContent + ': ' + item.nickname);
     button.addEventListener('click', () => toggle(item, button));
+    const actions = document.createElement('div');
+    actions.className = 'admin-buttons';
+    actions.append(button);
+    if (manualSm && owner && !rights) {
+      const adjust = document.createElement('button');
+      adjust.type = 'button';
+      adjust.className = 'button';
+      adjust.textContent = adjustment.action();
+      adjust.setAttribute('aria-label', adjust.textContent + ': ' + item.nickname);
+      adjust.addEventListener('click', () => adjustment.open(item));
+      actions.append(adjust);
+    }
     const line = document.createElement('tr');
     line.append(
       cell(item.hidden ? text.hiddenLabel : String(place)),
       cell(item.nickname),
       cell(item.tier),
       cell(hours.format(item.durationMs / 3600_000)),
-      cell(button),
+      cell(actions),
     );
     clubRows.append(line);
   }
@@ -399,6 +424,8 @@ async function loadChecklist() {
 function deny() {
   generation += 1;
   owner = null;
+  manualSm = false;
+  adjustment.reset();
   aboard.wait();
   panel.setAboard(0);
   remember(false);
@@ -412,6 +439,8 @@ async function open(user) {
   const id = ++generation;
   account = user;
   owner = rights = null;
+  manualSm = false;
+  adjustment.reset();
   aboard.wait();
   panel.setAboard(0);
   clubData = [];
@@ -545,6 +574,7 @@ new MutationObserver(() => {
   vote.render();
   briefing.render();
   renderClub();
+  adjustment.render();
 }).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
 
 // A link of an invitation opened in a tab where this page is already open.

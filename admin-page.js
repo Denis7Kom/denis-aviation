@@ -1545,8 +1545,8 @@
 
   // src/data/passenger-initials.ts
   function initials(name) {
-    const words = name.trim().split(/\s+/);
-    const letters = words[1] ? words.slice(0, 2).map((word) => Array.from(word)[0]) : Array.from(name);
+    const words2 = name.trim().split(/\s+/);
+    const letters = words2[1] ? words2.slice(0, 2).map((word) => Array.from(word)[0]) : Array.from(name);
     return letters.slice(0, 2).join("").toUpperCase();
   }
 
@@ -3186,14 +3186,14 @@
     }
   };
   function getMax(animations, propName) {
-    let max = 0;
+    let max2 = 0;
     for (let i = 0; i < animations.length; i++) {
       const value = animations[i][propName];
-      if (value !== null && value > max) {
-        max = value;
+      if (value !== null && value > max2) {
+        max2 = value;
       }
     }
-    return max;
+    return max2;
   }
 
   // node_modules/motion-dom/dist/es/animation/GroupAnimationWithThen.mjs
@@ -4203,8 +4203,8 @@
   function note(node2, code, data = details.get(node2)) {
     if (data) details.set(node2, data);
     node2.dataset.note = code;
-    const words = code ? copy[language()][code] : "";
-    node2.textContent = typeof words === "function" ? words(data) : words;
+    const words2 = code ? copy[language()][code] : "";
+    node2.textContent = typeof words2 === "function" ? words2(data) : words2;
     node2.dataset.tone = calm.includes(code) || done.includes(code) ? "" : "error";
   }
 
@@ -4236,7 +4236,7 @@
       return seat ? seatFacts(seat, language()) : { cabin: row.cabin, place: "" };
     }
     function cancelButton(row, layout) {
-      const { cancelTicket: cancelTicket2, ticketWindow: words } = copy[language()];
+      const { cancelTicket: cancelTicket2, ticketWindow: words2 } = copy[language()];
       const button2 = document.createElement("button");
       button2.type = "button";
       button2.className = "button";
@@ -4253,9 +4253,9 @@
         const route2 = [callsign, `${departure} → ${arrival}`].filter(Boolean).join(" ");
         const seat = [row.seat, facts(row, layout).cabin].filter(Boolean).join(", ");
         const agreed = await confirm({
-          ...words,
-          lead: words.lead(route2 + (departsAt ? `, ${when2.format(departsAt)} UTC` : "")),
-          facts: [row.passenger, seat, row.reference].map((value, i) => [words.rows[i], value])
+          ...words2,
+          lead: words2.lead(route2 + (departsAt ? `, ${when2.format(departsAt)} UTC` : "")),
+          facts: [row.passenger, seat, row.reference].map((value, i) => [words2.rows[i], value])
         });
         if (!agreed) return;
         card.inert = true;
@@ -4606,7 +4606,7 @@
     function facts(own, labels2) {
       const count = new Intl.NumberFormat(language());
       const mass = (value) => `${count.format(value)} ${labels2[own.units]}`;
-      const limited = ([value, max]) => value === null ? "" : mass(value) + (max ? `, ${labels2.limit} ${mass(max)}` : "");
+      const limited = ([value, max2]) => value === null ? "" : mass(value) + (max2 ? `, ${labels2.limit} ${mass(max2)}` : "");
       const known2 = (value, format) => value === null ? "" : format(value);
       const values = {
         route: own.route,
@@ -4976,7 +4976,7 @@
       "Non hai più questo permesso."
     ]
   };
-  var say = (...words) => pick(words, language2());
+  var say = (...words2) => pick(words2, language2());
   var known = (list, code) => list[code] ? pick(list[code], language2()) : code;
   var TICK = "M4.5 12.6c1.7 1.3 3.1 3 4.3 5.2 2.3-6 5.6-10.3 10.7-13.9";
   var DELAY = 600;
@@ -5106,13 +5106,13 @@
     function siteLine(name) {
       const state = view.checks.find((check) => check.code === name)?.state;
       const ok = state === "ready";
-      const words = ok ? say("подтвердил сайт", "confirmed by the site", "confermato dal sito") : state === "notReady" ? name === "filed" ? say("ещё не подан", "not filed yet", "non ancora presentato") : name === "fresh" ? say("устарел", "out of date", "scaduto") : say("не совпадает", "does not match", "non corrisponde") : say("нет данных", "no data", "nessun dato");
+      const words2 = ok ? say("подтвердил сайт", "confirmed by the site", "confermato dal sito") : state === "notReady" ? name === "filed" ? say("ещё не подан", "not filed yet", "non ancora presentato") : name === "fresh" ? say("устарел", "out of date", "scaduto") : say("не совпадает", "does not match", "non corrisponde") : say("нет данных", "no data", "nessun dato");
       return h(
         "li",
         { class: "sheet-line", "data-ok": String(ok) },
         h("i", { class: "sheet-mark", "aria-hidden": "true" }, ok ? "✓" : "!"),
         h("span", {}, known(POINT_NAMES, name)),
-        h("em", {}, words)
+        h("em", {}, words2)
       );
     }
     function pointLine(name) {
@@ -5588,8 +5588,8 @@
       body.hidden = !data?.flights.length;
       uncounted.hidden = !data?.uncounted;
       if (!data) return;
-      const words = text2[language()];
-      uncounted.textContent = data.uncounted ? words.uncounted(data.uncounted) : "";
+      const words2 = text2[language()];
+      uncounted.textContent = data.uncounted ? words2.uncounted(data.uncounted) : "";
       if (body.hidden) return;
       const money = new Intl.NumberFormat(language(), {
         ...{ style: "currency", currency: "EUR", maximumFractionDigits: 0 }
@@ -5601,7 +5601,7 @@
       const result = (flights2) => sum(flights2, (flight) => flight.revenue - costsOf(flight));
       const { flights } = data;
       const revenue = sum(flights, (flight) => flight.revenue);
-      const fact = (name, value) => element2("div", "", element2("dt", "", words[name]), element2("dd", "", value));
+      const fact = (name, value) => element2("div", "", element2("dt", "", words2[name]), element2("dd", "", value));
       facts.replaceChildren(
         fact("revenue", money.format(revenue)),
         fact("costs", money.format(sum(flights, costsOf))),
@@ -5621,11 +5621,11 @@
           const value = element2("b", "", money.format(total));
           value.dataset.tone = total < 0 ? "loss" : "";
           const name = element2("strong", "", nameOf(items));
-          const count = group === "flight" ? [] : [element2("span", "", words.count(items.length))];
+          const count = group === "flight" ? [] : [element2("span", "", words2.count(items.length))];
           return element2("li", "", name, ...count, value);
         })
       );
-      rest.textContent = groups.length > SHOWN ? words.more(groups.length - SHOWN) : "";
+      rest.textContent = groups.length > SHOWN ? words2.more(groups.length - SHOWN) : "";
     }
     function show(loaded) {
       data = loaded;
@@ -5791,7 +5791,7 @@
     }
     function render() {
       const labels2 = text3[language()];
-      const words = airframeWords[language()];
+      const words2 = airframeWords[language()];
       list.replaceChildren(
         ...aircraft.map((item) => {
           const row = element3("li", "plan", "");
@@ -5801,8 +5801,8 @@
             item.name,
             item.addon,
             item.simulator,
-            `${words.time}: ${flightTime(item.durationMs, language())}`,
-            `${words.flights}: ${item.flights}`
+            `${words2.time}: ${flightTime(item.durationMs, language())}`,
+            `${words2.flights}: ${item.flights}`
           ];
           const buttons = element3("div", "admin-buttons", "");
           buttons.append(
@@ -5819,7 +5819,7 @@
               "plan-time",
               item.route?.join(" → ") ?? placeName(item.location, language())
             ),
-            element3("span", "plan-state", words[item.state]),
+            element3("span", "plan-state", words2[item.state]),
             element3("strong", "plan-route", item.registration),
             element3("span", "plan-type", facts.filter(Boolean).join(" · ")),
             buttons
@@ -6359,13 +6359,13 @@
     dialog2.addEventListener("click", ({ target }) => {
       if (target === dialog2) dialog2.close();
     });
-    function show(flight, words, body) {
+    function show(flight, words2, body) {
       const number = new Intl.NumberFormat(language3());
       const amount = (value, unit) => `${number.format(value)} ${unit}`;
       const map = document.createElementNS("http://www.w3.org/2000/svg", "svg");
       map.setAttribute("class", "replay-map");
       map.setAttribute("role", "img");
-      map.setAttribute("aria-label", words.map(`${flight.departure} → ${flight.arrival}`));
+      map.setAttribute("aria-label", words2.map(`${flight.departure} → ${flight.arrival}`));
       const profile = document.createElementNS("http://www.w3.org/2000/svg", "svg");
       profile.setAttribute("class", "replay-profile");
       profile.setAttribute("aria-hidden", "true");
@@ -6373,20 +6373,20 @@
       const values = FACTS.map((name) => {
         const item = element5("div", "");
         const value = element5("dd", "");
-        item.append(element5("dt", "", words[name]), value);
+        item.append(element5("dt", "", words2[name]), value);
         facts.append(item);
         return value;
       });
       const slider = element5("input", "replay-slider");
       Object.assign(slider, { type: "range", min: 0, max: flight.seconds, step: 1, value: 0 });
-      slider.setAttribute("aria-label", words.slider);
+      slider.setAttribute("aria-label", words2.slider);
       const controls = element5("div", "replay-controls");
       const steps = element5("div", "replay-events");
       const views = element5("div", "replay-views");
       const answer = element5("p", "replay-status");
       answer.setAttribute("role", "status");
       body.replaceChildren(map, views, facts, profile, slider, controls, steps);
-      body.append(element5("p", "replay-source", words.source));
+      body.append(element5("p", "replay-source", words2.source));
       const width = Math.max(280, Math.round(map.clientWidth || 720));
       const height = Math.round(Math.min(380, Math.max(220, width * 0.5)));
       const ends = [
@@ -6397,7 +6397,7 @@
       const moveProfile = drawProfile(profile, flight, { width, height: PROFILE });
       const happened = events(flight);
       const chips = happened.map(({ name, seconds }) => {
-        const text10 = `${words.events[name]}, ${clock3(flight.start + seconds * 1e3)}`;
+        const text10 = `${words2.events[name]}, ${clock3(flight.start + seconds * 1e3)}`;
         return button("button", text10, () => {
           pause();
           go(seconds);
@@ -6408,34 +6408,34 @@
       let world = null;
       let closed = false;
       const place = element5("div", "replay-world");
-      const view = button("button", words.world, () => world ? showDrawing() : showWorld());
+      const view = button("button", words2.world, () => world ? showDrawing() : showWorld());
       views.append(view, answer);
       function showDrawing() {
         world?.remove();
         world = null;
         place.replaceWith(map);
-        view.textContent = words.world;
+        view.textContent = words2.world;
       }
       async function showWorld() {
         if (view.getAttribute("aria-disabled") === "true") return;
         view.setAttribute("aria-disabled", "true");
-        answer.textContent = words.worldLoading;
+        answer.textContent = words2.worldLoading;
         try {
           const open2 = await readLibrary();
           if (closed) return;
           map.replaceWith(place);
           const opened3 = await open2(place, {
             ...{ flight, ends, plane: PLANE, still: !moves(), land: window.DK_LAND ?? [] },
-            words: { ...words.worldTools, title: map.getAttribute("aria-label") }
+            words: { ...words2.worldTools, title: map.getAttribute("aria-label") }
           });
           if (closed) return opened3.remove();
           world = opened3;
           world.move(moment(flight, current));
-          view.textContent = words.drawing;
+          view.textContent = words2.drawing;
           answer.textContent = "";
         } catch {
           showDrawing();
-          answer.textContent = words.worldDown;
+          answer.textContent = words2.worldDown;
         } finally {
           view.removeAttribute("aria-disabled");
         }
@@ -6449,10 +6449,10 @@
         const time2 = clock3(flight.start + current * 1e3);
         const texts = [
           time2,
-          words.phases[now2.phase],
-          amount(Math.round(now2.altitude / 10) * 10, words.feet),
-          amount(Math.round(now2.speed), words.knots),
-          amount(Math.round(now2.distance), words.miles)
+          words2.phases[now2.phase],
+          amount(Math.round(now2.altitude / 10) * 10, words2.feet),
+          amount(Math.round(now2.speed), words2.knots),
+          amount(Math.round(now2.distance), words2.miles)
         ];
         values.forEach((value, index) => value.textContent = texts[index]);
         slider.value = Math.round(current);
@@ -6466,15 +6466,15 @@
       const pace = flight.seconds / Math.min(90, Math.max(30, 24 + flight.seconds / 600));
       let frame = 0;
       let before = 0;
-      const toggle2 = button("button primary", words.play, () => frame ? pause() : play());
-      const restart = button("button", words.restart, () => {
+      const toggle2 = button("button primary", words2.play, () => frame ? pause() : play());
+      const restart = button("button", words2.restart, () => {
         go(0);
         if (frame) before = performance.now();
       });
       function pause() {
         cancelAnimationFrame(frame);
         frame = 0;
-        toggle2.textContent = words.play;
+        toggle2.textContent = words2.play;
       }
       function tick(time2) {
         go(current + Math.min(100, Math.max(0, time2 - before)) / 1e3 * pace);
@@ -6485,7 +6485,7 @@
       function play() {
         if (current >= flight.seconds) go(0);
         before = performance.now();
-        toggle2.textContent = words.pause;
+        toggle2.textContent = words2.pause;
         frame = requestAnimationFrame(tick);
       }
       function settle() {
@@ -6513,30 +6513,30 @@
     }
     return {
       async open({ id, title }) {
-        const words = replayWords[language3()];
+        const words2 = replayWords[language3()];
         const turn = ++opened2;
         const head = element5("div", "replay-head");
-        const heading = element5("h2", "", words.replay);
+        const heading = element5("h2", "", words2.replay);
         heading.id = "replay-title";
         dialog2.setAttribute("aria-labelledby", heading.id);
         const names = element5("div", "");
         names.append(heading, element5("p", "", title));
         head.append(
           names,
-          button("button", words.close, () => dialog2.close())
+          button("button", words2.close, () => dialog2.close())
         );
         const body = element5("div", "replay-body");
-        const status2 = element5("p", "replay-status", words.loading);
+        const status2 = element5("p", "replay-status", words2.loading);
         status2.setAttribute("role", "status");
         body.append(status2);
         dialog2.replaceChildren(head, body);
         dialog2.showModal();
         try {
           const flight = readTrack(await load(id));
-          if (turn === opened2) show(flight, words, body);
+          if (turn === opened2) show(flight, words2, body);
         } catch {
           if (turn !== opened2) return;
-          status2.textContent = words.down;
+          status2.textContent = words2.down;
           status2.dataset.tone = "error";
         }
       },
@@ -6595,11 +6595,11 @@
   function nextFlight(flights) {
     return flights.filter(({ status: status2 }) => ["scheduled", "published", "departed"].includes(status2)).toSorted((a, b) => a.departsAt - b.departsAt)[0];
   }
-  function timeLeft(flight, now2, words) {
-    if (flight.status === "departed") return words.flying;
+  function timeLeft(flight, now2, words2) {
+    if (flight.status === "departed") return words2.flying;
     const minutes = Math.floor((flight.departsAt - now2) / MINUTE2);
-    if (minutes < 0) return words.past;
-    return words.in(Math.floor(minutes / 1440), Math.floor(minutes / 60) % 24, minutes % 60);
+    if (minutes < 0) return words2.past;
+    return words2.in(Math.floor(minutes / 1440), Math.floor(minutes / 60) % 24, minutes % 60);
   }
   function createPanel(tools2) {
     const links = [...tools2.querySelectorAll("[data-section]")];
@@ -6661,7 +6661,7 @@
       if (current) choices(linkOf(current).closest("[data-group]").dataset.group);
     }
     function render() {
-      const words = text5[language()];
+      const words2 = text5[language()];
       const fill = (name, label, value, hint) => {
         const [head, main, note2] = summary.querySelector(`[data-sum="${name}"]`).children;
         head.textContent = label;
@@ -6674,21 +6674,21 @@
       );
       fill(
         "next",
-        words.next,
-        !flights ? "…" : next ? `${next.departure} → ${next.arrival}` : words.none,
-        !flights ? "" : next ? timeLeft(next, Date.now(), words) : words.add
+        words2.next,
+        !flights ? "…" : next ? `${next.departure} → ${next.arrival}` : words2.none,
+        !flights ? "" : next ? timeLeft(next, Date.now(), words2) : words2.add
       );
       fill(
         "sold",
-        words.sold,
+        words2.sold,
         flights ? String(coming.reduce((sum, { tickets }) => sum + (tickets || 0), 0)) : "…",
-        flights ? words.on(coming.length) : ""
+        flights ? words2.on(coming.length) : ""
       );
       fill(
         "requests",
-        words.waiting,
+        words2.waiting,
         requests === null ? "…" : Number.isInteger(requests) ? String(requests) : "—",
-        Number.isInteger(requests) || requests === null ? words.requests : words.unknown
+        Number.isInteger(requests) || requests === null ? words2.requests : words2.unknown
       );
       if (current) choices(linkOf(current).closest("[data-group]").dataset.group);
     }
@@ -7102,7 +7102,7 @@
       "L’elenco è cambiato. Ricarica la pagina."
     ]
   };
-  var say2 = (...words) => pick(words, language2());
+  var say2 = (...words2) => pick(words2, language2());
   var roleName = (rights2) => pick(ROLE_NAMES[roleOf(rights2)], language2());
   var rightName = (right) => pick(RIGHT_NAMES[right][0], language2());
   var initials2 = (name) => name.split(/\s+/).slice(0, 2).map((word) => word[0]).join("").toUpperCase();
@@ -7424,7 +7424,7 @@
       "Il servizio non risponde. Apri di nuovo lo stesso link."
     ]
   };
-  var say3 = (...words) => pick(words, language2());
+  var say3 = (...words2) => pick(words2, language2());
   function createInvited(box, api2, accepted) {
     let found = null;
     let problem = "";
@@ -7502,13 +7502,13 @@
   function manualArrivalWindow(off, now2, estimate) {
     const latest = off + MAX_MANUAL_FLIGHT_DURATION;
     const min = (Math.floor(off / MINUTE3) + 1) * MINUTE3;
-    const max = Math.floor(latest / MINUTE3) * MINUTE3;
+    const max2 = Math.floor(latest / MINUTE3) * MINUTE3;
     const minute = Math.floor(estimate / MINUTE3) * MINUTE3;
     return {
       min,
-      max,
+      max: max2,
       required: now2 <= off || now2 > latest,
-      suggested: minute >= min && minute <= max ? minute : null
+      suggested: minute >= min && minute <= max2 ? minute : null
     };
   }
 
@@ -7879,7 +7879,7 @@
       const labels2 = text8[language()];
       const known2 = flights.find(({ id }) => id === input.id);
       const time2 = action === "save" ? Date.parse(`${input.date}T${input.time}Z`) : known2.departsAt;
-      const words = labels2[action === "save" && moved === void 0 ? "time" : action];
+      const words2 = labels2[action === "save" && moved === void 0 ? "time" : action];
       const route2 = `${known2.departure} → ${known2.arrival}`;
       const times = [
         [labels2.time.rows[0], when(time2)],
@@ -7897,21 +7897,21 @@
         ]
       };
       return confirm({
-        ...words,
-        lead: words.lead({
-          flight: words === labels2.time ? route2 : `${route2}, ${when(time2)}`,
+        ...words2,
+        lead: words2.lead({
+          flight: words2 === labels2.time ? route2 : `${route2}, ${when(time2)}`,
           from: aircraftName(known2.aircraft),
           to: aircraftName(input.aircraft)
         }),
-        facts: facts[words.title],
+        facts: facts[words2.title],
         back: labels2.back
       });
     }
     function warn(name, { departure, arrival, departsAt, departedAt, arrivesAt, tickets = 0 }) {
       const labels2 = text8[language()];
-      const { rows, moment: moment2, arrivalRange, estimated, ...words } = labels2[name];
+      const { rows, moment: moment2, arrivalRange, estimated, ...words2 } = labels2[name];
       const prompt = {
-        ...words,
+        ...words2,
         lead: labels2.end.lead({ flight: `${departure} → ${arrival}, ${when(departsAt)}` }),
         back: labels2.back
       };
@@ -8228,7 +8228,7 @@
     );
     let requests = [];
     let code = "";
-    const say4 = (...words) => pick(words, language2());
+    const say4 = (...words2) => pick(words2, language2());
     const note2 = (value) => {
       code = NOTES3[value] || !value ? value : "failed";
       message.textContent = code ? pick(NOTES3[code], language2()) : "";
@@ -8252,9 +8252,9 @@
       changed(requests.filter(({ status: status2 }) => status2 === "new").length);
       list.replaceChildren(
         ...requests.map((request) => {
-          const button2 = (name, words, status2) => {
-            const node2 = h("button", { type: "button", class: name }, words);
-            node2.setAttribute("aria-label", `${words}: ${request.callsign}, ${request.route}`);
+          const button2 = (name, words2, status2) => {
+            const node2 = h("button", { type: "button", class: name }, words2);
+            node2.setAttribute("aria-label", `${words2}: ${request.callsign}, ${request.route}`);
             node2.addEventListener("click", () => decide(request, status2));
             return node2;
           };
@@ -8307,6 +8307,216 @@
         draw2();
       }
     };
+  }
+
+  // src/admin/wallet-adjustment.js
+  var words = {
+    ru: {
+      title: "Изменить SkyMiles",
+      action: "Изменить SM",
+      available: "Доступно",
+      reserved: "Зарезервировано",
+      grant: "Начислить",
+      debit: "Списать",
+      amount: "Количество SM",
+      reason: "Причина",
+      confirm: "Подтверждаю изменение баланса",
+      apply: "Применить",
+      close: "Закрыть",
+      retry: "Повторить запрос",
+      loading: "Загружаем баланс…",
+      saved: "Изменение сохранено",
+      insufficientSm: "Недостаточно доступных SM.",
+      invalid: "Проверьте сумму и причину.",
+      unavailable: "Не удалось получить ответ. Повторите тот же запрос.",
+      adjustmentConflict: "Повторный ключ не соответствует изменению.",
+      notFound: "Пассажир не найден.",
+      removing: "Данные пассажира удаляются.",
+      denied: "Нет доступа."
+    },
+    en: {
+      title: "Adjust SkyMiles",
+      action: "Adjust SM",
+      available: "Available",
+      reserved: "Reserved",
+      grant: "Grant",
+      debit: "Deduct",
+      amount: "Amount of SM",
+      reason: "Reason",
+      confirm: "I confirm the balance change",
+      apply: "Apply",
+      close: "Close",
+      retry: "Retry request",
+      loading: "Loading balance…",
+      saved: "Adjustment saved",
+      insufficientSm: "Not enough available SM.",
+      invalid: "Check the amount and reason.",
+      unavailable: "Could not get the result. Retry the same request.",
+      adjustmentConflict: "The operation key does not match.",
+      notFound: "Passenger not found.",
+      removing: "Passenger data is being removed.",
+      denied: "Access denied."
+    },
+    it: {
+      title: "Modifica SkyMiles",
+      action: "Modifica SM",
+      available: "Disponibili",
+      reserved: "Riservate",
+      grant: "Accredita",
+      debit: "Addebita",
+      amount: "Quantità di SM",
+      reason: "Motivo",
+      confirm: "Confermo la modifica del saldo",
+      apply: "Applica",
+      close: "Chiudi",
+      retry: "Riprova",
+      loading: "Caricamento saldo…",
+      saved: "Modifica salvata",
+      insufficientSm: "SM disponibili insufficienti.",
+      invalid: "Controlla quantità e motivo.",
+      unavailable: "Risposta non disponibile. Riprova la stessa richiesta.",
+      adjustmentConflict: "Chiave di operazione non corrispondente.",
+      notFound: "Passeggero non trovato.",
+      removing: "Dati del passeggero in rimozione.",
+      denied: "Accesso negato."
+    }
+  };
+  var max = 1e6;
+  var refused = /* @__PURE__ */ new Set([
+    "insufficientSm",
+    "invalid",
+    "adjustmentConflict",
+    "notFound",
+    "removing",
+    "denied",
+    "closed"
+  ]);
+  function walletAdjustment(dialog2, api2, language3) {
+    if (!dialog2) return { action: () => "", open() {
+    }, reset() {
+    }, render() {
+    } };
+    const form = dialog2.querySelector("form");
+    const field = (name) => form.elements[name];
+    const status2 = dialog2.querySelector("[data-wallet-status]");
+    const member = dialog2.querySelector("[data-wallet-member]");
+    const balance = dialog2.querySelector("[data-wallet-available]");
+    const holds = dialog2.querySelector("[data-wallet-reserved]");
+    const submit = dialog2.querySelector("[data-wallet-submit]");
+    const close = dialog2.querySelector("[data-wallet-close]");
+    const text10 = () => words[language3()] ?? words.ru;
+    const pending = /* @__PURE__ */ new Map();
+    let selected, current, busy = false, epoch = 0, message = "";
+    function render() {
+      const t = text10();
+      for (const element9 of dialog2.querySelectorAll("[data-wallet-copy]"))
+        element9.textContent = t[element9.dataset.walletCopy];
+      const retry = selected && pending.has(selected.id);
+      submit.textContent = retry ? t.retry : t.apply;
+      submit.disabled = busy || !current;
+      close.disabled = busy;
+      for (const field2 of form.querySelectorAll("input,select"))
+        field2.disabled = busy || !current || retry;
+      if (member) member.textContent = current?.nickname ?? selected?.nickname ?? "";
+      balance.textContent = current ? current.availableSm + " SM" : "…";
+      holds.textContent = current ? current.reservedSm + " SM" : "…";
+      status2.textContent = message ? t[message] ?? t.unavailable : "";
+    }
+    async function open2(item) {
+      if (busy) return;
+      selected = item;
+      current = null;
+      form.reset();
+      const previous = pending.get(item.id);
+      if (previous) {
+        field("direction").value = previous.delta > 0 ? "grant" : "debit";
+        field("amount").value = Math.abs(previous.delta);
+        field("reason").value = previous.reason;
+        field("confirm").checked = true;
+      }
+      const id = ++epoch;
+      busy = true;
+      message = "loading";
+      dialog2.showModal();
+      render();
+      try {
+        const loaded = await api2("/admin/skyclub-wallet?id=" + encodeURIComponent(item.id));
+        if (id !== epoch) return;
+        current = loaded;
+        message = "";
+      } catch (error) {
+        if (id === epoch) message = error.message || "unavailable";
+      } finally {
+        if (id === epoch) {
+          busy = false;
+          render();
+        }
+      }
+    }
+    function reset() {
+      epoch++;
+      busy = false;
+      current = selected = null;
+      pending.clear();
+      if (dialog2.open) dialog2.close();
+      form.reset();
+    }
+    form.addEventListener("input", (event) => {
+      if (event.target !== field("confirm")) field("confirm").checked = false;
+    });
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      if (busy || !current || !selected) return;
+      const target = selected.id;
+      let request = pending.get(target);
+      if (!request) {
+        if (!form.reportValidity() || !field("confirm").checked) return;
+        const amount = Number(field("amount").value);
+        const delta = field("direction").value === "debit" ? -amount : amount;
+        const reason = field("reason").value.trim().normalize("NFC");
+        if (!Number.isSafeInteger(amount) || amount <= 0 || amount > max || !reason) {
+          message = "invalid";
+          render();
+          return;
+        }
+        if (delta < 0 && -delta > current.availableSm) {
+          message = "insufficientSm";
+          render();
+          return;
+        }
+        request = { id: target, key: crypto.randomUUID(), delta, reason, confirm: true };
+        pending.set(target, request);
+      }
+      const id = epoch;
+      busy = true;
+      message = "";
+      render();
+      try {
+        const result = await api2("/admin/skyclub-wallet", request);
+        if (id !== epoch) return;
+        pending.delete(target);
+        current = { ...current, ...result };
+        form.reset();
+        message = "saved";
+      } catch (error) {
+        if (id === epoch) {
+          if (refused.has(error.message)) pending.delete(target);
+          message = error.message || "unavailable";
+        }
+      } finally {
+        if (id === epoch) {
+          busy = false;
+          render();
+        }
+      }
+    });
+    close.addEventListener("click", () => {
+      if (!busy) dialog2.close();
+    });
+    dialog2.addEventListener("cancel", (event) => {
+      if (busy) event.preventDefault();
+    });
+    return { action: () => text10().action, open: open2, reset, render };
   }
 
   // src/data/icao-countries.js
@@ -8602,10 +8812,10 @@
     }));
   }
   function voteState({ options, endsAt, closed }, locale) {
-    const words = voteWords[locale];
+    const words2 = voteWords[locale];
     const day = new Intl.DateTimeFormat(locale, { day: "numeric", month: "long", timeZone: "UTC" });
     const total = options.reduce((sum, { votes }) => sum + votes, 0);
-    return `${words.votes(total)}. ${closed ? words.ended : words.until(day.format(endsAt))}`;
+    return `${words2.votes(total)}. ${closed ? words2.ended : words2.until(day.format(endsAt))}`;
   }
 
   // src/admin/vote.js
@@ -8874,6 +9084,8 @@
   var account = null;
   var may = (right) => Boolean(owner) && (!rights || rights.includes(right));
   var clubData = [];
+  var manualSm = false;
+  var adjustment = walletAdjustment(find("wallet-dialog"), api, language);
   var generation = 0;
   var isOwner = (user) => user.email === "deniska7best@gmail.com" && user.emailVerified && user.providerData.some((item) => item.providerId === "google.com");
   async function api(path, payload) {
@@ -8981,9 +9193,10 @@
   async function loadClub(id) {
     note(clubStatus, "loading");
     try {
-      const { passengers } = await api("/admin/passengers");
+      const { passengers, manualSm: enabled } = await api("/admin/passengers");
       if (id !== generation) return;
       clubData = passengers;
+      manualSm = Boolean(enabled && owner && !rights);
       note(clubStatus, passengers.length ? "" : "clubEmpty");
       renderClub();
     } catch {
@@ -8993,6 +9206,13 @@
   function renderClub() {
     const text10 = copy[language()];
     const hours = new Intl.NumberFormat(language(), { maximumFractionDigits: 1 });
+    const heading = find("club-actions-heading");
+    if (heading) {
+      const labels2 = manualSm ? { ru: "Действия", en: "Actions", it: "Azioni" } : { ru: "Топ-3", en: "Top three", it: "Top tre" };
+      heading.textContent = labels2[language()];
+      heading.dataset.en = labels2.en;
+      heading.dataset.it = labels2.it;
+    }
     const needle = search.value.trim().toLowerCase();
     const cell2 = (content) => {
       const node2 = document.createElement("td");
@@ -9010,13 +9230,25 @@
       button2.textContent = item.hidden ? text10.show : text10.hide;
       button2.setAttribute("aria-label", button2.textContent + ": " + item.nickname);
       button2.addEventListener("click", () => toggle(item, button2));
+      const actions = document.createElement("div");
+      actions.className = "admin-buttons";
+      actions.append(button2);
+      if (manualSm && owner && !rights) {
+        const adjust = document.createElement("button");
+        adjust.type = "button";
+        adjust.className = "button";
+        adjust.textContent = adjustment.action();
+        adjust.setAttribute("aria-label", adjust.textContent + ": " + item.nickname);
+        adjust.addEventListener("click", () => adjustment.open(item));
+        actions.append(adjust);
+      }
       const line2 = document.createElement("tr");
       line2.append(
         cell2(item.hidden ? text10.hiddenLabel : String(place)),
         cell2(item.nickname),
         cell2(item.tier),
         cell2(hours.format(item.durationMs / 36e5)),
-        cell2(button2)
+        cell2(actions)
       );
       clubRows.append(line2);
     }
@@ -9093,6 +9325,8 @@
   function deny() {
     generation += 1;
     owner = null;
+    manualSm = false;
+    adjustment.reset();
     aboard.wait();
     panel.setAboard(0);
     remember(false);
@@ -9105,6 +9339,8 @@
     const id = ++generation;
     account = user;
     owner = rights = null;
+    manualSm = false;
+    adjustment.reset();
     aboard.wait();
     panel.setAboard(0);
     clubData = [];
@@ -9237,6 +9473,7 @@
     vote.render();
     briefing.render();
     renderClub();
+    adjustment.render();
   }).observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
   window.addEventListener("hashchange", () => {
     if (location.hash.startsWith("#invite=")) location.reload();
