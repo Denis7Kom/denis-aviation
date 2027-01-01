@@ -7,6 +7,7 @@ import { skyclubStatuses, XP_PER_LEVEL } from '../data/skyclub-economy.js';
 import { skyclubWords } from '../data/skyclub-words.js';
 import { resolveCabinLayout } from '../data/cabin-layouts.js';
 import { notificationChannels } from './channels.js';
+import { ownerPurchaseNotices } from './owner-notices.js';
 import { telegramChannel } from './telegram.js';
 import { flightLoader, waitingLines } from './loading.js';
 import { notifier } from './notifier.js';
@@ -463,6 +464,7 @@ function render(data) {
     nameInput.value = name;
   }
   lastData = data;
+  purchaseNotices.setOwner(data.owner === true);
   showPrivate(true);
   markNextTier(data.summary);
   renderClub(data.skyclub, !data.skyclub);
@@ -859,6 +861,10 @@ removal.addEventListener('submit', async (event) => {
 });
 
 let firebase = null;
+const purchaseNotices = ownerPurchaseNotices(root.querySelector('[data-owner-purchase-notices]'), {
+  api,
+  language,
+});
 const channels = notificationChannels(root, {
   language: () => language(),
   context: () => ({ user, app: firebase, language: language() }),
@@ -917,6 +923,7 @@ window.addEventListener('focus', async () => {
   const list = root.querySelector('[data-account-tickets]');
   const pressed = list.contains(document.activeElement) && document.activeElement;
   render(data);
+  purchaseNotices.refresh();
   if (pressed?.dataset.ticketReference)
     list.querySelector(`[data-ticket-reference="${pressed.dataset.ticketReference}"]`)?.focus();
 });
@@ -957,6 +964,7 @@ async function start() {
   });
   sdk.onAuthStateChanged(auth, async (current) => {
     generation++;
+    purchaseNotices.reset();
     user = current;
     replay.close();
     lastData = null;
@@ -1017,6 +1025,7 @@ new MutationObserver(() => {
   if (lastData) {
     render(lastData);
     channels.draw();
+    purchaseNotices.draw();
     telegram.draw();
   }
   if (status.dataset.code) setStatus(status.dataset.code);

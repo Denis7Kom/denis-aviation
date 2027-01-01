@@ -21,6 +21,7 @@ import { choosingFlight, passengerRoute, renderFlightPicker } from './src/bookin
 import { passFacts, passElement, downloadPass } from './src/booking/boarding-pass.js';
 import { printPass } from './src/booking/ticket-motion.js';
 import { ticketView } from './src/booking/ticket-view.js';
+import { ownerPurchaseNotices } from './src/account/owner-notices.js';
 import { resolveCabinLayout } from './src/data/cabin-layouts.js';
 import { createRankingView } from './src/booking/ranking-view.js';
 window.DKAviation = { motion: true };
@@ -122,6 +123,27 @@ requestAnimationFrame(async () => {
     check(layer().backgroundImage === chart && layer().position === 'fixed', 'Cabinet shares the chart');
     check(getComputedStyle(document.documentElement, '::before').display === 'none', 'Cabinet has no clouds');
     shell.className = 'admin-panel';
+    const discount = document.querySelector('#admin-discount');
+    const discountForm = discount.querySelector('form');
+    discountForm.hidden = false;
+    check(discountForm.querySelectorAll('input').length===1 && discountForm.querySelector('input').name==='skyclubDiscountPercent','discount panel offers one SkyMiles input only');
+    check(Math.abs(discountForm.querySelector('input').getBoundingClientRect().left - discountForm.querySelector('button').getBoundingClientRect().left)<2,'discount field and save align');
+    check(discountForm.querySelector('input').getBoundingClientRect().width<=361,'discount input has a restrained width');
+    const ownerTopic = document.querySelector('[data-owner-purchase-notices]');
+    const topicCalls = [];
+    let preference = true;
+    const topic = ownerPurchaseNotices(ownerTopic,{language:()=> 'ru',api:async(path,input)=>{topicCalls.push([path,input]); if(input) preference=input.ownerPurchaseNotices; return {ownerPurchaseNotices:preference};}});
+    topic.setOwner(false);
+    check(ownerTopic.hidden && topicCalls.length===0,'regular passenger cannot see or read owner topic');
+    await topic.setOwner(true);
+    const topicSwitch = ownerTopic.querySelector('button');
+    check(!ownerTopic.hidden && topicSwitch.getAttribute('aria-checked')==='true' && topicCalls.length===1 && !topicCalls[0][1],'owner sees actual setting without writing');
+    topicSwitch.click();
+    await new Promise(resolve=>setTimeout(resolve,0));
+    check(topicSwitch.getAttribute('aria-checked')==='false' && topicCalls.length===2 && Object.keys(topicCalls[1][1]).join()==='ownerPurchaseNotices','one independent owner preference update');
+    topic.reset();
+    check(ownerTopic.hidden && topicSwitch.disabled,'sign-out hides and disables owner switch');
+    discount.remove(); ownerTopic.remove();
     const overview = document.querySelector('#admin-manifest');
     let cancelled;
     let finishCancellation;
@@ -428,6 +450,9 @@ const styles = await Promise.all(
   ['style.css', 'glass.css', 'admin.css'].map((f) => readFile(f, 'utf8')),
 );
 const admin = await readFile('src/pages/admin.html', 'utf8');
+const discount = admin.match(/<article[^>]*id="admin-discount"[\s\S]*?<\/article>/)[0];
+const account = await readFile('src/pages/account.html', 'utf8');
+const ownerTopic = account.match(/<li[^>]*data-owner-purchase-notices[\s\S]*?<\/li>/)[0];
 const manifest = admin.match(/<article[^>]*id="admin-manifest">[\s\S]*?<\/article>/)[0];
 const dialog = admin.match(/<dialog[^>]*data-plan-dialog[\s\S]*?<\/dialog>/)[0];
 const ticketHelp = await readFile('src/pages/ticket-help.html', 'utf8');
@@ -437,7 +462,7 @@ const hero = (await readFile('src/pages/home.html', 'utf8')).match(
 const html = `<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>${styles.join('\n')}</style><style>.nav-links{position:relative;display:flex;width:450px;isolation:isolate}.nav-links a{position:relative;width:120px;height:40px}.nav-links a:nth-of-type(2){width:160px}</style></head><body>
 <nav id="navigation"><div class="nav-links"><span class="glass-drop" aria-hidden="true"></span><a id="a" aria-current="page" href="#a">Рейсы</a><a id="b" href="#b"><span>Ангар</span></a></div></nav>
 <form class="air-ticket"><div class="air-ticket-stub"><button id="ticket" class="button" type="button">Получить билет</button><button id="disabled" class="button" type="button" disabled>Оформляем…</button></div></form>
-<div class="admin-panel"><div class="admin-cards">${manifest}</div></div>${dialog}<div id="passenger-cabin" class="booking-scheme"></div>
+<div class="admin-panel"><div class="admin-cards">${manifest}${discount}</div></div><ul class="channels">${ownerTopic}</ul>${dialog}<div id="passenger-cabin" class="booking-scheme"></div>
 <div id="home-action"><a class="button primary" href="#booking-block" data-live-reserve hidden></a></div>
 <div id="ticket-type"><div class="air-ticket"><div class="air-ticket-route"><div><b>EGLL</b><span>Лондон</span></div><div></div><div><b>UUEE</b><span>Москва</span></div></div></div></div>
 ${ticketHelp}${hero}<script src="/airport-directory.js"></script><script src="/gsap.js"></script><script src="/fixture.js"></script></body></html>`;

@@ -1997,8 +1997,93 @@
     };
   }
 
-  // src/account/telegram.js
+  // src/account/owner-notices.js
   var labels2 = {
+    ru: {
+      loading: "Проверяем…",
+      saved: "Сохранено",
+      failed: "Не удалось сохранить настройку.",
+      down: "Не удалось загрузить настройку."
+    },
+    en: {
+      loading: "Checking…",
+      saved: "Saved",
+      failed: "Could not save the setting.",
+      down: "Could not load the setting."
+    },
+    it: {
+      loading: "Verifica…",
+      saved: "Salvato",
+      failed: "Impossibile salvare l’impostazione.",
+      down: "Impossibile caricare l’impostazione."
+    }
+  };
+  function ownerPurchaseNotices(node4, { api: api2, language: language2 }) {
+    if (!node4) return { setOwner() {
+    }, reset() {
+    }, draw() {
+    }, refresh() {
+    } };
+    const button2 = node4.querySelector("button");
+    const status2 = node4.querySelector("[data-owner-purchase-status]");
+    let owner = false;
+    let value = null;
+    let busy = false;
+    let message = "";
+    let generation2 = 0;
+    function draw2() {
+      node4.hidden = !owner;
+      button2.disabled = !owner || busy || value === null;
+      button2.setAttribute("aria-checked", String(value === true));
+      status2.textContent = message ? (labels2[language2()] ?? labels2.ru)[message] : "";
+    }
+    function reset() {
+      ++generation2;
+      owner = false;
+      value = null;
+      busy = false;
+      message = "";
+      draw2();
+    }
+    async function ask(input) {
+      if (!owner || busy) return;
+      const id = generation2;
+      busy = true;
+      message = "loading";
+      draw2();
+      try {
+        const result = await api2("/admin/settings", input);
+        if (id !== generation2) return;
+        if (typeof result.ownerPurchaseNotices !== "boolean") throw new Error("unsupported");
+        value = result.ownerPurchaseNotices;
+        message = input ? "saved" : "";
+      } catch {
+        if (id === generation2) message = input ? "failed" : "down";
+      } finally {
+        if (id === generation2) {
+          busy = false;
+          draw2();
+        }
+      }
+    }
+    function setOwner(allowed) {
+      if (allowed !== true) {
+        if (owner) reset();
+        return;
+      }
+      if (owner) return;
+      owner = true;
+      return ask();
+    }
+    button2.addEventListener("click", () => {
+      if (owner && !busy && value !== null) void ask({ ownerPurchaseNotices: !value });
+    });
+    reset();
+    return { setOwner, reset, draw: draw2, refresh: () => ask() };
+  }
+
+  // src/account/telegram.js
+  var labels3 = {
     ru: {
       wait: "Нажмите «Открыть Telegram», затем Start в чате с ботом. Ссылка действует 15 минут.",
       slow: "Нет связи с сервисом. Проверяем снова, страницу можно не обновлять.",
@@ -2034,7 +2119,7 @@
     let turn = 0;
     let owner = null;
     function draw2() {
-      line2.textContent = label2 && labels2[session.language()][label2];
+      line2.textContent = label2 && labels3[session.language()][label2];
       line2.dataset.tone = ["down", "expired"].includes(label2) ? "error" : "";
       button2.setAttribute("aria-checked", String(linked));
       open.hidden = !expiresAt;
@@ -2159,7 +2244,7 @@
   // src/account/requests.js
   var SDK2 = "https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js";
   var WATCHED = 4;
-  var labels3 = {
+  var labels4 = {
     ru: {
       flight: "Совместный полёт",
       atc: "Сессия ATC",
@@ -2254,7 +2339,7 @@
       return button2;
     }
     function draw2() {
-      const text = labels3[language2()];
+      const text = labels4[language2()];
       const buttons = node("div", "", "row-buttons");
       if (code === "loading") return card.replaceChildren(waitingLines());
       if (code) {
@@ -2408,7 +2493,7 @@
   }
 
   // src/booking/boarding-pass.js
-  var labels4 = {
+  var labels5 = {
     ru: {
       title: "ПОСАДОЧНЫЙ ТАЛОН",
       pass: "Посадочный талон",
@@ -2598,8 +2683,8 @@
     return replaces ? { from: replacedAircraft, to: aircraft, at: replacedAt } : null;
   }
   function passFacts(ticket, language2, { gate = "", finish = null } = {}) {
-    const text = labels4[language2] ?? labels4.ru;
-    const locale = labels4[language2] ? language2 : "ru";
+    const text = labels5[language2] ?? labels5.ru;
+    const locale = labels5[language2] ? language2 : "ru";
     const money = new Intl.NumberFormat(locale, {
       style: "currency",
       currency: "EUR",
@@ -3257,7 +3342,7 @@ ${table}
   }
 
   // src/booking/ticket-view.js
-  var labels5 = {
+  var labels6 = {
     ru: {
       heading: "Ваш билет",
       distance: "Расстояние",
@@ -3321,7 +3406,7 @@ ${table}
   }
   var place = ({ seat, cabin: cabin2 }) => `${seat} (${cabin2})`;
   function fareRows(pricing, language2) {
-    const text = labels5[language2];
+    const text = labels6[language2];
     if (pricing.skyclubPrice) {
       const price = pricing.skyclubPrice;
       const words2 = skyclubWords[language2];
@@ -3429,7 +3514,7 @@ ${table}
       if (state === drawn) return;
       drawn = state;
       signing?.abort();
-      const text = labels5[language2];
+      const text = labels6[language2];
       const rows = node2("dl", "", "ticket-details");
       for (const [label2, value] of [
         ...fareRows(ticket, language2),
@@ -4628,6 +4713,7 @@ ${table}
       nameInput.value = name;
     }
     lastData = data;
+    purchaseNotices.setOwner(data.owner === true);
     showPrivate(true);
     markNextTier(data.summary);
     renderClub(data.skyclub, !data.skyclub);
@@ -4997,6 +5083,10 @@ ${table}
     }
   });
   var firebase = null;
+  var purchaseNotices = ownerPurchaseNotices(root.querySelector("[data-owner-purchase-notices]"), {
+    api,
+    language
+  });
   var channels = notificationChannels(root, {
     language: () => language(),
     context: () => ({ user, app: firebase, language: language() })
@@ -5045,6 +5135,7 @@ ${table}
     const list = root.querySelector("[data-account-tickets]");
     const pressed = list.contains(document.activeElement) && document.activeElement;
     render(data);
+    purchaseNotices.refresh();
     if (pressed?.dataset.ticketReference)
       list.querySelector(`[data-ticket-reference="${pressed.dataset.ticketReference}"]`)?.focus();
   });
@@ -5081,6 +5172,7 @@ ${table}
     });
     sdk.onAuthStateChanged(auth, async (current) => {
       generation++;
+      purchaseNotices.reset();
       user = current;
       replay.close();
       lastData = null;
@@ -5138,6 +5230,7 @@ ${table}
     if (lastData) {
       render(lastData);
       channels.draw();
+      purchaseNotices.draw();
       telegram.draw();
     }
     if (status.dataset.code) setStatus(status.dataset.code);

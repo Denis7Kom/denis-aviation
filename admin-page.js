@@ -8645,9 +8645,6 @@
   var flightStatus = find("flight-status");
   var discountForm = find("discount-form");
   var discountStatus = find("discount-status");
-  var purchaseNotices = find("purchase-notices");
-  var purchaseSwitch = purchaseNotices?.querySelector("button");
-  var purchaseStatus = find("purchase-notices-status");
   var clubRows = find("club-rows");
   var clubStatus = find("club-status");
   var search = find("search");
@@ -8841,22 +8838,14 @@
   }
   async function loadDiscount(id) {
     note(discountStatus, "loading");
+    discountForm.hidden = true;
     try {
-      const { discountPercent, skyclubDiscountPercent, ownerPurchaseNotices } = await api("/admin/settings");
+      const { skyclubDiscountPercent } = await api("/admin/settings");
       if (id !== generation) return;
-      discountForm.elements.discountPercent.value = discountPercent;
-      const miles = discountForm.elements.skyclubDiscountPercent;
-      if (miles) {
-        miles.disabled = !Number.isInteger(skyclubDiscountPercent);
-        miles.closest("label").hidden = miles.disabled;
-        miles.value = skyclubDiscountPercent ?? 0;
-      }
-      if (purchaseNotices && purchaseSwitch) {
-        const supported = typeof ownerPurchaseNotices === "boolean";
-        purchaseNotices.hidden = !supported;
-        purchaseSwitch.disabled = !supported;
-        purchaseSwitch.setAttribute("aria-checked", String(ownerPurchaseNotices === true));
-      }
+      if (!Number.isInteger(skyclubDiscountPercent) || skyclubDiscountPercent < 0 || skyclubDiscountPercent > 100)
+        throw new Error("unsupported");
+      discountForm.elements.skyclubDiscountPercent.value = skyclubDiscountPercent;
+      discountForm.querySelector('button[type="submit"]').disabled = false;
       discountForm.hidden = false;
       note(discountStatus, "");
     } catch {
@@ -8951,40 +8940,23 @@
   find("flight-reset").addEventListener("click", () => saveFlight({ reset: true }, "resetDone"));
   discountForm.addEventListener("submit", async (event) => {
     event.preventDefault();
-    const input = discountForm.elements.discountPercent;
-    const value = Number(input.value);
-    if (input.value === "" || !Number.isInteger(value) || value < 0 || value > 100)
-      return note(discountStatus, "discountRange");
-    const miles = discountForm.elements.skyclubDiscountPercent;
-    const settings = { discountPercent: value };
-    if (miles && !miles.disabled) {
-      const extra = Number(miles.value);
-      if (miles.value === "" || !Number.isInteger(extra) || extra < 0 || extra > 100)
-        return note(discountStatus, "discountRange");
-      settings.skyclubDiscountPercent = extra;
-    }
-    try {
-      await api("/admin/settings", settings);
-      note(discountStatus, "discountSaved");
-    } catch {
-      note(discountStatus, "saveFailed");
-    }
-  });
-  purchaseSwitch?.addEventListener("click", async () => {
     const id = generation;
-    const enabled = purchaseSwitch.getAttribute("aria-checked") !== "true";
-    purchaseSwitch.disabled = true;
-    note(purchaseStatus, "loading");
+    const input = discountForm.elements.skyclubDiscountPercent;
+    const button2 = discountForm.querySelector('button[type="submit"]');
+    if (discountForm.hidden || button2.disabled) return;
+    const value = Number(input.value);
+    if (input.value === "" || !Number.isInteger(value) || value < 0 || value > 100) {
+      input.focus();
+      return note(discountStatus, "discountRange");
+    }
+    button2.disabled = true;
     try {
-      const result = await api("/admin/settings", { ownerPurchaseNotices: enabled });
-      if (id !== generation) return;
-      if (typeof result.ownerPurchaseNotices !== "boolean") throw new Error("unsupported");
-      purchaseSwitch.setAttribute("aria-checked", String(result.ownerPurchaseNotices));
-      note(purchaseStatus, "saved");
+      await api("/admin/settings", { skyclubDiscountPercent: value });
+      if (id === generation) note(discountStatus, "discountSaved");
     } catch {
-      if (id === generation) note(purchaseStatus, "saveFailed");
+      if (id === generation) note(discountStatus, "saveFailed");
     } finally {
-      if (id === generation) purchaseSwitch.disabled = false;
+      if (id === generation) button2.disabled = false;
     }
   });
   createReview(
@@ -9026,11 +8998,8 @@
     login.hidden = Boolean(user);
     gates?.(null);
     for (const node2 of [flightStatus, reviewStatus]) note(node2, "");
-    if (purchaseNotices && purchaseSwitch) {
-      purchaseNotices.hidden = true;
-      purchaseSwitch.disabled = true;
-      note(purchaseStatus, "");
-    }
+    discountForm.hidden = true;
+    note(discountStatus, "");
     invited.close();
     if (!user) return note(status, invitation ? "invited" : "auth");
     if (invitation && !isOwner(user)) {

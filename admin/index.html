@@ -52,7 +52,7 @@
   as="font"
   type="font/woff2"
   crossorigin
-/><link rel="stylesheet" href="../style.css?v=shared&r=3c82e8d97915c718" /><link
+/><link rel="stylesheet" href="../style.css?v=shared&r=fc9ce76c69de9cd1" /><link
   rel="stylesheet"
   href="../site-guide.css?v=24&r=a90a379a22f3fed6"
 /><link
@@ -990,20 +990,8 @@
 
       <article class="live-flight-card" id="admin-discount" data-admin-discount>
         <h2 data-en="Ticket discount" data-it="Sconto sui biglietti">Скидка на билеты</h2>
-        <p
-          data-en="For new tickets only. At 100 % a ticket is free. No money is taken in any case."
-          data-it="Solo per i nuovi biglietti. Al 100 % il biglietto è gratuito. In ogni caso non si paga nulla."
-        >
-          Только для новых билетов. При 100 % билет бесплатный. Деньги не берутся в любом случае.
-        </p>
         <form data-admin-discount-form hidden novalidate>
           <label>
-            <span data-en="Legacy discount, %" data-it="Sconto precedente, %"
-              >Старая скидка (EUR), %</span
-            >
-            <input name="discountPercent" type="number" min="0" max="100" step="5" required />
-          </label>
-          <label data-admin-skyclub-discount hidden>
             <span data-en="Additional SkyMiles discount, %" data-it="Sconto SkyMiles aggiuntivo, %"
               >Дополнительная скидка SkyMiles, %</span
             >
@@ -1013,17 +1001,15 @@
               min="0"
               max="100"
               step="1"
-              disabled
               required
             />
             <small
               data-en="Added to the status discount, up to 100%. Previously issued tickets keep their terms."
               data-it="Si somma allo sconto di status, fino al 100%. I biglietti già emessi mantengono le condizioni."
+              >Суммируется со скидкой статуса, максимум 100%. Выданные билеты сохраняют
+              условия.</small
             >
-              Суммируется со скидкой статуса, максимум 100%. Выданные билеты сохраняют условия.
-            </small>
           </label>
-
           <button
             class="button primary"
             type="submit"
@@ -1034,32 +1020,6 @@
           </button>
         </form>
         <p data-admin-discount-status role="status"></p>
-        <div class="channel" data-admin-purchase-notices hidden>
-          <div>
-            <h3
-              id="admin-purchase-notices-label"
-              data-en="Ticket purchase notifications"
-              data-it="Notifiche di acquisto dei biglietti"
-            >
-              Уведомления о проданных билетах
-            </h3>
-            <p
-              data-en="For the owner in Telegram, email and push. Passenger tickets are always sent to their enabled channels."
-              data-it="Per il proprietario via Telegram, email e push. I biglietti dei passeggeri vengono sempre inviati nei loro canali attivi."
-            >
-              Для владельца в Telegram, по почте и push. Билеты пассажиров отправляются по-прежнему.
-            </p>
-            <p data-admin-purchase-notices-status role="status"></p>
-          </div>
-          <button
-            type="button"
-            class="switch"
-            role="switch"
-            aria-checked="true"
-            aria-labelledby="admin-purchase-notices-label"
-            disabled
-          ></button>
-        </div>
       </article>
       <article class="live-flight-card" id="admin-requests" data-admin-requests>
         <h2 data-en="Flight requests" data-it="Richieste di volo">Заявки на полёты</h2>
@@ -1193,4 +1153,4 @@
     </div>
   </div>
 </dialog>
-<script defer src="../airport-place-labels.js?v=1&r=844712c1e2483063"></script><script defer src="../page-shell.js?v=565&r=8717e16f33e78a2e"></script><script defer src="../glass.js?v=506&r=b205bea4638d2e4e"></script><script defer src="../site-guide.js?v=505&r=16219074dfe0ac98"></script><script defer src="../earth-data.js?v=67&r=2e9d18073c434dea"></script><script defer src="../admin-page.js?v=578&r=ce7191f7cc0f02a1"></script><script defer src="../pwa.js?v=67&r=a20ce9e8fe63ac9f"></script><script type="module" src="../request-status.js?v=565&r=466ad54ce62c5631"></script></body></html>
+<script defer src="../airport-place-labels.js?v=1&r=844712c1e2483063"></script><script defer src="../page-shell.js?v=565&r=8717e16f33e78a2e"></script><script defer src="../glass.js?v=506&r=b205bea4638d2e4e"></script><script defer src="../site-guide.js?v=505&r=16219074dfe0ac98"></script><script defer src="../earth-data.js?v=67&r=2e9d18073c434dea"></script><script defer src="../admin-page.js?v=578&r=1fa8d8463863410c"></script><script defer src="../pwa.js?v=67&r=a20ce9e8fe63ac9f"></script><script type="module" src="../request-status.js?v=565&r=466ad54ce62c5631"></script></body></html>
