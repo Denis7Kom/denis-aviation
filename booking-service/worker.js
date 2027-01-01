@@ -707,8 +707,9 @@ export function bookingApi({
         if (scheduleCache && now() - scheduleCache.at < 30_000)
           return response(scheduleCache.value);
         const store = await connectStore();
-        const ready = await released(store);
-        const value = await publicSchedule(store, now(), { ready, filed });
+        const scheduleRead = store.get(SCHEDULE_PATH);
+        const [ready] = await Promise.all([released(store, scheduleRead), scheduleRead]);
+        const value = await publicSchedule(store, now(), { ready, filed, scheduleRead });
         // Passengers see the mark and nothing else of the checklist (DA-FR-288).
         for (const flight of value.flights)
           if (flight.status === 'published' && ready.has(flight.id)) flight.released = true;
@@ -755,12 +756,17 @@ export function bookingApi({
               searchParams,
               now(),
               async () => {
-                if (!rankingCandidates || now() - rankingCandidates.at >= 60_000)
-                  rankingCandidates = {
-                    entries: await store.listDocuments('publicPassengers'),
+                if (!rankingCandidates || now() - rankingCandidates.at >= 60_000) {
+                  const current = {
+                    entries: store.listDocuments('publicPassengers'),
                     weeks: new Map(),
                     at: now(),
                   };
+                  rankingCandidates = current;
+                  current.entries.catch(() => {
+                    if (rankingCandidates === current) rankingCandidates = null;
+                  });
+                }
                 return rankingCandidates.entries;
               },
               async (key, load) => {
@@ -925,7 +931,14 @@ export function bookingApi({
         const when = now();
         const cabin = await passengerCabin(store, uid, wanted, live, flights, when, async (id) => {
           try {
-            await offer(id, live, flights, when, filedMinutes, await released(store));
+            await offer(
+              id,
+              live,
+              flights,
+              when,
+              filedMinutes,
+              await released(store, Promise.resolve(schedule)),
+            );
             return true;
           } catch (error) {
             if (error instanceof BookingError) return false;

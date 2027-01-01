@@ -142,6 +142,26 @@ const assert = require('node:assert/strict');
   assert.ok(month.passengers.length);
   assert.equal(month.passengers[0].xp, 150);
   assert.equal(candidateReads, 3, 'normal indexed month path does not scan candidate projections');
+  const { bookingApi } = await import('../booking-service/worker.js');
+  const api = bookingApi({ connect: async () => store, now: () => now });
+  const request = () =>
+    api(
+      new Request('https://booking.example/leaderboard?period=week&metric=hours', {
+        headers: { origin: 'https://denis7kom.github.io' },
+      }),
+      {
+        BOOKING_ORIGINS: 'https://denis7kom.github.io',
+        SKYCLUB_V2_ACCRUAL: 'true',
+        SKYCLUB_V2_UI: 'true',
+      },
+    );
+  const before = candidateReads;
+  const responses = await Promise.all([request(), request()]);
+  assert.deepEqual(
+    responses.map((r) => r.status),
+    [200, 200],
+  );
+  assert.equal(candidateReads - before, 1);
   await refreshPublicEntry(store, 'existing', now);
   const projected = rows.get('publicPassengers/existing');
   assert.equal(projected.values.week.prefix, '2026-12-28');

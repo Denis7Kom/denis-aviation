@@ -41,6 +41,9 @@ const { memoryStore } = require('./helpers/memory-store.cjs');
   const statusOf = (id) => rows.get(SCHEDULE_PATH).flights.find((item) => item.id === id)?.status;
   const settle = (observed = true) => settleSchedule({ store, now, observed });
 
+  const initialReads = store.reads;
+  assert.deepEqual((await call('/admin/schedule', 'owner')).data, { flights: [] });
+  assert.equal(store.reads - initialReads, 1, 'empty planner only reads the timetable');
   // TCS-PLAN-05: a guest and another passenger neither read nor write the planner.
   const first = {
     date: '2026-12-24',
@@ -106,6 +109,17 @@ const { memoryStore } = require('./helpers/memory-store.cjs');
   const twinId = twin.data.flights.find(({ departure }) => departure === 'LIRF').id;
   assert.equal((await send('remove', { id: twinId })).data.flights.length, 3);
 
+  rows.set('flightChecklists/current', { sheets: [{ id: 'obsolete', signed: { at: now } }] });
+  const get = store.get;
+  let timetables = 0;
+  store.get = async (path) => {
+    if (path === SCHEDULE_PATH) timetables++;
+    return get(path);
+  };
+  await visible();
+  assert.equal(timetables, 1, 'signed checklist and publication share the timetable');
+  store.get = get;
+  rows.delete('flightChecklists/current');
   // TCS-PLAN-02: only published flights are public, without the callsign and the note.
   assert.deepEqual(await visible(), [
     {

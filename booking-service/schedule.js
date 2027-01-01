@@ -541,6 +541,7 @@ export async function withTickets(store, flights) {
 
 // The planner also shows when a flight arrives and where the next one goes on (DA-FR-216).
 export async function ownFlights(store, flights, now) {
+  if (!flights.length) return [];
   const live = await store.get(CURRENT_PATH);
   const linked = live?.blockOffAt ? planOf(live, flights) : null;
   return (await withTickets(store, flights)).map((flight) => ({
@@ -562,10 +563,10 @@ export const ownSchedule = async (store, now) => ({
 export async function publicSchedule(
   store,
   now,
-  { ready = new Set(), filed = async () => true } = {},
+  { ready = new Set(), filed = async () => true, scheduleRead = null } = {},
 ) {
   const live = await store.get(CURRENT_PATH);
-  const known = listed(await store.get(SCHEDULE_PATH));
+  const known = listed(await (scheduleRead ?? store.get(SCHEDULE_PATH)));
   const own = known.find(({ id }) => id === live?.id);
   // After the planned time only the plan in VATSIM keeps the sale open (DA-FR-337).
   const late = own && !openForBooking(own, now) && phasePermitsBooking(live, now);
