@@ -28,7 +28,9 @@ const { readFileSync } = require('node:fs');
     const [low, high = low] = price.slice(1).split('–').map(Number);
     return [low, high];
   };
-  for (const code of 'E190 B735 B739 B772 B77W B78X A320 A321 A339 A359 B748 A388'.split(' ')) {
+  for (const code of 'E190 B735 B736 B737 B738 B739 B763 B772 B77L B77W B788 B789 B78X A319 A320 A321 A332 A339 A359 A35K BCS1 CRJ7 B748 A388'.split(
+    ' ',
+  )) {
     const layout = resolveCabinLayout(code);
     const legend = new Map(seatLegend(layout, 'en').map((line) => [line.kind, line]));
     const seats = layout.sections.flatMap(({ rows }) =>
@@ -140,15 +142,16 @@ const { readFileSync } = require('node:fs');
   }
 
   // TCS-BOOK-22: which cabins lie on a page of a computer and which stand nose up (DA-FR-246).
-  const lies = (code, width) => {
-    const { decks, engines } = resolveCabinLayout(code);
+  const lies = (code, width, version) => {
+    const { decks, engines } = resolveCabinLayout(code, { version });
     return decks.every(
       (deck) => drawDeck({ ...deck, engines }, { tall: false, width, close: true }).width <= width,
     );
   };
   for (const code of 'E190 B735 B739 A320 A321 A339 B772 B77W B78X A388'.split(' '))
     assert(lies(code, 1326), code + ' lies on a laptop');
-  assert(!lies('A359', 1326), 'the A350 stands on a laptop');
+  assert(!lies('A359', 1326, 5), 'the original A350 stands on a laptop');
+  assert(lies('A359', 1326), 'the shorter 248-seat A350-900 fits on a laptop');
   assert(!lies('A388', 950), 'the A380 stands on a tablet');
   const field = readFileSync('style.css', 'utf8').match(/\n\.aircraft-viewport \{[^}]*\}/)[0];
   assert.doesNotMatch(field, /max-height/, 'the scheme has no scroll of its own');
