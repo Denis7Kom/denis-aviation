@@ -186,7 +186,7 @@ export async function openRequests(store) {
 }
 
 const NEXT = { new: ['review', 'declined'], review: ['declined'] };
-export async function decideRequest(store, uid, input, now) {
+export async function decideRequest(store, uid, input, now, recordEvent = false) {
   const { id, status } = input;
   if (typeof id !== 'string' || !/^[A-Za-z0-9_-]{1,128}$/.test(id)) refuse('invalid');
   if (!['review', 'declined'].includes(status)) refuse('invalid');
@@ -195,10 +195,28 @@ export async function decideRequest(store, uid, input, now) {
     const [request] = await tx.get(path);
     if (!request) refuse('requestGone');
     if (!NEXT[request.status]?.includes(status)) refuse('requestClosed');
-    return {
-      // Only the status: the rest of the request stays as its author wrote it.
-      writes: [tx.patch(path, { status }), logged(tx, 'request-' + status, id, uid, now)],
-    };
+    const writes = [];
+    if (recordEvent) {
+      const eventId = 'status:' + id + ':' + crypto.randomUUID();
+      writes.push(
+        tx.withServerTime(
+          tx.patch(path, { status, lastStatusEventId: eventId }),
+          'statusChangedAt',
+        ),
+        tx.withServerTime(
+          tx.create('requestEvents/' + eventId, {
+            version: 1,
+            kind: 'status',
+            requestId: id,
+            before: request.status,
+            after: status,
+          }),
+          'occurredAt',
+        ),
+      );
+    } else writes.push(tx.patch(path, { status }));
+    writes.push(logged(tx, 'request-' + status, id, uid, now));
+    return { writes };
   });
   return openRequests(store);
 }
