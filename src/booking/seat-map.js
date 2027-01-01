@@ -210,7 +210,13 @@ function drawLegend(layout, locale, minutes = 0, discount = 0, catalogue = false
       swatch(kind),
       node('b', '', name),
       ...(!catalogue
-        ? [node('strong', '', minutes ? (low === high ? low : low + '–' + high) + ' SM' : cost)]
+        ? [
+            node(
+              'strong',
+              minutes ? 'seat-price-sm' : '',
+              minutes ? (low === high ? low : low + '–' + high) + ' SM' : cost,
+            ),
+          ]
         : []),
       node('small', '', minutes ? about.split(',')[0] : about),
     );

@@ -2538,7 +2538,13 @@
       item.append(
         swatch(kind),
         node("b", "", name),
-        ...!catalogue ? [node("strong", "", minutes ? (low === high ? low : low + "–" + high) + " SM" : cost)] : [],
+        ...!catalogue ? [
+          node(
+            "strong",
+            minutes ? "seat-price-sm" : "",
+            minutes ? (low === high ? low : low + "–" + high) + " SM" : cost
+          )
+        ] : [],
         node("small", "", minutes ? about.split(",")[0] : about)
       );
       list2.append(item);

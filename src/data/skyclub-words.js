@@ -2,7 +2,7 @@ export const skyclubWords = {
   ru: {
     available: 'Доступно',
     reserved: 'В резерве',
-    price: 'Резерв при бронировании',
+    price: 'Стоимость',
     discount: 'Скидка',
     reserve: 'Забронировать',
     refund: 'До вылета можно вернуть весь резерв.',
@@ -32,7 +32,7 @@ export const skyclubWords = {
   en: {
     available: 'Available',
     reserved: 'Reserved',
-    price: 'Reserved at booking',
+    price: 'Price',
     discount: 'Discount',
     reserve: 'Reserve',
     refund: 'Cancel before takeoff to get the full reserve back.',
@@ -62,7 +62,7 @@ export const skyclubWords = {
   it: {
     available: 'Disponibili',
     reserved: 'In riserva',
-    price: 'Riserva alla prenotazione',
+    price: 'Prezzo',
     discount: 'Sconto',
     reserve: 'Prenota',
     refund: 'Annulla prima del decollo per recuperare tutta la riserva.',
