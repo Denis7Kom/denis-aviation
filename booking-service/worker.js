@@ -660,19 +660,23 @@ export function bookingApi({
         const sale = await offer(wanted, live, flights, now(), filedMinutes, ready);
         const { itinerary } = sale;
         const flightPath = 'reservationFlights/' + itinerary.id;
-        // Only the seat-generation lookup depends on the flight binding. The discount and
-        // privacy list can be read concurrently without changing the sale decision.
-        const [[bound, seats], settings, hidden] = await Promise.all([
+        // A seat without a display name or passenger ID cannot expose an identity.
+        const [[bound, seats], settings] = await Promise.all([
           store
             .get(flightPath)
             .then(async (bound) => [
               bound,
-              await store.listDocuments(seatCollection(itinerary.id, bound?.seatGeneration)),
+              await store.listDocuments(seatCollection(itinerary.id, bound?.seatGeneration), [
+                'uid',
+                'name',
+              ]),
             ]),
           store.get(settingsPath),
-          store.listDocuments('topHidden'),
         ]);
         bindSale(sale, bound, legacyCabins);
+        const hidden = seats.some(({ name, uid }) => name && uid)
+          ? await store.listDocuments('topHidden')
+          : [];
         const value = {
           itinerary,
           ...cabinSeats(seats, hidden, true),
