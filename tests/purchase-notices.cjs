@@ -6,6 +6,7 @@ const { memoryD1 } = require('./helpers/memory-d1.cjs');
 // DA-FR-310, 311 / TCS-NOT-16, 17: one owner summary before departure; every notice has its picture.
 async function main() {
   const { scanFlight } = await import('../telegram-notifier/flight-notices.js');
+  const { withReadMetrics } = await import('../telegram-notifier/read-metrics.js');
   const { runBrowserPush } = await import('../telegram-notifier/browser-push.js');
   const { runPassengerTelegram } = await import('../telegram-notifier/passenger-telegram.js');
   const { letter } = await import('../telegram-notifier/email.js');
@@ -85,8 +86,31 @@ async function main() {
   buy('marco', 'b-1');
   buy('lena', 'b-old', { confirmedAt: now - 30 * HOUR, seat: '15C' });
   buy('marco', 'b-cancelled', { cancelled: true, status: 'cancelled' });
-  await scanFlight(db, 'token', firestore, now);
-  await scanFlight(db, 'token', firestore, now + 300_000);
+  const readLogs = [];
+  const measuredScan = (at) =>
+    withReadMetrics(
+      'notification_scan',
+      (tracked) => scanFlight(db, 'token', tracked, at),
+      firestore,
+      (log) => readLogs.push(JSON.parse(log)),
+    );
+  await measuredScan(now);
+  await measuredScan(now + 300_000);
+  assert.equal(
+    readLogs[0].byCategory.bookings.returnedDocuments,
+    3,
+    'cancelled row counts before filtering',
+  );
+  assert.equal(readLogs[0].byCategory.passenger_ticket.returnedDocuments, 2);
+  assert.equal(readLogs[1].byCategory.bookings.returnedDocuments, 3);
+  assert.equal(
+    readLogs[1].byCategory.passenger_ticket,
+    undefined,
+    'sent receipt skips repeat ticket read',
+  );
+  assert.equal(readLogs[0].byCategory.booking_changes.emptyQueries, 1);
+  assert.equal(readLogs[0].byCategory.live_flight.missingDocuments, 1);
+  assert.doesNotMatch(JSON.stringify(readLogs), /Marco|Rossi|b-cancelled/);
   assert.deepEqual(asked[0], [planned], 'a draft sells nothing');
   const tables = ['browser_delivery', 'telegram_delivery', 'email_delivery'];
   for (const table of tables)

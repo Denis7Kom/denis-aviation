@@ -4,6 +4,7 @@
 // nothing. The first sight of a flight only records the gates.
 import { BASE } from './browser-push.js';
 import { noticeFor } from './notices.js';
+import { documentCategory, measureDocument, measureQuery } from './read-metrics.js';
 
 const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
 const text = (doc, name) => doc?.fields?.[name]?.stringValue?.trim() || '';
@@ -45,41 +46,46 @@ export async function ensureGateTables(db) {
 }
 
 export async function getDocument(token, path, fetcher) {
-  const response = await fetcher(`https://firestore.googleapis.com/v1/${BASE}/${path}`, {
-    headers: { Authorization: `Bearer ${token}` },
-    signal: AbortSignal.timeout(15000),
+  return measureDocument(fetcher, documentCategory(path), async () => {
+    const response = await fetcher(`https://firestore.googleapis.com/v1/${BASE}/${path}`, {
+      headers: { Authorization: `Bearer ${token}` },
+      signal: AbortSignal.timeout(15000),
+    });
+    if (response.status === 404) return null;
+    if (!response.ok) throw new Error(`Gate notices Firestore read failed (${response.status})`);
+    return response.json();
   });
-  if (response.status === 404) return null;
-  if (!response.ok) throw new Error(`Gate notices Firestore read failed (${response.status})`);
-  return response.json();
 }
 
 // Bookings of one flight or of a list of up to 30: the passenger's account, the ticket number and
 // the flight.
 export async function bookingsOf(token, flights, fetcher) {
   const several = Array.isArray(flights);
-  const response = await fetcher(`https://firestore.googleapis.com/v1/${BASE}:runQuery`, {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      structuredQuery: {
-        from: [{ collectionId: 'reservationBookings' }],
-        where: {
-          fieldFilter: {
-            field: { fieldPath: 'flight' },
-            op: several ? 'IN' : 'EQUAL',
-            value: several
-              ? { arrayValue: { values: flights.map((id) => ({ stringValue: id })) } }
-              : { stringValue: flights },
+  const rows = await measureQuery(fetcher, 'bookings', async () => {
+    const response = await fetcher(`https://firestore.googleapis.com/v1/${BASE}:runQuery`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        structuredQuery: {
+          from: [{ collectionId: 'reservationBookings' }],
+          where: {
+            fieldFilter: {
+              field: { fieldPath: 'flight' },
+              op: several ? 'IN' : 'EQUAL',
+              value: several
+                ? { arrayValue: { values: flights.map((id) => ({ stringValue: id })) } }
+                : { stringValue: flights },
+            },
           },
         },
-      },
-    }),
-    signal: AbortSignal.timeout(15000),
+      }),
+      signal: AbortSignal.timeout(15000),
+    });
+    if (!response.ok) throw new Error(`Gate notices bookings query failed (${response.status})`);
+    return response.json();
   });
-  if (!response.ok) throw new Error(`Gate notices bookings query failed (${response.status})`);
   return (
-    (await response.json())
+    rows
       // A cancelled or replaced ticket gets nothing (DA-FR-195).
       .filter((row) => row.document && !row.document.fields?.cancelled?.booleanValue)
       .map(({ document }) => ({
