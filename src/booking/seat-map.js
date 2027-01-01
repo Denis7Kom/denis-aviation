@@ -662,6 +662,7 @@ export function createSeatMap(root, choose, { manifest = false, view = false } =
     ) {
       const state = nextLayout
         ? nextLayout.family +
+          nextLayout.version +
           nextLayout.engines +
           nextLocale +
           cabinView +

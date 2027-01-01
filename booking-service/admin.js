@@ -14,12 +14,15 @@ async function manifestRows(store, byId) {
       cabin: ticket.cabin,
       passenger: ticket.passenger,
       confirmedAt: ticket.confirmedAt,
+      family: ticket.family,
+      version: ticket.version,
     });
   }
 }
 
 function aircraftManifest(flight, rows, current, flights, departsAt = flight.departsAt ?? 0) {
   rows.sort((a, b) => String(a.seat).localeCompare(String(b.seat), 'en', { numeric: true }));
+  const identity = rows.find(({ family, version }) => family && version);
   return {
     open: beforeDeparture(flight.id, current, flights),
     flight: {
@@ -28,9 +31,10 @@ function aircraftManifest(flight, rows, current, flights, departsAt = flight.dep
       departure: flight.departure,
       arrival: flight.arrival,
       aircraft: flight.aircraft,
+      ...(identity ? { family: identity.family, version: identity.version } : {}),
       ...(flight.registration ? { registration: flight.registration } : {}),
     },
-    rows,
+    rows: rows.map(({ family, version, ...row }) => row),
   };
 }
 

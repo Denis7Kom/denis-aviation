@@ -31,18 +31,6 @@ export async function assertBookingTransactions(environment, project, host) {
     now: () => now,
     plan: async () => 120,
   });
-  const input = {
-    operation: '910b6ce9-ae5d-4c8b-97a9-dfbca428d027',
-    flight: flight.id,
-    family: 'B777-300',
-    version: 5,
-    departure: 'UUEE',
-    arrival: 'LIRF',
-    cabin: 'comfort',
-    seat: '25A',
-    nickname: 'Fixture passenger',
-    email: 'fixture@example.invalid',
-  };
   async function call(path, uid, data) {
     const response = await api(
       new Request('https://booking.example' + path, {
@@ -54,6 +42,22 @@ export async function assertBookingTransactions(environment, project, host) {
     );
     return { status: response.status, data: await response.json() };
   }
+  const available = await call('/availability', 'alice');
+  assert.equal(available.status, 200);
+  const { itinerary: initialItinerary } = available.data;
+  assert.equal(initialItinerary.version, 6);
+  const input = {
+    operation: '910b6ce9-ae5d-4c8b-97a9-dfbca428d027',
+    flight: flight.id,
+    family: initialItinerary.family,
+    version: initialItinerary.version,
+    departure: 'UUEE',
+    arrival: 'LIRF',
+    cabin: 'comfort',
+    seat: '14A',
+    nickname: 'Fixture passenger',
+    email: 'fixture@example.invalid',
+  };
   const race = await Promise.all([
     call('/reservations', 'alice', input),
     call('/reservations', 'bob', { ...input, operation: '810b6ce9-ae5d-4c8b-97a9-dfbca428d027' }),
@@ -125,8 +129,8 @@ export async function assertBookingTransactions(environment, project, host) {
   assert.equal(await store.get('reservationBookings/' + receipt.reference), null);
   assert.deepEqual(await store.listDocuments('reservationUsers/' + uid + '/ledger'), []);
   assert.equal(await store.get('publicPassengers/' + uid), null);
-  assert.deepEqual(await store.get('reservationFlights/' + flight.id + '/seats/25A'), {
-    seat: '25A',
+  assert.deepEqual(await store.get('reservationFlights/' + flight.id + '/seats/14A'), {
+    seat: '14A',
   });
 
   // DA-FR-192, 193, 195: a published flight with tickets changes its type and is cancelled.

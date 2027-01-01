@@ -1,3 +1,4 @@
+import { resolveCabinLayout } from '../src/data/cabin-layouts.js';
 import coordinates from './airport-coordinates.json' with { type: 'json' };
 import { FLEET_PATH, aircraftOf, airframeId } from './fleet.js';
 import { nauticalMiles, nightTime } from './night.js';
@@ -19,15 +20,19 @@ const refuse = (code) => {
 const entriesOf = (log) => (Array.isArray(log?.flights) ? log.flights : []);
 const byArrival = (a, b) => b.onAt - a.onAt;
 
-function entry(flight, { flights, aircraft, bookings }) {
+function entry(flight, { flights, aircraft, bookings, cabins }) {
   const { id, departure, arrival, blockOffAt, blockOnAt } = flight;
   const from = coordinates.airports[departure];
   const to = coordinates.airports[arrival];
   const timed = flight.timingReliable === true && blockOffAt > 0 && blockOnAt > blockOffAt;
   const plan = flights.find((item) => item.id === id || item.flight === id);
+  const cabin =
+    resolveCabinLayout(flight.aircraft, cabins.get(plan?.id) ?? cabins.get(id)) ??
+    resolveCabinLayout(flight.aircraft);
   const flown = aircraft.find(({ log }) => log.some((item) => item.id === id));
   return {
     ...{ id, departure, arrival, aircraft: flight.aircraft },
+    ...(cabin ? { cabinVersion: cabin.version } : {}),
     registration: flown?.registration ?? '',
     ...{ offAt: timed ? blockOffAt : 0, onAt: blockOnAt },
     plannedOffAt: plan?.departsAt ?? 0,
@@ -58,8 +63,12 @@ export async function settleLog({ store, now }) {
     id,
     flights.find((item) => item.id === id || item.flight === id)?.id,
   ]);
-  const bookings = await readBookingRows(store, ids);
-  const facts = { flights, aircraft: aircraftOf(fleet), bookings };
+  const flightIds = [...new Set(ids.filter(Boolean))];
+  const [bookings, cabins] = await Promise.all([
+    readBookingRows(store, ids),
+    Promise.all(flightIds.map(async (id) => [id, await store.get('reservationFlights/' + id)])),
+  ]);
+  const facts = { flights, aircraft: aircraftOf(fleet), bookings, cabins: new Map(cabins) };
   const added = completed.map((flight) => entry(flight, facts));
   return store.transaction(async (tx) => {
     const [log, current] = await tx.get(LOG_PATH, STATE_PATH);

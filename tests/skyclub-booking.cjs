@@ -162,7 +162,7 @@ const { bookingWorld } = require('./helpers/booking-world.cjs');
     skyclubQuote: offered.data.skyclubQuote,
   });
   assert.equal(sale.status, 200);
-  const replacement = await swapped.admin('save', { ...later, aircraft: 'B738', confirmed: 1 });
+  const replacement = await swapped.admin('save', { ...later, aircraft: 'B736', confirmed: 1 });
   assert.equal(replacement.status, 200, JSON.stringify(replacement));
   const [next] = await swapped.valid('passenger');
   assert.equal(next.replaces, sale.data.reference);
@@ -220,6 +220,46 @@ const { bookingWorld } = require('./helpers/booking-world.cjs');
     ),
     null,
   );
+  // A flight sold before the catalog update still sees the exact old seat and class.
+  const transition = world();
+  Object.assign(transition.env, w.env);
+  const old = await transition.publish({ aircraft: 'B788' });
+  const oldLayout = resolveCabinLayout('B788', { version: 5 });
+  const binding = {
+    ...old,
+    family: oldLayout.family,
+    version: oldLayout.version,
+  };
+  transition.rows.set('reservationFlights/' + old.id, binding);
+  transition.rows.set(walletPath('legacy'), { sm: 1000, reservedSm: 0, xp: 0 });
+  const legacyInput = await transition.input(old.id, '45D', 'Legacy');
+  assert.equal(legacyInput.version, 5);
+  const legacyQuote = await transition.call('/quote', 'legacy', legacyInput);
+  assert.equal(legacyQuote.status, 200);
+  const legacySale = await transition.call('/reservations', 'legacy', {
+    ...legacyInput,
+    skyclubQuote: legacyQuote.data.skyclubQuote,
+  });
+  assert.equal(legacySale.status, 200);
+  assert.equal(legacySale.data.version, 5);
+  const legacyUpgrade = await transition.call('/account/ticket/seat', 'legacy', {
+    action: 'quote',
+    reference: legacySale.data.reference,
+    seat: '1A',
+  });
+  assert.equal(legacyUpgrade.status, 200);
+  assert(legacyUpgrade.data.differenceSm > 0);
+  const manifest = await transition.call('/admin/manifest?flight=' + old.id, 'owner');
+  assert.equal(manifest.status, 200);
+  assert.equal(manifest.data.flight.version, 5);
+  const fresh = await transition.publish({ aircraft: 'B788', date: '2027-01-11' });
+  const newInput = await transition.input(fresh.id, '1A', 'Fresh');
+  assert.equal(newInput.version, 6);
+  assert.equal(
+    (await transition.call('/quote', 'legacy', { ...newInput, cabin: 'first' })).data.error,
+    'seat',
+  );
+
   console.log(
     'PASS: SkyClub booking price, ownership, race, hold, upgrade, refund, takeoff and aircraft replacement',
   );

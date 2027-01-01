@@ -67,19 +67,15 @@ const assert = require('node:assert/strict');
     ...available.data.itinerary,
     flight: flight.id,
     cabin: 'comfort',
-    seat: '25A',
+    seat: '14A',
   };
   const quote = await call('/quote', 'alice', select);
   assert.equal(quote.status, 200);
   assert.equal(quote.data.totalCents, 0);
   assert.equal(
     quote.data.fareCents,
-    quoteFare(
-      'UUEE',
-      'LIRF',
-      { cabin: 'comfort', attributes: ['window', 'exit', 'extraLegroom'] },
-      120,
-    ).fareCents,
+    quoteFare('UUEE', 'LIRF', { cabin: 'comfort', attributes: ['window', 'extraLegroom'] }, 120)
+      .fareCents,
   );
   // TCS-BOOK-12: the owner's discount changes the amount due, never the fare.
   documents.set('bookingSettings/current', { discountPercent: 50 });
@@ -116,13 +112,13 @@ const assert = require('node:assert/strict');
     const reply = await (await fresh(request('/availability'), env)).json();
     return [reply.taken, reply.passengers, JSON.stringify(reply).includes(champion)];
   };
-  assert.deepEqual(await seatsNow(), [['25A'], { '25A': 'Test passenger' }, false]);
+  assert.deepEqual(await seatsNow(), [['14A'], { '14A': 'Test passenger' }, false]);
   documents.set('topHidden/' + champion, { id: champion });
-  assert.deepEqual(await seatsNow(), [['25A'], {}, false]);
+  assert.deepEqual(await seatsNow(), [['14A'], {}, false]);
   documents.delete('topHidden/' + champion);
-  const oldSeat = 'reservationFlights/' + flight.id + '/seats/25C';
-  documents.set(oldSeat, { seat: '25C' });
-  assert.deepEqual((await seatsNow())[1], { '25A': 'Test passenger' });
+  const oldSeat = 'reservationFlights/' + flight.id + '/seats/14C';
+  documents.set(oldSeat, { seat: '14C' });
+  assert.deepEqual((await seatsNow())[1], { '14A': 'Test passenger' });
   documents.delete(oldSeat);
   assert.equal((await call('/tickets/' + winner.data.reference, other)).status, 404);
   assert.equal((await call('/tickets/' + winner.data.reference, champion)).status, 200);
@@ -131,7 +127,7 @@ const assert = require('node:assert/strict');
     winner.data.reference,
   );
   assert.equal(
-    (await call('/reservations', champion, { ...championInput, seat: '25C' })).data.error,
+    (await call('/reservations', champion, { ...championInput, seat: '14C' })).data.error,
     'operation',
   );
   assert.equal(
@@ -139,7 +135,7 @@ const assert = require('node:assert/strict');
       await call('/reservations', champion, {
         ...championInput,
         operation: '710b6ce9-ae5d-4c8b-97a9-dfbca428d027',
-        seat: '25C',
+        seat: '14C',
       })
     ).data.error,
     'alreadyBooked',
@@ -184,22 +180,22 @@ const assert = require('node:assert/strict');
   const opted = await call('/reservations', other, {
     ...input,
     operation: '510b6ce9-ae5d-4c8b-97a9-dfbca428d027',
-    seat: '25C',
+    seat: '14C',
     nickname: 'Cabin opt-in',
     shareCabin: true,
   });
   assert.equal(opted.status, 200);
   assert.equal(opted.data.shareCabin, true);
   assert.deepEqual((await call(route, champion)).data, {
-    taken: ['25A', '25C'],
-    passengers: { '25A': 'Test passenger', '25C': 'Cabin opt-in' },
-    seat: '25A',
+    taken: ['14A', '14C'],
+    passengers: { '14A': 'Test passenger', '14C': 'Cabin opt-in' },
+    seat: '14A',
   });
 
   const newInput = {
     ...input,
     operation: crypto.randomUUID(),
-    seat: '25D',
+    seat: '14D',
     nickname: 'New Passenger',
     cabinPolicy: CABIN_DETAIL_POLICY,
   };
@@ -213,7 +209,7 @@ const assert = require('node:assert/strict');
   const oldInput = {
     ...input,
     operation: crypto.randomUUID(),
-    seat: '25E',
+    seat: '14E',
     nickname: 'Initials Passenger',
     cabinPolicy: '2.12',
   };
@@ -226,16 +222,16 @@ const assert = require('node:assert/strict');
   );
   assert.equal(older.data.cabinPolicy, undefined);
   assert.deepEqual((await seatsNow())[1], {
-    '25A': 'Test passenger',
-    '25C': 'Cabin opt-in',
-    '25D': 'New Passenger',
-    '25E': 'Initials Passenger',
+    '14A': 'Test passenger',
+    '14C': 'Cabin opt-in',
+    '14D': 'New Passenger',
+    '14E': 'Initials Passenger',
   });
   assert.equal(
-    documents.get('reservationFlights/' + flight.id + '/seats/25D').cabinPolicy,
+    documents.get('reservationFlights/' + flight.id + '/seats/14D').cabinPolicy,
     CABIN_DETAIL_POLICY,
   );
-  assert.equal(documents.get('reservationFlights/' + flight.id + '/seats/25E').cabinInitials, true);
+  assert.equal(documents.get('reservationFlights/' + flight.id + '/seats/14E').cabinInitials, true);
   flight.phase = 'taxiOut';
   flight.boardingClosed = true;
   assert.equal(
@@ -247,7 +243,7 @@ const assert = require('node:assert/strict');
       await call('/reservations', 'charlie', {
         ...input,
         operation: '610b6ce9-ae5d-4c8b-97a9-dfbca428d027',
-        seat: '25C',
+        seat: '14C',
       })
     ).data.error,
     'closed',
@@ -255,9 +251,9 @@ const assert = require('node:assert/strict');
   // TCS-OWNED-04: non-buyers and guests cannot use the private cabin. Pre-existing seats
   // have no consent for the closed flight and stay occupied without a name.
   assert.deepEqual((await call(route, champion)).data, {
-    taken: ['25A', '25C', '25D', '25E'],
-    passengers: { '25C': 'Cabin opt-in', '25D': 'New Passenger', '25E': 'IP' },
-    seat: '25A',
+    taken: ['14A', '14C', '14D', '14E'],
+    passengers: { '14C': 'Cabin opt-in', '14D': 'New Passenger', '14E': 'IP' },
+    seat: '14A',
   });
   const result = await call(route, champion);
   assert(!JSON.stringify(result.data).includes('Initials Passenger'));
@@ -266,7 +262,7 @@ const assert = require('node:assert/strict');
   assert.equal((await call(route, 'charlie')).status, 404);
   documents.set('topHidden/' + other, { id: other });
   documents.set('topHidden/new-test-uid', { id: 'new-test-uid' });
-  assert.deepEqual((await call(route, champion)).data.passengers, { '25E': 'IP' });
+  assert.deepEqual((await call(route, champion)).data.passengers, { '14E': 'IP' });
   documents.delete('topHidden/new-test-uid');
   documents.delete('topHidden/' + other);
   const lock = 'reservationUsers/' + other + '/flights/' + flight.id;
@@ -294,17 +290,17 @@ const assert = require('node:assert/strict');
   flight.id = actualId;
   const actual = 'reservationFlights/' + actualId;
   documents.set(actual, available.data.itinerary);
-  documents.set(actual + '/seats/25F', {
+  documents.set(actual + '/seats/14F', {
     uid: 'actualPassenger',
     name: 'Live passenger',
     shareCabin: true,
     reference: 'actual-booking',
   });
   assert.deepEqual((await call(route, champion)).data.passengers, {
-    '25C': 'Cabin opt-in',
-    '25D': 'New Passenger',
-    '25E': 'IP',
-    '25F': 'Live passenger',
+    '14C': 'Cabin opt-in',
+    '14D': 'New Passenger',
+    '14E': 'IP',
+    '14F': 'Live passenger',
   });
   flight.status = 'completed';
   assert.equal((await call(route, champion)).status, 404, 'arrival ends viewing access');
