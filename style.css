@@ -12946,12 +12946,6 @@ a.schedule-type,
   font: inherit;
 }
 
-.skyclub-account-controls progress {
-  display: block;
-  width: min(100%, 360px);
-  accent-color: var(--blue);
-}
-
 .skyclub-account-controls label {
   display: inline-flex;
   align-items: center;

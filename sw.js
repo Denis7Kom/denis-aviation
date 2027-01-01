@@ -1,7 +1,7 @@
 // The build derives the cache revision from published content. Photos are not in it: each one
 // is kept after it has been seen (DA-FR-297).
 const CACHE_PREFIX = 'denis-aviation-';
-const BUILD_REVISION = 'a1597062b61603e0';
+const BUILD_REVISION = 'b277084f485133de';
 const RUNTIME_REVISION = 'f473622ea98ffba5';
 const ASSET_REVISIONS = {
   'account-page.js': '9d7050b201031a70',

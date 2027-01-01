@@ -54,6 +54,54 @@ const element = (tag) => ({
     this.attributes[name] = value;
   },
 });
+// The wallet summary keeps its text/award announcement without the stray native progress bar.
+const walletFile = fs.readFileSync('src/account/main.js', 'utf8');
+const walletSource = walletFile.slice(
+  walletFile.indexOf('function renderWallet(wallet)'),
+  walletFile.indexOf('function render(data)'),
+);
+const member = {
+  children: [],
+  querySelector() {
+    const item = this.children[0];
+    return item ? { remove: () => (this.children = []) } : null;
+  },
+  append(item) {
+    this.children.push(item);
+  },
+};
+const progress = { parentElement: member, textContent: '' };
+const xpContext = vm.createContext({
+  root: { querySelector: () => progress },
+  XP_PER_LEVEL: 300,
+  skyclubWords: { ru: { next: 'до LVL', discount: 'Скидка' } },
+  language: () => 'ru',
+  user: { uid: 'tester' },
+  awardAccount: '',
+  seenAward: '',
+  sessionStorage: { getItem: () => null, setItem() {} },
+  node: element,
+  still: () => true,
+});
+vm.runInContext(walletSource, xpContext);
+const wallet = { levelXp: 173, level: 2, discountPercent: 0 };
+xpContext.wallet = wallet;
+vm.runInContext('renderWallet(wallet)', xpContext);
+assert.equal(progress.textContent, '173 / 300 XP до LVL 3 · Скидка 0%');
+assert.equal(member.children.length, 0, 'no progress bar or empty award container');
+wallet.lastAward = { id: 'award-1', sm: 100, xp: 50 };
+vm.runInContext('renderWallet(wallet)', xpContext);
+assert.equal(member.children.length, 1);
+assert.deepEqual(
+  member.children[0].children.map(({ tag }) => tag),
+  ['p'],
+  'award has only its status text',
+);
+assert.equal(member.children[0].children[0].attributes.role, 'status');
+assert.equal(member.children[0].children[0].textContent, '+100 SM · +50 XP · LVL 2');
+vm.runInContext('renderWallet(wallet)', xpContext);
+assert.equal(member.children.length, 0, 'award is never replayed');
+
 const storage = new Map();
 const card = element('div');
 const listeners = [];
