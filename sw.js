@@ -1,7 +1,7 @@
 // The build derives the cache revision from published content. Photos are not in it: each one
 // is kept after it has been seen (DA-FR-297).
 const CACHE_PREFIX = 'denis-aviation-';
-const BUILD_REVISION = 'a42d1a3070dc4884';
+const BUILD_REVISION = 'af9433549ffb436d';
 const RUNTIME_REVISION = 'f473622ea98ffba5';
 const ASSET_REVISIONS = {"account-page.js":"913e99de06738d9b","aircraft-renderer.js":"207b7c0e0b91f536","airport-place-labels.js":"844712c1e2483063","app.js":"5ebe57583efafb01","aviation-resources.css":"2ac6161feb25a908","booking-page.js":"9ebabfb4f2376de1","console-page.js":"495ec519929f0e8b","contact-page.js":"ac26163bbd3d8545","earth-data.js":"2e9d18073c434dea","events-page.js":"df3a861106125a2f","fleet-page.js":"73b9bdef666046ba","flight-log-page.js":"8d0b275010ba0c6c","flights-motion.js":"2b058a1c62de7f18","gallery-data.js":"7f2d15df5b9d5d2f","gallery-page.js":"3641d6a32cceb8de","glass.css":"279c9aac4eda62ce","glass.js":"b205bea4638d2e4e","home-board.js":"c02280a771ac41e7","home-motion.js":"74a3e8d4b972a35d","home-radar.js":"b4438c55dcb8eb73","home-sky.js":"ad35ecb673f9bcce","home.css":"d3a943e57743f672","legacy-navigation.js":"7fc75c82f03e6bac","live-flight.js":"dc8c3aef23026208","page-shell.js":"8717e16f33e78a2e","photo-slideshow.js":"ceaffe5be870c76c","pwa.js":"a20ce9e8fe63ac9f","request-status.js":"466ad54ce62c5631","request-view.js":"d6cc38f9cc6adb0e","requests.css":"8bb47f0dccf9e1bd","requests.js":"611d3443a389e78f","schedule-page.js":"ce68991f550af493","site-guide.css":"a90a379a22f3fed6","site-guide.js":"16219074dfe0ac98","style.css":"739847f123bcf4cb","touch.css":"7990a7f615023f15","vote-page.js":"c69b703b5231cbbb"};
 const CACHE_NAME = `${CACHE_PREFIX}release-4.55.0-${BUILD_REVISION}`;
@@ -177,6 +177,26 @@ const utcTime = (time, language) =>
     ...{ hourCycle: 'h23', timeZone: 'UTC' },
   }).format(time) + ' UTC';
 
+// The owner summary alone is Rome-first, matching the full-text notice.
+function summaryClock(time, language) {
+  const lang = ['ru', 'en', 'it'].includes(language) ? language : 'ru';
+  const date = (timeZone) =>
+    new Intl.DateTimeFormat(lang, { dateStyle: 'long', timeZone }).format(time);
+  const local = new Intl.DateTimeFormat(lang, {
+    dateStyle: 'long',
+    timeStyle: 'short',
+    hourCycle: 'h23',
+    timeZone: 'Europe/Rome',
+  }).format(time);
+  const utc = new Intl.DateTimeFormat(lang, {
+    ...(date('Europe/Rome') === date('UTC') ? {} : { dateStyle: 'long' }),
+    timeStyle: 'short',
+    hourCycle: 'h23',
+    timeZone: 'UTC',
+  }).format(time);
+  return `${local} (${utc} UTC)`;
+}
+
 // The published flights with tickets on sale (DA-FR-230).
 function salesList({ flights, more }, language) {
   const others = { ru: 'Другие новые рейсы', en: 'Other new flights', it: 'Altri nuovi voli' };
@@ -322,7 +342,7 @@ self.addEventListener('push', (event) => {
   const changed =
     flight && changes.includes(data.kind) && flightChange(data.kind, flight, data.language);
   const summaryText = summary
-    ? `${flight.callsign ? flight.callsign + ': ' : ''}${flight.departure} → ${flight.arrival} · ${{ ru: 'Вылет', en: 'Departure', it: 'Partenza' }[data.language] || 'Вылет'} ${new Date(flight.departsAt).toISOString().slice(11, 16)} UTC · ${{ ru: 'Куплено билетов', en: 'Tickets bought', it: 'Biglietti acquistati' }[data.language] || 'Куплено билетов'}: ${flight.sold}`
+    ? `${flight.callsign ? flight.callsign + ': ' : ''}${flight.departure} → ${flight.arrival} · ${{ ru: 'Вылет', en: 'Departure', it: 'Partenza' }[data.language] || 'Вылет'} ${summaryClock(flight.departsAt, data.language)} · ${{ ru: 'Куплено билетов', en: 'Tickets bought', it: 'Biglietti acquistati' }[data.language] || 'Куплено билетов'}: ${flight.sold}`
     : '';
   const about =
     summaryText ||
