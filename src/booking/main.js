@@ -26,6 +26,7 @@ import {
   renderFlightPicker,
 } from './flight-picker.js';
 import { draftSkyMiles } from './display-price.js';
+import { bookingLocation, scheduleSelection } from './schedule-navigation.js';
 import { skyclubWords } from '../data/skyclub-words.js';
 
 const labels = {
@@ -219,18 +220,14 @@ let itinerary = null;
 let flights = []; // open for tickets now, the nearest first
 let blockMinutes = 0; // estimated, until the plan is filed
 // The flight chosen in the schedule or above the scheme (DA-FR-189).
-let wanted = docked ? '' : (new URLSearchParams(location.search).get('flight') ?? '');
-const isFlight = (id) => /^[a-f0-9-]{36}$/.test(id);
-if (!isFlight(wanted)) wanted = '';
+const arrivalLocation = bookingLocation(location.href);
+let wanted = docked ? '' : arrivalLocation.id;
 let requested = wanted;
+let availabilityGeneration = 0;
 let pickingFlight = !docked && !wanted;
 const selectingFlight = () => choosingFlight(docked, pickingFlight);
 // The flights of a journey with transfers, booked one after another (DA-FR-218).
-const journey = wanted
-  ? [wanted, ...(new URLSearchParams(location.search).get('onward') ?? '').split(',')]
-      .filter(isFlight)
-      .slice(0, 3)
-  : [];
+const journey = wanted ? arrivalLocation.journey : [];
 let taken = new Map(); // seat → name of the passenger, empty when it is not public
 let fare = null;
 let quoteFailed = false;
@@ -857,9 +854,20 @@ async function api(path, data, user = account) {
 async function loadFlight() {
   const intended = requested;
   const plan = docked?.dataset.planKey;
+  const version = availabilityGeneration;
+  const current = () =>
+    version === availabilityGeneration &&
+    requested === intended &&
+    docked?.dataset.planKey === plan;
   const id = wanted || itinerary?.id;
-  const data = await api('/availability' + (id ? '?flight=' + id : ''), undefined, null);
-  if (requested !== intended || docked?.dataset.planKey !== plan) return;
+  let data;
+  try {
+    data = await api('/availability' + (id ? '?flight=' + id : ''), undefined, null);
+  } catch (error) {
+    if (!current()) return;
+    throw error;
+  }
+  if (!current()) return;
   const resolved = resolveCabinLayout(data.itinerary?.aircraft, data.itinerary);
   if (
     !resolved ||
@@ -886,12 +894,14 @@ async function loadAnother(error) {
     throw error;
   }
   const last = itinerary;
+  const version = availabilityGeneration;
   wanted = '';
   itinerary = null;
   await loadFlight().catch(() => {
-    itinerary = last;
+    if (version === availabilityGeneration) itinerary = last;
     throw error;
   });
+  if (version !== availabilityGeneration) return;
   if (!docked) pickingFlight = true;
   throw new Error('gone');
 }
@@ -899,25 +909,43 @@ async function loadAnother(error) {
 // Seats are public: the scheme is there before the visitor signs in.
 let opening = null;
 function openFlight() {
-  opening ??= loadFlight()
-    .catch(loadAnother)
+  const version = availabilityGeneration;
+  const id = requested;
+  const plan = docked?.dataset.planKey;
+  if (opening?.version === version && opening.id === id && opening.plan === plan)
+    return opening.promise;
+  const job = { version, id, plan, promise: null };
+  opening = job;
+  const current = () =>
+    opening === job &&
+    version === availabilityGeneration &&
+    requested === id &&
+    docked?.dataset.planKey === plan;
+  job.promise = loadFlight()
+    .catch((error) => {
+      if (current()) return loadAnother(error);
+    })
     .then(
       () => {
+        if (!current()) return;
         statusText('');
         loadMotion();
       },
       (error) => {
+        if (!current()) return;
         statusText(displayMessage(error));
         if (itinerary) loadMotion();
       },
     )
     .finally(() => {
-      opening = null;
+      const active = current();
+      if (opening === job) opening = null;
+      if (!active) return;
       loadCabin();
       render();
       waitForPlan();
     });
-  return opening;
+  return job.promise;
 }
 
 function displayMessage(error) {
@@ -1054,6 +1082,7 @@ function writeBookingLocation(id) {
 
 async function openOther(id) {
   if (!docked) pickingFlight = false;
+  ++availabilityGeneration;
   wanted = id;
   requested = id;
   ticket = null;
@@ -1067,8 +1096,7 @@ async function openOther(id) {
   writeBookingLocation(id);
   loadCabin();
   render();
-  await opening;
-  if (requested === id) await openFlight();
+  return openFlight();
 }
 
 reserve?.addEventListener('click', (event) => {
@@ -1124,8 +1152,77 @@ flightsNode.addEventListener('click', async (event) => {
     statusText('loading');
     await openOther(id);
   }
-  if (!selectingFlight()) focusSelectedFlight();
+  if (requested === id && !selectingFlight()) focusSelectedFlight();
 });
+
+// Schedule links retain native fallback and modifier/new-tab behavior. On this page, reuse the
+// existing controller so only the chosen flight's availability must be loaded.
+async function selectScheduleLocation(choice, navigate = false) {
+  if (!endpoint || docked || busy || uncertain) return;
+  journey.splice(0, journey.length, ...choice.journey);
+  if (!choice.id) {
+    ++availabilityGeneration;
+    wanted = requested = '';
+    pickingFlight = true;
+    seat = null;
+    ticket = null;
+    cabin = null;
+    cabinRead = null;
+    fare = null;
+    quoteFailed = false;
+    statusText('');
+    render();
+    if (!flights.length) await openFlight();
+    return;
+  }
+  const id =
+    ticketsReady && journey.length > 1 && ownTicket(choice.id)
+      ? (journey.find((leg) => !ownTicket(leg)) ?? choice.id)
+      : choice.id;
+  pickingFlight = false;
+  let load;
+  if (id === itinerary?.id && (!ticket || ticket.id === id)) {
+    requested = wanted = id;
+    writeBookingLocation(id);
+    statusText('');
+    loadCabin();
+    render();
+  } else {
+    statusText('loading');
+    load = openOther(id);
+  }
+  if (navigate) root.scrollIntoView({ block: 'start', behavior: still() ? 'auto' : 'smooth' });
+  await load;
+  if (navigate && requested === id && !selectingFlight()) focusSelectedFlight();
+}
+if (!docked) {
+  const schedule = document.querySelector('#schedule');
+  schedule?.addEventListener('click', (event) => {
+    const choice = scheduleSelection(event, event.target.closest('a.schedule-buy'), location.href);
+    if (!choice || !endpoint) return;
+    if (busy || uncertain) {
+      event.preventDefault();
+      return;
+    }
+    try {
+      if (choice.url.href !== location.href)
+        history.pushState(null, '', choice.url.pathname + choice.url.search + choice.url.hash);
+    } catch {
+      return; // the ordinary link remains usable when history is unavailable
+    }
+    event.preventDefault();
+    void selectScheduleLocation(choice, true);
+  });
+  globalThis.addEventListener?.('popstate', () => {
+    if (!endpoint) return;
+    if (busy || uncertain) {
+      // Do not discard recovery of an uncertain or in-progress reservation.
+      writeBookingLocation(requested || itinerary?.id);
+      return;
+    }
+    void selectScheduleLocation(bookingLocation(location.href));
+  });
+}
 
 // One contextual link: change before purchase, book another after issuance.
 switchNode.addEventListener('click', (event) => {
@@ -1147,6 +1244,7 @@ onwardNode.addEventListener('click', async (event) => {
   const id = event.target.closest('button')?.dataset.flight;
   if (busy || !id) return;
   await openOther(id);
+  if (requested !== id) return;
   if (ownTicket(id)) {
     ticketNode.focus();
     return;
@@ -1163,10 +1261,12 @@ async function refreshSeats() {
   if (busy || uncertain || globalThis.document.hidden) return;
   if (currentOwn() || mapNode.hidden || !itinerary) return;
   const chosen = seat?.id;
+  const version = availabilityGeneration;
   const previousPriceInputs = [skyclubMinutes, skyclubAdminDiscount];
   const problem = await loadFlight()
     .catch(loadAnother)
     .catch((error) => error.message);
+  if (version !== availabilityGeneration) return;
   if (problem === 'gone') statusText('gone');
   else if (chosen && !seat) statusText('taken');
   if (
@@ -1194,6 +1294,7 @@ async function followFlight() {
     if (endpoint) return openOther(flightId || '');
   }
   if (flight === 'none' && !flightId && !busy) {
+    if (itinerary || requested) ++availabilityGeneration;
     itinerary = null;
     flights = [];
     wanted = '';

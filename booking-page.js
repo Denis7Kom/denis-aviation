@@ -4495,6 +4495,23 @@ ${table}
       [...root2.querySelectorAll("button")].find((button) => button.dataset.flight === focused)?.focus();
   }
 
+  // src/booking/schedule-navigation.js
+  var isFlight = (id) => /^[a-f0-9-]{36}$/.test(id);
+  function bookingLocation(href, base = href) {
+    const url = new URL(href, base);
+    const candidate = url.searchParams.get("flight") ?? "";
+    const id = isFlight(candidate) ? candidate : "";
+    const journey2 = id ? [id, ...(url.searchParams.get("onward") ?? "").split(",")].filter(isFlight).slice(0, 3) : [];
+    return { url, id, journey: journey2 };
+  }
+  function scheduleSelection(event2, anchor, currentHref) {
+    if (!anchor || event2.defaultPrevented || event2.button !== 0 || event2.altKey || event2.ctrlKey || event2.metaKey || event2.shiftKey || anchor.target && anchor.target !== "_self" || anchor.hasAttribute("download"))
+      return null;
+    const current = new URL(currentHref);
+    const choice = bookingLocation(anchor.href, currentHref);
+    return choice.id && choice.url.origin === current.origin && choice.url.pathname === current.pathname && choice.url.hash === "#sim-reservations" ? choice : null;
+  }
+
   // src/booking/main.js
   var labels4 = {
     ru: {
@@ -4680,13 +4697,13 @@ ${table}
   var itinerary = null;
   var flights = [];
   var blockMinutes = 0;
-  var wanted = docked ? "" : new URLSearchParams(location.search).get("flight") ?? "";
-  var isFlight = (id) => /^[a-f0-9-]{36}$/.test(id);
-  if (!isFlight(wanted)) wanted = "";
+  var arrivalLocation = bookingLocation(location.href);
+  var wanted = docked ? "" : arrivalLocation.id;
   var requested = wanted;
+  var availabilityGeneration = 0;
   var pickingFlight = !docked && !wanted;
   var selectingFlight = () => choosingFlight(docked, pickingFlight);
-  var journey = wanted ? [wanted, ...(new URLSearchParams(location.search).get("onward") ?? "").split(",")].filter(isFlight).slice(0, 3) : [];
+  var journey = wanted ? arrivalLocation.journey : [];
   var taken = /* @__PURE__ */ new Map();
   var fare = null;
   var quoteFailed = false;
@@ -5186,9 +5203,17 @@ ${table}
   async function loadFlight() {
     const intended = requested;
     const plan = docked?.dataset.planKey;
+    const version = availabilityGeneration;
+    const current = () => version === availabilityGeneration && requested === intended && docked?.dataset.planKey === plan;
     const id = wanted || itinerary?.id;
-    const data = await api("/availability" + (id ? "?flight=" + id : ""), void 0, null);
-    if (requested !== intended || docked?.dataset.planKey !== plan) return;
+    let data;
+    try {
+      data = await api("/availability" + (id ? "?flight=" + id : ""), void 0, null);
+    } catch (error) {
+      if (!current()) return;
+      throw error;
+    }
+    if (!current()) return;
     const resolved = resolveCabinLayout(data.itinerary?.aircraft, data.itinerary);
     if (!resolved || resolved.family !== data.itinerary.family || resolved.version !== data.itinerary.version)
       throw new Error("unsupported");
@@ -5209,33 +5234,49 @@ ${table}
       throw error;
     }
     const last = itinerary;
+    const version = availabilityGeneration;
     wanted = "";
     itinerary = null;
     await loadFlight().catch(() => {
-      itinerary = last;
+      if (version === availabilityGeneration) itinerary = last;
       throw error;
     });
+    if (version !== availabilityGeneration) return;
     if (!docked) pickingFlight = true;
     throw new Error("gone");
   }
   var opening = null;
   function openFlight() {
-    opening ??= loadFlight().catch(loadAnother).then(
+    const version = availabilityGeneration;
+    const id = requested;
+    const plan = docked?.dataset.planKey;
+    if (opening?.version === version && opening.id === id && opening.plan === plan)
+      return opening.promise;
+    const job = { version, id, plan, promise: null };
+    opening = job;
+    const current = () => opening === job && version === availabilityGeneration && requested === id && docked?.dataset.planKey === plan;
+    job.promise = loadFlight().catch((error) => {
+      if (current()) return loadAnother(error);
+    }).then(
       () => {
+        if (!current()) return;
         statusText("");
         loadMotion();
       },
       (error) => {
+        if (!current()) return;
         statusText(displayMessage(error));
         if (itinerary) loadMotion();
       }
     ).finally(() => {
-      opening = null;
+      const active = current();
+      if (opening === job) opening = null;
+      if (!active) return;
       loadCabin();
       render();
       waitForPlan();
     });
-    return opening;
+    return job.promise;
   }
   function displayMessage(error) {
     const code = error.message === "seat" ? "seatError" : error.message;
@@ -5352,6 +5393,7 @@ ${table}
   }
   async function openOther(id) {
     if (!docked) pickingFlight = false;
+    ++availabilityGeneration;
     wanted = id;
     requested = id;
     ticket = null;
@@ -5365,8 +5407,7 @@ ${table}
     writeBookingLocation(id);
     loadCabin();
     render();
-    await opening;
-    if (requested === id) await openFlight();
+    return openFlight();
   }
   reserve?.addEventListener("click", (event2) => {
     if (reserve.dataset.inline !== "true") return;
@@ -5417,8 +5458,70 @@ ${table}
       statusText("loading");
       await openOther(id);
     }
-    if (!selectingFlight()) focusSelectedFlight();
+    if (requested === id && !selectingFlight()) focusSelectedFlight();
   });
+  async function selectScheduleLocation(choice, navigate = false) {
+    if (!endpoint || docked || busy || uncertain) return;
+    journey.splice(0, journey.length, ...choice.journey);
+    if (!choice.id) {
+      ++availabilityGeneration;
+      wanted = requested = "";
+      pickingFlight = true;
+      seat = null;
+      ticket = null;
+      cabin2 = null;
+      cabinRead = null;
+      fare = null;
+      quoteFailed = false;
+      statusText("");
+      render();
+      if (!flights.length) await openFlight();
+      return;
+    }
+    const id = ticketsReady && journey.length > 1 && ownTicket(choice.id) ? journey.find((leg) => !ownTicket(leg)) ?? choice.id : choice.id;
+    pickingFlight = false;
+    let load;
+    if (id === itinerary?.id && (!ticket || ticket.id === id)) {
+      requested = wanted = id;
+      writeBookingLocation(id);
+      statusText("");
+      loadCabin();
+      render();
+    } else {
+      statusText("loading");
+      load = openOther(id);
+    }
+    if (navigate) root.scrollIntoView({ block: "start", behavior: still() ? "auto" : "smooth" });
+    await load;
+    if (navigate && requested === id && !selectingFlight()) focusSelectedFlight();
+  }
+  if (!docked) {
+    const schedule = document.querySelector("#schedule");
+    schedule?.addEventListener("click", (event2) => {
+      const choice = scheduleSelection(event2, event2.target.closest("a.schedule-buy"), location.href);
+      if (!choice || !endpoint) return;
+      if (busy || uncertain) {
+        event2.preventDefault();
+        return;
+      }
+      try {
+        if (choice.url.href !== location.href)
+          history.pushState(null, "", choice.url.pathname + choice.url.search + choice.url.hash);
+      } catch {
+        return;
+      }
+      event2.preventDefault();
+      void selectScheduleLocation(choice, true);
+    });
+    globalThis.addEventListener?.("popstate", () => {
+      if (!endpoint) return;
+      if (busy || uncertain) {
+        writeBookingLocation(requested || itinerary?.id);
+        return;
+      }
+      void selectScheduleLocation(bookingLocation(location.href));
+    });
+  }
   switchNode.addEventListener("click", (event2) => {
     if (busy || uncertain || switchNode.hidden) {
       event2.preventDefault();
@@ -5437,6 +5540,7 @@ ${table}
     const id = event2.target.closest("button")?.dataset.flight;
     if (busy || !id) return;
     await openOther(id);
+    if (requested !== id) return;
     if (ownTicket(id)) {
       ticketNode.focus();
       return;
@@ -5450,8 +5554,10 @@ ${table}
     if (busy || uncertain || globalThis.document.hidden) return;
     if (currentOwn() || mapNode.hidden || !itinerary) return;
     const chosen = seat?.id;
+    const version = availabilityGeneration;
     const previousPriceInputs = [skyclubMinutes, skyclubAdminDiscount];
     const problem = await loadFlight().catch(loadAnother).catch((error) => error.message);
+    if (version !== availabilityGeneration) return;
     if (problem === "gone") statusText("gone");
     else if (chosen && !seat) statusText("taken");
     if (!busy && !uncertain && account && seat && (previousPriceInputs[0] !== skyclubMinutes || previousPriceInputs[1] !== skyclubAdminDiscount))
@@ -5470,6 +5576,7 @@ ${table}
       if (endpoint) return openOther(flightId || "");
     }
     if (flight === "none" && !flightId && !busy) {
+      if (itinerary || requested) ++availabilityGeneration;
       itinerary = null;
       flights = [];
       wanted = "";
