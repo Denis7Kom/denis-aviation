@@ -13366,3 +13366,242 @@ a.schedule-type,
     padding: 16px;
   }
 }
+
+/* Free SkyClub daily reward. The wheel is a single composited transform. */
+.daily-spin {
+  margin-top: 16px;
+}
+.daily-spin-card,
+.daily-spin-dialog {
+  color: var(--ink);
+  background: linear-gradient(140deg, rgb(var(--slate-14)), rgb(var(--slate-8)));
+  border: 1px solid rgb(var(--blue-74) / 0.3);
+  border-radius: 20px;
+}
+.daily-spin-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px;
+}
+.daily-spin-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 42px;
+  aspect-ratio: 1;
+  border-radius: 13px;
+  color: rgb(var(--amber-87));
+  background: rgb(var(--blue-30));
+  font-size: 24px;
+}
+.daily-spin-card h3,
+.daily-spin-dialog h2,
+.daily-spin-dialog h3 {
+  margin: 0;
+  line-height: 1.2;
+}
+.daily-spin-card p,
+.daily-spin-dialog p {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+.daily-spin-card .daily-spin-button {
+  margin-left: auto;
+  flex-shrink: 0;
+}
+.daily-spin-button,
+.daily-spin-close {
+  border: 1px solid rgb(var(--blue-74) / 0.5);
+  color: rgb(var(--slate-95));
+  background: linear-gradient(120deg, rgb(var(--blue-33)), rgb(var(--blue-45)));
+  border-radius: 12px;
+  padding: 11px 20px;
+  font: inherit;
+  font-weight: 750;
+  cursor: pointer;
+  min-height: 44px;
+}
+.daily-spin-button:disabled {
+  cursor: default;
+  opacity: 0.65;
+}
+.daily-spin-dialog {
+  width: min(860px, calc(100vw - 24px));
+  max-height: calc(100svh - 24px);
+  margin: auto;
+  padding: clamp(16px, 3vw, 32px);
+  overflow: auto;
+}
+.daily-spin-dialog::backdrop {
+  background: rgb(var(--slate-2) / 0.85);
+}
+.daily-spin-dialog header {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  gap: 12px;
+  position: static;
+  background: none;
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+}
+.daily-spin-close {
+  background: rgb(var(--slate-14));
+  padding: 0;
+  width: 44px;
+  font-size: 24px;
+  flex-shrink: 0;
+}
+.daily-spin-content {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(18px, 3vw, 36px);
+  margin-top: 20px;
+}
+.daily-spin-wheel-column {
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+}
+.daily-wheel {
+  width: min(100%, 356px);
+  aspect-ratio: 1;
+  position: relative;
+  border-radius: 50%;
+  border: 5px solid rgb(var(--amber-79));
+  box-shadow:
+    0 0 24px rgb(var(--blue-70) / 0.2),
+    0 0 0 4px rgb(var(--slate-33));
+}
+.daily-rotor {
+  position: absolute;
+  inset: 3px;
+  border-radius: 50%;
+  overflow: hidden;
+  color: rgb(var(--slate-95));
+}
+.daily-sector-label {
+  position: absolute;
+  font-size: clamp(10px, 1.5vw, 15px);
+  font-weight: 800;
+  text-shadow: 0 1px 3px rgb(var(--slate-2));
+}
+.daily-wheel-hub {
+  position: absolute;
+  inset: 37%;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: rgb(var(--amber-87));
+  background: radial-gradient(circle at 30% 25%, rgb(var(--slate-33)), rgb(var(--slate-8)));
+  box-shadow:
+    0 0 0 3px rgb(var(--amber-74)),
+    0 3px 12px rgb(var(--slate-2) / 0.7);
+  font-weight: 800;
+  font-size: clamp(16px, 3vw, 28px);
+}
+.daily-wheel-pointer {
+  position: absolute;
+  top: -12px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 0;
+  height: 0;
+  border-left: 12px solid transparent;
+  border-right: 12px solid transparent;
+  border-top: 25px solid rgb(var(--amber-87));
+}
+.daily-spin-wheel-column .daily-spin-button {
+  width: min(100%, 280px);
+}
+.daily-spin-status:empty {
+  display: none;
+}
+.daily-spin-status.won {
+  color: rgb(var(--amber-87));
+  font-size: 20px;
+  font-weight: 800;
+  margin: 0;
+}
+.daily-reward-column {
+  min-width: 0;
+}
+.daily-reward-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 14px 0;
+}
+.daily-reward-card {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 5px;
+  padding: 13px 10px;
+  color: rgb(var(--slate-95));
+  border: 1px solid var(--reward);
+  border-radius: 12px;
+  background: linear-gradient(145deg, var(--reward), rgb(var(--slate-8)));
+}
+.daily-reward-card strong {
+  font-size: clamp(20px, 3vw, 28px);
+}
+.daily-reward-card span {
+  font-size: 12px;
+}
+.daily-reward-card.winner {
+  outline: 2px solid rgb(var(--amber-87));
+  outline-offset: 2px;
+  box-shadow: 0 0 16px rgb(var(--amber-79) / 0.35);
+}
+.daily-jackpot {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 14px;
+  border: 1px solid rgb(var(--amber-79) / 0.7);
+  border-radius: 12px;
+  color: rgb(var(--amber-87));
+  background: linear-gradient(120deg, rgb(var(--amber-25)), rgb(var(--slate-8)));
+  font-weight: 750;
+}
+.daily-jackpot strong {
+  font-size: 22px;
+}
+.daily-spin-dialog footer {
+  margin-top: 24px;
+  padding: 14px 0 0;
+  border-top: 1px solid rgb(var(--slate-33));
+  background: none;
+  color: var(--muted);
+  text-align: center;
+  font-size: 13px;
+}
+@media (max-width: 620px) {
+  .daily-spin-content {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .daily-wheel {
+    width: min(100%, 280px);
+  }
+  .daily-reward-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 7px;
+  }
+  .daily-reward-card {
+    flex-direction: column;
+    align-items: center;
+    gap: 0;
+    padding: 7px 3px;
+  }
+  .daily-spin-card {
+    flex-wrap: wrap;
+  }
+}
+.daily-countdown {
+  color: rgb(var(--green-88));
+}

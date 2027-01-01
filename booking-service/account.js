@@ -5,6 +5,7 @@ import { rankingDirtyWrite, refreshPublicEntry } from './ranking.js';
 import { recorded } from './flight-track.js';
 import { withTransfers } from './connections.js';
 import { currentTicket, readBookingRows } from './prebooking.js';
+import { dailySpinStatus } from './daily-spin.js';
 import { reportFailure } from './diagnostics.js';
 import { listed, SCHEDULE_PATH } from './schedule.js';
 import { CREDITS_PATH } from './tracker.js';
@@ -184,7 +185,13 @@ export async function ticketOwnership(store, uid, requested) {
   return { flightIds: requested.filter((id) => owned.has(id)) };
 }
 
-export async function accountData(store, uid, now = Date.now(), skyclub = false) {
+export async function accountData(
+  store,
+  uid,
+  now = Date.now(),
+  skyclub = false,
+  dailySpin = false,
+) {
   const root = `reservationUsers/${uid}`;
   if ((await store.get(root))?.removing) throw new Error('removing');
   const tickets = await store.listDocuments(root + '/tickets');
@@ -218,6 +225,7 @@ export async function accountData(store, uid, now = Date.now(), skyclub = false)
       .sort((a, b) => b.blockOnAt - a.blockOnAt),
     summary: accountSummary(journeys),
     ...(wallet ? { skyclub: walletSummary(wallet) } : {}),
+    ...(wallet && dailySpin ? { dailySpin: dailySpinStatus(wallet, now) } : {}),
   };
 }
 

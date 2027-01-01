@@ -19,6 +19,7 @@ import { ticketView } from '../booking/ticket-view.js';
 import { scrollBox } from '../scroll-box.ts';
 import { createReplay } from '../replay/player.js';
 import { formerTicket, nearestTicket, seenReplacements, ticketGroups } from './tickets.js';
+import { bindDailySpin } from './daily-spin.js';
 import { ticketState } from './ticket-state.js';
 
 const root = document.querySelector('.passenger-account');
@@ -52,6 +53,27 @@ let user = null;
 let generation = 0;
 let lastData = null;
 const replacements = seenReplacements();
+let spinVersion = 0;
+const dailySpin = bindDailySpin(root.querySelector('[data-daily-spin]'), {
+  language: () => document.documentElement.lang,
+  async claim(day) {
+    if (!user || removingData) throw Error('unavailable');
+    const id = generation;
+    spinVersion++;
+    const response = await api('/account/daily-spin', { day });
+    if (id !== generation || removingData) return null;
+    return response;
+  },
+  changed(response) {
+    if (!lastData || removingData) return;
+    spinVersion++;
+    lastData.dailySpin = response.dailySpin;
+    lastData.skyclub = response.wallet;
+    // Do not recreate the ticket or replay UI after a wallet-only transaction.
+    const balance = root.querySelector('[data-daily-balance]');
+    if (balance) balance.textContent = response.wallet.availableSm + ' SM';
+  },
+});
 
 const copy = {
   ru: {
@@ -455,6 +477,7 @@ function render(data) {
     nameInput.value = name;
   }
   lastData = data;
+  dailySpin.render(data.dailySpin);
   purchaseNotices.setOwner(data.owner === true);
   showPrivate(true);
   markNextTier(data.summary);
@@ -493,7 +516,10 @@ function render(data) {
     [t('longest'), `${hours(data.summary.longestFlightMs)} ${t('hour')}`],
   ]) {
     const tile = node('div');
-    tile.append(node('dt', title), node('dd', value));
+    const amount = node('dd', value);
+    if (data.skyclub && title === skyclubWords[language()].available)
+      amount.setAttribute('data-daily-balance', '');
+    tile.append(node('dt', title), amount);
     statistics.append(tile);
   }
   const visited = data.summary.airports.length > 0;
@@ -813,9 +839,19 @@ syncRemoval();
 removal.addEventListener('change', syncRemoval);
 removal.addEventListener('submit', async (event) => {
   event.preventDefault();
-  if (!user || !lastData || removingData || nameSaving || !removal.reportValidity()) return;
+  if (
+    !user ||
+    !lastData ||
+    removingData ||
+    nameSaving ||
+    dailySpin.busy() ||
+    !removal.reportValidity()
+  )
+    return;
   const id = generation;
   removingData = true;
+  dailySpin.reset();
+  spinVersion++;
   removalButton.disabled = true;
   nameButton.disabled = true;
   nameInput.readOnly = true;
@@ -835,7 +871,15 @@ removal.addEventListener('submit', async (event) => {
     nameInput.defaultValue = '';
     nameInput.value = '';
     setNameStatus('');
-    render({ ...lastData, nickname: '', tickets: [], journeys: [], summary: emptySummary });
+    render({
+      ...lastData,
+      nickname: '',
+      tickets: [],
+      journeys: [],
+      summary: emptySummary,
+      skyclub: undefined,
+      dailySpin: undefined,
+    });
     telegram.refresh();
     channels.refresh();
     setDataStatus('removed');
@@ -905,12 +949,23 @@ async function refresh() {
 // tickets are read again (DA-FR-371).
 let readAt = 0;
 window.addEventListener('focus', async () => {
-  if (!lastData || nameSaving || Date.now() - readAt < 60_000) return;
+  if (!lastData || nameSaving || removingData || dailySpin.busy() || Date.now() - readAt < 60_000)
+    return;
   readAt = Date.now();
   const id = generation;
   const version = nameVersion;
+  const spin = spinVersion;
   const data = await api('/account').catch(() => null);
-  if (!data || id !== generation || version !== nameVersion || nameSaving) return;
+  if (
+    !data ||
+    id !== generation ||
+    version !== nameVersion ||
+    spin !== spinVersion ||
+    dailySpin.busy() ||
+    removingData ||
+    nameSaving
+  )
+    return;
   const list = root.querySelector('[data-account-tickets]');
   const pressed = list.contains(document.activeElement) && document.activeElement;
   render(data);
@@ -955,6 +1010,8 @@ async function start() {
   });
   sdk.onAuthStateChanged(auth, async (current) => {
     generation++;
+    dailySpin.reset();
+    spinVersion++;
     purchaseNotices.reset();
     user = current;
     replay.close();
