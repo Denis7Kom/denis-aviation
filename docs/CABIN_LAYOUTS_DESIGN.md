@@ -34,6 +34,8 @@ Chosen by the project, because the source text does not give it:
 - most kitchens and doors, the second exit row of the A321 (21), the bar behind Business on the upper deck of the A380 with its place;
 - in a wide cabin the first Economy row behind a pair of doors is an exit row and has extra legroom.
 
+The booking reveal is staggered only on decks of up to 200 seats. Denser decks, including the 212-seat B739, are immediately interactive without hundreds of opacity animations. Reduced motion is always respected; aircraft geometry, capacity and tariffs are unchanged (#656).
+
 ## Special seats
 
 | Seat                 | Where                                                                | Price |
