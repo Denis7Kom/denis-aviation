@@ -176,7 +176,7 @@ const assert = require('node:assert/strict');
     ...available.data.itinerary,
     flight: flight.id,
     cabin: 'comfort',
-    seat: '25A',
+    seat: '14A',
     duration: 1,
     fareCents: 1,
   };
@@ -185,12 +185,8 @@ const assert = require('node:assert/strict');
   assert.equal(quote.data.filedMinutes, 120);
   assert.equal(
     quote.data.fareCents,
-    quoteFare(
-      'UUEE',
-      'LIRF',
-      { cabin: 'comfort', attributes: ['window', 'exit', 'extraLegroom'] },
-      120,
-    ).fareCents,
+    quoteFare('UUEE', 'LIRF', { cabin: 'comfort', attributes: ['window', 'extraLegroom'] }, 120)
+      .fareCents,
     'client duration and fare are ignored',
   );
   assert.equal(quote.data.totalCents, 0);
@@ -204,7 +200,7 @@ const assert = require('node:assert/strict');
   });
   const early = await callWith(create(async () => 120))('/reservations', 'boris', {
     ...select,
-    seat: '25C',
+    seat: '14C',
     operation: '910b6ce9-ae5d-4c8b-97a9-dfbca428d029',
     nickname: 'Boris',
   });
