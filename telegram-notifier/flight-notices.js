@@ -15,7 +15,7 @@ import {
 
 // Each new ticket costs one read; the rest of a full flight follows in the next runs.
 const TICKETS_PER_RUN = 6;
-const NEWS = 24 * 3600_000;
+const SUMMARY_WINDOW = 30 * 60_000;
 // A ticket bought in the last minute before departure is found by one of the next runs.
 const SOLD_UNTIL = 3600_000;
 // Firestore compares a field with at most 30 values; one place is for the flight that is on now.
@@ -66,29 +66,65 @@ export async function readPurchasePolicy(token, fetcher) {
   }
 }
 
-// "purchase" is emitted exclusively for the owner. Never delete passenger receipts
-// (kind "ticket") or other notices. An enable cutoff also covers toggling between scans.
-async function discardOwnerPurchases(db, policy) {
-  if (policy.enabled !== false && !(policy.enabled === true && policy.since > 0)) return;
+// The owner receives only the new summary; stale individual purchases from the
+// previous deployment are discarded without touching passenger ticket receipts.
+async function discardOwnerPurchases(db, policy, now) {
   await db.batch(
     ['browser_delivery', 'telegram_delivery', 'email_delivery'].map((table) => {
       if (policy.enabled === false)
         return db.prepare(`DELETE FROM ${table} WHERE kind = 'purchase'`);
       return db
         .prepare(
-          `DELETE FROM ${table} WHERE kind = 'purchase'
-      AND CASE WHEN json_valid(detail) THEN COALESCE(CAST(json_extract(detail, '$.confirmedAt') AS INTEGER), 0) ELSE 0 END < ?`,
+          `DELETE FROM ${table} WHERE kind = 'purchase' AND CASE WHEN json_valid(detail)
+        THEN COALESCE(json_extract(detail, '$.summary'), 0) <> 1
+          OR COALESCE(CAST(json_extract(detail, '$.departsAt') AS INTEGER), 0) <= ?
+          OR COALESCE(CAST(json_extract(detail, '$.generatedAt') AS INTEGER), 0) < ?
+        ELSE 1 END`,
         )
-        .bind(policy.since);
+        .bind(now, policy.enabled === true ? policy.since : 0);
     }),
   );
 }
 
-// The passenger gets the ticket, the owner hears that it was bought (DA-FR-149, DA-FR-310).
-// `flights` maps the flight that is on now and the published ones to their departure gates.
-async function announceTickets(db, token, flights, fetcher, now, left, purchasePolicy) {
+const due = ({ departsAt }, now) =>
+  Number.isSafeInteger(departsAt) && departsAt > now && departsAt <= now + SUMMARY_WINDOW;
+
+// Use the same non-cancelled booking query as the immediate passenger receipts.
+// The flight ID, not the departure time or a ticket reference, marks a summary.
+async function announceSummaries(db, flights, planned, live, bookings, policy, now) {
+  if (policy.enabled !== true) return;
+  const candidates = new Map(
+    planned.filter((f) => f.status === 'published' && due(f, now)).map((f) => [f.id, f]),
+  );
+  const scheduled = planned.find(({ id }) => id === live.id);
+  if (
+    !scheduled &&
+    !live.blockOffAt &&
+    (live.status === 'planned' || (live.status === 'active' && live.phase === 'gate')) &&
+    due(live, now)
+  )
+    candidates.set(live.id, live);
+  const counts = new Map();
+  for (const { flight } of bookings) counts.set(flight, (counts.get(flight) ?? 0) + 1);
+  for (const [id, flight] of candidates) {
+    if (!flights.has(id) || (live.id === id && (live.blockOffAt || live.status === 'completed')))
+      continue;
+    const detail = JSON.stringify({
+      summary: true,
+      departure: flight.departure,
+      arrival: flight.arrival,
+      callsign: live.id === id ? live.callsign || '' : '',
+      departsAt: flight.departsAt,
+      sold: counts.get(id) ?? 0,
+      generatedAt: now,
+    });
+    await once(db, 'purchase-summary:' + id, noticeForOwner(db, id, 'purchase', detail), now);
+  }
+}
+
+// Passenger receipts stay immediate, regardless of the owner preference.
+async function announceTickets(db, token, flights, bookings, fetcher, now, left) {
   if (!flights.size) return;
-  const bookings = await bookingsOf(token, [...flights.keys()], fetcher);
   const { results } = await db
     .prepare(
       "SELECT id FROM sent_notices WHERE id IN (SELECT 'ticket:' || value FROM json_each(?))",
@@ -122,17 +158,7 @@ async function announceTickets(db, token, flights, fetcher, now, left, purchaseP
       confirmedAt: ticket.confirmedAt,
       departsAt: ticket.departsAt || 0,
     };
-    const sold = bookings.filter((other) => other.flight === flight).length;
     const notices = noticeFor(db, uid, reference, 'ticket', JSON.stringify(about));
-    // Tickets bought long before this notice existed are no news for the owner.
-    if (
-      purchasePolicy.enabled === true &&
-      ticket.confirmedAt >= purchasePolicy.since &&
-      ticket.confirmedAt > now - NEWS
-    )
-      notices.push(
-        ...noticeForOwner(db, reference, 'purchase', JSON.stringify({ ...about, sold })),
-      );
     await once(db, id, notices, now);
   }
 }
@@ -145,7 +171,7 @@ export async function scanFlight(
   purchasePolicy = { enabled: true, since: 0 },
 ) {
   await ensureNoticeTable(db);
-  await discardOwnerPurchases(db, purchasePolicy);
+  await discardOwnerPurchases(db, purchasePolicy, now);
   const changes = await announceChanges(db, token, fetcher, now);
   const planned = await announceSales(db, token, fetcher, now);
   const document = await getDocument(token, 'liveFlight/current', fetcher);
@@ -154,7 +180,7 @@ export async function scanFlight(
   const flights = new Map(
     planned
       .filter(({ status, departsAt }) => status === 'published' && departsAt > now - SOLD_UNTIL)
-      .sort((a, b) => a.departsAt - b.departsAt)
+      .sort((a, b) => Number(due(b, now)) - Number(due(a, now)) || a.departsAt - b.departsAt)
       .slice(0, FLIGHTS)
       .map(({ id }) => [id, '']),
   );
@@ -165,5 +191,13 @@ export async function scanFlight(
   }
   // A run may make a limited number of requests: the reads of the changes come first.
   const left = TICKETS_PER_RUN - 2 * changes;
-  await announceTickets(db, token, flights, fetcher, now, left, purchasePolicy);
+  const bookings = flights.size ? await bookingsOf(token, [...flights.keys()], fetcher) : [];
+  // The aggregate must not block a passenger receipt. A failed atomic queue write
+  // has no sent marker, so the next normal five-minute scan can retry it.
+  try {
+    await announceSummaries(db, flights, planned, flight, bookings, purchasePolicy, now);
+  } catch {
+    console.warn('Owner ticket summary scan failed');
+  }
+  await announceTickets(db, token, flights, bookings, fetcher, now, left);
 }

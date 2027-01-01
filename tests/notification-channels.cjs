@@ -156,8 +156,8 @@ async function main() {
   assert.deepEqual(kinds('email_delivery'), ['registration', 'registration', 'ticket']);
   assert.deepEqual(
     kinds('telegram_delivery'),
-    ['registration', 'purchase'],
-    'another passenger gets nothing, the owner hears of the ticket',
+    ['registration'],
+    'another passenger gets nothing, the owner gets no individual purchase message',
   );
 
   // Letters: language of the passenger, escaped name, the refused key keeps the queue.

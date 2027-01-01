@@ -37,6 +37,6 @@
   "gallery": "7f2d15df5b9d5d2fd4a54c0cbd617807f02cce1d242c5f98b824ce2f154acacd",
   "reviewedChange": {
     "date": "2027-01-01",
-    "scope": "#633: compact booking key prices, standard secondary flight switch, concise draft seat description"
+    "scope": "#635: predeparture owner ticket summary; existing passenger receipts and preference preserved"
   }
 }

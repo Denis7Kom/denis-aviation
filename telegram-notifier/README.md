@@ -1,6 +1,6 @@
 # Telegram notifications for flight requests
 
-This is a separate scheduled Cloudflare Worker; the GitHub Pages site and Firestore security rules are not changed. Every five minutes it queries Firestore for applications after a persisted `(createdAt, document name)` cursor and sends one message with its details per application. It does not filter on request status. The same chat gets one message for every ticket that is bought (DA-FR-310). Every message is a photo from `assets/notices/` with words and one button (DA-FR-311).
+This is a separate scheduled Cloudflare Worker; the GitHub Pages site and Firestore security rules are not changed. Every five minutes it queries Firestore for applications after a persisted `(createdAt, document name)` cursor and sends one message with its details per application. It does not filter on request status. The same chat receives one ticket-count summary per flight during the 30-minute pre-departure window, including zero tickets, without passenger identities or seats (DA-FR-310); the owner’s existing email/push preference also applies. Passenger receipts remain immediate. Every message is a photo from `assets/notices/` with words and one button (DA-FR-311).
 
 ## Last observed deployment status
 
