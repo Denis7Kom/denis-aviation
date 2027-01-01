@@ -5,7 +5,7 @@ import { ownTickets, passengerName, ticketForFlight } from './recovery.js';
 import { notifyTicketChange, listenTicketChanges } from './own-flights.js';
 import { homeFlightId } from './home-action.js';
 import { formArc, formBars, formPlate } from './boarding-pass.js';
-import { createSeatMap, findSeat, seatFacts } from './seat-map.js';
+import { createSeatMap, findSeat, seatFacts, seatPlaceSummary } from './seat-map.js';
 import {
   dropTicket,
   loadMotion,
@@ -570,7 +570,7 @@ function renderDraft() {
   const type = field('aircraft');
   const mark = aircraftMark(itinerary.aircraft, text.hangar);
   if (type.innerHTML !== mark.outerHTML) type.replaceChildren(mark);
-  field('place').textContent = facts.place;
+  field('place').textContent = seatPlaceSummary(seat, locale());
   field('stub-cabin').textContent = facts.cabin;
   const price = fare?.skyclubPrice;
   const words = skyclubWords[locale()];

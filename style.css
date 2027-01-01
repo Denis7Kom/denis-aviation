@@ -6310,6 +6310,10 @@ body[data-page='resources'] .resources-page {
   gap: 6px;
   white-space: nowrap;
 }
+.seat-key-price {
+  color: rgb(var(--green-88));
+  font-weight: 600;
+}
 .seat-swatch[data-kind='exit'] {
   height: 8px;
   border-color: rgb(var(--orange-74));
@@ -9902,13 +9906,7 @@ form:not([hidden]) ~ .admin-no-gates {
   font-weight: 700;
 }
 .flight-switch {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
   margin-block: 4px 12px;
-  color: var(--blue);
-  text-decoration: underline;
-  text-underline-offset: 4px;
 }
 .flight-switch[hidden] {
   display: none;

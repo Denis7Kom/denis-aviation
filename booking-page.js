@@ -3109,6 +3109,22 @@ ${table}
       };
     });
   }
+  function seatPlaceSummary(seat2, locale2) {
+    const text = labels2[locale2];
+    const main = [
+      "exit",
+      "last",
+      "front",
+      "quiet",
+      "solo",
+      "pair",
+      "extraLegroom",
+      "window",
+      "aisle",
+      "standard"
+    ].find((id) => seat2.attributes.includes(id));
+    return main ? text.marks[main] ?? text[main] : "";
+  }
   function seatFacts(seat2, locale2, withPrice = true) {
     const text = labels2[locale2];
     const factor = withPrice ? fareFactor(seat2) : 1;
@@ -3208,7 +3224,9 @@ ${table}
       const amount = view ? "" : minutes ? Math.min(
         ...own.map((seat2) => skyclubSeatPrice(seat2, minutes, discount2, adminDiscount).sm)
       ) + " SM" : price([Math.min(...own.map(fareFactor))], locale2);
-      item.append(badge, node("span", "", [text.marks[id], amount].filter(Boolean).join(" ")));
+      const description = node("span", "", text.marks[id]);
+      if (amount) description.append(" — ", node("strong", "seat-key-price", amount));
+      item.append(badge, description);
       list.append(item);
     }
     return list;
@@ -4925,7 +4943,7 @@ ${table}
     const type = field2("aircraft");
     const mark = aircraftMark(itinerary.aircraft, text.hangar);
     if (type.innerHTML !== mark.outerHTML) type.replaceChildren(mark);
-    field2("place").textContent = facts.place;
+    field2("place").textContent = seatPlaceSummary(seat, locale());
     field2("stub-cabin").textContent = facts.cabin;
     const price2 = fare?.skyclubPrice;
     const words2 = skyclubWords[locale()];
