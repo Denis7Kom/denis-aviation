@@ -1,3 +1,4 @@
+import { CABIN_DETAIL_POLICY } from '../src/data/policy-version.js';
 import { resolveCabinLayout } from '../src/data/cabin-layouts.js';
 import { supportsRoute } from './fare.js';
 import { skyclubSeatPrice } from '../src/data/skyclub-economy.js';
@@ -338,6 +339,7 @@ async function exchangeTicket(tx, changes, flight, nextLayout, item, now, moved)
       reference,
       ...(ticket.shareCabin === true ? { shareCabin: true } : {}),
       ...(ticket.cabinInitials === true ? { cabinInitials: true } : {}),
+      ...(ticket.cabinPolicy === CABIN_DETAIL_POLICY ? { cabinPolicy: CABIN_DETAIL_POLICY } : {}),
     },
   };
 }

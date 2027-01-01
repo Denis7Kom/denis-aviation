@@ -1,5 +1,5 @@
 import { airportCity } from '../live-flight/city.js';
-import { EVENTS_URL, eventDays, upcomingEvents } from './calendar.js';
+import { EVENTS_URL, eventDays, eventTime, upcomingEvents } from './calendar.js';
 
 const FIRST = 8;
 const STEP = 12;
@@ -11,7 +11,6 @@ const copy = {
     failed: 'Календарь VATSIM сейчас не отвечает. Попробуйте позже.',
     empty: 'Ближайших событий нет.',
     now: 'Идёт сейчас',
-    until: 'до',
     more: 'Показать ещё',
     today: 'Сегодня',
   },
@@ -20,7 +19,6 @@ const copy = {
     failed: 'The VATSIM calendar does not answer now. Try again later.',
     empty: 'No events are coming.',
     now: 'On now',
-    until: 'until',
     more: 'Show more',
     today: 'Today',
   },
@@ -29,7 +27,6 @@ const copy = {
     failed: 'Il calendario VATSIM non risponde. Riprova più tardi.',
     empty: 'Nessun evento in arrivo.',
     now: 'In corso',
-    until: 'fino al',
     more: 'Mostra altri',
     today: 'Oggi',
   },
@@ -54,21 +51,7 @@ function element(tag, className, content) {
 
 function eventRow(event, now, locale, labels) {
   const row = element('li', 'event');
-  const hour = new Intl.DateTimeFormat(locale, {
-    hour: '2-digit',
-    minute: '2-digit',
-    hourCycle: 'h23',
-    timeZone: 'UTC',
-  });
-  const date = new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'short', timeZone: 'UTC' });
-  const long = event.end - event.start >= 86_400_000;
-  const time = element(
-    'span',
-    'event-time',
-    long
-      ? `${labels.until} ${date.format(event.end)}, ${hour.format(event.end)}`
-      : `${hour.format(event.start)}–${hour.format(event.end)}`,
-  );
+  const time = element('span', 'event-time', eventTime(event, now, locale));
   const link = element('a', 'event-name', event.name);
   link.href = event.link;
   link.target = '_blank';

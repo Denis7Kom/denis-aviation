@@ -41,7 +41,7 @@ Manual completion closes a flight and starts crediting immediately, including wh
 
 `GET /account/cabin?flight=<ticket-flight-id>` checks the signed-in passenger's current flight lock,
 ticket and occupied seat. It returns seat identifiers, the passenger's own seat and the names
-permitted for the scheme. After sales close, tickets bought under policy 2.12 show only initials. Earlier tickets keep their original sharing choice. Anonymous occupied seats stay visible.
+permitted for the scheme. The booking action displays the 2.13 notice in RU/EN/IT and records the explicit `cabinPolicy: "2.13"` marker on the newly issued ticket and private seat. After sales close, that marker permits the ticket display name on hover, focus or tap within the existing ticket-holder access gate. A 2.12 booking (including an old client) keeps only initials after cutoff; earlier opt-in/unnamed tickets retain their choice. Account policy acceptance alone never upgrades an earlier ticket. An aircraft replacement preserves the original marker, not the current policy. Hidden and anonymous occupied seats stay visible without identity.
 Cancelled and completed flights stop serving the scheme. Deploy the booking Worker before
 publishing the booking page that requests this route.
 

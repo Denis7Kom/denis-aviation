@@ -78,6 +78,7 @@
     LFMN: ["Ницца", "Nice"],
     LEMD: ["Мадрид", "Madrid"],
     LEBL: ["Барселона", "Barcelona"],
+    LEMG: ["Малага", "Málaga"],
     LPPT: ["Лиссабон", "Lisbon"],
     EDDF: ["Франкфурт", "Frankfurt"],
     EDDM: ["Мюнхен", "Munich"],
@@ -93,6 +94,7 @@
     OTHH: ["Доха", "Doha"],
     LLBG: ["Тель-Авив", "Tel Aviv"],
     HECA: ["Каир", "Cairo"],
+    GMMX: ["Марракеш", "Marrakech"],
     VTBS: ["Бангкок", "Bangkok"],
     WSSS: ["Сингапур", "Singapore"],
     VHHH: ["Гонконг", "Hong Kong"],
@@ -880,6 +882,7 @@
     Venice: "Venezia",
     Genoa: "Genova",
     Barcelona: "Barcellona",
+    Málaga: "Malaga",
     Gibraltar: "Gibilterra",
     "Mexico City": "Città del Messico",
     Nice: "Nizza",
@@ -934,7 +937,7 @@
   }
 
   // src/data/policy-version.js
-  var POLICY_VERSION = "2.12";
+  var POLICY_VERSION = "2.13";
 
   // src/data/replay-words.js
   var replayWords = {
@@ -2354,18 +2357,8 @@
   }
   function route(facts, box) {
     const { left, right, base, size, city: city2, arc, plane } = box;
-    return write(left, base, facts.departure, { size, color: colors.ink, bold: true }) + write(right, base, facts.arrival, { size, color: colors.ink, bold: true, end: true }) + write(left + 1, base + 26, facts.from.toUpperCase(), {
-      color: colors.blue,
-      spacing: 2,
-      width: city2
-    }) + write(right, base + 26, facts.to, {
-      size: 16,
-      color: colors.blue,
-      font: SERIF,
-      italic: true,
-      end: true,
-      width: city2
-    }) + `<path class="pass-arc" d="${arc}" fill="none" stroke="${colors.muted}" stroke-width="2" stroke-dasharray="4 7"/><g class="pass-fly" transform="translate(${plane})"><path class="pass-plane" d="${PLANE}" fill="${colors.blue}"/></g>`;
+    const cityStyle = { color: colors.blue, font: MONO, size: 13, spacing: 2, width: city2 };
+    return write(left, base, facts.departure, { size, color: colors.ink, bold: true }) + write(right, base, facts.arrival, { size, color: colors.ink, bold: true, end: true }) + write(left + 1, base + 26, facts.from.toUpperCase(), cityStyle) + write(right, base + 26, facts.to.toUpperCase(), { ...cityStyle, end: true }) + `<path class="pass-arc" d="${arc}" fill="none" stroke="${colors.muted}" stroke-width="2" stroke-dasharray="4 7"/><g class="pass-fly" transform="translate(${plane})"><path class="pass-plane" d="${PLANE}" fill="${colors.blue}"/></g>`;
   }
   function field(x, y, label2, value, width, accent, fact) {
     return write(x, y, label2, { color: colors.muted, spacing: 2, width }) + write(x, y + 22, value, { size: 16, color: accent ?? colors.ink, width, fact });

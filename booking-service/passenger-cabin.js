@@ -2,6 +2,7 @@ import { seatCollection } from './prebooking.js';
 import { isCurrentFlight } from './admin.js';
 import { AWAITING, MATCH_WINDOW } from './schedule.js';
 import { SILENCE_MS } from './tracker.js';
+import { CABIN_DETAIL_POLICY } from '../src/data/policy-version.js';
 import { initials } from '../src/data/passenger-initials.ts';
 
 const terminal = (flight) => ['completed', 'cancelled'].includes(flight?.status);
@@ -13,10 +14,14 @@ export function cabinSeats(seats, hidden, publicNames) {
     passengers: Object.fromEntries(
       seats
         .filter(
-          ({ name, uid, shareCabin, cabinInitials }) =>
+          ({ name, uid, shareCabin, cabinInitials, cabinPolicy }) =>
             name &&
+            uid &&
             !hiddenIds.has(uid) &&
-            (publicNames || (uid && (shareCabin === true || cabinInitials === true))),
+            (publicNames ||
+              shareCabin === true ||
+              cabinInitials === true ||
+              cabinPolicy === CABIN_DETAIL_POLICY),
         )
         .map(({ id, name, cabinInitials }) => [
           id,
