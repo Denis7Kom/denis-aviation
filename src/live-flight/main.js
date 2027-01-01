@@ -434,8 +434,13 @@ function renderManual(labels) {
 
 // The booking bundle publishes its account-scoped result. Only use the independent watcher
 // as a fallback if that bundle did not start or could not initialize.
-const ticketOwnership = watchOwnFlights(updatePurchased);
 let fallbackFlight = '';
+const ticketOwnership = watchOwnFlights(updatePurchased, () =>
+  fallbackFlight &&
+  (!bookingBlock.dataset.ticketStatus || bookingBlock.dataset.ticketStatus === 'unavailable')
+    ? [fallbackFlight]
+    : [],
+);
 function updatePurchased() {
   const data = bookingBlock.dataset;
   const id =

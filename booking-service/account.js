@@ -6,7 +6,7 @@ import { recorded } from './flight-track.js';
 import { withTransfers } from './connections.js';
 import { currentTicket, readBookingRows } from './prebooking.js';
 import { reportFailure } from './diagnostics.js';
-import { SCHEDULE_PATH } from './schedule.js';
+import { listed, SCHEDULE_PATH } from './schedule.js';
 import { CREDITS_PATH } from './tracker.js';
 import { ticketCourse } from './ticket-course.js';
 import { captureSkyMiles, flownEvidence } from './skyclub-booking.js';
@@ -147,6 +147,42 @@ const withCourse = (store, tickets, journeys, flights, now) => {
     }),
   );
 };
+
+export async function ticketOwnership(store, uid, requested) {
+  const root = `reservationUsers/${uid}`;
+  const [owner, schedule] = await store.getAll([root, SCHEDULE_PATH]);
+  if (owner?.removing) throw new Error('removing');
+
+  const requestedIds = new Set(requested);
+  const planned = listed(schedule);
+  const candidates = [
+    ...new Set([
+      ...requested,
+      ...planned.filter(({ flight }) => requestedIds.has(flight)).map(({ id }) => id),
+    ]),
+  ];
+  const owned = new Set();
+  // The ticket keeps its planned ID when the schedule links to a VATSIM flight.
+  for (let start = 0; start < candidates.length; start += 30) {
+    const tickets = await store.findDocuments(
+      root + '/tickets',
+      'id',
+      candidates.slice(start, start + 30),
+    );
+    for (const { id, reference, seat, status, scheduled } of tickets) {
+      if (
+        !referencePattern.test(reference ?? '') ||
+        typeof seat !== 'string' ||
+        status === 'cancelled'
+      )
+        continue;
+      if (requestedIds.has(id)) owned.add(id);
+      const observed = scheduled && planned.find((flight) => flight.id === id)?.flight;
+      if (requestedIds.has(observed)) owned.add(observed);
+    }
+  }
+  return { flightIds: requested.filter((id) => owned.has(id)) };
+}
 
 export async function accountData(store, uid, now = Date.now(), skyclub = false) {
   const root = `reservationUsers/${uid}`;

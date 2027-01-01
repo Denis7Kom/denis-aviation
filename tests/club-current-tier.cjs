@@ -81,7 +81,7 @@ assert.ok(
   });
   const body = source.slice(
     source.indexOf('function renderClub(wallet, legacy = false)'),
-    source.indexOf('function renderWallet('),
+    source.indexOf('var rankingSetting = root.querySelector('),
   );
   vm.runInContext(body + '\nglobalThis.render = renderClub;', ctx);
   for (locale of ['ru', 'en', 'it']) {

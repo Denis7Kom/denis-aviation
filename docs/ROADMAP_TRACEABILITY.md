@@ -225,6 +225,7 @@ Accessibility requirements DA-A11Y-01–10 and cases A11Y-01–10 extend DA-NFR-
 - #550: DA-FR-178/406, DA-NFR-003/004 → TCS-OWNED-04; policy 2.13 on new tickets only, `tests/booking.cjs`, `tests/prebooking.cjs`, and the cabin fixture in `scripts/browser-smoke.mjs`.
 
 - #488 follow-up: DA-FR-189/218/406 → TCS-OWNED-01–04. The current-flight action has one renderer, matching prefiled plan identity and account-scoped ticket ownership; no new recurring reads. The same action opens an owned ticket on demand. `tests/own-flights.cjs`, `tests/booking-block.cjs`, `scripts/browser-smoke.mjs`.
+- #588: DA-FR-406 → TCS-OWNED-02. Flight cards ask for ownership only for the displayed flight IDs. `tests/own-flights.cjs`, `tests/booking-recovery.cjs` and `tests/firestore-values.cjs` cover session isolation, aliases, cancellation, Firestore routing and the read count with a long ticket history.
 
 - #556: DA-FR-146/159 → TCS-PASS-01/02/03/06; matching uppercase monospace city labels on preview, issued wide/tall SVG and PDF source; `tests/boarding-pass.cjs`, `scripts/browser-smoke.mjs`, `tests/pwa.cjs`.
 

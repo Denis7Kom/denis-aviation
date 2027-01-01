@@ -57,7 +57,9 @@ let flights = null;
 let journeys = [];
 let failed = false;
 let near = false;
-const ownership = watchOwnFlights(render);
+const ownership = watchOwnFlights(render, () =>
+  (flights ?? []).filter(({ status }) => status !== 'cancelled').map(({ id }) => id),
+);
 let loading = false;
 
 function element(tag, className, content) {
@@ -172,11 +174,11 @@ function render() {
 async function load() {
   if (!near || loading || document.hidden) return;
   loading = true;
-  ownership.refresh();
   const fresh = await fetchTimetable(AbortSignal.timeout(15_000)).catch(() => null);
   loading = false;
   failed = !fresh;
   if (fresh) ({ flights, journeys } = fresh);
+  ownership.refresh();
   render();
   if (fresh) root.removeAttribute('data-await-flights');
 }

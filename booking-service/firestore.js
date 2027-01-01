@@ -139,19 +139,24 @@ export function firestore({ project, token, endpoint = 'https://firestore.google
       );
     },
     // Documents matching one of the values; optional deterministic document-name pagination.
-    async findDocuments(collectionId, field, values, page) {
-      const rows = await request(':runQuery', {
+    async findDocuments(collectionPath, field, values, page) {
+      const segments = collectionPath.split('/');
+      const collectionId = segments.pop();
+      const parent = segments.length ? '/' + segments.join('/') : '';
+      const rows = await request(parent + ':runQuery', {
         structuredQuery: {
           from: [{ collectionId }],
           where: { fieldFilter: { field: { fieldPath: field }, op: 'IN', value: value(values) } },
-          limit: page?.limit ?? 200,
+          limit: page?.limit ?? (parent ? undefined : 200),
           ...(page
             ? {
                 orderBy: [{ field: { fieldPath: '__name__' }, direction: 'ASCENDING' }],
                 ...(page.after
                   ? {
                       startAt: {
-                        values: [{ referenceValue: name + '/' + collectionId + '/' + page.after }],
+                        values: [
+                          { referenceValue: name + '/' + collectionPath + '/' + page.after },
+                        ],
                         before: false,
                       },
                     }

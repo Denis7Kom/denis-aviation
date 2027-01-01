@@ -49,7 +49,9 @@ const rows = root.querySelector('tbody');
 const note = root.querySelector('[data-departures-note]');
 let flights;
 let near = false;
-const ownership = watchOwnFlights(render);
+const ownership = watchOwnFlights(render, () =>
+  flights ? upcoming(flights, Date.now()).map(({ id }) => id) : [],
+);
 
 // Letters turn one after another; a screen reader gets the whole word.
 function flaps(text, start) {
@@ -132,9 +134,9 @@ function render() {
 
 async function load() {
   if (!near || document.hidden) return;
-  ownership.refresh();
   const fresh = await fetchSchedule(AbortSignal.timeout(15_000)).catch(() => null);
   flights = fresh ?? flights ?? null;
+  ownership.refresh();
   render();
 }
 

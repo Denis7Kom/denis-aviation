@@ -40,7 +40,7 @@ const scheme = find('scheme');
 const map = createSeatMap(find('map'), () => {}, { view: true });
 const picks = [...document.querySelectorAll('[data-aircraft]')];
 let near = false;
-const ownership = watchOwnFlights(renderFlights);
+const ownership = watchOwnFlights(renderFlights, () => shownFlights().map(({ id }) => id));
 let schedule; // undefined until the service answers, null when it does not
 
 const locale = () => {
@@ -80,13 +80,17 @@ function flightRow({ id, departsAt, departure, arrival, bookable }) {
   return row;
 }
 
-function renderFlights() {
+function shownFlights() {
   const { code } = chosen();
-  const labels = copy[locale()];
-  const flights = upcoming(
+  return upcoming(
     (schedule ?? []).filter(({ aircraft, status }) => aircraft === code && status === 'published'),
     Date.now(),
   ).slice(0, MOST);
+}
+
+function renderFlights() {
+  const labels = copy[locale()];
+  const flights = shownFlights();
   find('flights').replaceChildren(...flights.map(flightRow));
   const note = schedule === null ? labels.failed : schedule && !flights.length ? labels.none : '';
   find('note').textContent = note;
@@ -113,7 +117,11 @@ function render() {
 }
 
 scheme.addEventListener('toggle', renderCabin);
-for (const pick of picks) pick.addEventListener('click', render);
+for (const pick of picks)
+  pick.addEventListener('click', () => {
+    render();
+    refreshOwnership();
+  });
 document.addEventListener('aviation:language', render);
 const refreshOwnership = () => {
   if (near && !document.hidden) ownership.refresh();
@@ -126,8 +134,8 @@ new IntersectionObserver(
     if (!entries.some(({ isIntersecting }) => isIntersecting)) return;
     observer.disconnect();
     near = true;
-    ownership.refresh();
     schedule = await fetchSchedule(AbortSignal.timeout(15_000)).catch(() => null);
+    refreshOwnership();
     renderFlights();
   },
   { rootMargin: '400px' },
