@@ -59,6 +59,27 @@ function face() {
 }
 // The nearest ticket is read when a signed-in person reaches for the menu, not on every page.
 let ticketReady;
+let airportReady;
+// The directory is already present on routes which draw cities immediately. Elsewhere only a
+// signed-in menu request needs it, with the same content-revision key as the offline shell.
+function loadAirportPlaces() {
+  const revision = document.body.dataset.airportRevision;
+  if (globalThis.DA_AIRPORT_PLACES || !revision) return Promise.resolve();
+  airportReady ??= new Promise((resolve) => {
+    const script = document.createElement('script');
+    const finish = () => {
+      clearTimeout(timer);
+      resolve();
+    };
+    // The existing curated names and raw-code fallback remain available on a failed or slow load.
+    const timer = setTimeout(finish, 8000);
+    script.src = document.body.dataset.siteRoot + 'airport-place-labels.js?v=1&r=' + revision;
+    script.addEventListener('load', finish, { once: true });
+    script.addEventListener('error', finish, { once: true });
+    document.head.append(script);
+  });
+  return airportReady;
+}
 function loadTicket() {
   ticketReady ??= new Promise((resolve, reject) => {
     const script = document.createElement('script');
@@ -68,7 +89,7 @@ function loadTicket() {
     script.addEventListener('error', reject);
     document.head.append(script);
   });
-  return ticketReady;
+  return Promise.all([ticketReady, loadAirportPlaces()]);
 }
 async function askTicket() {
   if (!signedIn && !ticketReady) return;

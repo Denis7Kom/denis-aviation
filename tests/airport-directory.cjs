@@ -32,12 +32,24 @@ const vm = require('node:vm');
   for (const code of Object.keys(data)) assert(airportCity(code, 'ru'), code);
   const { publicPageFiles, requestPath } = await import('../src/pages/routes.mjs');
   const keys = new Set();
+  const eager = new Set([
+    'index.html',
+    'flights/index.html',
+    'fleet/index.html',
+    'destinations/index.html',
+    'account/index.html',
+    'admin/index.html',
+  ]);
   for (const page of [...publicPageFiles, requestPath]) {
     const html = fs.readFileSync(page, 'utf8');
     const matches = [...html.matchAll(/airport-place-labels\.js\?v=1&r=[a-f0-9]+/g)];
-    assert.equal(matches.length, 1, page + ': one directory script');
-    assert(matches[0].index < html.indexOf('page-shell.js?'), page + ': loads before consumers');
-    keys.add(matches[0][0]);
+    assert.equal(matches.length, eager.has(page) ? 1 : 0, page + ': only immediate consumers');
+    const revision = html.match(/data-airport-revision="([a-f0-9]{16})"/)[1];
+    keys.add('airport-place-labels.js?v=1&r=' + revision);
+    if (matches.length) {
+      assert(matches[0].index < html.indexOf('page-shell.js?'), page + ': loads before consumers');
+      assert.equal(matches[0][0], 'airport-place-labels.js?v=1&r=' + revision);
+    }
   }
   assert.equal(keys.size, 1, 'one shared URL');
   for (const file of [

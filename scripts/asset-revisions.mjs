@@ -45,7 +45,10 @@ export function stampAssets(html, { revisions, runtime }) {
       (original, root, file) =>
         revisions[file] ? `${root}${file}?r=${revisions[file]}"` : original,
     )
-    .replace(/(data-site-root="[^"]+")/, `$1 data-runtime-revision="${runtime}"`);
+    .replace(
+      /(data-site-root="[^"]+")/,
+      `$1 data-runtime-revision="${runtime}" data-airport-revision="${revisions['airport-place-labels.js']}"`,
+    );
 }
 
 // Keep the app identity and manifest URL stable; only content-revised icon URLs change.
