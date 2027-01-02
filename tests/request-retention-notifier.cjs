@@ -15,6 +15,14 @@ const { generateKeyPairSync } = require('node:crypto');
   const { NOTIFIER } = await import('../src/account/notifier.js');
   const token = 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee';
   const time = '2027-01-02T00:00:00.012345Z';
+  const expectedAck = { version: 1, token, claimUpdateTime: time };
+  const onlyRead = (url, opts) => {
+    assert.ok(
+      !url.endsWith(':commit') && (!opts?.method || opts.method === 'GET'),
+      'notifier control transport must remain read-only',
+    );
+  };
+  const binding = (acknowledge) => ({ acknowledge });
   const fields = (data) =>
     Object.fromEntries(
       Object.entries(data).map(([k, v]) => [
@@ -112,7 +120,13 @@ const { generateKeyPairSync } = require('node:crypto');
     const tasks = [];
     await worker.scheduled(
       {},
-      { DB: f.db, REQUEST_RETENTION_NOTIFIER: flag },
+      {
+        DB: f.db,
+        REQUEST_RETENTION_NOTIFIER: flag,
+        RETENTION_ACK: binding(() => {
+          throw Error('disabled RPC');
+        }),
+      },
       { waitUntil: (p) => tasks.push(p) },
     );
     await Promise.all(tasks);
@@ -153,21 +167,19 @@ const { generateKeyPairSync } = require('node:crypto');
     commits = 0,
     acked = false;
   const fetcher = async (url, options) => {
-    if (url.endsWith(':commit')) {
-      commits++;
-      const write = JSON.parse(options.body).writes[0];
-      assert.deepEqual(write.currentDocument, { updateTime: time });
-      assert.deepEqual(write.updateMask, { fieldPaths: ['notifierAck'] });
-      assert.equal(write.updateTransforms[0].fieldPath, 'notifierAck.at');
-      assert.equal(write.update.fields.notifierAck.mapValue.fields.token.stringValue, token);
-      acked = true;
-      throw Error('lost response after commit');
-    }
+    onlyRead(url, options);
     reads++;
     assert.match(url, /requestRetention\/current\?/);
     return Response.json(control(acked));
   };
-  ctx = await beginRetention(f.db);
+  const lostAck = binding(async (input) => {
+    commits++;
+    assert.deepEqual(input, expectedAck);
+    assert.equal(f.retention().acked, 2, 'D1 drain proof before RPC');
+    acked = true;
+    throw Error('lost response after commit');
+  });
+  ctx = await beginRetention(f.db, undefined, lostAck);
   await ctx.prepare(1, 'oauth', fetcher);
   assert.equal(ctx.allowed, true);
   assert.deepEqual(ctx.ids, ['claimed']);
@@ -191,19 +203,19 @@ const { generateKeyPairSync } = require('node:crypto');
   await ctx.finish(false);
   assert.equal(commits, 0);
   assert.deepEqual(await status(), { reason: 'lane-failed' });
-  ctx = await beginRetention(f.db);
+  ctx = await beginRetention(f.db, undefined, lostAck);
   await ctx.prepare(1, 'oauth', fetcher);
   await ctx.finish(true);
   assert.equal(commits, 1);
   assert.equal(f.retention().acked, 2);
-  ctx = await beginRetention(f.db);
+  ctx = await beginRetention(f.db, undefined, lostAck);
   await ctx.prepare(1, 'oauth', fetcher);
   await ctx.finish(true);
   assert.equal(commits, 1, 'confirmed remote ack must not be sent twice');
   assert.equal(f.retention().acked, 1);
   assert.equal(reads, 3);
   assert.deepEqual(await status(), { reason: 'acknowledged' });
-  ctx = await beginRetention(f.db);
+  ctx = await beginRetention(f.db, undefined, lostAck);
   await ctx.prepare(1, 'oauth', fetcher);
   await ctx.finish(true);
   assert.equal(reads, 3, 'no idle extra Firestore read after acknowledgement');
@@ -213,21 +225,74 @@ const { generateKeyPairSync } = require('node:crypto');
   assert.equal(reads, 3, 'version gap blocked without query');
   f.sqlite.close();
 
+  // Missing capability, error or ambiguous/malformed response must leave the
+  // durable local-drain marker. Only the exact affirmative result may move to 1.
+  for (const result of [
+    undefined,
+    null,
+    false,
+    true,
+    {},
+    { confirmed: false },
+    { confirmed: 'true' },
+    { confirmed: true, extra: true },
+    'throw',
+    'missing',
+  ]) {
+    f = await fixture();
+    let rpcCalls = 0;
+    const ack =
+      result === 'missing'
+        ? undefined
+        : binding(async (input) => {
+            rpcCalls++;
+            assert.deepEqual(input, expectedAck);
+            assert.equal(f.retention().acked, 2);
+            if (result === 'throw') throw Error('binding unavailable');
+            return result;
+          });
+    const reader = async (url, opts) => {
+      onlyRead(url, opts);
+      return Response.json(control());
+    };
+    ctx = await beginRetention(f.db, undefined, ack);
+    await ctx.prepare(1, 'oauth', reader);
+    await ctx.finish(true);
+    assert.equal(f.retention().acked, 2);
+    assert.deepEqual(await status(), { reason: 'ack-pending' });
+    assert.equal(rpcCalls, result === 'missing' ? 0 : 1);
+    ctx = await beginRetention(
+      f.db,
+      undefined,
+      binding(async (input) => {
+        assert.deepEqual(input, expectedAck);
+        return { confirmed: true };
+      }),
+    );
+    await ctx.prepare(1, 'oauth', reader);
+    await ctx.finish(true);
+    assert.equal(f.retention().acked, 1);
+    f.sqlite.close();
+  }
+
   // If the remote ACK commits but the final local confirmation fails, durable
   // locally-drained state survives retirement or the next consecutive version.
   for (const advance of [false, true]) {
     f = await fixture();
     let remoteWrites = 0,
       remoteAcked = false;
-    const complete = async (url) => {
-      if (url.endsWith(':commit')) {
-        remoteWrites++;
-        remoteAcked = true;
-        return Response.json({ writeResults: [{}], commitTime: time });
-      }
+    const complete = async (url, opts) => {
+      onlyRead(url, opts);
       return Response.json(control(remoteAcked));
     };
-    ctx = await beginRetention(f.db);
+    const completeAck = binding(async (input) => {
+      assert.deepEqual(input, expectedAck);
+      assert.equal(f.retention().acked, 2);
+      remoteWrites++;
+      remoteAcked = true;
+      return { confirmed: true };
+    });
+    ctx = await beginRetention(f.db, undefined, completeAck);
     f.sqlite.exec(
       "CREATE TRIGGER lose_confirmation BEFORE UPDATE OF acked ON request_retention_state WHEN NEW.acked=1 BEGIN SELECT RAISE(ABORT,'lost local confirmation'); END;",
     );
@@ -255,15 +320,21 @@ const { generateKeyPairSync } = require('node:crypto');
       next.fields.version.integerValue = '2';
       next.fields.token.stringValue = 'cccccccc-bbbb-cccc-dddd-eeeeeeeeeeee';
       next.fields.entries.arrayValue.values[0].mapValue.fields.id.stringValue = 'next';
-      ctx = await beginRetention(f.db);
+      const nextAck = binding(async (input) => {
+        assert.deepEqual(input, {
+          ...expectedAck,
+          version: 2,
+          token: next.fields.token.stringValue,
+        });
+        remoteWrites++;
+        return { confirmed: true };
+      });
+      ctx = await beginRetention(f.db, undefined, nextAck);
       await ctx.prepare(
         2,
         'oauth',
-        async (url) => {
-          if (url.endsWith(':commit')) {
-            remoteWrites++;
-            return Response.json({ writeResults: [{}], commitTime: time });
-          }
+        async (url, opts) => {
+          onlyRead(url, opts);
           return Response.json(next);
         },
         1,
@@ -320,15 +391,17 @@ const { generateKeyPairSync } = require('node:crypto');
   }
   let pages = 0,
     pageAcks = 0;
-  const pagedFetch = async (url) => {
-    if (url.endsWith(':commit')) {
-      pageAcks++;
-      return Response.json({ writeResults: [{}], commitTime: time });
-    }
+  const pagedFetch = async (url, opts) => {
+    onlyRead(url, opts);
     pages++;
     return Response.json(control());
   };
-  ctx = await beginRetention(f.db);
+  const pagedAck = binding(async (input) => {
+    assert.deepEqual(input, expectedAck);
+    pageAcks++;
+    return { confirmed: true };
+  });
+  ctx = await beginRetention(f.db, undefined, pagedAck);
   await ctx.prepare(1, 'oauth', pagedFetch);
   await ctx.finish(true);
   assert.equal(pageAcks, 0);
@@ -341,7 +414,7 @@ const { generateKeyPairSync } = require('node:crypto');
         .length,
       4,
     );
-  ctx = await beginRetention(f.db);
+  ctx = await beginRetention(f.db, undefined, pagedAck);
   await ctx.prepare(1, 'oauth', pagedFetch);
   await ctx.finish(true);
   assert.equal(pageAcks, 1);
@@ -380,6 +453,18 @@ const { generateKeyPairSync } = require('node:crypto');
     TELEGRAM_BOT_TOKEN: 'test-token',
     BREVO_API_KEY: 'synthetic',
     MAIL_SENDER: 'sender@example.invalid',
+    RETENTION_ACK: binding(async (input) => {
+      assert.deepEqual(input, expectedAck);
+      assert.equal(remoteAck, false);
+      assert.equal(
+        sent.filter((item) => item === 'email').length,
+        3,
+        'no early ACK before queued email settles',
+      );
+      assert.equal(f.retention().acked, 2, 'durable drain proof before RPC');
+      remoteAck = true;
+      return { confirmed: true };
+    }),
   };
   const doc = (id, claimed = false) => ({
     document: {
@@ -404,16 +489,7 @@ const { generateKeyPairSync } = require('node:crypto');
       return Response.json({ access_token: 'synthetic' });
     if (target.hostname === 'firestore.googleapis.com') {
       asked.push(path);
-      if (path.endsWith(':commit')) {
-        assert.equal(remoteAck, false);
-        assert.equal(
-          sent.filter((item) => item === 'email').length,
-          3,
-          'no early ack before queued emails settle',
-        );
-        remoteAck = true;
-        return Response.json({ writeResults: [{}], commitTime: time });
-      }
+      assert.ok(!path.endsWith(':commit'), 'never write Firestore using notifier identity');
       if (path.endsWith('/bookingSettings/current'))
         return Response.json({
           fields: fields({
@@ -549,7 +625,7 @@ const { generateKeyPairSync } = require('node:crypto');
   await stranded.finish(false);
   f.sqlite.close();
   console.log(
-    'PASS: retention notifier durable barrier, actual D1 SQL rollback and scoped purge, uncertain ack replay, unknown and contended state, four-lane drain, stale page and unrelated notices',
+    'PASS: retention notifier durable barrier, actual D1 SQL rollback and scoped purge, named ACK binding/strict positive reply, uncertain replay, unknown and contended state, four-lane drain, stale page and unrelated notices',
   );
 })().catch((error) => {
   console.error(error);
