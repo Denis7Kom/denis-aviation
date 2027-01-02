@@ -1959,10 +1959,10 @@
       on: (await notifier(user2, "/topic/sale", { action: on ? "on" : "off" })).enabled
     })
   };
-  function row(node4, channel2, session) {
-    const state = node4.querySelector("[data-channel-state]");
-    const button2 = node4.querySelector("button");
-    const test = node4.querySelector("[data-channel-test]");
+  function row(node5, channel2, session) {
+    const state = node5.querySelector("[data-channel-state]");
+    const button2 = node5.querySelector("button");
+    const test = node5.querySelector("[data-channel-test]");
     let current = null;
     let turn = 0;
     function draw2() {
@@ -2030,21 +2030,21 @@
       down: "Impossibile caricare l’impostazione."
     }
   };
-  function ownerPurchaseNotices(node4, { api: api2, language: language2 }) {
-    if (!node4) return { setOwner() {
+  function ownerPurchaseNotices(node5, { api: api2, language: language2 }) {
+    if (!node5) return { setOwner() {
     }, reset() {
     }, draw() {
     }, refresh() {
     } };
-    const button2 = node4.querySelector("button");
-    const status2 = node4.querySelector("[data-owner-purchase-status]");
+    const button2 = node5.querySelector("button");
+    const status2 = node5.querySelector("[data-owner-purchase-status]");
     let owner = false;
     let value = null;
     let busy = false;
     let message = "";
     let generation2 = 0;
     function draw2() {
-      node4.hidden = !owner;
+      node5.hidden = !owner;
       button2.disabled = !owner || busy || value === null;
       button2.setAttribute("aria-checked", String(value === true));
       status2.textContent = message ? (labels2[language2()] ?? labels2.ru)[message] : "";
@@ -2119,11 +2119,11 @@
     }
   };
   var POLL_MS = 3e3;
-  function telegramChannel(node4, session) {
-    const line2 = node4.querySelector("[data-channel-state]");
-    const hint = node4.querySelector("[data-channel-hint]");
-    const button2 = node4.querySelector("button");
-    const open = node4.querySelector("[data-telegram-open]");
+  function telegramChannel(node5, session) {
+    const line2 = node5.querySelector("[data-channel-state]");
+    const hint = node5.querySelector("[data-channel-hint]");
+    const button2 = node5.querySelector("button");
+    const open = node5.querySelector("[data-telegram-open]");
     let linked = false;
     let label2 = "";
     let expiresAt = 0;
@@ -3691,9 +3691,9 @@ ${table}
       const [seconds, latitude, east, altitude, speed, phase] = text.split(",").map(Number);
       let longitude = east / 1e3;
       if (before) longitude += Math.round((before.longitude - longitude) / 360) * 360;
-      const point = { seconds, latitude: latitude / 1e3, longitude, altitude, speed };
-      if (before) distance += milesBetween([before.latitude, before.longitude], point);
-      before = { ...point, phase: PHASES[phase] ?? "unknown", distance };
+      const point2 = { seconds, latitude: latitude / 1e3, longitude, altitude, speed };
+      if (before) distance += milesBetween([before.latitude, before.longitude], point2);
+      before = { ...point2, phase: PHASES[phase] ?? "unknown", distance };
       return before;
     });
     return { ...flight, track, seconds: before.seconds };
@@ -3724,13 +3724,13 @@ ${table}
   function direction({ track }, { index }) {
     const elsewhere = (a, b) => a.latitude !== b.latitude || a.longitude !== b.longitude;
     const here = track[index];
-    const next = track.slice(index + 1).find((point) => elsewhere(point, here));
+    const next = track.slice(index + 1).find((point2) => elsewhere(point2, here));
     if (next) return [here, next];
-    const last = track.slice(0, index).findLast((point) => elsewhere(point, here));
+    const last = track.slice(0, index).findLast((point2) => elsewhere(point2, here));
     return last ? [last, here] : null;
   }
   function events({ track, seconds }) {
-    const first2 = (test, from = 0) => track.findIndex((point, index) => index >= from && test(point));
+    const first2 = (test, from = 0) => track.findIndex((point2, index) => index >= from && test(point2));
     const airborne = ({ phase }) => AIRBORNE.includes(phase);
     const takeoff = first2(airborne);
     const cruise = first2(({ phase }) => phase === "cruise");
@@ -3753,15 +3753,15 @@ ${table}
   var NS = "http://www.w3.org/2000/svg";
   var PLANE2 = "M0-13 2.3-8V-3L13 4V6.5L2.3 3.5 1.7 9 5 11.5V13L0 11.8-5 13V11.5L-1.7 9-2.3 3.5-13 6.5V4L-2.3-3V-8Z";
   function draw(parent, name, attributes = {}) {
-    const node4 = document.createElementNS(NS, name);
-    for (const [key, value] of Object.entries(attributes)) node4.setAttribute(key, value);
-    parent.append(node4);
-    return node4;
+    const node5 = document.createElementNS(NS, name);
+    for (const [key, value] of Object.entries(attributes)) node5.setAttribute(key, value);
+    parent.append(node5);
+    return node5;
   }
   var line = (points) => points.map(([x, y], index) => `${index ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`).join("");
   function projection(track, width, height) {
     const range = (name) => {
-      const values2 = track.map((point) => point[name]);
+      const values2 = track.map((point2) => point2[name]);
       return [Math.min(...values2), Math.max(...values2)];
     };
     const [west, east] = range("longitude");
@@ -3819,17 +3819,17 @@ ${table}
       text.textContent = name;
     }
     const plane = draw(svg, "path", { class: "replay-plane", d: PLANE2 });
-    let angle = 0;
+    let angle2 = 0;
     return (now) => {
       const [x, y] = project(now);
       const way = direction(flight, now);
       if (way) {
         const [[fromX, fromY], [toX, toY]] = way.map(project);
-        angle = Math.atan2(toX - fromX, fromY - toY) * 180 / Math.PI;
+        angle2 = Math.atan2(toX - fromX, fromY - toY) * 180 / Math.PI;
       }
       plane.setAttribute(
         "transform",
-        `translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${angle.toFixed(1)})`
+        `translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${angle2.toFixed(1)})`
       );
       const parts = known.filter(({ first: first2 }) => first2 <= now.index);
       const done = parts.map(({ first: first2, way: way2 }) => way2.slice(0, now.index - first2 + 1));
@@ -3841,9 +3841,9 @@ ${table}
     svg.replaceChildren();
     svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
     const top = Math.max(...track.map(({ altitude }) => altitude), 1e3);
-    const place2 = (point) => [
-      point.seconds / Math.max(seconds, 1) * width,
-      height - 2 - Math.max(point.altitude, 0) / top * (height - 12)
+    const place2 = (point2) => [
+      point2.seconds / Math.max(seconds, 1) * width,
+      height - 2 - Math.max(point2.altitude, 0) / top * (height - 12)
     ];
     const d = line(track.map(place2));
     draw(svg, "path", { class: "replay-air", d: `${d}L${width} ${height}L0 ${height}Z` });
@@ -3882,16 +3882,16 @@ ${table}
     return library2;
   }
   function element(tag, className, text = "") {
-    const node4 = document.createElement(tag);
-    node4.className = className;
-    node4.textContent = text;
-    return node4;
+    const node5 = document.createElement(tag);
+    node5.className = className;
+    node5.textContent = text;
+    return node5;
   }
   function button(className, text, action) {
-    const node4 = element("button", className, text);
-    node4.type = "button";
-    node4.addEventListener("click", action);
-    return node4;
+    const node5 = element("button", className, text);
+    node5.type = "button";
+    node5.addEventListener("click", action);
+    return node5;
   }
   function createReplay(load, language2) {
     const dialog = element("dialog", "replay");
@@ -4187,6 +4187,98 @@ ${table}
     return 360 - (start2 + end) / 400 * 360;
   }
 
+  // src/account/daily-wheel.js
+  var NS2 = "http://www.w3.org/2000/svg";
+  var CENTER = 180;
+  var RADIUS = 176;
+  var LABEL_RADIUS = 145;
+  var angle = (unit) => unit / 200 * 2 * Math.PI;
+  var point = (r, a) => [CENTER + Math.sin(a) * r, CENTER - Math.cos(a) * r];
+  var coordinate = (n) => Number(n.toFixed(7));
+  function dailyWedgeGeometry({ start: start2, end }) {
+    const first2 = point(RADIUS, angle(start2)).map(coordinate);
+    const last = point(RADIUS, angle(end)).map(coordinate);
+    const [x, y] = point(LABEL_RADIUS, angle((start2 + end) / 2)).map(coordinate);
+    return {
+      path: `M ${CENTER} ${CENTER} L ${first2.join(" ")} A ${RADIUS} ${RADIUS} 0 ${end - start2 > 100 ? 1 : 0} 1 ${last.join(" ")} Z`,
+      x,
+      y,
+      rotation: (start2 + end) / 400 * 360,
+      // At 1% the gold wedge is intentionally too narrow for a legible 500 label;
+      // the existing jackpot banner and accessible reward list name it instead.
+      label: end - start2 >= 7
+    };
+  }
+  var node3 = (tag, attributes = {}) => {
+    const element2 = document.createElementNS(NS2, tag);
+    for (const [name, value] of Object.entries(attributes)) element2.setAttribute(name, String(value));
+    return element2;
+  };
+  var instance = 0;
+  function renderDailyWheel(rotor) {
+    const prefix = "daily-wedge-" + ++instance + "-";
+    const svg = node3("svg", {
+      class: "daily-wheel-graphic",
+      viewBox: "0 0 360 360",
+      "aria-hidden": "true",
+      focusable: "false"
+    });
+    const definitions = node3("defs");
+    for (const { sm } of dailyRewards) {
+      const gradient = node3("radialGradient", {
+        id: prefix + sm,
+        class: "daily-color-" + sm,
+        gradientUnits: "userSpaceOnUse",
+        cx: CENTER,
+        cy: CENTER,
+        r: RADIUS
+      });
+      for (const [offset, shade] of [
+        ["0%", "deep"],
+        ["68%", "base"],
+        ["100%", "light"]
+      ])
+        gradient.append(node3("stop", { offset, "data-daily-shade": shade }));
+      definitions.append(gradient);
+    }
+    svg.append(definitions);
+    const wedges = node3("g", { class: "daily-wedges" });
+    const labels7 = node3("g", { class: "daily-sector-labels" });
+    for (const [index, sector] of dailySectors.entries()) {
+      const { path, x, y, rotation, label: label2 } = dailyWedgeGeometry(sector);
+      wedges.append(
+        node3("path", {
+          d: path,
+          fill: "url(#" + prefix + sector.sm + ")",
+          "data-daily-sector": index,
+          "data-sm": sector.sm
+        })
+      );
+      if (label2) {
+        const text = node3("text", {
+          x,
+          y,
+          transform: `rotate(${rotation} ${x} ${y})`,
+          "data-daily-label": index
+        });
+        text.textContent = String(sector.sm);
+        labels7.append(text);
+      }
+    }
+    svg.append(
+      wedges,
+      node3("circle", {
+        class: "daily-wheel-inner-rim",
+        cx: CENTER,
+        cy: CENTER,
+        r: RADIUS - 1,
+        fill: "none"
+      }),
+      labels7
+    );
+    rotor.replaceChildren(svg);
+  }
+
   // src/account/daily-spin.js
   var copy = {
     ru: {
@@ -4259,20 +4351,10 @@ ${table}
     const cards = dialog.querySelector("[data-spin-rewards]");
     const close = dialog.querySelector("[data-spin-close]");
     const rotor = wheel.querySelector(".daily-rotor");
-    const labels7 = dailySectors.map(({ sm, start: start2, end, color }) => {
-      const mid = (start2 + end) / 400 * 2 * Math.PI;
-      const label2 = make("span", "daily-sector-label", end - start2 >= 7 ? String(sm) : "");
-      label2.style.left = `${50 + Math.sin(mid) * 42}%`;
-      label2.style.top = `${50 - Math.cos(mid) * 42}%`;
-      label2.style.transform = `translate(-50%, -50%) rotate(${mid}rad)`;
-      rotor.append(label2);
-      return `rgb(var(--${color})) ${start2 / 2}% ${end / 2}%`;
-    });
-    rotor.style.background = `conic-gradient(${labels7.join(", ")})`;
-    for (const { sm, color } of dailyRewards) {
-      const card = make("div", "daily-reward-card");
+    renderDailyWheel(rotor);
+    for (const { sm } of dailyRewards) {
+      const card = make("div", "daily-reward-card daily-color-" + sm);
       card.dataset.sm = String(sm);
-      card.style.setProperty("--reward", `rgb(var(--${color}))`);
       card.append(make("strong", "", String(sm)), make("span", "", "SM"));
       cards.append(card);
     }
@@ -4807,7 +4889,7 @@ ${table}
     status.dataset.drawn = drawn;
     status.dataset.code = key;
     if (key === "loading") {
-      const words2 = node3("span", t(key));
+      const words2 = node4("span", t(key));
       words2.className = "sr-only";
       status.replaceChildren(words2, waitingLines());
     } else status.textContent = key ? t(key) : "";
@@ -4820,7 +4902,7 @@ ${table}
     }
     renderNearest();
   }
-  var node3 = (tag, value = "") => {
+  var node4 = (tag, value = "") => {
     const element2 = document.createElement(tag);
     element2.textContent = value;
     return element2;
@@ -4875,8 +4957,8 @@ ${table}
         path.setAttribute("class", "account-land");
         path.setAttribute(
           "d",
-          ring.map((point, index) => {
-            const [x, y] = project(point);
+          ring.map((point2, index) => {
+            const [x, y] = project(point2);
             return `${index ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`;
           }).join("") + "Z"
         );
@@ -4893,7 +4975,7 @@ ${table}
       title.textContent = `${airport.code}${airport.country ? ` · ${airport.country}` : ""}`;
       pin.append(title);
       svg.append(pin);
-      list.append(node3("li", title.textContent));
+      list.append(node4("li", title.textContent));
     }
     holder.append(svg);
   }
@@ -4911,26 +4993,26 @@ ${table}
     if (!lastData) {
       const code = status.dataset.code;
       if (code === "loading") return nearest.append(flightLoader(t(code), t("loadingDetail")));
-      const line2 = node3("p", code && code !== "auth" ? t(code) : "");
+      const line2 = node4("p", code && code !== "auth" ? t(code) : "");
       line2.dataset.tone = status.dataset.tone;
       nearest.append(line2);
       return;
     }
     const ticket = nearestTicket(lastData.tickets, lastData.journeys, Date.now());
     if (!ticket) {
-      const link = node3("a", t("toSchedule"));
+      const link = node4("a", t("toSchedule"));
       link.className = "button";
       link.href = "../flights/#schedule";
-      nearest.append(node3("strong", t("noFlight")), link);
+      nearest.append(node4("strong", t("noFlight")), link);
       return;
     }
-    const open = node3("button", t("openPass"));
+    const open = node4("button", t("openPass"));
     open.type = "button";
     open.className = "button primary";
     open.dataset.ticketReference = ticket.reference;
     nearest.append(
-      node3("strong", [ticket.departure, ticket.arrival].map(city).join(" → ")),
-      node3(
+      node4("strong", [ticket.departure, ticket.arrival].map(city).join(" → ")),
+      node4(
         "p",
         [
           ticket.callsign,
@@ -5087,13 +5169,13 @@ ${table}
         "recalculation"
       ].includes(entry.category) || !Number.isSafeInteger(entry.delta) || !entry.delta)
         continue;
-      const item = node3("li");
-      const amount = node3(
+      const item = node4("li");
+      const amount = node4(
         "strong",
         `${entry.delta > 0 ? "+" : "−"}${new Intl.NumberFormat(locale).format(Math.abs(entry.delta))} SM`
       );
       amount.className = entry.delta > 0 ? "account-sm-credit" : "account-sm-debit";
-      item.append(node3("span", words2[entry.category]), amount);
+      item.append(node4("span", words2[entry.category]), amount);
       list.append(item);
     }
     if (!history || !list.children.length || history.partial) {
@@ -5123,9 +5205,9 @@ ${table}
       sessionStorage.setItem("skyclub-award:" + user.uid, award.id);
     } catch {
     }
-    const controls = node3("div");
+    const controls = node4("div");
     controls.className = "skyclub-account-controls";
-    const notice = node3("p");
+    const notice = node4("p");
     notice.setAttribute("role", "status");
     controls.append(notice);
     member.append(controls);
@@ -5182,11 +5264,11 @@ ${table}
       [t("countries"), String(data.summary.countries)],
       [t("longest"), `${hours(data.summary.longestFlightMs)} ${t("hour")}`]
     ]) {
-      const tile = node3("div");
-      const amount = node3("dd", value);
+      const tile = node4("div");
+      const amount = node4("dd", value);
       if (data.skyclub && title === skyclubWords[language()].available)
         amount.setAttribute("data-daily-balance", "");
-      tile.append(node3("dt", title), amount);
+      tile.append(node4("dt", title), amount);
       statistics.append(tile);
     }
     const visited = data.summary.airports.length > 0;
@@ -5197,10 +5279,10 @@ ${table}
     const history = root.querySelector("[data-account-journeys]");
     history.replaceChildren();
     for (const journey of data.journeys) {
-      const item = node3("li");
-      item.append(node3("strong", `${journey.departure} → ${journey.arrival}`));
+      const item = node4("li");
+      item.append(node4("strong", `${journey.departure} → ${journey.arrival}`));
       item.append(
-        node3(
+        node4(
           "span",
           `${date(journey.blockOnAt)} · ${hours(journey.durationMs)} ${t("hour")} · ${t(journey.status)}`
         )
@@ -5211,7 +5293,7 @@ ${table}
     const tickets = root.querySelector("[data-account-tickets]");
     tickets.replaceChildren();
     if (!data.tickets.length) {
-      const none = node3("li", t("noTickets"));
+      const none = node4("li", t("noTickets"));
       none.className = "cabinet-none";
       tickets.append(none);
     }
@@ -5219,36 +5301,36 @@ ${table}
     for (const ticket of groups.flat()) {
       const journey = data.journeys.find((item2) => item2.reference === ticket.reference);
       const route2 = `${ticket.departure} → ${ticket.arrival}`;
-      const item = node3("li");
-      const line2 = node3("div");
+      const item = node4("li");
+      const line2 = node4("div");
       const next = data.tickets.find(({ replaces }) => replaces === ticket.reference);
       const state = ticketState(ticket, { journey, next, language: language() });
-      line2.append(node3("strong", route2), node3("span", state.facts));
+      line2.append(node4("strong", route2), node4("span", state.facts));
       if (ticket.transfer) {
         const { airport, minutes } = ticket.transfer;
         const time = flightTime(minutes * 6e4, language());
-        line2.append(node3("small", `${t("transfer")}: ${placeName(airport, language())}, ${time}`));
+        line2.append(node4("small", `${t("transfer")}: ${placeName(airport, language())}, ${time}`));
       }
-      const chip = node3("span");
+      const chip = node4("span");
       chip.className = "chip ticket-chip";
       chip.dataset.tone = state.tone;
       chip.append(sign(state.sign), state.label);
-      const meaning = node3("p", state.line);
+      const meaning = node4("p", state.line);
       meaning.className = "ticket-line";
       if (ticket.replacedBy) item.dataset.replaced = "";
-      const open = node3("button", t("openTicket"));
+      const open = node4("button", t("openTicket"));
       open.type = "button";
       open.className = "button";
       open.setAttribute("aria-label", `${t("openTicket")}: ${route2}, ${ticket.seat}`);
       open.dataset.ticketReference = ticket.reference;
       item.append(line2, chip, meaning);
       if (journey?.replay) {
-        const again = node3("button", replayWords[language()].replay);
+        const again = node4("button", replayWords[language()].replay);
         again.type = "button";
         again.className = "button";
         again.setAttribute("aria-label", `${again.textContent}: ${route2}`);
         again.addEventListener("click", () => replay.open({ id: journey.flight, title: route2 }));
-        const buttons = node3("div");
+        const buttons = node4("div");
         buttons.className = "row-buttons";
         buttons.append(again, open);
         item.append(buttons);
@@ -5262,16 +5344,16 @@ ${table}
     if (ticketActions) ticketActions.hidden = true;
     if (!ticket?.skyclubPrice || ticket.status === "cancelled" || !ticket.skyclubCanChange) return;
     if (!ticketActions) {
-      ticketActions = node3("section");
+      ticketActions = node4("section");
       ticketActions.className = "skyclub-card";
       ticketNode.after(ticketActions);
     }
     ticketActions.hidden = false;
     const words2 = skyclubWords[language()];
-    const note = node3("p", words2.refund);
+    const note = node4("p", words2.refund);
     note.setAttribute("role", "status");
     const button2 = (text, run, variant = "") => {
-      const element2 = node3("button", text);
+      const element2 = node4("button", text);
       element2.type = "button";
       element2.className = "button " + variant;
       element2.addEventListener("click", run);
@@ -5315,26 +5397,26 @@ ${table}
       (event2) => busy(event2.currentTarget, async () => {
         const cabin2 = await api("/account/cabin?flight=" + encodeURIComponent(ticket.id));
         if (id !== generation || opened !== ticket.reference) return;
-        const select = node3("select");
-        const label2 = node3("label", words2.seat);
-        const placeholder = node3("option", words2.seat);
+        const select = node4("select");
+        const label2 = node4("label", words2.seat);
+        const placeholder = node4("option", words2.seat);
         placeholder.value = "";
         select.append(placeholder);
         const layout = resolveCabinLayout(ticket.aircraft, ticket);
         const taken = new Set(cabin2.taken);
         for (const section of layout.sections) {
-          const group = node3("optgroup");
+          const group = node4("optgroup");
           for (const seat of section.rows.flatMap(({ blocks }) => blocks.flat())) {
             if (taken.has(seat.id)) continue;
             const facts = seatFacts(seat, language(), false);
             group.label = facts.cabin;
-            const option = node3("option", `${seat.id} · ${facts.place}`);
+            const option = node4("option", `${seat.id} · ${facts.place}`);
             option.value = seat.id;
             group.append(option);
           }
           if (group.children.length) select.append(group);
         }
-        const confirmation = node3("div");
+        const confirmation = node4("div");
         let revision = 0;
         select.addEventListener("change", async () => {
           const requested = ++revision;
@@ -5365,7 +5447,7 @@ ${table}
               }),
               "primary"
             );
-            confirmation.append(node3("p", `${words2.difference} ${quote.differenceSm} SM`), confirm);
+            confirmation.append(node4("p", `${words2.difference} ${quote.differenceSm} SM`), confirm);
           } catch (error) {
             if (requested === revision) announce(error);
           }
@@ -5393,7 +5475,7 @@ ${table}
         "primary"
       );
       ticketActions.prepend(
-        node3(
+        node4(
           "p",
           `${words2.seat} ${ticket.seat} · ${words2.refunded} ${ticket.skyclubOffer.refundedSm} SM`
         ),

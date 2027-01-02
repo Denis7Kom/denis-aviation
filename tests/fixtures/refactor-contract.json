@@ -29,12 +29,14 @@
     "f29fad3576a87b99cdd9177f24938d34fa9aee45d32f884fa19631007dba2a51",
     "ffae6ebc5aaca7be066dae7edf2239f9c9c6e0e520a3c9cb8da94611868ef704"
   ],
-  "static": { "index.html": "1eabefcf92b54276be26846f915dbd9f85ea8847a6517f6d5e4da0a9559f0d3a" },
+  "static": {
+    "index.html": "526343aa7ed6db9f48e50a5ddce7839cf08666f690cfd7b55a7a8bfe6d4f132a"
+  },
   "renderer": "38165420c2fbe4d528c8cc7fbae25052aa62a150f1b1343b003b2bb79975c7e7",
-  "stylesheet": "72c0ef14cb1e6104abf4e2d76122dfb1aa26a18b363552796e48d4885211fb4e",
+  "stylesheet": "8211100e9cb4bb2595f9f15857d85317ba6b6963b1aa1baa0d860e4169a57856",
   "gallery": "7f2d15df5b9d5d2fd4a54c0cbd617807f02cce1d242c5f98b824ce2f154acacd",
   "reviewedChange": {
     "date": "2027-01-02",
-    "scope": "#758: route-specific airport directory, exact lazy revision and generated Home markup"
+    "scope": "#773: daily reward vector graphics/visual-only CSS and generated stylesheet revision"
   }
 }
