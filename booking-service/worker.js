@@ -690,7 +690,7 @@ async function changeSkyClubSeat(store, uid, input, now, redemption) {
   });
 }
 
-async function connectFirestore(env, observeRead) {
+export async function connectFirestore(env, observeRead) {
   if (!/^[a-z][a-z0-9-]{4,29}$/.test(env.FIREBASE_PROJECT ?? ''))
     throw new ProviderError('configuration');
   if (!env.BOOKING_SERVICE_EMAIL || !env.BOOKING_SERVICE_PRIVATE_KEY)
