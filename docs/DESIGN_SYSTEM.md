@@ -67,7 +67,7 @@ Body text is 15 px. No text is below 10 px (DA-FR-174), and `--text-min` raises 
 - Touch targets: 44 px for main actions, never below 24 px.
 - Radius: 99 px for pills, about 20 px for cards, 12 to 17 px for controls.
 - Spacing has no variables yet: sizes are written in the rules. This is known debt, not a rule to copy.
-- Widths in use: 380, 650, 760 and 950 px; below 951 px the main menu is a bar at the bottom. New rules use these widths.
+- Widths in use: 380, 650, 760 and 950 px; below 951 px the main menu is a bar at the bottom. The bottom bar has a narrow exception at 390 px (#746): min-content tracks share space according to full translated labels, with a 4 px gap and 44 px minimum targets; at 340 px and below the Italian cabinet name can wrap to two aligned lines. Desktop and larger widths retain the existing arrangement.
 - `touch.css` holds what depends on the finger, not on the width.
 
 ## Layers
