@@ -173,8 +173,11 @@ export async function assertBookingTransactions(environment, project, host) {
   const saved = await admin({ action: 'save', ...planned, aircraft: 'A321' });
   assert.equal(saved.status, 200);
   const { id } = saved.data.flights[0];
-  const empty = await call('/availability?flight=' + id);
+  const legacy = await call('/availability?flight=' + id);
+  assert.equal(legacy.data.events, undefined);
+  const empty = await call('/availability?flight=' + id + '&events=1');
   assert.equal(empty.data.events.mode, 'scheduled');
+  assert.equal((await call('/availability?flight=' + id)).data.events, undefined);
   const publicDoc = doc(environment.unauthenticatedContext().firestore(), publicCabinPath(id));
   assert.deepEqual((await getDoc(publicDoc)).data().occupied, []);
   let unsubscribe = () => {};

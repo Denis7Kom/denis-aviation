@@ -17,6 +17,12 @@ const { bookingWorld } = require('./helpers/booking-world.cjs');
   };
   const writes = [],
     reads = [];
+  const apiReads = [];
+  const get = w.store.get;
+  w.store.get = async (path) => {
+    apiReads.push(path);
+    return get(path);
+  };
   w.store.beforeCommit = (batch) => {
     assert.equal(new Set(batch.map(({ path }) => path)).size, batch.length);
     writes.push(...batch);
@@ -58,7 +64,7 @@ const { bookingWorld } = require('./helpers/booking-world.cjs');
   const read = () => w.store.get(path);
   const availability = async (id = flight.id) => {
     w.now += 3100;
-    const result = await w.call('/availability?flight=' + id);
+    const result = await w.call('/availability?flight=' + id + '&events=1');
     assert.equal(result.status, 200, JSON.stringify(result));
     return result.data;
   };
@@ -68,6 +74,44 @@ const { bookingWorld } = require('./helpers/booking-world.cjs');
   assert.equal(await w.store.get('reservationFlights/' + flight.id), null);
   assert.equal((await availability()).events, undefined);
   assert.equal((await action('enable')).data.ready, true);
+  // Compare exact ordinary GET inventory with publication enabled and disabled.
+  // Cache modes must be independent in both directions, including old tabs polling.
+  const legacyQuery = '/availability?flight=' + flight.id;
+  const beforeLegacy = apiReads.length;
+  assert.equal((await w.call(legacyQuery)).data.events, undefined);
+  const legacyReads = apiReads.slice(beforeLegacy);
+  assert.ok(legacyReads.length > 0);
+  assert.ok(
+    !legacyReads.some(
+      (path) => path.startsWith('bookingPublic') || path.startsWith('cabinOccupancy/'),
+    ),
+  );
+  w.env.CABIN_OCCUPANCY_PUBLIC = 'false';
+  w.now += 3100;
+  const beforeDisabled = apiReads.length;
+  assert.equal((await w.call(legacyQuery)).data.events, undefined);
+  assert.deepEqual(apiReads.slice(beforeDisabled), legacyReads);
+  w.env.CABIN_OCCUPANCY_PUBLIC = 'true';
+  const beforeOptIn = apiReads.length;
+  assert.equal((await w.call(legacyQuery + '&events=1')).data.events.token, empty.token);
+  assert.deepEqual(
+    apiReads
+      .slice(beforeOptIn)
+      .filter((path) => path.startsWith('bookingPublic') || path.startsWith('cabinOccupancy/')),
+    [PUBLIC_STATE, publicCabinPath(flight.id), occupancyPath(flight.id)],
+  );
+  assert.equal((await w.call(legacyQuery)).data.events, undefined);
+  w.now += 3100;
+  assert.equal((await w.call(legacyQuery + '&events=1')).data.events.token, empty.token);
+  assert.equal((await w.call(legacyQuery + '&events=2')).data.events, undefined);
+  assert.equal((await w.call(legacyQuery)).data.events, undefined);
+  const beforeUnspecified = apiReads.length;
+  assert.equal((await w.call('/availability?events=1')).data.events, undefined);
+  assert.ok(
+    !apiReads
+      .slice(beforeUnspecified)
+      .some((path) => path.startsWith('bookingPublic') || path.startsWith('cabinOccupancy/')),
+  );
   assert.equal((await availability()).events.token, empty.token);
   assert.equal((await availability(old.id)).events, undefined);
   assert.deepEqual((await action('backfill', { flight: old.id })).data, { ready: true, count: 0 });

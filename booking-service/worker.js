@@ -673,10 +673,13 @@ export function bookingApi({
       if (request.method === 'GET' && pathname === '/availability') {
         if (wanted && !uuid.test(wanted)) throw new BookingError('invalid', 400);
         for (const [id, { at }] of availability) if (now() - at >= 3000) availability.delete(id);
-        const cacheKey = publication ? wanted + ':' + publication.epoch : wanted;
+        // Legacy callers still poll every 15 seconds. Only a versioned opt-in for
+        // an explicit canonical flight may incur the extra readiness/parity reads.
+        const negotiate = publication && wanted && searchParams.get('events') === '1';
+        const cacheKey = negotiate ? 'events:1:' + publication.epoch + ':' + wanted : wanted;
         if (availability.has(cacheKey)) return response(availability.get(cacheKey).value);
         const store = await connectStore();
-        const control = publication ? await store.get(PUBLIC_STATE).catch(() => null) : null;
+        const control = negotiate ? await store.get(PUBLIC_STATE).catch(() => null) : null;
         const scheduleRead = store.get(SCHEDULE_PATH);
         const [live, schedule, ready] = await Promise.all([
           store.get(currentPath),
@@ -688,6 +691,7 @@ export function bookingApi({
         const { itinerary } = sale;
         const flightPath = 'reservationFlights/' + itinerary.id;
         const canNegotiate =
+          negotiate &&
           sale.estimated &&
           live?.id !== itinerary.id &&
           planOf(live, flights)?.id !== itinerary.id &&
