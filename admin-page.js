@@ -4478,6 +4478,10 @@
   var DISPATCH = "https://dispatch.simbrief.com/options/custom";
   var text = {
     ru: {
+      idle: "Выберите рейс для подготовки.",
+      empty: "Пока нет рейсов для подготовки.",
+      unknownFlights: "Выберите рейс в разделе «Мои рейсы».",
+      choose: "Выберите рейс",
       ...{ ready: "Готово", notReady: "Не готово", unknown: "Нет данных" },
       checks: {
         time: "Время вылета как в расписании",
@@ -4502,6 +4506,10 @@
       ...{ limit: "предел", nm: "морских миль", kgs: "кг", lbs: "фунтов" }
     },
     en: {
+      idle: "Choose a flight to prepare.",
+      empty: "There are no flights to prepare.",
+      unknownFlights: "Choose a flight in My flights.",
+      choose: "Choose a flight",
       ...{ ready: "Ready", notReady: "Not ready", unknown: "No data" },
       checks: {
         time: "Departure time as in the schedule",
@@ -4526,6 +4534,10 @@
       ...{ limit: "limit", nm: "nm", kgs: "kg", lbs: "lb" }
     },
     it: {
+      idle: "Scegli un volo da preparare.",
+      empty: "Non ci sono voli da preparare.",
+      unknownFlights: "Scegli un volo in I miei voli.",
+      choose: "Scegli un volo",
       ...{ ready: "Pronto", notReady: "Non pronto", unknown: "Nessun dato" },
       checks: {
         time: "Ora di partenza come nell’orario",
@@ -4585,6 +4597,11 @@
     let flightId = "";
     let data = null;
     let opener = null;
+    let flights = null;
+    let request = 0;
+    const picker = find2("picker");
+    const selection = find2("selection");
+    const choose = find2("choose");
     const moment2 = (value) => new Intl.DateTimeFormat(language(), {
       ...{ dateStyle: "medium", timeStyle: "short", hourCycle: "h23", timeZone: "UTC" }
     }).format(value) + " UTC";
@@ -4630,7 +4647,33 @@
         ([name, value]) => element("div", "", element("dt", "", labels3.facts[name]), element("dd", "", value))
       );
     }
+    const eligible = ({ status: status3 }) => ["draft", "scheduled", "published"].includes(status3);
+    function renderIdle() {
+      const labels3 = text[language()];
+      const chosen = selection.value;
+      const rows = flights?.filter(eligible) ?? [];
+      rows.sort((a, b) => a.departsAt - b.departsAt);
+      selection.replaceChildren(
+        new Option(labels3.choose, ""),
+        ...rows.map(
+          (flight) => new Option(
+            [
+              flight.departure + " → " + flight.arrival,
+              moment2(flight.departsAt),
+              aircraftName(flight.aircraft)
+            ].join(" · "),
+            flight.id
+          )
+        )
+      );
+      selection.value = rows.some(({ id }) => id === chosen) ? chosen : "";
+      choose.disabled = !selection.value;
+      picker.hidden = !rows.length;
+      find2("hint").textContent = flights === null ? labels3.unknownFlights : rows.length ? labels3.idle : labels3.empty;
+      find2("idle").hidden = Boolean(flightId);
+    }
     function render() {
+      renderIdle();
       if (!data) return;
       const labels3 = text[language()];
       const { flight } = data;
@@ -4659,6 +4702,9 @@
     }
     async function run(payload, done2) {
       const id = flightId;
+      if (!id) return;
+      const operation = ++request;
+      const current = () => id === flightId && operation === request;
       card.inert = true;
       note(status2, "loading");
       try {
@@ -4666,28 +4712,47 @@
           "/admin/briefing" + (payload ? "" : "?flight=" + id),
           payload && { ...payload, id }
         );
-        if (id !== flightId) return;
+        if (!current()) return;
         show(loaded);
         note(status2, done2 || (loaded.pilot && !loaded.plan ? "briefingNoPlan" : ""));
       } catch (error) {
-        if (id !== flightId) return;
+        if (!current()) return;
         const code = errors[error.message] ?? (payload ? "saveFailed" : "partDown");
         note(status2, code, error.details);
       } finally {
-        if (id === flightId) card.inert = false;
+        if (current()) card.inert = false;
       }
     }
     function close() {
+      request++;
       flightId = "";
       data = null;
-      card.hidden = true;
+      opener = null;
+      for (const node2 of [form, tools2, body, plan2]) node2.hidden = true;
+      form.reset();
+      find2("flight").textContent = "";
+      find2("checks").replaceChildren();
+      find2("facts").replaceChildren();
+      find2("create").removeAttribute("href");
+      find2("pdf").removeAttribute("href");
+      note(status2, "");
       card.inert = false;
+      selection.value = "";
+      renderIdle();
     }
     find2("close").addEventListener("click", () => {
+      const previous = opener;
       close();
       back();
-      const button3 = opener?.isConnected ? opener : document.querySelector("[data-schedule-add]");
-      button3.focus();
+      const button3 = previous?.isConnected ? previous : document.querySelector("[data-schedule-add]");
+      button3?.focus();
+    });
+    selection.addEventListener("change", () => {
+      choose.disabled = !selection.value;
+    });
+    picker.addEventListener("submit", (event) => {
+      event.preventDefault();
+      if (selection.value && !choose.disabled) open2(selection.value);
     });
     find2("take").addEventListener("click", () => run({ action: "plan" }, "saved"));
     find2("change").addEventListener("click", () => {
@@ -4699,20 +4764,31 @@
       event.preventDefault();
       run({ action: "pilot", pilot: form.elements.pilot.value });
     });
+    async function open2(id, button3) {
+      close();
+      flightId = id;
+      opener = button3;
+      renderIdle();
+      card.scrollIntoView({ block: "start" });
+      const operation = request + 1;
+      await run(null);
+      if (id === flightId && operation === request)
+        card.querySelector("h2").focus({ preventScroll: true });
+    }
     return {
       render,
       close,
-      async open(id, button3) {
-        flightId = id;
-        opener = button3;
-        data = null;
-        for (const node2 of [form, tools2, body]) node2.hidden = true;
-        find2("flight").textContent = "";
-        card.hidden = false;
-        card.scrollIntoView({ block: "start" });
-        await run(null);
-        if (id === flightId) card.querySelector("h2").focus({ preventScroll: true });
-      }
+      reset() {
+        flights = null;
+        close();
+      },
+      setFlights(list) {
+        flights = Array.isArray(list) ? list : null;
+        if (flightId && flights && !flights.some((flight) => flight.id === flightId && eligible(flight)))
+          close();
+        else renderIdle();
+      },
+      open: open2
     };
   }
 
@@ -10254,6 +10330,7 @@
       },
       changed(flights) {
         panel.setFlights(flights);
+        briefing.setFlights(flights);
         gates?.setFlights(flights);
       }
     }
@@ -10350,6 +10427,7 @@
   panel.onSelect(selectPanel);
   function selectPanel(name) {
     if (!owner || !adminReady) return;
+    if (name !== "briefing") briefing.close();
     if (name === "monitoring" && !rights) {
       if (!monitoringActive) {
         monitoringActive = true;
@@ -10611,6 +10689,7 @@
     generation += 1;
     owner = null;
     schedule.resetPlanner();
+    briefing.reset();
     adminReady = standardLoaded = monitoringActive = false;
     monitoring.reset();
     manualSm = false;
@@ -10628,6 +10707,7 @@
     account = user;
     owner = rights = null;
     schedule.resetPlanner();
+    briefing.reset();
     adminReady = standardLoaded = monitoringActive = false;
     monitoring.reset();
     manualSm = false;
@@ -10675,7 +10755,6 @@
     replay.close();
     routeFinder.wait();
     vote.wait();
-    briefing.close();
     checklist.wait();
     adminReady = true;
     selectPanel(tools.dataset.shown);

@@ -78,6 +78,7 @@ const schedule = createSchedule(
     },
     changed(flights) {
       panel.setFlights(flights);
+      briefing.setFlights(flights);
       gates?.setFlights(flights);
     },
   },
@@ -176,6 +177,7 @@ panel.onSelect(selectPanel);
 
 function selectPanel(name) {
   if (!owner || !adminReady) return;
+  if (name !== 'briefing') briefing.close();
   if (name === 'monitoring' && !rights) {
     if (!monitoringActive) {
       monitoringActive = true;
@@ -477,6 +479,7 @@ function deny() {
   generation += 1;
   owner = null;
   schedule.resetPlanner();
+  briefing.reset();
   adminReady = standardLoaded = monitoringActive = false;
   monitoring.reset();
   manualSm = false;
@@ -495,6 +498,7 @@ async function open(user) {
   account = user;
   owner = rights = null;
   schedule.resetPlanner();
+  briefing.reset();
   adminReady = standardLoaded = monitoringActive = false;
   monitoring.reset();
   manualSm = false;
@@ -542,7 +546,6 @@ async function open(user) {
   replay.close();
   routeFinder.wait();
   vote.wait();
-  briefing.close();
   checklist.wait();
   adminReady = true;
   selectPanel(tools.dataset.shown);

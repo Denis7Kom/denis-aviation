@@ -592,25 +592,42 @@
         </form>
         <p data-vote-status role="status"></p>
       </article>
-      <p
-        class="admin-hint"
-        data-briefing-hint
-        data-en="Choose a flight in “My flights” and press “Prepare”."
-        data-it="Scegli un volo in «I miei voli» e premi «Prepara»."
-      >
-        Выберите рейс в разделе «Мои рейсы» и нажмите «Подготовка».
-      </p>
-      <article class="live-flight-card" id="admin-briefing" hidden>
+      <article class="live-flight-card" id="admin-briefing">
         <div class="admin-title">
           <h2 tabindex="-1" data-en="Flight preparation" data-it="Preparazione del volo">
             Подготовка к рейсу
           </h2>
-          <button class="button" type="button" data-briefing-close data-en="Close" data-it="Chiudi">
-            Закрыть
+          <button
+            class="button"
+            type="button"
+            data-briefing-close
+            data-en="My flights"
+            data-it="I miei voli"
+          >
+            Мои рейсы
           </button>
         </div>
+        <section data-briefing-idle>
+          <p data-briefing-hint role="status">Выберите рейс для подготовки.</p>
+          <form class="plan-form" data-briefing-picker hidden>
+            <label>
+              <span data-en="Flight" data-it="Volo">Рейс</span>
+              <select data-briefing-selection></select>
+            </label>
+            <button
+              type="submit"
+              class="button primary"
+              data-briefing-choose
+              disabled
+              data-en="Prepare"
+              data-it="Prepara"
+            >
+              Подготовка
+            </button>
+          </form>
+        </section>
         <p data-briefing-flight></p>
-        <form data-briefing-form novalidate autocomplete="off">
+        <form data-briefing-form hidden novalidate autocomplete="off">
           <label
             ><span data-en="SimBrief Pilot ID or username" data-it="Pilot ID o nome utente SimBrief"
               >Pilot ID или имя пользователя в SimBrief</span
@@ -1662,4 +1679,4 @@
     </div>
   </div>
 </dialog>
-<script defer src="../airport-place-labels.js?v=1&r=844712c1e2483063"></script><script defer src="../page-shell.js?v=565&r=029053a42a5854fc"></script><script defer src="../glass.js?v=506&r=b205bea4638d2e4e"></script><script defer src="../site-guide.js?v=505&r=16219074dfe0ac98"></script><script defer src="../earth-data.js?v=67&r=2e9d18073c434dea"></script><script defer src="../admin-page.js?v=578&r=3e54c1dac2bdd55d"></script><script defer src="../pwa.js?v=67&r=a20ce9e8fe63ac9f"></script><script type="module" src="../request-status.js?v=565&r=466ad54ce62c5631"></script></body></html>
+<script defer src="../airport-place-labels.js?v=1&r=844712c1e2483063"></script><script defer src="../page-shell.js?v=565&r=029053a42a5854fc"></script><script defer src="../glass.js?v=506&r=b205bea4638d2e4e"></script><script defer src="../site-guide.js?v=505&r=16219074dfe0ac98"></script><script defer src="../earth-data.js?v=67&r=2e9d18073c434dea"></script><script defer src="../admin-page.js?v=578&r=89bb3a63bff88306"></script><script defer src="../pwa.js?v=67&r=a20ce9e8fe63ac9f"></script><script type="module" src="../request-status.js?v=565&r=466ad54ce62c5631"></script></body></html>

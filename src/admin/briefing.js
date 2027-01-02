@@ -5,6 +5,10 @@ import { language, note } from './copy.js';
 const DISPATCH = 'https://dispatch.simbrief.com/options/custom';
 const text = {
   ru: {
+    idle: 'Выберите рейс для подготовки.',
+    empty: 'Пока нет рейсов для подготовки.',
+    unknownFlights: 'Выберите рейс в разделе «Мои рейсы».',
+    choose: 'Выберите рейс',
     ...{ ready: 'Готово', notReady: 'Не готово', unknown: 'Нет данных' },
     checks: {
       time: 'Время вылета как в расписании',
@@ -29,6 +33,10 @@ const text = {
     ...{ limit: 'предел', nm: 'морских миль', kgs: 'кг', lbs: 'фунтов' },
   },
   en: {
+    idle: 'Choose a flight to prepare.',
+    empty: 'There are no flights to prepare.',
+    unknownFlights: 'Choose a flight in My flights.',
+    choose: 'Choose a flight',
     ...{ ready: 'Ready', notReady: 'Not ready', unknown: 'No data' },
     checks: {
       time: 'Departure time as in the schedule',
@@ -53,6 +61,10 @@ const text = {
     ...{ limit: 'limit', nm: 'nm', kgs: 'kg', lbs: 'lb' },
   },
   it: {
+    idle: 'Scegli un volo da preparare.',
+    empty: 'Non ci sono voli da preparare.',
+    unknownFlights: 'Scegli un volo in I miei voli.',
+    choose: 'Scegli un volo',
     ...{ ready: 'Pronto', notReady: 'Non pronto', unknown: 'Nessun dato' },
     checks: {
       time: 'Ora di partenza come nell’orario',
@@ -117,6 +129,11 @@ export function createBriefing(card, api, back) {
   let flightId = '';
   let data = null;
   let opener = null;
+  let flights = null;
+  let request = 0;
+  const picker = find('picker');
+  const selection = find('selection');
+  const choose = find('choose');
 
   const moment = (value) =>
     new Intl.DateTimeFormat(language(), {
@@ -171,7 +188,37 @@ export function createBriefing(card, api, back) {
       );
   }
 
+  const eligible = ({ status }) => ['draft', 'scheduled', 'published'].includes(status);
+
+  function renderIdle() {
+    const labels = text[language()];
+    const chosen = selection.value;
+    const rows = flights?.filter(eligible) ?? [];
+    rows.sort((a, b) => a.departsAt - b.departsAt);
+    selection.replaceChildren(
+      new Option(labels.choose, ''),
+      ...rows.map(
+        (flight) =>
+          new Option(
+            [
+              flight.departure + ' → ' + flight.arrival,
+              moment(flight.departsAt),
+              aircraftName(flight.aircraft),
+            ].join(' · '),
+            flight.id,
+          ),
+      ),
+    );
+    selection.value = rows.some(({ id }) => id === chosen) ? chosen : '';
+    choose.disabled = !selection.value;
+    picker.hidden = !rows.length;
+    find('hint').textContent =
+      flights === null ? labels.unknownFlights : rows.length ? labels.idle : labels.empty;
+    find('idle').hidden = Boolean(flightId);
+  }
+
   function render() {
+    renderIdle();
     if (!data) return;
     const labels = text[language()];
     const { flight } = data;
@@ -204,6 +251,9 @@ export function createBriefing(card, api, back) {
 
   async function run(payload, done) {
     const id = flightId;
+    if (!id) return;
+    const operation = ++request;
+    const current = () => id === flightId && operation === request;
     card.inert = true;
     note(status, 'loading');
     try {
@@ -211,31 +261,50 @@ export function createBriefing(card, api, back) {
         '/admin/briefing' + (payload ? '' : '?flight=' + id),
         payload && { ...payload, id },
       );
-      if (id !== flightId) return;
+      if (!current()) return;
       show(loaded);
       note(status, done || (loaded.pilot && !loaded.plan ? 'briefingNoPlan' : ''));
     } catch (error) {
-      if (id !== flightId) return;
+      if (!current()) return;
       const code = errors[error.message] ?? (payload ? 'saveFailed' : 'partDown');
       note(status, code, error.details);
     } finally {
-      if (id === flightId) card.inert = false;
+      if (current()) card.inert = false;
     }
   }
 
   function close() {
+    request++;
     flightId = '';
     data = null;
-    card.hidden = true;
+    opener = null;
+    for (const node of [form, tools, body, plan]) node.hidden = true;
+    form.reset();
+    find('flight').textContent = '';
+    find('checks').replaceChildren();
+    find('facts').replaceChildren();
+    find('create').removeAttribute('href');
+    find('pdf').removeAttribute('href');
+    note(status, '');
     card.inert = false;
+    selection.value = '';
+    renderIdle();
   }
 
   find('close').addEventListener('click', () => {
+    const previous = opener;
     close();
     back();
     // The list may have been drawn again since the press.
-    const button = opener?.isConnected ? opener : document.querySelector('[data-schedule-add]');
-    button.focus();
+    const button = previous?.isConnected ? previous : document.querySelector('[data-schedule-add]');
+    button?.focus();
+  });
+  selection.addEventListener('change', () => {
+    choose.disabled = !selection.value;
+  });
+  picker.addEventListener('submit', (event) => {
+    event.preventDefault();
+    if (selection.value && !choose.disabled) open(selection.value);
   });
   find('take').addEventListener('click', () => run({ action: 'plan' }, 'saved'));
   find('change').addEventListener('click', () => {
@@ -248,19 +317,35 @@ export function createBriefing(card, api, back) {
     run({ action: 'pilot', pilot: form.elements.pilot.value });
   });
 
+  async function open(id, button) {
+    close();
+    flightId = id;
+    opener = button;
+    renderIdle();
+    card.scrollIntoView({ block: 'start' });
+    const operation = request + 1;
+    await run(null);
+    if (id === flightId && operation === request)
+      card.querySelector('h2').focus({ preventScroll: true });
+  }
+
   return {
     render,
     close,
-    async open(id, button) {
-      flightId = id;
-      opener = button;
-      data = null;
-      for (const node of [form, tools, body]) node.hidden = true;
-      find('flight').textContent = '';
-      card.hidden = false;
-      card.scrollIntoView({ block: 'start' });
-      await run(null);
-      if (id === flightId) card.querySelector('h2').focus({ preventScroll: true });
+    reset() {
+      flights = null;
+      close();
     },
+    setFlights(list) {
+      flights = Array.isArray(list) ? list : null;
+      if (
+        flightId &&
+        flights &&
+        !flights.some((flight) => flight.id === flightId && eligible(flight))
+      )
+        close();
+      else renderIdle();
+    },
+    open,
   };
 }
