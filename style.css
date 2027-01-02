@@ -9319,6 +9319,82 @@ form:not([hidden]) ~ .admin-no-gates {
 }
 
 /* The owner's flight planner in «Админка» and the public schedule (DA-FR-183, 184). */
+/* Owner-only on-demand templates and pre-publication preview. */
+.planner-templates,
+.planner-preview {
+  min-width: 0;
+  margin-block: 12px;
+  padding: 14px;
+  border: 1px solid rgb(var(--plum-22));
+  border-radius: 12px;
+}
+.planner-template-controls,
+.planner-template,
+.planner-preview-facts > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  align-items: end;
+}
+.planner-template-controls label {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+.planner-template-controls input {
+  display: block;
+  width: 100%;
+}
+.planner-template-list {
+  list-style: none;
+  padding: 0;
+}
+.planner-template {
+  align-items: center;
+  justify-content: space-between;
+  padding-block: 10px;
+  border-top: 1px solid rgb(var(--plum-22));
+  overflow-wrap: anywhere;
+}
+.planner-template p,
+.planner-preview p {
+  margin-block: 5px;
+}
+.planner-preview-facts {
+  display: grid;
+  gap: 6px;
+  margin-block: 0 12px;
+}
+.planner-preview-facts > div {
+  align-items: baseline;
+}
+.planner-preview-facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.planner-preview-scroll {
+  overflow-x: auto;
+  max-width: 100%;
+}
+.planner-preview-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+.planner-preview-table :is(th, td) {
+  padding: 7px;
+  white-space: nowrap;
+  border-bottom: 1px solid rgb(var(--plum-22));
+}
+.planner-warning {
+  color: rgb(var(--blue-74b));
+}
+@media (max-width: 600px) {
+  .planner-template-controls > .button,
+  .planner-template .admin-buttons > .button {
+    flex: 1 1 auto;
+  }
+}
+
 .plans {
   display: grid;
   gap: 12px;
