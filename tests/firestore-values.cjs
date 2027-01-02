@@ -54,6 +54,7 @@ const assert = require('node:assert/strict');
     assert.deepEqual(sent[0], {
       update: { name: base + 'flightRequests/r1', fields: { status: { stringValue: 'review' } } },
       ...{ updateMask: { fieldPaths: ['status'] }, currentDocument: { exists: true } },
+      updateTransforms: [{ fieldPath: 'statusChangedAt', setToServerValue: 'REQUEST_TIME' }],
     });
     assert.equal((await openRequests(store)).requests[0].createdAt, '2027-01-08T09:00:00Z');
     assert.equal(queries[0].query.limit, 200);

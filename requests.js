@@ -876,11 +876,18 @@ function journalStatus(transaction, ref, before, after) {
   });
   requestEvent(transaction, eventId, 'status', ref.id, { before, after });
 }
+// New non-journal browser writes are enabled only after the compatible rules are deployed.
+// This capability is in the existing requestService/config read, not another request.
+function directStatus(status) {
+  return serviceConfig.requestStatusTimestamps === true
+    ? { status, statusChangedAt: serverTimestamp() }
+    : { status };
+}
 async function changeRequestStatus(id, status) {
   if (!isAdmin(user) || !ownerStatuses.includes(status))
     throw new Error('Request status unavailable');
   const ref = doc(db, 'flightRequests', id);
-  if (serviceConfig.requestEventShadow !== true) return updateDoc(ref, { status });
+  if (serviceConfig.requestEventShadow !== true) return updateDoc(ref, directStatus(status));
   await runTransaction(db, async (transaction) => {
     const current = await transaction.get(ref);
     if (!current.exists()) throw new Error('Request unavailable');
@@ -901,7 +908,7 @@ async function cancelRequest(id, uid) {
       throw new Error('Request is no longer cancellable');
     if (serviceConfig.requestEventShadow === true)
       journalStatus(transaction, ref, current.data().status, 'cancelled');
-    else transaction.update(ref, { status: 'cancelled' });
+    else transaction.update(ref, directStatus('cancelled'));
   });
 }
 async function sendDirectRequestMessage(id, account, body) {

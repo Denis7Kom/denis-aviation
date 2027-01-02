@@ -214,7 +214,7 @@ export async function decideRequest(store, uid, input, now, recordEvent = false)
           'occurredAt',
         ),
       );
-    } else writes.push(tx.patch(path, { status }));
+    } else writes.push(tx.withServerTime(tx.patch(path, { status }), 'statusChangedAt'));
     writes.push(logged(tx, 'request-' + status, id, uid, now));
     return { writes };
   });

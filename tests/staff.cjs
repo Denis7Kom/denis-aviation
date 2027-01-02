@@ -150,8 +150,18 @@ const { bookingWorld } = require('./helpers/booking-world.cjs');
   assert.equal(await error(requests({ id: 'r2', status: 'declined' })), 'requestClosed');
   assert.equal(await error(requests({ id: 'r3', status: 'declined' })), 'requestGone');
   assert.equal((await requests({ id: 'r1', status: 'review' })).data.requests[0].status, 'review');
-  assert.deepEqual(w.rows.get('flightRequests/r1'), { ...request, status: 'review' });
+  const reviewed = w.rows.get('flightRequests/r1');
+  assert.ok(Number.isFinite(Date.parse(reviewed.statusChangedAt)));
+  assert.deepEqual(reviewed, {
+    ...request,
+    status: 'review',
+    statusChangedAt: reviewed.statusChangedAt,
+  });
   assert.equal((await requests({ id: 'r1', status: 'declined' })).data.requests.length, 0);
+  assert.ok(
+    Date.parse(w.rows.get('flightRequests/r1').statusChangedAt) >=
+      Date.parse(reviewed.statusChangedAt),
+  );
 
   const log = [...w.rows].filter(([path]) => path.startsWith('adminLog/')).map(([, row]) => row);
   for (const action of ['staff-invite', 'staff-accept', 'staff-rights', 'request-declined'])

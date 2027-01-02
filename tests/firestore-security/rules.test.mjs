@@ -8,6 +8,7 @@ import {
 import {
   collection,
   deleteDoc,
+  deleteField,
   doc,
   getDoc,
   getDocFromServer,
@@ -410,6 +411,77 @@ try {
       if (before !== after) await assertFails(updateDoc(path(staffClient, id), { status: after }));
       await (allowed ? assertSucceeds : assertFails)(updateDoc(path(admin, id), { status: after }));
     }
+  // New server-timestamp-only mutations obey exactly the old transition permissions.
+  await environment.withSecurityRulesDisabled(async (context) => {
+    const db = context.firestore();
+    for (const before of allStates)
+      for (const after of allStates)
+        await setDoc(path(db, `timed-${before}-${after}`), request('bob', before));
+    for (const before of ['new', 'review', 'confirmed', 'declined', 'completed', 'cancelled'])
+      await setDoc(path(db, `timed-passenger-${before}`), request('alice', before));
+    await setDoc(path(db, 'timed-reopen'), {
+      ...request('alice', 'declined'),
+      statusChangedAt: Timestamp.fromMillis(1),
+    });
+    await setDoc(path(db, 'timed-legacy'), request('alice', 'new'));
+  });
+  const timed = (actor, id, status) =>
+    updateDoc(path(actor, id), { status, statusChangedAt: serverTimestamp() });
+  for (const before of allStates)
+    for (const after of allStates) {
+      const id = `timed-${before}-${after}`;
+      const allowed =
+        ownerStates.includes(before) && ownerStates.includes(after) && before !== after;
+      if (before !== after) await assertFails(timed(staffClient, id, after));
+      await (allowed ? assertSucceeds : assertFails)(timed(admin, id, after));
+      if (allowed) assert.ok((await getDoc(path(admin, id))).data().statusChangedAt.toMillis() > 1);
+    }
+  for (const before of ['new', 'review', 'confirmed', 'declined', 'completed', 'cancelled']) {
+    const id = `timed-passenger-${before}`;
+    await assertFails(timed(bob, id, 'cancelled'));
+    const allowed = ['new', 'review', 'confirmed'].includes(before);
+    await (allowed ? assertSucceeds : assertFails)(timed(alice, id, 'cancelled'));
+    if (allowed) assert.ok((await getDoc(path(alice, id))).data().statusChangedAt.toMillis() > 1);
+  }
+  const reopening = path(admin, 'timed-reopen');
+  await assertFails(
+    updateDoc(reopening, { status: 'new', statusChangedAt: Timestamp.fromMillis(2) }),
+  );
+  await assertFails(updateDoc(reopening, { status: 'new', statusChangedAt: '2026-01-01' }));
+  await assertFails(updateDoc(reopening, { status: 'new', statusChangedAt: null }));
+  await assertFails(updateDoc(reopening, { status: 'new', statusChangedAt: deleteField() }));
+  await assertFails(
+    updateDoc(reopening, { status: 'declined', statusChangedAt: serverTimestamp() }),
+  );
+  await assertFails(updateDoc(reopening, { statusChangedAt: serverTimestamp() }));
+  await assertFails(
+    updateDoc(reopening, {
+      status: 'new',
+      statusChangedAt: serverTimestamp(),
+      adminComment: 'mixed',
+    }),
+  );
+  await assertFails(
+    updateDoc(reopening, {
+      status: 'new',
+      statusChangedAt: serverTimestamp(),
+      lastStatusEventId: 'forged',
+    }),
+  );
+  await assertSucceeds(timed(admin, 'timed-reopen', 'new'));
+  const reopenedAt = (await getDoc(reopening)).data().statusChangedAt;
+  assert.ok(reopenedAt.toMillis() > 1);
+  await assertSucceeds(timed(admin, 'timed-reopen', 'completed'));
+  const terminalAt = (await getDoc(reopening)).data().statusChangedAt;
+  assert.ok(terminalAt.toMillis() >= reopenedAt.toMillis());
+  await assertSucceeds(updateDoc(reopening, { adminComment: 'not a transition' }));
+  assert.ok((await getDoc(reopening)).data().statusChangedAt.isEqual(terminalAt));
+  await assertFails(updateDoc(reopening, { statusChangedAt: deleteField() }));
+  // Old browser writes remain legal but never invent a timestamp or move the last recorded one.
+  await assertSucceeds(updateDoc(path(admin, 'timed-legacy'), { status: 'declined' }));
+  assert.equal((await getDoc(path(admin, 'timed-legacy'))).data().statusChangedAt, undefined);
+  await assertSucceeds(updateDoc(reopening, { status: 'review' }));
+  assert.ok((await getDoc(reopening)).data().statusChangedAt.isEqual(terminalAt));
   await assertFails(updateDoc(path(admin, 'bob-new'), { status: 'cancelled' }));
   await assertSucceeds(updateDoc(path(admin, 'admin-own-new'), { status: 'cancelled' }));
   await assertFails(updateDoc(path(admin, 'admin-own-new'), { status: 'completed' }));
@@ -809,6 +881,7 @@ try {
     const off = (await getDoc(path(db, 'staff-off'))).data();
     assert.equal(off.status, 'review');
     assert.equal(off.lastStatusEventId, undefined);
+    assert.ok(off.statusChangedAt.toMillis() > 1);
     assert.equal((await getDocs(collection(db, 'requestEvents'))).size, 13);
   });
   console.log(

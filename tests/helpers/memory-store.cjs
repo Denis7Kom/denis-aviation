@@ -45,6 +45,10 @@ exports.memoryStore = (documents = {}) => {
           create: (path, data) => ({ path, data, exists: false }),
           update: (path, data) => ({ path, data, exists: true }),
           patch: (path, data) => ({ path, data: { ...read(path), ...data }, exists: true }),
+          withServerTime: (write, field) => ({
+            ...write,
+            serverTimes: [...(write.serverTimes || []), field],
+          }),
           delete: (path) => ({ path, exists: true }),
         });
         await store.beforeCommit?.(writes);
@@ -52,8 +56,16 @@ exports.memoryStore = (documents = {}) => {
         if ([...seen].some(([key, value]) => JSON.stringify(now(key)) !== value)) continue;
         assert.equal(new Set(writes.map(({ path }) => path)).size, writes.length, 'one write each');
         for (const { path, exists } of writes) assert.equal(rows.has(path), exists, path);
-        for (const { path, data } of writes)
-          if (data) rows.set(path, structuredClone(data));
+        const commitTime = new Date().toISOString();
+        for (const { path, data, serverTimes } of writes)
+          if (data)
+            rows.set(
+              path,
+              structuredClone({
+                ...data,
+                ...Object.fromEntries((serverTimes || []).map((field) => [field, commitTime])),
+              }),
+            );
           else rows.delete(path);
         return result;
       }
