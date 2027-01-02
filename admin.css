@@ -1325,3 +1325,69 @@
 .monitor-rollout-flights small[data-state=invalid] { color:rgb(var(--red-78)); }
 .monitor-rollout-actions { flex-wrap:wrap; gap:8px; }
 @media (max-width:640px) { .monitor-rollout-flights label { grid-template-columns:auto minmax(0,1fr); } .monitor-rollout-flights small { grid-column:2; } }
+
+/* The member list keeps table semantics and the desktop columns; on phones the same cells
+   form a compact card so names, level and hours remain readable together. */
+.club-mobile-label { display: none; }
+@media (max-width: 640px) {
+  #admin-club .club-members { display: block; position: relative; margin-top: 16px; }
+  #admin-club .club-members thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  #admin-club .club-members tbody { display: grid; gap: 12px; }
+  #admin-club .club-members tbody tr {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-areas: 'name name name' 'place tier hours' 'actions actions actions';
+    gap: 12px 8px;
+    padding: 14px;
+    border: 1px solid rgb(var(--blue-74) / 0.18);
+    border-radius: 12px;
+    background: rgb(var(--slate-8) / 0.45);
+  }
+  #admin-club .club-members td {
+    display: block;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+    overflow-wrap: break-word;
+    word-break: normal;
+  }
+  #admin-club .club-members td[data-club-field='place'] { grid-area: place; }
+  #admin-club .club-members td[data-club-field='name'] {
+    grid-area: name;
+    font-weight: 700;
+    font-size: 16px;
+    line-height: 1.35;
+  }
+  #admin-club .club-members td[data-club-field='tier'] { grid-area: tier; }
+  #admin-club .club-members td[data-club-field='hours'] { grid-area: hours; }
+  #admin-club .club-members td[data-club-field='actions'] { grid-area: actions; }
+  #admin-club .club-mobile-label {
+    display: block;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.4;
+    margin-bottom: 4px;
+  }
+  #admin-club .club-members [data-hidden-member='true'] [data-club-field='place'] { color: var(--muted); }
+  #admin-club .club-members .admin-buttons {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 96px), 1fr));
+    gap: 8px;
+  }
+  #admin-club .club-members .admin-buttons .button {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    padding: 8px;
+    overflow-wrap: normal;
+    white-space: normal;
+  }
+}
