@@ -43,6 +43,7 @@ const result = await build({
     glass: 'src/glass/main.ts',
     'home-motion': 'src/motion/home.ts',
     'flights-motion': 'src/motion/flights.ts',
+    'requests-fluid': 'src/motion/requests-fluid.ts',
   },
 });
 // A file that is mostly a library is read on demand and is kept small.
