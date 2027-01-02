@@ -22,7 +22,7 @@ import {
   deleteClaimedRequests,
   requestRetentionPreview,
 } from './request-retention.js';
-import { adjustWallet, readAdjustmentWallet } from './wallet-adjustment.js';
+import { adjustWallet, adjustmentHistoryQuery, readAdjustmentWallet } from './wallet-adjustment.js';
 import { claimDailySpin } from './daily-spin.js';
 import {
   changeSeatHold,
@@ -1197,10 +1197,13 @@ export function bookingApi({
       if (pathname === '/admin/skyclub-wallet') {
         if (!owner) throw new BookingError('auth', 403);
         if (!manualSm) throw new BookingError('closed');
-        const store = await connectStore();
-        if (request.method === 'GET')
-          return response(await readAdjustmentWallet(store, searchParams.get('id')));
-        return response(await adjustWallet(store, uid, await body(request), now()));
+        if (request.method === 'GET') {
+          const history = adjustmentHistoryQuery(searchParams);
+          return response(
+            await readAdjustmentWallet(await connectStore(), searchParams.get('id'), history),
+          );
+        }
+        return response(await adjustWallet(await connectStore(), uid, await body(request), now()));
       }
       const store = await connectStore();
       const refresh =

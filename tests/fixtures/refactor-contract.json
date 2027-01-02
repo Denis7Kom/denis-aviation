@@ -30,13 +30,13 @@
     "ffae6ebc5aaca7be066dae7edf2239f9c9c6e0e520a3c9cb8da94611868ef704"
   ],
   "static": {
-    "index.html": "c462b9fd6dac969511aff1c3e05a53bbdccc842be01284671512321718ca362d"
+    "index.html": "047437457eb24c0b7000cf6e56303627a13f86d31bf287a6b350c6c0524fda5a"
   },
   "renderer": "38165420c2fbe4d528c8cc7fbae25052aa62a150f1b1343b003b2bb79975c7e7",
-  "stylesheet": "1c9a4ef0c8f027a6d444fa22471eb15f5a2ba2c629e86a11251525bd53d133d5",
+  "stylesheet": "53e572c6a1fee1ad8590aa4e5a17cd4c0c48045f40bdc03a8fb73d10b9f5c68f",
   "gallery": "7f2d15df5b9d5d2fd4a54c0cbd617807f02cce1d242c5f98b824ce2f154acacd",
   "reviewedChange": {
     "date": "2027-01-02",
-    "scope": "Owner-approved narrow daily reward text fit and concise help/request instructions"
+    "scope": "Owner-approved transaction history in the selected SkyClub adjustment dialog"
   }
 }

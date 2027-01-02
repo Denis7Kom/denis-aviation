@@ -512,6 +512,38 @@ export function firestore({
                 ...decode(document.fields),
               }));
           },
+          async walletMovementPage(uid, cursor) {
+            const parent = '/reservationUsers/' + uid;
+            const prefix = name + parent + '/walletEvents/';
+            const rows = await request(parent + ':runQuery', {
+              structuredQuery: {
+                from: [{ collectionId: 'walletEvents' }],
+                select: {
+                  fields: ['action', 'sm', 'reservedSm', 'at'].map((fieldPath) => ({ fieldPath })),
+                },
+                orderBy: [
+                  { field: { fieldPath: 'at' }, direction: 'DESCENDING' },
+                  { field: { fieldPath: '__name__' }, direction: 'DESCENDING' },
+                ],
+                ...(cursor
+                  ? {
+                      startAt: {
+                        values: [value(cursor.at), { referenceValue: prefix + cursor.id }],
+                        before: false,
+                      },
+                    }
+                  : {}),
+                limit: 21,
+              },
+              transaction,
+            });
+            return rows
+              .filter(({ document }) => document)
+              .map(({ document }) => {
+                if (!document.name.startsWith(prefix)) throw new FirestoreError(503, 'UNAVAILABLE');
+                return { id: document.name.slice(prefix.length), ...decode(document.fields) };
+              });
+          },
           create(path, data) {
             return {
               update: { name: name + '/' + path, fields: fields(data) },

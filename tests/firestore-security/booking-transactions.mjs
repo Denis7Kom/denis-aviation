@@ -738,6 +738,49 @@ export async function assertBookingTransactions(environment, project, host) {
   const event = await store.get(manualRoot + '/walletEvents/admin-sm-' + adjustment.key);
   const noticePath = 'walletNotices/' + String(event.noticeVersion).padStart(16, '0');
   assert.equal((await store.get(noticePath)).uid, manualUid);
+  // Real REST query order, explicit document-name cursor and privacy mask.
+  await environment.withSecurityRulesDisabled(async (context) => {
+    const db = context.firestore();
+    for (let i = 0; i < 12; i++)
+      await setDoc(
+        doc(db, manualRoot + '/walletEvents/history-fixture-' + String(i).padStart(2, '0')),
+        {
+          action: 'admin-adjustment',
+          sm: i + 1,
+          at: event.at - 1,
+          reason: 'Private fixture',
+        },
+      );
+  });
+  const historyGet = async (who, cursor = '') =>
+    api(
+      new Request(
+        'https://booking.example' +
+          path +
+          '?id=' +
+          manualUid +
+          '&history=1' +
+          (cursor ? '&cursor=' + cursor : ''),
+        {
+          headers: { authorization: 'Bearer ' + who },
+        },
+      ),
+      { SKYCLUB_V2_ACCRUAL: 'true', SKYCLUB_MANUAL_SM: 'true' },
+    );
+  assert.equal((await historyGet(manualUid)).status, 403);
+  const firstPage = await (await historyGet('owner')).json();
+  assert.equal(firstPage.history.entries.length, 10);
+  assert.equal(firstPage.history.entries[0].delta, 50);
+  assert(firstPage.history.nextCursor);
+  const secondPage = (await (await historyGet('owner', firstPage.history.nextCursor)).json())
+    .history;
+  assert.equal(secondPage.entries.length, 3);
+  assert.equal(secondPage.nextCursor, null);
+  assert.equal(
+    new Set([...firstPage.history.entries, ...secondPage.entries].map(({ delta }) => delta)).size,
+    13,
+  );
+  assert.equal(JSON.stringify(firstPage.history.entries).includes('Private fixture'), false);
   const direct = environment.authenticatedContext(manualUid).firestore();
   await assertFails(getDoc(doc(direct, noticePath)));
   await assertFails(setDoc(doc(direct, noticePath), { uid: manualUid, delta: 500 }));

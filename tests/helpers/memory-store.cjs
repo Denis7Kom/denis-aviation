@@ -42,6 +42,18 @@ exports.memoryStore = (documents = {}) => {
               .sort((a, b) => b.at - a.at || (a.id < b.id ? 1 : a.id > b.id ? -1 : 0))
               .slice(0, 16);
           },
+          walletMovementPage: async (uid, cursor) => {
+            const path = 'reservationUsers/' + uid + '/walletEvents';
+            return look(path + '/*', () => list(path))
+              .filter(
+                ({ at, id }) =>
+                  Number.isSafeInteger(at) &&
+                  (!cursor || at < cursor.at || (at === cursor.at && id < cursor.id)),
+              )
+              .sort((a, b) => b.at - a.at || (a.id < b.id ? 1 : a.id > b.id ? -1 : 0))
+              .slice(0, 21)
+              .map(({ id, at, action, sm, reservedSm }) => ({ id, at, action, sm, reservedSm }));
+          },
           create: (path, data) => ({ path, data, exists: false }),
           update: (path, data) => ({ path, data, exists: true }),
           patch: (path, data) => ({ path, data: { ...read(path), ...data }, exists: true }),

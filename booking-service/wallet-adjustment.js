@@ -1,4 +1,4 @@
-import { appendWalletMovement } from './wallet-history.js';
+import { appendWalletMovement, movement } from './wallet-history.js';
 import { settingsPath } from './admin.js';
 import { readWallet, walletWrites } from './skyclub-wallet.js';
 
@@ -18,11 +18,83 @@ async function selected(tx, uid) {
   return profile;
 }
 
-export async function readAdjustmentWallet(store, uid) {
+const eventIdentifier = /^[A-Za-z0-9_-]{1,256}$/;
+export function adjustmentHistoryQuery(params) {
+  const uid = params.get('id');
+  const enabled = params.get('history');
+  const raw = params.get('cursor');
+  if (enabled === null && raw === null) return null;
+  if (
+    !identifier.test(uid ?? '') ||
+    enabled !== '1' ||
+    ['id', 'history', 'cursor'].some((key) => params.getAll(key).length > 1)
+  )
+    throw Error('invalid');
+  if (raw === null) return {};
+  if (raw.length > 560 || !/^[A-Za-z0-9_-]+$/.test(raw)) throw Error('invalid');
+  try {
+    const [boundUid, at, id] = JSON.parse(atob(raw.replace(/-/g, '+').replace(/_/g, '/')));
+    if (
+      boundUid !== uid ||
+      !Number.isSafeInteger(at) ||
+      at <= 0 ||
+      typeof id !== 'string' ||
+      !eventIdentifier.test(id) ||
+      encodeCursor(uid, { at, id }) !== raw
+    )
+      throw Error('invalid');
+    return { cursor: { at, id } };
+  } catch {
+    throw Error('invalid');
+  }
+}
+function encodeCursor(uid, { at, id }) {
+  return btoa(JSON.stringify([uid, at, id]))
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    .replace(/=+$/, '');
+}
+async function adjustmentHistory(tx, uid, cursor) {
+  try {
+    const rows = await tx.walletMovementPage(uid, cursor);
+    if (!Array.isArray(rows) || rows.length > 21) throw Error('wallet history page');
+    const entries = [];
+    let visited = 0;
+    let previous = cursor;
+    for (const row of rows.slice(0, 20)) {
+      if (previous && !(row.at < previous.at || (row.at === previous.at && row.id < previous.id)))
+        throw Error('wallet history ordering');
+      if (!Number.isFinite(new Date(row.at).getTime())) throw Error('wallet history date');
+      const entry = movement(row);
+      previous = row;
+      visited++;
+      if (entry) {
+        const { at, category, delta } = entry;
+        entries.push({ at, category, delta });
+      }
+      if (entries.length === 10) break;
+    }
+    return { entries, nextCursor: visited < rows.length ? encodeCursor(uid, previous) : null };
+  } catch (error) {
+    // Let Firestore retry a contended transaction rather than hide a stale account snapshot.
+    if (error.code === 'ABORTED') throw error;
+    return null;
+  }
+}
+export async function readAdjustmentWallet(store, uid, history = null) {
   return store.transaction(async (tx) => {
     const profile = await selected(tx, uid);
+    if (history?.cursor)
+      return { result: { history: await adjustmentHistory(tx, uid, history.cursor) }, writes: [] };
     const { wallet } = await readWallet(tx, uid, true);
-    return { result: { nickname: profile.nickname, ...summary(wallet) }, writes: [] };
+    return {
+      result: {
+        nickname: profile.nickname,
+        ...summary(wallet),
+        ...(history ? { history: await adjustmentHistory(tx, uid) } : {}),
+      },
+      writes: [],
+    };
   });
 }
 

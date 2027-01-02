@@ -14082,6 +14082,45 @@ a.schedule-type,
   margin-bottom: 16px;
 }
 
+[data-admin-wallet-dialog] .admin-wallet-history {
+  margin-bottom: 20px;
+}
+.admin-wallet-history h3 {
+  margin: 0 0 8px;
+}
+.admin-wallet-history ul {
+  max-height: min(32svh, 280px);
+  overflow: auto;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.admin-wallet-history li {
+  padding: 8px 0;
+  border-bottom: 1px solid rgb(var(--blue-74) / 0.2);
+}
+.admin-wallet-history li > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.admin-wallet-history time {
+  display: block;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.admin-wallet-history [data-wallet-history-more] {
+  margin-top: 8px;
+  min-height: 44px;
+}
+.admin-wallet-history [hidden] {
+  display: none;
+}
+@media (max-width: 390px) {
+  [data-admin-wallet-dialog] {
+    padding: 16px;
+  }
+}
+
 /* The approved ARC signature is decorative, never a loading screen (#723). */
 .brand .arc-header {
   display: block;
