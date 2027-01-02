@@ -32,7 +32,7 @@ const vm = require('node:vm');
   // Execute the actual availability/opening functions with controlled response order.
   const source = fs.readFileSync('src/booking/main.js', 'utf8');
   const availability = source.slice(
-    source.indexOf('async function loadFlight()'),
+    source.indexOf('async function loadFlight('),
     source.indexOf('function displayMessage'),
   );
   const other = source.slice(
@@ -45,6 +45,10 @@ const vm = require('node:vm');
     availabilityGeneration: 0,
     availabilityReads: new Map(),
     lastAvailability: null,
+    cabinEvents: null,
+    eventStale: false,
+    scheduledCandidate: false,
+    syncCabinEvents() {},
     wanted: '',
     requested: '',
     itinerary: null,
@@ -126,6 +130,9 @@ const vm = require('node:vm');
     scrolls = 0;
   const opened = [];
   const nav = vm.createContext({
+    cabinEvents: null,
+    eventStale: false,
+    scheduledCandidate: false,
     endpoint: '',
     docked: null,
     busy: false,
