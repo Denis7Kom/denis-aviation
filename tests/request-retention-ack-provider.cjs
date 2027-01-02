@@ -255,14 +255,14 @@ const { readFileSync } = require('node:fs');
   assert.doesNotMatch(config, /REQUEST_RETENTION_ACK/);
   assert.match(entrypoint, /export default worker/);
   assert.match(entrypoint, /export class RequestRetentionAck extends WorkerEntrypoint/);
-  for (const file of ['wrangler.jsonc', 'telegram-notifier/wrangler.jsonc'])
-    assert.doesNotMatch(
-      readFileSync(file, 'utf8'),
-      /RETENTION_ACK|RequestRetentionAck/,
-      'provider-only stage adds no caller binding',
-    );
+  // The caller deployment pair is tested independently in wrangler-config.cjs.
+  assert.doesNotMatch(
+    config,
+    /"binding"\s*:\s*"RETENTION_ACK"/,
+    'the provider is not its own caller',
+  );
   console.log(
-    'PASS: private default-off retention ACK capability, one masked read and exact atomic CAS, immutable replay, stale/ambiguous fail closed, no public API or caller binding',
+    'PASS: private default-off retention ACK capability, one masked read and exact atomic CAS, immutable replay, stale/ambiguous fail closed, no public API',
   );
 })().catch((error) => {
   console.error(error);

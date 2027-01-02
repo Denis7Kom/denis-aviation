@@ -141,46 +141,31 @@ async function matchingRemaining(db, ids) {
   return row?.pending;
 }
 
-async function acknowledge(control, token, fetcher) {
+async function acknowledge(control, binding) {
+  // An exact immutable receipt already read from Firestore needs no RPC.
   if (control.alreadyAcked) return;
-  const response = await fetcher(endpoint + BASE + ':commit', {
-    method: 'POST',
-    headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
-    signal: AbortSignal.timeout(15000),
-    redirect: 'error',
-    body: JSON.stringify({
-      writes: [
-        {
-          update: {
-            name: controlName,
-            fields: {
-              notifierAck: {
-                mapValue: {
-                  fields: {
-                    version: { integerValue: String(control.version) },
-                    token: { stringValue: control.token },
-                    claimUpdateTime: { stringValue: control.updateTime },
-                  },
-                },
-              },
-            },
-          },
-          updateMask: { fieldPaths: ['notifierAck'] },
-          updateTransforms: [{ fieldPath: 'notifierAck.at', setToServerValue: 'REQUEST_TIME' }],
-          currentDocument: { updateTime: control.updateTime },
-        },
-      ],
-    }),
+  if (!binding) throw Error('Retention acknowledgement unavailable');
+  // The notifier has Viewer IAM. Only the named Booking service capability can
+  // issue the fixed, validated acknowledgement CAS; no direct write fallback.
+  const result = await binding.acknowledge({
+    version: control.version,
+    token: control.token,
+    claimUpdateTime: control.updateTime,
   });
-  if (!response.ok) throw Error('Retention acknowledgement unavailable');
-  const result = await response.json();
-  if (result?.writeResults?.length !== 1 || !result.commitTime)
+  if (
+    result === null ||
+    typeof result !== 'object' ||
+    Array.isArray(result) ||
+    Object.keys(result).length !== 1 ||
+    !Object.hasOwn(result, 'confirmed') ||
+    result.confirmed !== true
+  )
     throw Error('Retention acknowledgement unconfirmed');
 }
 
 // New code runs only under the explicit notifier flag. A crash leaves a durable lock,
 // not a time-based permission for a second invocation to acknowledge the batch.
-export async function beginRetention(db, now = Date.now()) {
+export async function beginRetention(db, now = Date.now(), ackBinding) {
   const context = {
     allowed: false,
     ids: [],
@@ -206,9 +191,7 @@ export async function beginRetention(db, now = Date.now()) {
     return context;
   }
   let reason = 'marker-unavailable',
-    pending,
-    auth,
-    transport;
+    pending;
   context.prepare = async (version, token, fetcher, retiredVersion = 0) => {
     let ids;
     try {
@@ -327,8 +310,6 @@ export async function beginRetention(db, now = Date.now()) {
       return;
     }
     pending = control;
-    auth = token;
-    transport = fetcher;
     context.ids = control.ids;
     context.allowed = true;
     reason = 'ack-pending';
@@ -365,7 +346,7 @@ export async function beginRetention(db, now = Date.now()) {
             .bind(lock, pending.version, pending.token)
             .run();
           if (local.meta.changes !== 1) throw Error('Retention local drain unavailable');
-          await acknowledge(pending, auth, transport);
+          await acknowledge(pending, ackBinding);
           const result = await db
             .prepare(
               'UPDATE request_retention_state SET acked = 1 WHERE id = 1 AND lock_id = ? AND version = ? AND token = ?',
