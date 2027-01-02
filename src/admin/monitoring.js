@@ -5,6 +5,11 @@ const FEED = 'https://data.vatsim.net/v3/vatsim-data.json';
 const LIMITS = { reads: 50000, writes: 20000, deletes: 20000 };
 const copy = {
   ru: {
+    statSince: 'Наблюдается с',
+    scanSuccess: 'Проверка выполнена',
+    scanPartial: 'Частичная проверка',
+    scanFailed: 'Ошибка проверки',
+    scanSkipped: 'Нет активных получателей',
     unknown: 'Недоступно',
     brevoReference: 'Справочный бесплатный лимит: 300 писем/день',
     network: 'Сеть',
@@ -45,6 +50,11 @@ const copy = {
     deletes: 'Удаления',
   },
   en: {
+    statSince: 'Observed since',
+    scanSuccess: 'Check completed',
+    scanPartial: 'Partial check',
+    scanFailed: 'Check failed',
+    scanSkipped: 'No active recipients',
     unknown: 'Unavailable',
     brevoReference: 'Reference free allowance: 300 emails/day',
     network: 'Network',
@@ -85,6 +95,11 @@ const copy = {
     deletes: 'Deletes',
   },
   it: {
+    statSince: 'Osservato dal',
+    scanSuccess: 'Verifica completata',
+    scanPartial: 'Verifica parziale',
+    scanFailed: 'Verifica fallita',
+    scanSkipped: 'Nessun destinatario attivo',
     unknown: 'Non disponibile',
     brevoReference: 'Limite gratuito di riferimento: 300 email/giorno',
     network: 'Rete',
@@ -356,7 +371,37 @@ export function createMonitoring(root, { request, language, fetcher = fetch, now
       row.querySelector('[data-monitor-pending]').textContent = safeInt(channel?.pending)
         ? fmt(channel.pending) + (channel.more ? '+' : '')
         : '—';
+      const stats = channel?.stats;
+      const known =
+        safeInt(stats?.observedSince) &&
+        stats.observedSince > 0 &&
+        Math.floor(stats.observedSince / 86400000) === Math.floor(now() / 86400000);
+      row.querySelector('[data-monitor-accepted-today]').textContent =
+        known && safeInt(stats.acceptedToday) ? fmt(stats.acceptedToday) : '—';
+      row.querySelector('[data-monitor-failed-today]').textContent =
+        known && safeInt(stats.failedToday) ? fmt(stats.failedToday) : '—';
+      row.querySelector('[data-monitor-stat-since]').textContent = known
+        ? `${text.statSince}: ${date(stats.observedSince)}`
+        : text.unknown;
+      const failure = stats?.lastFailure;
+      row.querySelector('[data-monitor-last-failure]').textContent =
+        /^(network|[1-5][0-9]{2})$/.test(failure?.code) && safeInt(failure?.at) && failure.at > 0
+          ? (failure.code === 'network' ? text.network : 'HTTP ' + failure.code) +
+            ' · ' +
+            date(failure.at)
+          : '—';
     }
+    const scan = snapshot.notifier?.data?.scan;
+    const scanText = {
+      success: text.scanSuccess,
+      partial: text.scanPartial,
+      failed: text.scanFailed,
+      skipped: text.scanSkipped,
+    }[scan?.status];
+    find('scan').textContent =
+      scanText && safeInt(scan?.at) && scan.at > 0 && scan.at <= now()
+        ? `${scanText} · ${date(scan.at)}${now() - scan.at > 20 * 60000 ? ` · ${text.stale}` : ''}`
+        : text.unknown;
     const brevo = snapshot.notifier?.state === 'ready' ? snapshot.notifier.data?.brevo : null;
     const validCredits = safeInt(brevo?.credits);
     find('brevo-credits').textContent = validCredits ? fmt(brevo.credits) : '—';

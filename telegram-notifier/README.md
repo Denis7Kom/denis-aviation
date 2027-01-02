@@ -118,3 +118,5 @@ reports null queried. Unacknowledged batches report null commit counts, not a
 confirmed rollback; lease contention and a known failed CAS are separately labelled.
 The log contains no document names, epochs or raw errors and requires no new database
 operations/configuration. It proves observation only, never provider delivery.
+
+Owner health includes optional observed queued-delivery statistics (#715), one fixed daily aggregate per channel and one sampled scan status, initialized lazily by the notifier. No per-message traces, additional provider/Firestore operations, or history. Empty batches add no aggregate writes; a missing/failed diagnostic does not change delivery semantics. Direct owner requests and service/test sends are deliberately excluded.

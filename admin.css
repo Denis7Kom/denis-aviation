@@ -1283,3 +1283,34 @@
   font-size: 26px;
   color: var(--monitor-blue);
 }
+
+/* Compact notification counters share the existing monitoring card palette. */
+.monitor-notice-scan {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 12px;
+  padding: 8px 12px;
+  border: 1px solid rgb(var(--blue-74) / 0.2);
+  border-radius: 10px;
+}
+.monitor-notice-stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.monitor-notice-stats > div {
+  display: grid;
+  align-content: start;
+  gap: 5px;
+  padding: 8px;
+  border: 1px solid rgb(var(--blue-74) / 0.2);
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
+.monitor-notice-stats strong { font-family: var(--mono); font-size: 24px; }
+.monitor-notice-error { overflow-wrap: anywhere; }
+@media (max-width: 640px) {
+  .monitor-services.monitor-channels { grid-template-columns: minmax(0, 1fr); }
+}

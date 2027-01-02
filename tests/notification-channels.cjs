@@ -214,6 +214,17 @@ async function main() {
   await sendPendingEmail(env, brevo, Date.now() + 61 * day);
   await sendPendingEmail(env, brevo, Date.now() + 62 * day);
   assert.equal(sent.length, 4);
+  assert.deepEqual(
+    {
+      ...sqlite
+        .prepare(
+          "SELECT accepted, failed, failure_code FROM notification_stats WHERE channel='email'",
+        )
+        .get(),
+    },
+    { accepted: 3, failed: 1, failure_code: '401' },
+    'service letter excluded from queued stats',
+  );
   assert.deepEqual(sent[3].to, [{ email: 'pilot@example.com' }]);
   assert.match(letter('message', 'ж'.repeat(400), 'ru').textContent, /ж{150}…/);
   assert.ok(!noticeText('ticket', JSON.stringify(ticket)).includes('Anna'), 'no name in Telegram');
