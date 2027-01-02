@@ -1,4 +1,5 @@
 import { airportCity, airportIata } from '../live-flight/city.js';
+import { aircraftName } from '../data/aircraft-types.js';
 
 // ICAO remains the internal identifier; travellers see the city and, when available, IATA.
 export function passengerPlace(code, locale) {
@@ -9,6 +10,13 @@ export function passengerPlace(code, locale) {
 
 export function passengerRoute(flight, locale) {
   return [flight.departure, flight.arrival].map((code) => passengerPlace(code, locale)).join(' → ');
+}
+
+// Keep the internal model code exactly as received; only the passenger-facing label changes.
+export function passengerAircraft(code) {
+  if (typeof code !== 'string') return '';
+  const name = aircraftName(code);
+  return typeof name === 'string' ? name : code;
 }
 
 export function choosingFlight(docked, picking) {
@@ -35,6 +43,7 @@ export function renderFlightPicker(
   root.replaceChildren(
     ...(root.hidden ? [] : options).map((flight) => {
       const purchased = Boolean(owned(flight.id));
+      const aircraft = passengerAircraft(flight.aircraft);
       const button = node('button', '', 'flight-option');
       button.type = 'button';
       button.dataset.flight = flight.id;
@@ -43,7 +52,7 @@ export function renderFlightPicker(
       button.append(
         node('span', when(flight)),
         node('strong', passengerRoute(flight, locale)),
-        ...(flight.aircraft ? [node('span', flight.aircraft)] : []),
+        ...(aircraft ? [node('span', aircraft)] : []),
         node(
           'span',
           purchased ? '✓ ' + labels.currentTicket : labels.buyFlight,
