@@ -226,10 +226,20 @@ const render = () =>
   completed.value = 'new';
   await completed.listeners.change();
   assert.equal(updates.at(-1).status, 'new', 'owner can reopen completed');
+  assert.equal(updates.at(-1).statusChangedAt, undefined, 'old deployed rules remain supported');
+  vm.runInContext(
+    "serviceConfig.requestStatusTimestamps = true; serverTimestamp = () => 'server-time';",
+    context,
+  );
   const select = cards[0].children.find((child) => child.tag === 'label').children[1];
   select.value = 'confirmed';
   await select.listeners.change();
   assert.equal(updates.at(-1).status, 'confirmed');
+  assert.equal(
+    updates.at(-1).statusChangedAt,
+    'server-time',
+    'enabled capability adds server timestamp to the same status write',
+  );
   assert.equal(cards[0].dataset.status, 'confirmed');
   updateFails = true;
   select.value = 'declined';

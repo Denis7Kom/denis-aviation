@@ -17,7 +17,7 @@ const data = {
 };
 
 // The actual client writers and their transaction/batch APIs, isolated from production Firebase.
-async function direct(shadow) {
+async function direct(shadow, timestamps) {
   let seq = 0,
     reads = 0,
     batches = [];
@@ -37,7 +37,7 @@ async function direct(shadow) {
     update: (target, fields) => writes.push({ path: target.path, fields }),
   });
   const context = vm.createContext({
-    serviceConfig: { requestEventShadow: shadow },
+    serviceConfig: { requestEventShadow: shadow, requestStatusTimestamps: timestamps },
     db: {},
     doc,
     collection: (_db, ...parts) => parts.join('/'),
@@ -75,6 +75,13 @@ async function direct(shadow) {
     batches.map((writes) => writes.length),
     shadow ? [3, 2, 2, 2] : [2, 1, 1, 1],
   );
+  for (const index of [2, 3])
+    assert.equal(
+      batches[index][0].fields.statusChangedAt,
+      shadow || timestamps === true ? 'server-time' : undefined,
+    );
+  assert.equal(batches[0][1].fields.statusChangedAt, undefined);
+  assert.equal(batches[1][0].fields.statusChangedAt, undefined);
   if (shadow) {
     const event = batches.map((writes) => writes.at(-1));
     assert.deepEqual(plain(event.map(({ fields }) => fields.kind)), [
@@ -107,6 +114,10 @@ async function direct(shadow) {
   status = 'completed';
   await context.changeRequestStatus('id1', 'new');
   assert.equal(batches.at(-1)[0].fields.status, 'new');
+  assert.equal(
+    batches.at(-1)[0].fields.statusChangedAt,
+    shadow || timestamps === true ? 'server-time' : undefined,
+  );
   if (shadow)
     assert.deepEqual(
       [batches.at(-1)[1].fields.before, batches.at(-1)[1].fields.after],
@@ -215,7 +226,7 @@ async function callable(shadow) {
 }
 (async () => {
   for (const shadow of [false, true]) {
-    await direct(shadow);
+    for (const timestamps of [undefined, false, true, 'true']) await direct(shadow, timestamps);
     await callable(shadow);
   }
   console.log(

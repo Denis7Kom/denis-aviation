@@ -67,7 +67,10 @@ service cloud.firestore {
     }
     function statusMutation(id, before, after) {
       let changed = after.diff(before).affectedKeys();
-      return changed.hasOnly(['status'])
+      return changed.hasOnly(['status']) // legacy clients; no inferred transition timestamp
+        || (changed.hasOnly(['status','statusChangedAt'])
+          && changed.hasAll(['status','statusChangedAt'])
+          && after.statusChangedAt == request.time)
         || (changed.hasOnly(['status','lastStatusEventId','statusChangedAt'])
           && changed.hasAll(['status','lastStatusEventId'])
           && requestEventShadow() && statusEventId(id, after.lastStatusEventId)

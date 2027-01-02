@@ -300,6 +300,12 @@ approved migration is required before any existing polling can be removed. Each 
 adds one stored write and the direct-client rules may perform additional dependent document reads.
 The feature therefore does not guarantee reduced quota usage until a future consumer is verified.
 
+## Terminal request retention foundation (phase 1, #762)
+
+Every status transition in the current staff service uses Firestore commit time `statusChangedAt`, independent of the shadow journal; the journal keeps its matching atomic event. Direct owner/passenger browser writes use server time on all journal transitions and on non-journal transitions once the existing `requestService/config.requestStatusTimestamps` capability is exactly `true`. Missing/false remains status-only to keep the new static pages compatible with old deployed rules. Deploy compatible rules first, then activate the capability explicitly; no new config reads, writes or periodic work. Old browsers can continue status-only transitions. Rules accept the exact status/time pair only for an already legal transition and reject a caller timestamp, a same-status timestamp edit, or mixed fields. Creation and comments do not change this time.
+
+No retention worker, index, deletion or configuration activation is included. Later terminal-only cleanup must use a trustworthy `statusChangedAt` and document `updateTime` both older than cutoff, recheck in an atomic claim, exclude missing timestamp, and preserve active/reopened requests. The document `updateTime` is a conservative guard for legacy status-only writers, not a substitute date of creation. Activation requires a separate bounded dry-run and owner authorization.
+
 ## Shadow request event reader (phase 2A, issue #669)
 
 The independent scheduled Worker lane is disabled unless `REQUEST_EVENT_SCAN_SHADOW`
