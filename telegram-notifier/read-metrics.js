@@ -10,6 +10,8 @@ const categories = new Set([
   'booking_settings',
   'request_retention',
   'wallet_notices',
+  'daily_reward_candidates',
+  'daily_reward_check',
   'booking_changes',
   'flight_schedule',
   'live_flight',
@@ -68,6 +70,27 @@ async function measure(fetcher, category, query, read) {
 
 export const measureQuery = (fetcher, category, read) => measure(fetcher, category, true, read);
 export const measureDocument = (fetcher, category, read) => measure(fetcher, category, false, read);
+
+// The two-document reminder batch counts found and missing records separately.
+export async function measureBatch(fetcher, category, read) {
+  const counts = countersFor(fetcher, category);
+  if (!counts) return read();
+  counts.attempts++;
+  try {
+    const rows = await read();
+    if (!Array.isArray(rows)) counts.failed++;
+    else {
+      const found = rows.filter((row) => row?.found).length;
+      counts.returnedDocuments += found;
+      counts.missingDocuments += rows.filter((row) => row?.missing).length;
+      counts.minimumSuccessfulReadEstimate += found;
+    }
+    return rows;
+  } catch (error) {
+    counts.failed++;
+    throw error;
+  }
+}
 
 export function documentCategory(path) {
   if (/^walletNotices\/\d{16}$/.test(path)) return 'wallet_notices';
@@ -156,7 +179,7 @@ export async function withReadMetrics(lane, run, fetcher = fetch, emit = console
       emit(
         JSON.stringify({
           event: 'notifier_firestore_reads',
-          lane: ['owner_requests', 'request_event_shadow'].includes(lane)
+          lane: ['owner_requests', 'request_event_shadow', 'daily_reward_reminder'].includes(lane)
             ? lane
             : 'notification_scan',
           status,
