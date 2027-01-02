@@ -273,7 +273,7 @@ export async function run(env, fetcher = fetch, retention = null) {
 // The guarded path deliberately waits for every request-producing or sending promise before
 // acknowledging. The unguarded path below retains its independent existing schedule.
 export async function runRetentionNotices(env, fetcher = fetch) {
-  const retention = await beginRetention(env.DB);
+  const retention = await beginRetention(env.DB, Date.now(), env.RETENTION_ACK);
   let drained = false,
     scanFailed = false,
     allStarted = false;
