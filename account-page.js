@@ -5548,14 +5548,33 @@ ${table}
     user: () => user
   });
   var requests = requestCard(root.querySelector("[data-newest-request]"), () => language());
+  var initialAccountEvents = ["pointerdown", "keydown", "wheel", "touchstart"];
+  var initialAccountHash = location.hash;
+  var initialAccountTimer;
+  var leaveInitialAccount = () => finishInitialAccount(false);
+  function finishInitialAccount(align = false) {
+    if (root.dataset.accountInitial === void 0) return;
+    delete root.dataset.accountInitial;
+    clearTimeout(initialAccountTimer);
+    for (const event2 of initialAccountEvents)
+      document.removeEventListener(event2, leaveInitialAccount);
+    if (align && initialAccountHash && location.hash === initialAccountHash) {
+      const target = document.getElementById(initialAccountHash.slice(1));
+      if (target && root.contains(target))
+        target.scrollIntoView({ block: "start", behavior: "instant" });
+    }
+  }
   async function refresh() {
     const id = generation;
+    const requester = user;
     setStatus("loading");
-    const result = await api("/account/reconcile?include=account", {});
-    const data = result?.account ?? await api("/account");
+    const result = await api("/account/reconcile?include=account", {}, requester);
+    if (id !== generation) return;
+    const data = result?.account ?? await api("/account", void 0, requester);
+    if (id !== generation) return;
     readAt = Date.now();
     if (data.consentVersion !== POLICY_VERSION)
-      await api("/account/consent", { version: POLICY_VERSION }).catch(() => {
+      await api("/account/consent", { version: POLICY_VERSION }, requester).catch(() => {
       });
     if (id !== generation) return;
     if (data.staff) root.querySelector("[data-cabinet-admin]").hidden = false;
@@ -5571,10 +5590,11 @@ ${table}
       if (id !== generation) return;
     }
     render(data);
+    setStatus("");
+    finishInitialAccount(true);
     openLinked();
     telegram.refresh();
     channels.refresh();
-    setStatus("");
   }
   var readAt = 0;
   window.addEventListener("focus", async () => {
@@ -5626,7 +5646,7 @@ ${table}
       });
     });
     sdk.onAuthStateChanged(auth, async (current) => {
-      generation++;
+      const id = ++generation;
       dailySpin.reset();
       spinVersion++;
       purchaseNotices.reset();
@@ -5675,15 +5695,23 @@ ${table}
         try {
           await refresh();
         } catch (error) {
-          setStatus(error.message);
+          if (id === generation) setStatus(error.message);
+        } finally {
+          if (id === generation) finishInitialAccount(true);
         }
-      }
+      } else finishInitialAccount(true);
     });
+  }
+  if (root.dataset.accountInitial !== void 0) {
+    for (const event2 of initialAccountEvents)
+      document.addEventListener(event2, leaveInitialAccount, { passive: true });
+    initialAccountTimer = setTimeout(leaveInitialAccount, 25e3);
   }
   setStatus("loading");
   start().catch(() => {
     setStatus("unavailable");
     requests.unavailable();
+    finishInitialAccount(true);
   });
   new MutationObserver(() => {
     if (lastData) {

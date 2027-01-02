@@ -29,12 +29,12 @@
     "f29fad3576a87b99cdd9177f24938d34fa9aee45d32f884fa19631007dba2a51",
     "ffae6ebc5aaca7be066dae7edf2239f9c9c6e0e520a3c9cb8da94611868ef704"
   ],
-  "static": { "index.html": "d270e74643349805d5f7ecc487304d7ae7e2c5b9820ae31447b0160541ff7f62" },
+  "static": { "index.html": "92e2835c558bf9701f8aea4b42006565c0edcd2d3c07f50d33e2921c4c98852e" },
   "renderer": "38165420c2fbe4d528c8cc7fbae25052aa62a150f1b1343b003b2bb79975c7e7",
-  "stylesheet": "c594e0459b0a6bcc45c29acf55ca4801896e4db801935b043bd54c9faf2457f2",
+  "stylesheet": "3cab86c8282d528154e7b813fb432976ba9aa3453784a381116e296d4e66bdff",
   "gallery": "7f2d15df5b9d5d2fd4a54c0cbd617807f02cce1d242c5f98b824ce2f154acacd",
   "reviewedChange": {
     "date": "2027-01-02",
-    "scope": "#751: standalone initial booking layout, generated asset revisions only on Home"
+    "scope": "#754: first-paint Cabinet loading state, generated revisions only on Home"
   }
 }
