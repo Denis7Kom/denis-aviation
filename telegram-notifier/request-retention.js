@@ -62,9 +62,16 @@ export function requestFilter(retention) {
   };
 }
 
-async function readControl(token, fetcher, version, allowRetired) {
+async function readControl(token, fetcher, version, retired) {
   const params = new URLSearchParams();
-  for (const field of ['version', 'state', 'token', 'entries', 'notifierAck'])
+  for (const field of [
+    'version',
+    'state',
+    'token',
+    'entries',
+    'notifierAck',
+    ...(retired ? ['deletedIds', 'retiredAt'] : []),
+  ])
     params.append('mask.fieldPaths', field);
   const doc = await measureDocument(fetcher, 'request_retention', async () => {
     const response = await fetcher(endpoint + controlName + '?' + params, {
@@ -84,7 +91,7 @@ async function readControl(token, fetcher, version, allowRetired) {
   if (
     doc?.name !== controlName ||
     rawVersion(fields?.version) !== version ||
-    (state !== 'active' && !(allowRetired && state === 'idle')) ||
+    state !== (retired ? 'idle' : 'active') ||
     !validToken(batchToken) ||
     !validIds(ids) ||
     !ids.length ||
@@ -97,11 +104,41 @@ async function readControl(token, fetcher, version, allowRetired) {
     Object.hasOwn(fields, 'notifierAck') &&
     (rawVersion(ack?.version) !== version ||
       ack?.token?.stringValue !== batchToken ||
-      !Number.isFinite(Date.parse(ack?.at?.timestampValue)))
+      !Number.isFinite(Date.parse(ack?.at?.timestampValue)) ||
+      !Number.isFinite(Date.parse(ack?.claimUpdateTime?.stringValue)) ||
+      Date.parse(ack.claimUpdateTime.stringValue) > Date.parse(ack.at.timestampValue))
   )
     throw Error('Retention acknowledgement invalid');
-  if (state === 'idle' && !ack) throw Error('Retention retirement unconfirmed');
+  if (retired) {
+    const deleted = fields.deletedIds?.arrayValue?.values?.map((row) => row.stringValue);
+    const retiredAt = Date.parse(fields.retiredAt?.timestampValue);
+    if (
+      !ack ||
+      !validIds(deleted) ||
+      deleted.length !== ids.length ||
+      !ids.every((id) => deleted.includes(id)) ||
+      !Number.isFinite(retiredAt) ||
+      retiredAt < Date.parse(ack.at.timestampValue)
+    )
+      throw Error('Retention retirement unconfirmed');
+  }
   return { version, token: batchToken, ids, updateTime: doc.updateTime, alreadyAcked: !!ack };
+}
+
+async function matchingRemaining(db, ids) {
+  const placeholders = ids.map(() => '?').join(',');
+  const row = await db
+    .prepare(
+      'SELECT CASE WHEN ' +
+        TABLES.map(
+          (table) =>
+            `EXISTS (SELECT 1 FROM ${table} WHERE request_id IN (${placeholders}) AND kind IN (${KINDS}))`,
+        ).join(' OR ') +
+        ' THEN 1 ELSE 0 END AS pending',
+    )
+    .bind(...TABLES.flatMap(() => ids))
+    .first();
+  return row?.pending;
 }
 
 async function acknowledge(control, token, fetcher) {
@@ -122,6 +159,7 @@ async function acknowledge(control, token, fetcher) {
                   fields: {
                     version: { integerValue: String(control.version) },
                     token: { stringValue: control.token },
+                    claimUpdateTime: { stringValue: control.updateTime },
                   },
                 },
               },
@@ -171,7 +209,7 @@ export async function beginRetention(db, now = Date.now()) {
     pending,
     auth,
     transport;
-  context.prepare = async (version, token, fetcher) => {
+  context.prepare = async (version, token, fetcher, retiredVersion = 0) => {
     let ids;
     try {
       ids = JSON.parse(locked.ids);
@@ -181,35 +219,35 @@ export async function beginRetention(db, now = Date.now()) {
     if (
       !validVersion(version) ||
       !validVersion(locked.version) ||
+      !validVersion(retiredVersion) ||
+      retiredVersion > version ||
+      version - retiredVersion > 1 ||
       !validIds(ids) ||
-      ![0, 1, 2].includes(locked.acked) ||
+      ![0, 1, 2, 3].includes(locked.acked) ||
       version < locked.version ||
       version > locked.version + 1 ||
       (locked.version === 0
         ? locked.token !== null || ids.length !== 0 || locked.acked !== 0
         : !validToken(locked.token) || !ids.length) ||
-      (version > locked.version && locked.version > 0 && ![1, 2].includes(locked.acked))
+      (version > locked.version && locked.version > 0 && ![1, 2, 3].includes(locked.acked))
     )
       return;
-    if (version === locked.version && (version === 0 || locked.acked === 1)) {
-      context.ids = ids;
+    const retired = version > 0 && retiredVersion === version;
+    const same = version === locked.version;
+    if (retired && (!same || ![1, 2, 3].includes(locked.acked))) return;
+    if (same && locked.acked === 3 && !retired) return;
+    if (same && (version === 0 || (locked.acked === 1 && !retired) || locked.acked === 3)) {
+      context.ids = locked.acked === 3 ? [] : ids;
       context.allowed = true;
-      reason = version ? 'acknowledged' : 'idle';
+      reason = version && locked.acked !== 3 ? 'acknowledged' : 'idle';
       return;
     }
     reason = 'control-unavailable';
     let control;
     try {
-      // A remotely acknowledged batch may already have retired after an ambiguous
-      // local response. Only a locally drained exact same version may confirm its
-      // immutable retired receipt. A new marker must be consecutive and the producer
-      // must have verified the prior retirement receipt before advancing it.
-      control = await readControl(
-        token,
-        fetcher,
-        version,
-        version === locked.version && locked.acked === 2,
-      );
+      // Settings atomically marks retirement; the exact immutable full receipt
+      // must agree before old suppression can be released under this barrier.
+      control = await readControl(token, fetcher, version, retired);
       if (
         version === locked.version &&
         (control.token !== locked.token || JSON.stringify(control.ids) !== JSON.stringify(ids))
@@ -253,12 +291,39 @@ export async function beginRetention(db, now = Date.now()) {
             version,
             control.token,
             JSON.stringify(control.ids),
-            version === locked.version && locked.acked === 2 ? 2 : 0,
+            version === locked.version && [1, 2].includes(locked.acked) ? 2 : 0,
             lock,
           ),
       ]);
       if (result?.at(-1)?.meta?.changes !== 1) return;
     } catch {
+      return;
+    }
+    if (retired) {
+      // Only a previously locally drained generation can retire. All older scheduled
+      // request senders are fenced by this same lock. Do not query sources until
+      // matching old queue rows are gone and durable state 3 is recorded.
+      try {
+        const remaining = await matchingRemaining(db, control.ids);
+        if (remaining !== 0) {
+          reason = remaining === 1 ? 'queue-pending' : 'queue-unavailable';
+          context.ids = control.ids;
+          context.allowed = remaining === 1;
+          return;
+        }
+        const result = await db
+          .prepare(
+            'UPDATE request_retention_state SET acked = 3 WHERE id = 1 AND lock_id = ? AND version = ? AND token = ? AND acked = 2',
+          )
+          .bind(lock, version, control.token)
+          .run();
+        if (result.meta.changes !== 1) return;
+        context.ids = [];
+        context.allowed = true;
+        reason = 'idle';
+      } catch {
+        reason = 'queue-unavailable';
+      }
       return;
     }
     pending = control;
@@ -285,20 +350,9 @@ export async function beginRetention(db, now = Date.now()) {
             .bind(lock, pending.version, pending.token)
             .first();
           if (owned?.owned !== 1) throw Error('Retention barrier unavailable');
-          const placeholders = pending.ids.map(() => '?').join(',');
-          const remaining = await db
-            .prepare(
-              'SELECT CASE WHEN ' +
-                TABLES.map(
-                  (table) =>
-                    `EXISTS (SELECT 1 FROM ${table} WHERE request_id IN (${placeholders}) AND kind IN (${KINDS}))`,
-                ).join(' OR ') +
-                ' THEN 1 ELSE 0 END AS pending',
-            )
-            .bind(...TABLES.flatMap(() => pending.ids))
-            .first();
-          if (remaining?.pending !== 0) {
-            reason = remaining?.pending === 1 ? 'queue-pending' : 'queue-unavailable';
+          const remaining = await matchingRemaining(db, pending.ids);
+          if (remaining !== 0) {
+            reason = remaining === 1 ? 'queue-pending' : 'queue-unavailable';
             return;
           }
           // Durable local proof MUST precede the remote CAS, because the deletion

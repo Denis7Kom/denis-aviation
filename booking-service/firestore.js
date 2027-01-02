@@ -377,6 +377,50 @@ export function firestore({
                 claimed: Object.hasOwn(document.fields ?? {}, 'retentionClaim'),
               }));
           },
+          // Deletion-specific masked metadata; never read passenger/contact/message text.
+          async retentionParents(ids) {
+            const names = ids.map((id) => name + '/flightRequests/' + id);
+            const rows = await request(':batchGet', {
+              documents: names,
+              mask: { fieldPaths: ['status', 'statusChangedAt', 'retentionClaim'] },
+              transaction,
+            });
+            const documents = new Map(
+              rows.filter((row) => row.found).map(({ found }) => [found.name, found]),
+            );
+            return names.map((path, index) => {
+              const document = documents.get(path);
+              return document
+                ? {
+                    id: ids[index],
+                    status: document.fields?.status?.stringValue,
+                    statusChangedAt: document.fields?.statusChangedAt?.timestampValue,
+                    claim: document.fields?.retentionClaim?.stringValue,
+                    updateTime: document.updateTime,
+                    createTime: document.createTime,
+                  }
+                : null;
+            });
+          },
+          async retentionMessages(id, limit) {
+            const parent = '/flightRequests/' + id;
+            const prefix = name + parent + '/messages/';
+            const rows = await request(parent + ':runQuery', {
+              structuredQuery: {
+                from: [{ collectionId: 'messages' }],
+                select: { fields: [{ fieldPath: '__name__' }] },
+                orderBy: [{ field: { fieldPath: '__name__' }, direction: 'ASCENDING' }],
+                limit,
+              },
+              transaction,
+            });
+            return rows
+              .filter(({ document }) => document)
+              .map(({ document }) => {
+                if (!document.name.startsWith(prefix)) throw new FirestoreError(503, 'UNAVAILABLE');
+                return { id: document.name.slice(prefix.length), updateTime: document.updateTime };
+              });
+          },
           // All documents of a collection, read by a query: it takes the transaction in its body.
           async list(path, { limit, fields: selected } = {}) {
             const parts = path.split('/');

@@ -400,7 +400,12 @@ export async function runBrowserPush(env, authorize, fetcher = fetch, retention 
     let purchasePolicy;
     if (retention) {
       purchasePolicy = await readPurchasePolicy(token, fetcher, true);
-      await retention.prepare(purchasePolicy.retentionVersion, token, fetcher);
+      await retention.prepare(
+        purchasePolicy.retentionVersion,
+        token,
+        fetcher,
+        purchasePolicy.retentionRetiredVersion,
+      );
     }
     let next;
     if (subscribers.size && (!retention || retention.allowed)) {

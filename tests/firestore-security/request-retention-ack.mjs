@@ -169,6 +169,7 @@ export async function assertRetentionAck(environment, project, emulator) {
       deletedIds: ['synthetic-claim'],
       retiredAt: serverTimestamp(),
     });
+    await updateDoc(doc(fire, 'bookingSettings/current'), { requestRetentionRetiredVersion: 1 });
     await setDoc(doc(fire, 'flightRequests/next-candidate'), {
       status: 'declined',
       statusChangedAt: Timestamp.fromMillis(1),
