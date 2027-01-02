@@ -4,12 +4,12 @@ const vm = require('node:vm');
 
 const source = fs.readFileSync('src/booking/main.js', 'utf8');
 const availability = source.slice(
-  source.indexOf('async function loadFlight()'),
+  source.indexOf('async function loadFlight('),
   source.indexOf('function displayMessage'),
 );
 const polling = source.slice(
   source.indexOf('const SEAT_REFRESH = 15_000;'),
-  source.indexOf('// DA-FR-153:', source.indexOf('const SEAT_REFRESH = 15_000;')),
+  source.indexOf('function syncCabinEvents()', source.indexOf('const SEAT_REFRESH = 15_000;')),
 );
 const answer = (id, seats = [], minutes = 60) => ({
   itinerary: { id, aircraft: 'A320', family: 'a320', version: 6 },
@@ -51,6 +51,10 @@ function fixture(observe = true) {
     availabilityGeneration: 0,
     availabilityReads: new Map(),
     lastAvailability: null,
+    cabinEvents: null,
+    eventStale: false,
+    scheduledCandidate: false,
+    syncCabinEvents() {},
     wanted: 'flight-a',
     requested: 'flight-a',
     itinerary: { id: 'flight-a' },

@@ -28,6 +28,8 @@ const submit = source.slice(
     skyclubPrice: null,
     fare: null,
     quoteFailed: false,
+    eventStale: false,
+    cabinEvents: { blocked: () => false },
     setTimeout: (callback) => timers.push(callback),
     selectInput: () => ({ seat: context.seat.id }),
     api(path, data) {
@@ -90,6 +92,12 @@ const submit = source.slice(
   assert.equal(context.skyclubAdminDiscount, 20);
   await handler(event);
   assert.equal(writes, 0, 'insufficient SkyMiles cannot submit');
+  context.eventStale = true;
+  await context.readFare();
+  await handler(event);
+  assert.equal(requests.length, 3, 'invalidated event state cannot quote or submit');
+  assert.equal(writes, 0);
+  context.eventStale = false;
   context.account = null;
   await context.readFare();
   assert.equal(requests.length, 3, 'the guest estimate needs no authenticated request');

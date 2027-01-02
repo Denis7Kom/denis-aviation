@@ -1,3 +1,4 @@
+import { createCabinEvents } from './cabin-events.js';
 import { resolveCabinLayout } from '../data/cabin-layouts.js';
 import { aircraftMark } from '../pages/fleet-links.js';
 import { airportCity } from '../live-flight/city.js';
@@ -226,6 +227,10 @@ let requested = wanted;
 let availabilityGeneration = 0;
 const availabilityReads = new Map();
 let lastAvailability = null;
+let cabinEvents = null;
+let firebaseForEvents = null;
+let scheduledCandidate = false;
+let eventStale = false;
 let pickingFlight = !docked && !wanted;
 const selectingFlight = () => choosingFlight(docked, pickingFlight);
 // The flights of a journey with transfers, booked one after another (DA-FR-218).
@@ -659,7 +664,8 @@ function renderDraft() {
   consent.hidden = login.hidden;
   login.disabled = busy;
   next.hidden = !account;
-  next.disabled = busy || (!ticketsReady && !uncertain);
+  next.disabled =
+    busy || (!ticketsReady && !uncertain) || (!uncertain && (eventStale || cabinEvents?.blocked()));
   next.textContent = busy
     ? text.issuing
     : uncertain
@@ -776,6 +782,7 @@ function render() {
   }
   mine.hidden = !account || Boolean(activeTicket);
   renderTop();
+  syncCabinEvents();
 }
 
 // The local estimate is immediate; only a current, successful server quote permits redemption.
@@ -784,7 +791,7 @@ async function readFare(settle = false) {
   const id = ++quotes;
   fare = null;
   quoteFailed = false;
-  if (!account || !seat || !itinerary) return;
+  if (!account || !seat || !itinerary || eventStale) return;
   const requester = account;
   const flight = itinerary.id;
   const selected = seat.id;
@@ -833,7 +840,7 @@ function continueSeat() {
 seatContinue.addEventListener('click', continueSeat);
 mobileLayout.addEventListener('change', render);
 
-async function api(path, data, user = account) {
+async function api(path, data, user = account, signal = null) {
   const headers = {};
   if (user) headers.authorization = 'Bearer ' + (await user.getIdToken());
   if (data) headers['content-type'] = 'application/json';
@@ -842,7 +849,10 @@ async function api(path, data, user = account) {
     headers,
     body: data ? JSON.stringify(data) : undefined,
     cache: 'no-store',
-    signal: AbortSignal.timeout(20000),
+    signal:
+      signal && AbortSignal.any
+        ? AbortSignal.any([signal, AbortSignal.timeout(20000)])
+        : AbortSignal.timeout(20000),
   });
   const result = await response.json();
   if (!response.ok) {
@@ -853,7 +863,7 @@ async function api(path, data, user = account) {
   return result;
 }
 
-async function loadFlight() {
+async function loadFlight(mode = 'poll') {
   const intended = requested;
   const plan = docked?.dataset.planKey;
   const version = availabilityGeneration;
@@ -863,12 +873,19 @@ async function loadFlight() {
     docked?.dataset.planKey === plan;
   const id = wanted || itinerary?.id;
   availabilityReads.set(version, (availabilityReads.get(version) ?? 0) + 1);
+  const stamp = cabinEvents?.begin(mode);
   try {
     let data;
     try {
-      data = await api('/availability' + (id ? '?flight=' + id : ''), undefined, null);
+      data = await api(
+        '/availability' + (id ? '?flight=' + id + (stamp ? '&events=1' : '') : ''),
+        undefined,
+        null,
+        stamp?.signal,
+      );
     } catch (error) {
       if (!current()) return;
+      cabinEvents?.failure(stamp);
       throw error;
     }
     if (!current()) return;
@@ -879,8 +896,11 @@ async function loadFlight() {
       resolved.version !== data.itinerary.version
     )
       throw new Error('unsupported');
+    if (cabinEvents && !cabinEvents.accept(data, stamp)) return false;
     if (itinerary?.id !== data.itinerary.id) seat = null;
     itinerary = data.itinerary;
+    scheduledCandidate = itinerary.scheduled === true && Number.isFinite(data.estimatedMinutes);
+    eventStale = false;
     flights = Array.isArray(data.flights) ? data.flights : [];
     blockMinutes = data.estimatedMinutes ?? 0;
     skyclubMinutes = data.skyclubMinutes ?? 0;
@@ -889,7 +909,9 @@ async function loadFlight() {
     discount = data.discountPercent ?? 100;
     if (seat && taken.has(seat.id)) seat = null;
     lastAvailability = { version, intended, plan, at: Date.now() };
+    return true;
   } finally {
+    cabinEvents?.release(stamp);
     const left = availabilityReads.get(version) - 1;
     if (left) availabilityReads.set(version, left);
     else availabilityReads.delete(version);
@@ -984,7 +1006,8 @@ form.addEventListener('submit', async (event) => {
     !itinerary ||
     !seat ||
     currentOwn() ||
-    (!ticketsReady && !uncertain)
+    (!ticketsReady && !uncertain) ||
+    (!uncertain && (eventStale || cabinEvents?.blocked()))
   )
     return;
   // The existing primary action retries a failed quote, never a reservation at an estimated price.
@@ -1093,6 +1116,9 @@ function writeBookingLocation(id) {
 async function openOther(id) {
   if (!docked) pickingFlight = false;
   ++availabilityGeneration;
+  cabinEvents?.reset();
+  eventStale = false;
+  scheduledCandidate = false;
   wanted = id;
   requested = id;
   ticket = null;
@@ -1172,6 +1198,9 @@ async function selectScheduleLocation(choice, navigate = false) {
   journey.splice(0, journey.length, ...choice.journey);
   if (!choice.id) {
     ++availabilityGeneration;
+    cabinEvents?.reset();
+    eventStale = false;
+    scheduledCandidate = false;
     wanted = requested = '';
     pickingFlight = true;
     seat = null;
@@ -1275,9 +1304,11 @@ let polling = null;
 const seatPollingVisible = () =>
   !seatObserver || (!mapNode.hidden && mapInView) || Boolean(seat && !form.hidden && draftInView);
 
-async function refreshSeats(resume = false) {
+async function refreshSeats(resume = false, mode = 'poll') {
   if (busy || uncertain || globalThis.document.hidden) return;
   if (currentOwn() || mapNode.hidden || !itinerary || !seatPollingVisible()) return;
+  if (mode === 'poll' && cabinEvents?.owns()) return;
+  if (mode === 'poll' && cabinEvents?.canProbe()) mode = 'probe';
   const version = availabilityGeneration;
   const intended = requested;
   const plan = docked?.dataset.planKey;
@@ -1291,6 +1322,9 @@ async function refreshSeats(resume = false) {
     return;
   if (
     resume &&
+    mode === 'poll' &&
+    !eventStale &&
+    !cabinEvents?.blocked() &&
     lastAvailability?.version === version &&
     lastAvailability.intended === intended &&
     lastAvailability.plan === plan
@@ -1303,7 +1337,12 @@ async function refreshSeats(resume = false) {
   try {
     const chosen = seat?.id;
     const previousPriceInputs = [skyclubMinutes, skyclubAdminDiscount];
-    const problem = await loadFlight()
+    const requote = eventStale || cabinEvents?.blocked();
+    let stale = false;
+    const problem = await loadFlight(mode)
+      .then((value) => {
+        stale = value === false;
+      })
       .catch(loadAnother)
       .catch((error) => error.message);
     if (
@@ -1312,6 +1351,7 @@ async function refreshSeats(resume = false) {
       docked?.dataset.planKey !== plan
     )
       return;
+    if (stale) return;
     if (problem === 'gone') statusText('gone');
     else if (chosen && !seat) statusText('taken');
     if (
@@ -1319,7 +1359,10 @@ async function refreshSeats(resume = false) {
       !uncertain &&
       account &&
       seat &&
-      (previousPriceInputs[0] !== skyclubMinutes || previousPriceInputs[1] !== skyclubAdminDiscount)
+      !eventStale &&
+      (requote ||
+        previousPriceInputs[0] !== skyclubMinutes ||
+        previousPriceInputs[1] !== skyclubAdminDiscount)
     )
       readFare();
     render();
@@ -1338,6 +1381,7 @@ if (typeof globalThis.IntersectionObserver === 'function') {
         if (entry.target === form) draftInView = entry.isIntersecting;
       }
       const inView = seatPollingVisible();
+      syncCabinEvents();
       if (!wasInView && inView) void refreshSeats(true);
       wasInView = inView;
     });
@@ -1349,10 +1393,102 @@ if (typeof globalThis.IntersectionObserver === 'function') {
   }
   if (seatObserver)
     document.addEventListener('visibilitychange', () => {
+      syncCabinEvents();
       if (!document.hidden) void refreshSeats(true);
     });
 }
 globalThis.setInterval?.(refreshSeats, SEAT_REFRESH);
+
+function syncCabinEvents() {
+  if (!cabinEvents) return;
+  const dropped = cabinEvents.sync({
+    key: JSON.stringify([
+      availabilityGeneration,
+      generation,
+      requested,
+      docked?.dataset.planKey,
+      itinerary?.id,
+    ]),
+    active: Boolean(
+      globalThis.navigator?.onLine !== false &&
+      !busy &&
+      !uncertain &&
+      !document.hidden &&
+      !currentOwn() &&
+      !mapNode.hidden &&
+      itinerary &&
+      seatPollingVisible() &&
+      !selectingFlight(),
+    ),
+    sdkReady: Boolean(firebaseForEvents && globalThis.AbortSignal?.any),
+    scheduled: scheduledCandidate,
+    id: itinerary?.id,
+    expiresAt: itinerary?.departsAt,
+    home: Boolean(docked),
+  });
+  if (dropped && !busy && !uncertain && !currentOwn()) {
+    eventStale = true;
+    taken = new Map([...taken.keys()].map((id) => [id, '']));
+    ++quotes;
+    fare = null;
+    quoteFailed = false;
+    // Remove stale hover labels from retained DOM even on an observer-only exit.
+    queueMicrotask(render);
+  }
+}
+let eventSdk;
+cabinEvents = createCabinEvents({
+  async subscribe(path, next, error) {
+    eventSdk ??= import('https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js');
+    const sdk = await eventSdk.catch((error) => {
+      eventSdk = null;
+      throw error;
+    });
+    return sdk.onSnapshot(
+      sdk.doc(sdk.getFirestore(firebaseForEvents), path),
+      { includeMetadataChanges: true },
+      next,
+      error,
+    );
+  },
+  refresh: (mode) => refreshSeats(true, mode),
+  invalidate({ occupancy, layoutChanged }) {
+    eventStale = true;
+    taken = new Map((occupancy ?? [...taken.keys()]).map((id) => [id, '']));
+    if (seat && (layoutChanged || taken.has(seat.id))) {
+      if (taken.has(seat.id)) statusText('taken');
+      seat = null;
+    }
+    ++quotes;
+    fare = null;
+    quoteFailed = false;
+    render();
+  },
+});
+if (!seatObserver)
+  document.addEventListener('visibilitychange', () => {
+    syncCabinEvents();
+    if (!document.hidden) void refreshSeats(true);
+  });
+globalThis.addEventListener?.('pagehide', () => {
+  if (cabinEvents.owns()) eventStale = true;
+  cabinEvents.reset();
+});
+globalThis.addEventListener?.('pageshow', (event) => {
+  if (event.persisted) {
+    syncCabinEvents();
+    void refreshSeats(true);
+  }
+});
+globalThis.addEventListener?.('online', () => {
+  syncCabinEvents();
+  void refreshSeats(true);
+});
+globalThis.addEventListener?.('offline', () => {
+  cabinEvents.reset();
+  eventStale = true;
+  render();
+});
 
 // DA-FR-153: the block follows the flight status. A finished flight leaves no form behind, and
 // registration that opens while the page is open is read without a reload.
@@ -1368,6 +1504,9 @@ async function followFlight() {
   }
   if (flight === 'none' && !flightId && !busy) {
     if (itinerary || requested) ++availabilityGeneration;
+    cabinEvents?.reset();
+    eventStale = false;
+    scheduledCandidate = false;
     itinerary = null;
     flights = [];
     wanted = '';
@@ -1427,6 +1566,7 @@ async function start() {
         appId: '1:700960122590:web:6dd66719232e8aaa35c44f',
         messagingSenderId: '700960122590',
       });
+  firebaseForEvents = firebase;
   const auth = sdk.getAuth(firebase);
   login.addEventListener('click', () => {
     const provider = new sdk.GoogleAuthProvider();
@@ -1440,6 +1580,7 @@ async function start() {
       });
   });
   sdk.onAuthStateChanged(auth, async (user) => {
+    cabinEvents?.reset();
     const id = ++generation;
     account = user;
     skyclubStatusDiscount = 0;
