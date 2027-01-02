@@ -11652,6 +11652,31 @@ html:not(.navigation-ready) #search-open {
     padding-bottom: calc(68px + env(safe-area-inset-bottom));
   }
 }
+/* Narrow phones keep each label in its own tap target (#746). The longer
+   route/game labels may take more room than the short first two tabs. */
+@media (max-width: 390px) {
+  header #navigation {
+    grid-template-columns: repeat(5, minmax(min-content, 1fr));
+    gap: 4px;
+  }
+  #navigation .nav-links a,
+  #navigation .profile,
+  #navigation .nav-cabinet {
+    min-width: 44px;
+  }
+}
+@media (max-width: 340px) {
+  /* The complete Italian cabinet name has two words. At 320px, it may
+     use two lines rather than spreading over the simulation tab. */
+  html[lang='it'] #navigation .cabinet-label {
+    white-space: normal;
+  }
+  html[lang='it'] #navigation :is(.nav-links a > span, .cabinet-label) {
+    min-height: 2.3em;
+    line-height: 1.15;
+    text-align: center;
+  }
+}
 @media (forced-colors: active) {
   #navigation a[aria-current='page'],
   .languages button[aria-pressed='true'] {
