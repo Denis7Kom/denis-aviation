@@ -68,6 +68,9 @@ const schedule = createSchedule(
     showAboard: watch,
     canSeeAboard: () => may('passengers'),
     canSeeCreditProgress: () => Boolean(owner && !rights),
+    canUsePlanner: () => Boolean(owner && !rights),
+    templatesApi: (input) => plannerRequest('/admin/schedule-templates', input),
+    previewApi: (input) => plannerRequest('/admin/schedule-preview', input),
     readCreditProgress: (id) => api('/admin/credit-status?flight=' + encodeURIComponent(id)),
     prepare(id, button) {
       panel.go('briefing');
@@ -211,6 +214,14 @@ async function api(path, payload) {
     error.details = result;
     throw error;
   }
+  return result;
+}
+
+async function plannerRequest(path, input) {
+  const id = generation;
+  if (!owner || rights) throw new Error('denied');
+  const result = await api(path, input);
+  if (id !== generation || !owner || rights) throw new Error('late');
   return result;
 }
 
@@ -464,6 +475,7 @@ async function loadChecklist() {
 function deny() {
   generation += 1;
   owner = null;
+  schedule.resetPlanner();
   adminReady = standardLoaded = monitoringActive = false;
   monitoring.reset();
   manualSm = false;
@@ -481,6 +493,7 @@ async function open(user) {
   const id = ++generation;
   account = user;
   owner = rights = null;
+  schedule.resetPlanner();
   adminReady = standardLoaded = monitoringActive = false;
   monitoring.reset();
   manualSm = false;

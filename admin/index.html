@@ -52,7 +52,7 @@
   as="font"
   type="font/woff2"
   crossorigin
-/><link rel="stylesheet" href="../style.css?v=shared&r=a0813e22981db885" /><link
+/><link rel="stylesheet" href="../style.css?v=shared&r=4579ed79dffbd5b2" /><link
   rel="stylesheet"
   href="../site-guide.css?v=24&r=a90a379a22f3fed6"
 /><link
@@ -271,6 +271,55 @@
           Посетители видят только опубликованные рейсы: дату, время, маршрут, тип и бортовой номер.
           Позывной и заметка только для вас.
         </p>
+        <button
+          class="button"
+          type="button"
+          data-planner-toggle
+          aria-expanded="false"
+          hidden
+          data-en="Flight templates"
+          data-it="Modelli di volo"
+        >
+          Шаблоны рейсов
+        </button>
+        <section class="planner-templates" data-planner-panel hidden>
+          <p
+            data-en="Open the flight form to save or update a template; close the form to apply a template as a new draft without a date."
+            data-it="Apri il modulo per salvare o aggiornare un modello; chiudilo per applicare un modello come nuova bozza senza data."
+          >
+            Откройте форму рейса, чтобы сохранить или обновить шаблон; закройте её, чтобы применить
+            шаблон в новый черновик без даты.
+          </p>
+          <div class="planner-template-controls">
+            <label
+              ><span
+                data-en="Template name (optional for updating)"
+                data-it="Nome del modello (facoltativo per aggiornare)"
+                >Название шаблона (необязательно для обновления)</span
+              ><input data-planner-name maxlength="60" autocomplete="off"
+            /></label>
+            <button
+              type="button"
+              class="button"
+              data-planner-save
+              data-en="Save new template"
+              data-it="Salva nuovo modello"
+            >
+              Сохранить новый шаблон
+            </button>
+            <button
+              type="button"
+              class="button"
+              data-planner-refresh
+              data-en="Refresh"
+              data-it="Aggiorna"
+            >
+              Обновить
+            </button>
+          </div>
+          <p data-planner-status role="status"></p>
+          <ul data-planner-list class="planner-template-list"></ul>
+        </section>
         <form class="plan-form" data-schedule-form hidden novalidate autocomplete="off">
           <label
             ><span data-en="Departure date" data-it="Data di partenza">Дата вылета</span
@@ -339,6 +388,16 @@
             ><input name="note" maxlength="120"
           /></label>
           <div class="admin-buttons admin-wide">
+            <button
+              class="button"
+              type="button"
+              data-planner-preview
+              hidden
+              data-en="Preview / refresh"
+              data-it="Anteprima / aggiorna"
+            >
+              Предпросмотр / обновить
+            </button>
             <button class="button primary" type="submit" data-en="Save" data-it="Salva">
               Сохранить
             </button>
@@ -352,6 +411,13 @@
               Закрыть
             </button>
           </div>
+          <section
+            class="admin-wide planner-preview"
+            data-planner-output
+            role="status"
+            aria-live="polite"
+            hidden
+          ></section>
         </form>
         <p data-schedule-status role="status"></p>
         <ul class="plans" data-schedule-list></ul>
@@ -1559,4 +1625,4 @@
     </div>
   </div>
 </dialog>
-<script defer src="../airport-place-labels.js?v=1&r=844712c1e2483063"></script><script defer src="../page-shell.js?v=565&r=8717e16f33e78a2e"></script><script defer src="../glass.js?v=506&r=b205bea4638d2e4e"></script><script defer src="../site-guide.js?v=505&r=16219074dfe0ac98"></script><script defer src="../earth-data.js?v=67&r=2e9d18073c434dea"></script><script defer src="../admin-page.js?v=578&r=1d52e191cefdef59"></script><script defer src="../pwa.js?v=67&r=a20ce9e8fe63ac9f"></script><script type="module" src="../request-status.js?v=565&r=466ad54ce62c5631"></script></body></html>
+<script defer src="../airport-place-labels.js?v=1&r=844712c1e2483063"></script><script defer src="../page-shell.js?v=565&r=8717e16f33e78a2e"></script><script defer src="../glass.js?v=506&r=b205bea4638d2e4e"></script><script defer src="../site-guide.js?v=505&r=16219074dfe0ac98"></script><script defer src="../earth-data.js?v=67&r=2e9d18073c434dea"></script><script defer src="../admin-page.js?v=578&r=33d85c2042b92d76"></script><script defer src="../pwa.js?v=67&r=a20ce9e8fe63ac9f"></script><script type="module" src="../request-status.js?v=565&r=466ad54ce62c5631"></script></body></html>

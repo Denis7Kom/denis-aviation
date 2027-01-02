@@ -4,6 +4,7 @@ import { manualArrivalWindow } from '../flight-lifecycle/manual-arrival.js';
 import { confirm } from './confirm.js';
 import { language, note } from './copy.js';
 import { creditStatusButton, creditStatusText } from './credit-status.js';
+import { createPlanner } from './schedule-planner.js';
 
 const text = {
   ru: {
@@ -248,6 +249,9 @@ export function createSchedule(
     changed,
     readCreditProgress,
     canSeeCreditProgress = () => false,
+    canUsePlanner = () => false,
+    templatesApi,
+    previewApi,
   },
 ) {
   const find = (name) => card.querySelector('[data-schedule-' + name + ']');
@@ -280,10 +284,46 @@ export function createSchedule(
     field.aircraft.value = code;
   }
 
+  const readInput = () => {
+    const value = Object.fromEntries(new FormData(form));
+    if (editing) value.id = editing;
+    return value;
+  };
+  const planner = createPlanner(card, {
+    form,
+    canUse: canUsePlanner,
+    templatesApi,
+    previewApi,
+    canPreview: () =>
+      !editing ||
+      flights.some(
+        (flight) =>
+          flight.id === editing &&
+          ['draft', 'scheduled'].includes(flight.status) &&
+          !flight.wasPublic &&
+          !flight.filedAt &&
+          !flight.flight,
+      ),
+    input: readInput,
+    apply(item) {
+      if (!form.hidden) return;
+      open();
+      for (const key of ['departure', 'arrival', 'callsign', 'note', 'time'])
+        field[key].value = item[key] ?? '';
+      chooseType(item.aircraft);
+      field.date.value = '';
+      field.airframe.value = '';
+      field.status.value = 'draft';
+      planner.invalidate();
+      planner.render();
+    },
+  });
   function close() {
     editing = '';
     form.hidden = true;
     add.hidden = false;
+    planner.invalidate();
+    planner.render();
   }
 
   function open(flight) {
@@ -301,6 +341,8 @@ export function createSchedule(
     form.hidden = false;
     add.hidden = true;
     field.date.focus();
+    planner.invalidate();
+    planner.render();
   }
 
   function ask(action, input, { tickets, moved, otherClass, cancelled }) {
@@ -412,6 +454,7 @@ export function createSchedule(
       field[name].value = route[name] ?? '';
     if (route.aircraft) chooseType(route.aircraft);
     field.airframe.value = route.airframe ?? '';
+    planner.invalidate();
     card.scrollIntoView({ block: 'start' });
     const empty = ['date', 'departure', 'arrival'].find((name) => !field[name].value);
     field[empty ?? 'date'].focus({ preventScroll: true });
@@ -495,6 +538,7 @@ export function createSchedule(
   }
 
   function render() {
+    planner.render();
     const labels = text[language()];
     const day = new Intl.DateTimeFormat(language(), {
       day: 'numeric',
@@ -569,16 +613,17 @@ export function createSchedule(
   });
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
-    const input = Object.fromEntries(new FormData(form));
-    if (editing) input.id = editing;
+    const input = readInput();
     if (await run('save', input, 'saved')) add.focus();
   });
 
   return {
     render,
     plan,
+    resetPlanner: () => planner.reset(),
     wait() {
       creditResults.clear();
+      planner.reset();
       flights = [];
       close();
       note(status, 'loading');
@@ -598,6 +643,7 @@ export function createSchedule(
         .map(({ id, registration, aircraft: code }) => new Option(`${registration} · ${code}`, id));
       field.airframe.replaceChildren(field.airframe.options[0], ...options);
       field.airframe.value = chosen;
+      planner.render();
     },
     fail: () => note(status, 'partDown'),
     // The list follows the flights by itself (DA-FR-336): the form, an open window and the place of

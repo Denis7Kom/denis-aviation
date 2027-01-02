@@ -27,6 +27,8 @@ import {
   reserveSkyMiles,
   settleSkyMiles,
 } from './skyclub-booking.js';
+import { readTemplates, saveTemplate } from './flight-templates.js';
+import { previewFlight } from './schedule-preview.js';
 import { cabinSeats, passengerCabin } from './passenger-cabin.js';
 import { skyclubSeatPrice } from '../src/data/skyclub-economy.js';
 import { resolveCabinLayout } from '../src/data/cabin-layouts.js';
@@ -884,6 +886,8 @@ export function bookingApi({
           '/admin/flight-data',
           '/admin/settings',
           '/admin/schedule',
+          '/admin/schedule-templates',
+          '/admin/schedule-preview',
         ].includes(pathname);
       if (
         !submission &&
@@ -901,6 +905,7 @@ export function bookingApi({
             pathname === '/admin/manifest' ||
             pathname === '/admin/settings' ||
             pathname === '/admin/schedule' ||
+            pathname === '/admin/schedule-templates' ||
             pathname === '/admin/fleet' ||
             pathname === '/admin/briefing' ||
             pathname === '/admin/log' ||
@@ -1214,6 +1219,20 @@ export function bookingApi({
         if (!result) throw new BookingError('invalid', 400);
         availability.clear();
         return response(result);
+      }
+      if (pathname === '/admin/schedule-templates') {
+        if (!owner) throw new BookingError('auth', 403);
+        return response(
+          request.method === 'GET'
+            ? await readTemplates(store)
+            : await saveTemplate(store, await body(request), now()),
+        );
+      }
+      if (pathname === '/admin/schedule-preview') {
+        if (!owner) throw new BookingError('auth', 403);
+        return response(
+          await previewFlight(store, await body(request), now(), { legacyCabins, redemption }),
+        );
       }
       if (pathname === '/admin/schedule') {
         if (request.method === 'GET') return response(await ownSchedule(store, now()));

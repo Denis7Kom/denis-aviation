@@ -2364,3 +2364,7 @@ A stand dataset for flights followed without the collector, ticket by email, lic
 | Verified completion | Trusted or authorized evidence sufficient for flight credit; exact policy pending |
 | Cabin configuration | Versioned layout and attributes for a specific aircraft variant/configuration     |
 | AS-IS / TO-BE       | Existing implementation evidence / proposed target behavior                       |
+
+## Owner planning refinements (#717)
+
+DA-FR-183/185/190/208/216/282: the owner may explicitly open, refresh, save or delete up to 20 reusable route templates in a private cross-device list. A template carries only its name, route, type, optional callsign/note and UTC time; applying it opens a new unsaved draft with no date, assigned airframe, flight ID or publication. It cannot replace an open form. Explicit preview of the current new/draft/scheduled form shows Rome and UTC times, planned duration and actual cabin class capacities, neutral EUR base and globally discounted fare, and (where enabled) neutral SM prices and their separate duration basis. It reports overlap, unavailable estimate, past date and an assigned aircraft away from the departure airport. No preview or template application changes published flights, tickets, wallet or schedule. Direct database access to templates is denied.

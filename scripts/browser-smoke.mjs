@@ -13,6 +13,7 @@ const { outputFiles } = await build({
   stdin: {
     contents: `import { drop } from './src/glass/drop.ts';
 import { createAboard } from './src/admin/aboard.js';
+import { createSchedule } from './src/admin/schedule.js';
 import { confirm } from './src/admin/confirm.js';
 import { manualArrivalWindow } from './src/flight-lifecycle/manual-arrival.js';
 import { createSeatMap } from './src/booking/seat-map.js';
@@ -67,6 +68,53 @@ requestAnimationFrame(async () => {
     schedule.removeAttribute('data-await-vote');
     check(getComputedStyle(poll).display === 'none' && schedule.getBoundingClientRect().height < innerHeight, 'no vote or failed services release the initial reservation');
     schedule.remove();
+    // Real planner markup and controller in both desktop/mobile Chromium fixtures.
+    const plannerCard=document.querySelector('#admin-schedule');
+    const templateFixture={id:'fixture-template',name:'Rome test',departure:'LIRF',arrival:'EGLL',aircraft:'A321',callsign:'TEST1',note:'Private note',time:'14:30'};
+    let plannerOwner=true, templateCalls=0, previewCalls=0, plannerSaves=0, finishPreview;
+    const planner=createSchedule(plannerCard,async()=>{plannerSaves++;return {flights:[]};},{
+      changed:()=>{},showAboard:()=>{},canSeeAboard:()=>false,prepare:()=>{},
+      canUsePlanner:()=>plannerOwner,
+      templatesApi:async()=>{templateCalls++;return {templates:[templateFixture]};},
+      previewApi:()=>{previewCalls++;return new Promise(resolve=>{finishPreview=resolve;});},
+    });
+    const plannerFind=(name)=>plannerCard.querySelector('[data-planner-'+name+']');
+    const plannerForm=plannerCard.querySelector('[data-schedule-form]');
+    const flush=()=>new Promise(resolve=>setTimeout(resolve,0));
+    planner.wait();planner.show([]);
+    check(templateCalls===0 && previewCalls===0,'planner tools do not fetch automatically');
+    plannerFind('toggle').click();await flush();
+    check(templateCalls===1 && !plannerFind('panel').hidden,'template panel explicit read');
+    const applyTemplate=plannerFind('list').querySelector('button');
+    applyTemplate.click();
+    check(!plannerForm.hidden && plannerForm.elements.departure.value==='LIRF' && plannerForm.elements.arrival.value==='EGLL','template fills new draft');
+    check(plannerForm.elements.date.value==='' && plannerForm.elements.status.value==='draft' && plannerForm.elements.airframe.value==='','template never supplies date, publication or aircraft identity');
+    check(plannerForm.elements.time.value==='14:30' && plannerForm.elements.note.value===templateFixture.note,'template copies permitted fields');
+    check(templateCalls===1 && plannerSaves===0,'applying template makes no request or save');
+    plannerForm.elements.date.value='2027-01-10';
+    plannerFind('preview').click();
+    check(previewCalls===1,'preview only on explicit click');
+    plannerForm.elements.time.value='15:00';
+    plannerForm.elements.time.dispatchEvent(new Event('input',{bubbles:true}));
+    const fixturePreview={departsAt:Date.UTC(2027,0,10,15),arrivesAt:Date.UTC(2027,0,10,17),minutes:120,durationSource:'estimate',legacyMinutes:120,discountPercent:25,skyclubDiscountPercent:20,skyclubMinutes:120,classes:[{cabin:'economy',seats:150,fareCents:10000,totalCents:7500,baseSm:0,sm:0}],hasAirframe:false,overlap:false,away:'',past:false};
+    finishPreview(fixturePreview);await flush();
+    check(plannerFind('output').hidden,'stale form response ignored');
+    check(previewCalls===1,'typing makes no preview request');
+    plannerFind('preview').click();finishPreview(fixturePreview);await flush();
+    const plannerOutput=plannerFind('output');
+    check(!plannerOutput.hidden && plannerOutput.textContent.includes('Europe/Rome') && plannerOutput.textContent.includes('UTC') && plannerOutput.textContent.includes('Эконом'),'preview renders local/UTC and class data');
+    check(plannerOutput.scrollWidth<=plannerOutput.clientWidth+1,'preview fits desktop/mobile card including scrollable table');
+    document.documentElement.lang='en';planner.render();
+    check(plannerOutput.textContent.includes('Economy') && plannerOutput.textContent.includes('Departure'),'English preview');
+    document.documentElement.lang='it';planner.render();
+    check(plannerOutput.textContent.includes('Partenza') && plannerOutput.textContent.includes('Sconto globale'),'Italian preview');
+    document.documentElement.lang='ru';planner.render();
+    plannerFind('preview').click();
+    plannerOwner=false;planner.resetPlanner();
+    finishPreview(fixturePreview);await flush();
+    check(plannerFind('toggle').hidden && plannerOutput.hidden && plannerSaves===0,'owner change clears and rejects late result');
+    plannerCard.remove();
+
     const hero = document.querySelector('.hero');
     const heroFooter = hero.querySelector('.hero-bottom');
     const heroGrid = hero.querySelector('.bottom-inner');
@@ -599,6 +647,7 @@ const styles = await Promise.all(
   ['style.css', 'glass.css', 'admin.css'].map((f) => readFile(f, 'utf8')),
 );
 const admin = await readFile('src/pages/admin.html', 'utf8');
+const plannerMarkup = admin.match(/<article[^>]*id="admin-schedule"[\s\S]*?<\/article>/)[0];
 const discount = admin.match(/<article[^>]*id="admin-discount"[\s\S]*?<\/article>/)[0];
 const account = await readFile('src/pages/account.html', 'utf8');
 const ownerTopic = account.match(/<li[^>]*data-owner-purchase-notices[\s\S]*?<\/li>/)[0];
@@ -619,7 +668,7 @@ const hero = (await readFile('src/pages/home.html', 'utf8')).match(
 const html = `<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>${styles.join('\n')}</style><style>.nav-links{position:relative;display:flex;width:450px;isolation:isolate}.nav-links a{position:relative;width:120px;height:40px}.nav-links a:nth-of-type(2){width:160px}</style></head><body>
 <nav id="navigation"><div class="nav-links"><span class="glass-drop" aria-hidden="true"></span><a id="a" aria-current="page" href="#a">Рейсы</a><a id="b" href="#b"><span>Ангар</span></a></div></nav>
 <form class="air-ticket"><div class="air-ticket-stub">${priceMarkup}<button id="ticket" class="button" type="button">Получить билет</button><button id="disabled" class="button" type="button" disabled>Оформляем…</button></div></form>
-<div class="admin-panel"><div class="admin-cards">${manifest}${discount}</div></div><ul class="channels">${ownerTopic}</ul>${dialog}<div id="passenger-cabin" class="booking-scheme"></div>
+<div class="admin-panel"><div class="admin-cards">${manifest}${discount}${plannerMarkup}</div></div><ul class="channels">${ownerTopic}</ul>${dialog}<div id="passenger-cabin" class="booking-scheme"></div>
 <div class="booking-cabin-flow">${mobileSeatMarkup}</div>${flightSwitch}<div id="home-action"><a class="button primary" href="#booking-block" data-live-reserve hidden></a></div>
 <div id="ticket-type"><div class="air-ticket"><div class="air-ticket-route"><div><b>EGLL</b><span>Лондон</span></div><div></div><div><b>UUEE</b><span>Москва</span></div></div></div></div>
 ${ticketHelp}${hero}<script src="/airport-directory.js"></script><script src="/gsap.js"></script><script src="/fixture.js"></script></body></html>`;
