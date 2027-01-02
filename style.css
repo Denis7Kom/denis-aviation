@@ -13898,3 +13898,36 @@ a.schedule-type,
     transform: translateX(152px);
   }
 }
+
+/* #730: when the logo was already painted, keep every outline visible instead
+   of rewinding the entry reveal. Reuse its exact timing, trajectory and highlight. */
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) and (not (prefers-contrast: more)) {
+  html:not(.motion-off).arc-entry.arc-visible:not(.light) .arc-foil {
+    animation-name: arc-foil-settle;
+  }
+  html:not(.motion-off).arc-entry.arc-visible:not(.light) :is(.arc-denis, .arc-aviation) {
+    animation-name: arc-wordmark-settle;
+  }
+}
+@keyframes arc-foil-settle {
+  0%,
+  100% {
+    transform: none;
+  }
+  36% {
+    transform: translate(5px, -4px);
+  }
+  72% {
+    transform: translate(1px, -1px);
+  }
+}
+@keyframes arc-wordmark-settle {
+  0%,
+  80%,
+  100% {
+    transform: none;
+  }
+  35% {
+    transform: translateX(3px);
+  }
+}

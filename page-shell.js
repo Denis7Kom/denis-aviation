@@ -45,7 +45,7 @@
   let motion = !reduced.matches && read(motionKey) !== 'off';
   function motionText() {
     root.classList.toggle('motion-off', !motion);
-    if (!motion) root.classList.remove('arc-entry');
+    if (!motion) stopArc();
     // The switch stands in the settings of the cabinet (DA-FR-304).
     $('#motion')?.setAttribute('aria-checked', String(motion));
   }
@@ -57,12 +57,12 @@
   }
   setLang(read(languageKey) ?? read('requests-language'), false);
   $('.arc-header')?.addEventListener('animationend', (event) => {
-    if (event.animationName === 'arc-wordmark') root.classList.remove('arc-entry');
+    if (['arc-wordmark', 'arc-wordmark-settle'].includes(event.animationName)) stopArc();
   });
   matchMedia('(prefers-contrast: more), (forced-colors: active)').addEventListener(
     'change',
     ({ matches }) => {
-      if (matches) root.classList.remove('arc-entry');
+      if (matches) stopArc();
     },
   );
   $$('[data-lang]').forEach((button) =>
@@ -80,7 +80,7 @@
   }
   window.addEventListener('pageshow', (event) => {
     if (event.persisted) {
-      root.classList.remove('arc-entry');
+      stopArc();
       syncPreferences();
     }
   });
@@ -106,31 +106,54 @@
     /* Storage is optional. */
   }
   root.classList.toggle('light', light);
-  // Keep the default artwork visible without scripts. On a slow/cached restore,
-  // don't rewind a logo that has already been painted for more than 100 ms.
+  // Reloads and direct/external project arrivals run once on this document.
+  // Ordinary internal links and history/restored pages never replay the signature.
   function startArc() {
     try {
-      const key = 'dk-aviation-arc';
-      if (sessionStorage.getItem(key)) return;
-      sessionStorage.setItem(key, '1');
       if (
         !motion ||
         light ||
+        document.prerendering ||
         matchMedia('(prefers-contrast: more), (forced-colors: active)').matches
       )
         return;
-      const painted = performance.getEntriesByName('first-contentful-paint')[0];
-      if (painted && performance.now() - painted.startTime > 100) return;
+      const key = 'dk-aviation-arc';
+      const seen = sessionStorage.getItem(key);
+      // A blocked preference store is also a static fallback.
+      localStorage.getItem(motionKey);
+      const type = performance.getEntriesByType('navigation')[0]?.type;
+      if (type && type !== 'navigate' && type !== 'reload') return;
+      if (type !== 'reload') {
+        const site = new URL(document.body.dataset.siteRoot || './', location.href);
+        const from = document.referrer && new URL(document.referrer);
+        if (
+          from &&
+          from.origin === site.origin &&
+          (from.pathname.startsWith(site.pathname) || from.pathname === site.pathname.slice(0, -1))
+        )
+          return;
+        // Older timing implementations cannot distinguish a direct arrival from a reload.
+        if (!type && seen) return;
+      }
+      // The final artwork is always visible without JS. If the browser has already
+      // painted, animate the visible airfoils/wordmark without wiping or fading them.
+      const painted = performance.getEntriesByName('first-contentful-paint').length > 0;
+      sessionStorage.setItem(key, '1');
+      if (painted) root.classList.add('arc-visible');
       root.classList.add('arc-entry');
     } catch {
       /* Optional decoration: static when storage or timing cannot be read. */
     }
   }
   startArc();
+  function stopArc() {
+    root.classList.remove('arc-entry');
+    root.classList.remove('arc-visible');
+  }
   function lighten() {
     light = true;
     root.classList.add('light');
-    root.classList.remove('arc-entry');
+    stopArc();
     try {
       sessionStorage.setItem(lightKey, 'on');
     } catch {

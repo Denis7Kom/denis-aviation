@@ -29,12 +29,14 @@
     "f29fad3576a87b99cdd9177f24938d34fa9aee45d32f884fa19631007dba2a51",
     "ffae6ebc5aaca7be066dae7edf2239f9c9c6e0e520a3c9cb8da94611868ef704"
   ],
-  "static": { "index.html": "8ba67babf00871e57d06408a5a684f9b98f33f2853add9b36ae06128cffbe8aa" },
+  "static": {
+    "index.html": "4abda066525b56017ac6ef44e1b48d2bc5f9522c7bb3677a1f46b230792314c5"
+  },
   "renderer": "38165420c2fbe4d528c8cc7fbae25052aa62a150f1b1343b003b2bb79975c7e7",
-  "stylesheet": "b6589c81a039c7ce84c0dc05754a44b0aa77e9023b5ff729a8b6ac3c8bf2f2ec",
+  "stylesheet": "51caab4d7bdc5d3b99993b3f879eeb77069ee5f3d067d68b7ad01c405adbf17c",
   "gallery": "7f2d15df5b9d5d2fd4a54c0cbd617807f02cce1d242c5f98b824ce2f154acacd",
   "reviewedChange": {
     "date": "2027-01-02",
-    "scope": "#726: profile SkyMiles history grid and generated asset revisions"
+    "scope": "#730: reliable ARC entry/reload and nonrewinding visible settling, generated asset revisions only"
   }
 }
