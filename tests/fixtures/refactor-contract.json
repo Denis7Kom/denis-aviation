@@ -30,13 +30,13 @@
     "ffae6ebc5aaca7be066dae7edf2239f9c9c6e0e520a3c9cb8da94611868ef704"
   ],
   "static": {
-    "index.html": "823f95a98febedcef2a36c389b5640ba5c5a7a1109a1376b43060be7f8138bee"
+    "index.html": "06628ad30d8e15a87b21a63c95cd740522e4e5962b19863900ade86413ece0ce"
   },
   "renderer": "38165420c2fbe4d528c8cc7fbae25052aa62a150f1b1343b003b2bb79975c7e7",
-  "stylesheet": "51caab4d7bdc5d3b99993b3f879eeb77069ee5f3d067d68b7ad01c405adbf17c",
+  "stylesheet": "ccf6029f5659e2c52dafb47fd348cb7bd3aa13c8aec8f200e0361b60fab99df8",
   "gallery": "7f2d15df5b9d5d2fd4a54c0cbd617807f02cce1d242c5f98b824ce2f154acacd",
   "reviewedChange": {
     "date": "2027-01-02",
-    "scope": "#737: content-revision ARC icon URLs only, original artwork preserved"
+    "scope": "#746: narrow mobile navigation spacing, generated asset revisions only"
   }
 }
