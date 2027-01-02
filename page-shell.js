@@ -112,7 +112,6 @@
     try {
       if (
         !motion ||
-        light ||
         document.prerendering ||
         matchMedia('(prefers-contrast: more), (forced-colors: active)').matches
       )
@@ -136,10 +135,11 @@
         if (!type && seen) return;
       }
       // The final artwork is always visible without JS. If the browser has already
-      // painted, animate the visible airfoils/wordmark without wiping or fading them.
+      // painted, or the tab uses light view, use the transform-only signature without
+      // wiping or fading the visible airfoils and wordmark.
       const painted = performance.getEntriesByName('first-contentful-paint').length > 0;
       sessionStorage.setItem(key, '1');
-      if (painted) root.classList.add('arc-visible');
+      if (painted || light) root.classList.add('arc-visible');
       root.classList.add('arc-entry');
     } catch {
       /* Optional decoration: static when storage or timing cannot be read. */
@@ -153,7 +153,8 @@
   function lighten() {
     light = true;
     root.classList.add('light');
-    stopArc();
+    // The lightweight signature can finish safely without the expensive reveal.
+    if (!root.classList.contains('arc-visible')) stopArc();
     try {
       sessionStorage.setItem(lightKey, 'on');
     } catch {
