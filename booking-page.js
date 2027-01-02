@@ -5204,7 +5204,10 @@ ${table}
     message = id2;
     const shown = shownMessage();
     status.textContent = shown ? copy()[shown] ?? copy().unavailable : "";
-    status.classList.toggle("sr-only", shown === "pending" || waiting());
+    status.classList.toggle(
+      "sr-only",
+      shown === "pending" || waiting() && root.dataset.bookingInitial === void 0
+    );
     status.dataset.tone = quietStates.includes(shown) ? "" : "error";
   }
   function renderRoute({ departure, arrival, callsign }) {
@@ -5544,7 +5547,7 @@ ${table}
     const wait = !activeTicket && waiting() ? copy()[shownMessage()] : "";
     lead.hidden = !open && !wait;
     if (showOwn || !passengerMap?.taken) {
-      if (wait) scheme.wait(wait, locale());
+      if (wait && root.dataset.bookingInitial === void 0) scheme.wait(wait, locale());
       else if (passengerMap?.taken)
         scheme.show(
           resolveCabinLayout(owned.aircraft, owned),
@@ -6223,6 +6226,16 @@ ${table}
       planRetry = setTimeout(followFlight, PLAN_RETRY);
   }
   if (docked) document.addEventListener("aviation:flight", followFlight);
+  var initialBookingEvents = ["pointerdown", "keydown", "wheel", "touchstart"];
+  var initialBookingTimer;
+  function finishInitialBooking() {
+    if (root.dataset.bookingInitial === void 0) return;
+    delete root.dataset.bookingInitial;
+    if (waiting()) render();
+    clearTimeout(initialBookingTimer);
+    for (const event2 of initialBookingEvents)
+      document.removeEventListener(event2, finishInitialBooking);
+  }
   async function start() {
     render();
     const address = new URL(document.body.dataset.siteRoot + "booking-config.json", location.href);
@@ -6232,9 +6245,11 @@ ${table}
     if (url.protocol !== "https:" || url.username || url.password || url.search || url.hash)
       throw new Error();
     endpoint = url.href.replace(/\/$/, "");
-    loadTop();
-    if (!docked) openFlight();
-    else followFlight();
+    const ranking = loadTop();
+    if (!docked) {
+      const availability = openFlight();
+      Promise.allSettled([ranking, availability]).then(finishInitialBooking);
+    } else followFlight();
     const [app, sdk] = await Promise.all([
       import("https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js"),
       import("https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js")
@@ -6287,7 +6302,13 @@ ${table}
   listenTicketChanges(() => syncTickets(true));
   document.addEventListener("visibilitychange", () => syncTickets());
   globalThis.setInterval?.(syncTickets, 6e4);
+  if (root.dataset.bookingInitial !== void 0) {
+    for (const event2 of initialBookingEvents)
+      document.addEventListener(event2, finishInitialBooking, { passive: true });
+    initialBookingTimer = setTimeout(finishInitialBooking, 25e3);
+  }
   start().catch(() => {
+    finishInitialBooking();
     startupFailed = true;
     endpoint = null;
     itinerary = null;

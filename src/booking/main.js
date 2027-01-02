@@ -295,7 +295,10 @@ function statusText(id) {
   const shown = shownMessage();
   status.textContent = shown ? (copy()[shown] ?? copy().unavailable) : '';
   // The button or the silhouette shows the wait; the words are for a screen reader.
-  status.classList.toggle('sr-only', shown === 'pending' || waiting());
+  status.classList.toggle(
+    'sr-only',
+    shown === 'pending' || (waiting() && root.dataset.bookingInitial === undefined),
+  );
   status.dataset.tone = quietStates.includes(shown) ? '' : 'error';
 }
 
@@ -740,7 +743,7 @@ function render() {
   lead.hidden = !open && !wait;
   // Keep the existing drawing while this ticket is collapsed in the same session.
   if (showOwn || !passengerMap?.taken) {
-    if (wait) scheme.wait(wait, locale());
+    if (wait && root.dataset.bookingInitial === undefined) scheme.wait(wait, locale());
     else if (passengerMap?.taken)
       scheme.show(
         resolveCabinLayout(owned.aircraft, owned),
@@ -1540,6 +1543,19 @@ function waitForPlan() {
 }
 if (docked) document.addEventListener('aviation:flight', followFlight);
 
+// This one-shot layout reservation is only present on the standalone booking section.
+// A visitor can leave it at any time; do not keep a blank viewport after failure or interaction.
+const initialBookingEvents = ['pointerdown', 'keydown', 'wheel', 'touchstart'];
+let initialBookingTimer;
+function finishInitialBooking() {
+  if (root.dataset.bookingInitial === undefined) return;
+  delete root.dataset.bookingInitial;
+  if (waiting()) render();
+  clearTimeout(initialBookingTimer);
+  for (const event of initialBookingEvents)
+    document.removeEventListener(event, finishInitialBooking);
+}
+
 async function start() {
   render();
   // The block is on the home page and on tickets/, so the address starts from the site root (#200).
@@ -1550,9 +1566,11 @@ async function start() {
   if (url.protocol !== 'https:' || url.username || url.password || url.search || url.hash)
     throw new Error();
   endpoint = url.href.replace(/\/$/, '');
-  loadTop();
-  if (!docked) openFlight();
-  else followFlight();
+  const ranking = loadTop();
+  if (!docked) {
+    const availability = openFlight();
+    Promise.allSettled([ranking, availability]).then(finishInitialBooking);
+  } else followFlight();
   const [app, sdk] = await Promise.all([
     import('https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js'),
     import('https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js'),
@@ -1613,7 +1631,16 @@ listenTicketChanges(() => syncTickets(true));
 document.addEventListener('visibilitychange', () => syncTickets());
 globalThis.setInterval?.(syncTickets, 60_000);
 
+if (root.dataset.bookingInitial !== undefined) {
+  // The page can be navigated before the service answers; never obstruct the help or other sections.
+  for (const event of initialBookingEvents)
+    document.addEventListener(event, finishInitialBooking, { passive: true });
+  // A stalled configuration request must not reserve space indefinitely.
+  initialBookingTimer = setTimeout(finishInitialBooking, 25000);
+}
+
 start().catch(() => {
+  finishInitialBooking();
   startupFailed = true;
   endpoint = null;
   itinerary = null;
