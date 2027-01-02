@@ -67,9 +67,7 @@ function departureTime(date, time) {
   return Number.isFinite(value) && new Date(value).toISOString().startsWith(date) ? value : null;
 }
 
-function read(input, now) {
-  const departsAt = departureTime(clean(input?.date), clean(input?.time));
-  if (departsAt === null || departsAt > now + AHEAD) refuse('time');
+export function readFlightFields(input) {
   const departure = code(input.departure);
   const arrival = code(input.arrival);
   for (const airport of [departure, arrival])
@@ -80,8 +78,16 @@ function read(input, now) {
   const callsign = code(input.callsign);
   const note = clean(input.note);
   if (callsign && !/^[A-Z0-9]{2,12}$/.test(callsign)) refuse('callsign');
-  if (note.length > 120 || !EDITABLE.includes(input.status)) refuse('invalid');
-  return { departsAt, departure, arrival, aircraft, callsign, note, status: input.status };
+  if (note.length > 120) refuse('invalid');
+  return { departure, arrival, aircraft, callsign, note };
+}
+
+export function readFlight(input, now) {
+  const departsAt = departureTime(clean(input?.date), clean(input?.time));
+  if (departsAt === null || departsAt > now + AHEAD) refuse('time');
+  const fields = readFlightFields(input);
+  if (!EDITABLE.includes(input.status)) refuse('invalid');
+  return { departsAt, ...fields, status: input.status };
 }
 
 // The live flight that stands under the id of a flight of the schedule and has not moved yet.
@@ -118,7 +124,7 @@ const flying = (flight, live, now) =>
   (live.status === 'completed' ||
     (live.status === 'active' && now - live.telemetryTime <= RECONNECT_MS));
 
-const overlaps = (flight, flights) =>
+export const overlaps = (flight, flights) =>
   flights.some(
     (other) =>
       other.id !== flight.id &&
@@ -172,6 +178,23 @@ async function changeSales(tx, previous, flight, input, now) {
   return replaceSales(tx, sales, flight, now, previous);
 }
 
+export function scheduleCandidate(flights, input, value, now, id = clean(input.id)) {
+  const previous = flights.find((flight) => flight.id === id);
+  if (input.id && !previous) refuse('notFound');
+  if (previous && !EDITABLE.includes(previous.status)) refuse('closed');
+  if (!previous && flights.length >= LIMIT) refuse('full');
+  // A late flight keeps its time while its other details are changed.
+  const kept = AWAITING.includes(previous?.status) && previous.departsAt === value.departsAt;
+  if (value.status !== 'draft' && value.departsAt <= now && !kept) refuse('past');
+  return previous;
+}
+
+export function retainedBlockMinutes(previous, value) {
+  return ['departure', 'arrival', 'aircraft'].every((key) => previous?.[key] === value[key])
+    ? previous?.blockMinutes
+    : undefined;
+}
+
 export async function saveFlight(
   store,
   owner,
@@ -179,16 +202,10 @@ export async function saveFlight(
   now,
   { allocateId = () => crypto.randomUUID(), filed = async () => true } = {},
 ) {
-  const value = read(input, now);
+  const value = readFlight(input, now);
   const id = input.id ? clean(input.id) : allocateId();
   return change(store, owner, now, async (flights, tx) => {
-    const previous = flights.find((flight) => flight.id === id);
-    if (input.id && !previous) refuse('notFound');
-    if (previous && !EDITABLE.includes(previous.status)) refuse('closed');
-    if (!previous && flights.length >= LIMIT) refuse('full');
-    // A late flight keeps its time while its other details are changed.
-    const kept = AWAITING.includes(previous?.status) && previous.departsAt === value.departsAt;
-    if (value.status !== 'draft' && value.departsAt <= now && !kept) refuse('past');
+    const previous = scheduleCandidate(flights, input, value, now, id);
     const [current] = previous ? await tx.get(CURRENT_PATH) : [];
     const live = tiedTo(id, current);
     // Another route, or a time far from the plan, makes the plan another flight (DA-FR-331).
@@ -213,13 +230,11 @@ export async function saveFlight(
     const airframe = clean(input.airframe);
     const [fleet] = airframe ? await tx.get(FLEET_PATH) : [];
     // The block time of the plan stays while the route and the type stay (DA-FR-208).
-    const same = ['departure', 'arrival', 'aircraft'].every(
-      (key) => previous?.[key] === value[key],
-    );
+    const blockMinutes = retainedBlockMinutes(previous, value);
     const bare = {
       ...{ id, createdAt: previous?.createdAt ?? now, ...value },
       ...(filedAt ? { filedAt } : {}),
-      ...(same && previous.blockMinutes ? { blockMinutes: previous.blockMinutes } : {}),
+      ...(blockMinutes ? { blockMinutes } : {}),
     };
     const { flight, away } = assign(fleet, flights, bare, airframe);
     const saved = [...flights.filter((other) => other.id !== id), flight];
