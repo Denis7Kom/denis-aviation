@@ -22,9 +22,39 @@ const { readFileSync } = require('node:fs');
     assert.ok(block.includes(words), `the guide says its language: ${words}`);
 
   const css = readFileSync('style.css', 'utf8');
-  assert.match(css, /html:not\(\.motion-off\) \.comes \{/, 'rows stand still without animation');
-  assert.match(css, /html:not\(\.motion-off\) main details::details-content/);
-  console.log('PASS: controls of the controller and smooth movement');
+  assert.doesNotMatch(css, /(?:\.reveal\b|\.comes\b|@keyframes comes|::details-content)/);
+  const shell = readFileSync('page-shell.js', 'utf8');
+  assert.doesNotMatch(shell, /\.reveal|reveal\.observe|reveal\.unobserve/);
+  assert.match(shell, /scenes\.observe\(node\)/, 'scene visibility still limits expensive motion');
+  // Ordinary lists do not install observers while the distinct log figures keep their animation.
+  const { arrivals } = await import('../src/motion/arrive.ts');
+  let observerCount = 0;
+  const metrics = [{}];
+  const observed = [];
+  global.window = { IntersectionObserver: true };
+  global.IntersectionObserver = class {
+    constructor() {
+      observerCount++;
+    }
+    observe(node) {
+      observed.push(node);
+    }
+  };
+  global.document = {
+    querySelectorAll(selector) {
+      assert.equal(selector, '.log-metric strong');
+      return [];
+    },
+  };
+  arrivals();
+  assert.equal(observerCount, 0, 'non-log pages create no arrivals observer');
+  document.querySelectorAll = () => metrics;
+  arrivals();
+  assert.equal(observerCount, 1);
+  assert.deepEqual(observed, metrics);
+  console.log(
+    'PASS: controls, static generic blocks/lists/disclosures and retained log/scene motion',
+  );
 })().catch((error) => {
   console.error(error);
   process.exitCode = 1;

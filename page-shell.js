@@ -319,17 +319,6 @@
     }, 1000);
 
   if ('IntersectionObserver' in window) {
-    const reveal = new IntersectionObserver(
-      (entries) => {
-        for (const entry of entries) {
-          if (!entry.isIntersecting) continue;
-          entry.target.classList.add('visible');
-          reveal.unobserve(entry.target);
-        }
-      },
-      { threshold: 0.06 },
-    );
-    $$('.reveal').forEach((node) => reveal.observe(node));
     root.classList.add('js');
 
     const scenes = new IntersectionObserver(

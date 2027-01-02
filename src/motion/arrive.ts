@@ -1,8 +1,4 @@
-// Lists come row by row and the figures of the log count up when they are reached (DA-FR-278).
-const GROUPS =
-  '.help-links, .atc-links, .route-charts, .flight-tiles, .airframes-list, .events-list, [data-account-tickets], #network-list';
-const ROWS = 9;
-
+// The figures of the log count up when they are reached (DA-FR-278). Lists are immediate.
 const seen = (nodes: Iterable<Element>, reached: (node: HTMLElement) => void) => {
   const sight = new IntersectionObserver(
     (entries) => {
@@ -16,27 +12,6 @@ const seen = (nodes: Iterable<Element>, reached: (node: HTMLElement) => void) =>
   );
   for (const node of nodes) sight.observe(node);
 };
-
-function comeInTurn(list: HTMLElement): void {
-  if (!window.DKAviation.motion) return;
-  [...list.children].slice(0, ROWS).forEach((row, turn) => {
-    if (!(row instanceof HTMLElement)) return;
-    row.style.setProperty('--turn', String(turn));
-    row.classList.add('comes');
-    row.addEventListener('animationend', () => row.classList.remove('comes'), { once: true });
-  });
-}
-
-// A list may be filled after the answer of a service: its rows then come at that moment.
-function whenFilled(list: HTMLElement): void {
-  if (list.childElementCount) return comeInTurn(list);
-  const filled = new MutationObserver(() => {
-    if (!list.childElementCount) return;
-    filled.disconnect();
-    comeInTurn(list);
-  });
-  filled.observe(list, { childList: true });
-}
 
 /** «329,8k» counts from zero and keeps its comma and its letter. */
 export function figure(text: string, share: number): string {
@@ -67,6 +42,6 @@ function countUp(node: HTMLElement): void {
 }
 
 export function arrivals(): void {
-  seen(document.querySelectorAll(GROUPS), whenFilled);
-  seen(document.querySelectorAll('.log-metric strong'), countUp);
+  const metrics = document.querySelectorAll('.log-metric strong');
+  if (metrics.length && 'IntersectionObserver' in window) seen(metrics, countUp);
 }
