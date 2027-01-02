@@ -1,3 +1,4 @@
+import { appendWalletMovement, seedWalletHistory } from './wallet-history.js';
 import { skyclubProgress, skyclubReward } from '../src/data/skyclub-economy.js';
 import { skyclubPoints } from '../src/data/skyclub-points.js';
 import { estimatedMinutes } from './fare.js';
@@ -54,7 +55,7 @@ export function walletWrites(tx, uid, state, next) {
   return [...state.opening, write(walletPath(uid), next)];
 }
 
-export async function migrateWallet(store, uid) {
+export async function migrateWallet(store, uid, historyEpoch = '') {
   return store.transaction(async (tx) => {
     const [account, profile] = await tx.get(
       `reservationUsers/${uid}`,
@@ -62,8 +63,23 @@ export async function migrateWallet(store, uid) {
     );
     if (account?.removing || !profile) return { result: false, writes: [] };
     const state = await readWallet(tx, uid, true);
-    if (state.stored) return { result: false, writes: [] };
-    return { result: true, writes: walletWrites(tx, uid, state, state.wallet) };
+    if (state.stored && (!historyEpoch || state.wallet.history?.epoch === historyEpoch))
+      return { result: false, writes: [] };
+    let next = state.wallet;
+    if (historyEpoch) {
+      let rows;
+      try {
+        rows = state.stored ? await tx.recentWalletEvents(uid) : [];
+      } catch (error) {
+        // Retry conflicts via the existing transaction adapter. An unavailable optional
+        // projection query must not hide an otherwise readable account.
+        if (error?.code === 'ABORTED') throw error;
+        return { result: false, writes: [] };
+      }
+      next = seedWalletHistory(state.wallet, historyEpoch, rows);
+    }
+    // Initializing history does not change tickets/journeys: preserve reconciliation read reuse.
+    return { result: !state.stored, writes: walletWrites(tx, uid, state, next) };
   });
 }
 
@@ -83,13 +99,22 @@ export function applyReward(tx, uid, state, previous, next, event, now) {
   const xp = reward.xp - priorXp;
   const award = { id: event, sm, xp, at: now };
   return [
-    ...walletWrites(tx, uid, state, {
-      ...wallet,
-      sm: wallet.sm + sm,
-      xp: wallet.xp + xp,
-      legacyDurationMs,
-      ...(previous || (sm === 0 && xp === 0) ? {} : { lastAward: award }),
-    }),
+    ...walletWrites(
+      tx,
+      uid,
+      state,
+      appendWalletMovement(
+        wallet,
+        {
+          ...wallet,
+          sm: wallet.sm + sm,
+          xp: wallet.xp + xp,
+          legacyDurationMs,
+          ...(previous || (sm === 0 && xp === 0) ? {} : { lastAward: award }),
+        },
+        { id: event, action: previous ? 'review' : 'reward', sm, at: now },
+      ),
+    ),
     tx.create(eventPath(uid, event), { action: previous ? 'review' : 'reward', sm, xp, at: now }),
   ];
 }

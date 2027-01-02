@@ -1,3 +1,4 @@
+import { appendWalletMovement } from './wallet-history.js';
 import { skyclubProgress, skyclubSeatPrice } from '../src/data/skyclub-economy.js';
 import { reportFailure } from './diagnostics.js';
 import { openingWallet, readWallet, walletPath, walletWrites } from './skyclub-wallet.js';
@@ -84,7 +85,16 @@ async function openHold(tx, uid, ticket, sm, now, state) {
   const id = ticket.reference;
   ticket.skyclubHold = id;
   return [
-    ...walletWrites(tx, uid, own, { ...wallet, reservedSm: wallet.reservedSm + sm }),
+    ...walletWrites(
+      tx,
+      uid,
+      own,
+      appendWalletMovement(
+        wallet,
+        { ...wallet, reservedSm: wallet.reservedSm + sm },
+        { id: id + '-hold-1', action: 'reserve', reservedSm: sm, at: now },
+      ),
+    ),
     tx.create(holdPath(uid, id), { status: 'held', sm, revision: 1 }),
     tx.create(eventPath(uid, id, 1), { action: 'reserve', reservedSm: sm, at: now }),
     tx.create(pendingPath(id), {
@@ -129,11 +139,18 @@ export function holdChanges(tx, now) {
       if (reservedSm > 0 && wallet.sm - wallet.reservedSm < reservedSm)
         throw new Error('insufficientSm');
       const revision = hold.revision + 1;
-      balances.set(uid, {
-        ...wallet,
-        sm: wallet.sm + sm,
-        reservedSm: wallet.reservedSm + reservedSm,
-      });
+      balances.set(
+        uid,
+        appendWalletMovement(
+          wallet,
+          {
+            ...wallet,
+            sm: wallet.sm + sm,
+            reservedSm: wallet.reservedSm + reservedSm,
+          },
+          { id: id + '-hold-' + revision, action, sm, reservedSm, at: now },
+        ),
+      );
       writes.push(
         tx.update(path, { status: action, sm: action === 'held' ? amount : hold.sm, revision }),
         tx.create(eventPath(uid, id, revision), { action, sm, reservedSm, at: now }),

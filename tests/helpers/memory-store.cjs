@@ -35,6 +35,13 @@ exports.memoryStore = (documents = {}) => {
         const { result, writes } = await run({
           get: async (...paths) => paths.map((path) => look(path, () => read(path))),
           list: async (path) => look(path + '/*', () => list(path)),
+          recentWalletEvents: async (uid) => {
+            const path = 'reservationUsers/' + uid + '/walletEvents';
+            return look(path + '/*', () => list(path))
+              .filter(({ at }) => Number.isSafeInteger(at))
+              .sort((a, b) => b.at - a.at || (a.id < b.id ? 1 : a.id > b.id ? -1 : 0))
+              .slice(0, 16);
+          },
           create: (path, data) => ({ path, data, exists: false }),
           update: (path, data) => ({ path, data, exists: true }),
           patch: (path, data) => ({ path, data: { ...read(path), ...data }, exists: true }),

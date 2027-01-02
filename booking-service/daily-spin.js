@@ -1,3 +1,4 @@
+import { appendWalletMovement, publicWalletHistory } from './wallet-history.js';
 import { dailySectorFor, dailySectors } from '../src/data/skyclub-daily-spin.js';
 import { readWallet, walletSummary, walletWrites } from './skyclub-wallet.js';
 
@@ -30,7 +31,14 @@ const validDay = (day) =>
   Number.isFinite(Date.parse(day)) &&
   new Date(day).toISOString().slice(0, 10) === day;
 
-export async function claimDailySpin(store, uid, intent, now, draw = drawDailySector) {
+export async function claimDailySpin(
+  store,
+  uid,
+  intent,
+  now,
+  draw = drawDailySector,
+  historyEpoch = '',
+) {
   if (!validDay(intent?.day) || Object.keys(intent).length !== 1) throw Error('invalid');
   const root = `reservationUsers/${uid}`;
   const path = `${root}/walletEvents/daily-spin-${intent.day}`;
@@ -58,11 +66,15 @@ export async function claimDailySpin(store, uid, intent, now, draw = drawDailySe
       const sm = dailySectors[sector]?.sm;
       if (!sm) throw Error('invalid daily spin draw');
       result = { day, sm, sector };
-      next = {
-        ...wallet,
-        sm: wallet.sm + sm,
-        lastDailySpin: wallet.lastDailySpin?.day > day ? wallet.lastDailySpin : result,
-      };
+      next = appendWalletMovement(
+        wallet,
+        {
+          ...wallet,
+          sm: wallet.sm + sm,
+          lastDailySpin: wallet.lastDailySpin?.day > day ? wallet.lastDailySpin : result,
+        },
+        { id: 'daily-spin-' + day, action: 'daily-spin', sm, at: now },
+      );
       writes = [
         ...walletWrites(tx, uid, state, next),
         tx.create(path, { action: 'daily-spin', ...result, xp: 0, at: now }),
@@ -74,6 +86,7 @@ export async function claimDailySpin(store, uid, intent, now, draw = drawDailySe
         stale: !result,
         dailySpin: dailySpinStatus(next, now),
         wallet: walletSummary(next),
+        ...(historyEpoch ? { smHistory: publicWalletHistory(next, historyEpoch) } : {}),
       },
       writes,
     };

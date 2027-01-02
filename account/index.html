@@ -52,7 +52,7 @@
   as="font"
   type="font/woff2"
   crossorigin
-/><link rel="stylesheet" href="../style.css?v=shared&r=304c7c1d142b087e" /><link
+/><link rel="stylesheet" href="../style.css?v=shared&r=b6589c81a039c7ce" /><link
   rel="stylesheet"
   href="../site-guide.css?v=24&r=a90a379a22f3fed6"
 /><link
@@ -219,10 +219,19 @@
           <div data-account-map class="account-map"></div>
           <ul data-account-airports class="account-airports"></ul>
         </section>
-        <section class="account-block" data-account-history>
-          <h3 data-en="Journey history" data-it="Cronologia dei viaggi">История рейсов</h3>
-          <ul data-account-journeys class="account-journeys"></ul>
-        </section>
+        <div class="account-history-grid" data-account-history-grid hidden>
+          <section class="account-block" data-account-history>
+            <h3 data-en="Journey history" data-it="Cronologia dei viaggi">История рейсов</h3>
+            <ul data-account-journeys class="account-journeys"></ul>
+          </section>
+          <section class="account-block" data-account-sm-history hidden>
+            <h3 data-en="Recent SkyMiles transactions" data-it="Ultime operazioni SkyMiles">
+              Последние операции SkyMiles
+            </h3>
+            <ul class="account-journeys account-sm-movements" data-account-sm-movements></ul>
+            <small class="account-sm-history-note" data-account-sm-note hidden></small>
+          </section>
+        </div>
       </div>
     </article>
   </div>
@@ -618,4 +627,4 @@
     </div>
   </div>
 </dialog>
-<script defer src="../airport-place-labels.js?v=1&r=844712c1e2483063"></script><script defer src="../page-shell.js?v=565&r=514946e617731f4e"></script><script defer src="../glass.js?v=506&r=b205bea4638d2e4e"></script><script defer src="../site-guide.js?v=505&r=16219074dfe0ac98"></script><script defer src="../earth-data.js?v=67&r=2e9d18073c434dea"></script><script defer src="../account-page.js?v=578&r=66641962570c1373"></script><script defer src="../pwa.js?v=67&r=a20ce9e8fe63ac9f"></script><script type="module" src="../request-status.js?v=565&r=466ad54ce62c5631"></script></body></html>
+<script defer src="../airport-place-labels.js?v=1&r=844712c1e2483063"></script><script defer src="../page-shell.js?v=565&r=514946e617731f4e"></script><script defer src="../glass.js?v=506&r=b205bea4638d2e4e"></script><script defer src="../site-guide.js?v=505&r=16219074dfe0ac98"></script><script defer src="../earth-data.js?v=67&r=2e9d18073c434dea"></script><script defer src="../account-page.js?v=578&r=ec07a7d3ccd7ab9b"></script><script defer src="../pwa.js?v=67&r=a20ce9e8fe63ac9f"></script><script type="module" src="../request-status.js?v=565&r=466ad54ce62c5631"></script></body></html>

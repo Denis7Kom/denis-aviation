@@ -7650,6 +7650,47 @@ body[data-page='resources'] .resources-page {
   color: var(--muted);
 }
 
+/* Flight history and private available-SM movements share the account overview. */
+.account-history-grid {
+  display: grid;
+  gap: 18px;
+  align-items: start;
+  min-width: 0;
+}
+.account-history-grid.account-history-split {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.account-history-grid[hidden],
+.account-history-grid [hidden] {
+  display: none;
+}
+.account-history-grid > section {
+  min-width: 0;
+}
+.account-sm-movements li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: baseline;
+}
+.account-sm-movements strong {
+  white-space: nowrap;
+}
+.account-sm-movements .account-sm-credit {
+  color: rgb(var(--green-83));
+}
+.account-sm-movements .account-sm-debit {
+  color: rgb(var(--red-78));
+}
+.account-sm-history-note {
+  color: var(--muted);
+}
+@media (max-width: 760px) {
+  .account-history-grid.account-history-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 /* Five-section navigation (#132): the last group is the personal «Кабинет» menu. */
 
 /* Status, booking and ranking as one block on the home page (DA-FR-153, #218). */

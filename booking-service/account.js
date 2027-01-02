@@ -1,3 +1,4 @@
+import { publicWalletHistory } from './wallet-history.js';
 import { POLICY_VERSION } from '../src/data/policy-version.js';
 import { accountSummary, eligibleFlight } from './loyalty.js';
 import { routeKm } from './fare.js';
@@ -201,6 +202,7 @@ export async function accountData(
   skyclub = false,
   dailySpin = false,
   snapshot = {},
+  historyEpoch = '',
 ) {
   const root = `reservationUsers/${uid}`;
   if ((await store.get(root))?.removing) throw new Error('removing');
@@ -235,6 +237,7 @@ export async function accountData(
       .sort((a, b) => b.blockOnAt - a.blockOnAt),
     summary: accountSummary(journeys),
     ...(wallet ? { skyclub: walletSummary(wallet) } : {}),
+    ...(wallet && historyEpoch ? { smHistory: publicWalletHistory(wallet, historyEpoch) } : {}),
     ...(wallet && dailySpin ? { dailySpin: dailySpinStatus(wallet, now) } : {}),
   };
 }
@@ -261,13 +264,20 @@ export async function acceptPolicy(store, uid, version, now) {
   });
 }
 
-export async function reconcileAccount(store, uid, now = Date.now(), skyclub = false, snapshot) {
+export async function reconcileAccount(
+  store,
+  uid,
+  now = Date.now(),
+  skyclub = false,
+  snapshot,
+  historyEpoch = '',
+) {
   const root = `reservationUsers/${uid}`;
   if ((await store.get(root))?.removing) throw new Error('removing');
   const tickets = await store.listDocuments(root + '/tickets');
   const journeys = await store.listDocuments(root + '/journeys');
   const recorded = new Set(journeys.flatMap((item) => [item.flight, item.reference]));
-  let reusable = !(skyclub && (await migrateWallet(store, uid)));
+  let reusable = !(skyclub && (await migrateWallet(store, uid, historyEpoch)));
   let credits = 0;
   let scheduleRead;
   for (const ticket of tickets)
