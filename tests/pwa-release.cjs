@@ -5,7 +5,7 @@ const { join, dirname } = require('node:path');
 const vm = require('node:vm');
 
 (async () => {
-  const { assetRevisions, stampAssets, reviseWorker } =
+  const { assetRevisions, stampAssets, reviseWorker, reviseManifest } =
     await import('../scripts/asset-revisions.mjs');
   const { pageFiles, requestPath } = await import('../src/pages/routes.mjs');
   const root = process.cwd();
@@ -29,10 +29,12 @@ const vm = require('node:vm');
     }
     process.chdir(temp);
     const markup =
-      '<body data-site-root="./"><script src="booking-page.js?v=578"></script><link href="style.css?v=578">';
+      '<body data-site-root="./"><script src="booking-page.js?v=578"></script><link href="style.css?v=578"><link href="favicon.svg"><link href="../assets/icons/apple-touch-icon.png">';
     const initial = await assetRevisions();
     const first = stampAssets(markup, initial);
+    await reviseManifest();
     await reviseWorker();
+    const oldManifest = JSON.parse(fs.readFileSync('manifest.webmanifest', 'utf8'));
     const oldWorker = fs.readFileSync('sw.js', 'utf8');
     // Formatting the generated revision object onto several lines must not
     // freeze the cached stylesheet or change the semantic build hash.
@@ -52,8 +54,33 @@ const vm = require('node:vm');
     const key = (html, file) => html.match(new RegExp(file.replace('.', '\\.') + '\\?v=[^"]+'))[0];
     const oldURL = key(first, 'booking-page.js');
     fs.appendFileSync('booking-page.js', '\n// changed contents at the same semantic version\n');
+    const oldIcon = oldManifest.icons[0].src;
+    const iconPath = oldIcon.split('?')[0];
+    fs.appendFileSync(iconPath, 'synthetic changed PNG bytes');
+    fs.appendFileSync('favicon.svg', '<!-- changed artwork bytes -->');
+    await assert.rejects(
+      reviseManifest({ check: true }),
+      /stale/,
+      'icon change requires a fresh manifest URL',
+    );
+    await reviseManifest();
+    await reviseManifest({ check: true });
+    const newManifest = JSON.parse(fs.readFileSync('manifest.webmanifest', 'utf8'));
+    assert.notEqual(newManifest.icons[0].src, oldIcon);
+    assert.equal(newManifest.icons[1].src, oldManifest.icons[1].src);
+    for (const field of ['id', 'scope', 'start_url', 'display'])
+      assert.equal(newManifest[field], oldManifest[field]);
     const after = await assetRevisions();
     const next = stampAssets(markup, after);
+    assert.notEqual(
+      next.match(/favicon\.svg\?r=[a-f0-9]+/)[0],
+      first.match(/favicon\.svg\?r=[a-f0-9]+/)[0],
+    );
+    assert.equal(
+      next.match(/apple-touch-icon\.png\?r=[a-f0-9]+/)[0],
+      first.match(/apple-touch-icon\.png\?r=[a-f0-9]+/)[0],
+    );
+
     await reviseWorker();
     const newWorker = fs.readFileSync('sw.js', 'utf8');
     assert.notEqual(key(next, 'booking-page.js'), oldURL, 'changed asset must get a new URL');
@@ -80,7 +107,10 @@ const vm = require('node:vm');
         return response(body);
       },
     });
-    const stored = new Map([[origin + oldURL, response('old script')]]);
+    const stored = new Map([
+      [origin + oldURL, response('old script')],
+      [origin + oldIcon, response('old icon')],
+    ]);
     const cache = {
       match: async (req) => stored.get(req.url),
       put: async (req, res) => stored.set(req.url, res),
@@ -113,6 +143,20 @@ const vm = require('node:vm');
       (await result).body,
       'new script',
       'existing worker does not return the prior cached bundle for a new URL',
+    );
+    handlers.fetch({
+      request: {
+        method: 'GET',
+        mode: 'no-cors',
+        destination: 'image',
+        url: origin + newManifest.icons[0].src,
+      },
+      respondWith: (p) => (result = p),
+    });
+    assert.equal(
+      (await result).body,
+      'new script',
+      'old worker cannot return prior cached icon for the new URL',
     );
     fs.appendFileSync('index.html', '\n<!-- changed page -->\n');
     await assert.rejects(
