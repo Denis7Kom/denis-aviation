@@ -30,6 +30,10 @@ for (const config of [root, notifier, read('booking-service/wrangler.jsonc')])
     'retention flags remain absent',
   );
 assert.deepEqual(root.vars, notifier.vars);
+assert.ok(
+  !Object.hasOwn(root.vars ?? {}, 'SKYCLUB_DAILY_REWARD_REMINDER'),
+  'optional reminder remains default-off',
+);
 assert.equal(root.workers_dev, true, 'the push endpoint is served from workers.dev');
 const page = readFileSync('src/pages/requests.html', 'utf8');
 assert.match(page, /request-push-endpoint" content="https:\/\/denis-aviation\./);

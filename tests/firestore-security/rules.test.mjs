@@ -31,6 +31,7 @@ import { assertRetentionClaim } from './request-retention-claim.mjs';
 import { assertRetentionAck } from './request-retention-ack.mjs';
 import { assertRetentionAckProvider } from './request-retention-ack-provider.mjs';
 import { assertRetentionDelete } from './request-retention-delete.mjs';
+import { assertDailyRewardQuery } from './daily-reward-query.mjs';
 import { bookingApi } from '../../booking-service/worker.js';
 import { firestore } from '../../booking-service/firestore.js';
 
@@ -897,6 +898,7 @@ try {
   await assertRetentionAck(environment, projectId, emulator);
   await assertRetentionAckProvider(environment, projectId, emulator);
   await assertRetentionDelete(environment, projectId, emulator);
+  await assertDailyRewardQuery(environment, projectId, emulator);
   console.log(
     'PASS: Firestore ownership, cancellation, admin identity, validation and denied operations',
   );

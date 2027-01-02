@@ -1,7 +1,7 @@
 // The build derives the cache revision from published content. Photos are not in it: each one
 // is kept after it has been seen (DA-FR-297).
 const CACHE_PREFIX = 'denis-aviation-';
-const BUILD_REVISION = '168660ef8a73935e';
+const BUILD_REVISION = '8995c5526fe54b54';
 const RUNTIME_REVISION = 'f473622ea98ffba5';
 const ASSET_REVISIONS = {"account-page.js":"876bb427fa30509c","aircraft-renderer.js":"207b7c0e0b91f536","airport-place-labels.js":"844712c1e2483063","app.js":"5da8358b59d7f528","assets/icons/apple-touch-icon.png":"312a3ee56d8c0d33","assets/icons/icon-192.png":"13351094acc348bc","assets/icons/icon-512.png":"788811cd6649458c","aviation-resources.css":"2ac6161feb25a908","booking-page.js":"f209bbb70ff0d3d8","console-page.js":"495ec519929f0e8b","contact-page.js":"ac26163bbd3d8545","earth-data.js":"2e9d18073c434dea","events-page.js":"df3a861106125a2f","favicon.svg":"8b2eae79ceda67e6","fleet-page.js":"90416b8f2c885f43","flight-log-page.js":"4297b9f593cf2551","flights-motion.js":"2b058a1c62de7f18","gallery-data.js":"7f2d15df5b9d5d2f","gallery-page.js":"3641d6a32cceb8de","glass.css":"279c9aac4eda62ce","glass.js":"32c3774f03acc11d","home-board.js":"c02280a771ac41e7","home-motion.js":"74a3e8d4b972a35d","home-radar.js":"b4438c55dcb8eb73","home-sky.js":"ad35ecb673f9bcce","home.css":"d3a943e57743f672","legacy-navigation.js":"7fc75c82f03e6bac","live-flight.js":"dc8c3aef23026208","page-shell.js":"b5f1a2c0a1a3da0e","photo-slideshow.js":"ceaffe5be870c76c","pwa.js":"a20ce9e8fe63ac9f","request-status.js":"a33ee0786f206f27","request-view.js":"d6cc38f9cc6adb0e","requests-fluid.js":"1e6a84bd824394da","requests.css":"1f926876bc7970d7","requests.js":"8a818781851d9f57","schedule-page.js":"ce68991f550af493","site-guide.css":"a90a379a22f3fed6","site-guide.js":"16219074dfe0ac98","style.css":"7cbf32aedce12d34","touch.css":"7990a7f615023f15","vote-page.js":"c69b703b5231cbbb"};
 const CACHE_NAME = `${CACHE_PREFIX}release-4.61.0-${BUILD_REVISION}`;
@@ -294,6 +294,7 @@ self.addEventListener('push', (event) => {
   const titles = {
     'skyclub-gift': { ru: 'Подарок SkyClub', en: 'SkyClub gift', it: 'Regalo SkyClub' },
     'skyclub-debit': { ru: 'Списание SkyMiles', en: 'SkyMiles deduction', it: 'Addebito SkyMiles' },
+    'daily-reward-ready': { ru: 'Ежедневная награда', en: 'Daily reward', it: 'Premio giornaliero' },
     request: { ru: 'Новая заявка', en: 'New request', it: 'Nuova richiesta' },
     status: {
       ru: 'Статус заявки изменён',
@@ -329,6 +330,23 @@ self.addEventListener('push', (event) => {
     },
   };
   if (!Object.hasOwn(titles, data.kind)) return;
+  const reminder = data.kind === 'daily-reward-ready';
+  let reminderText = '';
+  if (reminder) {
+    let day;
+    try {
+      day = JSON.parse(data.detail).day;
+    } catch (_) {
+      return;
+    }
+    if (day !== new Date().toISOString().slice(0, 10) || data.requestId !== day) return;
+    reminderText =
+      {
+        ru: 'Новая бесплатная попытка уже доступна.',
+        en: 'Your new free attempt is ready.',
+        it: 'Il tuo nuovo tentativo gratuito è disponibile.',
+      }[data.language] || 'Новая бесплатная попытка уже доступна.';
+  }
   const wallet = ['skyclub-gift', 'skyclub-debit'].includes(data.kind);
   let walletText = '';
   if (wallet) {
@@ -395,6 +413,7 @@ self.addEventListener('push', (event) => {
   const targets = {
     'skyclub-gift': './account/',
     'skyclub-debit': './account/',
+    'daily-reward-ready': './account/#overview',
     gate: './',
     test: './account/#profile',
     ticket: './account/#tickets',
@@ -415,7 +434,8 @@ self.addEventListener('push', (event) => {
     en: 'Notifications work on this device.',
     it: 'Le notifiche funzionano su questo dispositivo.',
   };
-  const said = walletText || (data.kind === 'test' ? works[data.language] || works.ru : about);
+  const said =
+    reminderText || walletText || (data.kind === 'test' ? works[data.language] || works.ru : about);
   const body = said
     ? said
     : gate
@@ -432,14 +452,15 @@ self.addEventListener('push', (event) => {
   event.waitUntil(
     self.registration.showNotification(title, {
       body,
-      ...(data.kind === 'test'
+      ...(data.kind === 'test' || reminder
         ? {}
         : { image: new URL(`./assets/notices/${picture}.jpg`, self.registration.scope).href }),
       actions: [{ action: 'open', title: open[data.language] || open.ru }],
       icon: new URL(revised('./assets/icons/icon-192.png'), self.registration.scope).href,
       tag: `aviation-${data.kind}-${data.requestId || 'requests'}`,
       // Without it a second reply on the same request replaces the first one silently.
-      renotify: true,
+      renotify: !reminder,
+      ...(reminder ? { silent: true } : {}),
       data: {
         requestId: targets[data.kind] ? '' : data.requestId || '',
         target: targets[data.kind] || './requests.html',

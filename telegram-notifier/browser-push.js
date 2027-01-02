@@ -129,7 +129,7 @@ export async function handleBrowserPush(request, env, fetcher = fetch, authorize
   }
 }
 
-const sendMessage = (fetcher, token, device, data, ttl) =>
+export const sendMessage = (fetcher, token, device, data, ttl, urgency = 'high') =>
   fetcher(`https://fcm.googleapis.com/v1/projects/${PROJECT}/messages:send`, {
     method: 'POST',
     headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
@@ -137,7 +137,7 @@ const sendMessage = (fetcher, token, device, data, ttl) =>
       message: {
         token: device,
         data,
-        webpush: { headers: { TTL: String(ttl), Urgency: 'high' } },
+        webpush: { headers: { TTL: String(ttl), Urgency: urgency } },
       },
     }),
     signal: AbortSignal.timeout(10000),
@@ -274,7 +274,11 @@ function pushDetail({ kind, detail }) {
 
 async function sendPending(db, token, fetcher, purchaseAllowed, retention) {
   const filter = requestFilter(retention);
-  const where = [purchaseAllowed ? '' : "kind <> 'purchase'", filter.sql]
+  const where = [
+    "kind <> 'daily-reward-ready'",
+    purchaseAllowed ? '' : "kind <> 'purchase'",
+    filter.sql,
+  ]
     .filter(Boolean)
     .join(' AND ');
   const { results } = await db
@@ -351,7 +355,13 @@ async function sendPending(db, token, fetcher, purchaseAllowed, retention) {
   }
 }
 
-export async function runBrowserPush(env, authorize, fetcher = fetch, retention = null) {
+export async function runBrowserPush(
+  env,
+  authorize,
+  fetcher = fetch,
+  retention = null,
+  rewardContext = null,
+) {
   const telegramOn = !!env.TELEGRAM_BOT_TOKEN?.trim();
   if (!env.FCM_VAPID_PUBLIC_KEY && !telegramOn && !emailReady(env)) return;
   const db = env.DB;
@@ -393,6 +403,7 @@ export async function runBrowserPush(env, authorize, fetcher = fetch, retention 
       fetcher,
       'https://www.googleapis.com/auth/datastore https://www.googleapis.com/auth/firebase.messaging',
     );
+    if (rewardContext) rewardContext.token = token;
     // The owner Telegram request cursor is independent. With no subscribers, the
     // request/message scan cannot enqueue anything; leave its rotation cursor untouched.
     // Only the guarded path moves the existing policy read before any request work.
@@ -484,6 +495,7 @@ export async function runBrowserPush(env, authorize, fetcher = fetch, retention 
         : 'success';
     if (env.FCM_VAPID_PUBLIC_KEY)
       await sendPending(db, token, fetcher, purchasePolicy.enabled === true, retention);
+    if (rewardContext) rewardContext.purchaseAllowed = purchasePolicy.enabled === true;
     return purchasePolicy.enabled === true;
   } finally {
     await db
