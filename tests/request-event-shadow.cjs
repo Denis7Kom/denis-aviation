@@ -222,6 +222,11 @@ async function callable(shadow) {
     }),
     { code: 'permission-denied' },
   );
+  docs.get('flightRequests/' + creation.id).retentionClaim = 'private-token';
+  await assert.rejects(
+    context.sendRequestMessage({ auth, data: { requestId: creation.id, body: 'blocked' } }),
+    { code: 'permission-denied' },
+  );
   assert.equal(commits.length, 2);
 }
 (async () => {

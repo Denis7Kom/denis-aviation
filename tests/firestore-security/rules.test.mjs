@@ -27,6 +27,7 @@ import {
 import { assertLifecyclePolicies } from './lifecycle-rules.mjs';
 import { assertBookingTransactions } from './booking-transactions.mjs';
 import { assertRetentionPreview } from './request-retention-preview.mjs';
+import { assertRetentionClaim } from './request-retention-claim.mjs';
 import { bookingApi } from '../../booking-service/worker.js';
 import { firestore } from '../../booking-service/firestore.js';
 
@@ -889,6 +890,7 @@ try {
     'PASS: request event shadow atomic writes, legacy compatibility, timestamps and immutability',
   );
   await assertRetentionPreview(environment, projectId, emulator);
+  await assertRetentionClaim(environment, projectId, emulator, [alice, admin, bob, guest]);
   console.log(
     'PASS: Firestore ownership, cancellation, admin identity, validation and denied operations',
   );

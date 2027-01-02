@@ -194,7 +194,8 @@ export async function decideRequest(store, uid, input, now, recordEvent = false)
     const path = 'flightRequests/' + id;
     const [request] = await tx.get(path);
     if (!request) refuse('requestGone');
-    if (!NEXT[request.status]?.includes(status)) refuse('requestClosed');
+    if (Object.hasOwn(request, 'retentionClaim') || !NEXT[request.status]?.includes(status))
+      refuse('requestClosed');
     const writes = [];
     if (recordEvent) {
       const eventId = 'status:' + id + ':' + crypto.randomUUID();

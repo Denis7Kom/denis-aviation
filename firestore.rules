@@ -24,6 +24,7 @@ service cloud.firestore {
     match /requestPushDevices/{id} { allow read, write: if false; }
     match /requestPushDeliveries/{id} { allow read, write: if false; }
     match /requestMessageQuotas/{uid} { allow read, write: if false; }
+    match /requestRetention/{id} { allow read, write: if false; }
     function textField(s, max) { return s is string && s.size() > 0 && s.size() <= max; }
     function quotaPath() { return /databases/$(database)/documents/requestQuotas/$(request.auth.uid); }
     function requestPath(id) { return /databases/$(database)/documents/flightRequests/$(id); }
@@ -154,6 +155,7 @@ service cloud.firestore {
         && validQuota(id) && markedCreate(id, request.resource.data);
       allow read: if signedIn() && (admin() || resource.data.owner == request.auth.uid);
       allow update: if signedIn()
+        && !('retentionClaim' in resource.data)
         && statusMutation(id, resource.data, request.resource.data)
         && (
           // admin() is the singleton verified Google project owner, never a staff role.
@@ -165,6 +167,7 @@ service cloud.firestore {
             && request.resource.data.status == 'cancelled')
         );
       allow update: if admin()
+        && !('retentionClaim' in resource.data)
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['adminComment'])
         && request.resource.data.adminComment is string
         && request.resource.data.adminComment.size() <= 500;
@@ -174,6 +177,7 @@ service cloud.firestore {
         function participant() { return signedIn() && exists(requestPath(id)) && (admin() || parent().owner == request.auth.uid); }
         allow read: if participant();
         allow create: if !secureApi() && participant()
+          && !('retentionClaim' in parent())
           && request.resource.data.keys().hasOnly(['authorUid','authorRole','body','createdAt','journalVersion'])
           && request.resource.data.keys().hasAll(['authorUid','authorRole','body','createdAt'])
           && request.resource.data.authorUid == request.auth.uid

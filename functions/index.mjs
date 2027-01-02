@@ -86,7 +86,11 @@ export const sendRequestMessage = onCall(options, async (request) => {
   const recordEvent = shadow();
   await db.runTransaction(async (tx) => {
     const [parent, previous] = await Promise.all([tx.get(ref), tx.get(quota)]);
-    if (!parent.exists || (parent.data().owner !== auth.uid && !isAdministrator(auth)))
+    if (
+      !parent.exists ||
+      Object.hasOwn(parent.data(), 'retentionClaim') ||
+      (parent.data().owner !== auth.uid && !isAdministrator(auth))
+    )
       throw new HttpsError('permission-denied', 'Request unavailable.');
     // The client-first restriction remains an interface rule, as requested.
     const next = validation(() => nextMessageQuota(previous.data(), Date.now()));
@@ -192,11 +196,20 @@ async function deliver(event, kind, requestId, owner, authorUid) {
     throw error;
   }
 }
+// Rare delayed creation/status events can outlive a terminal request. Their snapshot
+// time is authoritative; normal fresh events need no additional parent read.
+async function requestEventStillAvailable(snapshot, requestId) {
+  const age = Date.now() - (snapshot?.updateTime?.toMillis() ?? NaN);
+  if (Number.isFinite(age) && age >= 0 && age < 30 * 86400000) return true;
+  const current = await db.doc(`flightRequests/${requestId}`).get();
+  return current.exists && !Object.hasOwn(current.data(), 'retentionClaim');
+}
 export const notifyRequestCreated = onDocumentCreated(
   { ...options, document: 'flightRequests/{requestId}', retry: true },
   async (event) => {
     const data = event.data?.data();
-    if (data) await deliver(event, 'request', event.params.requestId, data.owner, data.owner);
+    if (data && (await requestEventStillAvailable(event.data, event.params.requestId)))
+      await deliver(event, 'request', event.params.requestId, data.owner, data.owner);
   },
 );
 export const notifyRequestMessage = onDocumentCreated(
@@ -205,7 +218,7 @@ export const notifyRequestMessage = onDocumentCreated(
     const message = event.data?.data();
     if (!message) return;
     const parent = await db.doc(`flightRequests/${event.params.requestId}`).get();
-    if (parent.exists)
+    if (parent.exists && !Object.hasOwn(parent.data(), 'retentionClaim'))
       await deliver(
         event,
         'message',
@@ -220,7 +233,12 @@ export const notifyRequestStatus = onDocumentUpdated(
   async (event) => {
     const before = event.data?.before.data(),
       after = event.data?.after.data();
-    if (before?.status !== after?.status)
+    if (
+      before?.status !== after?.status &&
+      after &&
+      !Object.hasOwn(after, 'retentionClaim') &&
+      (await requestEventStillAvailable(event.data?.after, event.params.requestId))
+    )
       await deliver(
         event,
         'status',

@@ -3,6 +3,7 @@ import {
   REQUEST_RETENTION_TERMINAL,
   RETENTION_COUNT_LIMIT,
   RETENTION_SAMPLE_LIMIT,
+  RETENTION_CLAIM_PAGE,
 } from './request-retention.js';
 
 export class FirestoreError extends Error {
@@ -144,6 +145,38 @@ export function firestore({
     return paths.map((path) => rows.get(name + '/' + path) ?? null);
   }
 
+  function retentionQuery(cutoff) {
+    const filter = {
+      compositeFilter: {
+        op: 'AND',
+        filters: [
+          {
+            fieldFilter: {
+              field: { fieldPath: 'status' },
+              op: 'IN',
+              value: value(REQUEST_RETENTION_TERMINAL),
+            },
+          },
+          {
+            fieldFilter: {
+              field: { fieldPath: 'statusChangedAt' },
+              op: 'LESS_THAN',
+              value: value(cutoff),
+            },
+          },
+        ],
+      },
+    };
+    return {
+      from: [{ collectionId: 'flightRequests' }],
+      where: filter,
+      orderBy: [
+        { field: { fieldPath: 'statusChangedAt' }, direction: 'ASCENDING' },
+        { field: { fieldPath: '__name__' }, direction: 'ASCENDING' },
+      ],
+    };
+  }
+
   return {
     async get(path) {
       const result = await request('/' + path);
@@ -173,35 +206,10 @@ export function firestore({
       } while (pageToken);
       return documents;
     },
-    // Only the retention preview sees raw timestamp types and server document metadata.
+    // The preview uses raw timestamp types and server document metadata without exposing them.
     // Both bounded reads share a read-only snapshot; no write, source document or ID is returned.
     async requestRetentionCandidates(cutoff) {
-      const filter = {
-        compositeFilter: {
-          op: 'AND',
-          filters: [
-            {
-              fieldFilter: {
-                field: { fieldPath: 'status' },
-                op: 'IN',
-                value: value(REQUEST_RETENTION_TERMINAL),
-              },
-            },
-            {
-              fieldFilter: {
-                field: { fieldPath: 'statusChangedAt' },
-                op: 'LESS_THAN',
-                value: value(cutoff),
-              },
-            },
-          ],
-        },
-      };
-      const query = {
-        from: [{ collectionId: 'flightRequests' }],
-        where: filter,
-        orderBy: [{ field: { fieldPath: 'statusChangedAt' }, direction: 'ASCENDING' }],
-      };
+      const query = retentionQuery(cutoff);
       const { transaction } = await request(':beginTransaction', { options: { readOnly: {} } });
       if (typeof transaction !== 'string' || !transaction)
         throw new FirestoreError(503, 'UNAVAILABLE');
@@ -333,6 +341,41 @@ export function firestore({
               transaction,
             });
             return found(result, paths);
+          },
+          // Raw masked server metadata read in the very transaction that claims the rows.
+          async retentionClaimPage(cutoff, cursor) {
+            const rows = await request(':runQuery', {
+              structuredQuery: {
+                ...retentionQuery(cutoff),
+                select: {
+                  fields: ['status', 'statusChangedAt', 'retentionClaim'].map((fieldPath) => ({
+                    fieldPath,
+                  })),
+                },
+                limit: RETENTION_CLAIM_PAGE,
+                ...(cursor
+                  ? {
+                      startAt: {
+                        values: [
+                          { timestampValue: cursor.statusChangedAt },
+                          { referenceValue: name + '/flightRequests/' + cursor.id },
+                        ],
+                        before: false,
+                      },
+                    }
+                  : {}),
+              },
+              transaction,
+            });
+            return rows
+              .filter(({ document }) => document)
+              .map(({ document }) => ({
+                id: document.name.split('/').at(-1),
+                status: document.fields?.status?.stringValue,
+                statusChangedAt: document.fields?.statusChangedAt?.timestampValue,
+                updateTime: document.updateTime,
+                claimed: Object.hasOwn(document.fields ?? {}, 'retentionClaim'),
+              }));
           },
           // All documents of a collection, read by a query: it takes the transaction in its body.
           async list(path, { limit, fields: selected } = {}) {
