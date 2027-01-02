@@ -149,3 +149,7 @@ Visual reference: [WebGL Fluid Simulation](https://github.com/PavelDoGreat/WebGL
 ## Immediate generic content (DA-FR-278)
 
 Ordinary blocks and list rows do not wait for IntersectionObserver or a staggered CSS animation, and native disclosures open immediately. The site still pauses expensive scenes offscreen, animates log figures and retains its intentional signature, ticket, seat and daily reward motion with existing accessibility controls.
+
+## Compact narrow layouts (DA-FR-263 to 267)
+
+At widths up to 950 px, Home and Flights use 36–44 px section spacing and tighter explore/help card gaps; the Requests form uses 14 px row gaps with the original 48 px fields and full consent/hints. The phone SkyClub tier climb uses 12 px gaps and retains all tiers, labels and the current-tier marker. Desktop spacing, the navigation, booking, seat schemes and administrator panels are unchanged.

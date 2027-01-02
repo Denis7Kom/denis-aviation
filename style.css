@@ -14240,3 +14240,48 @@ a.schedule-type,
     transform: translateY(-14px);
   }
 }
+
+/* Compact vertical rhythm for narrow Home/Flights screens (DA-FR-263 to 267).
+   This changes whitespace only, not the content, cabin, controls or desktop layout. */
+@media (max-width: 950px) {
+  body[data-page='home'] :is(#about, #projects).section,
+  body[data-page='flights'] :is(#schedule, #how-to-buy, #events).section {
+    padding-block: clamp(36px, 5.75vw, 44px);
+  }
+  body[data-page='home'] :is(#about, #projects) .section-top,
+  body[data-page='flights'] :is(#schedule, #events) .section-top {
+    margin-bottom: 24px;
+  }
+  .home-explore .wrap {
+    gap: 16px;
+  }
+  .home-explore .explore-grid {
+    gap: 12px;
+  }
+  .home-explore .explore-tile {
+    padding: 16px;
+    gap: 10px;
+  }
+  body[data-page='flights'] #how-to-buy .help-ticket {
+    padding: 16px;
+  }
+  body[data-page='flights'] #how-to-buy .help-ticket ol {
+    gap: 14px;
+    margin-block: 16px 20px;
+  }
+  body[data-page='flights'] #how-to-buy .help-ticket li:not(:last-child)::after {
+    bottom: -8px;
+  }
+  body[data-page='flights'] #how-to-buy .help-links > :not([hidden]) {
+    min-height: 44px;
+    padding: 14px 16px;
+  }
+}
+@media (max-width: 760px) {
+  .skyclub-top .club-climb {
+    margin-block: 16px;
+  }
+  .skyclub-top .club-podium {
+    gap: 12px;
+  }
+}
