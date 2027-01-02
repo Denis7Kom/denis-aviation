@@ -153,3 +153,7 @@ Ordinary blocks and list rows do not wait for IntersectionObserver or a staggere
 ## Compact narrow layouts (DA-FR-263 to 267)
 
 At widths up to 950 px, Home and Flights use 36–44 px section spacing and tighter explore/help card gaps; the Requests form uses 14 px row gaps with the original 48 px fields and full consent/hints. The phone SkyClub tier climb uses 12 px gaps and retains all tiers, labels and the current-tier marker. Desktop spacing, the navigation, booking, seat schemes and administrator panels are unchanged.
+
+## Text fit and concise instructions
+
+The daily reward card preserves the approved title and countdown: a narrow content container moves the 44 px action below the icon and copy, and long words wrap inside their allocated column even with larger text. The Flights ticket help and Requests introduction retain the booking steps, virtual/no-real-payment statement, account requirement and chat instructions in shorter RU/EN/IT text. Consent and privacy copy are unchanged.

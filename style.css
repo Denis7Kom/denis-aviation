@@ -13610,6 +13610,7 @@ a.schedule-type,
 /* Free SkyClub daily reward: proportional vector geometry, one rotating layer. */
 .daily-spin {
   margin-top: 16px;
+  container: daily-reward / inline-size;
   --daily-ink: rgb(var(--blue-98));
   --daily-muted: rgb(var(--blue-75a));
   --daily-gold: rgb(var(--amber-75));
@@ -13721,6 +13722,38 @@ a.schedule-type,
   justify-self: end;
   padding-inline: clamp(9px, 1.6vw, 18px);
   font-size: 14px;
+}
+/* Keep the title and countdown inside their assigned grid track. Narrow cards
+   keep the approved icon and copy together, with the action on the next row. */
+.daily-spin-card > div,
+.daily-spin-dialog header > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.daily-spin-card .daily-spin-button {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+@container daily-reward (max-width: 18rem) {
+  .daily-spin-card {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .daily-spin-card .daily-spin-button {
+    grid-column: 2;
+    justify-self: start;
+  }
+}
+@supports not (container-type: inline-size) {
+  @media (max-width: 360px) {
+    .daily-spin-card {
+      grid-template-columns: auto minmax(0, 1fr);
+    }
+    .daily-spin-card .daily-spin-button {
+      grid-column: 2;
+      justify-self: start;
+    }
+  }
 }
 .daily-spin-card .daily-spin-button::after {
   content: '';

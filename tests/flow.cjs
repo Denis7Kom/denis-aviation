@@ -52,6 +52,21 @@ const { readFileSync } = require('node:fs');
   arrivals();
   assert.equal(observerCount, 1);
   assert.deepEqual(observed, metrics);
+  const help = readFileSync('src/pages/ticket-help.html', 'utf8').replace(/\s+/g, ' ');
+  for (const phrase of [
+    'без оплаты реальными деньгами',
+    'no real money charged',
+    'senza denaro reale',
+  ])
+    assert.ok(help.includes(phrase), 'virtual-flight payment clarification stays');
+  const request = readFileSync('src/pages/requests.html', 'utf8').replace(/\s+/g, ' ');
+  for (const phrase of [
+    'Для отправки и ответа нужен аккаунт Google.',
+    'Google is needed to submit and see the reply.',
+    'Serve Google per inviare e leggere la risposta.',
+  ])
+    assert.ok(request.includes(phrase), 'sign-in requirement stays');
+  assert.match(request, /Политикой конфиденциальности и уведомлений/);
   console.log(
     'PASS: controls, static generic blocks/lists/disclosures and retained log/scene motion',
   );
