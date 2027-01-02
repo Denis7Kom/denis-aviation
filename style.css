@@ -13883,28 +13883,28 @@ a.schedule-type,
   }
 }
 @media (prefers-reduced-motion: no-preference) and (forced-colors: none) and (not (prefers-contrast: more)) {
-  html:not(.motion-off).arc-entry:not(.light) .arc-trajectory {
+  html:not(.motion-off).arc-entry:not(.arc-visible, .light) .arc-trajectory {
     animation: arc-trace 0.75s 0.05s both;
   }
-  html:not(.motion-off).arc-entry:not(.light) .arc-foil {
+  html:not(.motion-off).arc-entry:not(.arc-visible, .light) .arc-foil {
     animation: arc-unfurl 1s cubic-bezier(0.18, 0.72, 0.24, 1) both;
   }
-  html:not(.motion-off).arc-entry:not(.light) .arc-foil-one {
+  html:not(.motion-off).arc-entry:not(.arc-visible, .light) .arc-foil-one {
     animation-delay: 0.22s;
   }
-  html:not(.motion-off).arc-entry:not(.light) .arc-foil-two {
+  html:not(.motion-off).arc-entry:not(.arc-visible, .light) .arc-foil-two {
     animation-delay: 0.32s;
   }
-  html:not(.motion-off).arc-entry:not(.light) .arc-foil-three {
+  html:not(.motion-off).arc-entry:not(.arc-visible, .light) .arc-foil-three {
     animation-delay: 0.42s;
   }
-  html:not(.motion-off).arc-entry:not(.light) .arc-highlight {
+  html:not(.motion-off).arc-entry:not(.arc-visible, .light) .arc-highlight {
     animation: arc-highlight 0.72s 0.91s both;
   }
-  html:not(.motion-off).arc-entry:not(.light) .arc-denis {
+  html:not(.motion-off).arc-entry:not(.arc-visible, .light) .arc-denis {
     animation: arc-wordmark 1.22s 0.98s cubic-bezier(0.2, 0.7, 0.25, 1) both;
   }
-  html:not(.motion-off).arc-entry:not(.light) .arc-aviation {
+  html:not(.motion-off).arc-entry:not(.arc-visible, .light) .arc-aviation {
     animation: arc-wordmark 1.12s 1.08s cubic-bezier(0.2, 0.7, 0.25, 1) both;
   }
 }
@@ -13973,7 +13973,7 @@ a.schedule-type,
 }
 /* The highlight's geometry moves only inside its fixed mark clip. */
 @media (prefers-reduced-motion: no-preference) and (forced-colors: none) and (not (prefers-contrast: more)) {
-  html:not(.motion-off).arc-entry:not(.light) .arc-highlight path {
+  html:not(.motion-off).arc-entry:not(.arc-visible, .light) .arc-highlight path {
     animation: arc-sweep 0.72s 0.91s both;
   }
 }
@@ -13983,14 +13983,26 @@ a.schedule-type,
   }
 }
 
-/* #730: when the logo was already painted, keep every outline visible instead
-   of rewinding the entry reveal. Reuse its exact timing, trajectory and highlight. */
+/* #760: the late and automatic light-view signature keeps every outline visible.
+   These finite transforms avoid reveal clips, masks, and animated highlights. */
 @media (prefers-reduced-motion: no-preference) and (forced-colors: none) and (not (prefers-contrast: more)) {
-  html:not(.motion-off).arc-entry.arc-visible:not(.light) .arc-foil {
-    animation-name: arc-foil-settle;
+  html:not(.motion-off).arc-entry.arc-visible .arc-foil {
+    animation: arc-foil-settle 1s cubic-bezier(0.35, 0, 0.25, 1) both;
   }
-  html:not(.motion-off).arc-entry.arc-visible:not(.light) :is(.arc-denis, .arc-aviation) {
-    animation-name: arc-wordmark-settle;
+  html:not(.motion-off).arc-entry.arc-visible .arc-foil-one {
+    animation-delay: 0.12s;
+  }
+  html:not(.motion-off).arc-entry.arc-visible .arc-foil-two {
+    animation-delay: 0.22s;
+  }
+  html:not(.motion-off).arc-entry.arc-visible .arc-foil-three {
+    animation-delay: 0.32s;
+  }
+  html:not(.motion-off).arc-entry.arc-visible .arc-denis {
+    animation: arc-wordmark-settle 1.22s 0.98s cubic-bezier(0.35, 0, 0.25, 1) both;
+  }
+  html:not(.motion-off).arc-entry.arc-visible .arc-aviation {
+    animation: arc-wordmark-settle 1.12s 1.08s cubic-bezier(0.35, 0, 0.25, 1) both;
   }
 }
 @keyframes arc-foil-settle {
@@ -13999,10 +14011,10 @@ a.schedule-type,
     transform: none;
   }
   36% {
-    transform: translate(5px, -4px);
+    transform: translate(20px, -12px);
   }
   72% {
-    transform: translate(1px, -1px);
+    transform: translate(3px, -2px);
   }
 }
 @keyframes arc-wordmark-settle {
@@ -14012,6 +14024,6 @@ a.schedule-type,
     transform: none;
   }
   35% {
-    transform: translateX(3px);
+    transform: translateY(-14px);
   }
 }
