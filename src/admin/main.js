@@ -3,7 +3,7 @@ import { createAboard } from './aboard.js';
 import { createBriefing } from './briefing.js';
 import { createChecklist } from './checklist.ts';
 import { clubRow } from './club-row.js';
-import { confirm } from './confirm.js';
+import { confirm, cancelConfirmations } from './confirm.js';
 import { copy, language, note } from './copy.js';
 import { createEconomy } from './economy.js';
 import { createFleet } from './fleet.js';
@@ -16,6 +16,7 @@ import { createReview } from './review.js';
 import { createRouteFinder } from './route-finder.js';
 import { createInvited, invitationOf } from './invited.ts';
 import { createSchedule } from './schedule.js';
+import { createSectionLoads, sectionSources } from './section-loads.js';
 import { createStaff } from './staff.ts';
 import { createStaffRequests } from './staff-requests.ts';
 import { walletAdjustment } from './wallet-adjustment.js';
@@ -39,14 +40,16 @@ const reviewStatus = find('review-status');
 const aboard = createAboard(root.querySelector('#admin-manifest'), cancelTicket);
 const refusals = { noTicket: 'noTicket', closed: 'ticketClosed', denied: 'denied' };
 const panel = createPanel(tools);
-let manifestRequest = 0;
+const loads = createSectionLoads();
+let sessionAbort = new AbortController();
+let knownSchedule = null;
 
 async function watch(id) {
   if (!may('passengers')) return;
   panel.go('manifest');
   if (aboard.focus(id)) return;
   const session = generation;
-  await loadAboard(session);
+  await loadSource('manifest');
   if (session === generation && tools.dataset.shown === 'manifest') aboard.focus(id);
 }
 const briefing = createBriefing(root.querySelector('#admin-briefing'), api, () =>
@@ -60,10 +63,7 @@ const plan = (route) => {
 const schedule = createSchedule(
   root.querySelector('#admin-schedule'),
   async (input) => {
-    const id = generation;
-    const result = await api('/admin/schedule', input);
-    if (input && id === generation && may('passengers')) loadAboard(id);
-    return result;
+    return api('/admin/schedule', input);
   },
   {
     showAboard: watch,
@@ -78,6 +78,7 @@ const schedule = createSchedule(
       return briefing.open(id, button);
     },
     changed(flights) {
+      knownSchedule = flights;
       panel.setFlights(flights);
       briefing.setFlights(flights);
       gates?.setFlights(flights);
@@ -154,7 +155,7 @@ let manualSm = false;
 const adjustment = walletAdjustment(find('wallet-dialog'), api, language);
 let generation = 0;
 let adminReady = false;
-let standardLoaded = false;
+let activeSection = '';
 let monitoringActive = false;
 const monitoring = createMonitoring(root.querySelector('#admin-monitoring'), {
   language,
@@ -179,10 +180,17 @@ panel.onSelect(selectPanel);
 function selectPanel(name) {
   if (!owner || !adminReady) return;
   if (name !== 'briefing') briefing.close();
+  if (activeSection !== name) {
+    if (activeSection === 'gates') gates?.(null);
+    activeSection = name;
+    if (name === 'gates' && !rights) {
+      gates?.(owner);
+      if (knownSchedule) gates?.setFlights(knownSchedule);
+    }
+  }
   if (name === 'monitoring' && !rights) {
     if (!monitoringActive) {
       monitoringActive = true;
-      gates?.(null);
       monitoring.show();
     }
     return;
@@ -190,9 +198,8 @@ function selectPanel(name) {
   if (monitoringActive) {
     monitoringActive = false;
     monitoring.hide();
-    if (standardLoaded && !rights) gates?.(owner);
   }
-  if (!standardLoaded) loadStandard(generation);
+  if (!document.hidden) for (const source of sectionSources(name, rights)) loadSource(source);
 }
 
 // Only the page is hidden here; the booking service and the database rules check the owner again.
@@ -202,23 +209,91 @@ const isOwner = (user) =>
   user.providerData.some((item) => item.providerId === 'google.com');
 
 async function api(path, payload) {
+  const user = owner ?? account;
+  const id = generation;
+  const signal = sessionAbort.signal;
+  const current = () => id === generation && user === (owner ?? account) && !signal.aborted;
+  const token = await user.getIdToken();
+  if (!current()) throw new Error('late');
   const response = await fetch(endpoint + path, {
     method: payload ? 'POST' : 'GET',
     headers: {
-      authorization: 'Bearer ' + (await (owner ?? account).getIdToken()),
+      authorization: 'Bearer ' + token,
       ...(payload ? { 'content-type': 'application/json' } : {}),
     },
     body: payload ? JSON.stringify(payload) : undefined,
     cache: 'no-store',
-    signal: AbortSignal.timeout(20000),
+    signal: AbortSignal.any([signal, AbortSignal.timeout(20000)]),
   });
   const result = await response.json().catch(() => ({}));
+  if (!current()) throw new Error('late');
   if (!response.ok) {
     const error = new Error(response.status === 403 ? 'denied' : result.error);
     error.details = result;
     throw error;
   }
+  if (payload) changedSource(path, payload);
   return result;
+}
+
+function invalidateSources(...sources) {
+  loads.invalidate(...sources);
+  const id = generation;
+  // A mutation may finish after the owner has moved to another section. Refresh its
+  // exposed dependants once; inactive dependants stay stale until selected.
+  queueMicrotask(() => {
+    if (id !== generation || !owner || !adminReady || document.hidden || monitoringActive) return;
+    for (const source of sectionSources(activeSection, rights))
+      if (sources.includes(source)) loadSource(source);
+  });
+}
+
+function changedSource(path, input) {
+  switch (path) {
+    case '/admin/schedule':
+      if (input.action === 'gates') invalidateSources('schedule');
+      else loads.mark('schedule'); // its successful response replaces the list
+      invalidateSources('manifest', 'checklist', 'fleet', 'log', 'club');
+      break;
+    case '/admin/ticket/cancel':
+      invalidateSources('manifest', 'schedule', 'checklist');
+      break;
+    case '/admin/briefing':
+      invalidateSources('schedule', 'checklist');
+      break;
+    case '/admin/checklist':
+      if (input.action !== 'save') invalidateSources('schedule', 'manifest');
+      break;
+    case '/admin/review':
+      invalidateSources('club', 'log', 'schedule');
+      break;
+    case '/admin/fleet':
+      loads.mark('fleet');
+      invalidateSources('schedule', 'checklist', 'log', 'manifest');
+      break;
+    case '/admin/settings':
+      loads.mark('discount');
+      break;
+    case '/admin/top/hide':
+      loads.mark('club');
+      break;
+    case '/admin/vote':
+      loads.mark('vote');
+      break;
+    case '/admin/economy':
+      loads.mark('economy');
+      break;
+    case '/admin/log':
+      loads.mark('log');
+      invalidateSources('fleet', 'schedule', 'club');
+      break;
+    case '/admin/staff':
+      loads.mark('staff');
+      break;
+    case '/admin/requests':
+      loads.mark('requests-list');
+      break;
+  }
 }
 
 async function plannerRequest(path, input) {
@@ -229,83 +304,80 @@ async function plannerRequest(path, input) {
   return result;
 }
 
-async function loadAboard(id) {
-  const request = ++manifestRequest;
+async function loadAboard(current) {
   try {
     const { manifests } = await api('/admin/manifest?view=upcoming');
-    if (id !== generation || request !== manifestRequest) return;
+    if (!current()) return false;
     if (!Array.isArray(manifests)) throw new Error('unavailable');
     aboard.show(manifests);
     panel.setAboard(manifests.reduce((sum, { rows }) => sum + rows.length, 0));
+    return true;
   } catch (error) {
-    if (id !== generation || request !== manifestRequest) return;
+    if (!current()) return false;
     aboard.fail();
     if (error.message === 'denied') deny();
+    return false;
   }
 }
 
 // The code of the sentence that tells the owner what has happened to the ticket (DA-FR-199).
 async function cancelTicket(reference) {
+  const id = generation;
   let code = 'ticketCancelled';
   try {
     await api('/admin/ticket/cancel', { reference });
   } catch (error) {
     code = refusals[error.message] ?? 'saveFailed';
+    if (id === generation) loads.invalidate('manifest');
   }
-  await Promise.all([loadAboard(generation), loadSchedule(generation)]);
+  if (id === generation) await loadSource('manifest');
   return code;
 }
 
-async function loadSchedule(id) {
+async function loadSchedule(current, loaded) {
   try {
-    const { flights } = await api('/admin/schedule');
-    if (id !== generation) return;
+    const read = async () => {
+      const result = await api('/admin/schedule');
+      if (!current()) throw new Error('late');
+      return result;
+    };
+    if (loaded) return await schedule.refresh(read);
+    const { flights } = await read();
     schedule.show(flights);
+    return true;
   } catch {
-    if (id === generation) schedule.fail();
+    if (current() && !loaded) schedule.fail();
+    return false;
   }
 }
-
-// A failed refresh changes nothing: the next one comes in a minute.
-const refreshSchedule = (id) =>
-  schedule
-    .refresh(async () => {
-      const loaded = await api('/admin/schedule');
-      if (id !== generation) throw new Error('late');
-      return loaded;
-    })
-    .catch(() => {});
-
-const refreshFleet = (id) =>
-  fleet
-    .refresh(async () => {
-      const loaded = await api(may('fleet') ? '/admin/fleet' : '/fleet');
-      if (id !== generation) throw new Error('late');
-      return loaded;
-    })
-    .catch(() => {});
-
-async function loadFleet(id) {
+async function loadFleet(current, loaded) {
   try {
-    // A dispatcher without the right to the fleet takes the public list for the form of a flight.
-    const { aircraft } = await api(may('fleet') ? '/admin/fleet' : '/fleet');
-    if (id === generation) fleet.show(aircraft);
+    const read = async () => {
+      const result = await api(may('fleet') ? '/admin/fleet' : '/fleet');
+      if (!current()) throw new Error('late');
+      return result;
+    };
+    if (loaded) return await fleet.refresh(read);
+    const { aircraft } = await read();
+    fleet.show(aircraft);
+    return true;
   } catch {
-    if (id === generation) fleet.fail();
+    if (current() && !loaded) fleet.fail();
+    return false;
   }
 }
-
-async function loadRequests(id) {
+async function loadRequests(current) {
   const number = await newRequests().catch(() => Number.NaN);
-  if (id === generation) panel.setRequests(number);
+  if (!current()) return false;
+  panel.setRequests(number);
+  return Number.isInteger(number);
 }
-
-async function loadDiscount(id) {
+async function loadDiscount(current) {
   note(discountStatus, 'loading');
   discountForm.hidden = true;
   try {
     const { skyclubDiscountPercent } = await api('/admin/settings');
-    if (id !== generation) return;
+    if (!current()) return false;
     if (
       !Number.isInteger(skyclubDiscountPercent) ||
       skyclubDiscountPercent < 0 ||
@@ -316,34 +388,67 @@ async function loadDiscount(id) {
     discountForm.querySelector('button[type="submit"]').disabled = false;
     discountForm.hidden = false;
     note(discountStatus, '');
+    return true;
   } catch {
-    if (id === generation) note(discountStatus, 'partDown');
+    if (current()) note(discountStatus, 'partDown');
+    return false;
   }
 }
-
-async function loadFlightData(id) {
+async function loadFlightData(current) {
   try {
     const manual = await api('/flight-manual');
-    if (id !== generation) return;
+    if (!current()) return false;
     for (const input of flightForm.querySelectorAll('input'))
       input.value = manual[input.name] ?? '';
+    return true;
   } catch {
-    if (id === generation) note(flightStatus, 'partDown');
+    if (current()) note(flightStatus, 'partDown');
+    return false;
   }
 }
-
-async function loadClub(id) {
+async function loadClub(current) {
   note(clubStatus, 'loading');
   try {
     const { passengers, manualSm: enabled } = await api('/admin/passengers');
-    if (id !== generation) return;
+    if (!current()) return false;
     clubData = passengers;
     manualSm = Boolean(enabled && owner && !rights);
     note(clubStatus, passengers.length ? '' : 'clubEmpty');
     renderClub();
+    return true;
   } catch {
-    if (id === generation) note(clubStatus, 'partDown');
+    if (current()) note(clubStatus, 'partDown');
+    return false;
   }
+}
+
+function loadSource(source) {
+  const id = generation;
+  const readers = {
+    schedule: loadSchedule,
+    fleet: loadFleet,
+    manifest: loadAboard,
+    checklist: (current, loaded, invalidated) =>
+      loaded ? checklist.refresh(current, invalidated) : checklist.load(may('release'), current),
+    'requests-count': loadRequests,
+    'requests-list': (current) => staffRequests.load(current),
+    discount: loadDiscount,
+    'flight-data': loadFlightData,
+    club: loadClub,
+    log: (current) => flightLog.load(current),
+    vote: (current) => vote.load(current),
+    economy: (current) => economy.load(current),
+    staff: (current) => staff.load(current),
+  };
+  // These forms can contain an unfinished edit. Keep their session-local values unless an
+  // actual related change invalidates them; a mere return to the section must not lose input.
+  const age = ['discount', 'flight-data', 'economy', 'staff'].includes(source) ? Infinity : REFRESH;
+  return loads.ensure(
+    source,
+    (current, loaded, invalidated) =>
+      readers[source](() => id === generation && current(), loaded, invalidated),
+    age,
+  );
 }
 
 function renderClub() {
@@ -458,21 +563,45 @@ function remember(member) {
   }
 }
 
-async function loadChecklist() {
-  await checklist.load(may('release'));
+function resetSession() {
+  sessionAbort.abort();
+  cancelConfirmations();
+  sessionAbort = new AbortController();
+  loads.reset();
+  knownSchedule = null;
+  activeSection = '';
+  adminReady = monitoringActive = false;
+  monitoring.reset();
+  briefing.reset();
+  schedule.wait();
+  fleet.wait();
+  schedule.setFleet([]);
+  flightLog.setFleet([]);
+  routeFinder.setFleet([]);
+  flightLog.wait();
+  economy.wait();
+  replay.close();
+  routeFinder.wait();
+  vote.wait();
+  checklist.wait();
+  staff.wait();
+  staffRequests.wait();
+  panel.reset();
+  manualSm = false;
+  adjustment.reset();
+  aboard.wait();
+  clubData = [];
+  renderClub();
+  flightForm.reset();
+  find('review-form').reset();
+  discountForm.hidden = true;
+  gates?.(null);
 }
 
 function deny() {
   generation += 1;
   owner = null;
-  schedule.resetPlanner();
-  briefing.reset();
-  adminReady = standardLoaded = monitoringActive = false;
-  monitoring.reset();
-  manualSm = false;
-  adjustment.reset();
-  aboard.wait();
-  panel.setAboard(0);
+  resetSession();
   remember(false);
   tools.hidden = true;
   delete root.dataset.open;
@@ -484,16 +613,7 @@ async function open(user) {
   const id = ++generation;
   account = user;
   owner = rights = null;
-  schedule.resetPlanner();
-  briefing.reset();
-  adminReady = standardLoaded = monitoringActive = false;
-  monitoring.reset();
-  manualSm = false;
-  adjustment.reset();
-  aboard.wait();
-  panel.setAboard(0);
-  clubData = [];
-  renderClub();
+  resetSession();
   tools.hidden = true;
   delete root.dataset.open;
   login.hidden = Boolean(user);
@@ -526,38 +646,9 @@ async function open(user) {
   for (const node of root.querySelectorAll('[data-owner-requests]')) node.hidden = Boolean(rights);
   tools.hidden = false;
   root.dataset.open = '';
-  schedule.wait();
-  fleet.wait();
-  flightLog.wait();
-  economy.wait();
-  replay.close();
-  routeFinder.wait();
-  vote.wait();
-  checklist.wait();
   adminReady = true;
   selectPanel(tools.dataset.shown);
 }
-function loadStandard(id) {
-  standardLoaded = true;
-  if (!rights) gates?.(owner);
-  if (may('passengers')) loadAboard(id);
-  if (may('schedule')) loadSchedule(id);
-  if (may('schedule') || may('fleet')) loadFleet(id);
-  if (may('economy')) economy.load(() => id === generation);
-  if (may('checklist')) loadChecklist();
-  if (rights) {
-    if (may('requests')) staffRequests.load();
-    return;
-  }
-  flightLog.load(() => id === generation);
-  vote.load(() => id === generation);
-  loadDiscount(id);
-  loadFlightData(id);
-  loadClub(id);
-  loadRequests(id);
-  staff.load();
-}
-
 async function start() {
   note(status, 'loading');
   const config = await fetch('../booking-config.json', { cache: 'no-store' }).then((response) =>
@@ -600,13 +691,11 @@ async function start() {
 }
 
 // New tickets appear without a reload while the page is in sight.
-const refresh = () => {
-  if (!owner || document.hidden || !adminReady || monitoringActive || !standardLoaded) return;
-  gates?.refresh();
-  if (may('passengers')) loadAboard(generation);
-  if (may('checklist')) checklist.refresh();
-  if (may('schedule')) refreshSchedule(generation);
-  if (may('schedule') || may('fleet')) refreshFleet(generation);
+const refresh = (event) => {
+  if (!owner || document.hidden || !adminReady || monitoringActive) return;
+  if (activeSection === 'gates') gates?.refresh();
+  for (const source of sectionSources(activeSection, rights, event?.type !== 'visibilitychange'))
+    loadSource(source);
 };
 setInterval(refresh, REFRESH);
 document.addEventListener('visibilitychange', refresh);

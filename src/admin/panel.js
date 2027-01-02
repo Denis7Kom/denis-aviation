@@ -209,6 +209,11 @@ export function createPanel(tools) {
       summary.querySelector('[data-sum="requests"]').hidden = Boolean(rights);
       show(known(location.hash) || first(), { scroll: false });
     },
+    reset() {
+      flights = requests = null;
+      for (const name of ['schedule', 'manifest', 'checklist', 'requests']) count(name, 0);
+      render();
+    },
     setFlights(list) {
       flights = list;
       count('schedule', nextFlight(list) ? list.filter((f) => nextFlight([f])).length : 0);

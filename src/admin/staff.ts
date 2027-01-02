@@ -167,6 +167,8 @@ export function createStaff(
   let draft = { name: '', rights: [...ROLES.supervisor] };
   let link = '';
   let code = '';
+  let session = 0;
+  let loadedOnce = false;
 
   const note = (value: string) => {
     code = !value || NOTES[value] ? value : 'failed';
@@ -176,12 +178,16 @@ export function createStaff(
       : 'error';
   };
   async function manage(input: object, done: string) {
+    const epoch = session;
     card.inert = true;
     let ok = true;
     try {
-      staff = await api<Staff>('/admin/staff', input);
+      const result = await api<Staff>('/admin/staff', input);
+      if (epoch !== session) return false;
+      staff = result;
       note(done);
     } catch (error) {
+      if (epoch !== session) return false;
       ok = false;
       note(codeOf(error));
     }
@@ -436,19 +442,37 @@ export function createStaff(
   }
 
   return {
-    async load() {
+    async load(current = () => true) {
+      const epoch = session;
       note('loading');
       try {
-        staff = await api<Staff>('/admin/staff');
+        const result = await api<Staff>('/admin/staff');
+        if (epoch !== session || !current()) return false;
+        staff = result;
+        loadedOnce = true;
         note('');
         draw();
+        return true;
       } catch {
-        note('down');
+        if (epoch === session && current()) note('down');
+        return false;
       }
+    },
+    wait() {
+      session++;
+      loadedOnce = false;
+      staff = { people: [], invitations: [] };
+      chosen = '';
+      draft = { name: '', rights: [...ROLES.supervisor] };
+      link = '';
+      card.inert = false;
+      people.replaceChildren();
+      side.replaceChildren();
+      note('loading');
     },
     render() {
       note(code);
-      if (people.childElementCount) draw();
+      if (loadedOnce && people.childElementCount) draw();
     },
   };
 }
