@@ -9,6 +9,7 @@ import { createFleet } from './fleet.js';
 import { isClock, refusalNote } from './flight-data.js';
 import { createFlightLog } from './flight-log.js';
 import { createReplay } from '../replay/player.js';
+import { createMonitoring } from './monitoring.js';
 import { createPanel } from './panel.js';
 import { createReview } from './review.js';
 import { createRouteFinder } from './route-finder.js';
@@ -147,6 +148,45 @@ let clubData = [];
 let manualSm = false;
 const adjustment = walletAdjustment(find('wallet-dialog'), api, language);
 let generation = 0;
+let adminReady = false;
+let standardLoaded = false;
+let monitoringActive = false;
+const monitoring = createMonitoring(root.querySelector('#admin-monitoring'), {
+  language,
+  async request(path, { auth = true, base = endpoint, signal }) {
+    const member = owner;
+    if (!member || rights || !isOwner(member)) throw new Error('denied');
+    const headers = auth ? { authorization: 'Bearer ' + (await member.getIdToken()) } : {};
+    signal.throwIfAborted();
+    if (member !== owner || rights) throw new Error('denied');
+    const response = await fetch(base + path, {
+      headers,
+      cache: 'no-store',
+      signal: AbortSignal.any([signal, AbortSignal.timeout(20000)]),
+    });
+    const data = await response.json().catch(() => ({}));
+    return { status: response.status, data };
+  },
+});
+panel.onSelect(selectPanel);
+
+function selectPanel(name) {
+  if (!owner || !adminReady) return;
+  if (name === 'monitoring' && !rights) {
+    if (!monitoringActive) {
+      monitoringActive = true;
+      gates?.(null);
+      monitoring.show();
+    }
+    return;
+  }
+  if (monitoringActive) {
+    monitoringActive = false;
+    monitoring.hide();
+    if (standardLoaded && !rights) gates?.(owner);
+  }
+  if (!standardLoaded) loadStandard(generation);
+}
 
 // Only the page is hidden here; the booking service and the database rules check the owner again.
 const isOwner = (user) =>
@@ -424,6 +464,8 @@ async function loadChecklist() {
 function deny() {
   generation += 1;
   owner = null;
+  adminReady = standardLoaded = monitoringActive = false;
+  monitoring.reset();
   manualSm = false;
   adjustment.reset();
   aboard.wait();
@@ -439,6 +481,8 @@ async function open(user) {
   const id = ++generation;
   account = user;
   owner = rights = null;
+  adminReady = standardLoaded = monitoringActive = false;
+  monitoring.reset();
   manualSm = false;
   adjustment.reset();
   aboard.wait();
@@ -477,7 +521,6 @@ async function open(user) {
   for (const node of root.querySelectorAll('[data-owner-requests]')) node.hidden = Boolean(rights);
   tools.hidden = false;
   root.dataset.open = '';
-  if (!rights) gates?.(user);
   schedule.wait();
   fleet.wait();
   flightLog.wait();
@@ -487,6 +530,12 @@ async function open(user) {
   vote.wait();
   briefing.close();
   checklist.wait();
+  adminReady = true;
+  selectPanel(tools.dataset.shown);
+}
+function loadStandard(id) {
+  standardLoaded = true;
+  if (!rights) gates?.(owner);
   if (may('passengers')) loadAboard(id);
   if (may('schedule')) loadSchedule(id);
   if (may('schedule') || may('fleet')) loadFleet(id);
@@ -548,7 +597,7 @@ async function start() {
 
 // New tickets appear without a reload while the page is in sight.
 const refresh = () => {
-  if (!owner || document.hidden) return;
+  if (!owner || document.hidden || !adminReady || monitoringActive || !standardLoaded) return;
   gates?.refresh();
   if (may('passengers')) loadAboard(generation);
   if (may('checklist')) checklist.refresh();
@@ -575,6 +624,7 @@ new MutationObserver(() => {
   briefing.render();
   renderClub();
   adjustment.render();
+  monitoring.render();
 }).observe(document.documentElement, { attributes: true, attributeFilter: ['lang'] });
 
 // A link of an invitation opened in a tab where this page is already open.

@@ -58,7 +58,7 @@
 /><link
   rel="stylesheet"
   href="../touch.css?v=505&r=7990a7f615023f15"
-/><link rel="stylesheet" href="../admin.css?v=route-stamp&r=38cc87aa09dadbc6"><link rel="stylesheet" href="../glass.css?v=506&r=279c9aac4eda62ce"></head>
+/><link rel="stylesheet" href="../admin.css?v=route-stamp&r=4be175cbb0ed213f"><link rel="stylesheet" href="../glass.css?v=506&r=279c9aac4eda62ce"></head>
 <body data-page="admin" data-parts="admin" data-site-root="../" data-runtime-revision="f473622ea98ffba5" data-title-ru="Админ-панель — Denis Aviation" data-title-en="Admin panel — Denis Aviation" data-title-it="Pannello admin — Denis Aviation">
 <div class="progress" aria-hidden="true"></div><a class="skip" href="#main" data-en="Skip to content" data-it="Vai al contenuto">К содержанию</a>
 <header><div class="wrap header-inner"><a class="brand" href="../" aria-label="Denis Komarov Virtual Aviation — на главную" data-aria-ru="Denis Komarov Virtual Aviation — на главную" data-aria-en="Denis Komarov Virtual Aviation home" data-aria-it="Denis Komarov Virtual Aviation, pagina iniziale"><img src="../favicon.svg" width="38" height="38" alt=""><div><strong>DENIS KOMAROV</strong> <small>VIRTUAL AVIATION</small></div></a>
@@ -174,7 +174,9 @@
         ><a href="#admin-economy" data-section="economy"
           ><span data-en="Economy" data-it="Economia">Экономика</span><em hidden></em></a
         ><a href="#admin-staff" data-section="staff"
-          ><span data-en="Staff" data-it="Staff">Сотрудники</span><em hidden></em
+          ><span data-en="Staff" data-it="Staff">Сотрудники</span><em hidden></em></a
+        ><a href="#admin-monitoring" data-section="monitoring"
+          ><span data-en="Monitoring" data-it="Monitoraggio">Мониторинг</span><em hidden></em
         ></a>
       </div>
     </nav>
@@ -1156,6 +1158,284 @@
           </form>
         </dialog>
       </article>
+
+      <article class="live-flight-card owner-monitor" id="admin-monitoring" data-off>
+        <div class="monitor-heading">
+          <div>
+            <small
+              class="monitor-overline"
+              data-en="Operational overview"
+              data-it="Panoramica operativa"
+              >Технический обзор</small
+            >
+            <h2 data-en="System monitoring" data-it="Monitoraggio del sistema">
+              Мониторинг системы
+            </h2>
+            <p data-monitor-checked>—</p>
+          </div>
+          <button
+            type="button"
+            class="button primary"
+            data-monitor-refresh
+            data-en="Refresh"
+            data-it="Aggiorna"
+          >
+            Обновить
+          </button>
+        </div>
+        <div class="monitor-section">
+          <div class="monitor-section-heading">
+            <h3 data-en="Firestore quota" data-it="Quote Firestore">Лимиты Firestore</h3>
+            <a
+              href="https://console.firebase.google.com/project/denis-komarov---aviation/firestore/usage"
+              target="_blank"
+              rel="noopener noreferrer"
+              data-en="Firebase usage"
+              data-it="Utilizzo Firebase"
+              >Firebase Usage ↗</a
+            >
+          </div>
+          <p
+            data-en="Free-tier references, not an exact billing counter. Metrics can be delayed; absent data is not zero."
+            data-it="Valori di riferimento gratuiti, non un contatore esatto di fatturazione. I dati possono arrivare in ritardo; assenza di dati non significa zero."
+          >
+            Справочные бесплатные лимиты, не точный счётчик биллинга. Метрики могут задерживаться;
+            отсутствие данных не означает ноль.
+          </p>
+          <div class="monitor-gauges">
+            <section class="monitor-gauge-card" data-monitor-card="reads" data-state="unknown">
+              <h4 data-en="Reads" data-it="Letture">Чтения</h4>
+              <div class="monitor-dial">
+                <svg viewBox="0 0 160 96" role="img" aria-label="Чтения">
+                  <path
+                    d="M22 84 A58 58 0 0 1 138 84"
+                    pathLength="100"
+                    class="monitor-meter-track"
+                  />
+                  <path
+                    d="M22 84 A58 58 0 0 1 138 84"
+                    pathLength="100"
+                    class="monitor-meter-line"
+                    data-monitor-meter
+                    stroke-dasharray="0 100"
+                    visibility="hidden"
+                  />
+                  <path
+                    d="M27 86 L37 86 M43 46 L50 53 M80 25 L80 35 M117 46 L110 53 M133 86 L123 86"
+                    class="monitor-ticks"
+                  />
+                </svg>
+                <div class="monitor-dial-value">
+                  <strong data-monitor-number>—</strong
+                  ><small>/ <span data-monitor-limit>50 000</span></small>
+                </div>
+              </div>
+              <span class="monitor-state" data-monitor-meter-label>Недоступно</span>
+              <small data-monitor-asof></small><small data-monitor-forecast></small>
+            </section>
+            <section class="monitor-gauge-card" data-monitor-card="writes" data-state="unknown">
+              <h4 data-en="Writes" data-it="Scritture">Записи</h4>
+              <div class="monitor-dial">
+                <svg viewBox="0 0 160 96" role="img" aria-label="Записи">
+                  <path
+                    d="M22 84 A58 58 0 0 1 138 84"
+                    pathLength="100"
+                    class="monitor-meter-track"
+                  />
+                  <path
+                    d="M22 84 A58 58 0 0 1 138 84"
+                    pathLength="100"
+                    class="monitor-meter-line"
+                    data-monitor-meter
+                    stroke-dasharray="0 100"
+                    visibility="hidden"
+                  />
+                  <path
+                    d="M27 86 L37 86 M43 46 L50 53 M80 25 L80 35 M117 46 L110 53 M133 86 L123 86"
+                    class="monitor-ticks"
+                  />
+                </svg>
+                <div class="monitor-dial-value">
+                  <strong data-monitor-number>—</strong
+                  ><small>/ <span data-monitor-limit>20 000</span></small>
+                </div>
+              </div>
+              <span class="monitor-state" data-monitor-meter-label>Недоступно</span>
+              <small data-monitor-asof></small><small data-monitor-forecast></small>
+            </section>
+            <section class="monitor-gauge-card" data-monitor-card="deletes" data-state="unknown">
+              <h4 data-en="Deletes" data-it="Eliminazioni">Удаления</h4>
+              <div class="monitor-dial">
+                <svg viewBox="0 0 160 96" role="img" aria-label="Удаления">
+                  <path
+                    d="M22 84 A58 58 0 0 1 138 84"
+                    pathLength="100"
+                    class="monitor-meter-track"
+                  />
+                  <path
+                    d="M22 84 A58 58 0 0 1 138 84"
+                    pathLength="100"
+                    class="monitor-meter-line"
+                    data-monitor-meter
+                    stroke-dasharray="0 100"
+                    visibility="hidden"
+                  />
+                  <path
+                    d="M27 86 L37 86 M43 46 L50 53 M80 25 L80 35 M117 46 L110 53 M133 86 L123 86"
+                    class="monitor-ticks"
+                  />
+                </svg>
+                <div class="monitor-dial-value">
+                  <strong data-monitor-number>—</strong
+                  ><small>/ <span data-monitor-limit>20 000</span></small>
+                </div>
+              </div>
+              <span class="monitor-state" data-monitor-meter-label>Недоступно</span>
+              <small data-monitor-asof></small><small data-monitor-forecast></small>
+            </section>
+          </div>
+          <div class="monitor-chart">
+            <div class="monitor-chart-heading">
+              <h4 data-en="Today’s activity" data-it="Attività di oggi">Активность за сегодня</h4>
+              <small data-monitor-reset>—</small>
+            </div>
+            <div class="monitor-legend">
+              <span class="monitor-reads" data-en="Reads" data-it="Letture">Чтения</span
+              ><span class="monitor-writes" data-en="Writes" data-it="Scritture">Записи</span
+              ><span class="monitor-deletes" data-en="Deletes" data-it="Eliminazioni"
+                >Удаления</span
+              >
+            </div>
+            <div
+              class="monitor-chart-empty"
+              data-monitor-chart-empty
+              data-en="No chart data"
+              data-it="Nessun dato per il grafico"
+            >
+              Нет данных для графика
+            </div>
+            <svg
+              data-monitor-chart-svg
+              viewBox="0 0 640 205"
+              role="img"
+              aria-label="График операций"
+              data-aria-en="Operations chart"
+              data-aria-it="Grafico operazioni"
+              hidden
+            ></svg>
+            <small data-monitor-chart-scale hidden></small>
+          </div>
+        </div>
+        <div class="monitor-section">
+          <div class="monitor-section-heading">
+            <h3 data-en="Service status" data-it="Stato dei servizi">Состояние сервисов</h3>
+          </div>
+          <div class="monitor-services">
+            <section class="monitor-service-card" data-monitor-card="version" data-state="unknown">
+              <div class="monitor-service-title">
+                <span class="monitor-indicator" aria-hidden="true"></span>
+                <h4>Booking Worker</h4>
+              </div>
+              <small data-en="API version" data-it="Versione API">Версия API</small>
+              <strong class="monitor-state" data-monitor-state>Недоступно</strong
+              ><small data-monitor-info></small>
+            </section>
+            <section class="monitor-service-card" data-monitor-card="health" data-state="unknown">
+              <div class="monitor-service-title">
+                <span class="monitor-indicator" aria-hidden="true"></span>
+                <h4>Firestore</h4>
+              </div>
+              <small data-en="Datastore probe" data-it="Verifica datastore"
+                >Прямой тест доступности</small
+              >
+              <strong class="monitor-state" data-monitor-state>Недоступно</strong
+              ><small data-monitor-info></small>
+            </section>
+            <section class="monitor-service-card" data-monitor-card="feed" data-state="unknown">
+              <div class="monitor-service-title">
+                <span class="monitor-indicator" aria-hidden="true"></span>
+                <h4>VATSIM</h4>
+              </div>
+              <small data-en="Feed freshness" data-it="Aggiornamento dati">Свежесть фида</small>
+              <strong class="monitor-state" data-monitor-state>Недоступно</strong
+              ><small data-monitor-info></small>
+            </section>
+            <section class="monitor-service-card" data-monitor-card="notifier" data-state="unknown">
+              <div class="monitor-service-title">
+                <span class="monitor-indicator" aria-hidden="true"></span>
+                <h4>Notifier</h4>
+              </div>
+              <small data-en="Notification service" data-it="Servizio notifiche"
+                >Сервис уведомлений</small
+              >
+              <strong class="monitor-state" data-monitor-state>Недоступно</strong
+              ><small data-monitor-info></small>
+            </section>
+          </div>
+        </div>
+        <div class="monitor-section">
+          <div class="monitor-section-heading">
+            <h3 data-en="Notification queues" data-it="Code notifiche">Очереди уведомлений</h3>
+          </div>
+          <p
+            data-en="Configured transports do not prove delivery. Pending messages are not error counts."
+            data-it="La configurazione del canale non prova la consegna. I messaggi in coda non sono un conteggio errori."
+          >
+            Настроенный канал не подтверждает доставку. Ожидающие сообщения не равны ошибкам.
+          </p>
+          <div class="monitor-services monitor-channels">
+            <section class="monitor-service-card" data-monitor-channel="pwa">
+              <h4>PWA</h4>
+              <small data-monitor-config>Недоступно</small><strong data-monitor-pending>—</strong
+              ><small data-en="Queued" data-it="In coda">В очереди</small>
+            </section>
+            <section class="monitor-service-card" data-monitor-channel="telegram">
+              <h4>Telegram</h4>
+              <small data-monitor-config>Недоступно</small><strong data-monitor-pending>—</strong
+              ><small data-en="Queued" data-it="In coda">В очереди</small>
+            </section>
+            <section class="monitor-service-card" data-monitor-channel="email">
+              <h4>Email</h4>
+              <small data-monitor-config>Недоступно</small><strong data-monitor-pending>—</strong
+              ><small data-en="Queued" data-it="In coda">В очереди</small>
+            </section>
+          </div>
+        </div>
+        <div class="monitor-section">
+          <div class="monitor-section-heading">
+            <h3 data-en="SkyClub and audit" data-it="SkyClub e registro">SkyClub и журнал</h3>
+            <button type="button" class="button" data-monitor-details disabled>
+              Проверить очередь и журнал
+            </button>
+          </div>
+          <div class="monitor-audit">
+            <section>
+              <h4 data-en="Credit queue" data-it="Coda accrediti">Очередь начислений</h4>
+              <p data-monitor-credit>—</p>
+              <p
+                data-en="Global refund/delivery error counts are not collected. Check Worker logs."
+                data-it="I conteggi globali degli errori di rimborso/consegna non sono raccolti. Controlla i log Worker."
+              >
+                Общие счётчики ошибок возврата и доставки не собираются. Проверяйте журналы Worker.
+              </p>
+              <a
+                href="https://dash.cloudflare.com/?to=/:account/workers-and-pages"
+                target="_blank"
+                rel="noopener noreferrer"
+                data-en="Worker logs ↗"
+                data-it="Log Worker ↗"
+                >Журналы Worker ↗</a
+              >
+            </section>
+            <section>
+              <h4 data-en="Latest 10 audit actions" data-it="Ultime 10 azioni">
+                Последние 10 действий
+              </h4>
+              <ul data-monitor-audit></ul>
+            </section>
+          </div>
+        </div>
+      </article>
     </div>
   </div>
 </section></main>
@@ -1196,4 +1476,4 @@
     </div>
   </div>
 </dialog>
-<script defer src="../airport-place-labels.js?v=1&r=844712c1e2483063"></script><script defer src="../page-shell.js?v=565&r=8717e16f33e78a2e"></script><script defer src="../glass.js?v=506&r=b205bea4638d2e4e"></script><script defer src="../site-guide.js?v=505&r=16219074dfe0ac98"></script><script defer src="../earth-data.js?v=67&r=2e9d18073c434dea"></script><script defer src="../admin-page.js?v=578&r=9740b18e12e9ae42"></script><script defer src="../pwa.js?v=67&r=a20ce9e8fe63ac9f"></script><script type="module" src="../request-status.js?v=565&r=466ad54ce62c5631"></script></body></html>
+<script defer src="../airport-place-labels.js?v=1&r=844712c1e2483063"></script><script defer src="../page-shell.js?v=565&r=8717e16f33e78a2e"></script><script defer src="../glass.js?v=506&r=b205bea4638d2e4e"></script><script defer src="../site-guide.js?v=505&r=16219074dfe0ac98"></script><script defer src="../earth-data.js?v=67&r=2e9d18073c434dea"></script><script defer src="../admin-page.js?v=578&r=5e3929612c6cd585"></script><script defer src="../pwa.js?v=67&r=a20ce9e8fe63ac9f"></script><script type="module" src="../request-status.js?v=565&r=466ad54ce62c5631"></script></body></html>

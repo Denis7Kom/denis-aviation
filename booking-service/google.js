@@ -52,14 +52,20 @@ export async function lookupUid(token, env) {
 }
 
 let cachedToken = null;
-export async function googleAccessToken(env) {
+let cachedMonitoringToken = null;
+export const googleAccessToken = (env) => serviceToken(env, false);
+export const monitoringAccessToken = (env) => serviceToken(env, true);
+async function serviceToken(env, monitoring) {
+  const tokenCache = monitoring ? cachedMonitoringToken : cachedToken;
   const now = Math.floor(Date.now() / 1000);
-  if (cachedToken?.email === env.BOOKING_SERVICE_EMAIL && cachedToken.expiry > now + 60)
-    return cachedToken.value;
+  if (tokenCache?.email === env.BOOKING_SERVICE_EMAIL && tokenCache.expiry > now + 60)
+    return tokenCache.value;
   const encode = (data) => base64url(new TextEncoder().encode(JSON.stringify(data)));
   const claims = {
     iss: env.BOOKING_SERVICE_EMAIL,
-    scope: 'https://www.googleapis.com/auth/datastore',
+    scope: monitoring
+      ? 'https://www.googleapis.com/auth/monitoring.read'
+      : 'https://www.googleapis.com/auth/datastore',
     aud: tokenUrl,
     iat: now,
     exp: now + 3600,
@@ -101,10 +107,12 @@ export async function googleAccessToken(env) {
   });
   if (typeof data.access_token !== 'string' || !Number.isFinite(data.expires_in))
     throw new ProviderError('service-auth');
-  cachedToken = {
+  const entry = {
     email: env.BOOKING_SERVICE_EMAIL,
     expiry: now + data.expires_in,
     value: data.access_token,
   };
-  return cachedToken.value;
+  if (monitoring) cachedMonitoringToken = entry;
+  else cachedToken = entry;
+  return entry.value;
 }
