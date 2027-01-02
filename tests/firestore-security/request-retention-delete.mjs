@@ -159,12 +159,34 @@ export async function assertRetentionDelete(environment, project, emulator) {
   assert.ok(failed instanceof Error || failed.messages === 0);
   assert.deepEqual(await sizes(['a', 'b']), [65, 55]);
 
+  // Simulate caller crash/response loss AFTER the actual emulator commit. The
+  // next invocation must see the committed bounded page, not redo or retire early.
   reads.length = 0;
-  assert.deepEqual(await deleteClaimedRequests(store, info.now, true, true), {
-    state: 'partial',
-    messages: 100,
-    parents: 0,
-  });
+  let lostCommit = false;
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = async (url, options) => {
+    const response = await originalFetch(url, options);
+    if (
+      !lostCommit &&
+      typeof url === 'string' &&
+      url.startsWith('http://' + emulator + '/v1/') &&
+      url.endsWith(':commit') &&
+      options?.body?.includes('/messages/') &&
+      response.ok
+    ) {
+      lostCommit = true;
+      throw new Error('Synthetic lost committed response');
+    }
+    return response;
+  };
+  try {
+    await assert.rejects(deleteClaimedRequests(store, info.now, true, true), {
+      code: 'UNAVAILABLE',
+    });
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+  assert.equal(lostCommit, true);
   assert.deepEqual(await sizes(['a', 'b']), [0, 20]);
   // One bounded parent batch + control/settings batch; remaining read documents are
   // at most 100 messages, no broad message text reads.
@@ -258,6 +280,6 @@ export async function assertRetentionDelete(environment, project, emulator) {
     assert.equal((await getDoc(settings(db))).data().requestRetentionRetiredVersion, undefined);
   });
   console.log(
-    'PASS: real Firestore exact claim metadata, gated bounded child deletion, multi-day resume, stale rollback, concurrent all-empty atomic retirement, changed/missing/recreated guards and unrelated retention',
+    'PASS: real Firestore exact claim metadata, gated bounded child deletion, lost commit response/multi-day resume, stale rollback, concurrent all-empty atomic retirement, changed/missing/recreated guards and unrelated retention',
   );
 }
