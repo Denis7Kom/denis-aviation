@@ -141,6 +141,99 @@ const { memoryD1 } = require('./helpers/memory-d1.cjs');
       assert.match(display.detail, new RegExp(reason));
     }
   }
+  // Legacy canonical message fallback is distinct from a structured Google ErrorInfo.
+  const legacy = (message, extra = {}) => ({
+    error: { code: 403, status: 'PERMISSION_DENIED', message, ...extra },
+  });
+  const legacyMessages = [
+    ['Billing check failed for project PRIVATE_PROJECT: PRIVATE_TOKEN', 'BILLING_CHECK_FAILED'],
+    ['Billing account disabled. PRIVATE_EMAIL', 'BILLING_ACCOUNT_DISABLED'],
+    [
+      "Permission 'monitoring.timeSeries.list' denied on resource PRIVATE_PROJECT (or it may not exist).",
+      'IAM_PERMISSION_DENIED',
+    ],
+    [
+      'Request had insufficient authentication scopes. PRIVATE_TOKEN',
+      'ACCESS_TOKEN_SCOPE_INSUFFICIENT',
+    ],
+    [
+      'Cloud Monitoring API has not been used in project PRIVATE_PROJECT before or it is disabled. PRIVATE_URL',
+      'SERVICE_DISABLED',
+    ],
+  ];
+  for (const [message, reason] of legacyMessages) {
+    const row = await simulate(() => Response.json(legacy(message), { status: 403 }));
+    assert.equal(row.total, null);
+    assert.deepEqual(row.diagnostic, {
+      reason: 'http_error',
+      status: 403,
+      providerStatus: 'PERMISSION_DENIED',
+      providerReason: null,
+      messageReason: reason,
+    });
+    assert.ok(!JSON.stringify(row).includes('PRIVATE_'));
+    for (const language of ['ru', 'en', 'it']) {
+      const display = quotaDiagnosticText(row.diagnostic, language);
+      assert.match(display.line, /HTTP 403/);
+      assert.match(display.detail, new RegExp(reason));
+      assert.ok(!display.detail.includes('PRIVATE_'));
+    }
+  }
+  for (const message of [
+    'PRIVATE_PREFIX Billing account disabled',
+    'Billing account disabledness',
+    'Billing account disabled is not the reason',
+    'Billing check failed for projects PRIVATE_PROJECT',
+    'Billing check failed for project ',
+    "Permission 'monitoring.timeSeries.create' denied on resource PRIVATE_PROJECT",
+    'Request had insufficient authentication scopes unexpectedly quoted',
+    'Cloud Monitoring API has not been used in project PRIVATE_PROJECT',
+    'Some other service has not been used in project PRIVATE_PROJECT before or it is disabled.',
+    'Billing account disabled. ' + 'a'.repeat(2048),
+    { message: 'Billing account disabled' },
+    null,
+  ]) {
+    const row = await simulate(() => Response.json(legacy(message), { status: 403 }));
+    assert.equal(row.diagnostic.messageReason, undefined);
+    assert.match(quotaDiagnosticText(row.diagnostic, 'en').line, /Access denied/);
+  }
+  const conflicting = legacy(
+    'Billing account disabled. PRIVATE_EMAIL',
+    errorBody('IAM_PERMISSION_DENIED').error,
+  );
+  conflicting.error.message = 'Billing account disabled. PRIVATE_EMAIL';
+  const structured = await simulate(() => Response.json(conflicting, { status: 403 }));
+  assert.equal(structured.diagnostic.providerReason, 'IAM_PERMISSION_DENIED');
+  assert.equal(structured.diagnostic.messageReason, undefined);
+  for (const [status, extra] of [
+    [401, {}],
+    [500, {}],
+    [403, { status: 'UNAUTHENTICATED' }],
+    [403, { code: 400 }],
+  ]) {
+    const row = await simulate(() =>
+      Response.json(legacy('Billing account disabled. PRIVATE_EMAIL', extra), { status }),
+    );
+    assert.equal(row.diagnostic.messageReason, undefined);
+  }
+  assert.equal(
+    quotaDiagnosticText({
+      reason: 'http_error',
+      status: 403,
+      providerStatus: 'PERMISSION_DENIED',
+      messageReason: 'PRIVATE_TOKEN',
+    }).line,
+    'Доступ отклонён · HTTP 403',
+  );
+  assert.equal(
+    quotaDiagnosticText({
+      reason: 'http_error',
+      status: 401,
+      providerStatus: 'PERMISSION_DENIED',
+      messageReason: 'BILLING_ACCOUNT_DISABLED',
+    }).line,
+    'Доступ отклонён · HTTP 401',
+  );
   assert.equal(
     (await simulate(() => Response.json(errorBody('PRIVATE_REASON'), { status: 403 }))).diagnostic
       .providerReason,

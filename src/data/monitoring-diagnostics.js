@@ -18,6 +18,14 @@ export const googleErrorReasons = Object.freeze([
   'RATE_LIMIT_EXCEEDED',
   'RESOURCE_QUOTA_EXCEEDED',
 ]);
+// These are local classifications of documented message forms, not ErrorInfo values.
+export const googleMessageReasons = Object.freeze([
+  'BILLING_CHECK_FAILED',
+  'BILLING_ACCOUNT_DISABLED',
+  'IAM_PERMISSION_DENIED',
+  'ACCESS_TOKEN_SCOPE_INSUFFICIENT',
+  'SERVICE_DISABLED',
+]);
 export const googleStatuses = Object.freeze([
   'INVALID_ARGUMENT',
   'UNAUTHENTICATED',
