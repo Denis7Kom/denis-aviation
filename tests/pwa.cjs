@@ -1,15 +1,27 @@
 const assert = require('node:assert/strict');
 const { readFileSync, existsSync } = require('node:fs');
 const vm = require('node:vm');
+const { createHash } = require('node:crypto');
+const iconPaths = [
+  'favicon.svg',
+  'assets/icons/icon-192.png',
+  'assets/icons/icon-512.png',
+  'assets/icons/apple-touch-icon.png',
+];
+const iconURL = (path) =>
+  path + '?r=' + createHash('sha256').update(readFileSync(path)).digest('hex').slice(0, 16);
 
 const manifest = JSON.parse(readFileSync('manifest.webmanifest', 'utf8'));
+assert.equal(manifest.id, './');
 assert.equal(manifest.start_url, './');
 assert.equal(manifest.scope, './');
 assert.equal(manifest.display, 'standalone');
 for (const size of ['192x192', '512x512']) {
   const icon = manifest.icons.find((entry) => entry.sizes === size && entry.type === 'image/png');
-  assert(icon && existsSync(icon.src), `Missing ${size} PNG icon`);
-  const png = readFileSync(icon.src);
+  assert(icon && icon.purpose === 'any maskable', `Missing maskable ${size} PNG icon`);
+  const path = icon.src.split('?')[0];
+  assert.equal(icon.src, iconURL(path));
+  const png = readFileSync(path);
   const [width, height] = size.split('x').map(Number);
   assert.equal(png.readUInt32BE(16), width);
   assert.equal(png.readUInt32BE(20), height);
@@ -124,6 +136,27 @@ vm.runInNewContext(readFileSync('sw.js', 'utf8'), {
     cssKeys.add(css[1]);
   }
   assert.equal(cssKeys.size, 1, 'every page uses the same content-revised global CSS URL');
+  for (const page of [...publicPageFiles, requestPath, 'admin/index.html']) {
+    const html = readFileSync(page, 'utf8');
+    for (const path of ['favicon.svg', 'assets/icons/apple-touch-icon.png']) {
+      const match = html.match(
+        new RegExp(
+          'href="(?:\\.\\.\\/|\\.\\/)?(' + path.replaceAll('.', '\\.') + '\\?r=[a-f0-9]{16})"',
+        ),
+      );
+      assert(match && match[1] === iconURL(path), page + ': exact icon content key');
+    }
+  }
+  for (const path of iconPaths) {
+    assert(entries.has(resolve(iconURL(path))), path + ': canonical precache');
+    assert.equal(
+      stored.filter((url) => new URL(url).pathname.endsWith('/' + path)).length,
+      1,
+      path + ': one canonical key',
+    );
+    assert(!entries.has(resolve(path)), path + ': no duplicate unversioned key');
+  }
+
   const directory = readFileSync('index.html', 'utf8').match(
     /airport-place-labels\.js\?v=1&r=[a-f0-9]+/,
   )[0];
@@ -195,6 +228,14 @@ vm.runInNewContext(readFileSync('sw.js', 'utf8'), {
   assert.equal((await file('./vendor/gsap/gsap.min.js', 'script')).body, 'network');
   assert.equal((await file('./assets/gallery/moment-23.webp', 'image')).body, 'network');
   offline = true;
+  for (const path of iconPaths) {
+    const canonical = await file('./' + iconURL(path), 'image');
+    const legacy = await file('./' + path, 'image');
+    assert.equal(canonical.body, 'cached ./' + iconURL(path));
+    assert.equal(legacy.body, canonical.body, 'legacy offline icon resolves current canonical key');
+    assert(!entries.has(resolve(path)), 'legacy alias does not create cache duplicate');
+  }
+
   assert.equal(
     (await file('./assets/gallery/moment-23.webp', 'image')).body,
     'network',
@@ -260,6 +301,7 @@ vm.runInNewContext(readFileSync('sw.js', 'utf8'), {
   });
   await task;
   assert.equal(pushed.length, 1);
+  assert.equal(pushed[0].options.icon, resolve(iconURL('assets/icons/icon-192.png')));
   assert(
     !JSON.stringify(pushed[0]).includes('PRIVATE_MESSAGE'),
     'Push does not expose the reply body',
