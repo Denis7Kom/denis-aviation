@@ -188,6 +188,55 @@
           Посетители видят только опубликованные рейсы: дату, время, маршрут, тип и бортовой номер.
           Позывной и заметка только для вас.
         </p>
+        <button
+          class="button"
+          type="button"
+          data-planner-toggle
+          aria-expanded="false"
+          hidden
+          data-en="Flight templates"
+          data-it="Modelli di volo"
+        >
+          Шаблоны рейсов
+        </button>
+        <section class="planner-templates" data-planner-panel hidden>
+          <p
+            data-en="Open the flight form to save or update a template; close the form to apply a template as a new draft without a date."
+            data-it="Apri il modulo per salvare o aggiornare un modello; chiudilo per applicare un modello come nuova bozza senza data."
+          >
+            Откройте форму рейса, чтобы сохранить или обновить шаблон; закройте её, чтобы применить
+            шаблон в новый черновик без даты.
+          </p>
+          <div class="planner-template-controls">
+            <label
+              ><span
+                data-en="Template name (optional for updating)"
+                data-it="Nome del modello (facoltativo per aggiornare)"
+                >Название шаблона (необязательно для обновления)</span
+              ><input data-planner-name maxlength="60" autocomplete="off"
+            /></label>
+            <button
+              type="button"
+              class="button"
+              data-planner-save
+              data-en="Save new template"
+              data-it="Salva nuovo modello"
+            >
+              Сохранить новый шаблон
+            </button>
+            <button
+              type="button"
+              class="button"
+              data-planner-refresh
+              data-en="Refresh"
+              data-it="Aggiorna"
+            >
+              Обновить
+            </button>
+          </div>
+          <p data-planner-status role="status"></p>
+          <ul data-planner-list class="planner-template-list"></ul>
+        </section>
         <form class="plan-form" data-schedule-form hidden novalidate autocomplete="off">
           <label
             ><span data-en="Departure date" data-it="Data di partenza">Дата вылета</span
@@ -256,6 +305,16 @@
             ><input name="note" maxlength="120"
           /></label>
           <div class="admin-buttons admin-wide">
+            <button
+              class="button"
+              type="button"
+              data-planner-preview
+              hidden
+              data-en="Preview / refresh"
+              data-it="Anteprima / aggiorna"
+            >
+              Предпросмотр / обновить
+            </button>
             <button class="button primary" type="submit" data-en="Save" data-it="Salva">
               Сохранить
             </button>
@@ -269,6 +328,13 @@
               Закрыть
             </button>
           </div>
+          <section
+            class="admin-wide planner-preview"
+            data-planner-output
+            role="status"
+            aria-live="polite"
+            hidden
+          ></section>
         </form>
         <p data-schedule-status role="status"></p>
         <ul class="plans" data-schedule-list></ul>
