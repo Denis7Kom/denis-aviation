@@ -746,3 +746,5 @@ try {
 }
 
 await import('./browser-arc.mjs');
+
+await import('./browser-pwa-icons.mjs');
