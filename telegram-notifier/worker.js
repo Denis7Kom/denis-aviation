@@ -5,6 +5,7 @@ import { handleForget } from './forget.js';
 import { handleSaleTopic } from './sale-notices.js';
 import { measureQuery, withReadMetrics } from './read-metrics.js';
 import { runRequestEventShadow } from './request-events.js';
+import { runDailyRewardNotices } from './daily-reward-notices.js';
 import { beginRetention, requestBlocked } from './request-retention.js';
 import { escapeHtml, noticeContent } from './notice-text.js';
 import {
@@ -272,7 +273,7 @@ export async function run(env, fetcher = fetch, retention = null) {
 
 // The guarded path deliberately waits for every request-producing or sending promise before
 // acknowledging. The unguarded path below retains its independent existing schedule.
-export async function runRetentionNotices(env, fetcher = fetch) {
+export async function runRetentionNotices(env, fetcher = fetch, rewardContext = null) {
   const retention = await beginRetention(env.DB, Date.now(), env.RETENTION_ACK);
   let drained = false,
     scanFailed = false,
@@ -284,7 +285,7 @@ export async function runRetentionNotices(env, fetcher = fetch) {
       purchaseAllowed =
         (await withReadMetrics(
           'notification_scan',
-          (measured) => runBrowserPush(env, googleToken, measured, retention),
+          (measured) => runBrowserPush(env, googleToken, measured, retention, rewardContext),
           fetcher,
         )) === true;
     } catch {
@@ -330,24 +331,45 @@ export default {
           runRequestEventShadow(env, googleToken, fetcher),
         ).catch(() => undefined),
       );
+    const rewardContext = env.SKYCLUB_DAILY_REWARD_REMINDER === 'true' ? {} : null;
+    const ordinary = rewardContext ? [] : null;
+    const track = (task) => {
+      ctx.waitUntil(task);
+      ordinary?.push(task);
+    };
+    const reminderTail = () => {
+      if (!ordinary) return;
+      // All ordinary PWA/TG/owner/email work and retention barriers settle first.
+      // An optional reminder must never delay or fail an operational notice.
+      ctx.waitUntil(
+        Promise.allSettled(ordinary)
+          .then((results) => {
+            if (results.every(({ status }) => status === 'fulfilled'))
+              return withReadMetrics('daily_reward_reminder', (measured) =>
+                runDailyRewardNotices(env, rewardContext, measured),
+              );
+          })
+          .catch(() => console.warn({ event: 'daily-reward-tail-unavailable' })),
+      );
+    };
     if (env.REQUEST_RETENTION_NOTIFIER === 'true') {
-      ctx.waitUntil(runRetentionNotices(env));
+      track(runRetentionNotices(env, fetch, rewardContext));
+      reminderTail();
       return;
     }
     if (env.TELEGRAM_BOT_TOKEN?.trim() || env.TELEGRAM_CHAT_ID?.trim()) {
-      ctx.waitUntil(withReadMetrics('owner_requests', (fetcher) => run(env, fetcher)));
+      track(withReadMetrics('owner_requests', (fetcher) => run(env, fetcher)));
     }
     // The scan fills the queues of all channels; the letters and messages leave right after it.
     const scan = withReadMetrics('notification_scan', (fetcher) =>
-      runBrowserPush(env, googleToken, fetcher),
+      runBrowserPush(env, googleToken, fetcher, null, rewardContext),
     );
-    ctx.waitUntil(scan);
+    track(scan);
     const queued = scan.catch(() => false);
     if (env.TELEGRAM_BOT_TOKEN?.trim())
-      ctx.waitUntil(queued.then((enabled) => runPassengerTelegram(env, fetch, enabled === true)));
+      track(queued.then((enabled) => runPassengerTelegram(env, fetch, enabled === true)));
     if (emailReady(env))
-      ctx.waitUntil(
-        queued.then((enabled) => sendPendingEmail(env, fetch, Date.now(), enabled === true)),
-      );
+      track(queued.then((enabled) => sendPendingEmail(env, fetch, Date.now(), enabled === true)));
+    reminderTail();
   },
 };
