@@ -7,12 +7,18 @@ const PAGE_SIZE = 20;
 const LOCK_MS = 120_000;
 const PREFIX = BASE + '/requestEvents/';
 const ID = /^[A-Za-z0-9_-]{1,128}$/;
-const TRANSITIONS = {
-  new: ['review', 'confirmed', 'declined', 'cancelled'],
-  review: ['confirmed', 'declined', 'cancelled'],
-  confirmed: ['review', 'declined', 'completed', 'cancelled'],
-  declined: ['review'],
-};
+// Accept exactly the source rule's owner corrections, plus passenger cancellation.
+// This observer does not authorize or send events; cancelled remains terminal.
+const OWNER_STATUSES = ['new', 'review', 'confirmed', 'declined', 'completed'];
+const TRANSITIONS = Object.fromEntries(
+  OWNER_STATUSES.map((before) => [
+    before,
+    [
+      ...OWNER_STATUSES.filter((after) => after !== before),
+      ...(['new', 'review', 'confirmed'].includes(before) ? ['cancelled'] : []),
+    ],
+  ]),
+);
 const tables = [
   `CREATE TABLE IF NOT EXISTS request_event_shadow_scan (
     id INTEGER PRIMARY KEY CHECK (id = 1),

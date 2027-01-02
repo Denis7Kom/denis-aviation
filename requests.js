@@ -248,14 +248,14 @@ const statuses = {
   completed: ['Завершена', 'Completed', 'Completata'],
   cancelled: ['Отменена', 'Cancelled', 'Annullata'],
 };
-// Where the administrator may lead a request (DA-FR-338): never back to «Новая», and «Завершена» and
-// «Отменена» are final. The database rules hold the same table.
-const nextStatuses = {
-  new: ['review', 'confirmed', 'declined'],
-  review: ['confirmed', 'declined'],
-  confirmed: ['review', 'declined', 'completed'],
-  declined: ['review'],
-};
+// The verified Google owner may correct any noncancelled status (DA-FR-338).
+// Passenger cancellation is terminal; staff permissions are separate and unchanged.
+const ownerStatuses = ['new', 'review', 'confirmed', 'declined', 'completed'];
+const nextStatuses = Object.fromEntries(
+  ownerStatuses.map((before) => [before, ownerStatuses.filter((after) => after !== before)]),
+);
+const canOwnerChangeStatus = (before, after) =>
+  Object.hasOwn(nextStatuses, before) && nextStatuses[before].includes(after);
 function displayDate(value) {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(value || ''));
   return match ? `${match[3]}-${match[2]}-${match[1]}` : String(value || '');
@@ -877,14 +877,15 @@ function journalStatus(transaction, ref, before, after) {
   requestEvent(transaction, eventId, 'status', ref.id, { before, after });
 }
 async function changeRequestStatus(id, status) {
+  if (!isAdmin(user) || !ownerStatuses.includes(status))
+    throw new Error('Request status unavailable');
   const ref = doc(db, 'flightRequests', id);
   if (serviceConfig.requestEventShadow !== true) return updateDoc(ref, { status });
   await runTransaction(db, async (transaction) => {
     const current = await transaction.get(ref);
     if (!current.exists()) throw new Error('Request unavailable');
     const before = current.data().status;
-    if (before === status || !nextStatuses[before]?.includes(status))
-      throw new Error('Request status changed');
+    if (!canOwnerChangeStatus(before, status)) throw new Error('Request status changed');
     journalStatus(transaction, ref, before, status);
   });
 }
@@ -1904,14 +1905,14 @@ function renderList(snapshot) {
       label.className = 'request-status-control';
       span.textContent = text('Статус', 'Status');
       for (const [value, labels] of Object.entries(statuses)) {
-        if (value !== d.status && !nextStatuses[d.status]?.includes(value)) continue;
+        if (value !== d.status && !canOwnerChangeStatus(d.status, value)) continue;
         const option = document.createElement('option');
         option.value = value;
         option.textContent = labels[language === 'it' ? 2 : language === 'en' ? 1 : 0];
         select.append(option);
       }
       select.value = d.status;
-      select.disabled = !nextStatuses[d.status];
+      select.disabled = !Object.hasOwn(nextStatuses, d.status);
       select.addEventListener('change', async () => {
         const selectedStatus = select.value;
         card.dataset.status = selectedStatus;
@@ -1928,7 +1929,7 @@ function renderList(snapshot) {
             'list',
           );
         } finally {
-          select.disabled = !nextStatuses[d.status];
+          select.disabled = !Object.hasOwn(nextStatuses, d.status);
         }
       });
       label.append(span, select);

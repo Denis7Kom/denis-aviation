@@ -153,11 +153,10 @@ service cloud.firestore {
       allow update: if signedIn()
         && statusMutation(id, resource.data, request.resource.data)
         && (
-          (admin() && (
-            (resource.data.status == 'new' && request.resource.data.status in ['review','confirmed','declined'])
-            || (resource.data.status == 'review' && request.resource.data.status in ['confirmed','declined'])
-            || (resource.data.status == 'confirmed' && request.resource.data.status in ['review','declined','completed'])
-            || (resource.data.status == 'declined' && request.resource.data.status == 'review')))
+          // admin() is the singleton verified Google project owner, never a staff role.
+          (admin() && resource.data.status in ['new','review','confirmed','declined','completed']
+            && request.resource.data.status in ['new','review','confirmed','declined','completed']
+            && resource.data.status != request.resource.data.status)
           || (resource.data.owner == request.auth.uid
             && resource.data.status in ['new','review','confirmed']
             && request.resource.data.status == 'cancelled')

@@ -314,6 +314,31 @@ async function main() {
   assert.equal(outbox(fail).length, 2);
   assert.equal(state(fail).document_name, '');
   await runRequestEventShadow(flag(fail.db), authorize, pair, clock);
+  const ownerCorrection = database();
+  const correction = event('owner-correction', ts, 'status', 'reopen');
+  correction.document.fields.before = str('completed');
+  correction.document.fields.after = str('new');
+  await runRequestEventShadow(flag(ownerCorrection.db), authorize, makeFetch([correction]), clock);
+  assert.equal(outbox(ownerCorrection).length, 1);
+  for (const [before, after] of [
+    ['cancelled', 'review'],
+    ['review', 'review'],
+    ['unknown', 'new'],
+    ['completed', 'cancelled'],
+    ['declined', 'cancelled'],
+  ]) {
+    const invalid = database();
+    const wrong = event('bad-status', ts, 'status', 'forbidden');
+    wrong.document.fields.before = str(before);
+    wrong.document.fields.after = str(after);
+    await assert.rejects(
+      runRequestEventShadow(flag(invalid.db), authorize, makeFetch([wrong]), clock),
+      /Malformed request event/,
+    );
+    assert.equal(outbox(invalid).length, 0);
+    invalid.sqlite.close();
+  }
+  ownerCorrection.sqlite.close();
   // Refuse to skip a malformed record; valid prefix is durable, following records untouched.
   const malformed = database();
   const broken = event('bad');
