@@ -244,3 +244,5 @@ Accessibility requirements DA-A11Y-01–10 and cases A11Y-01–10 extend DA-NFR-
 
 - #552: DA-FR-107–115, DA-FR-160 → [SkyClub economy](SKYCLUB_ECONOMY.md), `tests/skyclub-economy.cjs`.
 - SkyClub 2.0 integration: DA-FR-109, 113–115, 160, 192, 197–199 → [rollout](SKYCLUB_2.md), `tests/skyclub-wallet.cjs`, `tests/skyclub-booking.cjs` and the Firestore emulator fixtures.
+
+- #729: DA-FR-293, 395, 397, 398 and DA-NFR-002, DA-A11Y-09 → TCS-VIEW-04; `src/motion/fluid.ts`, `src/motion/requests-fluid.ts`, `requests.css`, `src/pages/requests.html`, `tests/requests-fluid.cjs`, `tests/pwa.cjs`.

@@ -232,7 +232,7 @@ vm.runInNewContext(readFileSync('sw.js', 'utf8'), {
   // TCS-PWA-01: the requests page opens without a network and without the words after «?».
   const requests = { ...navigation, url: resolve('./requests.html?request=private') };
   assert.equal((await handle(requests)).body, 'cached ./requests.html');
-  for (const src of ['requests.js', 'requests.css', 'glass.js', 'glass.css']) {
+  for (const src of ['requests.js', 'requests.css', 'requests-fluid.js', 'glass.js', 'glass.css']) {
     const link = readFileSync('requests.html', 'utf8').match(
       new RegExp(src.replace('.', '\\.') + '\\?v=[^"]+'),
     )[0];
