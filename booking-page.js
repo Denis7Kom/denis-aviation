@@ -4904,6 +4904,11 @@ ${table}
   function passengerRoute(flight, locale2) {
     return [flight.departure, flight.arrival].map((code) => passengerPlace(code, locale2)).join(" → ");
   }
+  function passengerAircraft(code) {
+    if (typeof code !== "string") return "";
+    const name = aircraftName(code);
+    return typeof name === "string" ? name : code;
+  }
   function choosingFlight(docked2, picking) {
     return !docked2 && picking;
   }
@@ -4920,6 +4925,7 @@ ${table}
     root2.replaceChildren(
       ...(root2.hidden ? [] : options).map((flight) => {
         const purchased = Boolean(owned(flight.id));
+        const aircraft = passengerAircraft(flight.aircraft);
         const button = node4("button", "", "flight-option");
         button.type = "button";
         button.dataset.flight = flight.id;
@@ -4928,7 +4934,7 @@ ${table}
         button.append(
           node4("span", when(flight)),
           node4("strong", passengerRoute(flight, locale2)),
-          ...flight.aircraft ? [node4("span", flight.aircraft)] : [],
+          ...aircraft ? [node4("span", aircraft)] : [],
           node4(
             "span",
             purchased ? "✓ " + labels5.currentTicket : labels5.buyFlight,
@@ -5260,7 +5266,7 @@ ${table}
     aboutNode.textContent = [
       passengerRoute(itinerary, locale()),
       `${utc(itinerary.departsAt, { day: "numeric", month: "long" })}, ${clockOf(itinerary)}`,
-      itinerary.aircraft,
+      passengerAircraft(itinerary.aircraft),
       ...blockMinutes ? [`${text.estimated} ${time.filter(Boolean).join(" ")}`] : []
     ].join(" · ");
   }

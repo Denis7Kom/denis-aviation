@@ -22,6 +22,7 @@ import { CABIN_DETAIL_POLICY, POLICY_VERSION } from '../data/policy-version.js';
 import { createRankingView } from './ranking-view.js';
 import {
   choosingFlight,
+  passengerAircraft,
   passengerPlace,
   passengerRoute,
   renderFlightPicker,
@@ -363,7 +364,7 @@ function renderFlights() {
   aboutNode.textContent = [
     passengerRoute(itinerary, locale()),
     `${utc(itinerary.departsAt, { day: 'numeric', month: 'long' })}, ${clockOf(itinerary)}`,
-    itinerary.aircraft,
+    passengerAircraft(itinerary.aircraft),
     ...(blockMinutes ? [`${text.estimated} ${time.filter(Boolean).join(' ')}`] : []),
   ].join(' · ');
 }
