@@ -336,7 +336,7 @@ export function firestore({
       );
       if (writes.length) await request(':commit', { writes });
     },
-    async removePassenger(uid, { cabinOccupancy = false } = {}) {
+    async removePassenger(uid, { cabinOccupancy = false, cabinPublication = false } = {}) {
       const owner = 'reservationUsers/' + uid;
       const marker = name + '/' + owner;
       const leaseDuration = 60_000;
@@ -452,7 +452,7 @@ export function firestore({
           }
           // Removal uses raw guarded commits, not the transaction helper. Deleting the
           // corresponding projection atomically is safe even if a backfill raced with erasure.
-          // Keep batch under 500 writes (80*5 + lease guard).
+          // Keep batch under 500 writes (80*6 + lease guard and global revision).
           if (cabinOccupancy && collection === 'tickets') {
             const ids = new Set(
               documents
@@ -467,6 +467,31 @@ export function firestore({
                 .map((ticket) => ticket.id),
             );
             writes.push(...[...ids].map((id) => ({ delete: name + '/cabinOccupancy/' + id })));
+          }
+          if (cabinPublication && collection === 'tickets') {
+            const ids = new Set(
+              documents
+                .map((document) => decode(document.fields))
+                .filter(
+                  (ticket) =>
+                    ticket.seat &&
+                    ticket.status !== 'cancelled' &&
+                    /^[a-f0-9-]{36}$/.test(ticket.id),
+                )
+                .map((ticket) => ticket.id),
+            );
+            writes.push(...[...ids].map((id) => ({ delete: name + '/bookingPublicCabins/' + id })));
+            // The same guarded commit invalidates public choices/release metadata.
+            // A mask-only upsert preserves readiness if present. If not, the partial
+            // document is deliberately invalid and cannot negotiate until prepare.
+            if (ids.size)
+              writes.push({
+                update: {
+                  name: name + '/bookingPublicState/current',
+                  fields: fields({ revision: crypto.randomUUID() }),
+                },
+                updateMask: { fieldPaths: ['revision'] },
+              });
           }
           await commitRemoval(writes);
           if (batch === 19) throw new FirestoreError(503, 'REMOVAL_PENDING');

@@ -4,10 +4,20 @@ const { bookingWorld } = require('./helpers/booking-world.cjs');
 // TCS-CHECK-01 to 04: the checklist and the mark «Допущен» (DA-FR-285 to 288).
 (async () => {
   const world = await bookingWorld();
+  const { PUBLIC_STATE, publicCabinPath } = await import('../booking-service/cabin-publication.js');
   const { POINTS } = await import('../src/data/checklist.js');
   const { ROLES } = await import('../src/data/rights.js');
   const prepared = async () => {
     const w = world();
+    Object.assign(w.env, {
+      CABIN_OCCUPANCY_SHADOW: 'true',
+      CABIN_OCCUPANCY_PUBLIC: 'true',
+      CABIN_OCCUPANCY_EPOCH: crypto.randomUUID(),
+    });
+    const control = (action) =>
+      w.call('/admin/cabin-publication', 'owner', { action, confirm: true });
+    assert.equal((await control('prepare')).data.ready, false);
+    assert.equal((await control('enable')).data.ready, true);
     const flight = await w.publish();
     for (const [uid, seat] of [
       ['anna', '10A'],
@@ -90,7 +100,10 @@ const { bookingWorld } = require('./helpers/booking-world.cjs');
 
   // TCS-CHECK-04.
   assert.equal(await visible(), false);
+  const beforeRelease = await w.store.get(PUBLIC_STATE);
   const { data } = await send('release', { ...full, aboard: 2 });
+  assert.equal(await w.store.get(publicCabinPath(flight.id)), null);
+  assert.notEqual((await w.store.get(PUBLIC_STATE)).revision, beforeRelease.revision);
   assert.deepEqual([data.released, data.signed.name, data.withdrawn], [true, 'Marco Rossi', []]);
   assert.equal(await visible(), true);
   // A signed release must still close the sale, and the same timetable is needed just once.
@@ -114,6 +127,7 @@ const { bookingWorld } = require('./helpers/booking-world.cjs');
   assert.deepEqual([states.length, states[0].state, states[0].tickets], [1, 'released', 3]);
   assert.equal((await send('withdraw', {}, 'dora')).data.error, 'releaseRight');
   assert.equal((await send('withdraw')).data.released, false);
+  assert.deepEqual((await w.store.get(publicCabinPath(flight.id))).occupied, ['10A', '10B', '10C']);
   assert.equal(await visible(), false);
   assert.deepEqual((await read()).sheet.done, POINTS, 'the entries stay');
 

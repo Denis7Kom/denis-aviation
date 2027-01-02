@@ -10,6 +10,7 @@ import {
   deleteDoc,
   doc,
   getDoc,
+  getDocFromServer,
   getDocs,
   query,
   setLogLevel,
@@ -163,6 +164,62 @@ try {
     ]) {
       await assertFails(getDoc(doc(db, ...parts)));
       await assertFails(setDoc(doc(db, ...parts), { probe: true }));
+    }
+  }
+  const publicId = crypto.randomUUID(),
+    expiredId = crypto.randomUUID(),
+    malformedId = crypto.randomUUID(),
+    extraId = crypto.randomUUID();
+  await environment.withSecurityRulesDisabled(async (context) => {
+    const db = context.firestore();
+    const projection = {
+      schema: 1,
+      rollout: crypto.randomUUID(),
+      token: crypto.randomUUID(),
+      aircraft: 'A321',
+      family: 'A321',
+      layoutVersion: 6,
+      generation: '',
+      cabinEpoch: crypto.randomUUID(),
+      revision: 1,
+      ready: true,
+      occupied: ['12A'],
+      expiresAt: Timestamp.fromMillis(Date.now() + 3600000),
+    };
+    await setDoc(doc(db, 'bookingPublicCabins', publicId), projection);
+    await setDoc(doc(db, 'bookingPublicCabins', expiredId), {
+      ...projection,
+      expiresAt: Timestamp.fromMillis(0),
+    });
+    await setDoc(doc(db, 'bookingPublicCabins', malformedId), {
+      ...projection,
+      occupied: ['PRIVATE NAME'],
+    });
+    await setDoc(doc(db, 'bookingPublicCabins', extraId), { ...projection, name: 'PRIVATE' });
+    await setDoc(doc(db, 'bookingPublicState', 'current'), {
+      schema: 1,
+      epoch: projection.rollout,
+      revision: crypto.randomUUID(),
+      ready: true,
+    });
+  });
+  for (const db of [alice, bob, admin, guest]) {
+    await assertSucceeds(getDoc(doc(db, 'bookingPublicCabins', publicId)));
+    await assertSucceeds(getDoc(doc(db, 'bookingPublicState', 'current')));
+    await assertFails(getDocs(collection(db, 'bookingPublicCabins')));
+    await assertFails(getDocs(collection(db, 'bookingPublicState')));
+    await assertFails(setDoc(doc(db, 'bookingPublicCabins', publicId), { occupied: [] }));
+    await assertFails(setDoc(doc(db, 'bookingPublicState', 'current'), { ready: false }));
+    for (const [label, id] of [
+      ['expired', expiredId],
+      ['malformed', malformedId],
+      ['extra', extraId],
+    ]) {
+      try {
+        await assertFails(getDocFromServer(doc(db, 'bookingPublicCabins', id)));
+      } catch (error) {
+        throw new Error('Public cabin denial failed: ' + label, { cause: error });
+      }
     }
   }
   await environment.clearFirestore();

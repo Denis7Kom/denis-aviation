@@ -1,4 +1,15 @@
 import {
+  publicationConfig,
+  PUBLIC_STATE,
+  publicCabinPath,
+  validControl,
+  cabinHandshake,
+  publicationControl,
+  forcePublicProjection,
+  emptyPublicBackfill,
+} from './cabin-publication.js';
+import {
+  occupancyPath,
   backfillOccupancy,
   occupancyDelta,
   occupancyEnabled,
@@ -647,7 +658,9 @@ export function bookingApi({
     const { pathname, searchParams } = new URL(request.url);
     const meter = createReadMeter('api', pathname, request.method);
     const shadow = occupancyEnabled(env);
-    const connectStore = async () => withCabinOccupancy(await connect(env, meter.record), shadow);
+    const publication = publicationConfig(env);
+    const connectStore = async () =>
+      withCabinOccupancy(await connect(env, meter.record), shadow, publication);
     const wanted = searchParams.get('flight') ?? '';
     const skyclub = env.SKYCLUB_V2_ACCRUAL === 'true';
     const redemption = redemptionEnabled(env);
@@ -660,8 +673,13 @@ export function bookingApi({
       if (request.method === 'GET' && pathname === '/availability') {
         if (wanted && !uuid.test(wanted)) throw new BookingError('invalid', 400);
         for (const [id, { at }] of availability) if (now() - at >= 3000) availability.delete(id);
-        if (availability.has(wanted)) return response(availability.get(wanted).value);
+        // Legacy callers still poll every 15 seconds. Only a versioned opt-in for
+        // an explicit canonical flight may incur the extra readiness/parity reads.
+        const negotiate = publication && wanted && searchParams.get('events') === '1';
+        const cacheKey = negotiate ? 'events:1:' + publication.epoch + ':' + wanted : wanted;
+        if (availability.has(cacheKey)) return response(availability.get(cacheKey).value);
         const store = await connectStore();
+        const control = negotiate ? await store.get(PUBLIC_STATE).catch(() => null) : null;
         const scheduleRead = store.get(SCHEDULE_PATH);
         const [live, schedule, ready] = await Promise.all([
           store.get(currentPath),
@@ -672,6 +690,19 @@ export function bookingApi({
         const sale = await offer(wanted, live, flights, now(), filedMinutes, ready);
         const { itinerary } = sale;
         const flightPath = 'reservationFlights/' + itinerary.id;
+        const canNegotiate =
+          negotiate &&
+          sale.estimated &&
+          live?.id !== itinerary.id &&
+          planOf(live, flights)?.id !== itinerary.id &&
+          validControl(control, publication) &&
+          control.ready;
+        const publicCabin = canNegotiate
+          ? await store.get(publicCabinPath(itinerary.id)).catch(() => null)
+          : null;
+        const privateCabin = publicCabin
+          ? await store.get(occupancyPath(itinerary.id)).catch(() => undefined)
+          : null;
         // A seat without a display name or passenger ID cannot expose an identity.
         const [[bound, seats], settings] = await Promise.all([
           store
@@ -689,8 +720,21 @@ export function bookingApi({
         const hidden = seats.some(({ name, uid }) => name && uid)
           ? await store.listDocuments('topHidden')
           : [];
+        const events = publicCabin
+          ? cabinHandshake(
+              publication,
+              control,
+              publicCabin,
+              privateCabin,
+              bound,
+              itinerary,
+              seats,
+              now(),
+            )
+          : null;
         const value = {
           itinerary,
+          ...(events ? { events } : {}),
           ...cabinSeats(seats, hidden, true),
           discountPercent: discountOf(settings),
           ...(redemption
@@ -702,7 +746,7 @@ export function bookingApi({
           ...(sale.estimated ? { estimatedMinutes: sale.minutes } : {}),
           flights: choice(sale, live, flights, now(), ready),
         };
-        availability.set(wanted, { value, at: now() });
+        availability.set(cacheKey, { value, at: now() });
         return response(value);
       }
 
@@ -823,6 +867,7 @@ export function bookingApi({
           '/admin/review',
           '/admin/skyclub-wallet',
           '/admin/cabin-occupancy/backfill',
+          '/admin/cabin-publication',
           '/admin/ticket/cancel',
           '/admin/fleet',
           '/admin/briefing',
@@ -889,6 +934,56 @@ export function bookingApi({
           const diagnostic = reportFailure('health', error);
           return response({ ...bookingBuild, datastore: 'unavailable', diagnostic }, 503);
         }
+      }
+      if (pathname === '/admin/cabin-publication') {
+        if (!owner) throw new BookingError('denied', 403);
+        if (!publication) throw new BookingError('closed');
+        const input = await body(request);
+        if (
+          !['prepare', 'enable', 'revoke', 'backfill'].includes(input?.action) ||
+          input.confirm !== true
+        )
+          throw new BookingError('invalid', 400);
+        const store = await connectStore();
+        if (input.action !== 'backfill') {
+          const result = await store.transaction((tx) =>
+            publicationControl(tx, publication, input.action),
+          );
+          availability.clear();
+          return response(result);
+        }
+        if (typeof input.flight !== 'string') throw new BookingError('invalid', 400);
+        const id = flightId(input.flight);
+        const result = await store.transaction(async (tx) => {
+          const [control, bound, live, schedule] = await tx.get(
+            PUBLIC_STATE,
+            'reservationFlights/' + id,
+            currentPath,
+            SCHEDULE_PATH,
+          );
+          const planned = listed(schedule).find((f) => f.id === id);
+          if (
+            !validControl(control, publication) ||
+            !openForBooking(planned, now()) ||
+            bound?.replacing ||
+            live?.id === id ||
+            (await releasedFlight(tx, planned))
+          )
+            return { result: { ready: false }, writes: [] };
+          const seats = await tx.list(seatCollection(id, bound?.seatGeneration), {
+            limit: 1001,
+            fields: ['__name__'],
+          });
+          if (!bound) {
+            if (seats.length) return { result: { ready: false }, writes: [] };
+            return { result: { ready: emptyPublicBackfill(tx, planned), count: 0 }, writes: [] };
+          }
+          const build = await backfillOccupancy(tx, id, bound, seats);
+          if (build.projection) forcePublicProjection(tx, id, build.projection, planned.departsAt);
+          return build;
+        });
+        availability.clear();
+        return response(result);
       }
       if (pathname === '/admin/cabin-occupancy/backfill') {
         if (!owner) throw new BookingError('denied', 403);
@@ -1227,7 +1322,10 @@ export function bookingApi({
       if (pathname === '/data-removal') {
         const input = await body(request);
         if (input.confirm !== true) throw new BookingError('invalid', 400);
-        await store.removePassenger(uid, { cabinOccupancy: shadow });
+        await store.removePassenger(uid, {
+          cabinOccupancy: shadow,
+          cabinPublication: Boolean(publication),
+        });
         board = null;
         rankingCandidates = null;
         await forgetMember(store, uid, now());
@@ -1402,9 +1500,13 @@ export default {
         }
       } else {
         await runBookingMinute(
-          readTogether(withCabinOccupancy(connected, occupancyEnabled(env)), MINUTE_PATHS, {
-            retainReadOnly: true,
-          }),
+          readTogether(
+            withCabinOccupancy(connected, occupancyEnabled(env), publicationConfig(env)),
+            MINUTE_PATHS,
+            {
+              retainReadOnly: true,
+            },
+          ),
           Date.now(),
           {
             readMeter: meter,

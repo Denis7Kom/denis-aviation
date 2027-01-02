@@ -5,6 +5,7 @@ const { simbriefPlan } = require('./helpers/simbrief-plan.cjs');
 // TCS-BRF-01 to 03: preparation of a flight with the plan of SimBrief (DA-FR-205 to 208).
 (async () => {
   const world = await bookingWorld();
+  const { PUBLIC_STATE } = await import('../booking-service/cabin-publication.js');
   const { readPlan, lastPlan, SimbriefError } = await import('../booking-service/simbrief.js');
   const at = (value) => Date.parse(value + ':00Z');
   const DEPARTURE = at('2027-01-10T14:00');
@@ -19,6 +20,15 @@ const { simbriefPlan } = require('./helpers/simbrief-plan.cjs');
     Object.fromEntries(data.checks.map(({ code, state }) => [code, state]));
   const prepared = async (input) => {
     const w = world();
+    Object.assign(w.env, {
+      CABIN_OCCUPANCY_SHADOW: 'true',
+      CABIN_OCCUPANCY_PUBLIC: 'true',
+      CABIN_OCCUPANCY_EPOCH: crypto.randomUUID(),
+    });
+    const control = (action) =>
+      w.call('/admin/cabin-publication', 'owner', { action, confirm: true });
+    await control('prepare');
+    await control('enable');
     const { id } = await w.publish(input);
     assert.equal((await send(w, 'pilot', { id, pilot: '123456' })).status, 200);
     return { w, id };
@@ -52,7 +62,9 @@ const { simbriefPlan } = require('./helpers/simbrief-plan.cjs');
   {
     const { w, id } = await prepared();
     answer(w);
+    const beforePlan = await w.store.get(PUBLIC_STATE);
     const { data, status } = await send(w, 'plan', { id });
+    assert.notEqual((await w.store.get(PUBLIC_STATE)).revision, beforePlan.revision);
     assert.equal(status, 200);
     const { takenAt, generatedAt, ...plan } = data.plan;
     assert.deepEqual([takenAt, generatedAt], [w.now, Math.floor(w.now / 1000) * 1000]);

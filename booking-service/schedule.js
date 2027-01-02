@@ -1,3 +1,4 @@
+import { metadataChanged, schedulePublication } from './cabin-publication.js';
 import { occupancyForget } from './cabin-occupancy.js';
 import { flownEvidence, holdChanges } from './skyclub-booking.js';
 import coordinates from './airport-coordinates.json' with { type: 'json' };
@@ -131,6 +132,7 @@ async function change(store, owner, now, run) {
     const [current] = await tx.get(SCHEDULE_PATH);
     const { flights, action, target, result, writes = [] } = await run(listed(current), tx);
     const data = { flights: flights.toSorted(byDeparture), updatedAt: now };
+    await schedulePublication(tx, listed(current), data.flights, now);
     return {
       result: { ...result, flights: data.flights },
       writes: [
@@ -516,6 +518,17 @@ export async function cancelTicket(store, owner, input, now, passenger = false) 
     } else if (passenger || !beforeDeparture(sale.ticket.id, live, flights)) refuse('closed');
     if (tx.cabinOccupancy && !sale.ticket.skyclubPrice)
       [bound] = await tx.get('reservationFlights/' + sale.ticket.id);
+    if (tx.cabinPublication) {
+      // Removing a ticket can withdraw an otherwise valid signed release, which also
+      // changes the list of available flights for viewers of other cabins.
+      const [checklists] = await tx.get('flightChecklists/current');
+      if (
+        checklists?.sheets?.some(
+          (sheet) => sheet.id === sale.ticket.id && sheet.signed && !sheet.signed.void,
+        )
+      )
+        metadataChanged(tx);
+    }
     const ticket = currentTicket(sale.ticket, live, flights);
     return {
       result: { reference },
@@ -749,6 +762,7 @@ export async function settleSchedule({ store, now, observed = true, filed = '' }
           : await replaceSales(tx, sales, flight, now, before[index], holdBatch)),
       );
     }
+    await schedulePublication(tx, before, after, now);
     return {
       result: 'changed',
       writes: [

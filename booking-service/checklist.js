@@ -1,3 +1,10 @@
+import {
+  closePublicCabin,
+  emptyPublicBackfill,
+  forcePublicProjection,
+  metadataChanged,
+} from './cabin-publication.js';
+import { backfillOccupancy } from './cabin-occupancy.js';
 import { seatCollection } from './prebooking.js';
 import { MAX, POINTS, review } from '../src/data/checklist.js';
 import { readiness } from './briefing.js';
@@ -26,7 +33,7 @@ async function cabinSeats(store, id, transaction = false) {
   const bound = transaction ? (await store.get(path))[0] : await store.get(path);
   const collection = seatCollection(id, bound?.seatGeneration);
   const seats = transaction ? await store.list(collection) : await store.listDocuments(collection);
-  return { replacing: Boolean(bound?.replacing), seats };
+  return { replacing: Boolean(bound?.replacing), seats, bound };
 }
 
 // What a release is signed for. When any of it changes, the release is no longer valid.
@@ -166,7 +173,7 @@ export async function fillChecklist(store, by, input, now) {
       briefingPath(id),
     );
     const flight = find(schedule, live, id);
-    const { seats, replacing } = await cabinSeats(tx, id, true);
+    const { seats, replacing, bound } = await cabinSeats(tx, id, true);
     if (replacing && action === 'release') refuse('closed');
     const previous = sheetsOf(saved).find((item) => item.id === id);
     const facts = { flight, plan, fleet, live, seats, now };
@@ -195,10 +202,31 @@ export async function fillChecklist(store, by, input, now) {
     const planned = new Set(listed(schedule).map((item) => item.id));
     const sheets = sheetsOf(saved).filter((item) => item.id !== id && planned.has(item.id));
     const data = { sheets: [...sheets, sheet], updatedAt: now };
+    const publicationWrites = [];
+    if (JSON.stringify(previous?.signed) !== JSON.stringify(sheet.signed)) {
+      metadataChanged(tx);
+      if (tx.cabinPublication) {
+        if (action === 'release') closePublicCabin(tx, id);
+        else if (
+          !replacing &&
+          flight.status === 'published' &&
+          flight.departsAt > now &&
+          live?.id !== id
+        ) {
+          if (bound) {
+            const projection = await backfillOccupancy(tx, id, bound, seats);
+            publicationWrites.push(...projection.writes);
+            if (projection.projection)
+              forcePublicProjection(tx, id, projection.projection, flight.departsAt);
+          } else if (!seats.length) emptyPublicBackfill(tx, flight);
+        }
+      }
+    }
     return {
       result: document({ ...facts, sheet }),
       writes: [
         saved ? tx.update(CHECKLIST_PATH, data) : tx.create(CHECKLIST_PATH, data),
+        ...publicationWrites,
         ...(action === 'save'
           ? []
           : [
