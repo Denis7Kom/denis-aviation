@@ -14,10 +14,14 @@ const { bookingWorld } = require('./helpers/booking-world.cjs');
       CABIN_OCCUPANCY_PUBLIC: 'true',
       CABIN_OCCUPANCY_EPOCH: crypto.randomUUID(),
     });
-    const control = (action) =>
-      w.call('/admin/cabin-publication', 'owner', { action, confirm: true });
+    const control = (action, extra = {}) =>
+      w.call('/admin/cabin-publication', 'owner', { action, confirm: true, ...extra });
     assert.equal((await control('prepare')).data.ready, false);
-    assert.equal((await control('enable')).data.ready, true);
+    const { revision } = (await w.call('/admin/cabin-publication', 'owner')).data;
+    assert.equal(
+      (await control('enable', { expectedRevision: revision, flights: [] })).data.ready,
+      true,
+    );
     const flight = await w.publish();
     for (const [uid, seat] of [
       ['anna', '10A'],

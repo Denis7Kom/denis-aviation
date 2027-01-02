@@ -1467,6 +1467,43 @@
             >
           </section>
         </div>
+        <section class="monitor-section" data-cabin-rollout>
+          <div class="monitor-section-heading">
+            <h3 data-en="Cabin event rollout" data-it="Aggiornamenti cabine a eventi">
+              Событийное обновление схем
+            </h3>
+            <button type="button" class="button" data-cabin-rollout-check>
+              Проверить готовность
+            </button>
+          </div>
+          <p
+            data-en="Manual controls only. Unverified or active collector flights keep ordinary updates."
+            data-it="Solo controlli manuali. I voli non verificati o attivi con telemetria mantengono gli aggiornamenti ordinari."
+          >
+            Только ручное управление. Несверенные схемы и активные рейсы с телеметрией сохраняют
+            обычное обновление.
+          </p>
+          <div class="monitor-service-card monitor-cabin-rollout">
+            <strong data-cabin-rollout-state role="status">Проверьте готовность</strong>
+            <p data-cabin-rollout-selection></p>
+            <div class="monitor-rollout-flights" data-cabin-rollout-flights></div>
+            <div class="admin-buttons monitor-rollout-actions">
+              <button type="button" class="button" data-cabin-rollout-prepare disabled>
+                Подготовить
+              </button>
+              <button type="button" class="button" data-cabin-rollout-backfill disabled>
+                Сверить выбранные
+              </button>
+              <button type="button" class="button primary" data-cabin-rollout-enable disabled>
+                Активировать
+              </button>
+              <button type="button" class="button danger" data-cabin-rollout-revoke disabled>
+                Отключить
+              </button>
+            </div>
+            <p data-cabin-rollout-message role="status"></p>
+          </div>
+        </section>
         <div class="monitor-section">
           <div class="monitor-section-heading">
             <h3 data-en="SkyClub and audit" data-it="SkyClub e registro">SkyClub и журнал</h3>
