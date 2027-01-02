@@ -7546,6 +7546,48 @@ body[data-page='resources'] .resources-page {
     transform: translateY(0);
   }
 }
+/* One real loading state while the first auth and profile resolve. No fake account data. */
+.account-initial-status {
+  display: none;
+}
+@media (scripting: enabled) {
+  .passenger-account[data-account-initial] {
+    min-block-size: var(--account-initial-space, 100svh);
+    /* Discrete expiry if the account bundle fails, including reduced motion. */
+    animation: account-initial-expiry 0s 25s forwards !important;
+  }
+  .passenger-account[data-account-initial] > .wrap {
+    visibility: var(--account-initial-content, hidden);
+  }
+  /* A direct lower-section link can initially scroll to the footer before auth fills the cards. */
+  body:has(.passenger-account[data-account-initial]) > footer {
+    visibility: hidden;
+    animation: account-initial-footer-expiry 0s 25s forwards !important;
+  }
+  @keyframes account-initial-footer-expiry {
+    to {
+      visibility: visible;
+    }
+  }
+  .passenger-account[data-account-initial] > .account-initial-status {
+    display: block;
+    position: fixed;
+    inset-inline: 20px;
+    top: clamp(120px, 22vh, 200px);
+    margin: 0;
+    color: var(--muted);
+    text-align: center;
+    pointer-events: none;
+    visibility: var(--account-initial-status, visible);
+  }
+  @keyframes account-initial-expiry {
+    to {
+      --account-initial-space: 0px;
+      --account-initial-content: visible;
+      --account-initial-status: hidden;
+    }
+  }
+}
 .passenger-account .live-flight-card {
   display: grid;
   gap: 1rem;
