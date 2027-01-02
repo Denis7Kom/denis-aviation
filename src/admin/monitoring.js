@@ -1,0 +1,506 @@
+import { NOTIFIER } from '../account/notifier.js';
+import { LIVE_MAX_AGE, recent } from '../live-flight/state.js';
+
+const FEED = 'https://data.vatsim.net/v3/vatsim-data.json';
+const LIMITS = { reads: 50000, writes: 20000, deletes: 20000 };
+const copy = {
+  ru: {
+    unknown: 'Недоступно',
+    disabled: 'Источник не подключён',
+    stale: 'Устаревшие данные',
+    observed: 'Измерено',
+    partial: 'Частичные данные',
+    loading: 'Проверяем…',
+    ready: 'Доступен',
+    capacity: 'Ограничение ёмкости',
+    failed: 'Не отвечает',
+    denied: 'Нет доступа',
+    configured: 'Настроен',
+    unconfigured: 'Не настроен',
+    pending: 'В очереди',
+    last: 'Последняя проверка',
+    reset: 'Следующий сброс',
+    forecast: 'Прогноз до сброса',
+    noForecast: 'Недостаточно данных',
+    reference: 'Справочный бесплатный лимит',
+    meter: 'Операции / лимит',
+    noChart: 'Нет данных для графика',
+    chart: 'Операции за 5 минут',
+    noAudit: 'Нет сохранённых записей',
+    detail: 'Проверить очередь и журнал',
+    queue: 'Рейсов в очереди',
+    attempts: 'Попыток',
+    retry: 'Следующая попытка',
+    noRetry: 'Не назначена',
+    noDetails: 'Нажмите для проверки',
+    detailUnavailable: 'Данные диагностики недоступны',
+    version: 'Версия',
+    dataAt: 'Данные от',
+    independent: 'Состояние на момент запроса',
+    notes: 'Настройка транспорта не означает доставку',
+    reads: 'Чтения',
+    writes: 'Записи',
+    deletes: 'Удаления',
+  },
+  en: {
+    unknown: 'Unavailable',
+    disabled: 'Source not enabled',
+    stale: 'Stale data',
+    observed: 'Observed',
+    partial: 'Partial data',
+    loading: 'Checking…',
+    ready: 'Available',
+    capacity: 'Capacity restriction',
+    failed: 'Not responding',
+    denied: 'Access denied',
+    configured: 'Configured',
+    unconfigured: 'Not configured',
+    pending: 'Queued',
+    last: 'Last check',
+    reset: 'Next reset',
+    forecast: 'Forecast at reset',
+    noForecast: 'Not enough data',
+    reference: 'Reference free allowance',
+    meter: 'Operations / allowance',
+    noChart: 'No chart data',
+    chart: 'Operations per 5 minutes',
+    noAudit: 'No saved records',
+    detail: 'Check queue and audit',
+    queue: 'Flights queued',
+    attempts: 'Attempts',
+    retry: 'Next retry',
+    noRetry: 'Not scheduled',
+    noDetails: 'Select to check',
+    detailUnavailable: 'Diagnostic data unavailable',
+    version: 'Version',
+    dataAt: 'Data from',
+    independent: 'Status at request time',
+    notes: 'Transport configuration is not delivery',
+    reads: 'Reads',
+    writes: 'Writes',
+    deletes: 'Deletes',
+  },
+  it: {
+    unknown: 'Non disponibile',
+    disabled: 'Fonte non attiva',
+    stale: 'Dati obsoleti',
+    observed: 'Osservato',
+    partial: 'Dati parziali',
+    loading: 'Verifica…',
+    ready: 'Disponibile',
+    capacity: 'Limite di capacità',
+    failed: 'Non risponde',
+    denied: 'Accesso negato',
+    configured: 'Configurato',
+    unconfigured: 'Non configurato',
+    pending: 'In coda',
+    last: 'Ultima verifica',
+    reset: 'Prossimo reset',
+    forecast: 'Previsione al reset',
+    noForecast: 'Dati insufficienti',
+    reference: 'Limite gratuito di riferimento',
+    meter: 'Operazioni / limite',
+    noChart: 'Nessun dato per il grafico',
+    chart: 'Operazioni ogni 5 minuti',
+    noAudit: 'Nessun record salvato',
+    detail: 'Verifica coda e registro',
+    queue: 'Voli in coda',
+    attempts: 'Tentativi',
+    retry: 'Prossimo tentativo',
+    noRetry: 'Non pianificato',
+    noDetails: 'Seleziona per verificare',
+    detailUnavailable: 'Diagnostica non disponibile',
+    version: 'Versione',
+    dataAt: 'Dati del',
+    independent: 'Stato al momento della richiesta',
+    notes: 'La configurazione del canale non è la consegna',
+    reads: 'Letture',
+    writes: 'Scritture',
+    deletes: 'Eliminazioni',
+  },
+};
+const SVG = 'http://www.w3.org/2000/svg';
+const safeInt = (value) => Number.isSafeInteger(value) && value >= 0;
+const validVersion = (value) =>
+  typeof value === 'string' && /^\d+\.\d+\.\d+(?:[-+][\w.-]+)?$/.test(value);
+export const serviceState = (status, data) =>
+  status === 404
+    ? 'unknown'
+    : status === 401 || status === 403
+      ? 'denied'
+      : status === 503 &&
+          data?.diagnostic?.provider === 'firestore' &&
+          (data.diagnostic.code === 'RESOURCE_EXHAUSTED' || data.diagnostic.status === 429)
+        ? 'capacity'
+        : status >= 200 && status < 300
+          ? 'ready'
+          : 'failed';
+export function feedStatus(data, now) {
+  const snapshot = Date.parse(data?.general?.update_timestamp);
+  if (!Array.isArray(data?.pilots) || !Number.isFinite(snapshot) || snapshot > now + 15000)
+    return { state: 'unknown' };
+  return { state: recent(snapshot, now, LIVE_MAX_AGE) ? 'ready' : 'stale', time: snapshot };
+}
+const make = (tag, text, className) => {
+  const element = document.createElement(tag);
+  if (text !== undefined) element.textContent = text;
+  if (className) element.className = className;
+  return element;
+};
+const svg = (tag, attrs) => {
+  const element = document.createElementNS(SVG, tag);
+  for (const [key, value] of Object.entries(attrs)) element.setAttribute(key, String(value));
+  return element;
+};
+const validMetric = (item) =>
+  item && ['observed', 'partial'].includes(item.state) && safeInt(item.total);
+export function createMonitoring(root, { request, language, fetcher = fetch, now = Date.now }) {
+  if (!root) return { show() {}, hide() {}, reset() {}, render() {} };
+  const find = (key) => root.querySelector('[data-monitor-' + key + ']');
+  const refresh = find('refresh'),
+    detail = find('details');
+  const cardOf = (name) => root.querySelector('[data-monitor-card="' + name + '"]');
+  const widgets = ['version', 'health', 'feed', 'notifier'];
+  let active = false,
+    started = false,
+    epoch = 0,
+    controller,
+    detailController,
+    staleTimer,
+    last = null,
+    snapshot = {},
+    details = null,
+    waiting = false,
+    detailsWaiting = false;
+  const words = () => copy[language()] ?? copy.ru;
+  const fmt = (n) => new Intl.NumberFormat(language()).format(n);
+  const date = (n) =>
+    Number.isFinite(n)
+      ? new Intl.DateTimeFormat(language(), { dateStyle: 'short', timeStyle: 'short' }).format(n)
+      : '—';
+  function card(name, state, info = '') {
+    const node = cardOf(name);
+    if (!node) return;
+    node.dataset.state = state;
+    node.querySelector('[data-monitor-state]').textContent = words()[state] ?? words().unknown;
+    node.querySelector('[data-monitor-info]').textContent = info;
+  }
+  function chart(quota) {
+    const canvas = find('chart-svg');
+    canvas.replaceChildren();
+    const series = Object.entries(LIMITS).flatMap(([name]) => {
+      const row = quota?.metrics?.[name];
+      const points = (validMetric(row) && Array.isArray(row.points) ? row.points : [])
+        .filter(
+          (p) =>
+            safeInt(p.value) &&
+            Number.isFinite(p.at) &&
+            p.at >= quota.dayStart &&
+            p.at <= quota.nextReset,
+        )
+        .slice(0, 300);
+      return points.length ? [{ name, points }] : [];
+    });
+    const usable =
+      series.length &&
+      Number.isFinite(quota.dayStart) &&
+      Number.isFinite(quota.nextReset) &&
+      quota.nextReset > quota.dayStart;
+    find('chart-empty').hidden = Boolean(usable);
+    canvas.toggleAttribute('hidden', !usable);
+    find('chart-scale').hidden = !usable;
+    if (!usable) return;
+    const maximum = Math.max(1, ...series.flatMap(({ points }) => points.map((p) => p.value)));
+    for (const y of [20, 75, 130, 185])
+      canvas.append(svg('line', { x1: 40, y1: y, x2: 620, y2: y, class: 'monitor-grid' }));
+    find('chart-scale').textContent =
+      `${words().chart} · ${fmt(maximum)} / 0 · ${date(quota.dayStart)} → ${date(quota.nextReset)}`;
+    const x = (n) => 40 + ((n - quota.dayStart) / (quota.nextReset - quota.dayStart)) * 580;
+    const y = (n) => 185 - (n / maximum) * 165;
+    for (const { name, points } of series) {
+      let segment = [],
+        previous;
+      const draw = () => {
+        if (segment.length > 1)
+          canvas.append(
+            svg('polyline', { points: segment.join(' '), class: 'monitor-series monitor-' + name }),
+          );
+        else if (segment.length) {
+          const [cx, cy] = segment[0].split(',');
+          canvas.append(svg('circle', { cx, cy, r: 3, class: 'monitor-point monitor-' + name }));
+        }
+      };
+      for (const p of points.toSorted((a, b) => a.at - b.at)) {
+        if (previous !== undefined && p.at - previous !== 300000) {
+          draw();
+          segment = [];
+        }
+        segment.push(`${x(p.at)},${y(p.value)}`);
+        previous = p.at;
+      }
+      draw();
+    }
+  }
+  function render() {
+    const text = words();
+    const stale = last !== null && now() - last >= 5 * 60000;
+    clearTimeout(staleTimer);
+    // One local expiry redraw; it never sends a network request.
+    if (active && last !== null && !stale)
+      staleTimer = setTimeout(render, Math.max(1, last + 300000 - now() + 10));
+    const status = (state) => (stale && state === 'ready' ? 'stale' : state);
+    find('checked').textContent =
+      last === null ? (waiting ? text.loading : text.noDetails) : `${text.last}: ${date(last)}`;
+    refresh.disabled = waiting;
+    detail.textContent = detailsWaiting ? text.loading : text.detail;
+    detail.disabled = waiting || detailsWaiting || stale || snapshot.health?.state !== 'ready';
+    for (const name of widgets) {
+      const item = snapshot[name];
+      if (!item) {
+        card(name, waiting ? 'loading' : 'unknown');
+        continue;
+      }
+      const state = status(item.state);
+      const info =
+        name === 'version'
+          ? validVersion(item.data?.version)
+            ? text.version + ' ' + item.data.version
+            : ''
+          : name === 'health'
+            ? item.state === 'capacity'
+              ? 'Firestore · RESOURCE_EXHAUSTED / 429'
+              : item.http
+                ? 'HTTP ' + item.http
+                : ''
+            : name === 'feed'
+              ? item.time
+                ? text.dataAt + ' ' + date(item.time)
+                : ''
+              : validVersion(item.data?.version)
+                ? text.version + ' ' + item.data.version
+                : '';
+      card(name, state, info);
+    }
+    const quota = snapshot.quota?.data;
+    find('reset').textContent =
+      quota && Number.isFinite(quota.nextReset)
+        ? `${text.reset}: ${date(quota.nextReset)} (00:00 Pacific)`
+        : `${text.reset}: 00:00 Pacific`;
+    for (const [name, limit] of Object.entries(LIMITS)) {
+      const meter = cardOf(name),
+        item = quota?.metrics?.[name];
+      const valid = validMetric(item);
+      const used = valid ? item.total : null;
+      const percentage = valid ? Math.min(100, (used / limit) * 100) : 0;
+      meter.dataset.state = valid
+        ? stale
+          ? 'stale'
+          : item.state
+        : item?.state === 'disabled'
+          ? 'disabled'
+          : waiting
+            ? 'loading'
+            : 'unknown';
+      meter.dataset.tone = !valid
+        ? 'unknown'
+        : used >= limit
+          ? 'critical'
+          : used >= limit * 0.8
+            ? 'warning'
+            : 'good';
+      meter
+        .querySelector('[data-monitor-meter]')
+        .setAttribute('stroke-dasharray', percentage + ' 100');
+      meter
+        .querySelector('[data-monitor-meter]')
+        .setAttribute('visibility', valid ? 'visible' : 'hidden');
+      // The reference track remains visible when unknown; never draw a fabricated zero needle.
+      meter.querySelector('[data-monitor-number]').textContent = valid ? fmt(used) : '—';
+      meter.querySelector('[data-monitor-limit]').textContent = fmt(limit);
+      meter.querySelector('[data-monitor-meter-label]').textContent =
+        (text[meter.dataset.state] ?? text.unknown) +
+        (valid ? ` · ${fmt(Math.round((used / limit) * 100))}%` : '');
+      meter.querySelector('[data-monitor-forecast]').textContent =
+        valid && safeInt(item.forecast)
+          ? `${text.forecast}: ${fmt(item.forecast)}`
+          : text.noForecast;
+      meter
+        .querySelector('[data-monitor-forecast]')
+        .classList.toggle(
+          'monitor-forecast-warning',
+          Boolean(valid && safeInt(item.forecast) && item.forecast >= limit),
+        );
+      meter.querySelector('[data-monitor-asof]').textContent =
+        valid && Number.isFinite(item.asOf) ? `${text.dataAt}: ${date(item.asOf)}` : '';
+      meter
+        .querySelector('svg')
+        .setAttribute(
+          'aria-label',
+          `${text[name]}: ${valid ? fmt(used) : text.unknown}; ${text.reference}: ${fmt(limit)}`,
+        );
+    }
+    chart(quota);
+    for (const name of ['pwa', 'telegram', 'email']) {
+      const row = root.querySelector('[data-monitor-channel="' + name + '"]');
+      const channel = snapshot.notifier?.data?.channels?.[name];
+      row.querySelector('[data-monitor-config]').textContent =
+        typeof channel?.configured === 'boolean'
+          ? text[channel.configured ? 'configured' : 'unconfigured']
+          : text.unknown;
+      row.querySelector('[data-monitor-pending]').textContent = safeInt(channel?.pending)
+        ? fmt(channel.pending) + (channel.more ? '+' : '')
+        : '—';
+    }
+    const credit = details?.credits;
+    const summary = find('credit');
+    summary.textContent = credit
+      ? `${text.queue}: ${fmt(credit.queued)} · ${text.attempts}: ${fmt(credit.attempts)} · ${text.retry}: ${credit.retryAt ? date(credit.retryAt) : text.noRetry}`
+      : details
+        ? text.detailUnavailable
+        : text.noDetails;
+    const list = find('audit');
+    list.replaceChildren();
+    if (Array.isArray(details?.actions)) {
+      for (const row of details.actions.slice(0, 10)) {
+        if (!/^[a-z-]{1,60}$/.test(row.action) || !Number.isFinite(row.at)) continue;
+        const li = make('li');
+        li.append(make('time', date(row.at)), make('span', row.action));
+        list.append(li);
+      }
+      if (!list.children.length) list.append(make('li', text.noAudit));
+    } else list.append(make('li', details ? text.detailUnavailable : text.noDetails));
+  }
+  async function load() {
+    if (!active || waiting) return;
+    controller?.abort();
+    detailController?.abort();
+    detailsWaiting = false;
+    details = null;
+    const aborted = new AbortController();
+    controller = aborted;
+    const id = ++epoch;
+    waiting = true;
+    started = true;
+    snapshot = {};
+    last = null;
+    render();
+    const current = () => active && id === epoch && !aborted.signal.aborted;
+    const run = async (name, task) => {
+      try {
+        const result = await task();
+        if (current()) snapshot[name] = result;
+      } catch {
+        if (current()) snapshot[name] = { state: 'failed' };
+      } finally {
+        if (current()) render();
+      }
+    };
+    const booking = async (path, auth = true) => {
+      const result = await request(path, { auth, signal: aborted.signal });
+      const state = serviceState(result.status, result.data);
+      const valid =
+        path === '/version'
+          ? result.data?.service === 'denis-aviation-booking' && validVersion(result.data.version)
+          : path === '/admin/health'
+            ? result.data?.datastore === 'ok'
+            : Boolean(result.data?.metrics);
+      return {
+        data: result.data,
+        http: result.status,
+        state: state === 'ready' && !valid ? 'unknown' : state,
+      };
+    };
+    await Promise.all([
+      run('version', () => booking('/version', false)),
+      run('health', () => booking('/admin/health')),
+      run('quota', () => booking('/admin/monitoring/quota')),
+      run('notifier', async () => {
+        const result = await request('/admin/monitoring/health', {
+          base: NOTIFIER,
+          signal: aborted.signal,
+        });
+        const state = serviceState(result.status, result.data);
+        return {
+          data: result.data,
+          http: result.status,
+          state:
+            state === 'ready' &&
+            (result.data?.service !== 'denis-aviation-notifier' || !result.data?.channels)
+              ? 'unknown'
+              : state,
+        };
+      }),
+      run('feed', async () => {
+        const response = await fetcher(FEED, {
+          cache: 'no-store',
+          signal: AbortSignal.any([aborted.signal, AbortSignal.timeout(8000)]),
+        });
+        if (!response.ok) return { state: 'failed' };
+        return feedStatus(await response.json(), now());
+      }),
+    ]);
+    if (current()) {
+      waiting = false;
+      last = now();
+      render();
+    }
+  }
+  refresh.addEventListener('click', load);
+  detail.addEventListener('click', async () => {
+    if (
+      !active ||
+      waiting ||
+      detailsWaiting ||
+      snapshot.health?.state !== 'ready' ||
+      last === null ||
+      now() - last > 300000
+    )
+      return;
+    const id = epoch;
+    detailController = new AbortController();
+    const signal = detailController.signal;
+    detailsWaiting = true;
+    render();
+    try {
+      const result = await request('/admin/monitoring/details', { signal });
+      if (active && id === epoch && !signal.aborted)
+        details = result.status === 200 ? result.data : {};
+    } catch {
+      if (active && id === epoch && !signal.aborted) details = {};
+    } finally {
+      if (active && id === epoch && !signal.aborted) {
+        detailsWaiting = false;
+        render();
+      }
+    }
+  });
+  return {
+    show() {
+      active = true;
+      if (!started) load();
+      else render();
+    },
+    hide() {
+      active = false;
+      clearTimeout(staleTimer);
+      controller?.abort();
+      detailController?.abort();
+      if (waiting) started = false;
+      waiting = detailsWaiting = false;
+      epoch++;
+    },
+    reset() {
+      active = false;
+      clearTimeout(staleTimer);
+      controller?.abort();
+      detailController?.abort();
+      waiting = detailsWaiting = started = false;
+      epoch++;
+      snapshot = {};
+      details = null;
+      last = null;
+      render();
+    },
+    render,
+  };
+}

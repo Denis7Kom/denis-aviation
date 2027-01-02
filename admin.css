@@ -934,3 +934,326 @@
 .admin-manifest-flight p:empty {
   display: none;
 }
+
+/* Owner monitoring: local SVG instruments, no dependency or animation loop. */
+.owner-monitor {
+  --monitor-blue: rgb(var(--blue-74));
+  --monitor-green: rgb(var(--green-88));
+  --monitor-amber: rgb(var(--amber-87));
+  --monitor-critical: rgb(var(--red-35));
+  color: var(--ink);
+  overflow: hidden;
+}
+.owner-monitor .monitor-heading,
+.owner-monitor .monitor-section-heading,
+.owner-monitor .monitor-chart-heading {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.owner-monitor .monitor-overline {
+  display: block;
+  color: var(--monitor-blue);
+  letter-spacing: 0.12em;
+  font-weight: 750;
+  text-transform: uppercase;
+  font-size: 11px;
+}
+.owner-monitor h2,
+.owner-monitor h3,
+.owner-monitor h4,
+.owner-monitor p {
+  margin: 0;
+}
+.owner-monitor h3 {
+  font-size: 19px;
+}
+.owner-monitor h4 {
+  font-size: 15px;
+}
+.owner-monitor small {
+  color: var(--muted);
+  font-size: 12px;
+}
+.owner-monitor .monitor-section {
+  display: grid;
+  min-width: 0;
+  width: 100%;
+  gap: 12px;
+  padding: clamp(14px, 2vw, 22px);
+  border: 1px solid rgb(var(--blue-74) / 0.16);
+  border-radius: 18px;
+  background: rgb(var(--slate-8) / 0.75);
+}
+.monitor-section-heading a {
+  color: var(--monitor-blue);
+  font-size: 13px;
+}
+.monitor-gauges,
+.monitor-services {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.monitor-services {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.monitor-services.monitor-channels {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.monitor-gauge-card,
+.monitor-service-card,
+.monitor-chart,
+.monitor-audit > section {
+  min-width: 0;
+  border: 1px solid rgb(var(--blue-74) / 0.2);
+  border-radius: 14px;
+  background: linear-gradient(145deg, rgb(var(--slate-14)), rgb(var(--slate-8)));
+  padding: clamp(12px, 1.5vw, 16px);
+  display: grid;
+  gap: 7px;
+  align-content: start;
+}
+.monitor-gauge-card {
+  text-align: center;
+}
+.monitor-dial {
+  position: relative;
+  margin: 0 auto;
+  width: min(100%, 190px);
+}
+.monitor-dial svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.monitor-meter-track,
+.monitor-meter-line {
+  fill: none;
+  stroke-width: 11;
+  stroke-linecap: round;
+}
+.monitor-meter-track {
+  stroke: rgb(var(--slate-33));
+}
+.monitor-meter-line {
+  stroke: var(--monitor-green);
+}
+.monitor-gauge-card[data-tone='warning'] .monitor-meter-line {
+  stroke: var(--monitor-amber);
+}
+.monitor-gauge-card[data-tone='critical'] .monitor-meter-line {
+  stroke: rgb(var(--rose-76));
+}
+.monitor-ticks {
+  fill: none;
+  stroke: rgb(var(--slate-67));
+  stroke-width: 1.2;
+}
+.monitor-dial-value {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 2px;
+  display: grid;
+  gap: 2px;
+  justify-items: center;
+  font-family: var(--mono);
+}
+.monitor-dial-value strong {
+  font-size: clamp(20px, 3vw, 30px);
+  line-height: 1;
+  font-weight: 700;
+}
+.monitor-dial-value small {
+  font-size: 12px;
+}
+.monitor-state {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+}
+[data-state='ready'] .monitor-state,
+[data-state='observed'] .monitor-state {
+  color: var(--monitor-green);
+}
+[data-state='partial'] .monitor-state,
+[data-state='stale'] .monitor-state,
+[data-state='capacity'] .monitor-state {
+  color: var(--monitor-amber);
+}
+[data-state='failed'] .monitor-state,
+[data-state='denied'] .monitor-state {
+  color: rgb(var(--rose-76));
+}
+.monitor-service-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.monitor-indicator {
+  background: rgb(var(--slate-67));
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  flex: none;
+}
+[data-state='ready'] .monitor-indicator {
+  background: var(--monitor-green);
+  box-shadow: 0 0 8px rgb(var(--green-88) / 0.35);
+}
+[data-state='stale'] .monitor-indicator,
+[data-state='capacity'] .monitor-indicator {
+  background: var(--monitor-amber);
+}
+[data-state='failed'] .monitor-indicator,
+[data-state='denied'] .monitor-indicator {
+  background: rgb(var(--rose-76));
+}
+.monitor-service-card small {
+  overflow-wrap: anywhere;
+}
+.monitor-chart {
+  gap: 12px;
+}
+.monitor-chart svg {
+  width: 100%;
+  height: auto;
+}
+.owner-monitor [hidden] {
+  display: none !important;
+}
+.monitor-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.monitor-legend span {
+  font-size: 12px;
+}
+.monitor-reads {
+  color: var(--monitor-blue);
+}
+.monitor-writes {
+  color: var(--monitor-green);
+}
+.monitor-deletes {
+  color: var(--monitor-amber);
+}
+.monitor-grid {
+  stroke: rgb(var(--slate-33));
+  stroke-dasharray: 3 5;
+  stroke-width: 1;
+}
+.monitor-series {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.monitor-point {
+  fill: currentColor;
+}
+.monitor-chart-empty {
+  display: grid;
+  min-height: 110px;
+  place-items: center;
+  border: 1px dashed rgb(var(--slate-33));
+  border-radius: 8px;
+  color: var(--muted);
+  text-align: center;
+}
+.monitor-channels strong {
+  font-family: var(--mono);
+  font-size: 26px;
+}
+.monitor-audit {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.monitor-audit ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.monitor-audit li {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 0;
+  border-bottom: 1px solid rgb(var(--slate-33));
+  font-size: 12px;
+}
+.monitor-audit li time {
+  color: var(--muted);
+}
+.monitor-audit p {
+  font-size: 13px;
+}
+@media (max-width: 760px) {
+  .monitor-services {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .monitor-gauges {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .monitor-gauge-card {
+    padding: 8px 4px;
+    gap: 5px;
+  }
+  .monitor-gauge-card h4 {
+    font-size: 12px;
+  }
+  .monitor-dial-value strong {
+    font-size: 17px;
+  }
+  .monitor-dial-value small,
+  .monitor-gauge-card small {
+    font-size: 10px;
+  }
+  .monitor-state {
+    font-size: 11px;
+  }
+  .monitor-audit {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 400px) {
+  .monitor-gauges {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .monitor-gauge-card {
+    padding: 12px;
+  }
+  .monitor-gauge-card h4 {
+    font-size: 15px;
+  }
+  .monitor-dial {
+    width: 130px;
+  }
+  .monitor-dial-value strong {
+    font-size: 24px;
+  }
+  .monitor-dial-value small,
+  .monitor-gauge-card small {
+    font-size: 12px;
+  }
+  .monitor-services.monitor-channels {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+[data-admin-tools][data-shown='monitoring'] .admin-summary {
+  display: none;
+}
+.owner-monitor .monitor-forecast-warning {
+  color: var(--monitor-amber);
+  font-weight: 700;
+}

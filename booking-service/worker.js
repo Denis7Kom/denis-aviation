@@ -1,3 +1,4 @@
+import { monitoringDetails, quotaMonitoring } from './monitoring.js';
 import { adjustWallet, readAdjustmentWallet } from './wallet-adjustment.js';
 import { claimDailySpin } from './daily-spin.js';
 import {
@@ -838,6 +839,8 @@ export function bookingApi({
             pathname === '/account/ownership' ||
             pathname === '/account/cabin' ||
             pathname === '/admin/health' ||
+            pathname === '/admin/monitoring/details' ||
+            pathname === '/admin/monitoring/quota' ||
             pathname === '/admin/skyclub-wallet' ||
             pathname === '/admin/credit-status' ||
             pathname === '/admin/manifest' ||
@@ -876,6 +879,14 @@ export function bookingApi({
           const diagnostic = reportFailure('health', error);
           return response({ ...bookingBuild, datastore: 'unavailable', diagnostic }, 503);
         }
+      }
+      if (pathname === '/admin/monitoring/quota') {
+        if (!owner) throw new BookingError('denied', 403);
+        return response(await quotaMonitoring(env, now()));
+      }
+      if (pathname === '/admin/monitoring/details') {
+        if (!owner) throw new BookingError('denied', 403);
+        return response(await monitoringDetails(await connectStore(), now()));
       }
       if (pathname === '/admin/credit-status') {
         if (!owner) throw new BookingError('auth', 403);

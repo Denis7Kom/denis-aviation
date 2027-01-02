@@ -773,12 +773,16 @@
   ];
 
   // src/live-flight/state.js
+  var LIVE_MAX_AGE = 9e4;
   var MINUTE = 6e4;
   var HOUR = 60 * MINUTE;
   var PLANNED_PAST = 2 * HOUR;
   var PLANNED_AHEAD = 24 * HOUR;
   var airportCoordinates = new Map(airports.map((airport) => [airport[0], airport.slice(6, 8)]));
   var radians = Math.PI / 180;
+  function recent(time2, now2, maxAge = LIVE_MAX_AGE) {
+    return Number.isFinite(time2) && time2 <= now2 + 15e3 && now2 - time2 <= maxAge;
+  }
   function milesBetween(coordinates, data) {
     if (!coordinates || data.latitude === null || data.longitude === null) return Infinity;
     const [latitude, longitude] = coordinates;
@@ -1539,8 +1543,8 @@
       [0.78, "aircraft-top"],
       [1, "aircraft-side"]
     ];
-    const svg = `<svg class="aircraft-drawing" viewBox="0 0 ${sheet.join(" ")}" width="${sheet[0]}" height="${sheet[1]}" aria-hidden="true"><defs>` + lit("aircraft-paint", paint) + lit("aircraft-metal-a", metal, tall) + lit("aircraft-metal-k", metal, !tall) + lit("aircraft-nacelle", nacelle) + `</defs><g class="aircraft-shell">${wings}<path class="aircraft-hull" fill="url(#aircraft-paint)" d="${hull}"/></g>${cockpit}${fin}${windows}${signs}${exits}${rooms}<g class="aircraft-numbers">${numbers}</g></svg>`;
-    return { svg, seats, width: sheet[0], height: sheet[1] };
+    const svg2 = `<svg class="aircraft-drawing" viewBox="0 0 ${sheet.join(" ")}" width="${sheet[0]}" height="${sheet[1]}" aria-hidden="true"><defs>` + lit("aircraft-paint", paint) + lit("aircraft-metal-a", metal, tall) + lit("aircraft-metal-k", metal, !tall) + lit("aircraft-nacelle", nacelle) + `</defs><g class="aircraft-shell">${wings}<path class="aircraft-hull" fill="url(#aircraft-paint)" d="${hull}"/></g>${cockpit}${fin}${windows}${signs}${exits}${rooms}<g class="aircraft-numbers">${numbers}</g></svg>`;
+    return { svg: svg2, seats, width: sheet[0], height: sheet[1] };
   }
 
   // src/data/passenger-initials.ts
@@ -2778,12 +2782,12 @@
       const page = drawnWidth || 1200;
       const draw2 = (item, tall2, measureOnly = false) => drawDeck({ ...item, engines }, { tall: tall2, width: page, close: mouse.matches, measureOnly });
       const tall = tallPage.matches || decks.some((item) => draw2(item, false, true).width > page);
-      const { svg, seats, width, height } = draw2(source, tall);
+      const { svg: svg2, seats, width, height } = draw2(source, tall);
       const aircraft = node("div", "aircraft");
       aircraft.dataset.view = tall ? "tall" : "wide";
       aircraft.style.width = width + "px";
       aircraft.style.height = height + "px";
-      aircraft.innerHTML = svg;
+      aircraft.innerHTML = svg2;
       if (caption) {
         viewport.replaceChildren(aircraft, node("p", "aircraft-wait", caption));
         return;
@@ -6229,7 +6233,7 @@
       height / 2 - (latitude - (south + north) / 2) * scale
     ];
   }
-  function drawLand(svg, project, width, height) {
+  function drawLand(svg2, project, width, height) {
     const inSight = (points) => points.some(([x]) => x > 0) && points.some(([x]) => x < width) && points.some(([, y]) => y > 0) && points.some(([, y]) => y < height);
     const shapes = (window.DK_LAND ?? []).flatMap(
       (polygon) => [-360, 0, 360].map(
@@ -6239,15 +6243,15 @@
       )
     );
     const d = shapes.filter(([outer]) => inSight(outer)).flat().map((ring) => line(ring) + "Z").join("");
-    draw(svg, "path", { class: "replay-land", d, "fill-rule": "evenodd" });
+    draw(svg2, "path", { class: "replay-land", d, "fill-rule": "evenodd" });
   }
-  function drawMap(svg, flight, { width, height, ends }) {
+  function drawMap(svg2, flight, { width, height, ends }) {
     const { track } = flight;
-    svg.replaceChildren();
-    svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+    svg2.replaceChildren();
+    svg2.setAttribute("viewBox", `0 0 ${width} ${height}`);
     const project = projection(track, width, height);
     const places = track.map(project);
-    drawLand(svg, project, width, height);
+    drawLand(svg2, project, width, height);
     const known2 = [{ first: 0, way: [] }];
     const gaps = [];
     places.forEach((place, index) => {
@@ -6257,20 +6261,20 @@
       }
       known2.at(-1).way.push(place);
     });
-    draw(svg, "path", { class: "replay-way", d: known2.map(({ way }) => line(way)).join("") });
-    draw(svg, "path", { class: "replay-gap", d: gaps.map(line).join("") });
-    const flown = draw(svg, "path", { class: "replay-flown" });
+    draw(svg2, "path", { class: "replay-way", d: known2.map(({ way }) => line(way)).join("") });
+    draw(svg2, "path", { class: "replay-gap", d: gaps.map(line).join("") });
+    const flown = draw(svg2, "path", { class: "replay-flown" });
     for (const [index, name] of ends) {
       const [x, y] = places.at(index);
-      draw(svg, "circle", { class: "replay-end", cx: x, cy: y, r: 5 });
+      draw(svg2, "circle", { class: "replay-end", cx: x, cy: y, r: 5 });
       const above = y > places.at(index ? 0 : -1)[1] ? 26 : -16;
-      const text10 = draw(svg, "text", {
+      const text10 = draw(svg2, "text", {
         ...{ class: "replay-name", x: Math.max(30, Math.min(width - 30, x)), y: y + above },
         "text-anchor": "middle"
       });
       text10.textContent = name;
     }
-    const plane = draw(svg, "path", { class: "replay-plane", d: PLANE });
+    const plane = draw(svg2, "path", { class: "replay-plane", d: PLANE });
     let angle = 0;
     return (now2) => {
       const [x, y] = project(now2);
@@ -6289,19 +6293,19 @@
       flown.setAttribute("d", done2.map(line).join(""));
     };
   }
-  function drawProfile(svg, { track, seconds }, { width, height }) {
-    svg.replaceChildren();
-    svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+  function drawProfile(svg2, { track, seconds }, { width, height }) {
+    svg2.replaceChildren();
+    svg2.setAttribute("viewBox", `0 0 ${width} ${height}`);
     const top = Math.max(...track.map(({ altitude }) => altitude), 1e3);
     const place = (point) => [
       point.seconds / Math.max(seconds, 1) * width,
       height - 2 - Math.max(point.altitude, 0) / top * (height - 12)
     ];
     const d = line(track.map(place));
-    draw(svg, "path", { class: "replay-air", d: `${d}L${width} ${height}L0 ${height}Z` });
-    draw(svg, "path", { class: "replay-climb", d });
-    const hand = draw(svg, "line", { class: "replay-hand", y1: 0, y2: height });
-    const dot = draw(svg, "circle", { class: "replay-dot", r: 5 });
+    draw(svg2, "path", { class: "replay-air", d: `${d}L${width} ${height}L0 ${height}Z` });
+    draw(svg2, "path", { class: "replay-climb", d });
+    const hand = draw(svg2, "line", { class: "replay-hand", y1: 0, y2: height });
+    const dot = draw(svg2, "circle", { class: "replay-dot", r: 5 });
     return (now2) => {
       const [x, y] = place(now2).map((value) => value.toFixed(1));
       hand.setAttribute("x1", x);
@@ -6544,6 +6548,402 @@
     };
   }
 
+  // src/account/notifier.js
+  var NOTIFIER = "https://denis-aviation.deniska7best.workers.dev";
+
+  // src/admin/monitoring.js
+  var FEED = "https://data.vatsim.net/v3/vatsim-data.json";
+  var LIMITS = { reads: 5e4, writes: 2e4, deletes: 2e4 };
+  var copy2 = {
+    ru: {
+      unknown: "Недоступно",
+      disabled: "Источник не подключён",
+      stale: "Устаревшие данные",
+      observed: "Измерено",
+      partial: "Частичные данные",
+      loading: "Проверяем…",
+      ready: "Доступен",
+      capacity: "Ограничение ёмкости",
+      failed: "Не отвечает",
+      denied: "Нет доступа",
+      configured: "Настроен",
+      unconfigured: "Не настроен",
+      pending: "В очереди",
+      last: "Последняя проверка",
+      reset: "Следующий сброс",
+      forecast: "Прогноз до сброса",
+      noForecast: "Недостаточно данных",
+      reference: "Справочный бесплатный лимит",
+      meter: "Операции / лимит",
+      noChart: "Нет данных для графика",
+      chart: "Операции за 5 минут",
+      noAudit: "Нет сохранённых записей",
+      detail: "Проверить очередь и журнал",
+      queue: "Рейсов в очереди",
+      attempts: "Попыток",
+      retry: "Следующая попытка",
+      noRetry: "Не назначена",
+      noDetails: "Нажмите для проверки",
+      detailUnavailable: "Данные диагностики недоступны",
+      version: "Версия",
+      dataAt: "Данные от",
+      independent: "Состояние на момент запроса",
+      notes: "Настройка транспорта не означает доставку",
+      reads: "Чтения",
+      writes: "Записи",
+      deletes: "Удаления"
+    },
+    en: {
+      unknown: "Unavailable",
+      disabled: "Source not enabled",
+      stale: "Stale data",
+      observed: "Observed",
+      partial: "Partial data",
+      loading: "Checking…",
+      ready: "Available",
+      capacity: "Capacity restriction",
+      failed: "Not responding",
+      denied: "Access denied",
+      configured: "Configured",
+      unconfigured: "Not configured",
+      pending: "Queued",
+      last: "Last check",
+      reset: "Next reset",
+      forecast: "Forecast at reset",
+      noForecast: "Not enough data",
+      reference: "Reference free allowance",
+      meter: "Operations / allowance",
+      noChart: "No chart data",
+      chart: "Operations per 5 minutes",
+      noAudit: "No saved records",
+      detail: "Check queue and audit",
+      queue: "Flights queued",
+      attempts: "Attempts",
+      retry: "Next retry",
+      noRetry: "Not scheduled",
+      noDetails: "Select to check",
+      detailUnavailable: "Diagnostic data unavailable",
+      version: "Version",
+      dataAt: "Data from",
+      independent: "Status at request time",
+      notes: "Transport configuration is not delivery",
+      reads: "Reads",
+      writes: "Writes",
+      deletes: "Deletes"
+    },
+    it: {
+      unknown: "Non disponibile",
+      disabled: "Fonte non attiva",
+      stale: "Dati obsoleti",
+      observed: "Osservato",
+      partial: "Dati parziali",
+      loading: "Verifica…",
+      ready: "Disponibile",
+      capacity: "Limite di capacità",
+      failed: "Non risponde",
+      denied: "Accesso negato",
+      configured: "Configurato",
+      unconfigured: "Non configurato",
+      pending: "In coda",
+      last: "Ultima verifica",
+      reset: "Prossimo reset",
+      forecast: "Previsione al reset",
+      noForecast: "Dati insufficienti",
+      reference: "Limite gratuito di riferimento",
+      meter: "Operazioni / limite",
+      noChart: "Nessun dato per il grafico",
+      chart: "Operazioni ogni 5 minuti",
+      noAudit: "Nessun record salvato",
+      detail: "Verifica coda e registro",
+      queue: "Voli in coda",
+      attempts: "Tentativi",
+      retry: "Prossimo tentativo",
+      noRetry: "Non pianificato",
+      noDetails: "Seleziona per verificare",
+      detailUnavailable: "Diagnostica non disponibile",
+      version: "Versione",
+      dataAt: "Dati del",
+      independent: "Stato al momento della richiesta",
+      notes: "La configurazione del canale non è la consegna",
+      reads: "Letture",
+      writes: "Scritture",
+      deletes: "Eliminazioni"
+    }
+  };
+  var SVG2 = "http://www.w3.org/2000/svg";
+  var safeInt = (value) => Number.isSafeInteger(value) && value >= 0;
+  var validVersion = (value) => typeof value === "string" && /^\d+\.\d+\.\d+(?:[-+][\w.-]+)?$/.test(value);
+  var serviceState = (status2, data) => status2 === 404 ? "unknown" : status2 === 401 || status2 === 403 ? "denied" : status2 === 503 && data?.diagnostic?.provider === "firestore" && (data.diagnostic.code === "RESOURCE_EXHAUSTED" || data.diagnostic.status === 429) ? "capacity" : status2 >= 200 && status2 < 300 ? "ready" : "failed";
+  function feedStatus(data, now2) {
+    const snapshot = Date.parse(data?.general?.update_timestamp);
+    if (!Array.isArray(data?.pilots) || !Number.isFinite(snapshot) || snapshot > now2 + 15e3)
+      return { state: "unknown" };
+    return { state: recent(snapshot, now2, LIVE_MAX_AGE) ? "ready" : "stale", time: snapshot };
+  }
+  var make = (tag, text10, className) => {
+    const element9 = document.createElement(tag);
+    if (text10 !== void 0) element9.textContent = text10;
+    if (className) element9.className = className;
+    return element9;
+  };
+  var svg = (tag, attrs) => {
+    const element9 = document.createElementNS(SVG2, tag);
+    for (const [key, value] of Object.entries(attrs)) element9.setAttribute(key, String(value));
+    return element9;
+  };
+  var validMetric = (item) => item && ["observed", "partial"].includes(item.state) && safeInt(item.total);
+  function createMonitoring(root2, { request, language: language3, fetcher = fetch, now: now2 = Date.now }) {
+    if (!root2) return { show() {
+    }, hide() {
+    }, reset() {
+    }, render() {
+    } };
+    const find2 = (key) => root2.querySelector("[data-monitor-" + key + "]");
+    const refresh2 = find2("refresh"), detail = find2("details");
+    const cardOf = (name) => root2.querySelector('[data-monitor-card="' + name + '"]');
+    const widgets = ["version", "health", "feed", "notifier"];
+    let active = false, started = false, epoch = 0, controller, detailController, staleTimer, last = null, snapshot = {}, details2 = null, waiting = false, detailsWaiting = false;
+    const words2 = () => copy2[language3()] ?? copy2.ru;
+    const fmt = (n) => new Intl.NumberFormat(language3()).format(n);
+    const date = (n) => Number.isFinite(n) ? new Intl.DateTimeFormat(language3(), { dateStyle: "short", timeStyle: "short" }).format(n) : "—";
+    function card(name, state, info = "") {
+      const node2 = cardOf(name);
+      if (!node2) return;
+      node2.dataset.state = state;
+      node2.querySelector("[data-monitor-state]").textContent = words2()[state] ?? words2().unknown;
+      node2.querySelector("[data-monitor-info]").textContent = info;
+    }
+    function chart(quota) {
+      const canvas = find2("chart-svg");
+      canvas.replaceChildren();
+      const series = Object.entries(LIMITS).flatMap(([name]) => {
+        const row = quota?.metrics?.[name];
+        const points = (validMetric(row) && Array.isArray(row.points) ? row.points : []).filter(
+          (p) => safeInt(p.value) && Number.isFinite(p.at) && p.at >= quota.dayStart && p.at <= quota.nextReset
+        ).slice(0, 300);
+        return points.length ? [{ name, points }] : [];
+      });
+      const usable = series.length && Number.isFinite(quota.dayStart) && Number.isFinite(quota.nextReset) && quota.nextReset > quota.dayStart;
+      find2("chart-empty").hidden = Boolean(usable);
+      canvas.toggleAttribute("hidden", !usable);
+      find2("chart-scale").hidden = !usable;
+      if (!usable) return;
+      const maximum = Math.max(1, ...series.flatMap(({ points }) => points.map((p) => p.value)));
+      for (const y2 of [20, 75, 130, 185])
+        canvas.append(svg("line", { x1: 40, y1: y2, x2: 620, y2, class: "monitor-grid" }));
+      find2("chart-scale").textContent = `${words2().chart} · ${fmt(maximum)} / 0 · ${date(quota.dayStart)} → ${date(quota.nextReset)}`;
+      const x = (n) => 40 + (n - quota.dayStart) / (quota.nextReset - quota.dayStart) * 580;
+      const y = (n) => 185 - n / maximum * 165;
+      for (const { name, points } of series) {
+        let segment = [], previous;
+        const draw2 = () => {
+          if (segment.length > 1)
+            canvas.append(
+              svg("polyline", { points: segment.join(" "), class: "monitor-series monitor-" + name })
+            );
+          else if (segment.length) {
+            const [cx, cy] = segment[0].split(",");
+            canvas.append(svg("circle", { cx, cy, r: 3, class: "monitor-point monitor-" + name }));
+          }
+        };
+        for (const p of points.toSorted((a, b) => a.at - b.at)) {
+          if (previous !== void 0 && p.at - previous !== 3e5) {
+            draw2();
+            segment = [];
+          }
+          segment.push(`${x(p.at)},${y(p.value)}`);
+          previous = p.at;
+        }
+        draw2();
+      }
+    }
+    function render() {
+      const text10 = words2();
+      const stale = last !== null && now2() - last >= 5 * 6e4;
+      clearTimeout(staleTimer);
+      if (active && last !== null && !stale)
+        staleTimer = setTimeout(render, Math.max(1, last + 3e5 - now2() + 10));
+      const status2 = (state) => stale && state === "ready" ? "stale" : state;
+      find2("checked").textContent = last === null ? waiting ? text10.loading : text10.noDetails : `${text10.last}: ${date(last)}`;
+      refresh2.disabled = waiting;
+      detail.textContent = detailsWaiting ? text10.loading : text10.detail;
+      detail.disabled = waiting || detailsWaiting || stale || snapshot.health?.state !== "ready";
+      for (const name of widgets) {
+        const item = snapshot[name];
+        if (!item) {
+          card(name, waiting ? "loading" : "unknown");
+          continue;
+        }
+        const state = status2(item.state);
+        const info = name === "version" ? validVersion(item.data?.version) ? text10.version + " " + item.data.version : "" : name === "health" ? item.state === "capacity" ? "Firestore · RESOURCE_EXHAUSTED / 429" : item.http ? "HTTP " + item.http : "" : name === "feed" ? item.time ? text10.dataAt + " " + date(item.time) : "" : validVersion(item.data?.version) ? text10.version + " " + item.data.version : "";
+        card(name, state, info);
+      }
+      const quota = snapshot.quota?.data;
+      find2("reset").textContent = quota && Number.isFinite(quota.nextReset) ? `${text10.reset}: ${date(quota.nextReset)} (00:00 Pacific)` : `${text10.reset}: 00:00 Pacific`;
+      for (const [name, limit] of Object.entries(LIMITS)) {
+        const meter = cardOf(name), item = quota?.metrics?.[name];
+        const valid = validMetric(item);
+        const used = valid ? item.total : null;
+        const percentage = valid ? Math.min(100, used / limit * 100) : 0;
+        meter.dataset.state = valid ? stale ? "stale" : item.state : item?.state === "disabled" ? "disabled" : waiting ? "loading" : "unknown";
+        meter.dataset.tone = !valid ? "unknown" : used >= limit ? "critical" : used >= limit * 0.8 ? "warning" : "good";
+        meter.querySelector("[data-monitor-meter]").setAttribute("stroke-dasharray", percentage + " 100");
+        meter.querySelector("[data-monitor-meter]").setAttribute("visibility", valid ? "visible" : "hidden");
+        meter.querySelector("[data-monitor-number]").textContent = valid ? fmt(used) : "—";
+        meter.querySelector("[data-monitor-limit]").textContent = fmt(limit);
+        meter.querySelector("[data-monitor-meter-label]").textContent = (text10[meter.dataset.state] ?? text10.unknown) + (valid ? ` · ${fmt(Math.round(used / limit * 100))}%` : "");
+        meter.querySelector("[data-monitor-forecast]").textContent = valid && safeInt(item.forecast) ? `${text10.forecast}: ${fmt(item.forecast)}` : text10.noForecast;
+        meter.querySelector("[data-monitor-forecast]").classList.toggle(
+          "monitor-forecast-warning",
+          Boolean(valid && safeInt(item.forecast) && item.forecast >= limit)
+        );
+        meter.querySelector("[data-monitor-asof]").textContent = valid && Number.isFinite(item.asOf) ? `${text10.dataAt}: ${date(item.asOf)}` : "";
+        meter.querySelector("svg").setAttribute(
+          "aria-label",
+          `${text10[name]}: ${valid ? fmt(used) : text10.unknown}; ${text10.reference}: ${fmt(limit)}`
+        );
+      }
+      chart(quota);
+      for (const name of ["pwa", "telegram", "email"]) {
+        const row = root2.querySelector('[data-monitor-channel="' + name + '"]');
+        const channel = snapshot.notifier?.data?.channels?.[name];
+        row.querySelector("[data-monitor-config]").textContent = typeof channel?.configured === "boolean" ? text10[channel.configured ? "configured" : "unconfigured"] : text10.unknown;
+        row.querySelector("[data-monitor-pending]").textContent = safeInt(channel?.pending) ? fmt(channel.pending) + (channel.more ? "+" : "") : "—";
+      }
+      const credit = details2?.credits;
+      const summary = find2("credit");
+      summary.textContent = credit ? `${text10.queue}: ${fmt(credit.queued)} · ${text10.attempts}: ${fmt(credit.attempts)} · ${text10.retry}: ${credit.retryAt ? date(credit.retryAt) : text10.noRetry}` : details2 ? text10.detailUnavailable : text10.noDetails;
+      const list = find2("audit");
+      list.replaceChildren();
+      if (Array.isArray(details2?.actions)) {
+        for (const row of details2.actions.slice(0, 10)) {
+          if (!/^[a-z-]{1,60}$/.test(row.action) || !Number.isFinite(row.at)) continue;
+          const li = make("li");
+          li.append(make("time", date(row.at)), make("span", row.action));
+          list.append(li);
+        }
+        if (!list.children.length) list.append(make("li", text10.noAudit));
+      } else list.append(make("li", details2 ? text10.detailUnavailable : text10.noDetails));
+    }
+    async function load() {
+      if (!active || waiting) return;
+      controller?.abort();
+      detailController?.abort();
+      detailsWaiting = false;
+      details2 = null;
+      const aborted = new AbortController();
+      controller = aborted;
+      const id = ++epoch;
+      waiting = true;
+      started = true;
+      snapshot = {};
+      last = null;
+      render();
+      const current = () => active && id === epoch && !aborted.signal.aborted;
+      const run = async (name, task) => {
+        try {
+          const result = await task();
+          if (current()) snapshot[name] = result;
+        } catch {
+          if (current()) snapshot[name] = { state: "failed" };
+        } finally {
+          if (current()) render();
+        }
+      };
+      const booking = async (path, auth = true) => {
+        const result = await request(path, { auth, signal: aborted.signal });
+        const state = serviceState(result.status, result.data);
+        const valid = path === "/version" ? result.data?.service === "denis-aviation-booking" && validVersion(result.data.version) : path === "/admin/health" ? result.data?.datastore === "ok" : Boolean(result.data?.metrics);
+        return {
+          data: result.data,
+          http: result.status,
+          state: state === "ready" && !valid ? "unknown" : state
+        };
+      };
+      await Promise.all([
+        run("version", () => booking("/version", false)),
+        run("health", () => booking("/admin/health")),
+        run("quota", () => booking("/admin/monitoring/quota")),
+        run("notifier", async () => {
+          const result = await request("/admin/monitoring/health", {
+            base: NOTIFIER,
+            signal: aborted.signal
+          });
+          const state = serviceState(result.status, result.data);
+          return {
+            data: result.data,
+            http: result.status,
+            state: state === "ready" && (result.data?.service !== "denis-aviation-notifier" || !result.data?.channels) ? "unknown" : state
+          };
+        }),
+        run("feed", async () => {
+          const response = await fetcher(FEED, {
+            cache: "no-store",
+            signal: AbortSignal.any([aborted.signal, AbortSignal.timeout(8e3)])
+          });
+          if (!response.ok) return { state: "failed" };
+          return feedStatus(await response.json(), now2());
+        })
+      ]);
+      if (current()) {
+        waiting = false;
+        last = now2();
+        render();
+      }
+    }
+    refresh2.addEventListener("click", load);
+    detail.addEventListener("click", async () => {
+      if (!active || waiting || detailsWaiting || snapshot.health?.state !== "ready" || last === null || now2() - last > 3e5)
+        return;
+      const id = epoch;
+      detailController = new AbortController();
+      const signal = detailController.signal;
+      detailsWaiting = true;
+      render();
+      try {
+        const result = await request("/admin/monitoring/details", { signal });
+        if (active && id === epoch && !signal.aborted)
+          details2 = result.status === 200 ? result.data : {};
+      } catch {
+        if (active && id === epoch && !signal.aborted) details2 = {};
+      } finally {
+        if (active && id === epoch && !signal.aborted) {
+          detailsWaiting = false;
+          render();
+        }
+      }
+    });
+    return {
+      show() {
+        active = true;
+        if (!started) load();
+        else render();
+      },
+      hide() {
+        active = false;
+        clearTimeout(staleTimer);
+        controller?.abort();
+        detailController?.abort();
+        if (waiting) started = false;
+        waiting = detailsWaiting = false;
+        epoch++;
+      },
+      reset() {
+        active = false;
+        clearTimeout(staleTimer);
+        controller?.abort();
+        detailController?.abort();
+        waiting = detailsWaiting = started = false;
+        epoch++;
+        snapshot = {};
+        details2 = null;
+        last = null;
+        render();
+      },
+      render
+    };
+  }
+
   // src/admin/panel.js
   var text5 = {
     ru: {
@@ -6609,6 +7009,8 @@
     const summary = tools2.querySelector("[data-panel-summary]");
     const counts = {};
     let current = "";
+    let selected = () => {
+    };
     let flights = null;
     let requests = null;
     const linkOf = (name) => links.find((link) => link.dataset.section === name);
@@ -6630,6 +7032,7 @@
       for (const chip of chips)
         chip.setAttribute("aria-pressed", String(chip.dataset.openGroup === group));
       choices(group);
+      selected(name);
       if (scroll && tools2.getBoundingClientRect().top < 0) tools2.scrollIntoView({ block: "start" });
     }
     function choices(name) {
@@ -6711,6 +7114,9 @@
     return {
       go,
       render,
+      onSelect(listener) {
+        selected = listener;
+      },
       // `null` for the owner, otherwise the rights of a member of the staff.
       allow(rights2) {
         for (const link of links)
@@ -7219,12 +7625,12 @@
         });
         field.value = link;
         field.addEventListener("focus", () => field.select());
-        const copy2 = h(
+        const copy3 = h(
           "button",
           { type: "button", class: "button primary", "data-staff-copy": true },
           say2("Скопировать ссылку", "Copy the link", "Copia il link")
         );
-        copy2.addEventListener("click", async () => {
+        copy3.addEventListener("click", async () => {
           await navigator.clipboard.writeText(link).then(
             () => note2("copied"),
             () => field.focus()
@@ -7253,7 +7659,7 @@
             )
           ),
           field,
-          h("div", { class: "admin-buttons" }, copy2, again)
+          h("div", { class: "admin-buttons" }, copy3, again)
         ];
       }
       const name = h("input", {
@@ -9087,6 +9493,44 @@
   var manualSm = false;
   var adjustment = walletAdjustment(find("wallet-dialog"), api, language);
   var generation = 0;
+  var adminReady = false;
+  var standardLoaded = false;
+  var monitoringActive = false;
+  var monitoring = createMonitoring(root.querySelector("#admin-monitoring"), {
+    language,
+    async request(path, { auth = true, base = endpoint, signal }) {
+      const member = owner;
+      if (!member || rights || !isOwner(member)) throw new Error("denied");
+      const headers = auth ? { authorization: "Bearer " + await member.getIdToken() } : {};
+      signal.throwIfAborted();
+      if (member !== owner || rights) throw new Error("denied");
+      const response = await fetch(base + path, {
+        headers,
+        cache: "no-store",
+        signal: AbortSignal.any([signal, AbortSignal.timeout(2e4)])
+      });
+      const data = await response.json().catch(() => ({}));
+      return { status: response.status, data };
+    }
+  });
+  panel.onSelect(selectPanel);
+  function selectPanel(name) {
+    if (!owner || !adminReady) return;
+    if (name === "monitoring" && !rights) {
+      if (!monitoringActive) {
+        monitoringActive = true;
+        gates?.(null);
+        monitoring.show();
+      }
+      return;
+    }
+    if (monitoringActive) {
+      monitoringActive = false;
+      monitoring.hide();
+      if (standardLoaded && !rights) gates?.(owner);
+    }
+    if (!standardLoaded) loadStandard(generation);
+  }
   var isOwner = (user) => user.email === "deniska7best@gmail.com" && user.emailVerified && user.providerData.some((item) => item.providerId === "google.com");
   async function api(path, payload) {
     const response = await fetch(endpoint + path, {
@@ -9325,6 +9769,8 @@
   function deny() {
     generation += 1;
     owner = null;
+    adminReady = standardLoaded = monitoringActive = false;
+    monitoring.reset();
     manualSm = false;
     adjustment.reset();
     aboard.wait();
@@ -9339,6 +9785,8 @@
     const id = ++generation;
     account = user;
     owner = rights = null;
+    adminReady = standardLoaded = monitoringActive = false;
+    monitoring.reset();
     manualSm = false;
     adjustment.reset();
     aboard.wait();
@@ -9377,7 +9825,6 @@
     for (const node2 of root.querySelectorAll("[data-owner-requests]")) node2.hidden = Boolean(rights);
     tools.hidden = false;
     root.dataset.open = "";
-    if (!rights) gates?.(user);
     schedule.wait();
     fleet.wait();
     flightLog.wait();
@@ -9387,6 +9834,12 @@
     vote.wait();
     briefing.close();
     checklist.wait();
+    adminReady = true;
+    selectPanel(tools.dataset.shown);
+  }
+  function loadStandard(id) {
+    standardLoaded = true;
+    if (!rights) gates?.(owner);
     if (may("passengers")) loadAboard(id);
     if (may("schedule")) loadSchedule(id);
     if (may("schedule") || may("fleet")) loadFleet(id);
@@ -9447,7 +9900,7 @@
     sdk.onAuthStateChanged(auth, open);
   }
   var refresh = () => {
-    if (!owner || document.hidden) return;
+    if (!owner || document.hidden || !adminReady || monitoringActive || !standardLoaded) return;
     gates?.refresh();
     if (may("passengers")) loadAboard(generation);
     if (may("checklist")) checklist.refresh();
@@ -9474,6 +9927,7 @@
     briefing.render();
     renderClub();
     adjustment.render();
+    monitoring.render();
   }).observe(document.documentElement, { attributes: true, attributeFilter: ["lang"] });
   window.addEventListener("hashchange", () => {
     if (location.hash.startsWith("#invite=")) location.reload();

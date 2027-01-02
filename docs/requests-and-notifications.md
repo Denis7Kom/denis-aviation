@@ -346,3 +346,7 @@ cursor are not proved absent by a quiet scan. A future complete delivery mode ne
 an approved strict cutover, a settled watermark/overlap and reconciliation strategy,
 late-subscriber bootstrap, shared delivery deduplication and retention. No replay to
 the real queues, cleanup, cutover or notification behaviour change is included.
+
+## Owner monitoring (#700)
+
+The notifier exposes an on-demand owner-only GET `/admin/monitoring/health`, authenticated with the verified Google owner identity. It makes no Firestore calls, writes, sends, or schema initialization. Each of the three existing D1 delivery queues is counted with a limit of 101 rows (100+ indicates more); missing table/binding is not zero. Transport configuration flags are not evidence of delivery. The admin monitoring page links existing Worker logs for delivery/refund errors rather than fabricating counts; the existing scheduled scans and channel semantics are unchanged.

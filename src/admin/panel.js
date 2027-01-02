@@ -74,6 +74,7 @@ export function createPanel(tools) {
   const summary = tools.querySelector('[data-panel-summary]');
   const counts = {};
   let current = '';
+  let selected = () => {};
   let flights = null;
   let requests = null;
 
@@ -98,6 +99,7 @@ export function createPanel(tools) {
     for (const chip of chips)
       chip.setAttribute('aria-pressed', String(chip.dataset.openGroup === group));
     choices(group);
+    selected(name);
     if (scroll && tools.getBoundingClientRect().top < 0) tools.scrollIntoView({ block: 'start' });
   }
 
@@ -192,6 +194,9 @@ export function createPanel(tools) {
   return {
     go,
     render,
+    onSelect(listener) {
+      selected = listener;
+    },
     // `null` for the owner, otherwise the rights of a member of the staff.
     allow(rights) {
       for (const link of links)

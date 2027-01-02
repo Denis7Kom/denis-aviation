@@ -101,6 +101,8 @@ const readRoutes = new Set([
   '/admin/fleet',
   '/admin/flight-data',
   '/admin/health',
+  '/admin/monitoring/details',
+  '/admin/monitoring/quota',
   '/admin/log',
   '/admin/manifest',
   '/admin/passengers',

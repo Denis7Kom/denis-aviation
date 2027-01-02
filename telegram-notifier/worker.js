@@ -1,3 +1,4 @@
+import { handleMonitoringHealth } from './monitoring.js';
 import { handleBrowserPush, runBrowserPush } from './browser-push.js';
 import { emailReady, handleEmailChannel, sendPendingEmail } from './email.js';
 import { handleForget } from './forget.js';
@@ -261,6 +262,7 @@ export async function run(env, fetcher = fetch) {
 export default {
   async fetch(request, env) {
     return (
+      (await handleMonitoringHealth(request, env)) ??
       (await handleTelegramLink(request, env)) ??
       (await handleTelegramUpdate(request, env)) ??
       (await handleEmailChannel(request, env)) ??

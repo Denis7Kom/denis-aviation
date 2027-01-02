@@ -158,6 +158,17 @@ export function firestore({
       } while (pageToken);
       return documents;
     },
+    async recentAdminAudit() {
+      const rows = await request(':runQuery', {
+        structuredQuery: {
+          from: [{ collectionId: 'adminLog' }],
+          select: { fields: [{ fieldPath: 'action' }, { fieldPath: 'at' }] },
+          orderBy: [{ field: { fieldPath: 'at' }, direction: 'DESCENDING' }],
+          limit: 10,
+        },
+      });
+      return rows.flatMap(({ document }) => (document ? [decode(document.fields)] : []));
+    },
     async rankedDocuments(field, prefix, limit) {
       const fieldRef = { fieldPath: field };
       const rows = await request(':runQuery', {
