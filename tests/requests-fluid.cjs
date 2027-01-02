@@ -132,6 +132,13 @@ async function main() {
   f.frame();
   assert.equal(f.stats.steps, 1);
   assert.equal(f.surfaces[0].hidden, false);
+  assert.equal(f.engines[0], fluidQuality[1], 'startup uses medium instead of maximum tier');
+  for (let i = 0; i < 60; i++) {
+    f.move(200 + i, 160);
+    f.frame();
+  }
+  assert.equal(f.stats.steps, 31, '60Hz RAF produces 30Hz solver steps without downgrading');
+  assert.equal(f.stats.attempts, 1);
   for (let i = 0; i < 280; i++) f.frame();
   assert.equal(f.frames.size, 0, 'idle stops RAF');
   assert.equal(f.stats.clears, 1);
@@ -173,15 +180,47 @@ async function main() {
   assert.equal(f.stats.disposals, 5);
   f.close();
   assert.equal(f.frames.size, 0);
-  const weak = fixture();
-  for (let level = 2; level >= 0; level--) {
-    weak.wake();
-    assert.equal(weak.engines.at(-1), fluidQuality[level]);
-    for (let i = 0; i < 31; i++) weak.frame(45);
-    assert.equal(weak.frames.size, 0);
+  for (const ms of [8.33, 16.67, 33.33, 40]) {
+    const cadence = fixture();
+    cadence.wake();
+    for (let i = 0; i < Math.ceil(2000 / ms); i++) {
+      cadence.move(150 + i, 100);
+      cadence.frame(ms);
+    }
+    assert(
+      cadence.stats.steps >= 48 && cadence.stats.steps <= 62,
+      `${ms}ms cadence: ${cadence.stats.steps}`,
+    );
+    assert.equal(cadence.stats.attempts, 1, 'normal capped cadence is not slow');
+    cadence.close();
   }
+  const delayed = fixture();
+  delayed.wake();
+  delayed.frame();
+  delayed.move(130, 120);
+  delayed.frame(300);
+  for (let i = 0; i < 80; i++) {
+    delayed.move(200 + i, 150);
+    delayed.frame();
+  }
+  assert.equal(delayed.stats.attempts, 1, 'one delayed frame is not sustained slowdown');
+  assert.equal(delayed.stats.disposals, 0);
+  delayed.close();
+  const weak = fixture();
   weak.wake();
-  assert.equal(weak.stats.attempts, 3, 'lowest tier also slow: disable for visit');
+  assert.equal(weak.engines.at(-1), fluidQuality[1]);
+  for (let i = 0; i < 7; i++) weak.frame(67);
+  assert.equal(weak.frames.size, 1, 'do not downgrade before eight measured steps');
+  weak.frame(67);
+  assert.equal(weak.frames.size, 0, 'consistently slow medium tier downgrades early');
+  weak.wake();
+  assert.equal(weak.engines.at(-1), fluidQuality[0]);
+  for (let i = 0; i < 29; i++) weak.frame(67);
+  assert.equal(weak.frames.size, 1, 'lowest tier retains the original full sample window');
+  weak.frame(67);
+  assert.equal(weak.frames.size, 0);
+  weak.wake();
+  assert.equal(weak.stats.attempts, 2, 'lowest tier also slow: disable for visit');
   weak.close();
   const bad = fixture({ unavailable: true });
   bad.wake();

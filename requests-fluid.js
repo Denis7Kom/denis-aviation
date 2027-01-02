@@ -300,6 +300,9 @@ vec4 sampleField(sampler2D source, vec2 pos) {
   var desktopQuery = "(min-width: 951px) and (hover: hover) and (pointer: fine)";
   var accessibilityQuery = "(prefers-reduced-motion: reduce), (prefers-contrast: more), (forced-colors: active)";
   var idleMs = 4600;
+  var frameIntervalMs = 1e3 / 30;
+  var frameToleranceMs = 1.5;
+  var slowRenderMs = frameIntervalMs * 1.5;
   function mountRequestsFluid(makeFluid = createFluid) {
     if (document.body.dataset.page !== "requests") return;
     const desktop = matchMedia(desktopQuery);
@@ -311,7 +314,7 @@ vec4 sampleField(sampler2D source, vec2 pos) {
     let raf = null;
     let failed = false;
     let suspended = false;
-    let quality = 2;
+    let quality = 1;
     let previous = null;
     let lastInput = 0, lastFrame = 0, slow = 0, measured = 0;
     let hue = 0;
@@ -365,18 +368,23 @@ vec4 sampleField(sampler2D source, vec2 pos) {
         return;
       }
       if (!fluid || !canvas) return;
-      const elapsed = lastFrame ? now - lastFrame : 16.7;
-      lastFrame = now;
       if (now - lastInput >= idleMs) {
         fluid.clear();
         canvas.hidden = true;
         stopFrame();
         return;
       }
+      const elapsed = lastFrame ? now - lastFrame : frameIntervalMs;
+      if (elapsed < frameIntervalMs - frameToleranceMs) {
+        raf = requestAnimationFrame(render);
+        return;
+      }
+      lastFrame = now;
       measured++;
-      if (elapsed > 30) slow++;
-      if (measured >= 30) {
-        if (slow > measured * 0.45) {
+      if (elapsed > slowRenderMs) slow++;
+      const earlyDowngrade = quality > 0 && measured >= 8 && slow >= measured * 0.75;
+      if (earlyDowngrade || measured >= 30) {
+        if (earlyDowngrade || slow > measured * 0.45) {
           dispose();
           if (quality > 0) quality--;
           else failed = true;

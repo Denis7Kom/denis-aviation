@@ -4,6 +4,11 @@ const desktopQuery = '(min-width: 951px) and (hover: hover) and (pointer: fine)'
 const accessibilityQuery =
   '(prefers-reduced-motion: reduce), (prefers-contrast: more), (forced-colors: active)';
 const idleMs = 4600;
+// A decorative background does not need to compete with the interface at display refresh rate.
+// A small tolerance permits 30 Hz on 60/120 Hz displays despite RAF timestamp jitter.
+const frameIntervalMs = 1000 / 30;
+const frameToleranceMs = 1.5;
+const slowRenderMs = frameIntervalMs * 1.5;
 
 // Decorative enhancement only: no form, navigation, auth, or storage changes.
 export function mountRequestsFluid(makeFluid = createFluid) {
@@ -17,7 +22,9 @@ export function mountRequestsFluid(makeFluid = createFluid) {
   let raf: number | null = null;
   let failed = false;
   let suspended = false;
-  let quality = 2;
+  // Do not allocate the most expensive tier during initial page load. Degrade rather
+  // than raise the decorative GPU budget if the measured cadence cannot keep up.
+  let quality = 1;
   let previous: { x: number; y: number } | null = null;
   let lastInput = 0,
     lastFrame = 0,
@@ -84,19 +91,27 @@ export function mountRequestsFluid(makeFluid = createFluid) {
       return;
     }
     if (!fluid || !canvas) return;
-    const elapsed = lastFrame ? now - lastFrame : 16.7;
-    lastFrame = now;
     if (now - lastInput >= idleMs) {
       fluid.clear();
       canvas.hidden = true;
       stopFrame();
       return;
     }
-    // A single long task is not a slow GPU. Lower quality after sustained slow frames.
+    const elapsed = lastFrame ? now - lastFrame : frameIntervalMs;
+    if (elapsed < frameIntervalMs - frameToleranceMs) {
+      raf = requestAnimationFrame(render);
+      return;
+    }
+    lastFrame = now;
+    // Measure actual solver steps, not skipped RAF callbacks. A normal capped 30 Hz
+    // cadence and the next refresh after it aren't evidence of a slow GPU.
     measured++;
-    if (elapsed > 30) slow++;
-    if (measured >= 30) {
-      if (slow > measured * 0.45) {
+    if (elapsed > slowRenderMs) slow++;
+    // If medium is consistently far behind, reduce it early so the decorative
+    // effect doesn't itself drive the shared page to light mode during startup.
+    const earlyDowngrade = quality > 0 && measured >= 8 && slow >= measured * 0.75;
+    if (earlyDowngrade || measured >= 30) {
+      if (earlyDowngrade || slow > measured * 0.45) {
         dispose();
         if (quality > 0) quality--;
         else failed = true;
