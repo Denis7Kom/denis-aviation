@@ -1031,3 +1031,7 @@ lease contention / stale CAS, release failure, missing/invalid epoch, failed que
 schema or authorization, logger failure, and default-off absence of shadow work/logs.
 Count prepared SQL statements and ensure the legacy metrics schema stays unchanged.
 No user data, event IDs, raw timestamps or error text should appear.
+
+### Private cabin occupancy shadow (#706)
+
+Additional coverage of TCS-BOOK-12/18, TCS-PRE-04/08/09/10 and TCS-OWNED-04 (DA-FR-164/178/192/193/194/199/335): verify disabled shadow is unchanged; old bound flight awaits explicit owner-only reconciliation; concurrent same-seat purchase and replay, failed commit, seat exchange/refund, individual and whole-flight cancellation, automatic cancellation, small and multi-batch replacement and cancellation, and erasure invalidate or update the projection atomically. Inspect only the exact active-generation seat IDs and metadata; reject a malformed projection rather than treating it as empty. A deleted frozen projection cannot revive at final settlement. Verify guest, passenger, owner and staff client access is denied to the private document. Automated by `tests/cabin-occupancy-shadow.cjs`, `tests/skyclub-booking.cjs` and the pinned Firestore emulator in `tests/firestore-security/booking-transactions.mjs` and `rules.test.mjs`. Public availability behavior and polling are unchanged until the later cutover.

@@ -243,12 +243,18 @@ export function firestore({
             return found(result, paths);
           },
           // All documents of a collection, read by a query: it takes the transaction in its body.
-          async list(path) {
+          async list(path, { limit, fields: selected } = {}) {
             const parts = path.split('/');
             const collectionId = parts.pop();
             const parent = parts.length ? '/' + parts.join('/') : '';
             const rows = await request(parent + ':runQuery', {
-              structuredQuery: { from: [{ collectionId }] },
+              structuredQuery: {
+                from: [{ collectionId }],
+                ...(limit ? { limit } : {}),
+                ...(selected?.length
+                  ? { select: { fields: selected.map((fieldPath) => ({ fieldPath })) } }
+                  : {}),
+              },
               transaction,
             });
             return rows
@@ -330,7 +336,7 @@ export function firestore({
       );
       if (writes.length) await request(':commit', { writes });
     },
-    async removePassenger(uid) {
+    async removePassenger(uid, { cabinOccupancy = false } = {}) {
       const owner = 'reservationUsers/' + uid;
       const marker = name + '/' + owner;
       const leaseDuration = 60_000;
@@ -388,7 +394,8 @@ export function firestore({
         'votes',
       ]) {
         for (let batch = 0; batch < 20; batch++) {
-          const result = await request('/' + owner + '/' + collection + '?pageSize=100');
+          const size = cabinOccupancy && collection === 'tickets' ? 80 : 100;
+          const result = await request('/' + owner + '/' + collection + '?pageSize=' + size);
           const documents = result?.documents ?? [];
           if (!documents.length) break;
           const writes = documents.map((document) => ({ delete: document.name }));
@@ -442,6 +449,24 @@ export function firestore({
                       };
                 }),
             );
+          }
+          // Removal uses raw guarded commits, not the transaction helper. Deleting the
+          // corresponding projection atomically is safe even if a backfill raced with erasure.
+          // Keep batch under 500 writes (80*5 + lease guard).
+          if (cabinOccupancy && collection === 'tickets') {
+            const ids = new Set(
+              documents
+                .map((document) => decode(document.fields))
+                .filter(
+                  (ticket) =>
+                    ticket.seat &&
+                    ticket.status !== 'cancelled' &&
+                    /^[a-f0-9-]{36}$/.test(ticket.id) &&
+                    coming.has(ticket.id),
+                )
+                .map((ticket) => ticket.id),
+            );
+            writes.push(...[...ids].map((id) => ({ delete: name + '/cabinOccupancy/' + id })));
           }
           await commitRemoval(writes);
           if (batch === 19) throw new FirestoreError(503, 'REMOVAL_PENDING');

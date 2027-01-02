@@ -3,10 +3,13 @@ const { bookingWorld } = require('./helpers/booking-world.cjs');
 
 (async () => {
   const { settleSkyMiles } = await import('../booking-service/skyclub-booking.js');
+  const { occupancyPath, withCabinOccupancy } =
+    await import('../booking-service/cabin-occupancy.js');
   const { walletPath } = await import('../booking-service/skyclub-wallet.js');
   const world = await bookingWorld();
   const w = world();
   Object.assign(w.env, {
+    CABIN_OCCUPANCY_SHADOW: 'true',
     SKYCLUB_V2_ACCRUAL: 'true',
     SKYCLUB_V2_SETTLEMENT: 'true',
     SKYCLUB_V2_REDEMPTION: 'true',
@@ -53,6 +56,7 @@ const { bookingWorld } = require('./helpers/booking-world.cjs');
     ),
   );
   assert.deepEqual(sales.map(({ status }) => status).sort(), [200, 409]);
+  assert.deepEqual((await w.store.get(occupancyPath(flight.id))).occupied, ['8B']);
   const buyer = sales[0].status === 200 ? 'alice' : 'bob';
   const other = buyer === 'alice' ? 'bob' : 'alice';
   const ticket = sales.find(({ status }) => status === 200).data;
@@ -79,6 +83,7 @@ const { bookingWorld } = require('./helpers/booking-world.cjs');
   };
   assert.equal((await w.call('/account/ticket/seat', buyer, upgrade)).status, 200);
   assert.equal((await w.call('/account/ticket/seat', buyer, upgrade)).status, 200);
+  assert.deepEqual((await w.store.get(occupancyPath(flight.id))).occupied, ['2A']);
   assert.equal((await w.store.get(walletPath(buyer))).reservedSm, quoteUpgrade.data.sm);
   assert.equal(await w.store.get('reservationFlights/' + flight.id + '/seats/8B'), null);
   assert.equal(
@@ -87,6 +92,7 @@ const { bookingWorld } = require('./helpers/booking-world.cjs');
   );
   assert.equal((await w.store.get(walletPath(buyer))).reservedSm, 0);
 
+  assert.deepEqual((await w.store.get(occupancyPath(flight.id))).occupied, []);
   const paid = await book(buyer, flight.id, '8B');
   const cost = paid.skyclubPrice.sm;
   const livePath = 'liveFlight/current';
@@ -185,7 +191,7 @@ const { bookingWorld } = require('./helpers/booking-world.cjs');
   const { settleCabinChanges } = await import('../booking-service/prebooking.js');
   const seats = resolveCabinLayout('A321')
     .sections.flatMap(({ rows }) => rows.flatMap(({ blocks }) => blocks.flat()))
-    .slice(0, 40);
+    .slice(0, 50);
   for (const [index, seat] of seats.entries()) {
     const uid = 'cabin-passenger-' + index;
     large.rows.set(walletPath(uid), { sm: 900, reservedSm: 0, xp: 1000, legacyDurationMs: 0 });
@@ -198,20 +204,28 @@ const { bookingWorld } = require('./helpers/booking-world.cjs');
     assert.equal(booking.status, 200);
   }
   assert.equal(
-    (await large.admin('save', { ...loaded, aircraft: 'B738', confirmed: 40 })).status,
+    (await large.admin('save', { ...loaded, aircraft: 'B738', confirmed: 50 })).status,
     200,
   );
   assert.equal((await large.call('/availability?flight=' + loaded.id)).data.error, 'cabinChanging');
-  await settleCabinChanges(large.store, large.now, 3);
+  const shadowLarge = withCabinOccupancy(large.store, true);
+  assert.equal((await large.store.get(occupancyPath(loaded.id))).ready, false);
+  await settleCabinChanges(shadowLarge, large.now, 3);
+  assert.equal((await large.store.get(occupancyPath(loaded.id))).ready, false);
+  assert.equal((await large.store.get(occupancyPath(loaded.id))).occupied.length, 3);
   assert.equal((await large.store.get('skyclubCabinChanges/' + loaded.id)).offset, 3);
-  for (let i = 0; i < 4; i++) await settleCabinChanges(large.store, large.now, 12);
+  for (let i = 0; i < 4; i++) await settleCabinChanges(shadowLarge, large.now, 12);
   assert.equal(await large.store.get('skyclubCabinChanges/' + loaded.id), null);
   const plane = await large.store.get('reservationFlights/' + loaded.id);
   const finalSeats = await large.store.listDocuments(
     'reservationFlights/' + loaded.id + '/seats-' + plane.seatGeneration,
   );
-  assert.equal(finalSeats.length, 40);
-  assert.equal(new Set(finalSeats.map(({ uid }) => uid)).size, 40);
+  assert.equal(finalSeats.length, 50);
+  const projection = await large.store.get(occupancyPath(loaded.id));
+  assert.equal(projection.ready, true);
+  assert.equal(projection.generation, plane.seatGeneration);
+  assert.deepEqual(projection.occupied, finalSeats.map(({ id }) => id).sort());
+  assert.equal(new Set(finalSeats.map(({ uid }) => uid)).size, 50);
   const [changed] = await large.valid('cabin-passenger-0');
   assert.equal(changed.aircraft, 'B738');
   assert.equal(changed.seatGeneration, plane.seatGeneration);
@@ -229,6 +243,28 @@ const { bookingWorld } = require('./helpers/booking-world.cjs');
       'reservationFlights/' + loaded.id + '/seats-' + plane.seatGeneration + '/' + changed.seat,
     ),
     null,
+  );
+
+  assert.equal(
+    (await large.admin('end', { id: loaded.id, status: 'cancelled', confirmed: 49 })).status,
+    200,
+  );
+  assert.equal((await large.store.get(occupancyPath(loaded.id))).ready, false);
+  const { memoryStore } = require('./helpers/memory-store.cjs');
+  const erased = memoryStore(Object.fromEntries(large.rows));
+  erased.rows.delete(occupancyPath(loaded.id)); // guarded account removal invalidates the frozen projection
+  for (let i = 0; i < 5; i++) {
+    await settleCabinChanges(shadowLarge, large.now, 12);
+    await settleCabinChanges(withCabinOccupancy(erased, true), large.now, 12);
+  }
+  assert.equal(await large.store.get('skyclubCabinChanges/' + loaded.id), null);
+  assert.equal((await large.store.get(occupancyPath(loaded.id))).ready, true);
+  assert.deepEqual((await large.store.get(occupancyPath(loaded.id))).occupied, []);
+  assert.equal(await erased.get('skyclubCabinChanges/' + loaded.id), null);
+  assert.equal(
+    await erased.get(occupancyPath(loaded.id)),
+    null,
+    'frozen projection invalidated by erasure cannot revive',
   );
   // A flight sold before the catalog update still sees the exact old seat and class.
   const transition = world();

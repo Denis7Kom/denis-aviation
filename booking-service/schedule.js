@@ -1,3 +1,4 @@
+import { occupancyForget } from './cabin-occupancy.js';
 import { flownEvidence, holdChanges } from './skyclub-booking.js';
 import coordinates from './airport-coordinates.json' with { type: 'json' };
 import { resolveCabinLayout } from '../src/data/cabin-layouts.js';
@@ -454,6 +455,7 @@ export async function removeFlight(store, owner, input, now) {
     return {
       writes: [
         ...archive,
+        ...(await occupancyForget(tx, flight.id)),
         ...(plan ? [tx.delete(briefingPath(flight.id))] : []),
         ...(live ? await offSale(tx, live, now) : []),
       ],
@@ -491,8 +493,9 @@ export async function cancelTicket(store, owner, input, now, passenger = false) 
     const sale = booking && !booking.cancelled && (await readSale(tx, booking, reference));
     if (!sale || (passenger && sale.uid !== owner)) refuse('noTicket');
     const flights = listed(schedule);
+    let bound;
     if (sale.ticket.skyclubPrice) {
-      const [bound] = await tx.get('reservationFlights/' + sale.ticket.id);
+      [bound] = await tx.get('reservationFlights/' + sale.ticket.id);
       if (bound?.replacing) refuse('closed');
       const planned = flights.find(({ id }) => id === sale.ticket.id);
       const flown =
@@ -511,11 +514,18 @@ export async function cancelTicket(store, owner, input, now, passenger = false) 
       )
         refuse('closed');
     } else if (passenger || !beforeDeparture(sale.ticket.id, live, flights)) refuse('closed');
+    if (tx.cabinOccupancy && !sale.ticket.skyclubPrice)
+      [bound] = await tx.get('reservationFlights/' + sale.ticket.id);
     const ticket = currentTicket(sale.ticket, live, flights);
     return {
       result: { reference },
       writes: [
-        ...(await cancelSale(tx, { ...sale, ticket }, now, passenger ? 'passenger' : 'admin')),
+        ...(await cancelSale(
+          tx,
+          { ...sale, ticket, bound },
+          now,
+          passenger ? 'passenger' : 'admin',
+        )),
         tx.create('adminLog/' + crypto.randomUUID(), {
           action: 'ticket-cancel',
           target: reference,

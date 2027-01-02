@@ -1,3 +1,9 @@
+import {
+  backfillOccupancy,
+  occupancyDelta,
+  occupancyEnabled,
+  withCabinOccupancy,
+} from './cabin-occupancy.js';
 import { monitoringDetails, quotaMonitoring } from './monitoring.js';
 import { adjustWallet, readAdjustmentWallet } from './wallet-adjustment.js';
 import { claimDailySpin } from './daily-spin.js';
@@ -453,6 +459,7 @@ async function reserve(store, uid, input, now, filedMinutes, redemption, legacyC
       : [];
     const writes = [
       ...mileage,
+      ...(await occupancyDelta(tx, itinerary.id, bound ?? itinerary, [seat.id], [], !bound)),
       tx.create(userPath + '/tickets/' + reference, ticket),
       tx.create(operationPath, { hash, reference }),
       tx.create(accountLock, { reference }),
@@ -573,6 +580,7 @@ async function changeSkyClubSeat(store, uid, input, now, redemption) {
       result: next,
       writes: [
         ...payment,
+        ...(await occupancyDelta(tx, ticket.id, bound, [seat.id], [ticket.seat])),
         tx.delete(oldSeat),
         tx.create(newSeat, { ...holder, seat: seat.id }),
         tx.update(path, next),
@@ -638,7 +646,8 @@ export function bookingApi({
     }
     const { pathname, searchParams } = new URL(request.url);
     const meter = createReadMeter('api', pathname, request.method);
-    const connectStore = () => connect(env, meter.record);
+    const shadow = occupancyEnabled(env);
+    const connectStore = async () => withCabinOccupancy(await connect(env, meter.record), shadow);
     const wanted = searchParams.get('flight') ?? '';
     const skyclub = env.SKYCLUB_V2_ACCRUAL === 'true';
     const redemption = redemptionEnabled(env);
@@ -813,6 +822,7 @@ export function bookingApi({
           '/account/ticket/seat',
           '/admin/review',
           '/admin/skyclub-wallet',
+          '/admin/cabin-occupancy/backfill',
           '/admin/ticket/cancel',
           '/admin/fleet',
           '/admin/briefing',
@@ -879,6 +889,35 @@ export function bookingApi({
           const diagnostic = reportFailure('health', error);
           return response({ ...bookingBuild, datastore: 'unavailable', diagnostic }, 503);
         }
+      }
+      if (pathname === '/admin/cabin-occupancy/backfill') {
+        if (!owner) throw new BookingError('denied', 403);
+        if (!shadow) throw new BookingError('closed');
+        const input = await body(request);
+        if (typeof input?.flight !== 'string') throw new BookingError('invalid', 400);
+        const id = flightId(input.flight);
+        const store = await connectStore();
+        const result = await store.transaction(async (tx) => {
+          const [bound, live, schedule] = await tx.get(
+            'reservationFlights/' + id,
+            currentPath,
+            SCHEDULE_PATH,
+          );
+          const flights = listed(schedule);
+          const planned = flights.find((flight) => flight.id === id);
+          if (!bound || bound.replacing || (await releasedFlight(tx, planned)))
+            return { result: { ready: false }, writes: [] };
+          const sale = await offer(id, live, flights, now(), filedMinutes);
+          bindSale(sale, bound, legacyCabins);
+          if (sale.itinerary.id !== id || !sale.open(sale.of, now()))
+            throw new BookingError('closed');
+          const seats = await tx.list(seatCollection(id, bound.seatGeneration), {
+            limit: 1001,
+            fields: ['__name__'],
+          });
+          return backfillOccupancy(tx, id, bound, seats);
+        });
+        return response(result);
       }
       if (pathname === '/admin/monitoring/quota') {
         if (!owner) throw new BookingError('denied', 403);
@@ -1188,7 +1227,7 @@ export function bookingApi({
       if (pathname === '/data-removal') {
         const input = await body(request);
         if (input.confirm !== true) throw new BookingError('invalid', 400);
-        await store.removePassenger(uid);
+        await store.removePassenger(uid, { cabinOccupancy: shadow });
         board = null;
         rankingCandidates = null;
         await forgetMember(store, uid, now());
@@ -1363,7 +1402,9 @@ export default {
         }
       } else {
         await runBookingMinute(
-          readTogether(connected, MINUTE_PATHS, { retainReadOnly: true }),
+          readTogether(withCabinOccupancy(connected, occupancyEnabled(env)), MINUTE_PATHS, {
+            retainReadOnly: true,
+          }),
           Date.now(),
           {
             readMeter: meter,
