@@ -28,7 +28,12 @@ const { memoryStore } = require('./helpers/memory-store.cjs');
   globalThis.document = { querySelector: () => ({ querySelector: () => spare }) };
   const { createSchedule } = await import('../src/admin/schedule.js');
   const card = {
-    querySelector: (selector) => (selector === '[data-schedule-form]' ? form : spare),
+    querySelector: (selector) =>
+      selector === '[data-schedule-form]'
+        ? form
+        : selector.startsWith('[data-planner-')
+          ? null
+          : spare,
   };
   createSchedule(card, () => assert.fail('picker must not perform a write'), {});
   const options = form.elements.aircraft.options;
