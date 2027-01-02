@@ -64,7 +64,16 @@ function checkResource(url, base = site) {
       scriptNames,
       [
         ...(html.includes('id="legacy-links"') ? ['legacy-navigation.js'] : []),
-        'airport-place-labels.js',
+        ...([
+          'index.html',
+          'flights/index.html',
+          'fleet/index.html',
+          'destinations/index.html',
+          'account/index.html',
+          'admin/index.html',
+        ].includes(file)
+          ? ['airport-place-labels.js']
+          : []),
         'page-shell.js',
         'glass.js',
         'site-guide.js',

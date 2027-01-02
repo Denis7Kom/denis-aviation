@@ -398,8 +398,12 @@ ${navigation(page, root)}
     }
     const script = (src, module = false) =>
       `<script ${module ? 'type="module"' : 'defer'} src="${root}${src}"></script>`;
+    // These routes render airport names immediately; the profile menu loads the same data on demand elsewhere.
+    const directory = ['home', 'flights', 'fleet', 'destinations', 'account', 'admin'].includes(
+      page,
+    );
     const assets = [
-      'airport-place-labels.js?v=1',
+      ...(directory ? ['airport-place-labels.js?v=1'] : []),
       'page-shell.js?v=565',
       'glass.js?v=506',
       'site-guide.js?v=505',

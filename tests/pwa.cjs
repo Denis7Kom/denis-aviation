@@ -161,6 +161,20 @@ vm.runInNewContext(readFileSync('sw.js', 'utf8'), {
     /airport-place-labels\.js\?v=1&r=[a-f0-9]+/,
   )[0];
   assert(entries.has(resolve(directory)), 'airport directory is available offline');
+  for (const page of [
+    'about/index.html',
+    'game/index.html',
+    'privacy/index.html',
+    'requests.html',
+  ]) {
+    const html = readFileSync(page, 'utf8');
+    assert(!html.includes('airport-place-labels.js?'), page + ': no eager directory');
+    assert.equal(
+      'airport-place-labels.js?v=1&r=' + html.match(/data-airport-revision="([a-f0-9]{16})"/)[1],
+      directory,
+      page + ': lazy URL matches offline precache',
+    );
+  }
   assert.equal(
     stored.filter((url) => new URL(url).pathname.endsWith('/airport-place-labels.js')).length,
     1,
