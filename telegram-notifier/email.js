@@ -1,4 +1,5 @@
 import { deliveryBatch } from './notification-stats.js';
+import { requestFilter } from './request-retention.js';
 // Email channel (DA-FR-147). Letters go only to the verified address of the Google account that
 // switched the channel on, through Brevo. Without its two secrets the channel is not offered.
 import { accountFor, json, ORIGIN } from './browser-push.js';
@@ -211,18 +212,23 @@ export async function sendPendingEmail(
   fetcher = fetch,
   now = Date.now(),
   purchaseAllowed = true,
+  retention = null,
 ) {
   if (!emailReady(env)) return;
   const db = env.DB;
   await ensureEmailTables(db);
   await ensureNoticeTable(db);
+  const filter = requestFilter(retention);
+  const where = [purchaseAllowed ? '' : "kind <> 'purchase'", filter.sql]
+    .filter(Boolean)
+    .join(' AND ');
   const { results } = await db
     .prepare(
       `SELECT email_delivery.*, email_links.email, email_links.language
        FROM email_delivery JOIN email_links USING (uid)
-       ${purchaseAllowed ? '' : "WHERE kind <> 'purchase'"} ORDER BY id LIMIT ?`,
+       ${where ? 'WHERE ' + where : ''} ORDER BY id LIMIT ?`,
     )
-    .bind(SEND_LIMIT)
+    .bind(...filter.args, SEND_LIMIT)
     .all();
   let failure;
   let accepted = false;

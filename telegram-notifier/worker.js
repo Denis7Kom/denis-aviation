@@ -5,6 +5,7 @@ import { handleForget } from './forget.js';
 import { handleSaleTopic } from './sale-notices.js';
 import { measureQuery, withReadMetrics } from './read-metrics.js';
 import { runRequestEventShadow } from './request-events.js';
+import { beginRetention, requestBlocked } from './request-retention.js';
 import { escapeHtml, noticeContent } from './notice-text.js';
 import {
   handleTelegramLink,
@@ -32,6 +33,7 @@ const REQUEST_FIELDS = [
   'notes',
   'ownerEmail',
   'status',
+  'retentionClaim',
 ];
 const TYPES = { flight: 'Полёт', atc: 'Диспетчер (ATC)' };
 const STATUSES = {
@@ -167,8 +169,12 @@ async function getRequests(token, cursor, fetcher) {
       return {
         created_at: timestamp,
         document_name: document.name,
+        claimed: Object.hasOwn(document.fields ?? {}, 'retentionClaim'),
         details: Object.fromEntries(
-          REQUEST_FIELDS.filter((n) => n !== 'createdAt').map((n) => [n, text(n)]),
+          REQUEST_FIELDS.filter((n) => n !== 'createdAt' && n !== 'retentionClaim').map((n) => [
+            n,
+            text(n),
+          ]),
         ),
       };
     });
@@ -210,7 +216,8 @@ async function sendTelegram(env, fetcher, details) {
   if (!result?.ok) throw new Error('Telegram did not accept the message');
 }
 
-export async function run(env, fetcher = fetch) {
+export async function run(env, fetcher = fetch, retention = null) {
+  if (retention && !retention.allowed) return;
   const required = [
     ['DB', env.DB],
     ['GOOGLE_SERVICE_ACCOUNT', env.GOOGLE_SERVICE_ACCOUNT],
@@ -242,7 +249,8 @@ export async function run(env, fetcher = fetch) {
       ).first();
       if (!lease || lease.lock_id !== id || lease.lock_until < Date.now() + 20000)
         throw new Error('Notification lease expired');
-      await sendTelegram(env, fetcher, request.details);
+      if (!request.claimed && !requestBlocked(retention, request.document_name.split('/').at(-1)))
+        await sendTelegram(env, fetcher, request.details);
       const result = await env.DB.prepare(
         'UPDATE notifier_state SET created_at = ?, document_name = ? WHERE id = 1 AND lock_id = ?',
       )
@@ -257,6 +265,45 @@ export async function run(env, fetcher = fetch) {
       .bind(id)
       .run();
   }
+}
+
+// The guarded path deliberately waits for every request-producing or sending promise before
+// acknowledging. The unguarded path below retains its independent existing schedule.
+export async function runRetentionNotices(env, fetcher = fetch) {
+  const retention = await beginRetention(env.DB);
+  let drained = false,
+    scanFailed = false,
+    allStarted = false;
+  const lanes = [];
+  try {
+    let purchaseAllowed = false;
+    try {
+      purchaseAllowed =
+        (await withReadMetrics(
+          'notification_scan',
+          (measured) => runBrowserPush(env, googleToken, measured, retention),
+          fetcher,
+        )) === true;
+    } catch {
+      scanFailed = true;
+    }
+    if (env.TELEGRAM_BOT_TOKEN?.trim() || env.TELEGRAM_CHAT_ID?.trim())
+      lanes.push(
+        withReadMetrics('owner_requests', (measured) => run(env, measured, retention), fetcher),
+      );
+    if (env.TELEGRAM_BOT_TOKEN?.trim())
+      lanes.push(runPassengerTelegram(env, fetcher, purchaseAllowed, retention));
+    if (emailReady(env))
+      lanes.push(sendPendingEmail(env, fetcher, Date.now(), purchaseAllowed, retention));
+    allStarted = true;
+  } finally {
+    // Even an unexpected configuration/setup error must not release the barrier
+    // while an already-started promise is dispatching.
+    const results = await Promise.allSettled(lanes);
+    drained = allStarted && !scanFailed && results.every((result) => result.status === 'fulfilled');
+    await retention.finish(drained);
+  }
+  if (!drained) throw Error('Retention notifier lane failed');
 }
 
 export default {
@@ -280,6 +327,10 @@ export default {
           runRequestEventShadow(env, googleToken, fetcher),
         ).catch(() => undefined),
       );
+    if (env.REQUEST_RETENTION_NOTIFIER === 'true') {
+      ctx.waitUntil(runRetentionNotices(env));
+      return;
+    }
     if (env.TELEGRAM_BOT_TOKEN?.trim() || env.TELEGRAM_CHAT_ID?.trim()) {
       ctx.waitUntil(withReadMetrics('owner_requests', (fetcher) => run(env, fetcher)));
     }
