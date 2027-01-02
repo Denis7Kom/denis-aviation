@@ -14,9 +14,12 @@ function open({ saved, motion = true } = {}) {
   const state = { now: 0, next: null, events: 0, starts: {} };
   const context = vm.createContext({
     motion,
+    matchMedia: () => ({ matches: false }),
+    performance: { getEntriesByName: () => [], now: () => 0 },
     root: {
       classList: {
         add: (name) => classes.add(name),
+        remove: (name) => classes.delete(name),
         toggle: (name, on) => (on ? classes.add(name) : classes.delete(name)),
       },
     },
