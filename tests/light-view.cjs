@@ -14,8 +14,12 @@ function open({ saved, motion = true } = {}) {
   const state = { now: 0, next: null, events: 0, starts: {} };
   const context = vm.createContext({
     motion,
+    motionKey: 'dk-aviation-motion',
+    URL,
+    location: { href: 'https://example.test/denis-aviation/' },
+    localStorage: { getItem: () => null },
     matchMedia: () => ({ matches: false }),
-    performance: { getEntriesByName: () => [], now: () => 0 },
+    performance: { getEntriesByName: () => [], getEntriesByType: () => [{ type: 'navigate' }] },
     root: {
       classList: {
         add: (name) => classes.add(name),
@@ -27,7 +31,11 @@ function open({ saved, motion = true } = {}) {
       getItem: (key) => store.get(key) ?? null,
       setItem: (key, value) => store.set(key, value),
     },
-    document: { dispatchEvent: () => state.events++ },
+    document: {
+      dispatchEvent: () => state.events++,
+      referrer: '',
+      body: { dataset: { siteRoot: './' } },
+    },
     CustomEvent: class {},
     requestAnimationFrame: (work) => (state.next = work),
     setTimeout: (work, _, series) => work(series),
