@@ -378,6 +378,18 @@ function changeContent(kind, change, lang) {
 export function noticeContent(kind, detail = '', language = 'ru') {
   const lang = Object.hasOwn(texts, language) ? language : 'ru';
   const text = texts[lang];
+  if (kind === 'daily-reward-ready') {
+    const [title, body, action] = {
+      ru: ['Ежедневная награда', 'Новая бесплатная попытка уже доступна.', 'Открыть награду'],
+      en: ['Daily reward', 'Your new free attempt is ready.', 'Open reward'],
+      it: [
+        'Premio giornaliero',
+        'Il tuo nuovo tentativo gratuito è disponibile.',
+        'Apri il premio',
+      ],
+    }[lang];
+    return { sign: '🎁', title, body, action, url: SITE + 'account/#overview' };
+  }
   if (['skyclub-gift', 'skyclub-debit'].includes(kind)) {
     const { amount } = JSON.parse(detail);
     if (!Number.isSafeInteger(amount) || amount <= 0 || amount > 1_000_000)
