@@ -748,3 +748,5 @@ try {
 await import('./browser-arc.mjs');
 
 await import('./browser-pwa-icons.mjs');
+
+await import('./browser-narrow-nav.mjs');
