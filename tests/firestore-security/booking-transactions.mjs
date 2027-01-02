@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { bookingApi } from '../../booking-service/worker.js';
 import { firestore } from '../../booking-service/firestore.js';
 import { retryDirtyRankings } from '../../booking-service/ranking.js';
+import { occupancyPath, withCabinOccupancy } from '../../booking-service/cabin-occupancy.js';
 import { readBookingRows } from '../../booking-service/prebooking.js';
 import { doc, getDoc, setDoc } from 'firebase/firestore';
 import { assertFails } from '@firebase/rules-unit-testing';
@@ -39,7 +40,7 @@ export async function assertBookingTransactions(environment, project, host) {
         headers: { authorization: 'Bearer ' + uid, 'content-type': 'application/json' },
         body: data ? JSON.stringify(data) : undefined,
       }),
-      {},
+      { CABIN_OCCUPANCY_SHADOW: 'true' },
     );
     return { status: response.status, data: await response.json() };
   }
@@ -67,10 +68,16 @@ export async function assertBookingTransactions(environment, project, host) {
   const winner = race.findIndex((result) => result.status === 200);
   const uid = ['alice', 'bob'][winner];
   const receipt = race[winner].data;
+  const shadowStore = firestore({ project, token: 'owner', endpoint: 'http://' + host });
+  const shadow = await shadowStore.get(occupancyPath(flight.id));
+  assert.deepEqual(shadow.occupied, ['14A']);
+  assert.equal(shadow.ready, true);
+  assert.doesNotMatch(JSON.stringify(shadow), /Fixture passenger|fixture@example|reference|uid/);
   const submitted = winner
     ? { ...input, operation: '810b6ce9-ae5d-4c8b-97a9-dfbca428d027' }
     : input;
   assert.equal((await call('/reservations', uid, submitted)).data.reference, receipt.reference);
+  assert.deepEqual(await shadowStore.get(occupancyPath(flight.id)), shadow);
   assert.equal((await call('/account', uid)).data.nickname, input.nickname);
   assert.equal(
     (await call('/account/profile', uid, { nickname: 'Implicit legacy change' })).status,
@@ -163,11 +170,18 @@ export async function assertBookingTransactions(environment, project, host) {
     inside.map((seat) => seat.id),
     ['12A', '2A'],
   );
+  assert.deepEqual((await store.get(occupancyPath(id))).occupied, ['12A', '2A']);
   const change = { action: 'save', ...planned, id, aircraft: 'A320' };
   assert.equal((await admin(change)).data.error, 'confirm');
   const changed = await admin({ ...change, confirmed: 2 });
   assert.equal(changed.status, 200);
   assert.equal(changed.data.flights[0].tickets, 2);
+  const projection = await store.get(occupancyPath(id));
+  assert.equal(projection.aircraft, 'A320');
+  assert.deepEqual(
+    projection.occupied,
+    (await store.listDocuments('reservationFlights/' + id + '/seats')).map(({ id }) => id).sort(),
+  );
   const [old, next] = (await call('/account', 'carla')).data.tickets.sort((a) =>
     a.status === 'cancelled' ? -1 : 1,
   );
@@ -190,6 +204,20 @@ export async function assertBookingTransactions(environment, project, host) {
     assert.equal(await announceChanges(db, 'owner', emulator, now + minutes * 60_000), found);
   assert.equal(sqlite.prepare('SELECT count(*) AS n FROM email_delivery').get().n, 2);
   assert.equal((await call('/data-removal', 'dario', { confirm: true })).status, 200);
+  assert.equal(
+    await store.get(occupancyPath(id)),
+    null,
+    'raw erasure atomically invalidates upcoming projection',
+  );
+  assert.equal(
+    (await call('/admin/cabin-occupancy/backfill', 'carla', { flight: id })).status,
+    403,
+  );
+  assert.deepEqual((await call('/admin/cabin-occupancy/backfill', 'owner', { flight: id })).data, {
+    ready: true,
+    count: 1,
+    parity: false,
+  });
   const seats = await store.listDocuments('reservationFlights/' + id + '/seats');
   assert.deepEqual(
     seats.map((seat) => [seat.id, seat.reference]),
@@ -209,8 +237,10 @@ export async function assertBookingTransactions(environment, project, host) {
   const { reference } = sold.data;
   assert.equal((await call('/admin/ticket/cancel', 'owner', { reference })).status, 200);
   assert.equal(await store.get('reservationFlights/' + id + '/seats/14C'), null);
+  assert.deepEqual((await store.get(occupancyPath(id))).occupied, ['2A']);
   assert.equal((await admin({ action: 'end', id, status: 'cancelled', confirmed: 1 })).status, 200);
   assert.deepEqual(await store.listDocuments('reservationFlights/' + id + '/seats'), []);
+  assert.deepEqual((await store.get(occupancyPath(id))).occupied, []);
   assert.ok(
     (await call('/account', 'carla')).data.tickets.every(({ status }) => status === 'cancelled'),
   );
@@ -244,6 +274,7 @@ export async function assertBookingTransactions(environment, project, host) {
     [216, 217, 218, 219].map(referenceAt),
   );
   const milesEnv = {
+    CABIN_OCCUPANCY_SHADOW: 'true',
     SKYCLUB_V2_ACCRUAL: 'true',
     SKYCLUB_V2_UI: 'true',
     SKYCLUB_V2_REDEMPTION: 'true',
@@ -336,6 +367,24 @@ export async function assertBookingTransactions(environment, project, host) {
     (await milesCall('/tickets/' + sale.data.reference, null, 'other-passenger')).status,
     404,
   );
+  const seatQuote = await milesCall('/account/ticket/seat', {
+    action: 'quote',
+    reference: sale.data.reference,
+    seat: '14K',
+  });
+  assert.equal(seatQuote.status, 200, JSON.stringify(seatQuote));
+  const moveSeat = {
+    action: 'change',
+    reference: sale.data.reference,
+    seat: '14K',
+    operation: crypto.randomUUID(),
+    skyclubQuote: seatQuote.data.skyclubQuote,
+  };
+  assert.equal((await milesCall('/account/ticket/seat', moveSeat)).status, 200);
+  assert.deepEqual((await store.get(occupancyPath(milesFlight.id))).occupied, ['14K']);
+  const movedProjection = await store.get(occupancyPath(milesFlight.id));
+  assert.equal((await milesCall('/account/ticket/seat', moveSeat)).status, 200);
+  assert.deepEqual(await store.get(occupancyPath(milesFlight.id)), movedProjection);
   await store.transaction(async (tx) => ({
     result: null,
     writes: [
@@ -351,6 +400,117 @@ export async function assertBookingTransactions(environment, project, host) {
   const wallet = await store.get(milesRoot + '/wallet/current');
   assert.equal(wallet.reservedSm, 0);
   assert.equal(wallet.sm, 999 - quote.data.skyclubPrice.sm);
+  // Pinned emulator: actual API starts both bounded generation jobs. Seed the 49
+  // legacy tickets in one synthetic transaction; the paid ticket is a real test reservation.
+  const largeDate = new Date(now + 5 * 86400000).toISOString().slice(0, 10);
+  const largeSchedule = { ...planned, date: largeDate, aircraft: 'A321' };
+  const created = await admin({ action: 'save', ...largeSchedule });
+  assert.equal(created.status, 200);
+  const largeId = created.data.flights.find(
+    ({ departsAt }) => departsAt === Date.parse(largeDate + 'T14:00Z'),
+  ).id;
+  const { itinerary: largeItinerary } = (await call('/availability?flight=' + largeId)).data;
+  const largeUid = 'large-paid-fixture';
+  await store.transaction(async (tx) => ({
+    result: null,
+    writes: [
+      tx.create('reservationUsers/' + largeUid + '/wallet/current', {
+        sm: 999,
+        reservedSm: 0,
+        xp: 1000,
+        legacyDurationMs: 0,
+      }),
+    ],
+  }));
+  const largeInput = {
+    ...largeItinerary,
+    flight: largeId,
+    operation: crypto.randomUUID(),
+    seat: '2A',
+    cabin: 'business',
+    nickname: 'Large paid fixture',
+  };
+  const largeQuote = await milesCall('/quote', largeInput, largeUid);
+  assert.equal(largeQuote.status, 200, JSON.stringify(largeQuote));
+  const largeSale = await milesCall(
+    '/reservations',
+    { ...largeInput, skyclubQuote: largeQuote.data.skyclubQuote },
+    largeUid,
+  );
+  assert.equal(largeSale.status, 200, JSON.stringify(largeSale));
+  const { resolveCabinLayout } = await import('../../src/data/cabin-layouts.js');
+  const { settleCabinChanges, seatCollection } =
+    await import('../../booking-service/prebooking.js');
+  const legacySeats = resolveCabinLayout('A321')
+    .sections.flatMap(({ rows }) => rows.flatMap(({ blocks }) => blocks.flat()))
+    .filter(({ id }) => id !== '2A')
+    .slice(0, 49);
+  await store.transaction(async (tx) => ({
+    result: null,
+    writes: legacySeats.flatMap((seat, index) => {
+      const uid = 'large-legacy-' + index,
+        reference = crypto.randomUUID();
+      const ticket = {
+        ...largeItinerary,
+        seat: seat.id,
+        cabin: seat.cabin,
+        attributes: seat.attributes,
+        reference,
+        passenger: 'Synthetic',
+        confirmedAt: now + index + 1,
+      };
+      return [
+        tx.create('reservationUsers/' + uid + '/tickets/' + reference, ticket),
+        tx.create('reservationUsers/' + uid + '/flights/' + largeId, { reference }),
+        tx.create('reservationBookings/' + reference, { uid, flight: largeId }),
+        tx.create(seatCollection(largeId) + '/' + seat.id, {
+          seat: seat.id,
+          uid,
+          reference,
+          name: 'Synthetic',
+        }),
+      ];
+    }),
+  }));
+  assert.deepEqual(
+    (await call('/admin/cabin-occupancy/backfill', 'owner', { flight: largeId })).data,
+    { ready: true, count: 50, parity: false },
+  );
+  assert.equal(
+    (
+      await admin({
+        action: 'save',
+        ...largeSchedule,
+        id: largeId,
+        aircraft: 'B738',
+        confirmed: 50,
+      })
+    ).status,
+    200,
+  );
+  assert.equal((await store.get(occupancyPath(largeId))).ready, false);
+  const shadowWriter = withCabinOccupancy(store, true);
+  for (let i = 0; i < 5; i++) await settleCabinChanges(shadowWriter, now, 12);
+  const newBound = await store.get('reservationFlights/' + largeId);
+  const largeProjection = await store.get(occupancyPath(largeId));
+  assert.equal(largeProjection.ready, true);
+  assert.equal(largeProjection.generation, newBound.seatGeneration);
+  assert.deepEqual(
+    largeProjection.occupied,
+    (await store.listDocuments(seatCollection(largeId, newBound.seatGeneration)))
+      .map(({ id }) => id)
+      .sort(),
+  );
+  assert.equal(largeProjection.occupied.length, 50);
+  assert.equal(
+    (await admin({ action: 'end', id: largeId, status: 'cancelled', confirmed: 50 })).status,
+    200,
+  );
+  assert.equal((await store.get(occupancyPath(largeId))).ready, false);
+  for (let i = 0; i < 5; i++) await settleCabinChanges(shadowWriter, now, 12);
+  assert.equal((await store.get(occupancyPath(largeId))).ready, true);
+  assert.deepEqual((await store.get(occupancyPath(largeId))).occupied, []);
+  assert.equal((await store.get('reservationUsers/' + largeUid + '/wallet/current')).reservedSm, 0);
   const manualUid = 'manual-sm-fixture';
   const manualRoot = 'reservationUsers/' + manualUid;
   const manualWallet = { sm: 300, reservedSm: 100, xp: 75, legacyDurationMs: 1800000 };

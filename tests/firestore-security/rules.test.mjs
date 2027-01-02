@@ -125,6 +125,7 @@ try {
       passenger: 'Private passenger',
     });
     await setDoc(doc(db, 'reservationFlights', 'flight-1', 'seats', '11A'), { seat: '11A' });
+    await setDoc(doc(db, 'cabinOccupancy', 'flight-1'), { ready: true, occupied: ['11A'] });
     await setDoc(doc(db, 'reservationContacts', 'contact-1'), {
       email: 'private@example.invalid',
     });
@@ -138,9 +139,11 @@ try {
     });
   });
   for (const db of [alice, bob, admin, guest]) {
+    await assertFails(getDocs(collection(db, 'cabinOccupancy')));
     for (const parts of [
       ['reservationUsers', 'alice', 'tickets', 'sample'],
       ['reservationFlights', 'flight-1', 'seats', '11A'],
+      ['cabinOccupancy', 'flight-1'],
       ['reservationContacts', 'contact-1'],
       ['reservationBookings', 'booking-1'],
       ['publicPassengers', 'alice'],

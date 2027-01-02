@@ -271,6 +271,7 @@ service cloud.firestore {
     match /skyclubPending/{document=**} { allow read, write: if false; }
     match /bookingMaintenance/{document=**} { allow read, write: if false; }
     match /reservationUsers/{document=**} { allow read, write: if false; }
+    match /cabinOccupancy/{document=**} { allow read, write: if false; }
     match /reservationFlights/{document=**} { allow read, write: if false; }
     match /reservationBookings/{document=**} { allow read, write: if false; }
     match /reservationContacts/{document=**} { allow read, write: if false; }

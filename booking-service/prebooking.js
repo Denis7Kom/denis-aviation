@@ -1,3 +1,9 @@
+import {
+  occupancyBatch,
+  occupancyDelta,
+  occupancyForget,
+  occupancyReplace,
+} from './cabin-occupancy.js';
 import { CABIN_DETAIL_POLICY } from '../src/data/policy-version.js';
 import { resolveCabinLayout } from '../src/data/cabin-layouts.js';
 import { supportsRoute } from './fare.js';
@@ -130,6 +136,7 @@ export async function cancelSales(
   if (paid && sold.length * 8 + seats.length > 420) {
     const seatGeneration = crypto.randomUUID();
     return [
+      ...(await occupancyReplace(tx, id, bound, { ...bound, seatGeneration }, [], false)),
       tx.update(flightPath(id), { ...bound, replacing: seatGeneration }),
       tx.create(replacementPath(id), {
         kind: 'cancel',
@@ -147,6 +154,7 @@ export async function cancelSales(
     await changes.change(uid, ticket, departed ? 'captured' : 'released');
   return [
     ...(batch ? [] : changes.writes()),
+    ...(bound ? await occupancyReplace(tx, id, bound, bound, []) : []),
     ...sold.flatMap((sale) => [
       ...cancelled(tx, sale, flight, now, 'flight'),
       tx.delete(lockPath(sale.uid, id)),
@@ -156,7 +164,7 @@ export async function cancelSales(
 }
 
 // DA-FR-199: one ticket is cancelled, its seat is on sale again.
-export async function cancelSale(tx, { uid, ticket, seat }, now, reason = 'admin') {
+export async function cancelSale(tx, { uid, ticket, seat, bound }, now, reason = 'admin') {
   const changes = holdChanges(tx, now);
   await changes.change(uid, ticket, 'released');
   return [
@@ -164,8 +172,17 @@ export async function cancelSale(tx, { uid, ticket, seat }, now, reason = 'admin
     ...cancelled(tx, { uid, ticket }, null, now, reason),
     tx.delete(lockPath(uid, ticket.id)),
     ...(seat?.reference === ticket.reference
-      ? [tx.delete(seatPath(ticket.id, ticket.seat, ticket.seatGeneration))]
-      : []),
+      ? [
+          ...(await occupancyDelta(
+            tx,
+            ticket.id,
+            (bound?.seatGeneration ?? '') === (ticket.seatGeneration ?? '') ? bound : null,
+            [],
+            [ticket.seat],
+          )),
+          tx.delete(seatPath(ticket.id, ticket.seat, ticket.seatGeneration)),
+        ]
+      : await occupancyForget(tx, ticket.id)),
   ];
 }
 
@@ -255,7 +272,8 @@ export const markSales = (tx, { sold }, change) =>
   );
 
 // Another route or type without a valid ticket: the flight is sold from the beginning.
-export const forgetSales = (tx, { id, bound, seats }) => [
+export const forgetSales = async (tx, { id, bound, seats }) => [
+  ...(await occupancyForget(tx, id)),
   ...seats.map((seat) => tx.delete(seatPath(id, seat.id, bound?.seatGeneration))),
   tx.delete(flightPath(id)),
 ];
@@ -365,6 +383,7 @@ export async function replaceSales(tx, sales, flight, now, previous = flight, ba
       ...kept.map(({ uid, ticket }) => ({ uid, reference: ticket.reference, keep: true })),
     ];
     return [
+      ...(await occupancyReplace(tx, id, bound, { ...layout, seatGeneration }, [], false)),
       tx.update(flightPath(id), { ...bound, replacing: seatGeneration }),
       tx.create(replacementPath(id), {
         pending: true,
@@ -391,7 +410,13 @@ export async function replaceSales(tx, sales, flight, now, previous = flight, ba
     writes.push((before.has(seat) ? tx.update : tx.create)(path(seat), holder));
   for (const seat of before)
     if (!taken.has(seat) && !staying.has(seat)) writes.push(tx.delete(path(seat)));
-  return [...writes, ...(batch ? [] : changes.writes())];
+  return [
+    ...writes,
+    ...(batch ? [] : changes.writes()),
+    ...(await occupancyReplace(tx, id, bound, { ...bound, ...layout }, [
+      ...new Set([...taken.keys(), ...[...before].filter((seat) => staying.has(seat))]),
+    ])),
+  ];
 }
 
 export async function settleCabinChanges(store, now, limit = 12) {
@@ -405,6 +430,7 @@ export async function settleCabinChanges(store, now, limit = 12) {
       const entries = job.entries.slice(job.offset, job.offset + limit);
       const changes = holdChanges(tx, now);
       const writes = [];
+      const added = [];
       for (const entry of entries) {
         const { uid, reference, seat, keep } = entry;
         const path = ticketPath(uid, reference);
@@ -426,6 +452,7 @@ export async function settleCabinChanges(store, now, limit = 12) {
             tx.delete(lockPath(uid, id)),
           );
         } else if (keep) {
+          added.push(ticket.seat);
           writes.push(
             tx.update(path, { ...ticket, seatGeneration: job.layout.seatGeneration }),
             tx.create(seatPath(id, ticket.seat, job.layout.seatGeneration), holder),
@@ -441,8 +468,10 @@ export async function settleCabinChanges(store, now, limit = 12) {
             job.moved,
           );
           writes.push(...result.writes);
-          if (result.holder)
+          if (result.holder) {
+            added.push(seat.id);
             writes.push(tx.create(seatPath(id, seat.id, job.layout.seatGeneration), result.holder));
+          }
         }
         writes.push(tx.delete(old));
       }
@@ -453,6 +482,7 @@ export async function settleCabinChanges(store, now, limit = 12) {
         writes: [
           ...writes,
           ...changes.writes(),
+          ...(await occupancyBatch(tx, id, bound, job, added, offset >= job.entries.length)),
           ...(offset < job.entries.length
             ? [tx.update(jobPath, { ...job, offset })]
             : [tx.update(flightPath(id), { ...bound, ...job.layout }), tx.delete(jobPath)]),
