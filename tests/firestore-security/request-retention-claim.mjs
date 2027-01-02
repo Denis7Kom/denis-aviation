@@ -9,7 +9,7 @@ import {
   writeBatch,
   serverTimestamp,
 } from 'firebase/firestore';
-import { firestore } from '../../booking-service/firestore.js';
+import { firestore, FirestoreError } from '../../booking-service/firestore.js';
 import {
   REQUEST_RETENTION_AGE,
   claimTerminalRequests,
@@ -189,24 +189,54 @@ export async function assertRetentionClaim(environment, project, emulator, actor
       ),
   };
   await assert.rejects(claimTerminalRequests(stale, raceNow, true));
+  let originalParent;
   await environment.withSecurityRulesDisabled(async (context) => {
     const db = context.firestore();
     assert.equal((await getDoc(control(db))).exists(), false);
     assert.equal((await getDoc(settings(db))).exists(), false);
-    assert.equal((await getDoc(path(db, 'race'))).data().retentionClaim, undefined);
+    originalParent = (await getDoc(path(db, 'race'))).data();
+    assert.equal(originalParent.retentionClaim, undefined);
   });
   const contenders = await Promise.allSettled([
     claimTerminalRequests(store, raceNow, true),
     claimTerminalRequests(store, raceNow, true),
   ]);
-  assert.equal(
-    contenders.filter((result) => result.status === 'fulfilled' && result.value.claimed === 1)
-      .length,
-    1,
-  );
+  let winners = 0;
+  let aborts = 0;
   for (const result of contenders) {
-    if (result.status === 'rejected') assert.equal(result.reason.code, 'ABORTED');
-    else assert.ok(['claimed', 'pending'].includes(result.value.state));
+    if (result.status === 'rejected') {
+      // Only an explicit provider concurrency abort is allowed; do not hide timeouts,
+      // permission errors, malformed state, or lost/ambiguous commit acknowledgements.
+      assert.ok(result.reason instanceof FirestoreError, 'unexpected retention claim rejection');
+      assert.equal(result.reason.status, 409);
+      assert.equal(result.reason.code, 'ABORTED');
+      aborts++;
+    } else if (result.value.state === 'claimed') {
+      assert.deepEqual(result.value, { state: 'claimed', claimed: 1 });
+      winners++;
+    } else {
+      assert.deepEqual(result.value, { state: 'pending', claimed: 0 });
+    }
+  }
+  if (winners === 0) {
+    // The pinned emulator can abort both contenders on all three bounded attempts.
+    // Prove it left no partial claim and require one subsequent serialized claim.
+    assert.equal(aborts, 2, 'no winner without two explicit contention aborts');
+    await environment.withSecurityRulesDisabled(async (context) => {
+      const db = context.firestore();
+      assert.equal((await getDoc(control(db))).exists(), false);
+      assert.equal((await getDoc(settings(db))).exists(), false);
+      assert.deepEqual((await getDoc(path(db, 'race'))).data(), originalParent);
+    });
+    assert.deepEqual(await claimTerminalRequests(store, raceNow, true), {
+      state: 'claimed',
+      claimed: 1,
+    });
+    console.log(
+      'PASS: both retention contenders aborted without partial writes; serialized retry claimed once',
+    );
+  } else {
+    assert.equal(winners, 1);
   }
   assert.deepEqual(await claimTerminalRequests(store, raceNow, true), {
     state: 'pending',
@@ -214,7 +244,21 @@ export async function assertRetentionClaim(environment, project, emulator, actor
   });
   await environment.withSecurityRulesDisabled(async (context) => {
     const db = context.firestore();
-    assert.equal((await getDoc(control(db))).data().entries.length, 1);
+    const active = (await getDoc(control(db))).data();
+    assert.equal(active.state, 'active');
+    assert.equal(active.version, 1);
+    assert.equal(active.entries.length, 1);
+    assert.equal(active.entries[0].id, 'race');
+    assert.equal(active.entries[0].status, originalParent.status);
+    assert.equal(
+      Date.parse(active.entries[0].statusChangedAt),
+      originalParent.statusChangedAt.toMillis(),
+    );
+    assert.match(active.token, /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/);
+    assert.deepEqual((await getDoc(path(db, 'race'))).data(), {
+      ...originalParent,
+      retentionClaim: active.token,
+    });
     assert.equal((await getDoc(settings(db))).data().requestRetentionVersion, 1);
   });
   console.log(
