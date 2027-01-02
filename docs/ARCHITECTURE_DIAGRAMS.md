@@ -205,7 +205,7 @@ flowchart TD
 
 ## Request: statuses
 
-DA-FR-338. The passenger cancels; every other step is the administrator's.
+DA-FR-338. Verified Google project owner may move between any two distinct noncancelled states. The passenger can cancel their own New, Review or Confirmed request. Staff use their separate restricted service (New → Review/Declined, Review → Declined).
 
 ```mermaid
 stateDiagram-v2
@@ -219,16 +219,26 @@ stateDiagram-v2
     New --> Review
     New --> Confirmed
     New --> Declined
+    New --> Completed
+    Review --> New
     Review --> Confirmed
     Review --> Declined
+    Review --> Completed
+    Confirmed --> New
     Confirmed --> Review
     Confirmed --> Declined
     Confirmed --> Completed
+    Declined --> New
     Declined --> Review
+    Declined --> Confirmed
+    Declined --> Completed
+    Completed --> New
+    Completed --> Review
+    Completed --> Confirmed
+    Completed --> Declined
     New --> Cancelled
     Review --> Cancelled
     Confirmed --> Cancelled
-    Completed --> [*]
     Cancelled --> [*]
 ```
 

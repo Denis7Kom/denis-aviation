@@ -214,16 +214,36 @@ const render = () =>
     !cards[0].children.some((child) => child.className === 'comment-toggle'),
     'Only one conversation editor is shown',
   );
+  for (const card of cards) {
+    const select = card.children.find((child) => child.tag === 'label').children[1];
+    assert.deepEqual(
+      select.children.map((option) => option.value),
+      ['new', 'review', 'confirmed', 'declined', 'completed'],
+    );
+    assert.equal(select.disabled, false);
+  }
+  const completed = cards.at(-1).children.find((child) => child.tag === 'label').children[1];
+  completed.value = 'new';
+  await completed.listeners.change();
+  assert.equal(updates.at(-1).status, 'new', 'owner can reopen completed');
   const select = cards[0].children.find((child) => child.tag === 'label').children[1];
   select.value = 'confirmed';
   await select.listeners.change();
-  assert.equal(updates[0].status, 'confirmed');
+  assert.equal(updates.at(-1).status, 'confirmed');
   assert.equal(cards[0].dataset.status, 'confirmed');
   updateFails = true;
   select.value = 'declined';
   await select.listeners.change();
   assert.equal(cards[0].dataset.status, 'new');
   assert.equal(select.value, 'new');
+  updateFails = false;
+  await assert.rejects(context.changeRequestStatus('new', 'cancelled'), /unavailable/);
+  await assert.rejects(context.changeRequestStatus('new', 'unknown'), /unavailable/);
+  vm.runInContext(
+    "user = {uid:'staff',email:'staff@example.invalid',emailVerified:true,providerData:[{providerId:'google.com'}]};",
+    context,
+  );
+  await assert.rejects(context.changeRequestStatus('new', 'completed'), /unavailable/);
   console.log(
     'PASS: visitor status labels, administrator status colours, saved and failed updates',
   );

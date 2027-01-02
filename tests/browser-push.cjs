@@ -207,8 +207,9 @@ async function main() {
   assert.deepEqual(sent.splice(0), [['status', 'a']]);
   await run();
   assert.deepEqual(sent, []);
-  // A permanently invalid device token (400) is dropped, not retried forever.
-  doc.fields.status.stringValue = 'cancelled';
+  // Owner reopens a completed request: valid new status is noticed once; a
+  // permanently invalid device token (400) is dropped, not retried forever.
+  doc.fields.status.stringValue = 'new';
   failAdmin = true;
   failStatus = 400;
   await run();
@@ -230,13 +231,13 @@ async function main() {
     });
   for (let index = 0; index < 11; index++) await run();
   assert.deepEqual(sent, [], 'old requests without changes notify nobody');
-  doc.fields.status.stringValue = 'new';
+  doc.fields.status.stringValue = 'review';
   await run();
   assert.deepEqual(sent.splice(0).sort(), [
     ['status', 'b'],
     ['status', 'z'],
   ]);
-  archive[0].fields.status.stringValue = 'cancelled';
+  archive[0].fields.status.stringValue = 'declined';
   for (let index = 0; index < 11; index++) await run();
   assert.deepEqual(sent.splice(0).sort(), [
     ['status', 'b'],

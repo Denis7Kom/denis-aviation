@@ -386,20 +386,33 @@ try {
   await assertFails(updateDoc(path(notVerified, 'bob-new'), { status: 'review' }));
   await assertFails(updateDoc(path(wrongProvider, 'bob-new'), { status: 'review' }));
   await assertSucceeds(updateDoc(path(noEmail, 'no-email-new'), { status: 'cancelled' }));
-  // DA-FR-338: forward, a declined request back into review, and «Завершена» is final.
-  for (const [status, allowed] of [
-    ['completed', false],
-    ['confirmed', true],
-    ['new', false],
-    ['declined', true],
-    ['confirmed', false],
-    ['review', true],
-    ['new', false],
-    ['confirmed', true],
-    ['completed', true],
-    ['review', false],
-  ])
-    await (allowed ? assertSucceeds : assertFails)(updateDoc(path(admin, 'bob-new'), { status }));
+  // DA-FR-338: exactly all 20 distinct owner transitions, no cancellation or unknown state.
+  const ownerStates = ['new', 'review', 'confirmed', 'declined', 'completed'];
+  const allStates = [...ownerStates, 'cancelled', 'unknown'];
+  await environment.withSecurityRulesDisabled(async (context) => {
+    const db = context.firestore();
+    for (const before of allStates)
+      for (const after of allStates)
+        await setDoc(path(db, `status-${before}-${after}`), request('bob', before));
+    await setDoc(doc(db, 'staff/current'), {
+      people: [{ uid: 'staff-member', name: 'Staff', rights: ['requests'], since: 1 }],
+    });
+    await setDoc(path(db, 'admin-own-new'), request('admin'));
+  });
+  const staffClient = environment
+    .authenticatedContext('staff-member', google('staff@example.invalid'))
+    .firestore();
+  for (const before of allStates)
+    for (const after of allStates) {
+      const id = `status-${before}-${after}`;
+      const allowed =
+        ownerStates.includes(before) && ownerStates.includes(after) && before !== after;
+      if (before !== after) await assertFails(updateDoc(path(staffClient, id), { status: after }));
+      await (allowed ? assertSucceeds : assertFails)(updateDoc(path(admin, id), { status: after }));
+    }
+  await assertFails(updateDoc(path(admin, 'bob-new'), { status: 'cancelled' }));
+  await assertSucceeds(updateDoc(path(admin, 'admin-own-new'), { status: 'cancelled' }));
+  await assertFails(updateDoc(path(admin, 'admin-own-new'), { status: 'completed' }));
   await assertFails(deleteDoc(path(admin, 'bob-new')));
   await assertFails(getDoc(doc(alice, 'other', 'private')));
 
@@ -712,7 +725,12 @@ try {
   await assertSucceeds(statusBatch(admin, 'review', 'declined', 'second'));
   await assertFails(statusBatch(admin, 'declined', 'review', 'first'));
   await assertSucceeds(statusBatch(admin, 'declined', 'review', 'third'));
-  await assertSucceeds(statusBatch(alice, 'review', 'cancelled', 'fourth'));
+  await assertSucceeds(statusBatch(admin, 'review', 'completed', 'complete'));
+  await assertFails(statusBatch(admin, 'completed', 'cancelled', 'owner-cancel'));
+  await assertSucceeds(statusBatch(admin, 'completed', 'new', 'reopen'));
+  await assertFails(statusBatch(admin, 'new', 'unknown', 'unknown-dest'));
+  await assertFails(statusBatch(staffClient, 'new', 'confirmed', 'staff-correction'));
+  await assertSucceeds(statusBatch(alice, 'new', 'cancelled', 'fourth'));
   await assertFails(statusBatch(admin, 'cancelled', 'review', 'illegal'));
   // An old browser can still mutate status without changing the existing pointer.
   await assertSucceeds(updateDoc(path(admin, 'legacy-shadow'), { status: 'review' }));
@@ -725,7 +743,7 @@ try {
   await environment.withSecurityRulesDisabled(async (context) => {
     const db = context.firestore();
     const events = await getDocs(collection(db, 'requestEvents'));
-    assert.equal(events.size, 8);
+    assert.equal(events.size, 10);
     const source = (await getDoc(path(db, 'journalled'))).data();
     const last = (await getDoc(eventRef(db, source.lastStatusEventId))).data();
     assert.ok(last.occurredAt.isEqual(source.statusChangedAt));
@@ -761,11 +779,21 @@ try {
     const db = context.firestore();
     await setDoc(path(db, 'staff-shadow'), request('alice'));
     await setDoc(path(db, 'staff-off'), request('alice'));
+    await setDoc(path(db, 'staff-limited'), request('alice'));
+    await setDoc(path(db, 'staff-completed'), request('alice', 'completed'));
+    await setDoc(doc(db, 'staff/current'), {
+      people: [{ uid: 'staff-member', name: 'Staff', rights: ['requests'], since: 1 }],
+    });
   });
   assert.equal((await staffCall('alice', 'staff-shadow', 'review', true)).status, 403);
   assert.equal((await staffCall('owner', 'staff-shadow', 'review', true)).status, 200);
   assert.equal((await staffCall('owner', 'staff-shadow', 'review', true)).status, 400);
   assert.equal((await staffCall('owner', 'staff-off', 'review', false)).status, 200);
+  assert.equal((await staffCall('staff-member', 'staff-limited', 'completed', true)).status, 400);
+  assert.equal((await staffCall('staff-member', 'staff-completed', 'review', true)).status, 400);
+  assert.equal((await staffCall('staff-member', 'staff-limited', 'review', true)).status, 200);
+  assert.equal((await staffCall('staff-member', 'staff-limited', 'new', true)).status, 400);
+  assert.equal((await staffCall('staff-member', 'staff-limited', 'declined', true)).status, 200);
   await environment.withSecurityRulesDisabled(async (context) => {
     const db = context.firestore();
     const source = (await getDoc(path(db, 'staff-shadow'))).data();
@@ -781,7 +809,7 @@ try {
     const off = (await getDoc(path(db, 'staff-off'))).data();
     assert.equal(off.status, 'review');
     assert.equal(off.lastStatusEventId, undefined);
-    assert.equal((await getDocs(collection(db, 'requestEvents'))).size, 9);
+    assert.equal((await getDocs(collection(db, 'requestEvents'))).size, 13);
   });
   console.log(
     'PASS: request event shadow atomic writes, legacy compatibility, timestamps and immutability',

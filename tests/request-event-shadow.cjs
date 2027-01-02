@@ -42,8 +42,8 @@ async function direct(shadow) {
     doc,
     collection: (_db, ...parts) => parts.join('/'),
     serverTimestamp: () => 'server-time',
-    isAdmin: () => false,
-    nextStatuses: { new: ['review'], review: ['declined'] },
+    user: { uid: 'owner' },
+    isAdmin: (account) => account?.uid === 'owner',
     addDoc: async (col, fields) => batches.push([{ path: col, fields }]),
     updateDoc: async (target, fields) => batches.push([{ path: target.path, fields }]),
     runTransaction: async (_db, action) => {
@@ -58,10 +58,11 @@ async function direct(shadow) {
   });
   const source = fs.readFileSync('requests.js', 'utf8');
   vm.runInContext(
-    source.slice(
-      source.indexOf('function requestEvent('),
-      source.indexOf('function updateNotesCounter('),
-    ),
+    source.slice(source.indexOf('const ownerStatuses ='), source.indexOf('function displayDate')) +
+      source.slice(
+        source.indexOf('function requestEvent('),
+        source.indexOf('function updateNotesCounter('),
+      ),
     context,
   );
   await context.createRequest(identity, data);
@@ -103,6 +104,18 @@ async function direct(shadow) {
     await assert.rejects(context.cancelRequest('id1', 'bob'), /no longer cancellable/);
     assert.equal(batches.length, 4);
   } else assert.ok(!JSON.stringify(batches).includes('requestEvents'));
+  status = 'completed';
+  await context.changeRequestStatus('id1', 'new');
+  assert.equal(batches.at(-1)[0].fields.status, 'new');
+  if (shadow)
+    assert.deepEqual(
+      [batches.at(-1)[1].fields.before, batches.at(-1)[1].fields.after],
+      ['completed', 'new'],
+    );
+  await assert.rejects(context.changeRequestStatus('id1', 'cancelled'), /unavailable/);
+  await assert.rejects(context.changeRequestStatus('id1', 'unknown'), /unavailable/);
+  context.user = identity;
+  await assert.rejects(context.changeRequestStatus('id1', 'new'), /unavailable/);
 }
 
 // Execute real optional callable handlers with a transaction double (no Functions deployment).
