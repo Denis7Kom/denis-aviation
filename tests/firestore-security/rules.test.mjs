@@ -152,6 +152,7 @@ try {
       ['adminLog', 'entry-1'],
       ['liveFlightManual', 'current'],
       ['flightSchedule', 'current'],
+      ['flightTemplates', 'current'],
       ['fleet', 'current'],
       ['flightBriefings', 'pilot'],
       ['flightLog', 'current'],
