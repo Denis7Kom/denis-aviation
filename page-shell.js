@@ -45,6 +45,7 @@
   let motion = !reduced.matches && read(motionKey) !== 'off';
   function motionText() {
     root.classList.toggle('motion-off', !motion);
+    if (!motion) root.classList.remove('arc-entry');
     // The switch stands in the settings of the cabinet (DA-FR-304).
     $('#motion')?.setAttribute('aria-checked', String(motion));
   }
@@ -55,6 +56,15 @@
     document.dispatchEvent(new CustomEvent('aviation:motion', { detail: on }));
   }
   setLang(read(languageKey) ?? read('requests-language'), false);
+  $('.arc-header')?.addEventListener('animationend', (event) => {
+    if (event.animationName === 'arc-wordmark') root.classList.remove('arc-entry');
+  });
+  matchMedia('(prefers-contrast: more), (forced-colors: active)').addEventListener(
+    'change',
+    ({ matches }) => {
+      if (matches) root.classList.remove('arc-entry');
+    },
+  );
   $$('[data-lang]').forEach((button) =>
     button.addEventListener('click', () => setLang(button.dataset.lang)),
   );
@@ -69,7 +79,10 @@
     if (motion !== savedMotion) setMotion(savedMotion, false);
   }
   window.addEventListener('pageshow', (event) => {
-    if (event.persisted) syncPreferences();
+    if (event.persisted) {
+      root.classList.remove('arc-entry');
+      syncPreferences();
+    }
   });
   window.addEventListener('storage', (event) => {
     if ([languageKey, motionKey].includes(event.key)) syncPreferences();
@@ -93,9 +106,31 @@
     /* Storage is optional. */
   }
   root.classList.toggle('light', light);
+  // Keep the default artwork visible without scripts. On a slow/cached restore,
+  // don't rewind a logo that has already been painted for more than 100 ms.
+  function startArc() {
+    try {
+      const key = 'dk-aviation-arc';
+      if (sessionStorage.getItem(key)) return;
+      sessionStorage.setItem(key, '1');
+      if (
+        !motion ||
+        light ||
+        matchMedia('(prefers-contrast: more), (forced-colors: active)').matches
+      )
+        return;
+      const painted = performance.getEntriesByName('first-contentful-paint')[0];
+      if (painted && performance.now() - painted.startTime > 100) return;
+      root.classList.add('arc-entry');
+    } catch {
+      /* Optional decoration: static when storage or timing cannot be read. */
+    }
+  }
+  startArc();
   function lighten() {
     light = true;
     root.classList.add('light');
+    root.classList.remove('arc-entry');
     try {
       sessionStorage.setItem(lightKey, 'on');
     } catch {

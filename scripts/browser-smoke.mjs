@@ -744,3 +744,5 @@ try {
 } finally {
   await new Promise((resolve) => server.close(resolve));
 }
+
+await import('./browser-arc.mjs');

@@ -1,3 +1,4 @@
+import { arcSvg } from '../src/data/arc-brand.js';
 import { assetRevisions, stampAssets } from './asset-revisions.mjs';
 import { existsSync } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
@@ -14,10 +15,9 @@ const read = async (path) => (await readFile(path, 'utf8')).replace(/\r\n/g, '\n
 const { pilotMinutes } = JSON.parse(await read('src/live-flight/pilot-hours.json'));
 // The hours of the last refresh; the page asks for newer ones itself (DA-FR-296).
 const template = async (name) =>
-  (await read(`src/pages/${name}.html`)).replaceAll(
-    '{{vatsim-hours}}',
-    String(Math.floor(pilotMinutes / 60)),
-  );
+  (await read(`src/pages/${name}.html`))
+    .replaceAll('{{arc-ticket-brand}}', arcSvg('light'))
+    .replaceAll('{{vatsim-hours}}', String(Math.floor(pilotMinutes / 60)));
 const escape = (text) =>
   text.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;');
 const local = ([ru, en, it], attrs = '') =>
@@ -332,7 +332,7 @@ export async function buildPages({ version, check = false }) {
     page,
     root,
   ) => `<div class="progress" aria-hidden="true"></div><a class="skip" href="#main" data-en="Skip to content" data-it="Vai al contenuto">К содержанию</a>
-<header><div class="wrap header-inner"><a class="brand" href="${root}" aria-label="Denis Komarov Virtual Aviation — на главную" data-aria-ru="Denis Komarov Virtual Aviation — на главную" data-aria-en="Denis Komarov Virtual Aviation home" data-aria-it="Denis Komarov Virtual Aviation, pagina iniziale"><img src="${root}favicon.svg" width="38" height="38" alt=""><div><strong>DENIS KOMAROV</strong> <small>VIRTUAL AVIATION</small></div></a>
+<header><div class="wrap header-inner"><a class="brand" href="${root}" aria-label="Denis Aviation — на главную" data-aria-ru="Denis Aviation — на главную" data-aria-en="Denis Aviation home" data-aria-it="Denis Aviation, pagina iniziale">${arcSvg('dark', true)}</a>
 ${navigation(page, root)}
 <div class="controls"><button type="button" id="search-open" aria-haspopup="dialog" aria-keyshortcuts="Control+K Meta+K" aria-label="Поиск по сайту" data-aria-ru="Поиск по сайту" data-aria-en="Search the site" data-aria-it="Cerca nel sito"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="m15.5 15.5 5 5" /></svg><kbd aria-hidden="true">Ctrl K</kbd></button>${languageMenu}</div>
 </div></header>`;

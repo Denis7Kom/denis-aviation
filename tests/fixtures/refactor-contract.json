@@ -29,12 +29,14 @@
     "f29fad3576a87b99cdd9177f24938d34fa9aee45d32f884fa19631007dba2a51",
     "ffae6ebc5aaca7be066dae7edf2239f9c9c6e0e520a3c9cb8da94611868ef704"
   ],
-  "static": { "index.html": "65f404172c18dac062a15c6e2a3bc692b40ceb24eac65b9ab48874171c026703" },
+  "static": {
+    "index.html": "3d4972848ec159cff522219773a7240685399ff74bae694e23e1e6b837ba7d91"
+  },
   "renderer": "38165420c2fbe4d528c8cc7fbae25052aa62a150f1b1343b003b2bb79975c7e7",
-  "stylesheet": "4579ed79dffbd5b2be9bcdac79bce1499a5dcfe8cc6ae2e945fb7c9308d19959",
+  "stylesheet": "304c7c1d142b087e4f9bf142bfe3606335c7dfc5b3ee09727bb8dd2c9969b994",
   "gallery": "7f2d15df5b9d5d2fd4a54c0cbd617807f02cce1d242c5f98b824ce2f154acacd",
   "reviewedChange": {
     "date": "2027-01-02",
-    "scope": "#717: owner flight templates, read-only flight preview and generated shared CSS revision"
+    "scope": "#723: approved ARC shared header and draft identity, motion and generated asset revisions only"
   }
 }

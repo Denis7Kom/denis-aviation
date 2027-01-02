@@ -1,3 +1,4 @@
+import { arcTicket } from '../data/arc-brand.js';
 import { airportCity } from '../live-flight/city.js';
 
 // The ticket drawn as the owner's boarding pass (DA-FR-146). One builder gives the wide pass, the
@@ -439,10 +440,11 @@ function wide(facts, id) {
     height: 348,
     body:
       `<rect width="672" height="348" fill="${colors.paper}"/><rect width="672" height="6" fill="${colors.blue}"/>` +
-      write(36, 44, `${text.title} · DENIS AVIATION`, {
+      arcTicket(36, 24, 158) +
+      write(206, 44, text.title, {
         color: colors.muted,
         spacing: 3,
-        width: 400,
+        width: 235,
       }) +
       write(636, 44, `${text.flight} ${facts.callsign}`, {
         size: 14,
@@ -501,7 +503,8 @@ function tall(facts, id) {
     height: 672,
     body:
       `<rect width="380" height="512" fill="${colors.paper}"/><rect width="380" height="6" fill="${colors.blue}"/>` +
-      write(20, 38, text.title, { color: colors.muted, spacing: 2, width: 190 }) +
+      arcTicket(20, 10, 148) +
+      write(20, 52, text.title, { color: colors.muted, spacing: 2, width: 190 }) +
       write(360, 38, `${text.flight} ${facts.callsign}`, {
         color: colors.blue,
         spacing: 1,

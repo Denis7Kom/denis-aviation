@@ -13710,3 +13710,150 @@ a.schedule-type,
 [data-admin-wallet-dialog] [data-wallet-status] {
   margin-bottom: 16px;
 }
+
+/* The approved ARC signature is decorative, never a loading screen (#723). */
+.brand .arc-header {
+  display: block;
+  flex: none;
+  width: min(100%, 236px);
+  height: auto;
+  overflow: visible;
+}
+.arc-trajectory,
+.arc-highlight {
+  opacity: 0;
+  pointer-events: none;
+}
+.air-ticket-identity {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 12px;
+  min-width: 0;
+}
+.air-ticket-brand {
+  display: inline-flex;
+  width: 136px;
+  max-width: 100%;
+}
+.air-ticket-brand svg {
+  width: 100%;
+  height: auto;
+}
+@media (max-width: 950px) {
+  .header-inner > .brand {
+    width: clamp(148px, 48vw, 220px);
+  }
+}
+@media (max-width: 360px) {
+  .header-inner > .brand {
+    flex: 1 1 0;
+    width: auto;
+  }
+}
+@media (forced-colors: active) {
+  .arc-lockup > path,
+  .arc-lockup > g:not(.arc-highlight) > path {
+    fill: currentColor;
+  }
+}
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) and (not (prefers-contrast: more)) {
+  html:not(.motion-off).arc-entry:not(.light) .arc-trajectory {
+    animation: arc-trace 0.75s 0.05s both;
+  }
+  html:not(.motion-off).arc-entry:not(.light) .arc-foil {
+    animation: arc-unfurl 1s cubic-bezier(0.18, 0.72, 0.24, 1) both;
+  }
+  html:not(.motion-off).arc-entry:not(.light) .arc-foil-one {
+    animation-delay: 0.22s;
+  }
+  html:not(.motion-off).arc-entry:not(.light) .arc-foil-two {
+    animation-delay: 0.32s;
+  }
+  html:not(.motion-off).arc-entry:not(.light) .arc-foil-three {
+    animation-delay: 0.42s;
+  }
+  html:not(.motion-off).arc-entry:not(.light) .arc-highlight {
+    animation: arc-highlight 0.72s 0.91s both;
+  }
+  html:not(.motion-off).arc-entry:not(.light) .arc-denis {
+    animation: arc-wordmark 1.22s 0.98s cubic-bezier(0.2, 0.7, 0.25, 1) both;
+  }
+  html:not(.motion-off).arc-entry:not(.light) .arc-aviation {
+    animation: arc-wordmark 1.12s 1.08s cubic-bezier(0.2, 0.7, 0.25, 1) both;
+  }
+}
+@keyframes arc-trace {
+  0% {
+    opacity: 0;
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+  }
+  25% {
+    opacity: 0.8;
+  }
+  75% {
+    opacity: 0.45;
+    stroke-dasharray: 1;
+    stroke-dashoffset: 0;
+  }
+  100% {
+    opacity: 0;
+    stroke-dasharray: 1;
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes arc-unfurl {
+  0% {
+    opacity: 0;
+    clip-path: polygon(0 0, 0 0, 0 100%, 0 100%) fill-box;
+    transform: translate(-8px, 4px);
+  }
+  32% {
+    opacity: 0.95;
+    clip-path: polygon(0 0, 48% 0, 25% 100%, 0 100%) fill-box;
+  }
+  100% {
+    opacity: 1;
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%) fill-box;
+    transform: none;
+  }
+}
+@keyframes arc-highlight {
+  0% {
+    opacity: 0;
+  }
+  30% {
+    opacity: 0.13;
+  }
+  70% {
+    opacity: 0.13;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@keyframes arc-wordmark {
+  0% {
+    opacity: 0;
+    clip-path: inset(0 100% 0 0) fill-box;
+    transform: translateX(-6px);
+  }
+  80%,
+  100% {
+    opacity: 1;
+    clip-path: inset(0 0 0 0) fill-box;
+    transform: none;
+  }
+}
+/* The highlight's geometry moves only inside its fixed mark clip. */
+@media (prefers-reduced-motion: no-preference) and (forced-colors: none) and (not (prefers-contrast: more)) {
+  html:not(.motion-off).arc-entry:not(.light) .arc-highlight path {
+    animation: arc-sweep 0.72s 0.91s both;
+  }
+}
+@keyframes arc-sweep {
+  to {
+    transform: translateX(152px);
+  }
+}
