@@ -1279,6 +1279,18 @@
   font-family: var(--mono);
   overflow-wrap: anywhere;
 }
+/* The read-only retention preview uses the same compact metric tiles. */
+.monitor-retention-facts dd {
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--mono);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.monitor-retention-facts dt {
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
 .monitor-brevo-facts [data-monitor-brevo-credits] {
   font-size: 26px;
   color: var(--monitor-blue);

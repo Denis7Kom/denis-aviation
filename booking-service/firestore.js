@@ -1,4 +1,9 @@
 import { HISTORY_SEED_LIMIT } from './wallet-history.js';
+import {
+  REQUEST_RETENTION_TERMINAL,
+  RETENTION_COUNT_LIMIT,
+  RETENTION_SAMPLE_LIMIT,
+} from './request-retention.js';
 
 export class FirestoreError extends Error {
   constructor(status, code) {
@@ -68,7 +73,11 @@ export function firestore({
       const problem = await response.json().catch(() => null);
       throw new FirestoreError(response.status, problem?.error?.status ?? 'UNAVAILABLE');
     }
-    if (path === ':batchGet' || path.endsWith(':runQuery')) {
+    if (
+      path === ':batchGet' ||
+      path.endsWith(':runQuery') ||
+      path.endsWith(':runAggregationQuery')
+    ) {
       const body = await response.text();
       return body.trim().startsWith('[')
         ? JSON.parse(body)
@@ -87,13 +96,15 @@ export function firestore({
     const kind =
       path === ':batchGet'
         ? 'batch'
-        : path.endsWith(':runQuery')
-          ? 'query'
-          : method === 'GET'
-            ? path.includes('?pageSize=')
-              ? 'list'
-              : 'document'
-            : null;
+        : path.endsWith(':runAggregationQuery')
+          ? 'aggregation'
+          : path.endsWith(':runQuery')
+            ? 'query'
+            : method === 'GET'
+              ? path.includes('?pageSize=')
+                ? 'list'
+                : 'document'
+              : null;
     if (!observeRead || !kind) return requestRaw(path, body, method);
     const record = (measurement) => {
       try {
@@ -117,7 +128,9 @@ export function firestore({
           ? rows.filter((row) => row?.document).length
           : kind === 'list'
             ? (result?.documents ?? []).length
-            : Number(result !== null);
+            : kind === 'aggregation'
+              ? 0
+              : Number(result !== null);
     const estimatedReads = kind === 'batch' ? body.documents.length : Math.max(1, documents);
     record({ requests: 1, documents, estimatedReads, failed: 0 });
     return result;
@@ -159,6 +172,83 @@ export function firestore({
         pageToken = result?.nextPageToken ?? '';
       } while (pageToken);
       return documents;
+    },
+    // Only the retention preview sees raw timestamp types and server document metadata.
+    // Both bounded reads share a read-only snapshot; no write, source document or ID is returned.
+    async requestRetentionCandidates(cutoff) {
+      const filter = {
+        compositeFilter: {
+          op: 'AND',
+          filters: [
+            {
+              fieldFilter: {
+                field: { fieldPath: 'status' },
+                op: 'IN',
+                value: value(REQUEST_RETENTION_TERMINAL),
+              },
+            },
+            {
+              fieldFilter: {
+                field: { fieldPath: 'statusChangedAt' },
+                op: 'LESS_THAN',
+                value: value(cutoff),
+              },
+            },
+          ],
+        },
+      };
+      const query = {
+        from: [{ collectionId: 'flightRequests' }],
+        where: filter,
+        orderBy: [{ field: { fieldPath: 'statusChangedAt' }, direction: 'ASCENDING' }],
+      };
+      const { transaction } = await request(':beginTransaction', { options: { readOnly: {} } });
+      if (typeof transaction !== 'string' || !transaction)
+        throw new FirestoreError(503, 'UNAVAILABLE');
+      try {
+        const aggregate = await request(':runAggregationQuery', {
+          structuredAggregationQuery: {
+            structuredQuery: { ...query, limit: RETENTION_COUNT_LIMIT },
+            aggregations: [{ count: {}, alias: 'candidates' }],
+          },
+          transaction,
+        });
+        const countValues = aggregate
+          .filter((row) => row.result)
+          .map((row) => row.result.aggregateFields?.candidates?.integerValue);
+        if (
+          countValues.length !== 1 ||
+          typeof countValues[0] !== 'string' ||
+          !/^\d+$/.test(countValues[0])
+        )
+          throw new FirestoreError(503, 'UNAVAILABLE');
+        const count = Number(countValues[0]);
+        const sample = await request(':runQuery', {
+          structuredQuery: {
+            ...query,
+            select: {
+              fields: ['status', 'statusChangedAt', 'retentionClaim'].map((fieldPath) => ({
+                fieldPath,
+              })),
+            },
+            limit: RETENTION_SAMPLE_LIMIT,
+          },
+          transaction,
+        });
+        return {
+          count,
+          rows: sample
+            .filter(({ document }) => document)
+            .map(({ document }) => ({
+              status: document.fields?.status?.stringValue,
+              statusChangedAt: document.fields?.statusChangedAt?.timestampValue,
+              updateTime: document.updateTime,
+              claimed: Object.hasOwn(document.fields ?? {}, 'retentionClaim'),
+            })),
+        };
+      } finally {
+        await request(':rollback', { transaction });
+      }
     },
     async recentAdminAudit() {
       const rows = await request(':runQuery', {

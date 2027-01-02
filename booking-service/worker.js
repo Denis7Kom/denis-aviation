@@ -17,6 +17,7 @@ import {
   withCabinOccupancy,
 } from './cabin-occupancy.js';
 import { monitoringDetails, quotaMonitoring } from './monitoring.js';
+import { requestRetentionPreview } from './request-retention.js';
 import { adjustWallet, readAdjustmentWallet } from './wallet-adjustment.js';
 import { claimDailySpin } from './daily-spin.js';
 import {
@@ -983,6 +984,7 @@ export function bookingApi({
             pathname === '/admin/health' ||
             pathname === '/admin/monitoring/details' ||
             pathname === '/admin/monitoring/quota' ||
+            pathname === '/admin/request-retention/preview' ||
             pathname === '/admin/cabin-publication' ||
             pathname === '/admin/skyclub-wallet' ||
             pathname === '/admin/credit-status' ||
@@ -1156,6 +1158,11 @@ export function bookingApi({
           return backfillOccupancy(tx, id, bound, seats);
         });
         return response(result);
+      }
+      if (pathname === '/admin/request-retention/preview') {
+        if (!owner) throw new BookingError('denied', 403);
+        if (env.REQUEST_RETENTION_PREVIEW !== 'true') return response({ configured: false });
+        return response(await requestRetentionPreview(await connectStore(), now()));
       }
       if (pathname === '/admin/monitoring/quota') {
         if (!owner) throw new BookingError('denied', 403);

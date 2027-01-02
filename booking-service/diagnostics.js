@@ -107,6 +107,7 @@ const readRoutes = new Set([
   '/admin/manifest',
   '/admin/passengers',
   '/admin/requests',
+  '/admin/request-retention/preview',
   '/admin/review',
   '/admin/routes',
   '/admin/schedule',
