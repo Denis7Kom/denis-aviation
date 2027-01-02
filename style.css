@@ -1606,25 +1606,12 @@ footer {
   letter-spacing: 1px;
   flex-wrap: wrap;
 }
-.reveal {
-  transition:
-    opacity 0.8s,
-    transform 0.8s;
-}
-.js .reveal:not(.visible) {
-  opacity: 0;
-  transform: translateY(24px);
-}
 .motion-off *,
 .motion-off *:before,
 .motion-off *:after {
   animation-play-state: paused !important;
   scroll-behavior: auto !important;
   transition: none !important;
-}
-.motion-off .reveal {
-  opacity: 1 !important;
-  transform: none !important;
 }
 @keyframes sky-drift {
   from {
@@ -2303,10 +2290,6 @@ footer {
   *:after {
     animation: none !important;
     transition: none !important;
-  }
-  .js .reveal:not(.visible) {
-    opacity: 1;
-    transform: none;
   }
 }
 /* Volanta logbook: screenshot-backed snapshot, separate from network totals. */
@@ -12533,38 +12516,8 @@ html:not(.navigation-ready) #search-open {
   }
 }
 
-/* Smooth movement on every page (DA-FR-278). «Анимация» and the setting of the system stop it. */
-.reveal {
-  transition:
-    opacity 0.9s cubic-bezier(0.2, 0.7, 0.2, 1),
-    transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1);
-}
-@media (prefers-reduced-motion: no-preference) {
-  html:not(.motion-off) {
-    interpolate-size: allow-keywords;
-  }
-  html:not(.motion-off) main details::details-content {
-    height: 0;
-    overflow: clip;
-    transition:
-      height 0.45s cubic-bezier(0.2, 0.8, 0.2, 1),
-      content-visibility 0.45s allow-discrete;
-  }
-  html:not(.motion-off) main details[open]::details-content {
-    height: auto;
-  }
-  /* The rows of a list come one after another. */
-  html:not(.motion-off) .comes {
-    animation: comes 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) backwards;
-    animation-delay: calc(var(--turn, 0) * 60ms);
-  }
-}
-@keyframes comes {
-  from {
-    opacity: 0;
-    transform: translateY(18px);
-  }
-}
+/* Generic page blocks, list rows and native disclosures are visible immediately (DA-FR-278).
+   Product-specific motion remains under its own controls. */
 
 /* The controls of the model: three groups, one at a time (DA-FR-400). */
 .hangar-tools {

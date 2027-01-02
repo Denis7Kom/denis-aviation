@@ -2,8 +2,6 @@
 "use strict";
 (() => {
   // src/motion/arrive.ts
-  var GROUPS = ".help-links, .atc-links, .route-charts, .flight-tiles, .airframes-list, .events-list, [data-account-tickets], #network-list";
-  var ROWS = 9;
   var seen = (nodes, reached) => {
     const sight = new IntersectionObserver(
       (entries) => {
@@ -17,24 +15,6 @@
     );
     for (const node of nodes) sight.observe(node);
   };
-  function comeInTurn(list) {
-    if (!window.DKAviation.motion) return;
-    [...list.children].slice(0, ROWS).forEach((row, turn) => {
-      if (!(row instanceof HTMLElement)) return;
-      row.style.setProperty("--turn", String(turn));
-      row.classList.add("comes");
-      row.addEventListener("animationend", () => row.classList.remove("comes"), { once: true });
-    });
-  }
-  function whenFilled(list) {
-    if (list.childElementCount) return comeInTurn(list);
-    const filled = new MutationObserver(() => {
-      if (!list.childElementCount) return;
-      filled.disconnect();
-      comeInTurn(list);
-    });
-    filled.observe(list, { childList: true });
-  }
   function figure(text, share) {
     return text.replace(/\d+(?:([.,])(\d+))?/, (number, mark, tail = "") => {
       const value = Number(number.replace(",", ".")) * share;
@@ -60,8 +40,8 @@
     requestAnimationFrame(step);
   }
   function arrivals() {
-    seen(document.querySelectorAll(GROUPS), whenFilled);
-    seen(document.querySelectorAll(".log-metric strong"), countUp);
+    const metrics = document.querySelectorAll(".log-metric strong");
+    if (metrics.length && "IntersectionObserver" in window) seen(metrics, countUp);
   }
 
   // node_modules/lenis/dist/lenis.mjs
