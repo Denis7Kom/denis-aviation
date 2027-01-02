@@ -17,7 +17,7 @@ import {
   withCabinOccupancy,
 } from './cabin-occupancy.js';
 import { monitoringDetails, quotaMonitoring } from './monitoring.js';
-import { requestRetentionPreview } from './request-retention.js';
+import { claimTerminalRequests, requestRetentionPreview } from './request-retention.js';
 import { adjustWallet, readAdjustmentWallet } from './wallet-adjustment.js';
 import { claimDailySpin } from './daily-spin.js';
 import {
@@ -1663,6 +1663,15 @@ export default {
         } catch (error) {
           reportFailure('purge', error);
           throw new Error('Booking scheduled failed: purge');
+        }
+        if (env.REQUEST_RETENTION_CLAIM === 'true') {
+          meter.stage('request-retention-claim');
+          try {
+            await claimTerminalRequests(connected, Date.now(), true);
+          } catch (error) {
+            reportFailure('request-retention-claim', error);
+            throw new Error('Booking scheduled failed: request-retention-claim');
+          }
         }
       } else {
         await runBookingMinute(
