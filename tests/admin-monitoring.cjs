@@ -7,7 +7,9 @@ const { memoryD1 } = require('./helpers/memory-d1.cjs');
   const { bookingApi } = await import('../booking-service/worker.js');
   const { FirestoreError, firestore } = await import('../booking-service/firestore.js');
   const { handleMonitoringHealth, brevoPlan } = await import('../telegram-notifier/monitoring.js');
-  const { serviceState, feedStatus } = await import('../src/admin/monitoring.js');
+  const { serviceState, feedStatus, quotaDiagnosticText } =
+    await import('../src/admin/monitoring.js');
+  const { ProviderError } = await import('../booking-service/diagnostics.js');
   const spring = Date.parse('2027-03-14T08:00:00Z');
   const autumn = Date.parse('2027-11-07T07:00:00Z');
   assert.equal(pacificDay(spring).dayStart, spring);
@@ -89,6 +91,195 @@ const { memoryD1 } = require('./helpers/memory-d1.cjs');
     { ...provider, fetcher: async () => new Response(null, { status: 403 }) },
   );
   assert.equal(denied.metrics.reads.total, null);
+
+  const env = { FIREBASE_PROJECT: 'demo-test', MONITORING_QUOTA_METRICS: 'true' };
+  const errorBody = (reason, domain = 'googleapis.com') => ({
+    error: {
+      code: 403,
+      status: 'PERMISSION_DENIED',
+      message: 'PRIVATE_MESSAGE',
+      details: [
+        {
+          '@type': 'type.googleapis.com/google.rpc.ErrorInfo',
+          reason,
+          domain,
+          metadata: { email: 'PRIVATE_EMAIL', project: 'PRIVATE_PROJECT', token: 'PRIVATE_TOKEN' },
+        },
+      ],
+    },
+  });
+  const simulate = async (response) => {
+    let calls = 0;
+    const result = await quotaMonitoring(env, now, {
+      token: async () => 'PRIVATE_TOKEN',
+      fetcher: async () => {
+        calls++;
+        return response();
+      },
+    });
+    assert.equal(calls, 3, 'no additional provider requests for diagnostics');
+    const row = result.metrics.reads;
+    assert.equal(JSON.stringify(row.diagnostic).includes('PRIVATE_'), false);
+    return row;
+  };
+  for (const reason of [
+    'IAM_PERMISSION_DENIED',
+    'ACCESS_TOKEN_SCOPE_INSUFFICIENT',
+    'SERVICE_DISABLED',
+  ]) {
+    const row = await simulate(() => Response.json(errorBody(reason), { status: 403 }));
+    assert.equal(row.total, null);
+    assert.deepEqual(row.diagnostic, {
+      reason: 'http_error',
+      status: 403,
+      providerStatus: 'PERMISSION_DENIED',
+      providerReason: reason,
+    });
+    for (const language of ['ru', 'en', 'it']) {
+      const display = quotaDiagnosticText(row.diagnostic, language);
+      assert.match(display.line, /HTTP 403/);
+      assert.match(display.detail, new RegExp(reason));
+    }
+  }
+  assert.equal(
+    (await simulate(() => Response.json(errorBody('PRIVATE_REASON'), { status: 403 }))).diagnostic
+      .providerReason,
+    null,
+  );
+  assert.equal(
+    (
+      await simulate(() =>
+        Response.json(errorBody('IAM_PERMISSION_DENIED', 'PRIVATE_DOMAIN'), { status: 403 }),
+      )
+    ).diagnostic.providerReason,
+    null,
+  );
+  assert.deepEqual(
+    (await simulate(() => new Response('PRIVATE_MESSAGE', { status: 503 }))).diagnostic,
+    { reason: 'http_error', status: 503 },
+  );
+  assert.deepEqual(
+    (await simulate(() => new Response('PRIVATE_MESSAGE', { status: 200 }))).diagnostic,
+    { reason: 'invalid_json', status: 200 },
+  );
+  assert.deepEqual(
+    (
+      await simulate(() => {
+        throw Error('PRIVATE_MESSAGE');
+      })
+    ).diagnostic,
+    { reason: 'transport_error', status: null },
+  );
+  const tokenFailure = await quotaMonitoring(env, now, {
+    token: async () => {
+      throw new ProviderError('service-auth', 403);
+    },
+    fetcher: () => {
+      throw Error('must not fetch');
+    },
+  });
+  assert.deepEqual(tokenFailure.metrics.reads.diagnostic, { reason: 'token_error', status: 403 });
+  assert.equal(
+    (await quotaMonitoring({ ...env, FIREBASE_PROJECT: 'invalid project' }, now, provider)).metrics
+      .reads.diagnostic.reason,
+    'invalid_project',
+  );
+  assert.equal(
+    (await quotaMonitoring(env, spring + 1000, provider)).metrics.reads.diagnostic.reason,
+    'window_wait',
+  );
+  assert.equal((await simulate(() => Response.json({}))).diagnostic.reason, 'no_data');
+  assert.equal(
+    (await simulate(() => Response.json({ timeSeries: [null] }))).diagnostic.reason,
+    'invalid_points',
+  );
+  assert.equal(
+    (await simulate(() => Response.json({ ...series, nextPageToken: 'PRIVATE_TOKEN' }))).diagnostic
+      .reason,
+    'pagination',
+  );
+  assert.equal(
+    (
+      await simulate(() =>
+        Response.json({ ...series, executionErrors: [{ message: 'PRIVATE_MESSAGE' }] }),
+      )
+    ).diagnostic.reason,
+    'execution_errors',
+  );
+  const complete = await simulate(() =>
+    Response.json({ timeSeries: [{ metricKind: 'DELTA', valueType: 'INT64', points }] }),
+  );
+  assert.equal(complete.total, 2400);
+  assert.equal(complete.diagnostic.reason, 'observed');
+  assert.equal(complete.diagnostic.shape.intervals.fiveMinute, 24);
+  const partial = await simulate(() =>
+    Response.json({
+      timeSeries: [{ metricKind: 'DELTA', valueType: 'INT64', points: points.slice(1) }],
+    }),
+  );
+  assert.equal(partial.state, 'partial');
+  assert.equal(partial.diagnostic.reason, 'partial_buckets');
+  assert.equal(partial.forecast, null);
+  assert.equal(partial.diagnostic.shape.pointCount, 23);
+  const malformed = await simulate(() =>
+    Response.json({
+      timeSeries: [
+        {
+          metricKind: 'GAUGE',
+          valueType: 'DOUBLE',
+          resource: { labels: { id: 'PRIVATE_LABEL' } },
+          points: [
+            {
+              interval: { endTime: points[0].interval.endTime },
+              value: { doubleValue: 123456789 },
+            },
+            {
+              interval: {
+                startTime: points[0].interval.endTime,
+                endTime: points[0].interval.endTime,
+              },
+              value: { stringValue: 'PRIVATE_POINT' },
+            },
+          ],
+        },
+      ],
+    }),
+  );
+  assert.equal(malformed.total, null);
+  assert.equal(malformed.diagnostic.reason, 'invalid_points');
+  assert.deepEqual(malformed.diagnostic.shape.metricKinds, ['GAUGE']);
+  assert.deepEqual(malformed.diagnostic.shape.valueTypes, ['DOUBLE']);
+  assert.equal(malformed.diagnostic.shape.pointCount, 2);
+  assert.equal(malformed.diagnostic.shape.intervals.missingStart, 1);
+  assert.equal(malformed.diagnostic.shape.intervals.instant, 1);
+  assert.equal(malformed.diagnostic.shape.intervals.duplicateEnd, 1);
+  assert.equal(JSON.stringify(malformed).includes('123456789'), false);
+  const oversized = await simulate(() =>
+    Response.json({
+      timeSeries: [
+        {
+          metricKind: 'PRIVATE_KIND',
+          valueType: 'PRIVATE_TYPE',
+          points: Array.from({ length: 400 }, () => points[0]),
+        },
+      ],
+    }),
+  );
+  assert.equal(oversized.diagnostic.shape.pointCount, 301);
+  assert.equal(oversized.diagnostic.shape.sampledPoints, 300);
+  assert.equal(oversized.diagnostic.shape.truncated, true);
+  assert.deepEqual(oversized.diagnostic.shape.metricKinds, ['UNKNOWN']);
+  const multiple = await simulate(() =>
+    Response.json({ timeSeries: [{ points: [points[0]] }, { points: [points[1]] }] }),
+  );
+  assert.equal(multiple.diagnostic.reason, 'multiple_series');
+  assert.equal(multiple.diagnostic.shape.seriesCount, 2);
+  assert.equal(
+    quotaDiagnosticText({ reason: 'PRIVATE_REASON', providerReason: 'PRIVATE_TOKEN' }).line,
+    '',
+  );
+  assert.equal(quotaDiagnosticText({ reason: { toString: 'broken' } }).line, '');
+  assert.match(quotaDiagnosticText(malformed.diagnostic, 'en').detail, /GAUGE · DOUBLE/);
 
   let connected = 0,
     reads = [],

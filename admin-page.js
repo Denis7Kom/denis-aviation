@@ -7142,6 +7142,58 @@
   // src/account/notifier.js
   var NOTIFIER = "https://denis-aviation.deniska7best.workers.dev";
 
+  // src/data/monitoring-diagnostics.js
+  var googleErrorReasons = Object.freeze([
+    "IAM_PERMISSION_DENIED",
+    "ACCESS_TOKEN_SCOPE_INSUFFICIENT",
+    "SERVICE_DISABLED",
+    "ACCESS_TOKEN_EXPIRED",
+    "ACCESS_TOKEN_TYPE_UNSUPPORTED",
+    "CREDENTIALS_MISSING",
+    "ACCOUNT_STATE_INVALID",
+    "USER_PROJECT_DENIED",
+    "CONSUMER_INVALID",
+    "RESOURCE_PROJECT_INVALID",
+    "CONSUMER_SUSPENDED",
+    "SECURITY_POLICY_VIOLATED",
+    "ORG_RESTRICTION_VIOLATION",
+    "BILLING_DISABLED",
+    "RATE_LIMIT_EXCEEDED",
+    "RESOURCE_QUOTA_EXCEEDED"
+  ]);
+  var googleStatuses = Object.freeze([
+    "INVALID_ARGUMENT",
+    "UNAUTHENTICATED",
+    "PERMISSION_DENIED",
+    "NOT_FOUND",
+    "RESOURCE_EXHAUSTED",
+    "FAILED_PRECONDITION",
+    "DEADLINE_EXCEEDED",
+    "ABORTED",
+    "OUT_OF_RANGE",
+    "UNIMPLEMENTED",
+    "INTERNAL",
+    "UNAVAILABLE",
+    "DATA_LOSS",
+    "UNKNOWN"
+  ]);
+  var metricKinds = Object.freeze([
+    "METRIC_KIND_UNSPECIFIED",
+    "GAUGE",
+    "DELTA",
+    "CUMULATIVE"
+  ]);
+  var metricValueTypes = Object.freeze([
+    "VALUE_TYPE_UNSPECIFIED",
+    "BOOL",
+    "INT64",
+    "DOUBLE",
+    "STRING",
+    "DISTRIBUTION",
+    "MONEY"
+  ]);
+  var httpCode = (status2) => Number.isInteger(status2) && status2 >= 100 && status2 <= 599 ? status2 : null;
+
   // src/admin/monitoring.js
   var FEED = "https://data.vatsim.net/v3/vatsim-data.json";
   var LIMITS = { reads: 5e4, writes: 2e4, deletes: 2e4 };
@@ -7327,6 +7379,107 @@
   var SVG2 = "http://www.w3.org/2000/svg";
   var safeInt = (value) => Number.isSafeInteger(value) && value >= 0;
   var validVersion = (value) => typeof value === "string" && /^\d+\.\d+\.\d+(?:[-+][\w.-]+)?$/.test(value);
+  var diagnosticCopy = {
+    ru: {
+      invalid_project: "Не настроен проект",
+      window_wait: "Ожидаем первые данные",
+      token_error: "Ошибка авторизации",
+      transport_error: "Ошибка сети",
+      http_error: "Ошибка API",
+      invalid_json: "Неверный ответ API",
+      invalid_shape: "Неверный формат API",
+      pagination: "Ответ неполный",
+      execution_errors: "Ошибка запроса",
+      no_data: "Нет измерений",
+      multiple_series: "Несколько рядов",
+      invalid_points: "Неверные точки",
+      partial_buckets: "Пропуски измерений",
+      series: "Рядов",
+      points: "Точек",
+      IAM_PERMISSION_DENIED: "Нет разрешения IAM",
+      ACCESS_TOKEN_SCOPE_INSUFFICIENT: "Недостаточный OAuth scope",
+      SERVICE_DISABLED: "API выключен",
+      PERMISSION_DENIED: "Доступ отклонён"
+    },
+    en: {
+      invalid_project: "Project not configured",
+      window_wait: "Waiting for first data",
+      token_error: "Authorization failed",
+      transport_error: "Network error",
+      http_error: "API error",
+      invalid_json: "Invalid API response",
+      invalid_shape: "Invalid API format",
+      pagination: "Incomplete response",
+      execution_errors: "Query execution error",
+      no_data: "No measurements",
+      multiple_series: "Multiple series",
+      invalid_points: "Invalid points",
+      partial_buckets: "Missing measurements",
+      series: "Series",
+      points: "Points",
+      IAM_PERMISSION_DENIED: "IAM permission denied",
+      ACCESS_TOKEN_SCOPE_INSUFFICIENT: "Insufficient OAuth scope",
+      SERVICE_DISABLED: "API disabled",
+      PERMISSION_DENIED: "Access denied"
+    },
+    it: {
+      invalid_project: "Progetto non configurato",
+      window_wait: "In attesa dei primi dati",
+      token_error: "Autorizzazione fallita",
+      transport_error: "Errore di rete",
+      http_error: "Errore API",
+      invalid_json: "Risposta API non valida",
+      invalid_shape: "Formato API non valido",
+      pagination: "Risposta incompleta",
+      execution_errors: "Errore di interrogazione",
+      no_data: "Nessuna misura",
+      multiple_series: "Più serie",
+      invalid_points: "Punti non validi",
+      partial_buckets: "Misurazioni mancanti",
+      series: "Serie",
+      points: "Punti",
+      IAM_PERMISSION_DENIED: "Permesso IAM negato",
+      ACCESS_TOKEN_SCOPE_INSUFFICIENT: "Scope OAuth insufficiente",
+      SERVICE_DISABLED: "API disattivata",
+      PERMISSION_DENIED: "Accesso negato"
+    }
+  };
+  function quotaDiagnosticText(value, language3 = "ru") {
+    const text10 = Object.hasOwn(diagnosticCopy, language3) ? diagnosticCopy[language3] : diagnosticCopy.ru;
+    if (!value || typeof value.reason !== "string" || !Object.hasOwn(text10, value.reason) || [
+      "series",
+      "points",
+      "IAM_PERMISSION_DENIED",
+      "ACCESS_TOKEN_SCOPE_INSUFFICIENT",
+      "SERVICE_DISABLED",
+      "PERMISSION_DENIED"
+    ].includes(value.reason))
+      return { line: "", detail: "" };
+    const providerReason = googleErrorReasons.includes(value.providerReason) ? value.providerReason : null;
+    const providerStatus = googleStatuses.includes(value.providerStatus) ? value.providerStatus : null;
+    const status2 = httpCode(value.status);
+    const label = providerReason ? Object.hasOwn(text10, providerReason) ? text10[providerReason] : providerReason.replaceAll("_", " ") : providerStatus === "PERMISSION_DENIED" ? text10.PERMISSION_DENIED : text10[value.reason];
+    const line2 = [label, status2 ? "HTTP " + status2 : null].filter(Boolean).join(" · ");
+    const shape2 = value.shape;
+    const count = (number) => safeInt(number) && number <= 301 ? number === 301 ? "300+" : String(number) : null;
+    const counts = [
+      ["series", shape2?.seriesCount],
+      ["points", shape2?.pointCount]
+    ].flatMap(([key, n]) => count(n) === null ? [] : [text10[key] + ": " + count(n)]);
+    const fixed = (values, allow) => Array.isArray(values) ? values.slice(0, 8).filter((v) => allow.includes(v) || v === "UNKNOWN") : [];
+    const kinds = fixed(shape2?.metricKinds, metricKinds), types = fixed(shape2?.valueTypes, metricValueTypes);
+    const sampled = count(shape2?.sampledPoints), five = count(shape2?.intervals?.fiveMinute);
+    const detail = [
+      line2,
+      providerReason,
+      providerStatus,
+      ...counts,
+      ...kinds,
+      ...types,
+      sampled !== null && five !== null ? `${five}/${sampled} × 5 min` : null
+    ].filter(Boolean).join(" · ");
+    return { line: [line2, ...counts].join(" · "), detail };
+  }
   var serviceState = (status2, data) => status2 === 404 ? "unknown" : status2 === 401 || status2 === 403 ? "denied" : status2 === 503 && data?.diagnostic?.provider === "firestore" && (data.diagnostic.code === "RESOURCE_EXHAUSTED" || data.diagnostic.status === 429) ? "capacity" : status2 >= 200 && status2 < 300 ? "ready" : "failed";
   function feedStatus(data, now2) {
     const snapshot = Date.parse(data?.general?.update_timestamp);
@@ -7461,7 +7614,13 @@
           "monitor-forecast-warning",
           Boolean(valid2 && safeInt(item.forecast) && item.forecast >= limit)
         );
-        meter.querySelector("[data-monitor-asof]").textContent = valid2 && Number.isFinite(item.asOf) ? `${text10.dataAt}: ${date(item.asOf)}` : "";
+        const diagnostic = quotaDiagnosticText(item?.diagnostic, language3());
+        const asof = meter.querySelector("[data-monitor-asof]");
+        asof.textContent = valid2 && Number.isFinite(item.asOf) ? `${text10.dataAt}: ${date(item.asOf)}` : diagnostic.line;
+        if (diagnostic.detail) asof.setAttribute("title", diagnostic.detail);
+        else asof.removeAttribute("title");
+        if (valid2 && item.state === "partial" && diagnostic.line)
+          meter.querySelector("[data-monitor-forecast]").textContent = diagnostic.line;
         meter.querySelector("svg").setAttribute(
           "aria-label",
           `${text10[name]}: ${valid2 ? fmt(used) : text10.unknown}; ${text10.reference}: ${fmt(limit)}`
