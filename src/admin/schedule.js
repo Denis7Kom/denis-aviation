@@ -258,6 +258,7 @@ export function createSchedule(
   const [form, list, add, status, back] = ['form', 'list', 'add', 'status', 'back'].map(find);
   const field = form.elements;
   let flights = [];
+  let loadedOnce = false;
   let editing = '';
   // Grows with every answer of the service, so that an older list never replaces a newer one.
   let version = 0;
@@ -412,6 +413,7 @@ export function createSchedule(
     try {
       const result = await send({ action, ...input });
       flights = result.flights;
+      loadedOnce = true;
       if (action === 'save' || input.id === editing) close();
       note(
         status,
@@ -602,7 +604,7 @@ export function createSchedule(
     );
     if (!flights.length && !status.dataset.note) note(status, 'scheduleEmpty');
     else if (flights.length && status.dataset.note === 'scheduleEmpty') note(status, '');
-    changed(flights);
+    if (loadedOnce) changed(flights);
   }
 
   add.addEventListener('click', () => open());
@@ -625,6 +627,8 @@ export function createSchedule(
       creditResults.clear();
       planner.reset();
       flights = [];
+      loadedOnce = false;
+      card.inert = false;
       close();
       note(status, 'loading');
       list.replaceChildren();
@@ -632,6 +636,7 @@ export function createSchedule(
     show(loaded) {
       version += 1;
       flights = loaded;
+      loadedOnce = true;
       note(status, '');
       render();
     },
@@ -652,15 +657,17 @@ export function createSchedule(
       const before = version;
       const { flights: loaded } = await read();
       const busy = version !== before || card.inert || document.querySelector('dialog[open]');
-      if (busy || JSON.stringify(loaded) === JSON.stringify(flights)) return;
+      if (busy) return false;
+      if (JSON.stringify(loaded) === JSON.stringify(flights)) return true;
       flights = loaded;
       const focused = list.contains(document.activeElement) ? document.activeElement : null;
       const { flight } = focused?.closest('[data-flight]')?.dataset ?? {};
       render();
-      if (!focused) return;
+      if (!focused) return true;
       const row = [...list.children].find((item) => item.dataset.flight === flight);
       const same = row?.querySelector(`[data-action="${focused.dataset.action}"]`);
       (same ?? row?.querySelector('button') ?? add).focus({ preventScroll: true });
+      return true;
     },
   };
 }

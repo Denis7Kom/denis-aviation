@@ -190,6 +190,7 @@ export function createFleet(card, send, changed) {
     show,
     wait() {
       aircraft = [];
+      card.inert = false;
       close();
       note(status, 'loading');
       render();
@@ -199,8 +200,9 @@ export function createFleet(card, send, changed) {
     async refresh(read) {
       const { aircraft: loaded } = await read();
       const busy = !form.hidden || card.inert || card.contains(document.activeElement);
-      if (busy || JSON.stringify(loaded) === JSON.stringify(aircraft)) return;
-      show(loaded);
+      if (busy) return false;
+      if (JSON.stringify(loaded) !== JSON.stringify(aircraft)) show(loaded);
+      return true;
     },
   };
 }

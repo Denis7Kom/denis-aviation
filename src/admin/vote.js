@@ -136,6 +136,7 @@ export function createVote(card, { read, send, plan }) {
   return {
     render,
     wait() {
+      card.inert = false;
       vote = null;
       note(status, 'loading');
       render();
@@ -143,11 +144,12 @@ export function createVote(card, { read, send, plan }) {
     async load(current) {
       let code = '';
       const answer = await read().catch(() => null);
-      if (!current()) return;
+      if (!current()) return false;
       if (answer) ({ vote } = answer);
       else code = 'partDown';
       render();
       note(status, code);
+      return Boolean(answer);
     },
   };
 }

@@ -66,6 +66,8 @@ export function createStaffRequests(
   ) as [HTMLElement, HTMLElement];
   let requests: Request[] = [];
   let code = '';
+  let session = 0;
+  let loadedOnce = false;
   const say = (...words: Words) => pick(words, language());
   const note = (value: string) => {
     code = NOTES[value] || !value ? value : 'failed';
@@ -76,13 +78,18 @@ export function createStaffRequests(
   };
 
   async function decide(request: Request, status: 'review' | 'declined') {
+    const epoch = session;
     if (status === 'declined' && !(await sure(request, request.route))) return;
+    if (epoch !== session) return;
     part.inert = true;
     try {
       const { id } = request;
-      ({ requests } = await api<{ requests: Request[] }>('/admin/requests', { id, status }));
+      const result = await api<{ requests: Request[] }>('/admin/requests', { id, status });
+      if (epoch !== session) return;
+      requests = result.requests;
       note(status);
     } catch (error) {
+      if (epoch !== session) return;
       note(codeOf(error));
     }
     part.inert = false;
@@ -140,19 +147,33 @@ export function createStaffRequests(
   }
 
   return {
-    async load() {
+    async load(current = () => true) {
+      const epoch = session;
       note('loading');
       try {
-        ({ requests } = await api<{ requests: Request[] }>('/admin/requests'));
+        const result = await api<{ requests: Request[] }>('/admin/requests');
+        if (epoch !== session || !current()) return false;
+        requests = result.requests;
+        loadedOnce = true;
         note(requests.length ? '' : 'none');
         draw();
+        return true;
       } catch {
-        note('down');
+        if (epoch === session && current()) note('down');
+        return false;
       }
+    },
+    wait() {
+      session++;
+      loadedOnce = false;
+      requests = [];
+      part.inert = false;
+      list.replaceChildren();
+      note('loading');
     },
     render() {
       note(code);
-      draw();
+      if (loadedOnce) draw();
     },
   };
 }

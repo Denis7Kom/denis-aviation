@@ -3829,6 +3829,11 @@
   var dialog = document.querySelector("[data-plan-dialog]");
   var SETTLE_MS = 500;
   var opened = 0;
+  var session = 0;
+  function cancelConfirmations() {
+    session += 1;
+    if (dialog.open) dialog.close("");
+  }
   dialog.querySelector("form").addEventListener("submit", (event) => {
     if (performance.now() - opened < SETTLE_MS) event.preventDefault();
   });
@@ -3859,13 +3864,14 @@
       field.querySelector("span").textContent = moment2.label;
       for (const edge of ["min", "max"]) input[edge] = utcMinute(moment2[edge]);
     }
+    const id = session;
     dialog.returnValue = "";
     dialog.showModal();
     opened = performance.now();
     enter(dialog);
     return new Promise((resolve) => {
       const answer = () => {
-        const agreed = dialog.returnValue === "sure";
+        const agreed = id === session && dialog.returnValue === "sure";
         if (!agreed || !moment2) return resolve(agreed);
         resolve({ time: input.value ? Date.parse(input.value.slice(0, 16) + ":00Z") : 0 });
       };
@@ -5073,6 +5079,7 @@
     let sending = null;
     let timer = 0;
     let code = "";
+    let session2 = 0;
     let update = () => {
     };
     const note2 = (value) => {
@@ -5094,18 +5101,24 @@
       timer = window.setTimeout(save, DELAY);
     }
     async function save() {
+      const epoch = session2;
       clearTimeout(timer);
       await sending;
-      if (!dirty || !view) return;
+      if (epoch !== session2 || !dirty || !view) return;
       dirty = false;
       sending = send("save").then(
-        () => note2(dirty ? "saving" : "saved"),
-        (error) => fail(error)
+        () => {
+          if (epoch === session2) note2(dirty ? "saving" : "saved");
+        },
+        (error) => {
+          if (epoch === session2) return fail(error);
+        }
       );
       await sending;
-      sending = null;
+      if (epoch === session2) sending = null;
     }
     async function send(action) {
+      const epoch = session2;
       const id = opened2;
       const { done: done2, aboard: aboard2, fuel, remark, updatedAt } = sheet;
       const saved = await api2("/admin/checklist", {
@@ -5113,7 +5126,7 @@
         ...aboard2 === void 0 ? {} : { aboard: aboard2 },
         ...fuel === void 0 ? {} : { fuel }
       });
-      if (id !== opened2) return;
+      if (epoch !== session2 || id !== opened2) return;
       const facts = ({ tickets, checks, plan: plan2 }) => JSON.stringify([tickets, checks, plan2]);
       const moved = facts(view) !== facts(saved);
       view = saved;
@@ -5129,10 +5142,13 @@
       if (field) paper.querySelector(`[data-field=${field}]`)?.focus();
     }
     async function fail(error) {
+      const epoch = session2;
       const reason = codeOf(error);
+      if (reason === "late") return;
       if (["changed", "released"].includes(reason)) {
         await open2(opened2, false);
-        return note2("changed");
+        if (epoch === session2) return note2("changed");
+        return;
       }
       if (["notFound", "closed"].includes(reason)) {
         paper.replaceChildren();
@@ -5142,11 +5158,13 @@
       note2(reason === "denied" ? "denied" : "failed");
     }
     async function sign(action) {
+      const epoch = session2;
       await save();
-      if (dirty) return;
+      if (epoch !== session2 || dirty || !view) return;
       paper.inert = true;
       try {
         await send(action);
+        if (epoch !== session2) return;
         note2("");
         draw2(action === "release");
         paper.querySelector("[data-sign]")?.focus({ preventScroll: true });
@@ -5154,9 +5172,9 @@
           paper.querySelector(".sheet-stamp")?.scrollIntoView({ block: "center", behavior: "smooth" });
         await loadList();
       } catch (error) {
-        await fail(error);
+        if (epoch === session2) await fail(error);
       }
-      paper.inert = false;
+      if (epoch === session2) paper.inert = false;
     }
     function drawList() {
       list.hidden = !rows.length;
@@ -5175,7 +5193,9 @@
             state
           );
           button3.addEventListener("click", async () => {
+            const epoch = session2;
             await save();
+            if (epoch !== session2) return;
             await open2(row.id);
             list.querySelector("[aria-pressed=true]")?.focus();
           });
@@ -5538,7 +5558,8 @@
       button3.addEventListener("click", () => actions.aboard?.(id));
       return button3;
     }
-    async function open2(id, loud = true) {
+    async function open2(id, loud = true, current = () => true) {
+      const epoch = session2;
       opened2 = id;
       dirty = false;
       clearTimeout(timer);
@@ -5546,57 +5567,74 @@
       if (loud) note2("loading");
       try {
         const loaded = await api2("/admin/checklist?flight=" + encodeURIComponent(id));
-        if (id !== opened2 || dirty) return;
+        if (epoch !== session2 || !current() || id !== opened2 || dirty) return false;
         view = loaded;
         sheet = loaded.sheet;
         draw2();
         if (loud) note2("");
+        return true;
       } catch (error) {
-        if (id === opened2) await fail(error);
+        if (epoch === session2 && current() && id === opened2) await fail(error);
+        return false;
       }
     }
-    async function loadList() {
-      ({ flights: rows } = await api2("/admin/checklist"));
+    async function loadList(current = () => true) {
+      const epoch = session2;
+      const { flights } = await api2("/admin/checklist");
+      if (epoch !== session2 || !current()) throw new Error("late");
+      rows = flights;
       drawList();
       actions.changed(rows);
       return rows;
     }
+    async function load(right, current = () => true) {
+      const epoch = session2;
+      mayRelease = right;
+      note2("loading");
+      try {
+        await loadList(current);
+        if (epoch !== session2 || !current()) return false;
+        const [next] = rows;
+        if (next)
+          return await open2(rows.some(({ id }) => id === opened2) ? opened2 : next.id, true, current);
+        paper.replaceChildren();
+        view = null;
+        note2("none");
+        return true;
+      } catch {
+        if (epoch === session2 && current()) note2("down");
+        return false;
+      }
+    }
     return {
-      async load(right) {
-        mayRelease = right;
-        note2("loading");
-        try {
-          await loadList();
-          const [next] = rows;
-          if (next) await open2(rows.some(({ id }) => id === opened2) ? opened2 : next.id);
-          else {
-            paper.replaceChildren();
-            note2("none");
-          }
-        } catch {
-          note2("down");
-        }
-        return rows;
-      },
+      load,
       // A change of the flight shows without a reload while nobody is writing.
-      async refresh() {
-        if (!view || dirty || sending || paper.contains(document.activeElement)) return;
+      async refresh(current = () => true, invalidated = false) {
+        const epoch = session2;
+        if (dirty || sending || paper.contains(document.activeElement)) return false;
+        if (!view || invalidated) return load(mayRelease, current);
         const before = JSON.stringify(view);
         const id = opened2;
         const loaded = await api2("/admin/checklist?flight=" + id).catch(() => null);
-        if (!loaded || id !== opened2 || dirty || sending || JSON.stringify(loaded) === before) return;
+        if (!loaded || epoch !== session2 || !current() || id !== opened2 || dirty || sending)
+          return false;
+        if (JSON.stringify(loaded) === before) return true;
         view = loaded;
         sheet = loaded.sheet;
         draw2();
-        await loadList().catch(() => {
-        });
+        return Boolean(await loadList(current).catch(() => null));
       },
       wait() {
+        session2++;
         rows = [];
         view = null;
         opened2 = "";
         dirty = false;
+        sending = null;
+        mayRelease = false;
+        sheet = { done: [], remark: "", updatedAt: 0 };
         clearTimeout(timer);
+        paper.inert = false;
         list.replaceChildren();
         paper.replaceChildren();
         note2("loading");
@@ -5778,12 +5816,16 @@
       async load(isCurrent) {
         try {
           const loaded = await load();
-          if (isCurrent()) show(loaded);
+          if (!isCurrent()) return false;
+          show(loaded);
+          return true;
         } catch {
           if (isCurrent()) note(status2, "partDown");
+          return false;
         }
       },
       wait() {
+        card.inert = false;
         data = null;
         form.hidden = true;
         note(status2, "loading");
@@ -5968,6 +6010,7 @@
       show,
       wait() {
         aircraft = [];
+        card.inert = false;
         close();
         note(status2, "loading");
         render();
@@ -5977,8 +6020,9 @@
       async refresh(read) {
         const { aircraft: loaded } = await read();
         const busy = !form.hidden || card.inert || card.contains(document.activeElement);
-        if (busy || JSON.stringify(loaded) === JSON.stringify(aircraft)) return;
-        show(loaded);
+        if (busy) return false;
+        if (JSON.stringify(loaded) !== JSON.stringify(aircraft)) show(loaded);
+        return true;
       }
     };
   }
@@ -6230,9 +6274,12 @@
       async load(isCurrent) {
         try {
           const result = await load();
-          if (isCurrent()) show(result.flights);
+          if (!isCurrent()) return false;
+          show(result.flights);
+          return true;
         } catch {
           if (isCurrent()) note(status2, "partDown");
+          return false;
         }
       },
       setFleet(items) {
@@ -6240,6 +6287,7 @@
         render();
       },
       wait() {
+        card.inert = false;
         flights = [];
         shown = PAGE;
         close();
@@ -7581,6 +7629,11 @@
         summary.querySelector('[data-sum="requests"]').hidden = Boolean(rights2);
         show(known2(location.hash) || first2(), { scroll: false });
       },
+      reset() {
+        flights = requests = null;
+        for (const name of ["schedule", "manifest", "checklist", "requests"]) count(name, 0);
+        render();
+      },
       setFlights(list) {
         flights = list;
         count("schedule", nextFlight(list) ? list.filter((f) => nextFlight([f])).length : 0);
@@ -7985,18 +8038,24 @@
     let draft = { name: "", rights: [...ROLES.supervisor] };
     let link = "";
     let code = "";
+    let session2 = 0;
+    let loadedOnce = false;
     const note2 = (value) => {
       code = !value || NOTES2[value] ? value : "failed";
       message.textContent = code ? pick(NOTES2[code], language2()) : "";
       message.dataset.tone = ["", "loading", "saved", "removed", "withdrawn", "copied"].includes(code) ? "" : "error";
     };
     async function manage(input, done2) {
+      const epoch = session2;
       card.inert = true;
       let ok = true;
       try {
-        staff2 = await api2("/admin/staff", input);
+        const result = await api2("/admin/staff", input);
+        if (epoch !== session2) return false;
+        staff2 = result;
         note2(done2);
       } catch (error) {
+        if (epoch !== session2) return false;
         ok = false;
         note2(codeOf(error));
       }
@@ -8242,19 +8301,37 @@
       side.replaceChildren(...person ? personSide(person) : invitationSide());
     }
     return {
-      async load() {
+      async load(current = () => true) {
+        const epoch = session2;
         note2("loading");
         try {
-          staff2 = await api2("/admin/staff");
+          const result = await api2("/admin/staff");
+          if (epoch !== session2 || !current()) return false;
+          staff2 = result;
+          loadedOnce = true;
           note2("");
           draw2();
+          return true;
         } catch {
-          note2("down");
+          if (epoch === session2 && current()) note2("down");
+          return false;
         }
+      },
+      wait() {
+        session2++;
+        loadedOnce = false;
+        staff2 = { people: [], invitations: [] };
+        chosen = "";
+        draft = { name: "", rights: [...ROLES.supervisor] };
+        link = "";
+        card.inert = false;
+        people.replaceChildren();
+        side.replaceChildren();
+        note2("loading");
       },
       render() {
         note2(code);
-        if (people.childElementCount) draw2();
+        if (loadedOnce && people.childElementCount) draw2();
       }
     };
   }
@@ -9147,6 +9224,7 @@
     const [form, list, add, status2, back] = ["form", "list", "add", "status", "back"].map(find2);
     const field = form.elements;
     let flights = [];
+    let loadedOnce = false;
     let editing = "";
     let version = 0;
     const creditResults = /* @__PURE__ */ new Map();
@@ -9281,6 +9359,7 @@
       try {
         const result = await send({ action, ...input });
         flights = result.flights;
+        loadedOnce = true;
         if (action === "save" || input.id === editing) close();
         note(
           status2,
@@ -9450,7 +9529,7 @@
       );
       if (!flights.length && !status2.dataset.note) note(status2, "scheduleEmpty");
       else if (flights.length && status2.dataset.note === "scheduleEmpty") note(status2, "");
-      changed(flights);
+      if (loadedOnce) changed(flights);
     }
     add.addEventListener("click", () => open2());
     back.addEventListener("click", () => {
@@ -9471,6 +9550,8 @@
         creditResults.clear();
         planner.reset();
         flights = [];
+        loadedOnce = false;
+        card.inert = false;
         close();
         note(status2, "loading");
         list.replaceChildren();
@@ -9478,6 +9559,7 @@
       show(loaded) {
         version += 1;
         flights = loaded;
+        loadedOnce = true;
         note(status2, "");
         render();
       },
@@ -9496,15 +9578,17 @@
         const before = version;
         const { flights: loaded } = await read();
         const busy = version !== before || card.inert || document.querySelector("dialog[open]");
-        if (busy || JSON.stringify(loaded) === JSON.stringify(flights)) return;
+        if (busy) return false;
+        if (JSON.stringify(loaded) === JSON.stringify(flights)) return true;
         flights = loaded;
         const focused = list.contains(document.activeElement) ? document.activeElement : null;
         const { flight } = focused?.closest("[data-flight]")?.dataset ?? {};
         render();
-        if (!focused) return;
+        if (!focused) return true;
         const row = [...list.children].find((item) => item.dataset.flight === flight);
         const same = row?.querySelector(`[data-action="${focused.dataset.action}"]`);
         (same ?? row?.querySelector("button") ?? add).focus({ preventScroll: true });
+        return true;
       }
     };
   }
@@ -9530,6 +9614,87 @@
     crediting: "scheduleCrediting",
     arrival: "scheduleArrival"
   };
+
+  // src/admin/section-loads.js
+  var dependencies = {
+    schedule: ["schedule", "fleet"],
+    briefing: ["schedule"],
+    manifest: ["manifest"],
+    checklist: ["checklist"],
+    routes: ["fleet"],
+    vote: ["vote"],
+    gates: ["schedule"],
+    "flight-data": ["flight-data"],
+    discount: ["discount"],
+    club: ["club"],
+    fleet: ["fleet"],
+    log: ["fleet", "log"],
+    economy: ["economy"],
+    staff: ["staff"]
+  };
+  var renewable = /* @__PURE__ */ new Set(["schedule", "fleet", "manifest", "checklist"]);
+  function sectionSources(section, rights2, refresh2 = false) {
+    const allowed2 = {
+      schedule: "schedule",
+      briefing: "schedule",
+      manifest: "passengers",
+      checklist: "checklist",
+      fleet: "fleet",
+      requests: "requests",
+      economy: "economy"
+    };
+    if (rights2 && !rights2.includes(allowed2[section])) return [];
+    let sources = dependencies[section] ?? [];
+    if (section === "requests") sources = [rights2 ? "requests-list" : "requests-count"];
+    if (section === "schedule" && !rights2) sources = [...sources, "requests-count"];
+    return refresh2 ? sources.filter((source) => renewable.has(source)) : sources;
+  }
+  function createSectionLoads(now2 = Date.now, ttl = 6e4) {
+    let entries = /* @__PURE__ */ new Map();
+    const entry = (key) => {
+      if (!entries.has(key))
+        entries.set(key, { stamp: null, loaded: false, pending: null, invalidated: false });
+      return entries.get(key);
+    };
+    return {
+      reset() {
+        entries = /* @__PURE__ */ new Map();
+      },
+      invalidate(...keys2) {
+        for (const key of keys2) {
+          const previous = entries.get(key);
+          entries.set(key, {
+            stamp: null,
+            loaded: previous?.loaded ?? false,
+            pending: null,
+            invalidated: true
+          });
+        }
+      },
+      mark(key) {
+        entries.set(key, { stamp: now2(), loaded: true, pending: null, invalidated: false });
+      },
+      ensure(key, run, age = ttl) {
+        const state = entry(key);
+        if (state.pending) return state.pending;
+        if (state.stamp !== null && now2() - state.stamp < age) return Promise.resolve(true);
+        const current = () => entries.get(key) === state;
+        const pending = Promise.resolve().then(() => current() && run(current, state.loaded, state.invalidated)).then((ok) => {
+          if (ok === true && current()) {
+            state.stamp = now2();
+            state.loaded = true;
+            state.invalidated = false;
+            return true;
+          }
+          return false;
+        }).catch(() => false).finally(() => {
+          if (current()) state.pending = null;
+        });
+        state.pending = pending;
+        return pending;
+      }
+    };
+  }
 
   // src/admin/staff-requests.ts
   var STATES2 = {
@@ -9576,6 +9741,8 @@
     );
     let requests = [];
     let code = "";
+    let session2 = 0;
+    let loadedOnce = false;
     const say4 = (...words4) => pick(words4, language2());
     const note2 = (value) => {
       code = NOTES3[value] || !value ? value : "failed";
@@ -9583,13 +9750,18 @@
       message.dataset.tone = ["down", "failed", "denied", "requestClosed"].includes(code) ? "error" : "";
     };
     async function decide(request, status2) {
+      const epoch = session2;
       if (status2 === "declined" && !await sure(request, request.route)) return;
+      if (epoch !== session2) return;
       part3.inert = true;
       try {
         const { id } = request;
-        ({ requests } = await api2("/admin/requests", { id, status: status2 }));
+        const result = await api2("/admin/requests", { id, status: status2 });
+        if (epoch !== session2) return;
+        requests = result.requests;
         note2(status2);
       } catch (error) {
+        if (epoch !== session2) return;
         note2(codeOf(error));
       }
       part3.inert = false;
@@ -9640,19 +9812,33 @@
       );
     }
     return {
-      async load() {
+      async load(current = () => true) {
+        const epoch = session2;
         note2("loading");
         try {
-          ({ requests } = await api2("/admin/requests"));
+          const result = await api2("/admin/requests");
+          if (epoch !== session2 || !current()) return false;
+          requests = result.requests;
+          loadedOnce = true;
           note2(requests.length ? "" : "none");
           draw2();
+          return true;
         } catch {
-          note2("down");
+          if (epoch === session2 && current()) note2("down");
+          return false;
         }
+      },
+      wait() {
+        session2++;
+        loadedOnce = false;
+        requests = [];
+        part3.inert = false;
+        list.replaceChildren();
+        note2("loading");
       },
       render() {
         note2(code);
-        draw2();
+        if (loadedOnce) draw2();
       }
     };
   }
@@ -10291,6 +10477,7 @@
     return {
       render,
       wait() {
+        card.inert = false;
         vote2 = null;
         note(status2, "loading");
         render();
@@ -10298,11 +10485,12 @@
       async load(current) {
         let code = "";
         const answer = await read().catch(() => null);
-        if (!current()) return;
+        if (!current()) return false;
         if (answer) ({ vote: vote2 } = answer);
         else code = "partDown";
         render();
         note(status2, code);
+        return Boolean(answer);
       }
     };
   }
@@ -10326,14 +10514,16 @@
   var aboard = createAboard(root.querySelector("#admin-manifest"), cancelTicket);
   var refusals = { noTicket: "noTicket", closed: "ticketClosed", denied: "denied" };
   var panel = createPanel(tools);
-  var manifestRequest = 0;
+  var loads = createSectionLoads();
+  var sessionAbort = new AbortController();
+  var knownSchedule = null;
   async function watch(id) {
     if (!may("passengers")) return;
     panel.go("manifest");
     if (aboard.focus(id)) return;
-    const session = generation;
-    await loadAboard(session);
-    if (session === generation && tools.dataset.shown === "manifest") aboard.focus(id);
+    const session2 = generation;
+    await loadSource("manifest");
+    if (session2 === generation && tools.dataset.shown === "manifest") aboard.focus(id);
   }
   var briefing = createBriefing(
     root.querySelector("#admin-briefing"),
@@ -10347,10 +10537,7 @@
   var schedule = createSchedule(
     root.querySelector("#admin-schedule"),
     async (input) => {
-      const id = generation;
-      const result = await api("/admin/schedule", input);
-      if (input && id === generation && may("passengers")) loadAboard(id);
-      return result;
+      return api("/admin/schedule", input);
     },
     {
       showAboard: watch,
@@ -10365,6 +10552,7 @@
         return briefing.open(id, button3);
       },
       changed(flights) {
+        knownSchedule = flights;
         panel.setFlights(flights);
         briefing.setFlights(flights);
         gates?.setFlights(flights);
@@ -10440,7 +10628,7 @@
   var adjustment = walletAdjustment(find("wallet-dialog"), api, language);
   var generation = 0;
   var adminReady = false;
-  var standardLoaded = false;
+  var activeSection = "";
   var monitoringActive = false;
   var monitoring = createMonitoring(root.querySelector("#admin-monitoring"), {
     language,
@@ -10464,10 +10652,17 @@
   function selectPanel(name) {
     if (!owner || !adminReady) return;
     if (name !== "briefing") briefing.close();
+    if (activeSection !== name) {
+      if (activeSection === "gates") gates?.(null);
+      activeSection = name;
+      if (name === "gates" && !rights) {
+        gates?.(owner);
+        if (knownSchedule) gates?.setFlights(knownSchedule);
+      }
+    }
     if (name === "monitoring" && !rights) {
       if (!monitoringActive) {
         monitoringActive = true;
-        gates?.(null);
         monitoring.show();
       }
       return;
@@ -10475,29 +10670,92 @@
     if (monitoringActive) {
       monitoringActive = false;
       monitoring.hide();
-      if (standardLoaded && !rights) gates?.(owner);
     }
-    if (!standardLoaded) loadStandard(generation);
+    if (!document.hidden) for (const source of sectionSources(name, rights)) loadSource(source);
   }
   var isOwner = (user) => user.email === "deniska7best@gmail.com" && user.emailVerified && user.providerData.some((item) => item.providerId === "google.com");
   async function api(path, payload) {
+    const user = owner ?? account;
+    const id = generation;
+    const signal = sessionAbort.signal;
+    const current = () => id === generation && user === (owner ?? account) && !signal.aborted;
+    const token = await user.getIdToken();
+    if (!current()) throw new Error("late");
     const response = await fetch(endpoint + path, {
       method: payload ? "POST" : "GET",
       headers: {
-        authorization: "Bearer " + await (owner ?? account).getIdToken(),
+        authorization: "Bearer " + token,
         ...payload ? { "content-type": "application/json" } : {}
       },
       body: payload ? JSON.stringify(payload) : void 0,
       cache: "no-store",
-      signal: AbortSignal.timeout(2e4)
+      signal: AbortSignal.any([signal, AbortSignal.timeout(2e4)])
     });
     const result = await response.json().catch(() => ({}));
+    if (!current()) throw new Error("late");
     if (!response.ok) {
       const error = new Error(response.status === 403 ? "denied" : result.error);
       error.details = result;
       throw error;
     }
+    if (payload) changedSource(path, payload);
     return result;
+  }
+  function invalidateSources(...sources) {
+    loads.invalidate(...sources);
+    const id = generation;
+    queueMicrotask(() => {
+      if (id !== generation || !owner || !adminReady || document.hidden || monitoringActive) return;
+      for (const source of sectionSources(activeSection, rights))
+        if (sources.includes(source)) loadSource(source);
+    });
+  }
+  function changedSource(path, input) {
+    switch (path) {
+      case "/admin/schedule":
+        if (input.action === "gates") invalidateSources("schedule");
+        else loads.mark("schedule");
+        invalidateSources("manifest", "checklist", "fleet", "log", "club");
+        break;
+      case "/admin/ticket/cancel":
+        invalidateSources("manifest", "schedule", "checklist");
+        break;
+      case "/admin/briefing":
+        invalidateSources("schedule", "checklist");
+        break;
+      case "/admin/checklist":
+        if (input.action !== "save") invalidateSources("schedule", "manifest");
+        break;
+      case "/admin/review":
+        invalidateSources("club", "log", "schedule");
+        break;
+      case "/admin/fleet":
+        loads.mark("fleet");
+        invalidateSources("schedule", "checklist", "log", "manifest");
+        break;
+      case "/admin/settings":
+        loads.mark("discount");
+        break;
+      case "/admin/top/hide":
+        loads.mark("club");
+        break;
+      case "/admin/vote":
+        loads.mark("vote");
+        break;
+      case "/admin/economy":
+        loads.mark("economy");
+        break;
+      case "/admin/log":
+        loads.mark("log");
+        invalidateSources("fleet", "schedule", "club");
+        break;
+      case "/admin/staff":
+        loads.mark("staff");
+        break;
+      case "/admin/requests":
+        loads.mark("requests-list");
+        break;
+    }
   }
   async function plannerRequest(path, input) {
     const id = generation;
@@ -10506,101 +10764,139 @@
     if (id !== generation || !owner || rights) throw new Error("late");
     return result;
   }
-  async function loadAboard(id) {
-    const request = ++manifestRequest;
+  async function loadAboard(current) {
     try {
       const { manifests } = await api("/admin/manifest?view=upcoming");
-      if (id !== generation || request !== manifestRequest) return;
+      if (!current()) return false;
       if (!Array.isArray(manifests)) throw new Error("unavailable");
       aboard.show(manifests);
       panel.setAboard(manifests.reduce((sum, { rows }) => sum + rows.length, 0));
+      return true;
     } catch (error) {
-      if (id !== generation || request !== manifestRequest) return;
+      if (!current()) return false;
       aboard.fail();
       if (error.message === "denied") deny();
+      return false;
     }
   }
   async function cancelTicket(reference) {
+    const id = generation;
     let code = "ticketCancelled";
     try {
       await api("/admin/ticket/cancel", { reference });
     } catch (error) {
       code = refusals[error.message] ?? "saveFailed";
+      if (id === generation) loads.invalidate("manifest");
     }
-    await Promise.all([loadAboard(generation), loadSchedule(generation)]);
+    if (id === generation) await loadSource("manifest");
     return code;
   }
-  async function loadSchedule(id) {
+  async function loadSchedule(current, loaded) {
     try {
-      const { flights } = await api("/admin/schedule");
-      if (id !== generation) return;
+      const read = async () => {
+        const result = await api("/admin/schedule");
+        if (!current()) throw new Error("late");
+        return result;
+      };
+      if (loaded) return await schedule.refresh(read);
+      const { flights } = await read();
       schedule.show(flights);
+      return true;
     } catch {
-      if (id === generation) schedule.fail();
+      if (current() && !loaded) schedule.fail();
+      return false;
     }
   }
-  var refreshSchedule = (id) => schedule.refresh(async () => {
-    const loaded = await api("/admin/schedule");
-    if (id !== generation) throw new Error("late");
-    return loaded;
-  }).catch(() => {
-  });
-  var refreshFleet = (id) => fleet.refresh(async () => {
-    const loaded = await api(may("fleet") ? "/admin/fleet" : "/fleet");
-    if (id !== generation) throw new Error("late");
-    return loaded;
-  }).catch(() => {
-  });
-  async function loadFleet(id) {
+  async function loadFleet(current, loaded) {
     try {
-      const { aircraft } = await api(may("fleet") ? "/admin/fleet" : "/fleet");
-      if (id === generation) fleet.show(aircraft);
+      const read = async () => {
+        const result = await api(may("fleet") ? "/admin/fleet" : "/fleet");
+        if (!current()) throw new Error("late");
+        return result;
+      };
+      if (loaded) return await fleet.refresh(read);
+      const { aircraft } = await read();
+      fleet.show(aircraft);
+      return true;
     } catch {
-      if (id === generation) fleet.fail();
+      if (current() && !loaded) fleet.fail();
+      return false;
     }
   }
-  async function loadRequests(id) {
+  async function loadRequests(current) {
     const number = await newRequests().catch(() => Number.NaN);
-    if (id === generation) panel.setRequests(number);
+    if (!current()) return false;
+    panel.setRequests(number);
+    return Number.isInteger(number);
   }
-  async function loadDiscount(id) {
+  async function loadDiscount(current) {
     note(discountStatus, "loading");
     discountForm.hidden = true;
     try {
       const { skyclubDiscountPercent } = await api("/admin/settings");
-      if (id !== generation) return;
+      if (!current()) return false;
       if (!Number.isInteger(skyclubDiscountPercent) || skyclubDiscountPercent < 0 || skyclubDiscountPercent > 100)
         throw new Error("unsupported");
       discountForm.elements.skyclubDiscountPercent.value = skyclubDiscountPercent;
       discountForm.querySelector('button[type="submit"]').disabled = false;
       discountForm.hidden = false;
       note(discountStatus, "");
+      return true;
     } catch {
-      if (id === generation) note(discountStatus, "partDown");
+      if (current()) note(discountStatus, "partDown");
+      return false;
     }
   }
-  async function loadFlightData(id) {
+  async function loadFlightData(current) {
     try {
       const manual = await api("/flight-manual");
-      if (id !== generation) return;
+      if (!current()) return false;
       for (const input of flightForm.querySelectorAll("input"))
         input.value = manual[input.name] ?? "";
+      return true;
     } catch {
-      if (id === generation) note(flightStatus, "partDown");
+      if (current()) note(flightStatus, "partDown");
+      return false;
     }
   }
-  async function loadClub(id) {
+  async function loadClub(current) {
     note(clubStatus, "loading");
     try {
       const { passengers, manualSm: enabled } = await api("/admin/passengers");
-      if (id !== generation) return;
+      if (!current()) return false;
       clubData = passengers;
       manualSm = Boolean(enabled && owner && !rights);
       note(clubStatus, passengers.length ? "" : "clubEmpty");
       renderClub();
+      return true;
     } catch {
-      if (id === generation) note(clubStatus, "partDown");
+      if (current()) note(clubStatus, "partDown");
+      return false;
     }
+  }
+  function loadSource(source) {
+    const id = generation;
+    const readers = {
+      schedule: loadSchedule,
+      fleet: loadFleet,
+      manifest: loadAboard,
+      checklist: (current, loaded, invalidated) => loaded ? checklist.refresh(current, invalidated) : checklist.load(may("release"), current),
+      "requests-count": loadRequests,
+      "requests-list": (current) => staffRequests.load(current),
+      discount: loadDiscount,
+      "flight-data": loadFlightData,
+      club: loadClub,
+      log: (current) => flightLog.load(current),
+      vote: (current) => vote.load(current),
+      economy: (current) => economy2.load(current),
+      staff: (current) => staff.load(current)
+    };
+    const age = ["discount", "flight-data", "economy", "staff"].includes(source) ? Infinity : REFRESH;
+    return loads.ensure(
+      source,
+      (current, loaded, invalidated) => readers[source](() => id === generation && current(), loaded, invalidated),
+      age
+    );
   }
   function renderClub() {
     const text10 = copy[language()];
@@ -10704,20 +11000,44 @@
     } catch {
     }
   }
-  async function loadChecklist() {
-    await checklist.load(may("release"));
+  function resetSession() {
+    sessionAbort.abort();
+    cancelConfirmations();
+    sessionAbort = new AbortController();
+    loads.reset();
+    knownSchedule = null;
+    activeSection = "";
+    adminReady = monitoringActive = false;
+    monitoring.reset();
+    briefing.reset();
+    schedule.wait();
+    fleet.wait();
+    schedule.setFleet([]);
+    flightLog.setFleet([]);
+    routeFinder.setFleet([]);
+    flightLog.wait();
+    economy2.wait();
+    replay.close();
+    routeFinder.wait();
+    vote.wait();
+    checklist.wait();
+    staff.wait();
+    staffRequests.wait();
+    panel.reset();
+    manualSm = false;
+    adjustment.reset();
+    aboard.wait();
+    clubData = [];
+    renderClub();
+    flightForm.reset();
+    find("review-form").reset();
+    discountForm.hidden = true;
+    gates?.(null);
   }
   function deny() {
     generation += 1;
     owner = null;
-    schedule.resetPlanner();
-    briefing.reset();
-    adminReady = standardLoaded = monitoringActive = false;
-    monitoring.reset();
-    manualSm = false;
-    adjustment.reset();
-    aboard.wait();
-    panel.setAboard(0);
+    resetSession();
     remember(false);
     tools.hidden = true;
     delete root.dataset.open;
@@ -10728,16 +11048,7 @@
     const id = ++generation;
     account = user;
     owner = rights = null;
-    schedule.resetPlanner();
-    briefing.reset();
-    adminReady = standardLoaded = monitoringActive = false;
-    monitoring.reset();
-    manualSm = false;
-    adjustment.reset();
-    aboard.wait();
-    panel.setAboard(0);
-    clubData = [];
-    renderClub();
+    resetSession();
     tools.hidden = true;
     delete root.dataset.open;
     login.hidden = Boolean(user);
@@ -10770,36 +11081,8 @@
     for (const node2 of root.querySelectorAll("[data-owner-requests]")) node2.hidden = Boolean(rights);
     tools.hidden = false;
     root.dataset.open = "";
-    schedule.wait();
-    fleet.wait();
-    flightLog.wait();
-    economy2.wait();
-    replay.close();
-    routeFinder.wait();
-    vote.wait();
-    checklist.wait();
     adminReady = true;
     selectPanel(tools.dataset.shown);
-  }
-  function loadStandard(id) {
-    standardLoaded = true;
-    if (!rights) gates?.(owner);
-    if (may("passengers")) loadAboard(id);
-    if (may("schedule")) loadSchedule(id);
-    if (may("schedule") || may("fleet")) loadFleet(id);
-    if (may("economy")) economy2.load(() => id === generation);
-    if (may("checklist")) loadChecklist();
-    if (rights) {
-      if (may("requests")) staffRequests.load();
-      return;
-    }
-    flightLog.load(() => id === generation);
-    vote.load(() => id === generation);
-    loadDiscount(id);
-    loadFlightData(id);
-    loadClub(id);
-    loadRequests(id);
-    staff.load();
   }
   async function start() {
     note(status, "loading");
@@ -10843,13 +11126,11 @@
     });
     sdk.onAuthStateChanged(auth, open);
   }
-  var refresh = () => {
-    if (!owner || document.hidden || !adminReady || monitoringActive || !standardLoaded) return;
-    gates?.refresh();
-    if (may("passengers")) loadAboard(generation);
-    if (may("checklist")) checklist.refresh();
-    if (may("schedule")) refreshSchedule(generation);
-    if (may("schedule") || may("fleet")) refreshFleet(generation);
+  var refresh = (event) => {
+    if (!owner || document.hidden || !adminReady || monitoringActive) return;
+    if (activeSection === "gates") gates?.refresh();
+    for (const source of sectionSources(activeSection, rights, event?.type !== "visibilitychange"))
+      loadSource(source);
   };
   setInterval(refresh, REFRESH);
   document.addEventListener("visibilitychange", refresh);

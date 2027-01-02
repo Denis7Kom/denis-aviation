@@ -144,12 +144,16 @@ export function createEconomy(card, load, send, mayChange = () => true) {
     async load(isCurrent) {
       try {
         const loaded = await load();
-        if (isCurrent()) show(loaded);
+        if (!isCurrent()) return false;
+        show(loaded);
+        return true;
       } catch {
         if (isCurrent()) note(status, 'partDown');
+        return false;
       }
     },
     wait() {
+      card.inert = false;
       data = null;
       form.hidden = true;
       note(status, 'loading');

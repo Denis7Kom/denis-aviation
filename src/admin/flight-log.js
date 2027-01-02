@@ -166,9 +166,12 @@ export function createFlightLog(card, load, send, replay) {
     async load(isCurrent) {
       try {
         const result = await load();
-        if (isCurrent()) show(result.flights);
+        if (!isCurrent()) return false;
+        show(result.flights);
+        return true;
       } catch {
         if (isCurrent()) note(status, 'partDown');
+        return false;
       }
     },
     setFleet(items) {
@@ -176,6 +179,7 @@ export function createFlightLog(card, load, send, replay) {
       render();
     },
     wait() {
+      card.inert = false;
       flights = [];
       shown = PAGE;
       close();

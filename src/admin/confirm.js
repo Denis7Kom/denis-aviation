@@ -4,6 +4,11 @@ const dialog = document.querySelector('[data-plan-dialog]');
 // The second press of a double one falls on the window that has just opened: it answers nothing.
 const SETTLE_MS = 500;
 let opened = 0;
+let session = 0;
+export function cancelConfirmations() {
+  session += 1;
+  if (dialog.open) dialog.close('');
+}
 dialog.querySelector('form').addEventListener('submit', (event) => {
   if (performance.now() - opened < SETTLE_MS) event.preventDefault();
 });
@@ -38,13 +43,14 @@ export function confirm({ title, lead = '', facts = [], end, sure, back, moment 
     field.querySelector('span').textContent = moment.label;
     for (const edge of ['min', 'max']) input[edge] = utcMinute(moment[edge]);
   }
+  const id = session;
   dialog.returnValue = '';
   dialog.showModal();
   opened = performance.now();
   enter(dialog);
   return new Promise((resolve) => {
     const answer = () => {
-      const agreed = dialog.returnValue === 'sure';
+      const agreed = id === session && dialog.returnValue === 'sure';
       if (!agreed || !moment) return resolve(agreed);
       resolve({ time: input.value ? Date.parse(input.value.slice(0, 16) + ':00Z') : 0 });
     };

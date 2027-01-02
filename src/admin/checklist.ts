@@ -178,6 +178,7 @@ export function createChecklist(
   let sending: Promise<void> | null = null;
   let timer = 0;
   let code = '';
+  let session = 0;
   let update = () => {};
 
   const note = (value: string) => {
@@ -203,18 +204,24 @@ export function createChecklist(
     timer = window.setTimeout(save, DELAY);
   }
   async function save(): Promise<void> {
+    const epoch = session;
     clearTimeout(timer);
     await sending;
-    if (!dirty || !view) return;
+    if (epoch !== session || !dirty || !view) return;
     dirty = false;
     sending = send('save').then(
-      () => note(dirty ? 'saving' : 'saved'),
-      (error) => fail(error),
+      () => {
+        if (epoch === session) note(dirty ? 'saving' : 'saved');
+      },
+      (error) => {
+        if (epoch === session) return fail(error);
+      },
     );
     await sending;
-    sending = null;
+    if (epoch === session) sending = null;
   }
   async function send(action: string) {
+    const epoch = session;
     const id = opened;
     const { done, aboard, fuel, remark, updatedAt } = sheet;
     const saved = await api<Paper>('/admin/checklist', {
@@ -222,7 +229,7 @@ export function createChecklist(
       ...(aboard === undefined ? {} : { aboard }),
       ...(fuel === undefined ? {} : { fuel }),
     });
-    if (id !== opened) return;
+    if (epoch !== session || id !== opened) return;
     const facts = ({ tickets, checks, plan }: Paper) => JSON.stringify([tickets, checks, plan]);
     const moved = facts(view!) !== facts(saved);
     view = saved;
@@ -239,10 +246,13 @@ export function createChecklist(
     if (field) paper.querySelector<HTMLElement>(`[data-field=${field}]`)?.focus();
   }
   async function fail(error: unknown) {
+    const epoch = session;
     const reason = codeOf(error);
+    if (reason === 'late') return;
     if (['changed', 'released'].includes(reason)) {
       await open(opened, false);
-      return note('changed');
+      if (epoch === session) return note('changed');
+      return;
     }
     if (['notFound', 'closed'].includes(reason)) {
       paper.replaceChildren();
@@ -253,11 +263,13 @@ export function createChecklist(
   }
 
   async function sign(action: 'release' | 'withdraw') {
+    const epoch = session;
     await save();
-    if (dirty) return;
+    if (epoch !== session || dirty || !view) return;
     paper.inert = true;
     try {
       await send(action);
+      if (epoch !== session) return;
       note('');
       draw(action === 'release');
       paper.querySelector<HTMLElement>('[data-sign]')?.focus({ preventScroll: true });
@@ -267,9 +279,9 @@ export function createChecklist(
           ?.scrollIntoView({ block: 'center', behavior: 'smooth' });
       await loadList();
     } catch (error) {
-      await fail(error);
+      if (epoch === session) await fail(error);
     }
-    paper.inert = false;
+    if (epoch === session) paper.inert = false;
   }
 
   function drawList() {
@@ -289,7 +301,9 @@ export function createChecklist(
           state,
         );
         button.addEventListener('click', async () => {
+          const epoch = session;
           await save();
+          if (epoch !== session) return;
           await open(row.id);
           list.querySelector<HTMLElement>('[aria-pressed=true]')?.focus();
         });
@@ -707,7 +721,8 @@ export function createChecklist(
     return button;
   }
 
-  async function open(id: string, loud = true) {
+  async function open(id: string, loud = true, current = () => true) {
+    const epoch = session;
     opened = id;
     dirty = false;
     clearTimeout(timer);
@@ -715,57 +730,75 @@ export function createChecklist(
     if (loud) note('loading');
     try {
       const loaded = await api<Paper>('/admin/checklist?flight=' + encodeURIComponent(id));
-      if (id !== opened || dirty) return;
+      if (epoch !== session || !current() || id !== opened || dirty) return false;
       view = loaded;
       sheet = loaded.sheet;
       draw();
       if (loud) note('');
+      return true;
     } catch (error) {
-      if (id === opened) await fail(error);
+      if (epoch === session && current() && id === opened) await fail(error);
+      return false;
     }
   }
-  async function loadList() {
-    ({ flights: rows } = await api<{ flights: Row[] }>('/admin/checklist'));
+  async function loadList(current = () => true) {
+    const epoch = session;
+    const { flights } = await api<{ flights: Row[] }>('/admin/checklist');
+    if (epoch !== session || !current()) throw new Error('late');
+    rows = flights;
     drawList();
     actions.changed(rows);
     return rows;
   }
+  async function load(right: boolean, current = () => true): Promise<boolean> {
+    const epoch = session;
+    mayRelease = right;
+    note('loading');
+    try {
+      await loadList(current);
+      if (epoch !== session || !current()) return false;
+      const [next] = rows;
+      if (next)
+        return await open(rows.some(({ id }) => id === opened) ? opened : next.id, true, current);
+      paper.replaceChildren();
+      view = null;
+      note('none');
+      return true;
+    } catch {
+      if (epoch === session && current()) note('down');
+      return false;
+    }
+  }
 
   return {
-    async load(right: boolean): Promise<Row[]> {
-      mayRelease = right;
-      note('loading');
-      try {
-        await loadList();
-        const [next] = rows;
-        if (next) await open(rows.some(({ id }) => id === opened) ? opened : next.id);
-        else {
-          paper.replaceChildren();
-          note('none');
-        }
-      } catch {
-        note('down');
-      }
-      return rows;
-    },
+    load,
     // A change of the flight shows without a reload while nobody is writing.
-    async refresh() {
-      if (!view || dirty || sending || paper.contains(document.activeElement)) return;
+    async refresh(current = () => true, invalidated = false) {
+      const epoch = session;
+      if (dirty || sending || paper.contains(document.activeElement)) return false;
+      if (!view || invalidated) return load(mayRelease, current);
       const before = JSON.stringify(view);
       const id = opened;
       const loaded = await api<Paper>('/admin/checklist?flight=' + id).catch(() => null);
-      if (!loaded || id !== opened || dirty || sending || JSON.stringify(loaded) === before) return;
+      if (!loaded || epoch !== session || !current() || id !== opened || dirty || sending)
+        return false;
+      if (JSON.stringify(loaded) === before) return true;
       view = loaded;
       sheet = loaded.sheet;
       draw();
-      await loadList().catch(() => {});
+      return Boolean(await loadList(current).catch(() => null));
     },
     wait() {
+      session++;
       rows = [];
       view = null;
       opened = '';
       dirty = false;
+      sending = null;
+      mayRelease = false;
+      sheet = { done: [], remark: '', updatedAt: 0 };
       clearTimeout(timer);
+      paper.inert = false;
       list.replaceChildren();
       paper.replaceChildren();
       note('loading');
