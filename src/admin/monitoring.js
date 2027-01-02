@@ -2,6 +2,13 @@ import { createCabinRollout } from './cabin-rollout.js';
 import { createRetentionPreview } from './request-retention.js';
 import { NOTIFIER } from '../account/notifier.js';
 import { LIVE_MAX_AGE, recent } from '../live-flight/state.js';
+import {
+  googleErrorReasons,
+  googleStatuses,
+  httpCode,
+  metricKinds,
+  metricValueTypes,
+} from '../data/monitoring-diagnostics.js';
 
 const FEED = 'https://data.vatsim.net/v3/vatsim-data.json';
 const LIMITS = { reads: 50000, writes: 20000, deletes: 20000 };
@@ -188,6 +195,133 @@ const SVG = 'http://www.w3.org/2000/svg';
 const safeInt = (value) => Number.isSafeInteger(value) && value >= 0;
 const validVersion = (value) =>
   typeof value === 'string' && /^\d+\.\d+\.\d+(?:[-+][\w.-]+)?$/.test(value);
+const diagnosticCopy = {
+  ru: {
+    invalid_project: 'Не настроен проект',
+    window_wait: 'Ожидаем первые данные',
+    token_error: 'Ошибка авторизации',
+    transport_error: 'Ошибка сети',
+    http_error: 'Ошибка API',
+    invalid_json: 'Неверный ответ API',
+    invalid_shape: 'Неверный формат API',
+    pagination: 'Ответ неполный',
+    execution_errors: 'Ошибка запроса',
+    no_data: 'Нет измерений',
+    multiple_series: 'Несколько рядов',
+    invalid_points: 'Неверные точки',
+    partial_buckets: 'Пропуски измерений',
+    series: 'Рядов',
+    points: 'Точек',
+    IAM_PERMISSION_DENIED: 'Нет разрешения IAM',
+    ACCESS_TOKEN_SCOPE_INSUFFICIENT: 'Недостаточный OAuth scope',
+    SERVICE_DISABLED: 'API выключен',
+    PERMISSION_DENIED: 'Доступ отклонён',
+  },
+  en: {
+    invalid_project: 'Project not configured',
+    window_wait: 'Waiting for first data',
+    token_error: 'Authorization failed',
+    transport_error: 'Network error',
+    http_error: 'API error',
+    invalid_json: 'Invalid API response',
+    invalid_shape: 'Invalid API format',
+    pagination: 'Incomplete response',
+    execution_errors: 'Query execution error',
+    no_data: 'No measurements',
+    multiple_series: 'Multiple series',
+    invalid_points: 'Invalid points',
+    partial_buckets: 'Missing measurements',
+    series: 'Series',
+    points: 'Points',
+    IAM_PERMISSION_DENIED: 'IAM permission denied',
+    ACCESS_TOKEN_SCOPE_INSUFFICIENT: 'Insufficient OAuth scope',
+    SERVICE_DISABLED: 'API disabled',
+    PERMISSION_DENIED: 'Access denied',
+  },
+  it: {
+    invalid_project: 'Progetto non configurato',
+    window_wait: 'In attesa dei primi dati',
+    token_error: 'Autorizzazione fallita',
+    transport_error: 'Errore di rete',
+    http_error: 'Errore API',
+    invalid_json: 'Risposta API non valida',
+    invalid_shape: 'Formato API non valido',
+    pagination: 'Risposta incompleta',
+    execution_errors: 'Errore di interrogazione',
+    no_data: 'Nessuna misura',
+    multiple_series: 'Più serie',
+    invalid_points: 'Punti non validi',
+    partial_buckets: 'Misurazioni mancanti',
+    series: 'Serie',
+    points: 'Punti',
+    IAM_PERMISSION_DENIED: 'Permesso IAM negato',
+    ACCESS_TOKEN_SCOPE_INSUFFICIENT: 'Scope OAuth insufficiente',
+    SERVICE_DISABLED: 'API disattivata',
+    PERMISSION_DENIED: 'Accesso negato',
+  },
+};
+// Render only our fixed vocabulary, not arbitrary fields from an API response.
+export function quotaDiagnosticText(value, language = 'ru') {
+  const text = Object.hasOwn(diagnosticCopy, language)
+    ? diagnosticCopy[language]
+    : diagnosticCopy.ru;
+  if (
+    !value ||
+    typeof value.reason !== 'string' ||
+    !Object.hasOwn(text, value.reason) ||
+    [
+      'series',
+      'points',
+      'IAM_PERMISSION_DENIED',
+      'ACCESS_TOKEN_SCOPE_INSUFFICIENT',
+      'SERVICE_DISABLED',
+      'PERMISSION_DENIED',
+    ].includes(value.reason)
+  )
+    return { line: '', detail: '' };
+  const providerReason = googleErrorReasons.includes(value.providerReason)
+    ? value.providerReason
+    : null;
+  const providerStatus = googleStatuses.includes(value.providerStatus)
+    ? value.providerStatus
+    : null;
+  const status = httpCode(value.status);
+  const label = providerReason
+    ? Object.hasOwn(text, providerReason)
+      ? text[providerReason]
+      : providerReason.replaceAll('_', ' ')
+    : providerStatus === 'PERMISSION_DENIED'
+      ? text.PERMISSION_DENIED
+      : text[value.reason];
+  const line = [label, status ? 'HTTP ' + status : null].filter(Boolean).join(' · ');
+  const shape = value.shape;
+  const count = (number) =>
+    safeInt(number) && number <= 301 ? (number === 301 ? '300+' : String(number)) : null;
+  const counts = [
+    ['series', shape?.seriesCount],
+    ['points', shape?.pointCount],
+  ].flatMap(([key, n]) => (count(n) === null ? [] : [text[key] + ': ' + count(n)]));
+  const fixed = (values, allow) =>
+    Array.isArray(values)
+      ? values.slice(0, 8).filter((v) => allow.includes(v) || v === 'UNKNOWN')
+      : [];
+  const kinds = fixed(shape?.metricKinds, metricKinds),
+    types = fixed(shape?.valueTypes, metricValueTypes);
+  const sampled = count(shape?.sampledPoints),
+    five = count(shape?.intervals?.fiveMinute);
+  const detail = [
+    line,
+    providerReason,
+    providerStatus,
+    ...counts,
+    ...kinds,
+    ...types,
+    sampled !== null && five !== null ? `${five}/${sampled} × 5 min` : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+  return { line: [line, ...counts].join(' · '), detail };
+}
 export const serviceState = (status, data) =>
   status === 404
     ? 'unknown'
@@ -405,8 +539,16 @@ export function createMonitoring(root, { request, language, fetcher = fetch, now
           'monitor-forecast-warning',
           Boolean(valid && safeInt(item.forecast) && item.forecast >= limit),
         );
-      meter.querySelector('[data-monitor-asof]').textContent =
-        valid && Number.isFinite(item.asOf) ? `${text.dataAt}: ${date(item.asOf)}` : '';
+      const diagnostic = quotaDiagnosticText(item?.diagnostic, language());
+      const asof = meter.querySelector('[data-monitor-asof]');
+      asof.textContent =
+        valid && Number.isFinite(item.asOf)
+          ? `${text.dataAt}: ${date(item.asOf)}`
+          : diagnostic.line;
+      if (diagnostic.detail) asof.setAttribute('title', diagnostic.detail);
+      else asof.removeAttribute('title');
+      if (valid && item.state === 'partial' && diagnostic.line)
+        meter.querySelector('[data-monitor-forecast]').textContent = diagnostic.line;
       meter
         .querySelector('svg')
         .setAttribute(
