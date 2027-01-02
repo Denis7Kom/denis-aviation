@@ -162,6 +162,23 @@ const markActivity = (db, now) =>
     .bind(now)
     .run();
 
+// One bounded marker per HTTP status (or network), not one row per letter.
+export const emailFailureCode = (status) =>
+  Number.isInteger(status) && status >= 100 && status <= 599 ? String(status) : 'network';
+const markFailure = async (db, now, status) => {
+  try {
+    await db
+      .prepare(
+        `INSERT INTO sent_notices (id, at) VALUES (?, ?)
+     ON CONFLICT(id) DO UPDATE SET at = max(at, excluded.at)`,
+      )
+      .bind('email-failure:' + emailFailureCode(status), now)
+      .run();
+  } catch {
+    /* Diagnostics must not change delivery semantics. */
+  }
+};
+
 // One letter to the owner when nothing was sent for 60 days (DA-FR-151). The first one, right
 // after the key is added, shows that the channel works.
 async function keepActive(env, fetcher, now) {
@@ -181,8 +198,10 @@ async function keepActive(env, fetcher, now) {
     },
     fetcher,
   );
-  if (!response?.ok)
+  if (!response?.ok) {
+    await markFailure(env.DB, now, response?.status);
     throw new Error(`Service letter was not accepted (${response?.status || 'network'})`);
+  }
   await markActivity(env.DB, now);
 }
 
@@ -215,7 +234,10 @@ export async function sendPendingEmail(
     );
     const status = response?.status ?? 0;
     // A rejected key, an unknown sender or the daily limit concerns every letter: keep the queue.
-    if ([401, 402, 403, 429].includes(status)) throw new Error(`Email sending failed (${status})`);
+    if ([401, 402, 403, 429].includes(status)) {
+      await markFailure(db, now, status);
+      throw new Error(`Email sending failed (${status})`);
+    }
     // 400 means that this letter is refused for good; repeating it would block the others.
     if (response?.ok || status === 400)
       await db.prepare('DELETE FROM email_delivery WHERE id = ?').bind(item.id).run();
@@ -231,5 +253,8 @@ export async function sendPendingEmail(
   }
   if (accepted) await markActivity(db, now);
   else if (failure === undefined) await keepActive(env, fetcher, now);
-  if (failure !== undefined) throw new Error(`Email was not accepted (${failure || 'network'})`);
+  if (failure !== undefined) {
+    await markFailure(db, now, failure);
+    throw new Error(`Email was not accepted (${failure || 'network'})`);
+  }
 }

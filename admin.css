@@ -1002,7 +1002,7 @@
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 .monitor-services.monitor-channels {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 .monitor-gauge-card,
 .monitor-service-card,
@@ -1256,4 +1256,30 @@
 .owner-monitor .monitor-forecast-warning {
   color: var(--monitor-amber);
   font-weight: 700;
+}
+
+.monitor-brevo {
+  margin-top: 12px;
+}
+.monitor-brevo-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 185px), 1fr));
+  gap: 12px;
+  margin: 12px 0;
+}
+.monitor-brevo-facts > div {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  border-radius: 10px;
+  padding: 12px;
+  background: rgb(var(--slate-8));
+}
+.monitor-brevo-facts strong {
+  font-family: var(--mono);
+  overflow-wrap: anywhere;
+}
+.monitor-brevo-facts [data-monitor-brevo-credits] {
+  font-size: 26px;
+  color: var(--monitor-blue);
 }

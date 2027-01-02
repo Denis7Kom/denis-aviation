@@ -6,7 +6,7 @@ const { memoryD1 } = require('./helpers/memory-d1.cjs');
     await import('../booking-service/monitoring.js');
   const { bookingApi } = await import('../booking-service/worker.js');
   const { FirestoreError, firestore } = await import('../booking-service/firestore.js');
-  const { handleMonitoringHealth } = await import('../telegram-notifier/monitoring.js');
+  const { handleMonitoringHealth, brevoPlan } = await import('../telegram-notifier/monitoring.js');
   const { serviceState, feedStatus } = await import('../src/admin/monitoring.js');
   const spring = Date.parse('2027-03-14T08:00:00Z');
   const autumn = Date.parse('2027-11-07T07:00:00Z');
@@ -184,8 +184,40 @@ const { memoryD1 } = require('./helpers/memory-d1.cjs');
   sqlite
     .prepare('INSERT INTO telegram_delivery(uid,request_id,kind,detail) VALUES (?,?,?,?)')
     .run('private-user', 'private-request', 'ticket', 'private-detail');
+  assert.deepEqual(
+    brevoPlan({
+      plan: [
+        { type: 'free', creditsType: 'sendLimit', credits: 250 },
+        { type: 'sms', creditsType: 'sendLimit', credits: 15 },
+      ],
+    }),
+    { credits: 250, freeDailyReference: 300 },
+  );
+  for (const plan of [
+    [],
+    [{ type: 'free', creditsType: 'sendLimit', credits: '250' }],
+    [
+      { type: 'free', creditsType: 'sendLimit', credits: 5 },
+      { type: 'paid', creditsType: 'sendLimit', credits: 9 },
+    ],
+  ])
+    assert.deepEqual(brevoPlan({ plan }), { credits: null, freeDailyReference: null });
+  sqlite.exec('CREATE TABLE IF NOT EXISTS sent_notices (id TEXT PRIMARY KEY, at INTEGER NOT NULL)');
+  sqlite.prepare('INSERT INTO sent_notices VALUES (?, ?)').run('email-activity', now - 1000);
+  sqlite.prepare('INSERT INTO sent_notices VALUES (?, ?)').run('email-failure:429', now);
+  let providerCalls = 0;
   let identities = 0;
-  const identity = async (url) => {
+  const identity = async (url, options) => {
+    if (url === 'https://api.brevo.com/v3/account') {
+      providerCalls++;
+      assert.equal(options.redirect, 'error');
+      assert.equal(options.headers['api-key'], 'fixture-key');
+      return Response.json({
+        plan: [{ type: 'free', creditsType: 'sendLimit', credits: 250 }],
+        email: 'private-email',
+        relay: { secret: 'private-secret' },
+      });
+    }
     identities++;
     assert.match(url, /identitytoolkit.googleapis.com/);
     return Response.json({
@@ -219,6 +251,22 @@ const { memoryD1 } = require('./helpers/memory-d1.cjs');
   assert.deepEqual(notifier.channels.pwa, { configured: false, pending: 100, more: true });
   assert.deepEqual(notifier.channels.telegram, { configured: false, pending: 1, more: false });
   assert.equal(notifier.channels.email.pending, 0);
+  assert.equal(providerCalls, 0);
+  const withBrevo = await (
+    await notice(token(), undefined, {
+      DB: db,
+      BREVO_API_KEY: 'fixture-key',
+      MAIL_SENDER: 'fixture@example.invalid',
+    })
+  ).json();
+  assert.equal(providerCalls, 1);
+  assert.deepEqual(withBrevo.brevo, {
+    credits: 250,
+    freeDailyReference: 300,
+    acceptedAt: now - 1000,
+    failure: { code: '429', at: now },
+  });
+  assert.doesNotMatch(JSON.stringify(withBrevo), /private-|fixture-key/);
   assert.doesNotMatch(JSON.stringify(notifier), /private-/);
   assert.equal((await (await notice(token(), undefined, {})).json()).channels.pwa.pending, null);
   assert.equal(serviceState(404, {}), 'unknown');

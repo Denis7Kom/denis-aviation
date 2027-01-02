@@ -58,7 +58,7 @@
 /><link
   rel="stylesheet"
   href="../touch.css?v=505&r=7990a7f615023f15"
-/><link rel="stylesheet" href="../admin.css?v=route-stamp&r=4be175cbb0ed213f"><link rel="stylesheet" href="../glass.css?v=506&r=279c9aac4eda62ce"></head>
+/><link rel="stylesheet" href="../admin.css?v=route-stamp&r=c19bebfde1bd9356"><link rel="stylesheet" href="../glass.css?v=506&r=279c9aac4eda62ce"></head>
 <body data-page="admin" data-parts="admin" data-site-root="../" data-runtime-revision="f473622ea98ffba5" data-title-ru="Админ-панель — Denis Aviation" data-title-en="Admin panel — Denis Aviation" data-title-it="Pannello admin — Denis Aviation">
 <div class="progress" aria-hidden="true"></div><a class="skip" href="#main" data-en="Skip to content" data-it="Vai al contenuto">К содержанию</a>
 <header><div class="wrap header-inner"><a class="brand" href="../" aria-label="Denis Komarov Virtual Aviation — на главную" data-aria-ru="Denis Komarov Virtual Aviation — на главную" data-aria-en="Denis Komarov Virtual Aviation home" data-aria-it="Denis Komarov Virtual Aviation, pagina iniziale"><img src="../favicon.svg" width="38" height="38" alt=""><div><strong>DENIS KOMAROV</strong> <small>VIRTUAL AVIATION</small></div></a>
@@ -1394,12 +1394,43 @@
               <small data-monitor-config>Недоступно</small><strong data-monitor-pending>—</strong
               ><small data-en="Queued" data-it="In coda">В очереди</small>
             </section>
-            <section class="monitor-service-card" data-monitor-channel="email">
-              <h4>Email</h4>
-              <small data-monitor-config>Недоступно</small><strong data-monitor-pending>—</strong
-              ><small data-en="Queued" data-it="In coda">В очереди</small>
-            </section>
           </div>
+          <section class="monitor-service-card monitor-brevo" data-monitor-channel="email">
+            <div class="monitor-section-heading">
+              <h4>Brevo · Email</h4>
+              <small data-monitor-brevo-state>Недоступно</small>
+            </div>
+            <div class="monitor-brevo-facts">
+              <div>
+                <small data-en="Queued" data-it="In coda">В очереди</small
+                ><strong data-monitor-pending>—</strong
+                ><small data-monitor-config>Недоступно</small>
+              </div>
+              <div>
+                <small data-en="Reported credits" data-it="Crediti dichiarati"
+                  >Кредиты по данным Brevo</small
+                ><strong data-monitor-brevo-credits>—</strong
+                ><small data-monitor-brevo-reference>—</small>
+              </div>
+              <div>
+                <small
+                  data-en="Last accepted (including service email)"
+                  data-it="Ultima accettazione (anche email di servizio)"
+                  >Последнее принятие (включая служебное письмо)</small
+                ><strong data-monitor-brevo-accepted>—</strong>
+              </div>
+              <div>
+                <small data-en="Last provider failure" data-it="Ultimo errore del fornitore"
+                  >Последняя ошибка провайдера</small
+                ><strong data-monitor-brevo-failure>—</strong>
+              </div>
+            </div>
+            <small
+              data-en="Credits are not guaranteed remaining quota. Acceptance is not delivery."
+              data-it="I crediti non garantiscono la quota residua. Accettazione non significa consegna."
+              >Кредиты не гарантируют остаток квоты. Принятие письма не означает доставку.</small
+            >
+          </section>
         </div>
         <div class="monitor-section">
           <div class="monitor-section-heading">
@@ -1476,4 +1507,4 @@
     </div>
   </div>
 </dialog>
-<script defer src="../airport-place-labels.js?v=1&r=844712c1e2483063"></script><script defer src="../page-shell.js?v=565&r=8717e16f33e78a2e"></script><script defer src="../glass.js?v=506&r=b205bea4638d2e4e"></script><script defer src="../site-guide.js?v=505&r=16219074dfe0ac98"></script><script defer src="../earth-data.js?v=67&r=2e9d18073c434dea"></script><script defer src="../admin-page.js?v=578&r=5e3929612c6cd585"></script><script defer src="../pwa.js?v=67&r=a20ce9e8fe63ac9f"></script><script type="module" src="../request-status.js?v=565&r=466ad54ce62c5631"></script></body></html>
+<script defer src="../airport-place-labels.js?v=1&r=844712c1e2483063"></script><script defer src="../page-shell.js?v=565&r=8717e16f33e78a2e"></script><script defer src="../glass.js?v=506&r=b205bea4638d2e4e"></script><script defer src="../site-guide.js?v=505&r=16219074dfe0ac98"></script><script defer src="../earth-data.js?v=67&r=2e9d18073c434dea"></script><script defer src="../admin-page.js?v=578&r=62ccfede8ebfb70e"></script><script defer src="../pwa.js?v=67&r=a20ce9e8fe63ac9f"></script><script type="module" src="../request-status.js?v=565&r=466ad54ce62c5631"></script></body></html>
