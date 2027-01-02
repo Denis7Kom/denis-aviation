@@ -1,4 +1,5 @@
 import { readNotificationStats } from './notification-stats.js';
+import { retentionHealth } from './request-retention.js';
 import packageInfo from '../package.json' with { type: 'json' };
 import { accountFor, json, ORIGIN } from './browser-push.js';
 import { emailReady } from './email.js';
@@ -96,6 +97,7 @@ export async function handleMonitoringHealth(request, env, fetcher = fetch) {
   };
   const brevo = brevoHealth(env, fetcher);
   const stats = readNotificationStats(env.DB);
+  const retention = env.REQUEST_RETENTION_NOTIFIER === 'true' ? retentionHealth(env.DB) : null;
   const channels = Object.fromEntries(
     await Promise.all(
       Object.entries(queues).map(async ([name, table]) => {
@@ -131,5 +133,6 @@ export async function handleMonitoringHealth(request, env, fetcher = fetch) {
     channels,
     brevo: await brevo,
     scan: observed.scan,
+    ...(retention ? { requestRetention: await retention } : {}),
   });
 }

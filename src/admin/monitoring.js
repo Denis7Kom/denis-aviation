@@ -7,6 +7,20 @@ const FEED = 'https://data.vatsim.net/v3/vatsim-data.json';
 const LIMITS = { reads: 50000, writes: 20000, deletes: 20000 };
 const copy = {
   ru: {
+    retentionLabel: 'Хранение заявок',
+    retention: {
+      idle: 'Нет активной партии',
+      acknowledged: 'Очереди очищены',
+      'lock-contended': 'Проверка занята',
+      'lock-stuck': 'Заблокировано: требуется проверка оператора',
+      'marker-unavailable': 'Недоступна версия',
+      'control-unavailable': 'Недоступна партия',
+      'queue-unavailable': 'Недоступна очередь',
+      'queue-pending': 'Очистка очереди продолжается',
+      'ack-pending': 'Подтверждение ожидается',
+      'lane-failed': 'Ошибка канала',
+      'lock-unavailable': 'Недоступна блокировка',
+    },
     statSince: 'Наблюдается с',
     scanSuccess: 'Проверка выполнена',
     scanPartial: 'Частичная проверка',
@@ -52,6 +66,20 @@ const copy = {
     deletes: 'Удаления',
   },
   en: {
+    retentionLabel: 'Request retention',
+    retention: {
+      idle: 'No active batch',
+      acknowledged: 'Queues drained',
+      'lock-contended': 'Check in progress',
+      'lock-stuck': 'Blocked: operator verification required',
+      'marker-unavailable': 'Marker unavailable',
+      'control-unavailable': 'Batch unavailable',
+      'queue-unavailable': 'Queue unavailable',
+      'queue-pending': 'Queue drain pending',
+      'ack-pending': 'Acknowledgement pending',
+      'lane-failed': 'Channel failed',
+      'lock-unavailable': 'Barrier unavailable',
+    },
     statSince: 'Observed since',
     scanSuccess: 'Check completed',
     scanPartial: 'Partial check',
@@ -97,6 +125,20 @@ const copy = {
     deletes: 'Deletes',
   },
   it: {
+    retentionLabel: 'Conservazione richieste',
+    retention: {
+      idle: 'Nessun lotto attivo',
+      acknowledged: 'Code svuotate',
+      'lock-contended': 'Verifica in corso',
+      'lock-stuck': 'Bloccato: verifica operatore richiesta',
+      'marker-unavailable': 'Versione non disponibile',
+      'control-unavailable': 'Lotto non disponibile',
+      'queue-unavailable': 'Coda non disponibile',
+      'queue-pending': 'Svuotamento coda in corso',
+      'ack-pending': 'Conferma in attesa',
+      'lane-failed': 'Errore canale',
+      'lock-unavailable': 'Blocco non disponibile',
+    },
     statSince: 'Osservato dal',
     scanSuccess: 'Verifica completata',
     scanPartial: 'Verifica parziale',
@@ -414,6 +456,9 @@ export function createMonitoring(root, { request, language, fetcher = fetch, now
       scanText && safeInt(scan?.at) && scan.at > 0 && scan.at <= now()
         ? `${scanText} · ${date(scan.at)}${now() - scan.at > 20 * 60000 ? ` · ${text.stale}` : ''}`
         : text.unknown;
+    const retentionReason = snapshot.notifier?.data?.requestRetention?.reason;
+    if (typeof retentionReason === 'string' && Object.hasOwn(text.retention, retentionReason))
+      find('scan').textContent += ` · ${text.retentionLabel}: ${text.retention[retentionReason]}`;
     const brevo = snapshot.notifier?.state === 'ready' ? snapshot.notifier.data?.brevo : null;
     const validCredits = safeInt(brevo?.credits);
     find('brevo-credits').textContent = validCredits ? fmt(brevo.credits) : '—';

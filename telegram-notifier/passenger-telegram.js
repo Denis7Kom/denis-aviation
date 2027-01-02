@@ -1,4 +1,5 @@
 import { deliveryBatch } from './notification-stats.js';
+import { requestFilter } from './request-retention.js';
 // Passenger Telegram channel (DA-FR-135, DA-FR-136, DA-FR-138, DA-FR-360 to 363).
 // A signed-in passenger asks for a single-use code, opens the bot link and presses Start.
 // Telegram hands every message of the bot to the Worker at once (webhook, DA-FR-360); the cron run
@@ -327,7 +328,8 @@ async function chatGone(response) {
   return /chat not found|user is deactivated|PEER_ID_INVALID/i.test(answer?.description ?? '');
 }
 
-async function sendPending(env, fetcher, purchaseAllowed) {
+async function sendPending(env, fetcher, purchaseAllowed, retention) {
+  const filter = requestFilter(retention);
   const db = env.DB;
   const { results } = await db
     .prepare(
@@ -336,9 +338,9 @@ async function sendPending(env, fetcher, purchaseAllowed) {
            CASE telegram_delivery.uid WHEN ? THEN ? ELSE telegram_links.chat_id END AS chat_id
          FROM telegram_delivery LEFT JOIN telegram_links USING (uid)
          LEFT JOIN telegram_languages USING (uid)
-       ) WHERE chat_id IS NOT NULL ${purchaseAllowed ? '' : "AND kind <> 'purchase'"} ORDER BY id LIMIT ?`,
+       ) WHERE chat_id IS NOT NULL ${purchaseAllowed ? '' : "AND kind <> 'purchase'"} ${filter.sql ? 'AND ' + filter.sql : ''} ORDER BY id LIMIT ?`,
     )
-    .bind(OWNER_CHAT, env.TELEGRAM_CHAT_ID?.trim() || null, SEND_LIMIT)
+    .bind(OWNER_CHAT, env.TELEGRAM_CHAT_ID?.trim() || null, ...filter.args, SEND_LIMIT)
     .all();
   let failure;
   const stats = deliveryBatch(db, 'telegram');
@@ -383,7 +385,12 @@ async function sendPending(env, fetcher, purchaseAllowed) {
   }
 }
 
-export async function runPassengerTelegram(env, fetcher = fetch, purchaseAllowed = true) {
+export async function runPassengerTelegram(
+  env,
+  fetcher = fetch,
+  purchaseAllowed = true,
+  retention = null,
+) {
   if (!env.TELEGRAM_BOT_TOKEN?.trim() || !env.DB) return;
   await ensureTelegramTables(env.DB);
   let failure;
@@ -392,6 +399,6 @@ export async function runPassengerTelegram(env, fetcher = fetch, purchaseAllowed
   } catch (error) {
     failure = error;
   }
-  await sendPending(env, fetcher, purchaseAllowed);
+  await sendPending(env, fetcher, purchaseAllowed, retention);
   if (failure) throw failure;
 }

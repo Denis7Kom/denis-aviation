@@ -7147,6 +7147,20 @@
   var LIMITS = { reads: 5e4, writes: 2e4, deletes: 2e4 };
   var copy2 = {
     ru: {
+      retentionLabel: "Хранение заявок",
+      retention: {
+        idle: "Нет активной партии",
+        acknowledged: "Очереди очищены",
+        "lock-contended": "Проверка занята",
+        "lock-stuck": "Заблокировано: требуется проверка оператора",
+        "marker-unavailable": "Недоступна версия",
+        "control-unavailable": "Недоступна партия",
+        "queue-unavailable": "Недоступна очередь",
+        "queue-pending": "Очистка очереди продолжается",
+        "ack-pending": "Подтверждение ожидается",
+        "lane-failed": "Ошибка канала",
+        "lock-unavailable": "Недоступна блокировка"
+      },
       statSince: "Наблюдается с",
       scanSuccess: "Проверка выполнена",
       scanPartial: "Частичная проверка",
@@ -7192,6 +7206,20 @@
       deletes: "Удаления"
     },
     en: {
+      retentionLabel: "Request retention",
+      retention: {
+        idle: "No active batch",
+        acknowledged: "Queues drained",
+        "lock-contended": "Check in progress",
+        "lock-stuck": "Blocked: operator verification required",
+        "marker-unavailable": "Marker unavailable",
+        "control-unavailable": "Batch unavailable",
+        "queue-unavailable": "Queue unavailable",
+        "queue-pending": "Queue drain pending",
+        "ack-pending": "Acknowledgement pending",
+        "lane-failed": "Channel failed",
+        "lock-unavailable": "Barrier unavailable"
+      },
       statSince: "Observed since",
       scanSuccess: "Check completed",
       scanPartial: "Partial check",
@@ -7237,6 +7265,20 @@
       deletes: "Deletes"
     },
     it: {
+      retentionLabel: "Conservazione richieste",
+      retention: {
+        idle: "Nessun lotto attivo",
+        acknowledged: "Code svuotate",
+        "lock-contended": "Verifica in corso",
+        "lock-stuck": "Bloccato: verifica operatore richiesta",
+        "marker-unavailable": "Versione non disponibile",
+        "control-unavailable": "Lotto non disponibile",
+        "queue-unavailable": "Coda non disponibile",
+        "queue-pending": "Svuotamento coda in corso",
+        "ack-pending": "Conferma in attesa",
+        "lane-failed": "Errore canale",
+        "lock-unavailable": "Blocco non disponibile"
+      },
       statSince: "Osservato dal",
       scanSuccess: "Verifica completata",
       scanPartial: "Verifica parziale",
@@ -7447,6 +7489,9 @@
         skipped: text10.scanSkipped
       }[scan?.status];
       find2("scan").textContent = scanText && safeInt(scan?.at) && scan.at > 0 && scan.at <= now2() ? `${scanText} · ${date(scan.at)}${now2() - scan.at > 20 * 6e4 ? ` · ${text10.stale}` : ""}` : text10.unknown;
+      const retentionReason = snapshot.notifier?.data?.requestRetention?.reason;
+      if (typeof retentionReason === "string" && Object.hasOwn(text10.retention, retentionReason))
+        find2("scan").textContent += ` · ${text10.retentionLabel}: ${text10.retention[retentionReason]}`;
       const brevo = snapshot.notifier?.state === "ready" ? snapshot.notifier.data?.brevo : null;
       const validCredits = safeInt(brevo?.credits);
       find2("brevo-credits").textContent = validCredits ? fmt(brevo.credits) : "—";

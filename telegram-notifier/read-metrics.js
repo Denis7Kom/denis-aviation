@@ -8,6 +8,7 @@ const categories = new Set([
   'request_messages',
   'request_events',
   'booking_settings',
+  'request_retention',
   'wallet_notices',
   'booking_changes',
   'flight_schedule',

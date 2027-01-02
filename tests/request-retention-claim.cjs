@@ -69,6 +69,36 @@ const vm = require('node:vm');
   assert.equal(writes[1].data.token, writes[0].data.retentionClaim);
   assert.deepEqual(await claimTerminalRequests(store, now, true), { state: 'pending', claimed: 0 });
   assert.equal(writes.length, 0);
+  const control = state.get('requestRetention/current');
+  control.state = 'idle';
+  await assert.rejects(claimTerminalRequests(store, now, true), /Retention retirement unavailable/);
+  control.notifierAck = { version: 1, token: control.token, at: old };
+  control.retiredAt = old;
+  control.deletedIds = [];
+  await assert.rejects(claimTerminalRequests(store, now, true), /Retention retirement unavailable/);
+  control.deletedIds = ['old'];
+  control.notifierAck.token = 'wrong';
+  await assert.rejects(claimTerminalRequests(store, now, true), /Retention retirement unavailable/);
+  control.notifierAck.token = control.token;
+  // A full ineligible page advances only its cursor and retains the original ack receipt.
+  rows = Array.from({ length: 20 }, (_, i) => ({
+    id: 'recent-' + i,
+    status: 'declined',
+    statusChangedAt: old,
+    updateTime: new Date(now).toISOString(),
+    claimed: false,
+  }));
+  assert.deepEqual(await claimTerminalRequests(store, now, true), { state: 'idle', claimed: 0 });
+  assert.equal(state.get('requestRetention/current').notifierAck.token, control.token);
+  assert.deepEqual(state.get('requestRetention/current').deletedIds, ['old']);
+  assert.equal(state.get('requestRetention/current').cursor.id, 'recent-19');
+  // Simulate the following complete page after the exact cursor.
+  state.get('requestRetention/current').cursor = null;
+  rows = [
+    { id: 'next', status: 'completed', statusChangedAt: old, updateTime: old, claimed: false },
+  ];
+  assert.deepEqual(await claimTerminalRequests(store, now, true), { state: 'claimed', claimed: 1 });
+  assert.equal(state.get('bookingSettings/current').requestRetentionVersion, 2);
 
   // Actual daily scheduled handler, with an ephemeral synthetic service key and an
   // exhaustive local transport stub. Disabled/malformed flags do only the existing purge.

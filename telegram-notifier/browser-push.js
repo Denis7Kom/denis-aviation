@@ -1,4 +1,5 @@
 import { deliveryBatch, recordScan } from './notification-stats.js';
+import { requestBlocked, requestFilter } from './request-retention.js';
 import { scanWalletNotices } from './wallet-notices.js';
 import { aircraftName } from '../src/data/aircraft-types.js';
 import { emailReady, ensureEmailTables } from './email.js';
@@ -188,11 +189,12 @@ function enqueue(db, requestId, kind, owner, actor) {
 const others = (db, owner, requestId, kind, detail) =>
   noticeFor(db, owner, requestId, kind, String(detail).slice(0, 500)).slice(1);
 
-async function scanRequest(db, token, doc, startedAt, fetcher, hasClients) {
+async function scanRequest(db, token, doc, startedAt, fetcher, hasClients, retention) {
   const requestId = doc.name.split('/').at(-1);
   const owner = doc.fields?.owner?.stringValue;
   const status = doc.fields?.status?.stringValue;
   if (!owner || !status || !/^[A-Za-z0-9_-]{1,128}$/.test(requestId)) return;
+  if (requestBlocked(retention, requestId, doc.fields)) return;
   if (!hasClients.has(owner) && !hasClients.has('')) return;
 
   const old = await db
@@ -270,15 +272,19 @@ function pushDetail({ kind, detail }) {
   return JSON.stringify({ callsign, departure, arrival, seat, sold });
 }
 
-async function sendPending(db, token, fetcher, purchaseAllowed) {
+async function sendPending(db, token, fetcher, purchaseAllowed, retention) {
+  const filter = requestFilter(retention);
+  const where = [purchaseAllowed ? '' : "kind <> 'purchase'", filter.sql]
+    .filter(Boolean)
+    .join(' AND ');
   const { results } = await db
     .prepare(
       `SELECT browser_delivery.*, browser_devices.language
      FROM browser_delivery JOIN browser_devices USING (token)
-     ${purchaseAllowed ? '' : "WHERE kind <> 'purchase'"}
+     ${where ? 'WHERE ' + where : ''}
      ORDER BY id LIMIT ?`,
     )
-    .bind(SEND_LIMIT)
+    .bind(...filter.args, SEND_LIMIT)
     .all();
   let retryStatus;
   const stats = deliveryBatch(db, 'pwa');
@@ -345,7 +351,7 @@ async function sendPending(db, token, fetcher, purchaseAllowed) {
   }
 }
 
-export async function runBrowserPush(env, authorize, fetcher = fetch) {
+export async function runBrowserPush(env, authorize, fetcher = fetch, retention = null) {
   const telegramOn = !!env.TELEGRAM_BOT_TOKEN?.trim();
   if (!env.FCM_VAPID_PUBLIC_KEY && !telegramOn && !emailReady(env)) return;
   const db = env.DB;
@@ -389,11 +395,23 @@ export async function runBrowserPush(env, authorize, fetcher = fetch) {
     );
     // The owner Telegram request cursor is independent. With no subscribers, the
     // request/message scan cannot enqueue anything; leave its rotation cursor untouched.
+    // Only the guarded path moves the existing policy read before any request work.
+    // Unknown or contended state skips request scans; other notice lanes are unchanged.
+    let purchasePolicy;
+    if (retention) {
+      purchasePolicy = await readPurchasePolicy(token, fetcher, true);
+      await retention.prepare(purchasePolicy.retentionVersion, token, fetcher);
+    }
     let next;
-    if (subscribers.size) {
+    if (subscribers.size && (!retention || retention.allowed)) {
       const requests = {
         select: {
-          fields: [{ fieldPath: 'createdAt' }, { fieldPath: 'status' }, { fieldPath: 'owner' }],
+          fields: [
+            { fieldPath: 'createdAt' },
+            { fieldPath: 'status' },
+            { fieldPath: 'owner' },
+            { fieldPath: 'retentionClaim' },
+          ],
         },
         from: [{ collectionId: 'flightRequests' }],
       };
@@ -431,10 +449,10 @@ export async function runBrowserPush(env, authorize, fetcher = fetch) {
           );
       const seen = new Set(recent.map((doc) => doc.name));
       for (const doc of [...recent, ...docs.filter((doc) => !seen.has(doc.name))])
-        await scanRequest(db, token, doc, scan.started_at, fetcher, subscribers);
+        await scanRequest(db, token, doc, scan.started_at, fetcher, subscribers, retention);
       next = docs.length === PAGE_SIZE ? docs.at(-1).name : '';
     }
-    const purchasePolicy = await readPurchasePolicy(token, fetcher);
+    purchasePolicy ??= await readPurchasePolicy(token, fetcher);
     let partial = false;
     if (env.SKYCLUB_MANUAL_SM === 'true') {
       // A damaged wallet event must not block flight, request or existing channel delivery.
@@ -453,9 +471,14 @@ export async function runBrowserPush(env, authorize, fetcher = fetch) {
         .bind(next, lock)
         .run();
     scanStatus =
-      partial || !summaryComplete || purchasePolicy.enabled === null ? 'partial' : 'success';
+      partial ||
+      !summaryComplete ||
+      purchasePolicy.enabled === null ||
+      (retention && !retention.allowed)
+        ? 'partial'
+        : 'success';
     if (env.FCM_VAPID_PUBLIC_KEY)
-      await sendPending(db, token, fetcher, purchasePolicy.enabled === true);
+      await sendPending(db, token, fetcher, purchasePolicy.enabled === true, retention);
     return purchasePolicy.enabled === true;
   } finally {
     await db

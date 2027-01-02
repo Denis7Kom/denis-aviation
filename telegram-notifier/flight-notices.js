@@ -47,9 +47,15 @@ async function announceRegistration(db, token, fetcher, flight, planned, gate, n
 
 // A missing setting preserves the existing enabled default. A failed read is
 // unknown: suppress owner purchase delivery until the next verified scan.
-export async function readPurchasePolicy(token, fetcher) {
+export async function readPurchasePolicy(token, fetcher, retention = false) {
   try {
-    const settings = plain(await getDocument(token, 'bookingSettings/current', fetcher));
+    const doc = await getDocument(token, 'bookingSettings/current', fetcher);
+    const settings = plain(doc);
+    const marker = doc?.fields?.requestRetentionVersion;
+    const version =
+      typeof marker?.integerValue === 'string' && /^\d+$/.test(marker.integerValue)
+        ? Number(marker.integerValue)
+        : NaN;
     return {
       enabled:
         settings.ownerPurchaseNotices === undefined
@@ -57,6 +63,16 @@ export async function readPurchasePolicy(token, fetcher) {
           : typeof settings.ownerPurchaseNotices === 'boolean'
             ? settings.ownerPurchaseNotices
             : null,
+      ...(retention
+        ? {
+            retentionVersion:
+              marker === undefined
+                ? 0
+                : Number.isSafeInteger(version) && version >= 0
+                  ? version
+                  : null,
+          }
+        : {}),
       since: Number.isSafeInteger(settings.ownerPurchaseNoticesSince)
         ? settings.ownerPurchaseNoticesSince
         : 0,

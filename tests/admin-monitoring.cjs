@@ -263,6 +263,20 @@ const { memoryD1 } = require('./helpers/memory-d1.cjs');
   assert.equal(notifier.channels.email.pending, 0);
   assert.equal(providerCalls, 0);
   assert.equal(notifier.scan, null);
+  assert.equal(notifier.requestRetention, undefined);
+  const retentionUnavailable = await (
+    await notice(token(), undefined, {
+      DB: db,
+      REQUEST_RETENTION_NOTIFIER: 'true',
+    })
+  ).json();
+  assert.deepEqual(retentionUnavailable.requestRetention, { reason: 'lock-unavailable' });
+  assert.equal(
+    (await notice(token('password'), undefined, { DB: db, REQUEST_RETENTION_NOTIFIER: 'true' }))
+      .status,
+    403,
+  );
+
   const { deliveryBatch, recordScan } = await import('../telegram-notifier/notification-stats.js');
   const current = Date.now();
   const queuedStats = deliveryBatch(db, 'pwa', () => current);
