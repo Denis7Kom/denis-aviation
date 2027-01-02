@@ -97,6 +97,10 @@ const fs = require('node:fs');
   const css = fs.readFileSync('style.css', 'utf8');
   for (const { sm } of dailyRewards)
     assert.match(css, new RegExp('\\.daily-color-' + sm + '\\s*\\{'));
+  assert.match(css, /\.daily-spin \{[^}]*container: daily-reward \/ inline-size;/);
+  assert.match(css, /@container daily-reward \(max-width: 18rem\)[\s\S]*grid-column: 2;/);
+  assert.match(css, /\.daily-spin-card > div,[\s\S]*min-width: 0;[\s\S]*overflow-wrap: anywhere;/);
+  assert.match(css, /@supports not \(container-type: inline-size\)[\s\S]*max-width: 360px/);
   assert.match(css, /\.daily-wheel-graphic stop\[data-daily-shade='base'\]/);
   assert.doesNotMatch(fs.readFileSync('src/account/daily-spin.js', 'utf8'), /conic-gradient/);
   console.log(
