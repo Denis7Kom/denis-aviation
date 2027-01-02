@@ -1,4 +1,5 @@
 import { createCabinRollout } from './cabin-rollout.js';
+import { createRetentionPreview } from './request-retention.js';
 import { NOTIFIER } from '../account/notifier.js';
 import { LIVE_MAX_AGE, recent } from '../live-flight/state.js';
 
@@ -182,6 +183,10 @@ export function createMonitoring(root, { request, language, fetcher = fetch, now
     request,
     language,
   });
+  const retention = createRetentionPreview(root.querySelector('[data-request-retention]'), {
+    request,
+    language,
+  });
   const find = (key) => root.querySelector('[data-monitor-' + key + ']');
   const refresh = find('refresh'),
     detail = find('details');
@@ -269,6 +274,7 @@ export function createMonitoring(root, { request, language, fetcher = fetch, now
   }
   function render() {
     rollout.render();
+    retention.render();
     const text = words();
     const stale = last !== null && now() - last >= 5 * 60000;
     clearTimeout(staleTimer);
@@ -555,12 +561,14 @@ export function createMonitoring(root, { request, language, fetcher = fetch, now
   return {
     show() {
       rollout.show();
+      retention.show();
       active = true;
       if (!started) load();
       else render();
     },
     hide() {
       rollout.hide();
+      retention.hide();
       active = false;
       clearTimeout(staleTimer);
       controller?.abort();
@@ -571,6 +579,7 @@ export function createMonitoring(root, { request, language, fetcher = fetch, now
     },
     reset() {
       rollout.reset();
+      retention.reset();
       active = false;
       clearTimeout(staleTimer);
       controller?.abort();

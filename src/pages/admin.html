@@ -1529,6 +1529,31 @@
             <p data-cabin-rollout-message role="status"></p>
           </div>
         </section>
+        <section class="monitor-section" data-request-retention>
+          <div class="monitor-section-heading">
+            <h3 data-en="Request retention" data-it="Conservazione delle richieste">
+              Хранение заявок
+            </h3>
+            <button type="button" class="button" data-retention-check>
+              Проверить без удаления
+            </button>
+          </div>
+          <p
+            data-en="Only completed, declined and cancelled requests older than 30 days are considered. No deletion is performed."
+            data-it="Si considerano solo richieste completate, rifiutate e annullate da oltre 30 giorni. Nessuna eliminazione."
+          >
+            Только завершённые, отклонённые и отменённые заявки старше 30 дней. Удаление не
+            производится.
+          </p>
+          <div class="monitor-service-card">
+            <strong data-retention-status role="status">Пробный отбор ещё не выполнялся.</strong>
+            <dl
+              class="monitor-brevo-facts monitor-retention-facts"
+              data-retention-summary
+              hidden
+            ></dl>
+          </div>
+        </section>
         <div class="monitor-section">
           <div class="monitor-section-heading">
             <h3 data-en="SkyClub and audit" data-it="SkyClub e registro">SkyClub и журнал</h3>
