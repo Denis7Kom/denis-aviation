@@ -10,6 +10,7 @@ import {
   Timestamp,
 } from 'firebase/firestore';
 import { firestore } from '../../booking-service/firestore.js';
+import { acknowledgeRetention } from '../../booking-service/retention-ack.js';
 import {
   claimTerminalRequests,
   REQUEST_RETENTION_AGE,
@@ -20,35 +21,35 @@ import { beginRetention } from '../../telegram-notifier/request-retention.js';
 // maps the known canonical synthetic fixture to the pinned emulator, never production.
 export async function assertRetentionAck(environment, project, emulator) {
   await environment.clearFirestore();
-  const token = 'aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee';
   const base = `projects/${project}/databases/(default)/documents`;
   const canonical = 'projects/denis-komarov---aviation/databases/(default)/documents';
+  const store = firestore({ project, token: 'owner', endpoint: 'http://' + emulator });
+  const raw = async (path) => {
+    const response = await fetch(`http://${emulator}/v1/${base}/${path}`, {
+      headers: { Authorization: 'Bearer owner' },
+    });
+    assert.equal(response.status, 200);
+    return response.json();
+  };
   await environment.withSecurityRulesDisabled(async (context) => {
     const db = context.firestore();
-    await setDoc(doc(db, 'requestRetention/current'), {
-      version: 1,
-      state: 'active',
-      token,
-      entries: [
-        {
-          id: 'synthetic-claim',
-          status: 'completed',
-          statusChangedAt: '2026-01-01T00:00:00Z',
-          updateTime: '2026-01-01T00:00:00Z',
-        },
-      ],
-      cutoff: Timestamp.fromMillis(1),
-    });
-    await setDoc(doc(db, 'bookingSettings/current'), {
-      requestRetentionVersion: 1,
-      discountPercent: 70,
-    });
+    await setDoc(doc(db, 'bookingSettings/current'), { discountPercent: 70 });
     await setDoc(doc(db, 'flightRequests/synthetic-claim'), {
       status: 'completed',
-      retentionClaim: token,
+      statusChangedAt: Timestamp.fromMillis(1),
       owner: 'synthetic',
     });
   });
+  await new Promise((resolve) => setTimeout(resolve, 100));
+  assert.deepEqual(await claimTerminalRequests(store, Date.now() + REQUEST_RETENTION_AGE, true), {
+    state: 'claimed',
+    claimed: 1,
+  });
+  const initial = await raw('requestRetention/current');
+  const parent = await raw('flightRequests/synthetic-claim');
+  assert.equal(parent.updateTime, initial.updateTime);
+  const token = initial.fields.token.stringValue;
+  const expectedAck = { version: 1, token, claimUpdateTime: initial.updateTime };
   const sql = new DatabaseSync(':memory:');
   sql.exec(`
     CREATE TABLE browser_delivery (id INTEGER PRIMARY KEY,request_id TEXT,kind TEXT);
@@ -79,25 +80,16 @@ export async function assertRetentionAck(environment, project, emulator) {
     },
   };
   let reads = 0,
-    commits = 0;
+    rpcCalls = 0;
   const fetcher = async (url, options) => {
     const target = new URL(url);
     assert.equal(target.hostname, 'firestore.googleapis.com');
     assert.ok(target.pathname.includes(canonical));
+    assert.ok(
+      !target.pathname.endsWith(':commit') && (!options.method || options.method === 'GET'),
+      'notifier cannot write as Viewer',
+    );
     const local = 'http://' + emulator + target.pathname.replace(canonical, base) + target.search;
-    if (target.pathname.endsWith(':commit')) {
-      commits++;
-      const body = JSON.parse(options.body);
-      for (const write of body.writes) {
-        assert.equal(write.update.name, canonical + '/requestRetention/current');
-        write.update.name = base + '/requestRetention/current';
-      }
-      return fetch(local, {
-        ...options,
-        body: JSON.stringify(body),
-        headers: { ...options.headers, Authorization: 'Bearer owner' },
-      });
-    }
     reads++;
     const response = await fetch(local, { ...options, headers: { Authorization: 'Bearer owner' } });
     if (!response.ok) return response;
@@ -105,23 +97,47 @@ export async function assertRetentionAck(environment, project, emulator) {
     value.name = value.name.replace(base, canonical);
     return Response.json(value);
   };
-  let ctx = await beginRetention(db);
-  await ctx.prepare(1, 'owner', fetcher);
+  const binding = {
+    async acknowledge(input) {
+      rpcCalls++;
+      assert.deepEqual(input, expectedAck);
+      assert.equal(sql.prepare('SELECT acked FROM request_retention_state').get().acked, 2);
+      // First call sees a disabled/unavailable provider; second commits via the
+      // actual Booking implementation, then loses the RPC response. Third must
+      // confirm the existing exact receipt by read-back without another RPC.
+      if (rpcCalls === 1)
+        return acknowledgeRetention({}, input, async () => {
+          throw Error('disabled provider must not connect');
+        });
+      assert.deepEqual(
+        await acknowledgeRetention({ REQUEST_RETENTION_ACK: 'true' }, input, async () => store),
+        { confirmed: true },
+      );
+      throw Error('synthetic lost RPC response');
+    },
+  };
+  let ctx = await beginRetention(db, undefined, binding);
+  await ctx.prepare(1, 'viewer', fetcher);
   assert.equal(ctx.allowed, true);
-  // A concurrent server update invalidates the previously fetched exact commit precondition.
-  await environment.withSecurityRulesDisabled(async (context) => {
-    await updateDoc(doc(context.firestore(), 'requestRetention/current'), {
-      unrelatedMarker: 'preserve',
-    });
-  });
   await ctx.finish(true);
   assert.equal(sql.prepare('SELECT acked FROM request_retention_state').get().acked, 2);
-  assert.equal(commits, 1);
-  ctx = await beginRetention(db);
-  await ctx.prepare(1, 'owner', fetcher);
+  assert.equal((await raw('requestRetention/current')).fields.notifierAck, undefined);
+  ctx = await beginRetention(db, undefined, binding);
+  await ctx.prepare(1, 'viewer', fetcher);
+  await ctx.finish(true);
+  assert.equal(sql.prepare('SELECT acked FROM request_retention_state').get().acked, 2);
+  const confirmed = await raw('requestRetention/current');
+  ctx = await beginRetention(db, undefined, binding);
+  await ctx.prepare(1, 'viewer', fetcher);
   await ctx.finish(true);
   assert.equal(sql.prepare('SELECT acked FROM request_retention_state').get().acked, 1);
-  assert.deepEqual([reads, commits], [2, 2]);
+  assert.deepEqual([reads, rpcCalls], [3, 2]);
+  assert.equal(
+    (await raw('requestRetention/current')).updateTime,
+    confirmed.updateTime,
+    'replay made no write',
+  );
+  assert.deepEqual(await raw('flightRequests/synthetic-claim'), parent);
   await environment.withSecurityRulesDisabled(async (context) => {
     const fire = context.firestore();
     const saved = (await getDoc(doc(fire, 'requestRetention/current'))).data();
@@ -130,7 +146,7 @@ export async function assertRetentionAck(environment, project, emulator) {
     assert.ok(saved.notifierAck.at instanceof Timestamp);
     assert.equal(saved.state, 'active');
     assert.equal(saved.entries.length, 1);
-    assert.equal(saved.unrelatedMarker, 'preserve');
+    assert.equal(saved.notifierAck.claimUpdateTime, initial.updateTime);
     assert.equal((await getDoc(doc(fire, 'bookingSettings/current'))).data().discountPercent, 70);
     assert.equal(
       (await getDoc(doc(fire, 'flightRequests/synthetic-claim'))).data().retentionClaim,
@@ -147,7 +163,6 @@ export async function assertRetentionAck(environment, project, emulator) {
   );
   // Prepare synthetic future retirement state. The notifier itself has deleted
   // no Firestore source. A producer must refuse an idle generation lacking full proof.
-  const store = firestore({ project, token: 'owner', endpoint: 'http://' + emulator });
   await environment.withSecurityRulesDisabled(async (context) => {
     const fire = context.firestore();
     await updateDoc(doc(fire, 'requestRetention/current'), {
@@ -192,6 +207,6 @@ export async function assertRetentionAck(environment, project, emulator) {
   });
   sql.close();
   console.log(
-    'PASS: real Firestore retention notifier acknowledgement exact updateTime CAS, commit server time, retry and no source deletion',
+    'PASS: real Firestore retention notifier read-only ACK RPC to Booking provider, disabled/lost response, immutable replay and no source deletion',
   );
 }
