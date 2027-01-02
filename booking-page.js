@@ -5204,7 +5204,10 @@ ${table}
     message = id2;
     const shown = shownMessage();
     status.textContent = shown ? copy()[shown] ?? copy().unavailable : "";
-    status.classList.toggle("sr-only", shown === "pending" || waiting());
+    status.classList.toggle(
+      "sr-only",
+      shown === "pending" || waiting() && root.dataset.bookingInitial === void 0
+    );
     status.dataset.tone = quietStates.includes(shown) ? "" : "error";
   }
   function renderRoute({ departure, arrival, callsign }) {
@@ -5544,7 +5547,7 @@ ${table}
     const wait = !activeTicket && waiting() ? copy()[shownMessage()] : "";
     lead.hidden = !open && !wait;
     if (showOwn || !passengerMap?.taken) {
-      if (wait) scheme.wait(wait, locale());
+      if (wait && root.dataset.bookingInitial === void 0) scheme.wait(wait, locale());
       else if (passengerMap?.taken)
         scheme.show(
           resolveCabinLayout(owned.aircraft, owned),
@@ -6228,6 +6231,7 @@ ${table}
   function finishInitialBooking() {
     if (root.dataset.bookingInitial === void 0) return;
     delete root.dataset.bookingInitial;
+    if (waiting()) render();
     clearTimeout(initialBookingTimer);
     for (const event2 of initialBookingEvents)
       document.removeEventListener(event2, finishInitialBooking);

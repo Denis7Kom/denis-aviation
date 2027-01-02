@@ -5547,10 +5547,18 @@ body[data-page='resources'] .resources-page {
 /* Keep the help below the initial direct booking viewport until the existing loads settle. */
 @media (scripting: enabled) {
   #sim-reservations[data-booking-initial] {
-    min-block-size: 100svh;
+    min-block-size: var(--booking-initial-space, 100svh);
+    /* Discrete expiry even if the script fails to download; no visual animation. */
+    animation: booking-initial-expiry 0s 25s forwards !important;
   }
-  #sim-reservations[data-booking-initial] [data-top-passengers] {
-    display: none;
+  #sim-reservations[data-booking-initial] :is([data-top-passengers], .booking-cabin-flow) {
+    visibility: var(--booking-initial-visibility, hidden);
+  }
+  @keyframes booking-initial-expiry {
+    to {
+      --booking-initial-space: 0px;
+      --booking-initial-visibility: visible;
+    }
   }
 }
 .live-flight-card,

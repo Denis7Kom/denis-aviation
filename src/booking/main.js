@@ -295,7 +295,10 @@ function statusText(id) {
   const shown = shownMessage();
   status.textContent = shown ? (copy()[shown] ?? copy().unavailable) : '';
   // The button or the silhouette shows the wait; the words are for a screen reader.
-  status.classList.toggle('sr-only', shown === 'pending' || waiting());
+  status.classList.toggle(
+    'sr-only',
+    shown === 'pending' || (waiting() && root.dataset.bookingInitial === undefined),
+  );
   status.dataset.tone = quietStates.includes(shown) ? '' : 'error';
 }
 
@@ -740,7 +743,7 @@ function render() {
   lead.hidden = !open && !wait;
   // Keep the existing drawing while this ticket is collapsed in the same session.
   if (showOwn || !passengerMap?.taken) {
-    if (wait) scheme.wait(wait, locale());
+    if (wait && root.dataset.bookingInitial === undefined) scheme.wait(wait, locale());
     else if (passengerMap?.taken)
       scheme.show(
         resolveCabinLayout(owned.aircraft, owned),
@@ -1547,6 +1550,7 @@ let initialBookingTimer;
 function finishInitialBooking() {
   if (root.dataset.bookingInitial === undefined) return;
   delete root.dataset.bookingInitial;
+  if (waiting()) render();
   clearTimeout(initialBookingTimer);
   for (const event of initialBookingEvents)
     document.removeEventListener(event, finishInitialBooking);

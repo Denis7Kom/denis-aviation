@@ -29,7 +29,12 @@ assert.ok(
 );
 assert.match(
   fs.readFileSync('style.css', 'utf8'),
-  /#sim-reservations\[data-booking-initial\]\s*\{\s*min-block-size: 100svh/,
+  /#sim-reservations\[data-booking-initial\]\s*\{\s*min-block-size: var\(--booking-initial-space, 100svh\)/,
+);
+
+assert.match(
+  fs.readFileSync('style.css', 'utf8'),
+  /booking-initial-expiry 0s 25s forwards !important/,
 );
 
 async function check(home, early) {
@@ -51,6 +56,7 @@ async function check(home, early) {
     URL,
     endpoint: '',
     render() {},
+    waiting: () => false,
     loadTop() {
       calls.push('rank');
       return new Promise((resolve) => (rank = resolve));
