@@ -30,13 +30,13 @@
     "ffae6ebc5aaca7be066dae7edf2239f9c9c6e0e520a3c9cb8da94611868ef704"
   ],
   "static": {
-    "index.html": "ff6d2c454367ce03269f36ca952678f81e8a3244ead799827b22d9cab7ab74a9"
+    "index.html": "d0d0ac3d586e5d1ffdd9f65ad645aa2cbeafa9f43acf763592708fb15cd81929"
   },
   "renderer": "38165420c2fbe4d528c8cc7fbae25052aa62a150f1b1343b003b2bb79975c7e7",
-  "stylesheet": "d6bf4b59c45633f51ba7da81662e2a7cb62d7bc6efebabf09c30f6a4858651b7",
+  "stylesheet": "7cbf32aedce12d34610782d1ea3d28e1976a2ac3f698cff51f88f0608343b6d8",
   "gallery": "7f2d15df5b9d5d2fd4a54c0cbd617807f02cce1d242c5f98b824ce2f154acacd",
   "reviewedChange": {
     "date": "2027-01-02",
-    "scope": "Owner-approved generic content reveal/list stagger/disclosure transition removal and generated revisions"
+    "scope": "Owner-approved mobile-only Home/Flights/SkyClub/Requests compact spacing and generated revisions"
   }
 }

@@ -804,3 +804,34 @@
     display: none;
   }
 }
+
+/* Compact the mobile request form without removing fields, hints or consent. */
+@media (max-width: 950px) {
+  .requests-page main {
+    padding-block: 24px 40px;
+  }
+  .requests-page main .request-top {
+    gap: 16px;
+  }
+  .requests-page main .account-panel {
+    gap: 12px;
+    padding: 16px;
+  }
+  .requests-page main .grid {
+    gap: 16px;
+    margin-top: 16px;
+  }
+  .requests-page main .form-card {
+    padding: 16px;
+  }
+  .requests-page main .form-card form {
+    gap: 14px 16px;
+    margin-top: 16px;
+  }
+  .requests-page main .form-card :is(label, .date-field) {
+    gap: 6px;
+  }
+  .requests-page main :is(.request-from, .request-views) a {
+    min-height: 44px;
+  }
+}

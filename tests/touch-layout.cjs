@@ -44,3 +44,24 @@ for (const [, style] of readFileSync('index.html', 'utf8').matchAll(
 const shared = readFileSync('style.css', 'utf8');
 assert.match(shared, /\.hero \.signature \{\s*grid-column: 1 \/ -1;/);
 assert.match(shared, /\.hero-bottom \{\s*bottom: calc\(92px \+ env\(safe-area-inset-bottom\)\);/);
+
+// The approved compact whitespace is limited to widths that already use narrow layouts.
+const compact = shared.slice(shared.indexOf('/* Compact vertical rhythm'));
+assert.match(compact, /@media \(max-width: 950px\)/);
+assert.match(compact, /padding-block: clamp\(36px, 5\.75vw, 44px\)/);
+assert.match(compact, /\.home-explore \.explore-grid/);
+assert.match(compact, /#how-to-buy \.help-links[\s\S]*min-height: 44px/);
+assert.match(compact, /@media \(max-width: 760px\)[\s\S]*\.club-podium[\s\S]*gap: 12px/);
+assert.doesNotMatch(
+  compact,
+  /display:\s*none|visibility:\s*hidden|opacity:\s*0|font-size|\.admin-|\.booking-/,
+);
+const requestsCss = readFileSync('requests.css', 'utf8');
+const compactRequests = requestsCss.slice(
+  requestsCss.indexOf('/* Compact the mobile request form'),
+);
+assert.match(compactRequests, /@media \(max-width: 950px\)/);
+assert.match(compactRequests, /\.form-card form[\s\S]*gap: 14px 16px/);
+assert.match(compactRequests, /min-height: 44px/);
+assert.match(requestsCss, /min-height: 48px/);
+assert.doesNotMatch(compactRequests, /display:\s*none|visibility:\s*hidden|opacity:\s*0|font-size/);
