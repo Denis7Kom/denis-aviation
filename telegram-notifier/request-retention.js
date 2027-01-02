@@ -62,7 +62,7 @@ export function requestFilter(retention) {
   };
 }
 
-async function readControl(token, fetcher, version) {
+async function readControl(token, fetcher, version, allowRetired) {
   const params = new URLSearchParams();
   for (const field of ['version', 'state', 'token', 'entries', 'notifierAck'])
     params.append('mask.fieldPaths', field);
@@ -77,13 +77,14 @@ async function readControl(token, fetcher, version) {
   });
   const fields = doc?.fields;
   const batchToken = fields?.token?.stringValue;
+  const state = fields?.state?.stringValue;
   const ids = fields?.entries?.arrayValue?.values?.map(
     (row) => row.mapValue?.fields?.id?.stringValue,
   );
   if (
     doc?.name !== controlName ||
     rawVersion(fields?.version) !== version ||
-    fields?.state?.stringValue !== 'active' ||
+    (state !== 'active' && !(allowRetired && state === 'idle')) ||
     !validToken(batchToken) ||
     !validIds(ids) ||
     !ids.length ||
@@ -99,6 +100,7 @@ async function readControl(token, fetcher, version) {
       !Number.isFinite(Date.parse(ack?.at?.timestampValue)))
   )
     throw Error('Retention acknowledgement invalid');
+  if (state === 'idle' && !ack) throw Error('Retention retirement unconfirmed');
   return { version, token: batchToken, ids, updateTime: doc.updateTime, alreadyAcked: !!ack };
 }
 
@@ -180,13 +182,13 @@ export async function beginRetention(db, now = Date.now()) {
       !validVersion(version) ||
       !validVersion(locked.version) ||
       !validIds(ids) ||
-      ![0, 1].includes(locked.acked) ||
+      ![0, 1, 2].includes(locked.acked) ||
       version < locked.version ||
       version > locked.version + 1 ||
       (locked.version === 0
-        ? locked.token !== null || ids.length !== 0
+        ? locked.token !== null || ids.length !== 0 || locked.acked !== 0
         : !validToken(locked.token) || !ids.length) ||
-      (version > locked.version && locked.version > 0 && locked.acked !== 1)
+      (version > locked.version && locked.version > 0 && ![1, 2].includes(locked.acked))
     )
       return;
     if (version === locked.version && (version === 0 || locked.acked === 1)) {
@@ -198,7 +200,16 @@ export async function beginRetention(db, now = Date.now()) {
     reason = 'control-unavailable';
     let control;
     try {
-      control = await readControl(token, fetcher, version);
+      // A remotely acknowledged batch may already have retired after an ambiguous
+      // local response. Only a locally drained exact same version may confirm its
+      // immutable retired receipt. A new marker must be consecutive and the producer
+      // must have verified the prior retirement receipt before advancing it.
+      control = await readControl(
+        token,
+        fetcher,
+        version,
+        version === locked.version && locked.acked === 2,
+      );
       if (
         version === locked.version &&
         (control.token !== locked.token || JSON.stringify(control.ids) !== JSON.stringify(ids))
@@ -236,9 +247,15 @@ export async function beginRetention(db, now = Date.now()) {
           .bind(...control.ids, lock),
         db
           .prepare(
-            'UPDATE request_retention_state SET version = ?, token = ?, ids = ?, acked = 0 WHERE id = 1 AND lock_id = ?',
+            'UPDATE request_retention_state SET version = ?, token = ?, ids = ?, acked = ? WHERE id = 1 AND lock_id = ?',
           )
-          .bind(version, control.token, JSON.stringify(control.ids), lock),
+          .bind(
+            version,
+            control.token,
+            JSON.stringify(control.ids),
+            version === locked.version && locked.acked === 2 ? 2 : 0,
+            lock,
+          ),
       ]);
       if (result?.at(-1)?.meta?.changes !== 1) return;
     } catch {
@@ -263,7 +280,7 @@ export async function beginRetention(db, now = Date.now()) {
           // Repeat the exact CAS only for an unacknowledged batch, never clear control.
           const owned = await db
             .prepare(
-              'SELECT 1 AS owned FROM request_retention_state WHERE id = 1 AND lock_id = ? AND version = ? AND token = ? AND acked = 0',
+              'SELECT 1 AS owned FROM request_retention_state WHERE id = 1 AND lock_id = ? AND version = ? AND token = ? AND acked IN (0,2)',
             )
             .bind(lock, pending.version, pending.token)
             .first();
@@ -284,6 +301,16 @@ export async function beginRetention(db, now = Date.now()) {
             reason = remaining?.pending === 1 ? 'queue-pending' : 'queue-unavailable';
             return;
           }
+          // Durable local proof MUST precede the remote CAS, because the deletion
+          // producer may observe that CAS even if its response or the later D1
+          // confirmation is lost. 2 means locally drained, 1 remotely confirmed.
+          const local = await db
+            .prepare(
+              'UPDATE request_retention_state SET acked = 2 WHERE id = 1 AND lock_id = ? AND version = ? AND token = ? AND acked IN (0,2)',
+            )
+            .bind(lock, pending.version, pending.token)
+            .run();
+          if (local.meta.changes !== 1) throw Error('Retention local drain unavailable');
           await acknowledge(pending, auth, transport);
           const result = await db
             .prepare(

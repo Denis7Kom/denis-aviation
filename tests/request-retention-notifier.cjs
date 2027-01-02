@@ -185,7 +185,7 @@ const { generateKeyPairSync } = require('node:crypto');
   await ctx.prepare(1, 'oauth', fetcher);
   await ctx.finish(true);
   assert.equal(commits, 1);
-  assert.equal(f.retention().acked, 0);
+  assert.equal(f.retention().acked, 2);
   ctx = await beginRetention(f.db);
   await ctx.prepare(1, 'oauth', fetcher);
   await ctx.finish(true);
@@ -202,6 +202,85 @@ const { generateKeyPairSync } = require('node:crypto');
   await ctx.finish(true);
   assert.equal(reads, 3, 'version gap blocked without query');
   f.sqlite.close();
+
+  // If the remote ACK commits but the final local confirmation fails, durable
+  // locally-drained state survives retirement or the next consecutive version.
+  for (const advance of [false, true]) {
+    f = await fixture();
+    let remoteWrites = 0,
+      remoteAcked = false;
+    const complete = async (url) => {
+      if (url.endsWith(':commit')) {
+        remoteWrites++;
+        remoteAcked = true;
+        return Response.json({ writeResults: [{}], commitTime: time });
+      }
+      return Response.json(control(remoteAcked));
+    };
+    ctx = await beginRetention(f.db);
+    f.sqlite.exec(
+      "CREATE TRIGGER lose_confirmation BEFORE UPDATE OF acked ON request_retention_state WHEN NEW.acked=1 BEGIN SELECT RAISE(ABORT,'lost local confirmation'); END;",
+    );
+    await ctx.prepare(1, 'oauth', complete);
+    await ctx.finish(true);
+    assert.equal(remoteWrites, 1);
+    assert.equal(f.retention().acked, 2);
+    f.sqlite.exec('DROP TRIGGER lose_confirmation');
+    const wrong = control(true);
+    wrong.fields.state.stringValue = 'idle';
+    wrong.fields.token.stringValue = 'bbbbbbbb-bbbb-cccc-dddd-eeeeeeeeeeee';
+    wrong.fields.notifierAck.mapValue.fields.token.stringValue = wrong.fields.token.stringValue;
+    ctx = await beginRetention(f.db);
+    await ctx.prepare(1, 'oauth', async () => Response.json(wrong));
+    assert.equal(ctx.allowed, false);
+    await ctx.finish(true);
+    assert.equal(f.retention().acked, 2);
+    ctx = await beginRetention(f.db);
+    await ctx.prepare(3, 'oauth', () => {
+      throw Error('version gap must not query');
+    });
+    assert.equal(ctx.allowed, false);
+    await ctx.finish(true);
+    if (advance) {
+      const next = control(false);
+      next.fields.version.integerValue = '2';
+      next.fields.token.stringValue = 'cccccccc-bbbb-cccc-dddd-eeeeeeeeeeee';
+      next.fields.entries.arrayValue.values[0].mapValue.fields.id.stringValue = 'next';
+      ctx = await beginRetention(f.db);
+      await ctx.prepare(2, 'oauth', async (url) => {
+        if (url.endsWith(':commit')) {
+          remoteWrites++;
+          return Response.json({ writeResults: [{}], commitTime: time });
+        }
+        return Response.json(next);
+      });
+      assert.equal(ctx.allowed, true);
+      assert.deepEqual(ctx.ids, ['next']);
+      await ctx.finish(true);
+      assert.equal(f.retention().version, 2);
+      assert.equal(remoteWrites, 2);
+    } else {
+      const retired = control(true);
+      retired.fields.state.stringValue = 'idle';
+      const noAck = control(false);
+      noAck.fields.state.stringValue = 'idle';
+      ctx = await beginRetention(f.db);
+      await ctx.prepare(1, 'oauth', async () => Response.json(noAck));
+      assert.equal(ctx.allowed, false);
+      await ctx.finish(true);
+      ctx = await beginRetention(f.db);
+      await ctx.prepare(1, 'oauth', async (url) => {
+        assert.ok(!url.endsWith(':commit'), 'never write ack to idle receipt');
+        return Response.json(retired);
+      });
+      assert.equal(ctx.allowed, true);
+      await ctx.finish(true);
+      assert.equal(remoteWrites, 1);
+      assert.equal(f.retention().version, 1);
+    }
+    assert.equal(f.retention().acked, 1);
+    f.sqlite.close();
+  }
 
   // Large old queues progress in bounded pages, and cannot be acknowledged while
   // even one matching row remains. A newer non-request row with the same ID survives.

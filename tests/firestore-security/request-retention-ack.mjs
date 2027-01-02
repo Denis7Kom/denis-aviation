@@ -1,6 +1,19 @@
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
-import { doc, getDoc, setDoc, updateDoc, Timestamp } from 'firebase/firestore';
+import {
+  doc,
+  getDoc,
+  setDoc,
+  updateDoc,
+  deleteDoc,
+  serverTimestamp,
+  Timestamp,
+} from 'firebase/firestore';
+import { firestore } from '../../booking-service/firestore.js';
+import {
+  claimTerminalRequests,
+  REQUEST_RETENTION_AGE,
+} from '../../booking-service/request-retention.js';
 import { beginRetention } from '../../telegram-notifier/request-retention.js';
 
 // The private batch is real Firestore; D1 is real local SQLite. The only transport
@@ -102,7 +115,7 @@ export async function assertRetentionAck(environment, project, emulator) {
     });
   });
   await ctx.finish(true);
-  assert.equal(sql.prepare('SELECT acked FROM request_retention_state').get().acked, 0);
+  assert.equal(sql.prepare('SELECT acked FROM request_retention_state').get().acked, 2);
   assert.equal(commits, 1);
   ctx = await beginRetention(db);
   await ctx.prepare(1, 'owner', fetcher);
@@ -132,6 +145,50 @@ export async function assertRetentionAck(environment, project, emulator) {
     sql.prepare("SELECT count(*) n FROM browser_delivery WHERE kind='ticket'").get().n,
     1,
   );
+  // Prepare synthetic future retirement state. The notifier itself has deleted
+  // no Firestore source. A producer must refuse an idle generation lacking full proof.
+  const store = firestore({ project, token: 'owner', endpoint: 'http://' + emulator });
+  await environment.withSecurityRulesDisabled(async (context) => {
+    const fire = context.firestore();
+    await updateDoc(doc(fire, 'requestRetention/current'), {
+      state: 'idle',
+      deletedIds: [],
+      retiredAt: serverTimestamp(),
+    });
+  });
+  const futureNow = Date.now() + 1000 + REQUEST_RETENTION_AGE;
+  await assert.rejects(
+    claimTerminalRequests(store, futureNow, true),
+    /Retention retirement unavailable/,
+  );
+  await environment.withSecurityRulesDisabled(async (context) => {
+    const fire = context.firestore();
+    // Fixture-only simulated retirement, not an implementation deletion path.
+    await deleteDoc(doc(fire, 'flightRequests/synthetic-claim'));
+    await updateDoc(doc(fire, 'requestRetention/current'), {
+      deletedIds: ['synthetic-claim'],
+      retiredAt: serverTimestamp(),
+    });
+    await setDoc(doc(fire, 'flightRequests/next-candidate'), {
+      status: 'declined',
+      statusChangedAt: Timestamp.fromMillis(1),
+    });
+  });
+  assert.deepEqual(
+    await claimTerminalRequests(store, Date.now() + 1000 + REQUEST_RETENTION_AGE, true),
+    { state: 'claimed', claimed: 1 },
+  );
+  await environment.withSecurityRulesDisabled(async (context) => {
+    const fire = context.firestore();
+    assert.equal(
+      (await getDoc(doc(fire, 'bookingSettings/current'))).data().requestRetentionVersion,
+      2,
+    );
+    const active = (await getDoc(doc(fire, 'requestRetention/current'))).data();
+    assert.equal(active.version, 2);
+    assert.equal(active.entries[0].id, 'next-candidate');
+    assert.equal(active.notifierAck, undefined);
+  });
   sql.close();
   console.log(
     'PASS: real Firestore retention notifier acknowledgement exact updateTime CAS, commit server time, retry and no source deletion',

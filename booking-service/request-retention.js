@@ -74,6 +74,33 @@ export async function claimTerminalRequests(store, now, enabled) {
       throw new Error('Retention control unavailable');
     if (control?.state === 'active')
       return { result: { state: 'pending', claimed: 0 }, writes: [] };
+    // A nonzero idle generation must retain evidence of a complete, acknowledged
+    // retirement. The future deletion phase must set these fields atomically.
+    // Otherwise an advanced marker could strand a notifier with a lost ACK response.
+    if (version > 0) {
+      const entries = control.entries;
+      const deleted = control.deletedIds;
+      const ack = control.notifierAck;
+      if (
+        typeof control.token !== 'string' ||
+        !/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(control.token) ||
+        !Array.isArray(entries) ||
+        !entries.length ||
+        entries.length > RETENTION_CLAIM_LIMIT ||
+        !entries.every((entry) => validId(entry?.id)) ||
+        new Set(entries.map((entry) => entry.id)).size !== entries.length ||
+        !Array.isArray(deleted) ||
+        deleted.length !== entries.length ||
+        new Set(deleted).size !== deleted.length ||
+        !entries.every((entry) => deleted.includes(entry.id)) ||
+        ack?.version !== version ||
+        ack?.token !== control.token ||
+        !Number.isFinite(timestamp(ack.at)) ||
+        !Number.isFinite(timestamp(control.retiredAt)) ||
+        timestamp(control.retiredAt) < timestamp(ack.at)
+      )
+        throw new Error('Retention retirement unavailable');
+    }
     const rows = await tx.retentionClaimPage(new Date(cutoff), control?.cursor ?? null);
     if (
       !Array.isArray(rows) ||
@@ -103,7 +130,14 @@ export async function claimTerminalRequests(store, now, enabled) {
     if (!entries.length) {
       return {
         result: { state: 'idle', claimed: 0 },
-        writes: cursor || control?.cursor ? [save({ state: 'idle', version, cursor })] : [],
+        writes:
+          cursor || control?.cursor
+            ? [
+                control
+                  ? tx.patch(controlPath, { cursor })
+                  : save({ state: 'idle', version, cursor }),
+              ]
+            : [],
       };
     }
     const nextVersion = version + 1;
