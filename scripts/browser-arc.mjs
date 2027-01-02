@@ -26,8 +26,8 @@ const wait=t=>new Promise(r=>setTimeout(r,t));
  const logo=document.querySelector('.arc-header'), brand=logo.closest('a'), root=document.documentElement;
  const foil=logo.querySelector('.arc-foil'), word=logo.querySelector('.arc-denis');
  const active=()=>getComputedStyle(word).animationName!=='none';
- const standard=!internal&&!historyReturn&&['normal','late','cancel','restore','external','old-key'].includes(mode);
- if(mode==='reduced')check(matchMedia('(prefers-reduced-motion: reduce)').matches,'real reduced motion emulation');
+ const standard=!internal&&!historyReturn&&['normal','late','cancel','restore','external','old-key','light'].includes(mode);
+ if(mode==='reduced'||mode==='light-reduced')check(matchMedia('(prefers-reduced-motion: reduce)').matches,'real reduced motion emulation');
  if(mode==='contrast')check(matchMedia('(forced-colors: active)').matches,'real forced colors emulation');
  check(active()===standard,'entry/reload vs static '+mode+' '+type+' internal='+internal+' active='+active());
  check(brand.getAttribute('aria-label').includes('Denis Aviation'),'accessible home link');
@@ -50,13 +50,19 @@ const wait=t=>new Promise(r=>setTimeout(r,t));
  if(standard){
   check(getComputedStyle(word).animationDuration==='1.22s','2.2 second signature timing');
   const late=root.classList.contains('arc-visible');
-  if(mode==='late')check(late,'delayed shell must follow actual FCP');
-  if(late){check(performance.getEntriesByName('first-contentful-paint').length>0,'visible variant follows actual FCP');check(root.classList.contains('arc-visible')&&getComputedStyle(word).animationName==='arc-wordmark-settle','visible nonrewinding variant');visible();}
+  if(mode==='late'||mode==='light')check(late,'delayed shell or automatic light view uses visible variant');
+  if(mode==='light')check(root.classList.contains('light'),'automatic light view must stay active');
+  if(late){if(mode!=='light')check(performance.getEntriesByName('first-contentful-paint').length>0,'visible variant follows actual FCP');check(root.classList.contains('arc-visible')&&getComputedStyle(word).animationName==='arc-wordmark-settle','visible nonrewinding variant');visible();}
   else check(!root.classList.contains('arc-visible')&&getComputedStyle(word).animationName==='arc-wordmark','normal reveal before first paint');
   if(mode==='cancel'||mode==='restore'){
    await wait(250);
    if(mode==='cancel')window.DKAviation.setMotion(false,false);else window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}));
    check(!active()&&!root.classList.contains('arc-visible'),'opt-out/restore immediately finishes');visible();window.DKAviation.setMotion(true,false);check(!active(),'re-enable never replays');bounds();await finish({mode});return;
+  }
+  const motionSamples=[];
+  if(late){
+   const sample=()=>{try{visible();check(getComputedStyle(logo.querySelector('.arc-highlight')).animationName==='none'&&getComputedStyle(logo.querySelector('.arc-trajectory')).animationName==='none','lightweight path has no animated shine or trace');motionSamples.push([box(foil),box(word)]);if(active())requestAnimationFrame(sample);}catch(e){motionSamples.push(e.message)}};
+   sample();
   }
   await wait(250);if(late)visible();
   await wait(600);if(late)visible();
@@ -66,14 +72,20 @@ const wait=t=>new Promise(r=>setTimeout(r,t));
   check(!root.classList.contains('arc-entry')&&!root.classList.contains('arc-visible')&&!active(),'finite signature settles');visible();
   check(getComputedStyle(foil).transform==='none'&&getComputedStyle(word).transform==='none','exact final geometry');
   check(same(before,box(logo))&&same(controls,box(document.querySelector('.controls'))),'no layout shift after motion');bounds();
+  if(late){
+   check(motionSamples.length>10&&motionSamples.every(x=>Array.isArray(x)),'sample lightweight rendered frames');
+   const settled=[box(foil),box(word)];
+   const peak=settled.map((r,i)=>Math.max(...motionSamples.map(s=>Math.hypot(s[i][0]-r[0],s[i][1]-r[1]))));
+   check(peak.every(x=>x>=3),'visible foil and wordmark movement >=3 CSS px '+JSON.stringify(peak));
+  }
   if(mode==='external'||mode==='old-key'){
    if(mode==='external')check(document.referrer.includes('/outside/'),'actual external project entry');
    if(mode==='old-key')check(sessionStorage.getItem('arc-fixture-old-key')==='1','old session key fixture');
    await finish({mode,type});return;
   }
-  if(mode==='late'){
+  if(mode==='late'||mode==='light'){
    if(type!=='reload'){sessionStorage.setItem('arc-fixture-reload','1');location.reload();return;}
-   check(sessionStorage.getItem('arc-fixture-reload')==='1','explicit reload was exercised');await finish({mode,type,fcp:performance.getEntriesByName('first-contentful-paint')[0].startTime});return;
+   check(sessionStorage.getItem('arc-fixture-reload')==='1','explicit reload was exercised');await finish({mode,type,fcp:performance.getEntriesByName('first-contentful-paint')[0]?.startTime});return;
   }
   if(innerWidth===390 && type!=='reload'){sessionStorage.setItem('arc-fixture-reload','1');location.reload();return;}
   if(innerWidth===390){check(type==='reload'&&sessionStorage.getItem('arc-fixture-reload')==='1','explicit reload was exercised');
@@ -115,6 +127,10 @@ const server = createServer(async (req, res) => {
       `sessionStorage.setItem('dk-aviation-arc','1');sessionStorage.setItem('arc-fixture-old-key','1')`,
     );
   }
+  if (req.url === '/light.js') {
+    res.setHeader('content-type', 'text/javascript');
+    return res.end("sessionStorage.setItem('dk-aviation-light','on')");
+  }
   if (req.url === '/pref.js') {
     res.setHeader('content-type', 'text/javascript');
     return res.end('localStorage.setItem(\"dk-aviation-motion\",\"off\")');
@@ -134,14 +150,14 @@ const server = createServer(async (req, res) => {
     const mode = url.searchParams.get('mode');
     const internal = url.pathname.endsWith('/flights/');
     const off =
-      mode === 'off'
+      mode === 'off' || mode === 'light-off'
         ? '<script src="/pref.js"></script>'
         : mode === 'old-key'
           ? '<script src="/old-key.js"></script>'
           : '';
     res.setHeader('content-type', 'text/html; charset=utf-8');
     return res.end(
-      `<!doctype html><html lang="ru"><head><meta http-equiv="Content-Security-Policy" content="script-src 'self'; object-src 'none'"><meta name="viewport" content="width=device-width, initial-scale=1"><style>${styles.join('\n')}</style></head><body data-site-root="${internal ? '../' : './'}">${off}${internal ? flightHead : head}<main id="main"><form class="air-ticket"><div class="air-ticket-body">${identity}</div></form></main>${mode === 'noshell' ? '' : `<script defer src="/shell.js${mode === 'late' ? '?late' : ''}"></script>`}<script defer src="/test.js"></script></body></html>`,
+      `<!doctype html><html lang="ru"><head><meta http-equiv="Content-Security-Policy" content="script-src 'self'; object-src 'none'"><meta name="viewport" content="width=device-width, initial-scale=1"><style>${styles.join('\n')}</style></head><body data-site-root="${internal ? '../' : './'}">${off}${mode?.startsWith('light') ? '<script src="/light.js"></script>' : ''}${internal ? flightHead : head}<main id="main"><form class="air-ticket"><div class="air-ticket-body">${identity}</div></form></main>${mode === 'noshell' ? '' : `<script defer src="/shell.js${mode === 'late' ? '?late' : ''}"></script>`}<script defer src="/test.js"></script></body></html>`,
     );
   }
   res.writeHead(404).end();
@@ -160,6 +176,11 @@ try {
     [390, 'old-key'],
     [390, 'late'],
     [1440, 'late'],
+    [320, 'light'],
+    [390, 'light'],
+    [1440, 'light'],
+    [390, 'light-off'],
+    [390, 'light-reduced', '--force-prefers-reduced-motion'],
     [390, 'noshell'],
     [390, 'reduced', '--force-prefers-reduced-motion'],
     [390, 'contrast', '--force-high-contrast'],

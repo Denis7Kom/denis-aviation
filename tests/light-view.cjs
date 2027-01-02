@@ -8,7 +8,7 @@ const from = shell.indexOf("  const lightKey = 'dk-aviation-light';");
 const to = shell.indexOf('  window.DKAviation = {');
 assert.ok(from > 0 && to > from);
 
-function open({ saved, motion = true } = {}) {
+function open({ saved, motion = true, late = false } = {}) {
   const classes = new Set();
   const store = new Map(saved ? [['dk-aviation-light', saved]] : []);
   const state = { now: 0, next: null, events: 0, starts: {} };
@@ -19,9 +19,13 @@ function open({ saved, motion = true } = {}) {
     location: { href: 'https://example.test/denis-aviation/' },
     localStorage: { getItem: () => null },
     matchMedia: () => ({ matches: false }),
-    performance: { getEntriesByName: () => [], getEntriesByType: () => [{ type: 'navigate' }] },
+    performance: {
+      getEntriesByName: () => (late ? [{}] : []),
+      getEntriesByType: () => [{ type: 'navigate' }],
+    },
     root: {
       classList: {
+        contains: (name) => classes.has(name),
         add: (name) => classes.add(name),
         remove: (name) => classes.delete(name),
         toggle: (name, on) => (on ? classes.add(name) : classes.delete(name)),
@@ -44,6 +48,8 @@ function open({ saved, motion = true } = {}) {
   vm.runInContext(shell.slice(from, to), context);
   return {
     light: () => classes.has('light'),
+    arc: () => classes.has('arc-entry'),
+    arcVisible: () => classes.has('arc-visible'),
     ...{ store, state },
     start: (name) => state.starts[name](),
     // Frames until the page stops looking.
@@ -73,6 +79,16 @@ slow.run(frames(40, 3000));
 assert.deepEqual([slow.light(), slow.store.get('dk-aviation-light')], [true, 'on']);
 assert.equal(slow.state.events, 1);
 assert.equal(slow.state.next, null, 'nothing is measured any more');
+assert.equal(slow.arc(), false, 'stop the expensive original reveal when light view activates');
+const slowLate = open({ late: true });
+slowLate.start('load');
+slowLate.run(frames(40, 3000));
+assert.equal(slowLate.light(), true);
+assert.equal(
+  slowLate.arcVisible(),
+  true,
+  'transform-only late signature can finish despite automatic light view',
+);
 
 // Long tasks of the loading and a hidden tab are not the pace of the page.
 const loading = open();
@@ -90,7 +106,9 @@ once.run(frames(50, 2000));
 assert.equal(once.light(), true);
 
 // The next page of the tab begins light; without motion nothing is measured.
-assert.equal(open({ saved: 'on' }).light(), true);
+const savedLight = open({ saved: 'on' });
+assert.equal(savedLight.light(), true);
+assert.equal(savedLight.arcVisible(), true, 'automatic light view is not a manual motion opt-out');
 const still = open({ motion: false });
 still.start('load');
 assert.equal(still.state.next, null);

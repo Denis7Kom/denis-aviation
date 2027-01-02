@@ -87,6 +87,12 @@ const digest = (value) => createHash('sha256').update(value).digest('hex');
   assert.deepEqual(run({ store, type: 'reload', referrer: project }), ['arc-entry']);
   assert.deepEqual(run({ store, late: true, type: 'reload' }), ['arc-entry', 'arc-visible']);
   assert.deepEqual(run({ store, late: true }), ['arc-entry', 'arc-visible']);
+  const lightStore = new Map([['dk-aviation-light', 'on']]);
+  assert.deepEqual(run({ store: lightStore }), ['arc-entry', 'arc-visible']);
+  assert.deepEqual(run({ store: lightStore, type: 'reload' }), ['arc-entry', 'arc-visible']);
+  assert.deepEqual(run({ store: lightStore, referrer: project }), []);
+  assert.deepEqual(run({ store: lightStore, preference: 'off' }), []);
+  assert.deepEqual(run({ store: lightStore, media: true }), []);
   assert.deepEqual(run({ store, referrer: 'https://example.test/other/' }), ['arc-entry']);
   assert.deepEqual(run({ store, referrer: 'https://other.example/' }), ['arc-entry']);
   assert.deepEqual(run({ store, type: null }), []);
@@ -96,7 +102,6 @@ const digest = (value) => createHash('sha256').update(value).digest('hex');
     { media: true },
     { blocked: true },
     { preferenceBlocked: true },
-    { store: new Map([['dk-aviation-light', 'on']]) },
     { type: 'back_forward' },
     { type: 'prerender' },
     { prerendering: true },
