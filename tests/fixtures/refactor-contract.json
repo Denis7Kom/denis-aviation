@@ -29,9 +29,7 @@
     "f29fad3576a87b99cdd9177f24938d34fa9aee45d32f884fa19631007dba2a51",
     "ffae6ebc5aaca7be066dae7edf2239f9c9c6e0e520a3c9cb8da94611868ef704"
   ],
-  "static": {
-    "index.html": "047437457eb24c0b7000cf6e56303627a13f86d31bf287a6b350c6c0524fda5a"
-  },
+  "static": { "index.html": "9cf1f3f72129a07264f724e28c8139662ca47eff0d133e4b5df171322b2bd234" },
   "renderer": "38165420c2fbe4d528c8cc7fbae25052aa62a150f1b1343b003b2bb79975c7e7",
   "stylesheet": "53e572c6a1fee1ad8590aa4e5a17cd4c0c48045f40bdc03a8fb73d10b9f5c68f",
   "gallery": "7f2d15df5b9d5d2fd4a54c0cbd617807f02cce1d242c5f98b824ce2f154acacd",
