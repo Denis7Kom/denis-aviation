@@ -1540,6 +1540,18 @@ function waitForPlan() {
 }
 if (docked) document.addEventListener('aviation:flight', followFlight);
 
+// This one-shot layout reservation is only present on the standalone booking section.
+// A visitor can leave it at any time; do not keep a blank viewport after failure or interaction.
+const initialBookingEvents = ['pointerdown', 'keydown', 'wheel', 'touchstart'];
+let initialBookingTimer;
+function finishInitialBooking() {
+  if (root.dataset.bookingInitial === undefined) return;
+  delete root.dataset.bookingInitial;
+  clearTimeout(initialBookingTimer);
+  for (const event of initialBookingEvents)
+    document.removeEventListener(event, finishInitialBooking);
+}
+
 async function start() {
   render();
   // The block is on the home page and on tickets/, so the address starts from the site root (#200).
@@ -1550,9 +1562,11 @@ async function start() {
   if (url.protocol !== 'https:' || url.username || url.password || url.search || url.hash)
     throw new Error();
   endpoint = url.href.replace(/\/$/, '');
-  loadTop();
-  if (!docked) openFlight();
-  else followFlight();
+  const ranking = loadTop();
+  if (!docked) {
+    const availability = openFlight();
+    Promise.allSettled([ranking, availability]).then(finishInitialBooking);
+  } else followFlight();
   const [app, sdk] = await Promise.all([
     import('https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js'),
     import('https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js'),
@@ -1613,7 +1627,16 @@ listenTicketChanges(() => syncTickets(true));
 document.addEventListener('visibilitychange', () => syncTickets());
 globalThis.setInterval?.(syncTickets, 60_000);
 
+if (root.dataset.bookingInitial !== undefined) {
+  // The page can be navigated before the service answers; never obstruct the help or other sections.
+  for (const event of initialBookingEvents)
+    document.addEventListener(event, finishInitialBooking, { passive: true });
+  // A stalled configuration request must not reserve space indefinitely.
+  initialBookingTimer = setTimeout(finishInitialBooking, 25000);
+}
+
 start().catch(() => {
+  finishInitialBooking();
   startupFailed = true;
   endpoint = null;
   itinerary = null;
