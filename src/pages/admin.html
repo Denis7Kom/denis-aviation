@@ -1101,17 +1101,25 @@
           ><span data-en="Find by name" data-it="Cerca per nome">Найти по имени</span
           ><input type="search" data-admin-search maxlength="60" autocomplete="off"
         /></label>
-        <table class="admin-table">
-          <thead>
-            <tr>
-              <th data-en="Place" data-it="Posizione">Место</th>
-              <th data-en="Name" data-it="Nome">Имя</th>
-              <th data-en="Tier" data-it="Livello">Уровень</th>
-              <th data-en="Hours" data-it="Ore">Часы</th>
-              <th data-admin-club-actions-heading data-en="Top three" data-it="Top tre">Топ-3</th>
+        <table class="admin-table club-members" role="table">
+          <thead role="rowgroup">
+            <tr role="row">
+              <th role="columnheader" scope="col" data-en="Place" data-it="Posizione">Место</th>
+              <th role="columnheader" scope="col" data-en="Name" data-it="Nome">Имя</th>
+              <th role="columnheader" scope="col" data-en="Tier" data-it="Livello">Уровень</th>
+              <th role="columnheader" scope="col" data-en="Hours" data-it="Ore">Часы</th>
+              <th
+                role="columnheader"
+                scope="col"
+                data-admin-club-actions-heading
+                data-en="Top three"
+                data-it="Top tre"
+              >
+                Топ-3
+              </th>
             </tr>
           </thead>
-          <tbody data-admin-club-rows></tbody>
+          <tbody role="rowgroup" data-admin-club-rows></tbody>
         </table>
         <p data-admin-club-status role="status"></p>
         <dialog class="plan-dialog" data-admin-wallet-dialog aria-labelledby="admin-wallet-title">

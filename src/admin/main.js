@@ -2,6 +2,7 @@ import { createFlightAdmin } from '../../flight-admin.js';
 import { createAboard } from './aboard.js';
 import { createBriefing } from './briefing.js';
 import { createChecklist } from './checklist.ts';
+import { clubRow } from './club-row.js';
 import { confirm } from './confirm.js';
 import { copy, language, note } from './copy.js';
 import { createEconomy } from './economy.js';
@@ -347,7 +348,6 @@ async function loadClub(id) {
 
 function renderClub() {
   const text = copy[language()];
-  const hours = new Intl.NumberFormat(language(), { maximumFractionDigits: 1 });
   const heading = find('club-actions-heading');
   if (heading) {
     const labels = manualSm
@@ -358,11 +358,6 @@ function renderClub() {
     heading.dataset.it = labels.it;
   }
   const needle = search.value.trim().toLowerCase();
-  const cell = (content) => {
-    const node = document.createElement('td');
-    node.append(content);
-    return node;
-  };
   let place = 0;
   clubRows.replaceChildren();
   for (const item of clubData) {
@@ -386,15 +381,7 @@ function renderClub() {
       adjust.addEventListener('click', () => adjustment.open(item));
       actions.append(adjust);
     }
-    const line = document.createElement('tr');
-    line.append(
-      cell(item.hidden ? text.hiddenLabel : String(place)),
-      cell(item.nickname),
-      cell(item.tier),
-      cell(hours.format(item.durationMs / 3600_000)),
-      cell(actions),
-    );
-    clubRows.append(line);
+    clubRows.append(clubRow(item, place, text.hiddenLabel, actions, language()));
   }
 }
 
