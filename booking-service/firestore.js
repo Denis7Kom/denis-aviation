@@ -1,3 +1,5 @@
+import { HISTORY_SEED_LIMIT } from './wallet-history.js';
+
 export class FirestoreError extends Error {
   constructor(status, code) {
     super(code);
@@ -254,6 +256,27 @@ export function firestore({
                 ...(selected?.length
                   ? { select: { fields: selected.map((fieldPath) => ({ fieldPath })) } }
                   : {}),
+              },
+              transaction,
+            });
+            return rows
+              .filter(({ document }) => document)
+              .map(({ document }) => ({
+                id: document.name.split('/').at(-1),
+                ...decode(document.fields),
+              }));
+          },
+          // Private account ledger, one bounded timestamp-ordered query; legacy undated opening
+          // records are excluded by orderBy. Firestore appends name DESC as the deterministic tie.
+          async recentWalletEvents(uid) {
+            const rows = await request('/reservationUsers/' + uid + ':runQuery', {
+              structuredQuery: {
+                from: [{ collectionId: 'walletEvents' }],
+                select: {
+                  fields: ['action', 'sm', 'reservedSm', 'at'].map((fieldPath) => ({ fieldPath })),
+                },
+                orderBy: [{ field: { fieldPath: 'at' }, direction: 'DESCENDING' }],
+                limit: HISTORY_SEED_LIMIT,
               },
               transaction,
             });

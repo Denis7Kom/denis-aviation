@@ -354,6 +354,8 @@ export async function assertBookingTransactions(environment, project, host) {
     SKYCLUB_V2_UI: 'true',
     SKYCLUB_V2_REDEMPTION: 'true',
     SKYCLUB_V2_SETTLEMENT: 'true',
+    SKYCLUB_WALLET_HISTORY: 'true',
+    SKYCLUB_WALLET_HISTORY_EPOCH: 'aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee',
   };
   const milesUid = 'miles-fixture';
   const milesRoot = 'reservationUsers/' + milesUid;
@@ -389,8 +391,38 @@ export async function assertBookingTransactions(environment, project, host) {
         xp: 1000,
         legacyDurationMs: 3_600_000,
       }),
+      tx.create(milesRoot + '/walletEvents/opening', { action: 'opening', sm: 999, xp: 1000 }),
+      ...Array.from({ length: 17 }, (_, i) =>
+        tx.create(milesRoot + '/walletEvents/zero-' + i, {
+          action: 'captured',
+          sm: -10,
+          reservedSm: -10,
+          at: now - 1000 + i,
+        }),
+      ),
+      tx.create(milesRoot + '/walletEvents/old-reward', {
+        action: 'reward',
+        sm: 10,
+        at: now - 2000,
+      }),
+      tx.create(milesRoot + '/walletEvents/adjust', {
+        action: 'admin-adjustment',
+        sm: 20,
+        at: now - 100,
+        reason: 'private fixture reason',
+      }),
     ],
   }));
+  const seeded = await milesCall('/account/reconcile?include=account', {});
+  assert.equal(seeded.status, 200, JSON.stringify(seeded));
+  assert.deepEqual(seeded.data.account.smHistory, {
+    partial: true,
+    entries: [{ at: now - 100, category: 'recalculation', delta: 20 }],
+  });
+  assert.equal((await milesCall('/account', null, 'other-passenger')).data.smHistory, null);
+  const seedBefore = (await store.get(milesRoot + '/wallet/current')).history;
+  await milesCall('/account/reconcile?include=account', {});
+  assert.deepEqual((await store.get(milesRoot + '/wallet/current')).history, seedBefore);
   assert.equal((await milesCall('/account/skyclub-ranking', { enabled: true })).status, 200);
   const rank = await milesCall('/leaderboard?period=month&metric=xp');
   assert.equal(rank.status, 200, JSON.stringify(rank));
@@ -477,6 +509,16 @@ export async function assertBookingTransactions(environment, project, host) {
   const wallet = await store.get(milesRoot + '/wallet/current');
   assert.equal(wallet.reservedSm, 0);
   assert.equal(wallet.sm, 999 - quote.data.skyclubPrice.sm);
+  const history = (await milesCall('/account')).data.smHistory;
+  assert.deepEqual(
+    history.entries.map(({ category, delta }) => [category, delta]),
+    [
+      ['booking', -quote.data.skyclubPrice.sm],
+      ['recalculation', 20],
+    ],
+  );
+  assert.equal(history.partial, true);
+  assert.doesNotMatch(JSON.stringify(history), /private fixture|walletEvents|adjust/);
   // Pinned emulator: actual API starts both bounded generation jobs. Seed the 49
   // legacy tickets in one synthetic transaction; the paid ticket is a real test reservation.
   const largeDate = new Date(now + 5 * 86400000).toISOString().slice(0, 10);

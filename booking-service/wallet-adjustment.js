@@ -1,3 +1,4 @@
+import { appendWalletMovement } from './wallet-history.js';
 import { settingsPath } from './admin.js';
 import { readWallet, walletWrites } from './skyclub-wallet.js';
 
@@ -76,7 +77,11 @@ export async function adjustWallet(store, owner, input, now) {
     )
       throw Error('invalid');
     const noticeVersion = previousVersion + 1;
-    const next = { ...wallet, sm: wallet.sm + delta };
+    const next = appendWalletMovement(
+      wallet,
+      { ...wallet, sm: wallet.sm + delta },
+      { id: event, action: 'admin-adjustment', sm: delta, at: now },
+    );
     const receipt = { key, delta, ...summary(next) };
     return {
       result: receipt,

@@ -1,3 +1,4 @@
+import { walletHistoryEpoch } from './wallet-history.js';
 import {
   publicationConfig,
   PUBLIC_STATE,
@@ -669,6 +670,7 @@ export function bookingApi({
     const legacyCabins = env.CABIN_LAYOUT_V6 === 'false';
     const skyclubUI = skyclub && env.SKYCLUB_V2_UI === 'true';
     const dailySpin = skyclubUI && env.SKYCLUB_DAILY_SPIN === 'true';
+    const historyEpoch = skyclubUI ? walletHistoryEpoch(env) : '';
     const manualSm = skyclub && env.SKYCLUB_MANUAL_SM === 'true';
     try {
       if (request.method === 'GET' && pathname === '/version') return response(bookingBuild);
@@ -1041,7 +1043,9 @@ export function bookingApi({
       if (pathname === '/account/daily-spin') {
         if (!dailySpin) throw new BookingError('closed');
         const input = await body(request);
-        return response(await claimDailySpin(await connectStore(), uid, input, now()));
+        return response(
+          await claimDailySpin(await connectStore(), uid, input, now(), undefined, historyEpoch),
+        );
       }
       if (pathname === '/admin/skyclub-wallet') {
         if (!owner) throw new BookingError('auth', 403);
@@ -1057,10 +1061,10 @@ export function bookingApi({
       if (pathname === '/account' || refresh) {
         const snapshot = {};
         const result = refresh
-          ? await reconcileAccount(store, uid, now(), skyclub, snapshot)
+          ? await reconcileAccount(store, uid, now(), skyclub, snapshot, historyEpoch)
           : null;
         const [data, staff] = await Promise.all([
-          accountData(store, uid, now(), skyclubUI, dailySpin, snapshot),
+          accountData(store, uid, now(), skyclubUI, dailySpin, snapshot, historyEpoch),
           store.get(STAFF_PATH),
         ]);
         const coming = data.tickets.filter((item) => item.scheduled && item.status !== 'cancelled');

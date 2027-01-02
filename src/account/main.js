@@ -69,6 +69,9 @@ const dailySpin = bindDailySpin(root.querySelector('[data-daily-spin]'), {
     spinVersion++;
     lastData.dailySpin = response.dailySpin;
     lastData.skyclub = response.wallet;
+    if (Object.hasOwn(response, 'smHistory')) lastData.smHistory = response.smHistory;
+    else delete lastData.smHistory;
+    renderWalletHistory(lastData);
     // Do not recreate the ticket or replay UI after a wallet-only transaction.
     const balance = root.querySelector('[data-daily-balance]');
     if (balance) balance.textContent = response.wallet.availableSm + ' SM';
@@ -425,6 +428,91 @@ async function toggleRanking() {
 
 rankingToggle?.addEventListener('click', toggleRanking);
 
+const movementWords = {
+  ru: {
+    booking: 'Покупка билета',
+    'seat-change': 'Изменение места',
+    refund: 'Возврат за билет',
+    reward: 'Награда за рейс',
+    review: 'Корректировка рейса',
+    'daily-spin': 'Ежедневная награда',
+    recalculation: 'Перерасчёт',
+    empty: 'Пока нет операций',
+    partial: 'Доступная часть истории',
+    unavailable: 'История пока недоступна',
+  },
+  en: {
+    booking: 'Ticket purchase',
+    'seat-change': 'Seat change',
+    refund: 'Ticket refund',
+    reward: 'Flight reward',
+    review: 'Flight correction',
+    'daily-spin': 'Daily reward',
+    recalculation: 'Recalculation',
+    empty: 'No transactions yet',
+    partial: 'Available history',
+    unavailable: 'History currently unavailable',
+  },
+  it: {
+    booking: 'Acquisto biglietto',
+    'seat-change': 'Cambio posto',
+    refund: 'Rimborso biglietto',
+    reward: 'Premio volo',
+    review: 'Correzione volo',
+    'daily-spin': 'Premio giornaliero',
+    recalculation: 'Ricalcolo',
+    empty: 'Nessuna operazione',
+    partial: 'Cronologia disponibile',
+    unavailable: 'Cronologia non disponibile',
+  },
+};
+function renderWalletHistory(data) {
+  const grid = root.querySelector('[data-account-history-grid]');
+  const flight = root.querySelector('[data-account-history]');
+  const section = root.querySelector('[data-account-sm-history]');
+  const list = root.querySelector('[data-account-sm-movements]');
+  const note = root.querySelector('[data-account-sm-note]');
+  const enabled = Boolean(data.skyclub) && Object.hasOwn(data, 'smHistory');
+  section.hidden = !enabled;
+  grid.hidden = flight.hidden && !enabled;
+  grid.classList.toggle('account-history-split', !flight.hidden && enabled);
+  list.replaceChildren();
+  note.hidden = true;
+  if (!enabled) return;
+  const locale = language();
+  const words = movementWords[locale] ?? movementWords.ru;
+  const history = data.smHistory;
+  for (const entry of Array.isArray(history?.entries) ? history.entries.slice(0, 5) : []) {
+    if (
+      !Object.hasOwn(words, entry.category) ||
+      ![
+        'booking',
+        'seat-change',
+        'refund',
+        'reward',
+        'review',
+        'daily-spin',
+        'recalculation',
+      ].includes(entry.category) ||
+      !Number.isSafeInteger(entry.delta) ||
+      !entry.delta
+    )
+      continue;
+    const item = node('li');
+    const amount = node(
+      'strong',
+      `${entry.delta > 0 ? '+' : '−'}${new Intl.NumberFormat(locale).format(Math.abs(entry.delta))} SM`,
+    );
+    amount.className = entry.delta > 0 ? 'account-sm-credit' : 'account-sm-debit';
+    item.append(node('span', words[entry.category]), amount);
+    list.append(item);
+  }
+  if (!history || !list.children.length || history.partial) {
+    note.hidden = false;
+    note.textContent = !history ? words.unavailable : history.partial ? words.partial : words.empty;
+  }
+}
+
 function renderWallet(wallet) {
   const progress = root.querySelector('[data-account-progress]');
   const member = progress.parentElement;
@@ -540,6 +628,7 @@ function render(data) {
     );
     history.append(item);
   }
+  renderWalletHistory(data);
   const tickets = root.querySelector('[data-account-tickets]');
   tickets.replaceChildren();
   if (!data.tickets.length) {
@@ -879,6 +968,7 @@ removal.addEventListener('submit', async (event) => {
       summary: emptySummary,
       skyclub: undefined,
       dailySpin: undefined,
+      smHistory: undefined,
     });
     telegram.refresh();
     channels.refresh();
@@ -1042,6 +1132,8 @@ async function start() {
     root.querySelector('[data-account-map]').replaceChildren();
     root.querySelector('[data-account-airports]').replaceChildren();
     root.querySelector('[data-account-journeys]').replaceChildren();
+    root.querySelector('[data-account-history]').hidden = true;
+    renderWalletHistory({});
     root.querySelector('[data-account-tickets]').replaceChildren();
     opened = '';
     removal.reset();
