@@ -1,3 +1,4 @@
+import { deliveryBatch } from './notification-stats.js';
 // Passenger Telegram channel (DA-FR-135, DA-FR-136, DA-FR-138, DA-FR-360 to 363).
 // A signed-in passenger asks for a single-use code, opens the bot link and presses Start.
 // Telegram hands every message of the bot to the Worker at once (webhook, DA-FR-360); the cron run
@@ -340,38 +341,46 @@ async function sendPending(env, fetcher, purchaseAllowed) {
     .bind(OWNER_CHAT, env.TELEGRAM_CHAT_ID?.trim() || null, SEND_LIMIT)
     .all();
   let failure;
-  for (const item of results) {
-    const language = item.language ?? 'ru';
-    const response = await sendCard(env, fetcher, item.chat_id, {
-      ...noticeContent(item.kind, item.detail, language),
-      html: noticeText(item.kind, item.detail, language),
-    });
-    if (response?.ok) {
-      await db.prepare('DELETE FROM telegram_delivery WHERE id = ?').bind(item.id).run();
-      continue;
-    }
-    const status = response?.status ?? 0;
-    if (await chatGone(response)) {
-      await dropLink(db, item.uid);
-      continue;
-    }
-    if (status === 400) {
-      // Telegram will never take this message; the chat and the other notices stay (DA-FR-363).
-      await db.prepare('DELETE FROM telegram_delivery WHERE id = ?').bind(item.id).run();
+  const stats = deliveryBatch(db, 'telegram');
+  try {
+    for (const item of results) {
+      const language = item.language ?? 'ru';
+      const response = await sendCard(env, fetcher, item.chat_id, {
+        ...noticeContent(item.kind, item.detail, language),
+        html: noticeText(item.kind, item.detail, language),
+      });
+      if (response?.ok) {
+        stats.accepted(
+          await db.prepare('DELETE FROM telegram_delivery WHERE id = ?').bind(item.id).run(),
+        );
+        continue;
+      }
+      const status = response?.status ?? 0;
+      stats.failed(status);
+      if (await chatGone(response)) {
+        await dropLink(db, item.uid);
+        continue;
+      }
+      if (status === 400) {
+        // Telegram will never take this message; the chat and the other notices stay (DA-FR-363).
+        await db.prepare('DELETE FROM telegram_delivery WHERE id = ?').bind(item.id).run();
+        failure = status;
+        continue;
+      }
+      // Keep the notice for the next run, behind the ones not tried yet.
+      await db
+        .prepare(
+          'UPDATE telegram_delivery SET id = (SELECT max(id) + 1 FROM telegram_delivery) WHERE id = ?',
+        )
+        .bind(item.id)
+        .run();
       failure = status;
-      continue;
     }
-    // Keep the notice for the next run, behind the ones not tried yet.
-    await db
-      .prepare(
-        'UPDATE telegram_delivery SET id = (SELECT max(id) + 1 FROM telegram_delivery) WHERE id = ?',
-      )
-      .bind(item.id)
-      .run();
-    failure = status;
+    if (failure !== undefined)
+      throw new Error(`Passenger Telegram could not send notices (${failure || 'network error'})`);
+  } finally {
+    await stats.flush();
   }
-  if (failure !== undefined)
-    throw new Error(`Passenger Telegram could not send notices (${failure || 'network error'})`);
 }
 
 export async function runPassengerTelegram(env, fetcher = fetch, purchaseAllowed = true) {

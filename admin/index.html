@@ -58,7 +58,7 @@
 /><link
   rel="stylesheet"
   href="../touch.css?v=505&r=7990a7f615023f15"
-/><link rel="stylesheet" href="../admin.css?v=route-stamp&r=c19bebfde1bd9356"><link rel="stylesheet" href="../glass.css?v=506&r=279c9aac4eda62ce"></head>
+/><link rel="stylesheet" href="../admin.css?v=route-stamp&r=29d4712655ef3ea1"><link rel="stylesheet" href="../glass.css?v=506&r=279c9aac4eda62ce"></head>
 <body data-page="admin" data-parts="admin" data-site-root="../" data-runtime-revision="f473622ea98ffba5" data-title-ru="Админ-панель — Denis Aviation" data-title-en="Admin panel — Denis Aviation" data-title-it="Pannello admin — Denis Aviation">
 <div class="progress" aria-hidden="true"></div><a class="skip" href="#main" data-en="Skip to content" data-it="Vai al contenuto">К содержанию</a>
 <header><div class="wrap header-inner"><a class="brand" href="../" aria-label="Denis Komarov Virtual Aviation — на главную" data-aria-ru="Denis Komarov Virtual Aviation — на главную" data-aria-en="Denis Komarov Virtual Aviation home" data-aria-it="Denis Komarov Virtual Aviation, pagina iniziale"><img src="../favicon.svg" width="38" height="38" alt=""><div><strong>DENIS KOMAROV</strong> <small>VIRTUAL AVIATION</small></div></a>
@@ -1378,21 +1378,58 @@
             <h3 data-en="Notification queues" data-it="Code notifiche">Очереди уведомлений</h3>
           </div>
           <p
-            data-en="Configured transports do not prove delivery. Pending messages are not error counts."
-            data-it="La configurazione del canale non prova la consegna. I messaggi in coda non sono un conteggio errori."
+            data-en="Observed today (UTC). Acceptance is not delivery or read. Queued sends only; direct owner, service and test messages excluded. Empty queue is not proof of a complete scan."
+            data-it="Osservato oggi (UTC). Accettazione non significa consegna o lettura. Solo invii in coda, esclusi i messaggi diretti al proprietario, di servizio e di prova. Coda vuota non significa scansione completa."
           >
-            Настроенный канал не подтверждает доставку. Ожидающие сообщения не равны ошибкам.
+            Наблюдения за сегодня (UTC). Принятие не означает доставку или прочтение. Только
+            очередь; без прямых заявок владельцу, служебных и тестовых сообщений. Пустая очередь не
+            доказывает полную проверку.
           </p>
+          <div class="monitor-notice-scan">
+            <small data-en="Last observed source scan" data-it="Ultima scansione osservata"
+              >Последняя наблюдаемая проверка источников</small
+            ><strong data-monitor-scan>—</strong>
+          </div>
           <div class="monitor-services monitor-channels">
             <section class="monitor-service-card" data-monitor-channel="pwa">
               <h4>PWA</h4>
               <small data-monitor-config>Недоступно</small><strong data-monitor-pending>—</strong
               ><small data-en="Queued" data-it="In coda">В очереди</small>
+              <div class="monitor-notice-stats">
+                <div>
+                  <small data-en="Accepted today" data-it="Accettati oggi">Принято сегодня</small
+                  ><strong data-monitor-accepted-today>—</strong>
+                </div>
+                <div>
+                  <small data-en="Failed attempts today" data-it="Tentativi falliti oggi"
+                    >Ошибочных попыток сегодня</small
+                  ><strong data-monitor-failed-today>—</strong>
+                </div>
+              </div>
+              <small data-monitor-stat-since>—</small>
+              <small data-en="Last queue failure" data-it="Ultimo errore della coda"
+                >Последняя ошибка очереди</small
+              ><small class="monitor-notice-error" data-monitor-last-failure>—</small>
             </section>
             <section class="monitor-service-card" data-monitor-channel="telegram">
               <h4>Telegram</h4>
               <small data-monitor-config>Недоступно</small><strong data-monitor-pending>—</strong
               ><small data-en="Queued" data-it="In coda">В очереди</small>
+              <div class="monitor-notice-stats">
+                <div>
+                  <small data-en="Accepted today" data-it="Accettati oggi">Принято сегодня</small
+                  ><strong data-monitor-accepted-today>—</strong>
+                </div>
+                <div>
+                  <small data-en="Failed attempts today" data-it="Tentativi falliti oggi"
+                    >Ошибочных попыток сегодня</small
+                  ><strong data-monitor-failed-today>—</strong>
+                </div>
+              </div>
+              <small data-monitor-stat-since>—</small>
+              <small data-en="Last queue failure" data-it="Ultimo errore della coda"
+                >Последняя ошибка очереди</small
+              ><small class="monitor-notice-error" data-monitor-last-failure>—</small>
             </section>
           </div>
           <section class="monitor-service-card monitor-brevo" data-monitor-channel="email">
@@ -1425,6 +1462,21 @@
                 ><strong data-monitor-brevo-failure>—</strong>
               </div>
             </div>
+            <div class="monitor-notice-stats">
+              <div>
+                <small data-en="Accepted today" data-it="Accettati oggi">Принято сегодня</small
+                ><strong data-monitor-accepted-today>—</strong>
+              </div>
+              <div>
+                <small data-en="Failed attempts today" data-it="Tentativi falliti oggi"
+                  >Ошибочных попыток сегодня</small
+                ><strong data-monitor-failed-today>—</strong>
+              </div>
+            </div>
+            <small data-monitor-stat-since>—</small>
+            <small data-en="Last queue failure" data-it="Ultimo errore della coda"
+              >Последняя ошибка очереди</small
+            ><small class="monitor-notice-error" data-monitor-last-failure>—</small>
             <small
               data-en="Credits are not guaranteed remaining quota. Acceptance is not delivery."
               data-it="I crediti non garantiscono la quota residua. Accettazione non significa consegna."
@@ -1507,4 +1559,4 @@
     </div>
   </div>
 </dialog>
-<script defer src="../airport-place-labels.js?v=1&r=844712c1e2483063"></script><script defer src="../page-shell.js?v=565&r=8717e16f33e78a2e"></script><script defer src="../glass.js?v=506&r=b205bea4638d2e4e"></script><script defer src="../site-guide.js?v=505&r=16219074dfe0ac98"></script><script defer src="../earth-data.js?v=67&r=2e9d18073c434dea"></script><script defer src="../admin-page.js?v=578&r=62ccfede8ebfb70e"></script><script defer src="../pwa.js?v=67&r=a20ce9e8fe63ac9f"></script><script type="module" src="../request-status.js?v=565&r=466ad54ce62c5631"></script></body></html>
+<script defer src="../airport-place-labels.js?v=1&r=844712c1e2483063"></script><script defer src="../page-shell.js?v=565&r=8717e16f33e78a2e"></script><script defer src="../glass.js?v=506&r=b205bea4638d2e4e"></script><script defer src="../site-guide.js?v=505&r=16219074dfe0ac98"></script><script defer src="../earth-data.js?v=67&r=2e9d18073c434dea"></script><script defer src="../admin-page.js?v=578&r=1d52e191cefdef59"></script><script defer src="../pwa.js?v=67&r=a20ce9e8fe63ac9f"></script><script type="module" src="../request-status.js?v=565&r=466ad54ce62c5631"></script></body></html>

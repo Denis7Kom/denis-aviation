@@ -197,10 +197,13 @@ export async function scanFlight(
   const bookings = flights.size ? await bookingsOf(token, [...flights.keys()], fetcher) : [];
   // The aggregate must not block a passenger receipt. A failed atomic queue write
   // has no sent marker, so the next normal five-minute scan can retry it.
+  let summaryComplete = true;
   try {
     await announceSummaries(db, flights, planned, flight, bookings, purchasePolicy, now);
   } catch {
+    summaryComplete = false;
     console.warn('Owner ticket summary scan failed');
   }
   await announceTickets(db, token, flights, bookings, fetcher, now, left);
+  return summaryComplete;
 }

@@ -1,3 +1,4 @@
+import { deliveryBatch } from './notification-stats.js';
 // Email channel (DA-FR-147). Letters go only to the verified address of the Google account that
 // switched the channel on, through Brevo. Without its two secrets the channel is not offered.
 import { accountFor, json, ORIGIN } from './browser-push.js';
@@ -225,36 +226,46 @@ export async function sendPendingEmail(
     .all();
   let failure;
   let accepted = false;
-  for (const item of results) {
-    const response = await sendLetter(
-      env,
-      item.email,
-      letter(item.kind, item.detail, item.language),
-      fetcher,
-    );
-    const status = response?.status ?? 0;
-    // A rejected key, an unknown sender or the daily limit concerns every letter: keep the queue.
-    if ([401, 402, 403, 429].includes(status)) {
-      await markFailure(db, now, status);
-      throw new Error(`Email sending failed (${status})`);
+  const stats = deliveryBatch(db, 'email');
+  try {
+    for (const item of results) {
+      const response = await sendLetter(
+        env,
+        item.email,
+        letter(item.kind, item.detail, item.language),
+        fetcher,
+      );
+      const status = response?.status ?? 0;
+      if (!response?.ok) stats.failed(status);
+      // A rejected key, an unknown sender or the daily limit concerns every letter: keep the queue.
+      if ([401, 402, 403, 429].includes(status)) {
+        await markFailure(db, now, status);
+        throw new Error(`Email sending failed (${status})`);
+      }
+      // 400 means that this letter is refused for good; repeating it would block the others.
+      if (response?.ok || status === 400) {
+        const removed = await db
+          .prepare('DELETE FROM email_delivery WHERE id = ?')
+          .bind(item.id)
+          .run();
+        if (response.ok) stats.accepted(removed);
+      } else
+        await db
+          .prepare(
+            'UPDATE email_delivery SET id = (SELECT max(id) + 1 FROM email_delivery) WHERE id = ?',
+          )
+          .bind(item.id)
+          .run();
+      if (response?.ok) accepted = true;
+      else failure = status;
     }
-    // 400 means that this letter is refused for good; repeating it would block the others.
-    if (response?.ok || status === 400)
-      await db.prepare('DELETE FROM email_delivery WHERE id = ?').bind(item.id).run();
-    else
-      await db
-        .prepare(
-          'UPDATE email_delivery SET id = (SELECT max(id) + 1 FROM email_delivery) WHERE id = ?',
-        )
-        .bind(item.id)
-        .run();
-    if (response?.ok) accepted = true;
-    else failure = status;
-  }
-  if (accepted) await markActivity(db, now);
-  else if (failure === undefined) await keepActive(env, fetcher, now);
-  if (failure !== undefined) {
-    await markFailure(db, now, failure);
-    throw new Error(`Email was not accepted (${failure || 'network'})`);
+    if (accepted) await markActivity(db, now);
+    else if (failure === undefined) await keepActive(env, fetcher, now);
+    if (failure !== undefined) {
+      await markFailure(db, now, failure);
+      throw new Error(`Email was not accepted (${failure || 'network'})`);
+    }
+  } finally {
+    await stats.flush();
   }
 }

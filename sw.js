@@ -1,7 +1,7 @@
 // The build derives the cache revision from published content. Photos are not in it: each one
 // is kept after it has been seen (DA-FR-297).
 const CACHE_PREFIX = 'denis-aviation-';
-const BUILD_REVISION = '6984195388798f3f';
+const BUILD_REVISION = 'ca57d1bb3dc20440';
 const RUNTIME_REVISION = 'f473622ea98ffba5';
 const ASSET_REVISIONS = {"account-page.js":"d0ae1b37e5cfc6a6","aircraft-renderer.js":"207b7c0e0b91f536","airport-place-labels.js":"844712c1e2483063","app.js":"5da8358b59d7f528","aviation-resources.css":"2ac6161feb25a908","booking-page.js":"2026a69582678cfc","console-page.js":"495ec519929f0e8b","contact-page.js":"ac26163bbd3d8545","earth-data.js":"2e9d18073c434dea","events-page.js":"df3a861106125a2f","fleet-page.js":"90416b8f2c885f43","flight-log-page.js":"4297b9f593cf2551","flights-motion.js":"2b058a1c62de7f18","gallery-data.js":"7f2d15df5b9d5d2f","gallery-page.js":"3641d6a32cceb8de","glass.css":"279c9aac4eda62ce","glass.js":"b205bea4638d2e4e","home-board.js":"c02280a771ac41e7","home-motion.js":"74a3e8d4b972a35d","home-radar.js":"b4438c55dcb8eb73","home-sky.js":"ad35ecb673f9bcce","home.css":"d3a943e57743f672","legacy-navigation.js":"7fc75c82f03e6bac","live-flight.js":"dc8c3aef23026208","page-shell.js":"8717e16f33e78a2e","photo-slideshow.js":"ceaffe5be870c76c","pwa.js":"a20ce9e8fe63ac9f","request-status.js":"466ad54ce62c5631","request-view.js":"d6cc38f9cc6adb0e","requests.css":"8bb47f0dccf9e1bd","requests.js":"611d3443a389e78f","schedule-page.js":"ce68991f550af493","site-guide.css":"a90a379a22f3fed6","site-guide.js":"16219074dfe0ac98","style.css":"a0813e22981db885","touch.css":"7990a7f615023f15","vote-page.js":"c69b703b5231cbbb"};
 const CACHE_NAME = `${CACHE_PREFIX}release-4.59.3-${BUILD_REVISION}`;

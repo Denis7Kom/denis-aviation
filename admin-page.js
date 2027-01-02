@@ -6556,6 +6556,11 @@
   var LIMITS = { reads: 5e4, writes: 2e4, deletes: 2e4 };
   var copy2 = {
     ru: {
+      statSince: "Наблюдается с",
+      scanSuccess: "Проверка выполнена",
+      scanPartial: "Частичная проверка",
+      scanFailed: "Ошибка проверки",
+      scanSkipped: "Нет активных получателей",
       unknown: "Недоступно",
       brevoReference: "Справочный бесплатный лимит: 300 писем/день",
       network: "Сеть",
@@ -6596,6 +6601,11 @@
       deletes: "Удаления"
     },
     en: {
+      statSince: "Observed since",
+      scanSuccess: "Check completed",
+      scanPartial: "Partial check",
+      scanFailed: "Check failed",
+      scanSkipped: "No active recipients",
       unknown: "Unavailable",
       brevoReference: "Reference free allowance: 300 emails/day",
       network: "Network",
@@ -6636,6 +6646,11 @@
       deletes: "Deletes"
     },
     it: {
+      statSince: "Osservato dal",
+      scanSuccess: "Verifica completata",
+      scanPartial: "Verifica parziale",
+      scanFailed: "Verifica fallita",
+      scanSkipped: "Nessun destinatario attivo",
       unknown: "Non disponibile",
       brevoReference: "Limite gratuito di riferimento: 300 email/giorno",
       network: "Rete",
@@ -6815,7 +6830,22 @@
         const channel = snapshot.notifier?.data?.channels?.[name];
         row.querySelector("[data-monitor-config]").textContent = typeof channel?.configured === "boolean" ? text10[channel.configured ? "configured" : "unconfigured"] : text10.unknown;
         row.querySelector("[data-monitor-pending]").textContent = safeInt(channel?.pending) ? fmt(channel.pending) + (channel.more ? "+" : "") : "—";
+        const stats = channel?.stats;
+        const known2 = safeInt(stats?.observedSince) && stats.observedSince > 0 && Math.floor(stats.observedSince / 864e5) === Math.floor(now2() / 864e5);
+        row.querySelector("[data-monitor-accepted-today]").textContent = known2 && safeInt(stats.acceptedToday) ? fmt(stats.acceptedToday) : "—";
+        row.querySelector("[data-monitor-failed-today]").textContent = known2 && safeInt(stats.failedToday) ? fmt(stats.failedToday) : "—";
+        row.querySelector("[data-monitor-stat-since]").textContent = known2 ? `${text10.statSince}: ${date(stats.observedSince)}` : text10.unknown;
+        const failure2 = stats?.lastFailure;
+        row.querySelector("[data-monitor-last-failure]").textContent = /^(network|[1-5][0-9]{2})$/.test(failure2?.code) && safeInt(failure2?.at) && failure2.at > 0 ? (failure2.code === "network" ? text10.network : "HTTP " + failure2.code) + " · " + date(failure2.at) : "—";
       }
+      const scan = snapshot.notifier?.data?.scan;
+      const scanText = {
+        success: text10.scanSuccess,
+        partial: text10.scanPartial,
+        failed: text10.scanFailed,
+        skipped: text10.scanSkipped
+      }[scan?.status];
+      find2("scan").textContent = scanText && safeInt(scan?.at) && scan.at > 0 && scan.at <= now2() ? `${scanText} · ${date(scan.at)}${now2() - scan.at > 20 * 6e4 ? ` · ${text10.stale}` : ""}` : text10.unknown;
       const brevo = snapshot.notifier?.state === "ready" ? snapshot.notifier.data?.brevo : null;
       const validCredits = safeInt(brevo?.credits);
       find2("brevo-credits").textContent = validCredits ? fmt(brevo.credits) : "—";

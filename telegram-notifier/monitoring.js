@@ -1,3 +1,4 @@
+import { readNotificationStats } from './notification-stats.js';
 import packageInfo from '../package.json' with { type: 'json' };
 import { accountFor, json, ORIGIN } from './browser-push.js';
 import { emailReady } from './email.js';
@@ -94,6 +95,7 @@ export async function handleMonitoringHealth(request, env, fetcher = fetch) {
     email: emailReady(env),
   };
   const brevo = brevoHealth(env, fetcher);
+  const stats = readNotificationStats(env.DB);
   const channels = Object.fromEntries(
     await Promise.all(
       Object.entries(queues).map(async ([name, table]) => {
@@ -119,11 +121,15 @@ export async function handleMonitoringHealth(request, env, fetcher = fetch) {
       }),
     ),
   );
+  const observed = await stats;
+  for (const [channel, summary] of Object.entries(channels))
+    summary.stats = observed.channels[channel] ?? null;
   return json({
     service: 'denis-aviation-notifier',
     version: packageInfo.version,
     checkedAt: Date.now(),
     channels,
     brevo: await brevo,
+    scan: observed.scan,
   });
 }

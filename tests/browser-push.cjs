@@ -113,9 +113,13 @@ async function main() {
   const sent = [];
   let failAdmin = false;
   let failStatus = 503;
+  let failPolicy = false;
   const fetcher = async (url, options) => {
     // Gate notices read the current flight with a plain GET; there is no flight in this fixture.
-    if (!options?.body) return new Response(null, { status: 404 });
+    if (!options?.body)
+      return new Response(null, {
+        status: failPolicy && url.endsWith('/bookingSettings/current') ? 503 : 404,
+      });
     const body = JSON.parse(options.body);
     if (url.endsWith('/messages:send')) {
       if (failAdmin && body.message.token === device('a'))
@@ -188,6 +192,16 @@ async function main() {
   failAdmin = true;
   await assert.rejects(run(), /retained failed deliveries \(503\)/);
   assert.deepEqual(sent.splice(0), [['status', 'b']]);
+  assert.deepEqual(
+    {
+      ...sqlite
+        .prepare(
+          "SELECT accepted, failed, failure_code FROM notification_stats WHERE channel='pwa'",
+        )
+        .get(),
+    },
+    { accepted: 7, failed: 1, failure_code: '503' },
+  );
   failAdmin = false;
   await run();
   assert.deepEqual(sent.splice(0), [['status', 'a']]);
@@ -228,6 +242,14 @@ async function main() {
     ['status', 'b'],
     ['status', 'z'],
   ]);
+  failPolicy = true;
+  await run();
+  assert.equal(
+    sqlite.prepare("SELECT scan_status FROM notification_stats WHERE channel='scan'").get()
+      .scan_status,
+    'partial',
+    'isolated purchase policy failure is not a successful source scan',
+  );
   assert(scanned.every((count) => count <= 8));
   console.log('PASS: browser push identity, private routing, status, reply, replay protection');
 }

@@ -226,6 +226,16 @@ async function main() {
   await runPassengerTelegram(env, fetcher);
   assert.deepEqual(await (await link('b', 'status')).json(), { linked: false });
   assert.equal(sqlite.prepare('SELECT count(*) AS n FROM telegram_delivery').get().n, 0);
+  assert.deepEqual(
+    {
+      ...sqlite
+        .prepare(
+          "SELECT accepted, failed, failure_code FROM notification_stats WHERE channel='telegram'",
+        )
+        .get(),
+    },
+    { accepted: 3, failed: 1, failure_code: '403' },
+  );
   // Unlink and /stop.
   blocked = false;
   const third = new URL((await (await link('a', 'code')).json()).url).searchParams.get('start');

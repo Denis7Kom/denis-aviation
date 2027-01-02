@@ -248,9 +248,38 @@ const { memoryD1 } = require('./helpers/memory-d1.cjs');
   assert.equal((await notice(token('password'))).status, 403);
   assert.equal((await notice(token('google.com', 'different'))).status, 403);
   const notifier = await (await notice(token())).json();
-  assert.deepEqual(notifier.channels.pwa, { configured: false, pending: 100, more: true });
-  assert.deepEqual(notifier.channels.telegram, { configured: false, pending: 1, more: false });
+  assert.deepEqual(notifier.channels.pwa, {
+    configured: false,
+    pending: 100,
+    more: true,
+    stats: null,
+  });
+  assert.deepEqual(notifier.channels.telegram, {
+    configured: false,
+    pending: 1,
+    more: false,
+    stats: null,
+  });
   assert.equal(notifier.channels.email.pending, 0);
+  assert.equal(providerCalls, 0);
+  assert.equal(notifier.scan, null);
+  const { deliveryBatch, recordScan } = await import('../telegram-notifier/notification-stats.js');
+  const current = Date.now();
+  const queuedStats = deliveryBatch(db, 'pwa', () => current);
+  queuedStats.accepted({ meta: { changes: 1 } });
+  queuedStats.failed(429);
+  await queuedStats.flush();
+  await recordScan(db, 'failed', current);
+  const observed = await (await notice(token())).json();
+  assert.deepEqual(observed.channels.pwa.stats, {
+    acceptedToday: 1,
+    failedToday: 1,
+    observedSince: current,
+    lastFailure: { code: '429', at: current },
+  });
+  assert.deepEqual(observed.scan, { status: 'failed', at: current });
+  assert.equal(observed.channels.telegram.stats, null);
+  assert.equal(observed.channels.pwa.pending, 100);
   assert.equal(providerCalls, 0);
   const withBrevo = await (
     await notice(token(), undefined, {

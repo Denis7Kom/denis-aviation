@@ -1,3 +1,4 @@
+import { deliveryBatch, recordScan } from './notification-stats.js';
 import { scanWalletNotices } from './wallet-notices.js';
 import { aircraftName } from '../src/data/aircraft-types.js';
 import { emailReady, ensureEmailTables } from './email.js';
@@ -280,58 +281,68 @@ async function sendPending(db, token, fetcher, purchaseAllowed) {
     .bind(SEND_LIMIT)
     .all();
   let retryStatus;
-  for (const item of results) {
-    // A phone switched off overnight still gets the answer in the morning; an old gate change or an
-    // old registration is useless.
-    const response = await sendMessage(
-      fetcher,
-      token,
-      item.token,
-      {
-        kind: item.kind,
-        requestId: item.request_id,
-        language: item.language,
-        ...(item.detail ? { detail: pushDetail(item) } : {}),
-      },
-      item.kind === 'purchase'
-        ? Math.max(
-            0,
-            Math.min(1800, Math.floor((JSON.parse(item.detail).departsAt - Date.now()) / 1000)),
-          )
-        : ['gate', 'registration'].includes(item.kind)
-          ? 3600
-          : DAY_SECONDS,
-    ).catch(() => null);
-    if (!response?.ok) {
-      const status = response?.status ?? 0;
-      const failure = response ? await response.json().catch(() => ({})) : {};
-      // 400/404 mean the device token itself is invalid: drop it instead of retrying forever.
-      const unregistered =
-        [400, 404].includes(status) ||
-        failure.error?.details?.some((detail) => detail.errorCode === 'UNREGISTERED');
-      if (!unregistered && [401, 403, 429].includes(status))
-        throw new Error(`Browser push sending failed (${status})`);
-      if (!unregistered) {
-        // Keep the delivery for the next cron, behind notifications not tried yet.
-        await db
-          .prepare(
-            'UPDATE browser_delivery SET id = (SELECT max(id) + 1 FROM browser_delivery) WHERE id = ?',
-          )
-          .bind(item.id)
-          .run();
-        retryStatus = status;
+  const stats = deliveryBatch(db, 'pwa');
+  try {
+    for (const item of results) {
+      // A phone switched off overnight still gets the answer in the morning; an old gate change or an
+      // old registration is useless.
+      const response = await sendMessage(
+        fetcher,
+        token,
+        item.token,
+        {
+          kind: item.kind,
+          requestId: item.request_id,
+          language: item.language,
+          ...(item.detail ? { detail: pushDetail(item) } : {}),
+        },
+        item.kind === 'purchase'
+          ? Math.max(
+              0,
+              Math.min(1800, Math.floor((JSON.parse(item.detail).departsAt - Date.now()) / 1000)),
+            )
+          : ['gate', 'registration'].includes(item.kind)
+            ? 3600
+            : DAY_SECONDS,
+      ).catch(() => null);
+      if (!response?.ok) {
+        const status = response?.status ?? 0;
+        stats.failed(status);
+        const failure = response ? await response.json().catch(() => ({})) : {};
+        // 400/404 mean the device token itself is invalid: drop it instead of retrying forever.
+        const unregistered =
+          [400, 404].includes(status) ||
+          failure.error?.details?.some((detail) => detail.errorCode === 'UNREGISTERED');
+        if (!unregistered && [401, 403, 429].includes(status))
+          throw new Error(`Browser push sending failed (${status})`);
+        if (!unregistered) {
+          // Keep the delivery for the next cron, behind notifications not tried yet.
+          await db
+            .prepare(
+              'UPDATE browser_delivery SET id = (SELECT max(id) + 1 FROM browser_delivery) WHERE id = ?',
+            )
+            .bind(item.id)
+            .run();
+          retryStatus = status;
+          continue;
+        }
+        await db.batch([
+          db.prepare('DELETE FROM browser_delivery WHERE token = ?').bind(item.token),
+          db.prepare('DELETE FROM browser_devices WHERE token = ?').bind(item.token),
+        ]);
         continue;
       }
-      await db.batch([
-        db.prepare('DELETE FROM browser_delivery WHERE token = ?').bind(item.token),
-        db.prepare('DELETE FROM browser_devices WHERE token = ?').bind(item.token),
-      ]);
-      continue;
+      stats.accepted(
+        await db.prepare('DELETE FROM browser_delivery WHERE id = ?').bind(item.id).run(),
+      );
     }
-    await db.prepare('DELETE FROM browser_delivery WHERE id = ?').bind(item.id).run();
+    if (retryStatus !== undefined)
+      throw new Error(
+        `Browser push retained failed deliveries (${retryStatus || 'network error'})`,
+      );
+  } finally {
+    await stats.flush();
   }
-  if (retryStatus !== undefined)
-    throw new Error(`Browser push retained failed deliveries (${retryStatus || 'network error'})`);
 }
 
 export async function runBrowserPush(env, authorize, fetcher = fetch) {
@@ -351,6 +362,7 @@ export async function runBrowserPush(env, authorize, fetcher = fetch) {
     .bind(now + 240000, lock, now)
     .first();
   if (!scan) return;
+  let scanStatus = 'failed';
   try {
     const { results } = await db
       .prepare('SELECT DISTINCT uid, is_admin FROM browser_devices')
@@ -361,7 +373,10 @@ export async function runBrowserPush(env, authorize, fetcher = fetch) {
     const mailed = (await db.prepare('SELECT uid FROM email_links').all()).results;
     // The owner hears of every ticket in Telegram, also when no passenger has a channel.
     const ownerChat = telegramOn && env.TELEGRAM_CHAT_ID?.trim();
-    if (!results.length && !linked.length && !mailed.length && !ownerChat) return;
+    if (!results.length && !linked.length && !mailed.length && !ownerChat) {
+      scanStatus = 'skipped';
+      return;
+    }
     const subscribers = new Set([
       ...results.map((row) => (row.is_admin ? '' : row.uid)),
       ...linked.map((row) => row.uid),
@@ -420,21 +435,25 @@ export async function runBrowserPush(env, authorize, fetcher = fetch) {
       next = docs.length === PAGE_SIZE ? docs.at(-1).name : '';
     }
     const purchasePolicy = await readPurchasePolicy(token, fetcher);
+    let partial = false;
     if (env.SKYCLUB_MANUAL_SM === 'true') {
       // A damaged wallet event must not block flight, request or existing channel delivery.
       // Keep the durable cursor unchanged at the failed event and retry on the next scan.
       try {
         await scanWalletNotices(db, token, fetcher, now, purchasePolicy.walletNoticeVersion);
       } catch {
+        partial = true;
         console.warn({ event: 'wallet-notice-scan-failed' });
       }
     }
-    await scanFlight(db, token, fetcher, now, purchasePolicy);
+    const summaryComplete = await scanFlight(db, token, fetcher, now, purchasePolicy);
     if (next !== undefined)
       await db
         .prepare('UPDATE browser_scan SET after_name = ? WHERE id = 1 AND lock_id = ?')
         .bind(next, lock)
         .run();
+    scanStatus =
+      partial || !summaryComplete || purchasePolicy.enabled === null ? 'partial' : 'success';
     if (env.FCM_VAPID_PUBLIC_KEY)
       await sendPending(db, token, fetcher, purchasePolicy.enabled === true);
     return purchasePolicy.enabled === true;
@@ -445,5 +464,6 @@ export async function runBrowserPush(env, authorize, fetcher = fetch) {
       )
       .bind(lock)
       .run();
+    await recordScan(db, scanStatus, now);
   }
 }
