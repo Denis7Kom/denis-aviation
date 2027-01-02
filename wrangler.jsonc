@@ -9,6 +9,13 @@
   },
   "vars": { "FCM_VAPID_PUBLIC_KEY": "BHdO64Sn1vTpnXvQTfWpZ4_aCvsxLdWlkp8CTZ0UUhr0opmugJG-g-T9NI8gXhYYGjFcn8Flc1em6Jzqi8A231I" },
   "triggers": { "crons": ["*/5 * * * *"] },
+  "services": [
+    {
+      "binding": "RETENTION_ACK",
+      "service": "denis-aviation-booking",
+      "entrypoint": "RequestRetentionAck"
+    }
+  ],
   "d1_databases": [
     {
       "binding": "DB",
