@@ -118,6 +118,19 @@ export async function sendCard(env, fetcher, chatId, { picture, html, action, ur
   });
 }
 
+// A quiet, text-only optional reward reminder. No email or image upload.
+export function sendDailyRewardTelegram(env, fetcher, chatId, language) {
+  const notice = noticeContent('daily-reward-ready', '', language);
+  return telegram(env, fetcher, 'sendMessage', {
+    chat_id: chatId,
+    parse_mode: 'HTML',
+    text: noticeText('daily-reward-ready', '', language),
+    disable_notification: true,
+    link_preview_options: { is_disabled: true },
+    reply_markup: { inline_keyboard: [[{ text: notice.action, url: notice.url }]] },
+  });
+}
+
 // Queues a notice for the owner of a request when a chat is linked; the actor never notifies themselves.
 export function queueTelegram(db, requestId, kind, owner, actor, detail = '') {
   return db
@@ -338,7 +351,7 @@ async function sendPending(env, fetcher, purchaseAllowed, retention) {
            CASE telegram_delivery.uid WHEN ? THEN ? ELSE telegram_links.chat_id END AS chat_id
          FROM telegram_delivery LEFT JOIN telegram_links USING (uid)
          LEFT JOIN telegram_languages USING (uid)
-       ) WHERE chat_id IS NOT NULL ${purchaseAllowed ? '' : "AND kind <> 'purchase'"} ${filter.sql ? 'AND ' + filter.sql : ''} ORDER BY id LIMIT ?`,
+       ) WHERE chat_id IS NOT NULL AND kind <> 'daily-reward-ready' ${purchaseAllowed ? '' : "AND kind <> 'purchase'"} ${filter.sql ? 'AND ' + filter.sql : ''} ORDER BY id LIMIT ?`,
     )
     .bind(OWNER_CHAT, env.TELEGRAM_CHAT_ID?.trim() || null, ...filter.args, SEND_LIMIT)
     .all();
