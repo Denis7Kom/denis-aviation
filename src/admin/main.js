@@ -156,14 +156,15 @@ let standardLoaded = false;
 let monitoringActive = false;
 const monitoring = createMonitoring(root.querySelector('#admin-monitoring'), {
   language,
-  async request(path, { auth = true, base = endpoint, signal }) {
+  async request(path, { auth = true, base = endpoint, signal, payload }) {
     const member = owner;
     if (!member || rights || !isOwner(member)) throw new Error('denied');
     const headers = auth ? { authorization: 'Bearer ' + (await member.getIdToken()) } : {};
     signal.throwIfAborted();
     if (member !== owner || rights) throw new Error('denied');
     const response = await fetch(base + path, {
-      headers,
+      headers: payload ? { ...headers, 'content-type': 'application/json' } : headers,
+      ...(payload ? { method: 'POST', body: JSON.stringify(payload) } : {}),
       cache: 'no-store',
       signal: AbortSignal.any([signal, AbortSignal.timeout(20000)]),
     });

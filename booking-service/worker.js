@@ -94,6 +94,8 @@ import {
   readChecklist,
   released,
   releasedFlight,
+  CHECKLIST_PATH,
+  sheetsOf,
 } from './checklist.js';
 import {
   STAFF_PATH,
@@ -298,6 +300,85 @@ function bindSale(sale, bound, legacyCabins) {
     }
   }
   checkLayout(itinerary, bound);
+}
+
+const ROLLOUT_SELECTION = 5;
+const ROLLOUT_CANDIDATES = 20;
+function rolloutCandidates(schedule, live, checklist, now) {
+  const flights = listed(schedule);
+  const alias = planOf(live, flights)?.id;
+  const signed = new Set(
+    sheetsOf(checklist)
+      .filter(({ signed }) => signed && !signed.void)
+      .map(({ id }) => id),
+  );
+  // Treat any signed checklist conservatively, without reading its passenger manifest.
+  return flights
+    .filter(
+      (flight) =>
+        typeof flight.id === 'string' &&
+        uuid.test(flight.id) &&
+        openForBooking(flight, now) &&
+        flight.id !== live?.id &&
+        flight.id !== alias &&
+        !(live?.id && flight.flight === live.id) &&
+        !signed.has(flight.id),
+    )
+    .sort((a, b) => a.departsAt - b.departsAt || a.id.localeCompare(b.id));
+}
+async function verifyRollout(tx, config, input, time) {
+  const [control, schedule, live, checklist] = await tx.get(
+    PUBLIC_STATE,
+    SCHEDULE_PATH,
+    currentPath,
+    CHECKLIST_PATH,
+  );
+  if (!validControl(control, config) || control.revision !== input.expectedRevision)
+    throw new BookingError('changed');
+  const candidates = rolloutCandidates(schedule, live, checklist, time);
+  if (!input.flights.length && candidates.length) throw new BookingError('invalid', 400);
+  const failed = [];
+  for (const id of input.flights) {
+    const planned = candidates.find((flight) => flight.id === id);
+    if (!planned) {
+      failed.push(id);
+      continue;
+    }
+    const [bound, publicCabin, privateCabin] = await tx.get(
+      'reservationFlights/' + id,
+      publicCabinPath(id),
+      occupancyPath(id),
+    );
+    try {
+      const sale = scheduledOffer(planned);
+      bindSale(sale, bound, config.legacy);
+      const seats = await tx.list(seatCollection(id, bound?.seatGeneration), {
+        limit: 1001,
+        fields: ['__name__'],
+      });
+      const proof = cabinHandshake(
+        config,
+        { ...control, ready: true },
+        publicCabin,
+        privateCabin,
+        bound,
+        sale.itinerary,
+        seats,
+        time,
+      );
+      if (!proof || proof.expiresAt !== planned.departsAt) failed.push(id);
+    } catch (error) {
+      if (!(error instanceof BookingError)) throw error;
+      failed.push(id);
+    }
+  }
+  if (failed.length)
+    return { result: { ready: control.ready, verified: false, failed }, writes: [] };
+  const verified = await publicationControl(tx, config, 'enable');
+  return {
+    ...verified,
+    result: { ...verified.result, verified: true, checked: input.flights.length },
+  };
 }
 
 function selectedSeat(itinerary, input) {
@@ -902,6 +983,7 @@ export function bookingApi({
             pathname === '/admin/health' ||
             pathname === '/admin/monitoring/details' ||
             pathname === '/admin/monitoring/quota' ||
+            pathname === '/admin/cabin-publication' ||
             pathname === '/admin/skyclub-wallet' ||
             pathname === '/admin/credit-status' ||
             pathname === '/admin/manifest' ||
@@ -944,6 +1026,41 @@ export function bookingApi({
       }
       if (pathname === '/admin/cabin-publication') {
         if (!owner) throw new BookingError('denied', 403);
+        if (request.method === 'GET') {
+          if (!publication)
+            return response({
+              configured: false,
+              prepared: null,
+              ready: null,
+              flights: [],
+              more: false,
+            });
+          const store = await connectStore();
+          const [control, schedule, live, checklist] = await Promise.all([
+            store.get(PUBLIC_STATE),
+            store.get(SCHEDULE_PATH),
+            store.get(currentPath),
+            store.get(CHECKLIST_PATH),
+          ]);
+          const prepared = validControl(control, publication);
+          const candidates = rolloutCandidates(schedule, live, checklist, now());
+          return response({
+            configured: true,
+            prepared,
+            ready: prepared && control.ready,
+            revision: prepared ? control.revision : null,
+            flights: candidates
+              .slice(0, ROLLOUT_CANDIDATES)
+              .map(({ id, departure, arrival, aircraft, departsAt }) => ({
+                id,
+                departure,
+                arrival,
+                aircraft,
+                departsAt,
+              })),
+            more: candidates.length > ROLLOUT_CANDIDATES,
+          });
+        }
         if (!publication) throw new BookingError('closed');
         const input = await body(request);
         if (
@@ -951,7 +1068,24 @@ export function bookingApi({
           input.confirm !== true
         )
           throw new BookingError('invalid', 400);
+        if (
+          input.action === 'enable' &&
+          (!Array.isArray(input.flights) ||
+            input.flights.length > ROLLOUT_SELECTION ||
+            !input.flights.every((id) => typeof id === 'string' && uuid.test(id)) ||
+            new Set(input.flights).size !== input.flights.length ||
+            typeof input.expectedRevision !== 'string' ||
+            !uuid.test(input.expectedRevision))
+        )
+          throw new BookingError('invalid', 400);
         const store = await connectStore();
+        if (input.action === 'enable') {
+          const result = await store.transaction((tx) =>
+            verifyRollout(tx, publication, input, now()),
+          );
+          if (result.verified) availability.clear();
+          return response(result);
+        }
         if (input.action !== 'backfill') {
           const result = await store.transaction((tx) =>
             publicationControl(tx, publication, input.action),
@@ -974,6 +1108,8 @@ export function bookingApi({
             !openForBooking(planned, now()) ||
             bound?.replacing ||
             live?.id === id ||
+            planOf(live, listed(schedule))?.id === id ||
+            (live?.id && planned?.flight === live.id) ||
             (await releasedFlight(tx, planned))
           )
             return { result: { ready: false }, writes: [] };

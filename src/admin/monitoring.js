@@ -1,3 +1,4 @@
+import { createCabinRollout } from './cabin-rollout.js';
 import { NOTIFIER } from '../account/notifier.js';
 import { LIVE_MAX_AGE, recent } from '../live-flight/state.js';
 
@@ -177,6 +178,10 @@ const validMetric = (item) =>
   item && ['observed', 'partial'].includes(item.state) && safeInt(item.total);
 export function createMonitoring(root, { request, language, fetcher = fetch, now = Date.now }) {
   if (!root) return { show() {}, hide() {}, reset() {}, render() {} };
+  const rollout = createCabinRollout(root.querySelector('[data-cabin-rollout]'), {
+    request,
+    language,
+  });
   const find = (key) => root.querySelector('[data-monitor-' + key + ']');
   const refresh = find('refresh'),
     detail = find('details');
@@ -263,6 +268,7 @@ export function createMonitoring(root, { request, language, fetcher = fetch, now
     }
   }
   function render() {
+    rollout.render();
     const text = words();
     const stale = last !== null && now() - last >= 5 * 60000;
     clearTimeout(staleTimer);
@@ -548,11 +554,13 @@ export function createMonitoring(root, { request, language, fetcher = fetch, now
   });
   return {
     show() {
+      rollout.show();
       active = true;
       if (!started) load();
       else render();
     },
     hide() {
+      rollout.hide();
       active = false;
       clearTimeout(staleTimer);
       controller?.abort();
@@ -562,6 +570,7 @@ export function createMonitoring(root, { request, language, fetcher = fetch, now
       epoch++;
     },
     reset() {
+      rollout.reset();
       active = false;
       clearTimeout(staleTimer);
       controller?.abort();

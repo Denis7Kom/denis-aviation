@@ -56,8 +56,27 @@ const { bookingWorld } = require('./helpers/booking-world.cjs');
     false,
   );
   assert.notEqual((await action('prepare')).status, 200);
+  const offReads = apiReads.length;
+  assert.deepEqual((await w.call('/admin/cabin-publication', 'owner')).data, {
+    configured: false,
+    prepared: null,
+    ready: null,
+    flights: [],
+    more: false,
+  });
+  assert.equal(apiReads.length, offReads, 'disabled manual status has no Firestore reads');
   Object.assign(w.env, env);
   assert.equal((await action('prepare', {}, 'alice')).status, 403);
+  assert.equal((await w.call('/admin/cabin-publication', 'alice')).status, 403);
+  w.rows.set('staff/current', {
+    people: [{ uid: 'staff-fixture', rights: ['schedule', 'requests'] }],
+  });
+  assert.equal((await w.call('/admin/cabin-publication', 'staff-fixture')).status, 403);
+  assert.equal((await action('prepare', {}, 'staff-fixture')).status, 403);
+  assert.equal(
+    (await action('enable', { flights: [], expectedRevision: crypto.randomUUID() })).status,
+    409,
+  );
   assert.equal((await action('prepare')).data.ready, false);
   const flight = await w.publish({ date: '2027-01-11' });
   const path = publicCabinPath(flight.id);
@@ -73,7 +92,46 @@ const { bookingWorld } = require('./helpers/booking-world.cjs');
   assert.deepEqual(empty.occupied, []);
   assert.equal(await w.store.get('reservationFlights/' + flight.id), null);
   assert.equal((await availability()).events, undefined);
-  assert.equal((await action('enable')).data.ready, true);
+  const status = (await w.call('/admin/cabin-publication', 'owner')).data;
+  assert.equal(status.prepared, true);
+  assert.equal(status.ready, false);
+  assert.deepEqual(
+    status.flights.map((f) => f.id),
+    [old.id, flight.id],
+  );
+  assert.doesNotMatch(JSON.stringify(status), /nickname|passenger|notes|callsign|seat|uid/);
+  assert.equal((await action('enable')).status, 400, 'no legacy unverified enable path');
+  assert.equal(
+    (await action('enable', { flights: [], expectedRevision: status.revision })).status,
+    400,
+    'cannot omit eligible flights',
+  );
+  assert.equal(
+    (await action('enable', { flights: [flight.id, flight.id], expectedRevision: status.revision }))
+      .status,
+    400,
+  );
+  assert.equal(
+    (await action('enable', { flights: [flight.id], expectedRevision: crypto.randomUUID() }))
+      .status,
+    409,
+  );
+  assert.deepEqual(
+    (await action('enable', { flights: [old.id], expectedRevision: status.revision })).data,
+    { ready: false, verified: false, failed: [old.id] },
+  );
+  w.rows.set(path, { ...empty, occupied: ['12A'] });
+  assert.deepEqual(
+    (await action('enable', { flights: [flight.id], expectedRevision: status.revision })).data,
+    { ready: false, verified: false, failed: [flight.id] },
+  );
+  assert.equal((await control()).ready, false);
+  w.rows.set(path, empty);
+  assert.deepEqual(
+    (await action('enable', { flights: [flight.id], expectedRevision: status.revision })).data,
+    { ready: true, verified: true, checked: 1 },
+  );
+
   // Compare exact ordinary GET inventory with publication enabled and disabled.
   // Cache modes must be independent in both directions, including old tabs polling.
   const legacyQuery = '/availability?flight=' + flight.id;
@@ -207,7 +265,11 @@ const { bookingWorld } = require('./helpers/booking-world.cjs');
   assert.ok((await availability()).events);
   assert.equal((await action('revoke')).data.ready, false);
   assert.equal((await availability()).events, undefined);
-  assert.equal((await action('enable')).data.ready, true);
+  assert.equal(
+    (await action('enable', { flights: [flight.id], expectedRevision: (await control()).revision }))
+      .data.ready,
+    true,
+  );
   w.env.CABIN_OCCUPANCY_EPOCH = crypto.randomUUID();
   assert.equal((await availability()).events, undefined, 'mismatched rollout cannot negotiate');
   assert.equal(

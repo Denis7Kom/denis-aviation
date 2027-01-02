@@ -63,11 +63,25 @@ export async function assertBookingTransactions(environment, project, host) {
       .ready,
     false,
   );
+  const initialRollout = (await call('/admin/cabin-publication', 'owner')).data;
+  assert.equal(initialRollout.prepared, true);
+  assert.deepEqual(initialRollout.flights, []);
   assert.equal(
-    (await call('/admin/cabin-publication', 'owner', { action: 'enable', confirm: true })).data
-      .ready,
-    true,
+    (await call('/admin/cabin-publication', 'owner', { action: 'enable', confirm: true })).status,
+    400,
   );
+  assert.deepEqual(
+    (
+      await call('/admin/cabin-publication', 'owner', {
+        action: 'enable',
+        confirm: true,
+        flights: [],
+        expectedRevision: initialRollout.revision,
+      })
+    ).data,
+    { ready: true, verified: true, checked: 0 },
+  );
+
   const available = await call('/availability', 'alice');
   assert.equal(available.data.events, undefined, 'live sale deliberately not negotiated');
   assert.equal(available.status, 200);
@@ -173,6 +187,49 @@ export async function assertBookingTransactions(environment, project, host) {
   const saved = await admin({ action: 'save', ...planned, aircraft: 'A321' });
   assert.equal(saved.status, 200);
   const { id } = saved.data.flights[0];
+  assert.equal(
+    (await call('/admin/cabin-publication', 'owner', { action: 'revoke', confirm: true })).data
+      .ready,
+    false,
+  );
+  const beforeEnable = (await call('/admin/cabin-publication', 'owner')).data;
+  assert.ok(beforeEnable.flights.some((f) => f.id === id));
+  await store.transaction(async (tx) => ({
+    result: null,
+    writes: [tx.patch(publicCabinPath(id), { occupied: ['12A'] })],
+  }));
+  assert.deepEqual(
+    (
+      await call('/admin/cabin-publication', 'owner', {
+        action: 'enable',
+        confirm: true,
+        flights: [id],
+        expectedRevision: beforeEnable.revision,
+      })
+    ).data,
+    { ready: false, verified: false, failed: [id] },
+  );
+  assert.equal(
+    (
+      await call('/admin/cabin-publication', 'owner', {
+        action: 'backfill',
+        confirm: true,
+        flight: id,
+      })
+    ).data.ready,
+    true,
+  );
+  assert.deepEqual(
+    (
+      await call('/admin/cabin-publication', 'owner', {
+        action: 'enable',
+        confirm: true,
+        flights: [id],
+        expectedRevision: beforeEnable.revision,
+      })
+    ).data,
+    { ready: true, verified: true, checked: 1 },
+  );
   const legacy = await call('/availability?flight=' + id);
   assert.equal(legacy.data.events, undefined);
   const empty = await call('/availability?flight=' + id + '&events=1');

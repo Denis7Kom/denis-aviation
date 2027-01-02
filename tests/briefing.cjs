@@ -25,10 +25,14 @@ const { simbriefPlan } = require('./helpers/simbrief-plan.cjs');
       CABIN_OCCUPANCY_PUBLIC: 'true',
       CABIN_OCCUPANCY_EPOCH: crypto.randomUUID(),
     });
-    const control = (action) =>
-      w.call('/admin/cabin-publication', 'owner', { action, confirm: true });
+    const control = (action, extra = {}) =>
+      w.call('/admin/cabin-publication', 'owner', { action, confirm: true, ...extra });
     await control('prepare');
-    await control('enable');
+    const { revision } = (await w.call('/admin/cabin-publication', 'owner')).data;
+    assert.equal(
+      (await control('enable', { expectedRevision: revision, flights: [] })).data.ready,
+      true,
+    );
     const { id } = await w.publish(input);
     assert.equal((await send(w, 'pilot', { id, pilot: '123456' })).status, 200);
     return { w, id };
