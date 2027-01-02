@@ -4,6 +4,7 @@ import { NOTIFIER } from '../account/notifier.js';
 import { LIVE_MAX_AGE, recent } from '../live-flight/state.js';
 import {
   googleErrorReasons,
+  googleMessageReasons,
   googleStatuses,
   httpCode,
   metricKinds,
@@ -215,6 +216,9 @@ const diagnosticCopy = {
     IAM_PERMISSION_DENIED: 'Нет разрешения IAM',
     ACCESS_TOKEN_SCOPE_INSUFFICIENT: 'Недостаточный OAuth scope',
     SERVICE_DISABLED: 'API выключен',
+    BILLING_DISABLED: 'Биллинг отключён',
+    BILLING_CHECK_FAILED: 'Проверка биллинга не прошла',
+    BILLING_ACCOUNT_DISABLED: 'Биллинг отключён',
     PERMISSION_DENIED: 'Доступ отклонён',
   },
   en: {
@@ -236,6 +240,9 @@ const diagnosticCopy = {
     IAM_PERMISSION_DENIED: 'IAM permission denied',
     ACCESS_TOKEN_SCOPE_INSUFFICIENT: 'Insufficient OAuth scope',
     SERVICE_DISABLED: 'API disabled',
+    BILLING_DISABLED: 'Billing disabled',
+    BILLING_CHECK_FAILED: 'Billing check failed',
+    BILLING_ACCOUNT_DISABLED: 'Billing disabled',
     PERMISSION_DENIED: 'Access denied',
   },
   it: {
@@ -257,6 +264,9 @@ const diagnosticCopy = {
     IAM_PERMISSION_DENIED: 'Permesso IAM negato',
     ACCESS_TOKEN_SCOPE_INSUFFICIENT: 'Scope OAuth insufficiente',
     SERVICE_DISABLED: 'API disattivata',
+    BILLING_DISABLED: 'Fatturazione disattivata',
+    BILLING_CHECK_FAILED: 'Verifica fatturazione fallita',
+    BILLING_ACCOUNT_DISABLED: 'Fatturazione disattivata',
     PERMISSION_DENIED: 'Accesso negato',
   },
 };
@@ -275,6 +285,9 @@ export function quotaDiagnosticText(value, language = 'ru') {
       'IAM_PERMISSION_DENIED',
       'ACCESS_TOKEN_SCOPE_INSUFFICIENT',
       'SERVICE_DISABLED',
+      'BILLING_DISABLED',
+      'BILLING_CHECK_FAILED',
+      'BILLING_ACCOUNT_DISABLED',
       'PERMISSION_DENIED',
     ].includes(value.reason)
   )
@@ -286,10 +299,18 @@ export function quotaDiagnosticText(value, language = 'ru') {
     ? value.providerStatus
     : null;
   const status = httpCode(value.status);
-  const label = providerReason
-    ? Object.hasOwn(text, providerReason)
-      ? text[providerReason]
-      : providerReason.replaceAll('_', ' ')
+  const messageReason =
+    status === 403 &&
+    providerStatus === 'PERMISSION_DENIED' &&
+    !providerReason &&
+    googleMessageReasons.includes(value.messageReason)
+      ? value.messageReason
+      : null;
+  const fixedReason = providerReason ?? messageReason;
+  const label = fixedReason
+    ? Object.hasOwn(text, fixedReason)
+      ? text[fixedReason]
+      : fixedReason.replaceAll('_', ' ')
     : providerStatus === 'PERMISSION_DENIED'
       ? text.PERMISSION_DENIED
       : text[value.reason];
@@ -312,6 +333,7 @@ export function quotaDiagnosticText(value, language = 'ru') {
   const detail = [
     line,
     providerReason,
+    messageReason,
     providerStatus,
     ...counts,
     ...kinds,
