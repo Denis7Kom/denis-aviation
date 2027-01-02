@@ -1,4 +1,5 @@
-import { dailyRewards, dailySectors, dailyRotation } from '../data/skyclub-daily-spin.js';
+import { dailyRewards, dailyRotation } from '../data/skyclub-daily-spin.js';
+import { renderDailyWheel } from './daily-wheel.js';
 import { still } from '../booking/ticket-motion.js';
 
 const copy = {
@@ -70,20 +71,10 @@ export function bindDailySpin(section, { language, claim, changed }) {
   const cards = dialog.querySelector('[data-spin-rewards]');
   const close = dialog.querySelector('[data-spin-close]');
   const rotor = wheel.querySelector('.daily-rotor');
-  const labels = dailySectors.map(({ sm, start, end, color }) => {
-    const mid = ((start + end) / 400) * 2 * Math.PI;
-    const label = make('span', 'daily-sector-label', end - start >= 7 ? String(sm) : '');
-    label.style.left = `${50 + Math.sin(mid) * 42}%`;
-    label.style.top = `${50 - Math.cos(mid) * 42}%`;
-    label.style.transform = `translate(-50%, -50%) rotate(${mid}rad)`;
-    rotor.append(label);
-    return `rgb(var(--${color})) ${start / 2}% ${end / 2}%`;
-  });
-  rotor.style.background = `conic-gradient(${labels.join(', ')})`;
-  for (const { sm, color } of dailyRewards) {
-    const card = make('div', 'daily-reward-card');
+  renderDailyWheel(rotor);
+  for (const { sm } of dailyRewards) {
+    const card = make('div', 'daily-reward-card daily-color-' + sm);
     card.dataset.sm = String(sm);
-    card.style.setProperty('--reward', `rgb(var(--${color}))`);
     card.append(make('strong', '', String(sm)), make('span', '', 'SM'));
     cards.append(card);
   }

@@ -13568,60 +13568,144 @@ a.schedule-type,
   }
 }
 
-/* Free SkyClub daily reward. The wheel is a single composited transform. */
+/* Free SkyClub daily reward: proportional vector geometry, one rotating layer. */
 .daily-spin {
   margin-top: 16px;
+  --daily-ink: #f3f6ff;
+  --daily-muted: #aab9d6;
+  --daily-gold: #f4d68c;
+}
+.daily-color-10 {
+  --daily-deep: #102856;
+  --daily-base: #17468c;
+  --daily-light: #336cc4;
+}
+.daily-color-20 {
+  --daily-deep: #103852;
+  --daily-base: #146986;
+  --daily-light: #2785a9;
+}
+.daily-color-35 {
+  --daily-deep: #0d3a42;
+  --daily-base: #136870;
+  --daily-light: #218e8b;
+}
+.daily-color-50 {
+  --daily-deep: #123923;
+  --daily-base: #266a3e;
+  --daily-light: #389158;
+}
+.daily-color-75 {
+  --daily-deep: #33224e;
+  --daily-base: #5d398b;
+  --daily-light: #8050b7;
+}
+.daily-color-100 {
+  --daily-deep: #3c2344;
+  --daily-base: #75386b;
+  --daily-light: #a14988;
+}
+.daily-color-200 {
+  --daily-deep: #4c1a2e;
+  --daily-base: #8c2946;
+  --daily-light: #bd3f5b;
+}
+.daily-color-500 {
+  --daily-deep: #5c3c0d;
+  --daily-base: #a36a20;
+  --daily-light: #f1ce7b;
 }
 .daily-spin-card,
 .daily-spin-dialog {
-  color: var(--ink);
-  background: linear-gradient(140deg, rgb(var(--slate-14)), rgb(var(--slate-8)));
-  border: 1px solid rgb(var(--blue-74) / 0.3);
+  color: var(--daily-ink);
+  background: linear-gradient(140deg, #162840, #101b2c 65%, #101827);
+  border: 1px solid #354d73;
   border-radius: 20px;
 }
 .daily-spin-card {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: 12px;
-  padding: 14px;
+  gap: clamp(8px, 1.5vw, 14px);
+  padding: clamp(12px, 2vw, 16px);
+  background:
+    radial-gradient(ellipse at 2% 5%, #31507866, transparent 56%),
+    linear-gradient(120deg, #172c48, #111e32 68%, #142238);
+  box-shadow:
+    inset 0 1px 0 #8eafd02b,
+    0 8px 26px #050b1630;
 }
 .daily-spin-icon {
   display: grid;
   place-items: center;
-  flex: 0 0 42px;
+  width: clamp(36px, 5vw, 48px);
   aspect-ratio: 1;
+  border: 1px solid #ba954e91;
   border-radius: 13px;
-  color: rgb(var(--amber-87));
-  background: rgb(var(--blue-30));
-  font-size: 24px;
+  color: var(--daily-gold);
+  background: radial-gradient(circle at 30% 20%, #5d4b28, #25364e 68%, #162638);
+  box-shadow: inset 0 1px 0 #f4d68c33;
+}
+.daily-spin-icon svg {
+  display: block;
+  width: 82%;
+  height: 82%;
 }
 .daily-spin-card h3,
 .daily-spin-dialog h2,
 .daily-spin-dialog h3 {
   margin: 0;
   line-height: 1.2;
+  font-weight: 800;
+}
+.daily-spin-card h3 {
+  font-size: clamp(15px, 2vw, 18px);
 }
 .daily-spin-card p,
 .daily-spin-dialog p {
-  margin: 4px 0 0;
-  color: var(--muted);
-  font-size: 14px;
+  margin: 5px 0 0;
+  color: var(--daily-muted);
+  font-size: 13px;
+  line-height: 1.4;
 }
 .daily-spin-card .daily-spin-button {
-  margin-left: auto;
-  flex-shrink: 0;
+  justify-self: end;
+  padding-inline: clamp(9px, 1.6vw, 18px);
+  font-size: 14px;
+}
+.daily-spin-card .daily-spin-button::after {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-left: 8px;
+  border-top: 2px solid currentColor;
+  border-right: 2px solid currentColor;
+  transform: rotate(45deg);
+  vertical-align: 2px;
 }
 .daily-spin-button,
 .daily-spin-close {
-  border: 1px solid rgb(var(--blue-74) / 0.5);
-  color: rgb(var(--slate-95));
-  background: linear-gradient(120deg, rgb(var(--blue-33)), rgb(var(--blue-45)));
+  border: 1px solid #6089cf;
+  color: #fff;
+  background: linear-gradient(155deg, #326bbf, #214b99);
   border-radius: 12px;
   padding: 11px 20px;
   font: inherit;
   font-weight: 750;
   cursor: pointer;
   min-height: 44px;
+  box-shadow:
+    inset 0 1px 0 #c4deff30,
+    0 4px 11px #060e274d;
+}
+.daily-spin-button:not(:disabled):hover {
+  background: linear-gradient(155deg, #3876ce, #2859ad);
+}
+.daily-spin-button:focus-visible,
+.daily-spin-close:focus-visible {
+  outline: 2px solid #f4d68c;
+  outline-offset: 3px;
 }
 .daily-spin-button:disabled {
   cursor: default;
@@ -13633,6 +13717,10 @@ a.schedule-type,
   margin: auto;
   padding: clamp(16px, 3vw, 32px);
   overflow: auto;
+  background:
+    radial-gradient(ellipse at 18% 0, #263d5a80, transparent 58%),
+    linear-gradient(140deg, #17283e, #101a2b 62%, #101826);
+  box-shadow: 0 22px 65px #02061ba0;
 }
 .daily-spin-dialog::backdrop {
   background: rgb(var(--slate-2) / 0.85);
@@ -13649,7 +13737,8 @@ a.schedule-type,
   box-shadow: none;
 }
 .daily-spin-close {
-  background: rgb(var(--slate-14));
+  background: #1d2c43;
+  border-color: #456081;
   padding: 0;
   width: 44px;
   font-size: 24px;
@@ -13660,35 +13749,70 @@ a.schedule-type,
   grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
   align-items: center;
   gap: clamp(18px, 3vw, 36px);
-  margin-top: 20px;
+  margin-top: 24px;
 }
 .daily-spin-wheel-column {
   display: grid;
   justify-items: center;
-  gap: 16px;
+  gap: 15px;
+  min-width: 0;
 }
 .daily-wheel {
   width: min(100%, 356px);
   aspect-ratio: 1;
   position: relative;
   border-radius: 50%;
-  border: 5px solid rgb(var(--amber-79));
+  border: 1px solid #ffe4a0;
+  background: conic-gradient(from 25deg, #b88836, #f8df98, #926122, #eac16b, #b88836);
   box-shadow:
-    0 0 24px rgb(var(--blue-70) / 0.2),
-    0 0 0 4px rgb(var(--slate-33));
+    0 0 0 3px #364d71,
+    0 0 0 5px #17243a,
+    0 9px 24px #030a1966;
 }
 .daily-rotor {
   position: absolute;
-  inset: 3px;
+  inset: 5px;
   border-radius: 50%;
   overflow: hidden;
-  color: rgb(var(--slate-95));
+  background: #111f31;
 }
-.daily-sector-label {
-  position: absolute;
-  font-size: clamp(10px, 1.5vw, 15px);
-  font-weight: 800;
-  text-shadow: 0 1px 3px rgb(var(--slate-2));
+.daily-wheel-graphic {
+  display: block;
+  width: 100%;
+  height: 100%;
+  shape-rendering: geometricPrecision;
+  text-rendering: geometricPrecision;
+}
+.daily-wheel-graphic stop[data-daily-shade='deep'] {
+  stop-color: var(--daily-deep);
+}
+.daily-wheel-graphic stop[data-daily-shade='base'] {
+  stop-color: var(--daily-base);
+}
+.daily-wheel-graphic stop[data-daily-shade='light'] {
+  stop-color: var(--daily-light);
+}
+.daily-wedges path {
+  stroke: #081426;
+  stroke-width: 0.9;
+  stroke-linejoin: round;
+}
+.daily-wheel-inner-rim {
+  stroke: #d7ecff35;
+  stroke-width: 1.4;
+}
+.daily-sector-labels text {
+  fill: #fff;
+  stroke: #071323;
+  stroke-width: 0.8;
+  stroke-linejoin: round;
+  paint-order: stroke fill;
+  font-family: var(--sans);
+  font-size: 15px;
+  font-weight: 850;
+  font-variant-numeric: tabular-nums;
+  text-anchor: middle;
+  dominant-baseline: central;
 }
 .daily-wheel-hub {
   position: absolute;
@@ -13696,24 +13820,26 @@ a.schedule-type,
   border-radius: 50%;
   display: grid;
   place-items: center;
-  color: rgb(var(--amber-87));
-  background: radial-gradient(circle at 30% 25%, rgb(var(--slate-33)), rgb(var(--slate-8)));
+  color: var(--daily-gold);
+  background: radial-gradient(circle at 32% 25%, #354563, #101c31 72%);
+  border: 1px solid #f2d087;
   box-shadow:
-    0 0 0 3px rgb(var(--amber-74)),
-    0 3px 12px rgb(var(--slate-2) / 0.7);
-  font-weight: 800;
-  font-size: clamp(16px, 3vw, 28px);
+    inset 0 0 0 4px #0f1b2c,
+    0 0 0 3px #ae8541,
+    0 3px 12px #020914bf;
+  font-weight: 850;
+  font-size: clamp(16px, 3vw, 27px);
+  letter-spacing: 0.07em;
 }
 .daily-wheel-pointer {
   position: absolute;
-  top: -12px;
+  top: -10px;
   left: 50%;
   transform: translateX(-50%);
-  width: 0;
-  height: 0;
-  border-left: 12px solid transparent;
-  border-right: 12px solid transparent;
-  border-top: 25px solid rgb(var(--amber-87));
+  width: 24px;
+  height: 29px;
+  background: linear-gradient(100deg, #bd8a38, #ffe9ab 52%, #d2a554);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
 }
 .daily-spin-wheel-column .daily-spin-button {
   width: min(100%, 280px);
@@ -13722,10 +13848,11 @@ a.schedule-type,
   display: none;
 }
 .daily-spin-status.won {
-  color: rgb(var(--amber-87));
+  color: var(--daily-gold);
   font-size: 20px;
   font-weight: 800;
   margin: 0;
+  text-align: center;
 }
 .daily-reward-column {
   min-width: 0;
@@ -13734,60 +13861,88 @@ a.schedule-type,
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
-  margin: 14px 0;
+  margin: 12px 0 0;
 }
 .daily-reward-card {
   display: flex;
   align-items: baseline;
   justify-content: center;
   gap: 5px;
-  padding: 13px 10px;
-  color: rgb(var(--slate-95));
-  border: 1px solid var(--reward);
+  padding: 12px 8px;
+  color: #fff;
+  border: 1px solid var(--daily-light);
   border-radius: 12px;
-  background: linear-gradient(145deg, var(--reward), rgb(var(--slate-8)));
+  background: linear-gradient(145deg, var(--daily-base), var(--daily-deep));
+  box-shadow:
+    inset 0 1px 0 #fff2,
+    0 4px 10px #05091333;
+  font-variant-numeric: tabular-nums;
 }
 .daily-reward-card strong {
-  font-size: clamp(20px, 3vw, 28px);
+  font-size: clamp(19px, 3vw, 27px);
+  font-weight: 850;
+  line-height: 1.2;
 }
 .daily-reward-card span {
   font-size: 12px;
+  color: #e8f1ff;
+}
+.daily-reward-card[data-sm='500'] {
+  color: #ffedc5;
+}
+.daily-reward-card[data-sm='500'] span {
+  color: #ffedc5;
 }
 .daily-reward-card.winner {
-  outline: 2px solid rgb(var(--amber-87));
+  outline: 2px solid var(--daily-gold);
   outline-offset: 2px;
-  box-shadow: 0 0 16px rgb(var(--amber-79) / 0.35);
+  box-shadow: 0 0 16px #f4d68c42;
 }
 .daily-jackpot {
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 8px;
-  padding: 14px;
-  border: 1px solid rgb(var(--amber-79) / 0.7);
+  padding: 13px;
+  border: 1px solid #d5ab61;
   border-radius: 12px;
-  color: rgb(var(--amber-87));
-  background: linear-gradient(120deg, rgb(var(--amber-25)), rgb(var(--slate-8)));
+  color: var(--daily-gold);
+  background:
+    radial-gradient(ellipse at 0% 50%, #78521d80, transparent 78%),
+    linear-gradient(120deg, #48361d, #202b3d);
+  box-shadow: inset 0 1px 0 #ffe4a633;
   font-weight: 750;
 }
+.daily-jackpot-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.daily-jackpot-label svg {
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+}
 .daily-jackpot strong {
-  font-size: 22px;
+  font-size: clamp(19px, 3vw, 24px);
+  white-space: nowrap;
 }
 .daily-spin-dialog footer {
-  margin-top: 24px;
+  margin-top: 22px;
   padding: 14px 0 0;
-  border-top: 1px solid rgb(var(--slate-33));
+  border-top: 1px solid #384b68;
   background: none;
-  color: var(--muted);
+  color: var(--daily-muted);
   text-align: center;
   font-size: 13px;
 }
 @media (max-width: 620px) {
   .daily-spin-content {
     grid-template-columns: minmax(0, 1fr);
+    gap: 17px;
   }
   .daily-wheel {
-    width: min(100%, 280px);
+    width: min(calc(100% - 10px), 280px);
   }
   .daily-reward-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -13796,11 +13951,8 @@ a.schedule-type,
   .daily-reward-card {
     flex-direction: column;
     align-items: center;
-    gap: 0;
+    gap: 1px;
     padding: 7px 3px;
-  }
-  .daily-spin-card {
-    flex-wrap: wrap;
   }
 }
 .daily-countdown {
