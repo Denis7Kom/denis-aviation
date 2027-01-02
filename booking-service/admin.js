@@ -1,3 +1,4 @@
+import { metadataChanged } from './cabin-publication.js';
 import { awaitsDeparture } from '../src/flight-lifecycle/phase.js';
 import { readIndexedTickets } from './prebooking.js';
 import { AWAITING, beforeDeparture, listed, SCHEDULE_PATH } from './schedule.js';
@@ -154,6 +155,7 @@ export async function setHidden(store, owner, input, now) {
       at: now,
     });
     if (input.hidden === Boolean(current)) return { result: true, writes: [] };
+    metadataChanged(tx);
     return {
       result: true,
       writes: [
@@ -265,6 +267,11 @@ export async function saveSettings(store, owner, input, now) {
         : {}),
       updatedAt: now,
     };
+    if (
+      discountOf(previous) !== discountOf(value) ||
+      skyclubDiscountOf(previous) !== skyclubDiscountOf(value)
+    )
+      metadataChanged(tx);
     const audit = (action, target) =>
       tx.create('adminLog/' + crypto.randomUUID(), {
         action,

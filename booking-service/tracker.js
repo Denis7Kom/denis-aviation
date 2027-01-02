@@ -1,3 +1,4 @@
+import { liveMetadataChanged } from './cabin-publication.js';
 import {
   OWNER_CID,
   milesBetween,
@@ -384,6 +385,7 @@ export async function trackFlight({ store, feed, now, allocateId = () => crypto.
     const queue = landed ? [set(CREDITS_PATH, credits, enqueue(credits, landed.id))] : [];
     if (step.flight === flight) return { result: landed ? 'queued' : 'unchanged', writes: queue };
 
+    liveMetadataChanged(tx, flight, step.flight);
     const updatedAt = new Date(now);
     const { collector, ...projection } = step.flight;
     const same = step.flight.id === flight?.id;

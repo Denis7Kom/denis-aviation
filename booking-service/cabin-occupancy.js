@@ -1,3 +1,4 @@
+import { publicationContext, publishProjection, flushPublication } from './cabin-publication.js';
 import { resolveCabinLayout } from '../src/data/cabin-layouts.js';
 
 // Private, non-authoritative projection. No client or availability endpoint consumes it.
@@ -6,12 +7,18 @@ export const occupancyPath = (id) => 'cabinOccupancy/' + id;
 export const occupancyEnabled = (env) => env.CABIN_OCCUPANCY_SHADOW === 'true';
 
 // Only this narrow transaction context is extended. Disabled stores are unchanged.
-export function withCabinOccupancy(store, enabled) {
+export function withCabinOccupancy(store, enabled, config = null) {
   if (!enabled) return store;
   return {
     ...store,
     transaction(run) {
-      return store.transaction((tx) => run({ ...tx, cabinOccupancy: true }));
+      return store.transaction(async (tx) => {
+        const state = publicationContext(config);
+        const context = { ...tx, cabinOccupancy: true, cabinPublication: state };
+        const outcome = await run(context);
+        const publication = await flushPublication(context, state);
+        return { ...outcome, writes: [...(outcome.writes ?? []), ...publication] };
+      });
     },
   };
 }
@@ -59,7 +66,10 @@ const projection = (bound, occupied, previous, ready = true) => ({
   ready,
   occupied: [...occupied].sort(),
 });
-const discard = (tx, path, previous) => (previous ? [tx.delete(path)] : []);
+const discard = (tx, path, previous) => {
+  publishProjection(tx, path.split('/').at(-1), null);
+  return previous ? [tx.delete(path)] : [];
+};
 
 // One compact document read/write for an initialized cabin. A missing existing projection
 // is not recreated from one incremental seat event (that would silently lose older locks).
@@ -69,7 +79,9 @@ export async function occupancyDelta(tx, id, bound, add = [], remove = [], initi
   const [previous] = await tx.get(path);
   if (initial) {
     if (previous || !validSeats(bound, add) || remove.length) return discard(tx, path, previous);
-    return [tx.create(path, projection(bound, add, null))];
+    const next = projection(bound, add, null);
+    publishProjection(tx, id, next);
+    return [tx.create(path, next)];
   }
   if (!matches(previous, bound) || bound.replacing) return discard(tx, path, previous);
   const occupied = new Set(previous.occupied);
@@ -78,7 +90,9 @@ export async function occupancyDelta(tx, id, bound, add = [], remove = [], initi
   for (const seat of remove) occupied.delete(seat);
   for (const seat of add) occupied.add(seat);
   if (!validSeats(bound, [...occupied])) return discard(tx, path, previous);
-  return [tx.patch(path, { occupied: [...occupied].sort(), revision: previous.revision + 1 })];
+  const next = projection(bound, occupied, previous);
+  publishProjection(tx, id, next);
+  return [tx.patch(path, { occupied: next.occupied, revision: next.revision })];
 }
 
 // Full replacement uses the already-read sales and actual generated locks; no extra seat scan.
@@ -88,7 +102,9 @@ export async function occupancyReplace(tx, id, before, after, occupied, ready = 
   const [previous] = await tx.get(path);
   if (!matches(previous, before) || !validSeats(after, occupied))
     return discard(tx, path, previous);
-  return [tx.update(path, projection(after, occupied, previous, ready))];
+  const next = projection(after, occupied, previous, ready);
+  publishProjection(tx, id, next);
+  return [tx.update(path, next)];
 }
 
 // A frozen generation accumulates only actual newly-created locks in each existing job transaction.
@@ -101,9 +117,9 @@ export async function occupancyBatch(tx, id, bound, job, added, finished) {
   if (!matches(previous, next, false)) return discard(tx, path, previous);
   const seats = [...previous.occupied, ...added];
   if (!validSeats(next, seats)) return discard(tx, path, previous);
-  return [
-    tx.patch(path, { occupied: seats.sort(), revision: previous.revision + 1, ready: finished }),
-  ];
+  const value = projection(next, seats, previous, finished);
+  publishProjection(tx, id, value);
+  return [tx.patch(path, { occupied: value.occupied, revision: value.revision, ready: finished })];
 }
 
 export async function occupancyForget(tx, id) {
@@ -123,9 +139,18 @@ export async function backfillOccupancy(tx, id, bound, seats) {
   const parity =
     matches(previous, bound) &&
     previous.occupied.toSorted().join(',') === occupied.toSorted().join(',');
-  if (parity) return { result: { ready: true, count: occupied.length, parity }, writes: [] };
+  if (parity) {
+    publishProjection(tx, id, previous);
+    return {
+      result: { ready: true, count: occupied.length, parity },
+      writes: [],
+      projection: previous,
+    };
+  }
   const value = projection(bound, occupied, null);
+  publishProjection(tx, id, value);
   return {
+    projection: value,
     result: { ready: true, count: occupied.length, parity },
     writes: [previous ? tx.update(path, value) : tx.create(path, value)],
   };

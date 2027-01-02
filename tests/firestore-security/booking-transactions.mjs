@@ -2,9 +2,14 @@ import assert from 'node:assert/strict';
 import { bookingApi } from '../../booking-service/worker.js';
 import { firestore } from '../../booking-service/firestore.js';
 import { retryDirtyRankings } from '../../booking-service/ranking.js';
+import {
+  publicCabinPath,
+  PUBLIC_STATE,
+  publicationConfig,
+} from '../../booking-service/cabin-publication.js';
 import { occupancyPath, withCabinOccupancy } from '../../booking-service/cabin-occupancy.js';
 import { readBookingRows } from '../../booking-service/prebooking.js';
-import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { doc, getDoc, onSnapshot, setDoc } from 'firebase/firestore';
 import { assertFails } from '@firebase/rules-unit-testing';
 import { announceChanges } from '../../telegram-notifier/change-notices.js';
 import d1 from '../helpers/memory-d1.cjs';
@@ -33,6 +38,11 @@ export async function assertBookingTransactions(environment, project, host) {
     now: () => now,
     plan: async () => 120,
   });
+  const eventEnv = {
+    CABIN_OCCUPANCY_SHADOW: 'true',
+    CABIN_OCCUPANCY_PUBLIC: 'true',
+    CABIN_OCCUPANCY_EPOCH: crypto.randomUUID(),
+  };
   async function call(path, uid, data) {
     const response = await api(
       new Request('https://booking.example' + path, {
@@ -40,11 +50,26 @@ export async function assertBookingTransactions(environment, project, host) {
         headers: { authorization: 'Bearer ' + uid, 'content-type': 'application/json' },
         body: data ? JSON.stringify(data) : undefined,
       }),
-      { CABIN_OCCUPANCY_SHADOW: 'true' },
+      eventEnv,
     );
     return { status: response.status, data: await response.json() };
   }
+  assert.equal(
+    (await call('/admin/cabin-publication', 'alice', { action: 'prepare', confirm: true })).status,
+    403,
+  );
+  assert.equal(
+    (await call('/admin/cabin-publication', 'owner', { action: 'prepare', confirm: true })).data
+      .ready,
+    false,
+  );
+  assert.equal(
+    (await call('/admin/cabin-publication', 'owner', { action: 'enable', confirm: true })).data
+      .ready,
+    true,
+  );
   const available = await call('/availability', 'alice');
+  assert.equal(available.data.events, undefined, 'live sale deliberately not negotiated');
   assert.equal(available.status, 200);
   const { itinerary: initialItinerary } = available.data;
   assert.equal(initialItinerary.version, 6);
@@ -148,7 +173,27 @@ export async function assertBookingTransactions(environment, project, host) {
   const saved = await admin({ action: 'save', ...planned, aircraft: 'A321' });
   assert.equal(saved.status, 200);
   const { id } = saved.data.flights[0];
-  const { family, version } = (await call('/availability?flight=' + id)).data.itinerary;
+  const empty = await call('/availability?flight=' + id);
+  assert.equal(empty.data.events.mode, 'scheduled');
+  const publicDoc = doc(environment.unauthenticatedContext().firestore(), publicCabinPath(id));
+  assert.deepEqual((await getDoc(publicDoc)).data().occupied, []);
+  let unsubscribe = () => {};
+  let deadline;
+  const publicEvent = new Promise((resolve, reject) => {
+    deadline = setTimeout(() => reject(new Error('Public occupancy event deadline')), 30000);
+    unsubscribe = onSnapshot(
+      publicDoc,
+      { includeMetadataChanges: true },
+      (snap) => {
+        if (!snap.metadata.fromCache && snap.data()?.occupied?.join(',') === '12A,2A')
+          resolve(snap.data());
+      },
+      reject,
+    );
+  });
+  // Prevent a rejected listener from becoming unhandled before the HTTP calls finish.
+  publicEvent.catch(() => {});
+  const { family, version } = empty.data.itinerary;
   const passenger = (seat, cabin, nickname) => ({
     ...{ operation: crypto.randomUUID(), flight: id, family, version, seat, cabin, nickname },
     departure: 'LIRN',
@@ -162,6 +207,12 @@ export async function assertBookingTransactions(environment, project, host) {
     (await call('/reservations', 'dario', passenger('12A', 'economy', 'D'))).status,
     200,
   );
+  try {
+    assert.deepEqual((await publicEvent).occupied, ['12A', '2A']);
+  } finally {
+    clearTimeout(deadline);
+    unsubscribe();
+  }
   const inside = await store.transaction(async (tx) => ({
     result: await tx.list('reservationFlights/' + id + '/seats'),
     writes: [],
@@ -171,6 +222,9 @@ export async function assertBookingTransactions(environment, project, host) {
     ['12A', '2A'],
   );
   assert.deepEqual((await store.get(occupancyPath(id))).occupied, ['12A', '2A']);
+  const published = (await getDoc(publicDoc)).data();
+  assert.deepEqual(published.occupied, ['12A', '2A']);
+  assert.doesNotMatch(JSON.stringify(published), /carla|dario|reference|name|uid/i);
   const change = { action: 'save', ...planned, id, aircraft: 'A320' };
   assert.equal((await admin(change)).data.error, 'confirm');
   const changed = await admin({ ...change, confirmed: 2 });
@@ -178,6 +232,7 @@ export async function assertBookingTransactions(environment, project, host) {
   assert.equal(changed.data.flights[0].tickets, 2);
   const projection = await store.get(occupancyPath(id));
   assert.equal(projection.aircraft, 'A320');
+  assert.equal((await getDoc(publicDoc)).data().aircraft, 'A320');
   assert.deepEqual(
     projection.occupied,
     (await store.listDocuments('reservationFlights/' + id + '/seats')).map(({ id }) => id).sort(),
@@ -203,7 +258,12 @@ export async function assertBookingTransactions(environment, project, host) {
   ])
     assert.equal(await announceChanges(db, 'owner', emulator, now + minutes * 60_000), found);
   assert.equal(sqlite.prepare('SELECT count(*) AS n FROM email_delivery').get().n, 2);
+  const beforeErasure = await store.get(PUBLIC_STATE);
   assert.equal((await call('/data-removal', 'dario', { confirm: true })).status, 200);
+  assert.equal((await store.get(PUBLIC_STATE)).ready, true);
+  assert.notEqual((await store.get(PUBLIC_STATE)).revision, beforeErasure.revision);
+  assert.equal(await store.get(publicCabinPath(id)), null);
+  await assertFails(getDoc(publicDoc));
   assert.equal(
     await store.get(occupancyPath(id)),
     null,
@@ -218,6 +278,17 @@ export async function assertBookingTransactions(environment, project, host) {
     count: 1,
     parity: false,
   });
+  assert.equal(
+    (
+      await call('/admin/cabin-publication', 'owner', {
+        action: 'backfill',
+        flight: id,
+        confirm: true,
+      })
+    ).data.ready,
+    true,
+  );
+  assert.deepEqual((await getDoc(publicDoc)).data().occupied, ['2A']);
   const seats = await store.listDocuments('reservationFlights/' + id + '/seats');
   assert.deepEqual(
     seats.map((seat) => [seat.id, seat.reference]),
@@ -241,6 +312,7 @@ export async function assertBookingTransactions(environment, project, host) {
   assert.equal((await admin({ action: 'end', id, status: 'cancelled', confirmed: 1 })).status, 200);
   assert.deepEqual(await store.listDocuments('reservationFlights/' + id + '/seats'), []);
   assert.deepEqual((await store.get(occupancyPath(id))).occupied, []);
+  assert.equal(await store.get(publicCabinPath(id)), null);
   assert.ok(
     (await call('/account', 'carla')).data.tickets.every(({ status }) => status === 'cancelled'),
   );
@@ -274,7 +346,7 @@ export async function assertBookingTransactions(environment, project, host) {
     [216, 217, 218, 219].map(referenceAt),
   );
   const milesEnv = {
-    CABIN_OCCUPANCY_SHADOW: 'true',
+    ...eventEnv,
     SKYCLUB_V2_ACCRUAL: 'true',
     SKYCLUB_V2_UI: 'true',
     SKYCLUB_V2_REDEMPTION: 'true',
@@ -348,6 +420,7 @@ export async function assertBookingTransactions(environment, project, host) {
   const quote = await milesCall('/quote', selection);
   assert.equal(quote.status, 200, JSON.stringify(quote));
   assert.equal(quote.data.skyclubPrice.adminDiscountPercent, 20);
+  const beforeDiscount = await store.get(PUBLIC_STATE);
   assert.equal(quote.data.skyclubPrice.effectiveDiscountPercent, 25);
   const sale = await milesCall('/reservations', {
     ...selection,
@@ -359,6 +432,7 @@ export async function assertBookingTransactions(environment, project, host) {
     200,
   );
   assert.equal(sale.data.skyclubPrice.adminDiscountPercent, 20);
+  assert.notEqual((await store.get(PUBLIC_STATE)).revision, beforeDiscount.revision);
   assert.equal(
     (await store.get(milesRoot + '/wallet/current')).reservedSm,
     quote.data.skyclubPrice.sm,
@@ -489,7 +563,8 @@ export async function assertBookingTransactions(environment, project, host) {
     200,
   );
   assert.equal((await store.get(occupancyPath(largeId))).ready, false);
-  const shadowWriter = withCabinOccupancy(store, true);
+  const shadowWriter = withCabinOccupancy(store, true, publicationConfig(eventEnv));
+  assert.equal((await store.get(publicCabinPath(largeId))).ready, false);
   for (let i = 0; i < 5; i++) await settleCabinChanges(shadowWriter, now, 12);
   const newBound = await store.get('reservationFlights/' + largeId);
   const largeProjection = await store.get(occupancyPath(largeId));
@@ -502,6 +577,9 @@ export async function assertBookingTransactions(environment, project, host) {
       .sort(),
   );
   assert.equal(largeProjection.occupied.length, 50);
+  const publishedLarge = await store.get(publicCabinPath(largeId));
+  assert.equal(publishedLarge.ready, true);
+  assert.deepEqual(publishedLarge.occupied, largeProjection.occupied);
   assert.equal(
     (await admin({ action: 'end', id: largeId, status: 'cancelled', confirmed: 50 })).status,
     200,
@@ -510,6 +588,7 @@ export async function assertBookingTransactions(environment, project, host) {
   for (let i = 0; i < 5; i++) await settleCabinChanges(shadowWriter, now, 12);
   assert.equal((await store.get(occupancyPath(largeId))).ready, true);
   assert.deepEqual((await store.get(occupancyPath(largeId))).occupied, []);
+  assert.equal(await store.get(publicCabinPath(largeId)), null);
   assert.equal((await store.get('reservationUsers/' + largeUid + '/wallet/current')).reservedSm, 0);
   const manualUid = 'manual-sm-fixture';
   const manualRoot = 'reservationUsers/' + manualUid;

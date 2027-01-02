@@ -1,3 +1,4 @@
+import { metadataChanged } from './cabin-publication.js';
 import { FLEET_PATH, aircraftOf } from './fleet.js';
 import {
   EDITABLE,
@@ -121,6 +122,8 @@ export async function takePlan(store, owner, input, now, lastPlan) {
     if (flight.departure !== departure || flight.arrival !== arrival)
       refuse('otherRoute', { departure, arrival });
     const data = { ...plan, takenAt: now };
+    if (flight.blockMinutes !== blockMinutes || previous?.generatedAt !== data.generatedAt)
+      metadataChanged(tx);
     return {
       writes: [
         tx.update(SCHEDULE_PATH, {
