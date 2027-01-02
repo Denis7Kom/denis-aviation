@@ -1135,6 +1135,25 @@
               <dd data-wallet-reserved>…</dd>
             </div>
           </dl>
+          <section class="admin-wallet-history" aria-labelledby="admin-wallet-history-title">
+            <h3 id="admin-wallet-history-title" data-wallet-copy="history">История операций</h3>
+            <ul
+              data-wallet-history-list
+              class="account-sm-movements"
+              tabindex="0"
+              aria-labelledby="admin-wallet-history-title"
+            ></ul>
+            <p data-wallet-history-status role="status"></p>
+            <button
+              type="button"
+              class="button"
+              data-wallet-history-more
+              data-wallet-copy="more"
+              hidden
+            >
+              Загрузить ещё
+            </button>
+          </section>
           <form>
             <label
               ><span data-wallet-copy="action">Изменить SM</span

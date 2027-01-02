@@ -10201,6 +10201,18 @@
   // src/admin/wallet-adjustment.js
   var words4 = {
     ru: {
+      history: "История операций",
+      more: "Загрузить ещё",
+      historyLoading: "Загрузка…",
+      historyEmpty: "Нет операций",
+      historyUnavailable: "История недоступна",
+      booking: "Покупка билета",
+      "seat-change": "Изменение места",
+      refund: "Возврат за билет",
+      reward: "Награда за рейс",
+      review: "Корректировка рейса",
+      "daily-spin": "Ежедневная награда",
+      recalculation: "Перерасчёт",
       title: "Изменить SkyMiles",
       action: "Изменить SM",
       available: "Доступно",
@@ -10224,6 +10236,18 @@
       denied: "Нет доступа."
     },
     en: {
+      history: "Transaction history",
+      more: "Load more",
+      historyLoading: "Loading…",
+      historyEmpty: "No transactions",
+      historyUnavailable: "History unavailable",
+      booking: "Ticket purchase",
+      "seat-change": "Seat change",
+      refund: "Ticket refund",
+      reward: "Flight reward",
+      review: "Flight correction",
+      "daily-spin": "Daily reward",
+      recalculation: "Recalculation",
       title: "Adjust SkyMiles",
       action: "Adjust SM",
       available: "Available",
@@ -10247,6 +10271,18 @@
       denied: "Access denied."
     },
     it: {
+      history: "Cronologia operazioni",
+      more: "Carica altri",
+      historyLoading: "Caricamento…",
+      historyEmpty: "Nessuna operazione",
+      historyUnavailable: "Cronologia non disponibile",
+      booking: "Acquisto biglietto",
+      "seat-change": "Cambio posto",
+      refund: "Rimborso biglietto",
+      reward: "Premio volo",
+      review: "Correzione volo",
+      "daily-spin": "Premio giornaliero",
+      recalculation: "Ricalcolo",
       title: "Modifica SkyMiles",
       action: "Modifica SM",
       available: "Disponibili",
@@ -10295,6 +10331,78 @@
     const close = dialog2.querySelector("[data-wallet-close]");
     const text10 = () => words4[language3()] ?? words4.ru;
     const pending = /* @__PURE__ */ new Map();
+    const historyList = dialog2.querySelector("[data-wallet-history-list]");
+    const historyStatus = dialog2.querySelector("[data-wallet-history-status]");
+    const historyMore = dialog2.querySelector("[data-wallet-history-more]");
+    let historyRows = [], nextCursor = null, historyBusy = false, historyError = false, historyEpoch = 0;
+    let historyReady = false;
+    function clearHistory(loading = false) {
+      historyEpoch++;
+      historyRows = [];
+      nextCursor = null;
+      historyReady = false;
+      historyError = false;
+      historyBusy = loading;
+    }
+    function acceptHistory(page) {
+      if (!page || !Array.isArray(page.entries)) {
+        historyError = true;
+        return;
+      }
+      historyRows.push(...page.entries);
+      nextCursor = page.nextCursor || null;
+      historyReady = true;
+      historyError = false;
+    }
+    function historyPath(target, cursor) {
+      return "/admin/skyclub-wallet?id=" + encodeURIComponent(target) + "&history=1" + (cursor ? "&cursor=" + encodeURIComponent(cursor) : "");
+    }
+    function renderHistory(t) {
+      historyList.replaceChildren();
+      const date = new Intl.DateTimeFormat(language3() || "ru", {
+        dateStyle: "medium",
+        timeStyle: "short"
+      });
+      for (const { at, category, delta } of historyRows) {
+        const row = document.createElement("li");
+        const detail = document.createElement("span");
+        const label = document.createElement("span");
+        label.textContent = t[category] ?? "";
+        const timestamp = document.createElement("time");
+        timestamp.dateTime = new Date(at).toISOString();
+        timestamp.textContent = date.format(at);
+        detail.append(label, timestamp);
+        const amount = document.createElement("strong");
+        amount.className = delta > 0 ? "account-sm-credit" : "account-sm-debit";
+        amount.textContent = (delta > 0 ? "+" : "−") + Math.abs(delta) + " SM";
+        row.append(detail, amount);
+        historyList.append(row);
+      }
+      historyStatus.textContent = historyBusy ? t.historyLoading : historyError ? t.historyUnavailable : historyReady && !historyRows.length && !nextCursor ? t.historyEmpty : "";
+      historyMore.hidden = !nextCursor;
+      historyMore.disabled = historyBusy || busy;
+    }
+    async function loadHistory(target, cursor) {
+      const id = epoch;
+      const generation2 = ++historyEpoch;
+      historyBusy = true;
+      render();
+      try {
+        const result = await api2(historyPath(target, cursor));
+        if (id !== epoch || generation2 !== historyEpoch || selected?.id !== target) return;
+        acceptHistory(result.history);
+      } catch {
+        if (id === epoch && generation2 === historyEpoch) historyError = true;
+      } finally {
+        if (id === epoch && generation2 === historyEpoch) {
+          historyBusy = false;
+          render();
+        }
+      }
+    }
+    historyMore.addEventListener("click", () => {
+      if (!busy && !historyBusy && nextCursor && selected) loadHistory(selected.id, nextCursor);
+    });
     let selected, current, busy = false, epoch = 0, message = "";
     function render() {
       const t = text10();
@@ -10310,11 +10418,13 @@
       balance.textContent = current ? current.availableSm + " SM" : "…";
       holds.textContent = current ? current.reservedSm + " SM" : "…";
       status2.textContent = message ? t[message] ?? t.unavailable : "";
+      renderHistory(t);
     }
     async function open2(item) {
       if (busy) return;
       selected = item;
       current = null;
+      clearHistory(true);
       form.reset();
       const previous = pending.get(item.id);
       if (previous) {
@@ -10329,15 +10439,20 @@
       dialog2.showModal();
       render();
       try {
-        const loaded = await api2("/admin/skyclub-wallet?id=" + encodeURIComponent(item.id));
+        const loaded = await api2(historyPath(item.id));
         if (id !== epoch) return;
         current = loaded;
+        acceptHistory(loaded.history);
         message = "";
       } catch (error) {
-        if (id === epoch) message = error.message || "unavailable";
+        if (id === epoch) {
+          message = error.message || "unavailable";
+          historyError = true;
+        }
       } finally {
         if (id === epoch) {
           busy = false;
+          historyBusy = false;
           render();
         }
       }
@@ -10347,6 +10462,7 @@
       busy = false;
       current = selected = null;
       pending.clear();
+      clearHistory();
       if (dialog2.open) dialog2.close();
       form.reset();
     }
@@ -10387,6 +10503,8 @@
         current = { ...current, ...result };
         form.reset();
         message = "saved";
+        clearHistory();
+        void loadHistory(target, null);
       } catch (error) {
         if (id === epoch) {
           if (refused.has(error.message)) pending.delete(target);
@@ -10401,6 +10519,15 @@
     });
     close.addEventListener("click", () => {
       if (!busy) dialog2.close();
+    });
+    dialog2.addEventListener("close", () => {
+      if (!dialog2.open) {
+        epoch++;
+        clearHistory();
+        current = selected = null;
+        busy = false;
+        render();
+      }
     });
     dialog2.addEventListener("cancel", (event) => {
       if (busy) event.preventDefault();

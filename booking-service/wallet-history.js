@@ -52,7 +52,7 @@ function validProjection(wallet, epoch) {
 }
 // Returns null for a genuine zero available-balance change, throws on malformed ledger rows.
 // Opening balances have no timestamp and are intentionally not a displayed transaction.
-function movement({ id, action, at, sm, reservedSm }) {
+export function movement({ id, action, at, sm, reservedSm }) {
   if (!EVENT.test(id ?? '') || !positiveTime(at)) throw Error('wallet history event');
   let category;
   if (['reward', 'review', 'daily-spin', 'admin-adjustment'].includes(action)) {
