@@ -1,3 +1,4 @@
+import { retentionAckDecision, validRetentionAck } from './retention-ack.js';
 import { HISTORY_SEED_LIMIT } from './wallet-history.js';
 import {
   REQUEST_RETENTION_TERMINAL,
@@ -178,6 +179,53 @@ export function firestore({
   }
 
   return {
+    async acknowledgeRetention(input) {
+      if (!validRetentionAck(input)) return false;
+      const control = 'requestRetention/current';
+      const controlName = name + '/' + control;
+      const mask = new URLSearchParams();
+      for (const field of [
+        'state',
+        'version',
+        'token',
+        'entries',
+        'claimedAt',
+        'notifierAck',
+        'deletedIds',
+        'retiredAt',
+      ])
+        mask.append('mask.fieldPaths', field);
+      const doc = await request('/' + control + '?' + mask);
+      const decision = retentionAckDecision(doc, controlName, input);
+      if (decision === 'confirmed') return true;
+      if (decision !== 'commit') return false;
+      // A single atomic Compare-And-Set: any concurrent control update fails.
+      // No other path or field, transaction retry, or caller timestamp can be written.
+      const result = await request(':commit', {
+        writes: [
+          {
+            update: {
+              name: controlName,
+              fields: fields({
+                notifierAck: {
+                  version: input.version,
+                  token: input.token,
+                  claimUpdateTime: input.claimUpdateTime,
+                },
+              }),
+            },
+            updateMask: { fieldPaths: ['notifierAck'] },
+            updateTransforms: [{ fieldPath: 'notifierAck.at', setToServerValue: 'REQUEST_TIME' }],
+            currentDocument: { updateTime: input.claimUpdateTime },
+          },
+        ],
+      });
+      return (
+        result?.writeResults?.length === 1 &&
+        typeof result.commitTime === 'string' &&
+        Number.isFinite(Date.parse(result.commitTime))
+      );
+    },
     async get(path) {
       const result = await request('/' + path);
       return result ? decode(result.fields) : null;
