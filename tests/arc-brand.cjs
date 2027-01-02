@@ -37,17 +37,28 @@ const digest = (value) => createHash('sha256').update(value).digest('hex');
     shell.indexOf('  function startArc()'),
     shell.indexOf('  function lighten()'),
   );
+  const project = 'https://example.test/denis-aviation/';
   const run = ({
     store = new Map(),
     preference = null,
     media = false,
     blocked = false,
+    preferenceBlocked = false,
     late = false,
+    type = 'navigate',
+    referrer = '',
+    href = project,
+    siteRoot = './',
+    prerendering = false,
   } = {}) => {
     const classes = new Set();
     vm.runInNewContext(gate, {
       motion: preference !== 'off',
       light: store.get('dk-aviation-light') === 'on',
+      motionKey: 'dk-aviation-motion',
+      document: { referrer, prerendering, body: { dataset: { siteRoot } } },
+      URL,
+      location: { href },
       sessionStorage: {
         getItem: (key) => {
           if (blocked) throw Error();
@@ -55,23 +66,48 @@ const digest = (value) => createHash('sha256').update(value).digest('hex');
         },
         setItem: (key, v) => store.set(key, v),
       },
+      localStorage: {
+        getItem: () => {
+          if (preferenceBlocked) throw Error();
+          return preference;
+        },
+      },
       matchMedia: () => ({ matches: media }),
-      performance: { getEntriesByName: () => (late ? [{ startTime: 1 }] : []), now: () => 200 },
-      root: { classList: { add: (key) => classes.add(key) } },
+      performance: {
+        getEntriesByName: () => (late ? [{ startTime: 1 }] : []),
+        getEntriesByType: () => (type ? [{ type }] : []),
+      },
+      root: { classList: { add: (key) => classes.add(key), remove: (key) => classes.delete(key) } },
     });
-    return classes.has('arc-entry');
+    return [...classes].sort();
   };
   const store = new Map();
-  assert.equal(run({ store }), true);
-  assert.equal(run({ store }), false);
+  assert.deepEqual(run({ store }), ['arc-entry']);
+  assert.equal(store.get('dk-aviation-arc'), '1');
+  assert.deepEqual(run({ store, type: 'reload', referrer: project }), ['arc-entry']);
+  assert.deepEqual(run({ store, late: true, type: 'reload' }), ['arc-entry', 'arc-visible']);
+  assert.deepEqual(run({ store, late: true }), ['arc-entry', 'arc-visible']);
+  assert.deepEqual(run({ store, referrer: 'https://example.test/other/' }), ['arc-entry']);
+  assert.deepEqual(run({ store, referrer: 'https://other.example/' }), ['arc-entry']);
+  assert.deepEqual(run({ store, type: null }), []);
+  assert.deepEqual(run({ type: null }), ['arc-entry']);
   for (const options of [
     { preference: 'off' },
     { media: true },
     { blocked: true },
-    { late: true },
+    { preferenceBlocked: true },
     { store: new Map([['dk-aviation-light', 'on']]) },
-  ])
-    assert.equal(run(options), false);
+    { type: 'back_forward' },
+    { type: 'prerender' },
+    { prerendering: true },
+    { referrer: project },
+    { href: project + 'flights/', siteRoot: '../', referrer: project },
+    { href: project + 'flights/', siteRoot: '../', referrer: project + 'account/' },
+  ]) {
+    const seen = options.store ?? new Map();
+    assert.deepEqual(run({ ...options, store: seen }), []);
+    assert.equal(seen.has('dk-aviation-arc'), false, 'suppressed starts do not consume entry key');
+  }
   const approvedIcons = {
     'favicon.svg': '8b2eae79ceda67e6d591f35ac89f8f705c000cfcd778b48dc7db51459b84eff0',
     'icon-192.png': '13351094acc348bc0f148b937f646dccd5a7db979377daddba79360dd7e7bf27',
@@ -127,7 +163,7 @@ const digest = (value) => createHash('sha256').update(value).digest('hex');
   assert.match(mail.htmlContent, /assets\/icons\/icon-192\.png" width="32" height="32" alt=""/);
   assert.match(mail.htmlContent, />DENIS AVIATION<\/td>/);
   console.log(
-    'PASS: exact approved ARC paths, static all-page header, one entry per session, reduced/disabled motion, icons and pass/email brand',
+    'PASS: exact approved ARC paths, static all-page header, direct/reload and nonrewinding late entry, internal/history static, reduced/disabled motion, icons and pass/email brand',
   );
 })().catch((error) => {
   console.error(error);
