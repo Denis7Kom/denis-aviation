@@ -17,7 +17,11 @@ import {
   withCabinOccupancy,
 } from './cabin-occupancy.js';
 import { monitoringDetails, quotaMonitoring } from './monitoring.js';
-import { claimTerminalRequests, requestRetentionPreview } from './request-retention.js';
+import {
+  claimTerminalRequests,
+  deleteClaimedRequests,
+  requestRetentionPreview,
+} from './request-retention.js';
 import { adjustWallet, readAdjustmentWallet } from './wallet-adjustment.js';
 import { claimDailySpin } from './daily-spin.js';
 import {
@@ -1671,6 +1675,18 @@ export default {
           } catch (error) {
             reportFailure('request-retention-claim', error);
             throw new Error('Booking scheduled failed: request-retention-claim');
+          }
+        }
+        if (
+          env.REQUEST_RETENTION_DELETE === 'true' &&
+          env.REQUEST_RETENTION_FCM_QUIESCED === 'true'
+        ) {
+          meter.stage('request-retention-delete');
+          try {
+            await deleteClaimedRequests(connected, Date.now(), true, true);
+          } catch (error) {
+            reportFailure('request-retention-delete', error);
+            throw new Error('Booking scheduled failed: request-retention-delete');
           }
         }
       } else {

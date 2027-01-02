@@ -51,11 +51,15 @@ export async function readPurchasePolicy(token, fetcher, retention = false) {
   try {
     const doc = await getDocument(token, 'bookingSettings/current', fetcher);
     const settings = plain(doc);
-    const marker = doc?.fields?.requestRetentionVersion;
-    const version =
-      typeof marker?.integerValue === 'string' && /^\d+$/.test(marker.integerValue)
-        ? Number(marker.integerValue)
-        : NaN;
+    const retentionMarker = (field) => {
+      const marker = doc?.fields?.[field];
+      if (marker === undefined) return 0;
+      const version =
+        typeof marker?.integerValue === 'string' && /^\d+$/.test(marker.integerValue)
+          ? Number(marker.integerValue)
+          : NaN;
+      return Number.isSafeInteger(version) && version >= 0 ? version : null;
+    };
     return {
       enabled:
         settings.ownerPurchaseNotices === undefined
@@ -65,12 +69,8 @@ export async function readPurchasePolicy(token, fetcher, retention = false) {
             : null,
       ...(retention
         ? {
-            retentionVersion:
-              marker === undefined
-                ? 0
-                : Number.isSafeInteger(version) && version >= 0
-                  ? version
-                  : null,
+            retentionVersion: retentionMarker('requestRetentionVersion'),
+            retentionRetiredVersion: retentionMarker('requestRetentionRetiredVersion'),
           }
         : {}),
       since: Number.isSafeInteger(settings.ownerPurchaseNoticesSince)

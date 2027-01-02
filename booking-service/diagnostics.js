@@ -28,6 +28,7 @@ const stages = new Set([
   'connect',
   'purge',
   'request-retention-claim',
+  'request-retention-delete',
   'feed',
   'track',
   'schedule',

@@ -249,8 +249,11 @@ export async function run(env, fetcher = fetch, retention = null) {
       ).first();
       if (!lease || lease.lock_id !== id || lease.lock_until < Date.now() + 20000)
         throw new Error('Notification lease expired');
-      if (!request.claimed && !requestBlocked(retention, request.document_name.split('/').at(-1)))
-        await sendTelegram(env, fetcher, request.details);
+      const requestId = request.document_name.split('/').at(-1);
+      // The settings snapshot may predate atomic retirement and a legitimate same-ID
+      // recreation. A missing raw marker is ambiguous: do not advance past that row.
+      if (!request.claimed && requestBlocked(retention, requestId)) break;
+      if (!request.claimed) await sendTelegram(env, fetcher, request.details);
       const result = await env.DB.prepare(
         'UPDATE notifier_state SET created_at = ?, document_name = ? WHERE id = 1 AND lock_id = ?',
       )

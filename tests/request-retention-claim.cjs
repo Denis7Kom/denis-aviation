@@ -72,7 +72,7 @@ const vm = require('node:vm');
   const control = state.get('requestRetention/current');
   control.state = 'idle';
   await assert.rejects(claimTerminalRequests(store, now, true), /Retention retirement unavailable/);
-  control.notifierAck = { version: 1, token: control.token, at: old };
+  control.notifierAck = { version: 1, token: control.token, at: old, claimUpdateTime: old };
   control.retiredAt = old;
   control.deletedIds = [];
   await assert.rejects(claimTerminalRequests(store, now, true), /Retention retirement unavailable/);
@@ -80,6 +80,8 @@ const vm = require('node:vm');
   control.notifierAck.token = 'wrong';
   await assert.rejects(claimTerminalRequests(store, now, true), /Retention retirement unavailable/);
   control.notifierAck.token = control.token;
+  await assert.rejects(claimTerminalRequests(store, now, true), /Retention retirement unavailable/);
+  state.get('bookingSettings/current').requestRetentionRetiredVersion = 1;
   // A full ineligible page advances only its cursor and retains the original ack receipt.
   rows = Array.from({ length: 20 }, (_, i) => ({
     id: 'recent-' + i,
@@ -146,6 +148,26 @@ const vm = require('node:vm');
       'flightRequests',
       'rollback',
     ]);
+    for (const [deletion, quiesced] of [
+      [undefined, undefined],
+      ['true', undefined],
+      ['true', true],
+      [true, 'true'],
+      ['false', 'true'],
+    ]) {
+      calls.length = 0;
+      await worker.scheduled(
+        { cron: PURGE_CRON },
+        { ...env, REQUEST_RETENTION_DELETE: deletion, REQUEST_RETENTION_FCM_QUIESCED: quiesced },
+      );
+      assert.deepEqual(calls, ['reservationContacts']);
+    }
+    calls.length = 0;
+    await worker.scheduled(
+      { cron: PURGE_CRON },
+      { ...env, REQUEST_RETENTION_DELETE: 'true', REQUEST_RETENTION_FCM_QUIESCED: 'true' },
+    );
+    assert.deepEqual(calls, ['reservationContacts', 'beginTransaction', 'batchGet', 'rollback']);
   } finally {
     global.fetch = originalFetch;
   }

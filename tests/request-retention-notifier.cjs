@@ -32,13 +32,23 @@ const { generateKeyPairSync } = require('node:crypto');
         ? {
             notifierAck: {
               mapValue: {
-                fields: { ...fields({ version: 1, token }), at: { timestampValue: time } },
+                fields: {
+                  ...fields({ version: 1, token, claimUpdateTime: time }),
+                  at: { timestampValue: time },
+                },
               },
             },
           }
         : {}),
     },
   });
+  const retiredReceipt = (ack = true) => {
+    const result = control(ack);
+    result.fields.state.stringValue = 'idle';
+    result.fields.deletedIds = { arrayValue: { values: [{ stringValue: 'claimed' }] } };
+    result.fields.retiredAt = { timestampValue: time };
+    return result;
+  };
   async function fixture() {
     const sqlite = new DatabaseSync(':memory:');
     sqlite.exec(readFileSync('telegram-notifier/browser-push.sql', 'utf8'));
@@ -226,12 +236,11 @@ const { generateKeyPairSync } = require('node:crypto');
     assert.equal(remoteWrites, 1);
     assert.equal(f.retention().acked, 2);
     f.sqlite.exec('DROP TRIGGER lose_confirmation');
-    const wrong = control(true);
-    wrong.fields.state.stringValue = 'idle';
+    const wrong = retiredReceipt();
     wrong.fields.token.stringValue = 'bbbbbbbb-bbbb-cccc-dddd-eeeeeeeeeeee';
     wrong.fields.notifierAck.mapValue.fields.token.stringValue = wrong.fields.token.stringValue;
     ctx = await beginRetention(f.db);
-    await ctx.prepare(1, 'oauth', async () => Response.json(wrong));
+    await ctx.prepare(1, 'oauth', async () => Response.json(wrong), 1);
     assert.equal(ctx.allowed, false);
     await ctx.finish(true);
     assert.equal(f.retention().acked, 2);
@@ -247,38 +256,54 @@ const { generateKeyPairSync } = require('node:crypto');
       next.fields.token.stringValue = 'cccccccc-bbbb-cccc-dddd-eeeeeeeeeeee';
       next.fields.entries.arrayValue.values[0].mapValue.fields.id.stringValue = 'next';
       ctx = await beginRetention(f.db);
-      await ctx.prepare(2, 'oauth', async (url) => {
-        if (url.endsWith(':commit')) {
-          remoteWrites++;
-          return Response.json({ writeResults: [{}], commitTime: time });
-        }
-        return Response.json(next);
-      });
+      await ctx.prepare(
+        2,
+        'oauth',
+        async (url) => {
+          if (url.endsWith(':commit')) {
+            remoteWrites++;
+            return Response.json({ writeResults: [{}], commitTime: time });
+          }
+          return Response.json(next);
+        },
+        1,
+      );
       assert.equal(ctx.allowed, true);
       assert.deepEqual(ctx.ids, ['next']);
       await ctx.finish(true);
       assert.equal(f.retention().version, 2);
       assert.equal(remoteWrites, 2);
     } else {
-      const retired = control(true);
-      retired.fields.state.stringValue = 'idle';
-      const noAck = control(false);
-      noAck.fields.state.stringValue = 'idle';
+      const retired = retiredReceipt();
+      const noAck = retiredReceipt(false);
+      const incomplete = retiredReceipt();
+      incomplete.fields.deletedIds.arrayValue.values = [];
       ctx = await beginRetention(f.db);
-      await ctx.prepare(1, 'oauth', async () => Response.json(noAck));
+      await ctx.prepare(1, 'oauth', async () => Response.json(incomplete), 1);
+      assert.equal(ctx.allowed, false);
+      await ctx.finish(true);
+      assert.equal(f.retention().acked, 2);
+      ctx = await beginRetention(f.db);
+      await ctx.prepare(1, 'oauth', async () => Response.json(noAck), 1);
       assert.equal(ctx.allowed, false);
       await ctx.finish(true);
       ctx = await beginRetention(f.db);
-      await ctx.prepare(1, 'oauth', async (url) => {
-        assert.ok(!url.endsWith(':commit'), 'never write ack to idle receipt');
-        return Response.json(retired);
-      });
+      await ctx.prepare(
+        1,
+        'oauth',
+        async (url) => {
+          assert.ok(!url.endsWith(':commit'), 'never write ack to idle receipt');
+          return Response.json(retired);
+        },
+        1,
+      );
       assert.equal(ctx.allowed, true);
+      assert.deepEqual(ctx.ids, []);
       await ctx.finish(true);
       assert.equal(remoteWrites, 1);
       assert.equal(f.retention().version, 1);
     }
-    assert.equal(f.retention().acked, 1);
+    assert.equal(f.retention().acked, advance ? 1 : 3);
     f.sqlite.close();
   }
 
@@ -370,6 +395,8 @@ const { generateKeyPairSync } = require('node:crypto');
       },
     },
   });
+  let retiredPhase = false,
+    recreatedSent = false;
   const remote = async (url, options) => {
     const target = new URL(url);
     const path = target.pathname;
@@ -388,15 +415,33 @@ const { generateKeyPairSync } = require('node:crypto');
         return Response.json({ writeResults: [{}], commitTime: time });
       }
       if (path.endsWith('/bookingSettings/current'))
-        return Response.json({ fields: fields({ requestRetentionVersion: 1 }) });
-      if (path.endsWith('/requestRetention/current')) return Response.json(control());
+        return Response.json({
+          fields: fields({
+            requestRetentionVersion: 1,
+            ...(retiredPhase ? { requestRetentionRetiredVersion: 1 } : {}),
+          }),
+        });
+      if (path.endsWith('/requestRetention/current'))
+        return Response.json(retiredPhase ? retiredReceipt() : control());
       if (path.endsWith(':runQuery')) {
         const collection = JSON.parse(options.body).structuredQuery.from[0].collectionId;
-        if (collection === 'flightRequests')
+        if (collection === 'flightRequests') {
+          if (retiredPhase) {
+            const recreated = doc('claimed');
+            recreated.document.fields.status.stringValue = 'new';
+            recreated.document.fields.callsign.stringValue = 'RECREATED';
+            recreated.document.fields.createdAt.timestampValue = new Date(
+              Date.now() + 1000,
+            ).toISOString();
+            return Response.json([recreated]);
+          }
           return Response.json([doc('claimed'), doc('prior-claimed', true), doc('other')]);
+        }
         if (collection === 'messages')
           assert.ok(
-            path.includes('/flightRequests/other:runQuery'),
+            path.includes(
+              retiredPhase ? '/flightRequests/claimed:runQuery' : '/flightRequests/other:runQuery',
+            ),
             'never scan claimed or stale page',
           );
         return Response.json([]);
@@ -406,7 +451,7 @@ const { generateKeyPairSync } = require('node:crypto');
     if (target.hostname === 'fcm.googleapis.com') {
       const data = JSON.parse(options.body).message.data;
       assert.ok(
-        data.requestId !== 'claimed' || data.kind === 'skyclub-gift',
+        retiredPhase || data.requestId !== 'claimed' || data.kind === 'skyclub-gift',
         'other kinds sharing ID still sent',
       );
       assert.notEqual(data.requestId, 'prior-claimed');
@@ -418,6 +463,7 @@ const { generateKeyPairSync } = require('node:crypto');
         return Response.json({ ok: true, result: { url: NOTIFIER + '/telegram/update' } });
       const data = JSON.parse(options.body);
       assert.doesNotMatch(JSON.stringify(data), /DO NOT SEND|prior-claimed|Позывной.*claimed/);
+      if (JSON.stringify(data).includes('RECREATED')) recreatedSent = true;
       sent.push('telegram');
       return Response.json({ ok: true });
     }
@@ -449,14 +495,40 @@ const { generateKeyPairSync } = require('node:crypto');
   assert.ok(sent.includes('pwa') && sent.includes('telegram') && sent.includes('email'));
   assert.equal(asked.filter((path) => path.endsWith('/bookingSettings/current')).length, 1);
   assert.equal(asked.filter((path) => path.endsWith('/requestRetention/current')).length, 1);
+  assert.equal(
+    f.sqlite.prepare('SELECT document_name FROM notifier_state').get().document_name,
+    null,
+    'an active suppression ID without raw claim must not advance the owner cursor',
+  );
+  for (const table of f.tables)
+    assert.ok(f.rows(table).every(([id, kind]) => id !== 'claimed' || kind === 'skyclub-gift'));
+  // Complete receipt + atomic retired marker; a strong new query can now see a same-ID
+  // recreation and both the owner cursor and browser source become eligible again.
+  retiredPhase = true;
+  asked.length = 0;
+  await runRetentionNotices(env, remote);
+  assert.equal(f.retention().acked, 3);
+  assert.equal(recreatedSent, true);
   assert.ok(
     f.sqlite
       .prepare('SELECT document_name FROM notifier_state')
       .get()
-      .document_name.endsWith('/other'),
+      .document_name.endsWith('/claimed'),
   );
-  for (const table of f.tables)
-    assert.ok(f.rows(table).every(([id, kind]) => id !== 'claimed' || kind === 'skyclub-gift'));
+  assert.equal(asked.filter((path) => path.endsWith('/requestRetention/current')).length, 1);
+  ctx = await beginRetention(f.db);
+  await ctx.prepare(
+    1,
+    'oauth',
+    () => {
+      throw Error('unchanged retired marker must not query');
+    },
+    1,
+  );
+  assert.equal(ctx.allowed, true);
+  assert.deepEqual(ctx.ids, []);
+  await ctx.finish(true);
+  retiredPhase = false;
   f.sqlite.close();
   // Another invocation may not acquire the durable lock, even if stale. Actual
   // runner must still dispatch unrelated wallet/flight kinds, not queued requests.
