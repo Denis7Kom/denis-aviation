@@ -379,6 +379,50 @@ vm.runInNewContext(readFileSync('sw.js', 'utf8'), {
     assert.match(options.body, words);
     assert.deepEqual([options.image, options.data.target], [undefined, './account/#profile']);
   }
+  const day = new Date().toISOString().slice(0, 10);
+  for (const [language, words] of [
+    ['ru', /попытка/],
+    ['en', /attempt/],
+    ['it', /tentativo/],
+  ]) {
+    handlers.push({
+      data: {
+        json: () => ({
+          data: {
+            kind: 'daily-reward-ready',
+            requestId: day,
+            language,
+            detail: JSON.stringify({ day }),
+          },
+        }),
+      },
+      waitUntil(promise) {
+        task = promise;
+      },
+    });
+    await task;
+    const { options } = pushed.pop();
+    assert.match(options.body, words);
+    assert.equal(options.silent, true);
+    assert.equal(options.renotify, false);
+    assert.equal(options.image, undefined);
+    assert.equal(options.data.target, './account/#overview');
+  }
+  handlers.push({
+    data: {
+      json: () => ({
+        data: {
+          kind: 'daily-reward-ready',
+          requestId: '2000-01-01',
+          language: 'en',
+          detail: '{"day":"2000-01-01"}',
+        },
+      }),
+    },
+    waitUntil() {
+      throw Error('expired reminder');
+    },
+  });
   handlers.push({
     data: { json: () => ({ data: { kind: 'unknown' } }) },
     waitUntil() {
