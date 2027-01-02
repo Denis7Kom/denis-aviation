@@ -1,6 +1,6 @@
 import { basename, dirname } from 'node:path';
 import { build } from 'esbuild';
-import { reviseWorker } from './asset-revisions.mjs';
+import { reviseManifest, reviseWorker } from './asset-revisions.mjs';
 import { buildPages } from './build-pages.mjs';
 import { routes } from '../src/pages/routes.mjs';
 import { cp, mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
@@ -83,6 +83,7 @@ for (const [file, text] of outputs) {
   }
 }
 await buildPages({ version, check: checking });
+await reviseManifest({ check: checking });
 await reviseWorker({ check: checking });
 if (checking) console.log('PASS: browser bundles match the source modules.');
 

@@ -1,9 +1,9 @@
 // The build derives the cache revision from published content. Photos are not in it: each one
 // is kept after it has been seen (DA-FR-297).
 const CACHE_PREFIX = 'denis-aviation-';
-const BUILD_REVISION = '561f3273743d1ec9';
+const BUILD_REVISION = 'c81ec578c72ead10';
 const RUNTIME_REVISION = 'f473622ea98ffba5';
-const ASSET_REVISIONS = {"account-page.js":"ec07a7d3ccd7ab9b","aircraft-renderer.js":"207b7c0e0b91f536","airport-place-labels.js":"844712c1e2483063","app.js":"5da8358b59d7f528","aviation-resources.css":"2ac6161feb25a908","booking-page.js":"418bc7883528a4a3","console-page.js":"495ec519929f0e8b","contact-page.js":"ac26163bbd3d8545","earth-data.js":"2e9d18073c434dea","events-page.js":"df3a861106125a2f","fleet-page.js":"90416b8f2c885f43","flight-log-page.js":"4297b9f593cf2551","flights-motion.js":"2b058a1c62de7f18","gallery-data.js":"7f2d15df5b9d5d2f","gallery-page.js":"3641d6a32cceb8de","glass.css":"279c9aac4eda62ce","glass.js":"b205bea4638d2e4e","home-board.js":"c02280a771ac41e7","home-motion.js":"74a3e8d4b972a35d","home-radar.js":"b4438c55dcb8eb73","home-sky.js":"ad35ecb673f9bcce","home.css":"d3a943e57743f672","legacy-navigation.js":"7fc75c82f03e6bac","live-flight.js":"dc8c3aef23026208","page-shell.js":"029053a42a5854fc","photo-slideshow.js":"ceaffe5be870c76c","pwa.js":"a20ce9e8fe63ac9f","request-status.js":"466ad54ce62c5631","request-view.js":"d6cc38f9cc6adb0e","requests-fluid.js":"fb24f297f69c5324","requests.css":"f158ddb027995065","requests.js":"7d8c24b3f7dfff8f","schedule-page.js":"ce68991f550af493","site-guide.css":"a90a379a22f3fed6","site-guide.js":"16219074dfe0ac98","style.css":"51caab4d7bdc5d3b","touch.css":"7990a7f615023f15","vote-page.js":"c69b703b5231cbbb"};
+const ASSET_REVISIONS = {"account-page.js":"ec07a7d3ccd7ab9b","aircraft-renderer.js":"207b7c0e0b91f536","airport-place-labels.js":"844712c1e2483063","app.js":"5da8358b59d7f528","assets/icons/apple-touch-icon.png":"312a3ee56d8c0d33","assets/icons/icon-192.png":"13351094acc348bc","assets/icons/icon-512.png":"788811cd6649458c","aviation-resources.css":"2ac6161feb25a908","booking-page.js":"418bc7883528a4a3","console-page.js":"495ec519929f0e8b","contact-page.js":"ac26163bbd3d8545","earth-data.js":"2e9d18073c434dea","events-page.js":"df3a861106125a2f","favicon.svg":"8b2eae79ceda67e6","fleet-page.js":"90416b8f2c885f43","flight-log-page.js":"4297b9f593cf2551","flights-motion.js":"2b058a1c62de7f18","gallery-data.js":"7f2d15df5b9d5d2f","gallery-page.js":"3641d6a32cceb8de","glass.css":"279c9aac4eda62ce","glass.js":"b205bea4638d2e4e","home-board.js":"c02280a771ac41e7","home-motion.js":"74a3e8d4b972a35d","home-radar.js":"b4438c55dcb8eb73","home-sky.js":"ad35ecb673f9bcce","home.css":"d3a943e57743f672","legacy-navigation.js":"7fc75c82f03e6bac","live-flight.js":"dc8c3aef23026208","page-shell.js":"029053a42a5854fc","photo-slideshow.js":"ceaffe5be870c76c","pwa.js":"a20ce9e8fe63ac9f","request-status.js":"466ad54ce62c5631","request-view.js":"d6cc38f9cc6adb0e","requests-fluid.js":"fb24f297f69c5324","requests.css":"f158ddb027995065","requests.js":"7d8c24b3f7dfff8f","schedule-page.js":"ce68991f550af493","site-guide.css":"a90a379a22f3fed6","site-guide.js":"16219074dfe0ac98","style.css":"51caab4d7bdc5d3b","touch.css":"7990a7f615023f15","vote-page.js":"c69b703b5231cbbb"};
 const CACHE_NAME = `${CACHE_PREFIX}release-4.60.0-${BUILD_REVISION}`;
 const PUBLIC_ROUTES = [
   '',
@@ -116,9 +116,9 @@ self.addEventListener('activate', (event) => {
 });
 
 // Content-revised assets and pictures can be served directly from the current cache.
-async function cacheFirst(request) {
+async function cacheFirst(request, cacheKey = request) {
   const cache = await caches.open(CACHE_NAME);
-  return (await cache.match(request)) || networkFirst(request, request);
+  return (await cache.match(cacheKey)) || networkFirst(request, cacheKey);
 }
 
 async function networkFirst(request, cacheKey) {
@@ -168,6 +168,15 @@ self.addEventListener('fetch', (event) => {
   }
 
   if (!['script', 'style', 'image', 'font', 'manifest'].includes(request.destination)) return;
+  // Old HTML/manifest or an OS icon request without a hash can reuse the current
+  // canonical icon cache key. Do not duplicate the four images under old aliases.
+  const path = url.pathname.slice(scopePath.length);
+  if (!url.search && (path === 'favicon.svg' || /^assets\/icons\/(?:icon-192|icon-512|apple-touch-icon)\.png$/.test(path))) {
+    const current = new URL(revised('./' + path), self.registration.scope).href;
+    event.respondWith(cacheFirst(request, current));
+    return;
+  }
+
   const lasting = url.searchParams.has('r') || ['image', 'font'].includes(request.destination);
   event.respondWith(lasting ? cacheFirst(request) : networkFirst(request, request));
 });
@@ -427,7 +436,7 @@ self.addEventListener('push', (event) => {
         ? {}
         : { image: new URL(`./assets/notices/${picture}.jpg`, self.registration.scope).href }),
       actions: [{ action: 'open', title: open[data.language] || open.ru }],
-      icon: new URL('./assets/icons/icon-192.png', self.registration.scope).href,
+      icon: new URL(revised('./assets/icons/icon-192.png'), self.registration.scope).href,
       tag: `aviation-${data.kind}-${data.requestId || 'requests'}`,
       // Without it a second reply on the same request replaces the first one silently.
       renotify: true,
