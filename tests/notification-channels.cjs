@@ -172,6 +172,9 @@ async function main() {
   await sendPendingEmail(off, brevo);
   await assert.rejects(sendPendingEmail(env, brevo), /Email sending failed \(401\)/);
   assert.equal(count('email_delivery'), 3);
+  assert.ok(
+    sqlite.prepare("SELECT at FROM sent_notices WHERE id = 'email-failure:401'").get()?.at > 0,
+  );
   status = 201;
   await sendPendingEmail(env, brevo);
   await sendPendingEmail(env, brevo);
@@ -192,10 +195,21 @@ async function main() {
 
   // TCS-NOT-12: one service letter to the owner after 60 days without letters.
   const day = 24 * 60 * 60 * 1000;
+  const previousFailure = sqlite
+    .prepare("SELECT at FROM sent_notices WHERE id = 'email-failure:401'")
+    .get().at;
   await sendPendingEmail(env, brevo, Date.now() + 59 * day);
+  assert.equal(
+    sqlite.prepare("SELECT at FROM sent_notices WHERE id = 'email-failure:401'").get().at,
+    previousFailure,
+  );
   assert.equal(sent.length, 3, 'recent letters are enough');
   status = 401;
   await assert.rejects(sendPendingEmail(env, brevo, Date.now() + 61 * day), /Service letter.*401/);
+  assert.ok(
+    sqlite.prepare("SELECT at FROM sent_notices WHERE id = 'email-failure:401'").get().at >
+      previousFailure,
+  );
   status = 201;
   await sendPendingEmail(env, brevo, Date.now() + 61 * day);
   await sendPendingEmail(env, brevo, Date.now() + 62 * day);

@@ -20,6 +20,61 @@ function isGoogleOwner(request, account) {
   }
 }
 
+const safeCount = (n) => Number.isSafeInteger(n) && n >= 0;
+export function brevoPlan(data) {
+  if (!Array.isArray(data?.plan)) return { credits: null, freeDailyReference: null };
+  // Do not mistake SMS or other credit buckets for the email sending plan.
+  const entries = data.plan.filter(
+    (item) => item?.creditsType === 'sendLimit' && item.type !== 'sms',
+  );
+  if (entries.length !== 1 || entries[0].type !== 'free' || !safeCount(entries[0].credits))
+    return { credits: null, freeDailyReference: null };
+  return { credits: entries[0].credits, freeDailyReference: 300 };
+}
+
+async function brevoHealth(env, fetcher) {
+  let credits = { credits: null, freeDailyReference: null };
+  let acceptedAt = null,
+    failure = null;
+  await Promise.all([
+    (async () => {
+      if (!env.BREVO_API_KEY?.trim()) return;
+      try {
+        const response = await fetcher('https://api.brevo.com/v3/account', {
+          headers: { 'api-key': env.BREVO_API_KEY.trim(), Accept: 'application/json' },
+          redirect: 'error',
+          signal: AbortSignal.timeout(6000),
+        });
+        if (response.ok) credits = brevoPlan(await response.json());
+      } catch {
+        /* Unavailable is not zero credits. */
+      }
+    })(),
+    (async () => {
+      try {
+        const row = await env.DB.prepare(
+          "SELECT at FROM sent_notices WHERE id = 'email-activity'",
+        ).first();
+        if (safeCount(row?.at) && row.at > 0) acceptedAt = row.at;
+      } catch {}
+    })(),
+    (async () => {
+      try {
+        const row = await env.DB.prepare(
+          "SELECT id, at FROM sent_notices WHERE id >= 'email-failure:' AND id < 'email-failure;' ORDER BY at DESC LIMIT 1",
+        ).first();
+        if (
+          /^email-failure:(network|[1-5][0-9]{2})$/.test(row?.id) &&
+          safeCount(row.at) &&
+          row.at > 0
+        )
+          failure = { code: row.id.slice(14), at: row.at };
+      } catch {}
+    })(),
+  ]);
+  return { ...credits, acceptedAt, failure };
+}
+
 export async function handleMonitoringHealth(request, env, fetcher = fetch) {
   if (new URL(request.url).pathname !== '/admin/monitoring/health') return null;
   if (request.headers.get('Origin') !== ORIGIN) return json({ error: 'forbidden' }, 403);
@@ -38,6 +93,7 @@ export async function handleMonitoringHealth(request, env, fetcher = fetch) {
     telegram: !!env.TELEGRAM_BOT_TOKEN?.trim(),
     email: emailReady(env),
   };
+  const brevo = brevoHealth(env, fetcher);
   const channels = Object.fromEntries(
     await Promise.all(
       Object.entries(queues).map(async ([name, table]) => {
@@ -68,5 +124,6 @@ export async function handleMonitoringHealth(request, env, fetcher = fetch) {
     version: packageInfo.version,
     checkedAt: Date.now(),
     channels,
+    brevo: await brevo,
   });
 }

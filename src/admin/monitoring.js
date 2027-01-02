@@ -6,6 +6,8 @@ const LIMITS = { reads: 50000, writes: 20000, deletes: 20000 };
 const copy = {
   ru: {
     unknown: 'Недоступно',
+    brevoReference: 'Справочный бесплатный лимит: 300 писем/день',
+    network: 'Сеть',
     disabled: 'Источник не подключён',
     stale: 'Устаревшие данные',
     observed: 'Измерено',
@@ -44,6 +46,8 @@ const copy = {
   },
   en: {
     unknown: 'Unavailable',
+    brevoReference: 'Reference free allowance: 300 emails/day',
+    network: 'Network',
     disabled: 'Source not enabled',
     stale: 'Stale data',
     observed: 'Observed',
@@ -82,6 +86,8 @@ const copy = {
   },
   it: {
     unknown: 'Non disponibile',
+    brevoReference: 'Limite gratuito di riferimento: 300 email/giorno',
+    network: 'Rete',
     disabled: 'Fonte non attiva',
     stale: 'Dati obsoleti',
     observed: 'Osservato',
@@ -351,6 +357,27 @@ export function createMonitoring(root, { request, language, fetcher = fetch, now
         ? fmt(channel.pending) + (channel.more ? '+' : '')
         : '—';
     }
+    const brevo = snapshot.notifier?.state === 'ready' ? snapshot.notifier.data?.brevo : null;
+    const validCredits = safeInt(brevo?.credits);
+    find('brevo-credits').textContent = validCredits ? fmt(brevo.credits) : '—';
+    find('brevo-reference').textContent =
+      validCredits && brevo.freeDailyReference === 300 ? text.brevoReference : text.unknown;
+    find('brevo-accepted').textContent =
+      safeInt(brevo?.acceptedAt) && brevo.acceptedAt > 0 ? date(brevo.acceptedAt) : '—';
+    const failure = brevo?.failure;
+    find('brevo-failure').textContent =
+      /^(network|[1-5][0-9]{2})$/.test(failure?.code) && safeInt(failure?.at) && failure.at > 0
+        ? (failure.code === 'network' ? text.network : 'HTTP ' + failure.code) +
+          ' · ' +
+          date(failure.at)
+        : '—';
+    find('brevo-state').textContent = waiting
+      ? text.loading
+      : stale
+        ? text.stale
+        : validCredits
+          ? text.observed
+          : text.unknown;
     const credit = details?.credits;
     const summary = find('credit');
     summary.textContent = credit

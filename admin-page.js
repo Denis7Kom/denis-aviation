@@ -6557,6 +6557,8 @@
   var copy2 = {
     ru: {
       unknown: "Недоступно",
+      brevoReference: "Справочный бесплатный лимит: 300 писем/день",
+      network: "Сеть",
       disabled: "Источник не подключён",
       stale: "Устаревшие данные",
       observed: "Измерено",
@@ -6595,6 +6597,8 @@
     },
     en: {
       unknown: "Unavailable",
+      brevoReference: "Reference free allowance: 300 emails/day",
+      network: "Network",
       disabled: "Source not enabled",
       stale: "Stale data",
       observed: "Observed",
@@ -6633,6 +6637,8 @@
     },
     it: {
       unknown: "Non disponibile",
+      brevoReference: "Limite gratuito di riferimento: 300 email/giorno",
+      network: "Rete",
       disabled: "Fonte non attiva",
       stale: "Dati obsoleti",
       observed: "Osservato",
@@ -6810,6 +6816,14 @@
         row.querySelector("[data-monitor-config]").textContent = typeof channel?.configured === "boolean" ? text10[channel.configured ? "configured" : "unconfigured"] : text10.unknown;
         row.querySelector("[data-monitor-pending]").textContent = safeInt(channel?.pending) ? fmt(channel.pending) + (channel.more ? "+" : "") : "—";
       }
+      const brevo = snapshot.notifier?.state === "ready" ? snapshot.notifier.data?.brevo : null;
+      const validCredits = safeInt(brevo?.credits);
+      find2("brevo-credits").textContent = validCredits ? fmt(brevo.credits) : "—";
+      find2("brevo-reference").textContent = validCredits && brevo.freeDailyReference === 300 ? text10.brevoReference : text10.unknown;
+      find2("brevo-accepted").textContent = safeInt(brevo?.acceptedAt) && brevo.acceptedAt > 0 ? date(brevo.acceptedAt) : "—";
+      const failure = brevo?.failure;
+      find2("brevo-failure").textContent = /^(network|[1-5][0-9]{2})$/.test(failure?.code) && safeInt(failure?.at) && failure.at > 0 ? (failure.code === "network" ? text10.network : "HTTP " + failure.code) + " · " + date(failure.at) : "—";
+      find2("brevo-state").textContent = waiting ? text10.loading : stale ? text10.stale : validCredits ? text10.observed : text10.unknown;
       const credit = details2?.credits;
       const summary = find2("credit");
       summary.textContent = credit ? `${text10.queue}: ${fmt(credit.queued)} · ${text10.attempts}: ${fmt(credit.attempts)} · ${text10.retry}: ${credit.retryAt ? date(credit.retryAt) : text10.noRetry}` : details2 ? text10.detailUnavailable : text10.noDetails;
