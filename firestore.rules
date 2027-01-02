@@ -306,6 +306,7 @@ service cloud.firestore {
     match /adminLog/{document=**} { allow read, write: if false; }
     match /liveFlightManual/{document=**} { allow read, write: if false; }
     match /flightSchedule/{document=**} { allow read, write: if false; }
+    match /flightTemplates/{document=**} { allow read, write: if false; }
     match /fleet/{document=**} { allow read, write: if false; }
     match /flightBriefings/{document=**} { allow read, write: if false; }
     match /flightLog/{document=**} { allow read, write: if false; }
