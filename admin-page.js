@@ -7161,6 +7161,13 @@
     "RATE_LIMIT_EXCEEDED",
     "RESOURCE_QUOTA_EXCEEDED"
   ]);
+  var googleMessageReasons = Object.freeze([
+    "BILLING_CHECK_FAILED",
+    "BILLING_ACCOUNT_DISABLED",
+    "IAM_PERMISSION_DENIED",
+    "ACCESS_TOKEN_SCOPE_INSUFFICIENT",
+    "SERVICE_DISABLED"
+  ]);
   var googleStatuses = Object.freeze([
     "INVALID_ARGUMENT",
     "UNAUTHENTICATED",
@@ -7399,6 +7406,9 @@
       IAM_PERMISSION_DENIED: "Нет разрешения IAM",
       ACCESS_TOKEN_SCOPE_INSUFFICIENT: "Недостаточный OAuth scope",
       SERVICE_DISABLED: "API выключен",
+      BILLING_DISABLED: "Биллинг отключён",
+      BILLING_CHECK_FAILED: "Проверка биллинга не прошла",
+      BILLING_ACCOUNT_DISABLED: "Биллинг отключён",
       PERMISSION_DENIED: "Доступ отклонён"
     },
     en: {
@@ -7420,6 +7430,9 @@
       IAM_PERMISSION_DENIED: "IAM permission denied",
       ACCESS_TOKEN_SCOPE_INSUFFICIENT: "Insufficient OAuth scope",
       SERVICE_DISABLED: "API disabled",
+      BILLING_DISABLED: "Billing disabled",
+      BILLING_CHECK_FAILED: "Billing check failed",
+      BILLING_ACCOUNT_DISABLED: "Billing disabled",
       PERMISSION_DENIED: "Access denied"
     },
     it: {
@@ -7441,6 +7454,9 @@
       IAM_PERMISSION_DENIED: "Permesso IAM negato",
       ACCESS_TOKEN_SCOPE_INSUFFICIENT: "Scope OAuth insufficiente",
       SERVICE_DISABLED: "API disattivata",
+      BILLING_DISABLED: "Fatturazione disattivata",
+      BILLING_CHECK_FAILED: "Verifica fatturazione fallita",
+      BILLING_ACCOUNT_DISABLED: "Fatturazione disattivata",
       PERMISSION_DENIED: "Accesso negato"
     }
   };
@@ -7452,13 +7468,18 @@
       "IAM_PERMISSION_DENIED",
       "ACCESS_TOKEN_SCOPE_INSUFFICIENT",
       "SERVICE_DISABLED",
+      "BILLING_DISABLED",
+      "BILLING_CHECK_FAILED",
+      "BILLING_ACCOUNT_DISABLED",
       "PERMISSION_DENIED"
     ].includes(value.reason))
       return { line: "", detail: "" };
     const providerReason = googleErrorReasons.includes(value.providerReason) ? value.providerReason : null;
     const providerStatus = googleStatuses.includes(value.providerStatus) ? value.providerStatus : null;
     const status2 = httpCode(value.status);
-    const label = providerReason ? Object.hasOwn(text10, providerReason) ? text10[providerReason] : providerReason.replaceAll("_", " ") : providerStatus === "PERMISSION_DENIED" ? text10.PERMISSION_DENIED : text10[value.reason];
+    const messageReason = status2 === 403 && providerStatus === "PERMISSION_DENIED" && !providerReason && googleMessageReasons.includes(value.messageReason) ? value.messageReason : null;
+    const fixedReason = providerReason ?? messageReason;
+    const label = fixedReason ? Object.hasOwn(text10, fixedReason) ? text10[fixedReason] : fixedReason.replaceAll("_", " ") : providerStatus === "PERMISSION_DENIED" ? text10.PERMISSION_DENIED : text10[value.reason];
     const line2 = [label, status2 ? "HTTP " + status2 : null].filter(Boolean).join(" · ");
     const shape2 = value.shape;
     const count = (number) => safeInt(number) && number <= 301 ? number === 301 ? "300+" : String(number) : null;
@@ -7472,6 +7493,7 @@
     const detail = [
       line2,
       providerReason,
+      messageReason,
       providerStatus,
       ...counts,
       ...kinds,

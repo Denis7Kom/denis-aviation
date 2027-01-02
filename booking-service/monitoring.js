@@ -118,6 +118,39 @@ const diagnostic = (reason, status = null, extra = {}) => ({
   ...extra,
 });
 
+// Legacy 403 responses may omit ErrorInfo. Inspect only documented, anchored forms
+// of short messages in memory and return our fixed classification, never the text.
+// https://cloud.google.com/monitoring/api/troubleshooting#403_permission_denied_for_project_access_and_billing
+function legacyDenialReason(status, error, providerStatus, providerReason) {
+  if (
+    status !== 403 ||
+    providerStatus !== 'PERMISSION_DENIED' ||
+    providerReason ||
+    (error?.code != null && error.code !== 403) ||
+    typeof error?.message !== 'string' ||
+    error.message.length > 2048
+  )
+    return null;
+  const message = error.message.trim();
+  if (/^Billing check failed for project(?: |: )\S/.test(message)) return 'BILLING_CHECK_FAILED';
+  if (/^Billing account disabled(?:[.:]|$)/.test(message)) return 'BILLING_ACCOUNT_DISABLED';
+  if (
+    /^Permission (?:'monitoring\.timeSeries\.list'|"monitoring\.timeSeries\.list"|monitoring\.timeSeries\.list) denied on resource(?:[ .:]|$)/.test(
+      message,
+    )
+  )
+    return 'IAM_PERMISSION_DENIED';
+  if (/^Request had insufficient authentication scopes(?:[.]|$)/.test(message))
+    return 'ACCESS_TOKEN_SCOPE_INSUFFICIENT';
+  if (
+    /^(?:Cloud )?Monitoring API has not been used in project \S[^\r\n]{0,400} before or it is disabled(?:[.]|$)/.test(
+      message,
+    )
+  )
+    return 'SERVICE_DISABLED';
+  return null;
+}
+
 // Only exact canonical codes are returned. Google ErrorInfo metadata can contain
 // identity, resource or billing information; even under owner auth never copy it.
 function providerDiagnostic(status, body) {
@@ -133,7 +166,12 @@ function providerDiagnostic(status, body) {
             googleErrorReasons.includes(detail.reason),
         )?.reason ?? null)
     : null;
-  return diagnostic('http_error', status, { providerStatus, providerReason });
+  const messageReason = legacyDenialReason(status, error, providerStatus, providerReason);
+  return diagnostic('http_error', status, {
+    providerStatus,
+    providerReason,
+    ...(messageReason ? { messageReason } : {}),
+  });
 }
 
 // Count/sample only the response already received, and emit no timestamps, labels,
